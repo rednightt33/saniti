@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I68: menyembunyikan pola dari chart (mockup v1)</title>
+<!-- EXEC-CHART-PATTERNS CP85 (the user 2026-12-19: "saya minta mockupnya dulu, bagaimana mouse ketika hover ke area yang ada
+     chartnya, ada pop up apa untuk hide, dan how it looks when it hidden dan ketika hidden gimana cara activate it back";
+     answers (1) A this pattern only, (2) A a small Hide button by its name, (3) B saved with the chart). MADE-UP bars, no
+     market data. Hand-written, no generator. Interactive: the chart answers the pointer as the Terminal would. -->
+<style>
+  :root { --bg:#fafafa; --surface:#fff; --border:#eaeaea; --text:#171717; --text-2:#4d4d4d; --text-3:#6b6b6b; --up:#089981; --down:#f23645; --tag:#e8f5ef; --tag-ink:#0a6b4d }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif }
+  main { max-width:1280px; margin:0 auto; padding:28px 24px 60px }
+  h1 { font-size:22px; margin:0 0 4px } h2 { font-size:17px; margin:28px 0 6px }
+  .lead { color:var(--text-2); margin:0 0 18px; max-width:900px }
+  .wrap { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:18px; align-items:start }
+  @media (max-width:1100px) { .wrap { grid-template-columns:1fr } }
+  .term { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:auto }
+  .chart { position:relative; width:900px; height:470px; margin:0 auto }
+  .chart > svg { position:absolute; inset:0; width:900px; height:470px }
+  [hidden] { display:none !important }
+  /* the Terminal's legend row */
+  .lg { position:absolute; left:64px; top:10px; display:flex; align-items:center; gap:8px; font-size:13px; z-index:3 }
+  .lg .nm { color:var(--text) }
+  .lg .ic { display:none; gap:2px } .lg:hover .ic { display:inline-flex }
+  .lg .ic span { width:22px; height:22px; border-radius:5px; display:inline-grid; place-items:center; color:var(--text-2) }
+  .lg .ic span:hover { background:#f2f2f2 }
+  .chip { border:1px solid var(--border); background:#fff; border-radius:999px; padding:0 9px; height:22px; display:inline-flex; align-items:center; gap:5px;
+    font:inherit; font-size:12px; color:var(--text-2); cursor:pointer }
+  .chip:hover, .chip[aria-expanded="true"] { background:#f5f5f5; color:var(--text) }
+  .chip svg { width:13px; height:13px }
+  /* the card that follows the pointer (as today) */
+  .card { position:absolute; z-index:5; pointer-events:none; background:#fff; border:1px solid var(--border); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.12);
+    padding:8px 10px; font-size:12px; min-width:190px; display:none }
+  .card .h { display:flex; align-items:center; gap:6px; font-weight:600 } .card .h i { width:8px; height:8px; border-radius:2px }
+  .card .s { color:var(--text-2); margin-bottom:4px }
+  .card .g { display:grid; grid-template-columns:auto auto; gap:0 14px; font-variant-numeric:tabular-nums } .card .g span { color:var(--text-2) } .card .g b { text-align:right; font-weight:500 }
+  /* the Hide button: pinned at the end of the hovered pattern's name, it does not follow the pointer */
+  .hide { position:absolute; z-index:6; display:none; align-items:center; gap:5px; height:26px; padding:0 9px 0 7px; border-radius:6px; border:1px solid var(--border);
+    background:#fff; color:var(--text); font:inherit; font-size:12px; font-weight:500; box-shadow:0 2px 8px rgba(0,0,0,.12); cursor:pointer }
+  .hide:hover { background:#f5f5f5 } .hide svg { width:14px; height:14px }
+  .tip { position:absolute; z-index:7; display:none; background:#171717; color:#fff; font-size:11.5px; padding:5px 8px; border-radius:6px; white-space:nowrap; pointer-events:none }
+  /* the list of hidden patterns, from the legend's chip */
+  .pop { position:absolute; z-index:8; left:64px; top:40px; width:360px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.16); padding:8px; display:none }
+  .pop .ph { display:flex; justify-content:space-between; align-items:baseline; padding:2px 6px 6px; font-weight:600 } .pop .ph small { color:var(--text-3); font-weight:400 }
+  .pop .it { display:flex; align-items:center; gap:8px; padding:6px; border-radius:6px } .pop .it:hover { background:#f7f7f7 }
+  .pop .it i { width:8px; height:8px; border-radius:2px; flex:none } .pop .it div { flex:1; min-width:0 } .pop .it small { display:block; color:var(--text-3); font-size:11.5px }
+  .pop button { white-space:nowrap; flex:none; font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:2px 10px; cursor:pointer } .pop button:hover { background:#f5f5f5 }
+  .pop .ft { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); margin-top:6px; padding:8px 6px 2px; color:var(--text-3); font-size:11.5px }
+  .toast { position:absolute; z-index:9; left:50%; bottom:46px; transform:translateX(-50%); background:#171717; color:#fff; border-radius:8px; padding:8px 12px; font-size:12.5px; display:none; align-items:center; gap:12px; box-shadow:0 6px 20px rgba(0,0,0,.2) }
+  .toast button { background:none; border:none; color:#8fd3bd; font:inherit; font-weight:600; cursor:pointer; padding:0 }
+  .side { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px }
+  .side h3 { font-size:14px; margin:0 0 8px } .side ol { margin:0; padding-left:18px } .side li { margin:0 0 10px } .side p { margin:10px 0 0; color:var(--text-2); font-size:13px }
+  .reset { font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:3px 10px; cursor:pointer; margin-top:10px }
+</style>
+</head>
+<body>
+<main>
+<h1>I68: menyembunyikan pola dari chart</h1>
+<p class="lead">Mockup interaktif dengan harga buatan. Arahkan kursor ke salah satu pola di chart, klik <b>Hide</b>, lalu
+tampilkan lagi lewat tanda <b>"1 hidden"</b> di legend. Yang disembunyikan hanya gambarnya: sinyal breakout dan alert tetap
+berjalan seperti biasa.</p>
+
+<div class="wrap">
+  <div class="term">
+    <div class="chart" id="chart">
+      <svg id="svg" viewBox="0 0 900 470"></svg>
+      <div class="lg" id="lg"><span class="nm" id="lgName">Chart Patterns (Every pattern, 36 of 36, Strict)</span>
+        <button class="chip" id="chip" aria-haspopup="dialog" aria-expanded="false" hidden title="Patterns hidden on this chart: click to show them again"></button>
+        <span class="ic"><span title="Hide the indicator">◉</span><span title="Settings">⚙</span><span title="Remove">✕</span></span></div>
+      <div class="card" id="card"></div>
+      <button class="hide" id="hide" type="button" aria-label="Hide this pattern from the chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c5 0 8.6 4.1 9.7 6.2a1.7 1.7 0 0 1 0 1.6 15 15 0 0 1-2.4 3.2"/><path d="M6.6 6.6A14.8 14.8 0 0 0 2.3 11.2a1.7 1.7 0 0 0 0 1.6C3.4 14.9 7 19 12 19a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
+      <div class="tip" id="tip">Hide this pattern from the chart · signals and alerts stay on</div>
+      <div class="pop" id="pop" role="dialog" aria-label="Hidden patterns"></div>
+      <div class="toast" id="toast"><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
+    </div>
+  </div>
+  <div class="side">
+    <h3>Cara kerjanya</h3>
+    <ol>
+      <li><b>Arahkan kursor ke pola.</b> Pola itu ditonjolkan dan pola lain dipudarkan, seperti sekarang. Kartu keterangan
+      tetap mengikuti kursor. Yang baru: tombol kecil <b>Hide</b> muncul di ujung nama pola. Tombol ini diam di tempatnya,
+      jadi bisa diklik.</li>
+      <li><b>Klik Hide.</b> Gambar pola langsung hilang dari chart. Di bawah chart muncul pesan "… hidden · Undo" selama
+      5 detik.</li>
+      <li><b>Tanda "1 hidden"</b> muncul di legend Chart Patterns, jadi pola yang disembunyikan tidak terlupakan.</li>
+      <li><b>Klik tanda itu</b> untuk melihat daftar pola yang disembunyikan di chart ini. Klik <b>Show</b> untuk satu
+      pola, atau <b>Show all</b> untuk semuanya.</li>
+    </ol>
+    <p><b>Disimpan bersama chart</b> (jawaban 3 B): pilihan ini tetap ada setelah halaman dibuka ulang, dan berlaku per
+    saham dan timeframe. Pola dikenali dari jenisnya dan tanggal titik-titiknya, jadi tetap dikenali walaupun data
+    bertambah.</p>
+    <p>Di layar sentuh, kursor diganti ketukan: ketuk pola untuk menandainya, lalu tombol Hide muncul.</p>
+    <button class="reset" type="button" id="reset">Ulangi mockup</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ---------- made-up bars (no market data) ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function makeBars(path, seed) { const r = rng(seed), out = []; let prev = path[0][1];
+  for (let k = 1; k < path.length; k++) { const [i0, v0] = path[k - 1], [i1, v1] = path[k];
+    for (let i = i0; i < i1; i++) { const c = v0 + (v1 - v0) * (i - i0 + 1) / (i1 - i0) + (r() - .5) * 30, o = prev; out.push({ o, c, h: Math.max(o, c) + r() * 13, l: Math.min(o, c) - r() * 13 }); prev = c } }
+  return out }
+const B = makeBars([[0, 3600], [14, 3330], [24, 3200], [37, 3480], [51, 3215], [62, 3500], [70, 3650], [77, 3592], [86, 3668]], 7);
+const DAY = i => { const d = new Date(Date.UTC(2026, 2, 2)); let k = 0; while (k < i) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() % 6) k++ } return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) };
+
+/* ---------- the patterns as I68 draws them (CP82): colour per family, "Potential" names, the target without its price ---------- */
+const PATS = [
+  { id: 'double_bottom|' + DAY(24) + '|' + DAY(51), name: 'Potential Double Bottom', col: '#0e8f7e', dir: 1, stage: 'Breakout confirmed', bo: 3480, tg: 3760, inv: 3205,
+    zig: [[0, B[0].h], [24, B[24].l], [37, B[37].h], [51, B[51].l]], dots: [[51, B[51].l, 62, 3480], [37, 3480, 62, 3480]], fill: [[9, 3480], [24, B[24].l], [37, B[37].h], [51, B[51].l], [62, 3480]],
+    target: [62, 3480, 3760], nameAt: [0, B[0].h], pts: [[24, B[24].l, 'Bottom 1', 1], [51, B[51].l, 'Bottom 2', 1]], from: 0, to: 62 },
+  { id: 'symmetrical_triangle_up|' + DAY(20) + '|' + DAY(51), name: 'Potential Symmetrical Triangle', col: '#2962ff', dir: 1, stage: 'Awaiting breakout', bo: 3450, tg: 3790, inv: 3230,
+    zig: [], lines: [[20, 3590, 58, 3430], [24, 3210, 58, 3232]], fill: [[20, 3590], [58, 3430], [58, 3232], [24, 3210]], nameAt: [20, 3590], pts: [], from: 20, to: 58 },
+  { id: 'bullish_flag|' + DAY(62) + '|' + DAY(77), name: 'Potential Bullish Flag', col: '#e8890c', dir: 1, stage: 'Breakout confirmed', bo: 3625, tg: 3762, inv: 3580,
+    zig: [[62, 3482], [70, B[70].h]], lines: [[70, B[70].h, 78, 3622], [71, 3600, 78, 3575]], fill: [[70, B[70].h], [78, 3622], [78, 3575], [71, 3600]], target: [78, 3625, 3762],
+    nameAt: [62, 3482], nameUp: 150, pts: [], from: 62, to: 78 },
+];
+const hidden = new Set();
+
+/* ---------- drawing ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function el(p, tag, at, text) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; p.appendChild(e); return e }
+function frameOf(W, H) { const L = 58, R = W - 8, T = 44, Bt = H - 30, n = B.length + 8, lo = 3150, hi = 3810;
+  return { W, H, L, R, T, Bt, X: i => L + (i + .5) / n * (R - L), Y: v => T + (hi - v) / (hi - lo) * (Bt - T), lo, hi } }
+function badge(g, x, y, text, col, op) { const w = text.length * 6.9 + 20; el(g, 'rect', { x, y, width: w, height: 24, rx: 4, fill: col, opacity: op });
+  el(g, 'text', { x: x + 10, y: y + 16.5, fill: '#fff', 'font-size': 12.5, 'font-weight': 600, 'font-family': 'Inter, system-ui, sans-serif', opacity: op }, text); return [x, y, x + w, y + 24] }
+function draw(svg, F, hot, list) {
+  svg.innerHTML = '';
+  for (let v = 3200; v <= F.hi; v += 100) { el(svg, 'line', { x1: F.L, x2: F.R, y1: F.Y(v), y2: F.Y(v), stroke: '#f2f2f2' });
+    el(svg, 'text', { x: F.L - 6, y: F.Y(v) + 4, 'text-anchor': 'end', fill: '#6b6b6b', 'font-size': 11, 'font-family': 'Inter, system-ui, sans-serif' }, v.toLocaleString('en-US')) }
+  const cw = Math.max(2, (F.R - F.L) / (B.length + 8) * .62);
+  B.forEach((b, i) => { const c = b.c >= b.o ? '#089981' : '#f23645', x = F.X(i); el(svg, 'line', { x1: x, x2: x, y1: F.Y(b.h), y2: F.Y(b.l), stroke: c });
+    el(svg, 'rect', { x: x - cw / 2, y: F.Y(Math.max(b.o, b.c)), width: cw, height: Math.max(1, Math.abs(F.Y(b.o) - F.Y(b.c))), fill: c }) });
+  const P = ([i, v]) => `${F.X(i)},${F.Y(v)}`, nameBox = {};
+  for (const p of list) { if (hidden.has(p.id)) continue;
+    const on = hot === null || hot === p.id, a = on ? 1 : .22, g = el(svg, 'g', { 'data-id': p.id });
+    el(g, 'polygon', { points: p.fill.map(P).join(' '), fill: p.col, 'fill-opacity': hot === p.id ? .22 : on ? .14 : .08 });
+    if (p.zig.length) el(g, 'polyline', { points: p.zig.map(P).join(' '), fill: 'none', stroke: p.col, 'stroke-width': 2, opacity: a });
+    for (const l of p.lines || []) el(g, 'line', { x1: F.X(l[0]), y1: F.Y(l[1]), x2: F.X(l[2]), y2: F.Y(l[3]), stroke: p.col, 'stroke-width': 2, opacity: a });
+    for (const l of p.dots || []) el(g, 'line', { x1: F.X(l[0]), y1: F.Y(l[1]), x2: F.X(l[2]), y2: F.Y(l[3]), stroke: p.col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round', opacity: a });
+    if (p.target) { const [i, v0, v1] = p.target; el(g, 'polyline', { points: `${F.X(i)},${F.Y(v0)} ${F.X(i)},${F.Y(v1)} ${F.X(i) + 30},${F.Y(v1)}`, fill: 'none', stroke: p.col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round', opacity: a });
+      if (on) badge(g, F.X(i) + 30 - 64, F.Y(v1) - 29, 'Target', p.col, a) }
+    /* a wide invisible stroke and the area take the pointer (the painter's cpHit: inside the area or within 6 px of a line) */
+    el(g, 'polygon', { points: p.fill.map(P).join(' '), fill: 'transparent', class: 'hit' });
+    if (p.zig.length) el(g, 'polyline', { points: p.zig.map(P).join(' '), fill: 'none', stroke: 'transparent', 'stroke-width': 12, class: 'hit' });
+    if (on) { for (const [i, v, t, below] of p.pts) badge(g, F.X(i) - t.length * 3.45 - 10, F.Y(v) + (below ? 8 : -32), t, p.col, a);
+      const [ni, nv] = p.nameAt, nx = Math.max(2, Math.min(F.X(ni), F.R - 4 - (p.name.length * 6.9 + 20))), ny = p.nameUp ? F.Y(nv) - p.nameUp : Math.max(F.T, F.Y(nv) - 32);
+      nameBox[p.id] = badge(g, nx, ny, p.name, p.col, a); el(g, 'rect', { x: nameBox[p.id][0], y: nameBox[p.id][1], width: nameBox[p.id][2] - nameBox[p.id][0], height: 24, fill: 'transparent', class: 'hit' }) }
+  }
+  return nameBox;
+}
+
+/* ---------- the live chart ---------- */
+const svg = document.getElementById('svg'), F = frameOf(900, 470), $ = id => document.getElementById(id);
+let hot = null, boxes = {}, leaveT = 0, switchT = 0, toastT = 0, lastHidden = null;
+function cardHtml(p) { const c = B[B.length - 1].c, pc = v => (v >= c ? '+' : '−') + Math.abs((v / c - 1) * 100).toFixed(1) + '%', f = v => Math.round(v).toLocaleString('en-US');
+  return `<div class="h"><i style="background:${p.col}"></i>${p.name} <span style="color:#089981">▲</span></div><div class="s">${p.stage}</div>`
+    + `<div class="g"><span>Breakout</span><b>${f(p.bo)}</b><span>Target</span><b>${f(p.tg)} <span style="color:#089981">${pc(p.tg)}</span></b><span>Invalidation</span><b>${f(p.inv)} <span>${pc(p.inv)}</span></b></div>` }
+function render() {
+  boxes = draw(svg, F, hot, PATS);
+  const b = $('hide'), nb = hot && boxes[hot];
+  if (nb) { b.style.display = 'inline-flex'; b.style.left = (nb[2] + 6) + 'px'; b.style.top = (nb[1] - 1) + 'px' } else { b.style.display = 'none'; $('tip').style.display = 'none' }
+  const n = hidden.size, chip = $('chip');
+  chip.hidden = n === 0;
+  chip.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c5 0 8.6 4.1 9.7 6.2a1.7 1.7 0 0 1 0 1.6"/><path d="M6.6 6.6A14.8 14.8 0 0 0 2.3 11.2a1.7 1.7 0 0 0 0 1.6C3.4 14.9 7 19 12 19"/></svg>${n} hidden`;
+  if (!n) closePop(); else if ($('pop').style.display === 'block') openPop();
+}
+function setHot(id) { if (hot === id) return; hot = id; render() }
+svg.addEventListener('pointermove', e => {
+  const g = e.target.closest && e.target.closest('g[data-id]'), card = $('card');
+  /* on the way to the Hide button the pointer may cross another pattern: a pattern takes the hover from another only once the
+     pointer rests on it (250 ms), so the button does not run away */
+  if (g && e.target.classList.contains('hit') && hot !== null && g.dataset.id !== hot) { clearTimeout(leaveT); clearTimeout(switchT); const id = g.dataset.id; switchT = setTimeout(() => setHot(id), 250); return }
+  if (g && e.target.classList.contains('hit')) { clearTimeout(leaveT); clearTimeout(switchT); setHot(g.dataset.id); const p = PATS.find(q => q.id === hot), r = $('chart').getBoundingClientRect();
+    card.innerHTML = cardHtml(p); card.style.display = 'block';
+    /* the card follows the pointer as today, above and right of it; where it would cover the Hide button it goes below the
+       pointer, so the button stays in reach */
+    const x = Math.min(900 - card.offsetWidth - 8, e.clientX - r.left + 16), up = Math.max(8, e.clientY - r.top - card.offsetHeight - 12), hb = $('hide'),
+      over = y => hb.style.display !== 'none' && x < hb.offsetLeft + hb.offsetWidth + 6 && x + card.offsetWidth > hb.offsetLeft - 6 && y < hb.offsetTop + hb.offsetHeight + 6 && y + card.offsetHeight > hb.offsetTop - 6;
+    card.style.left = x + 'px'; card.style.top = (over(up) ? Math.min(470 - card.offsetHeight - 8, e.clientY - r.top + 22) : up) + 'px' }
+  else { card.style.display = 'none'; clearTimeout(leaveT); leaveT = setTimeout(() => setHot(null), 220) }   // a moment to reach the Hide button
+});
+svg.addEventListener('pointerleave', () => { $('card').style.display = 'none'; clearTimeout(leaveT); leaveT = setTimeout(() => setHot(null), 220) });
+$('hide').addEventListener('pointerenter', () => { clearTimeout(leaveT); clearTimeout(switchT); $('card').style.display = 'none'; const b = $('hide'), t = $('tip'); t.style.display = 'block'; t.style.left = b.offsetLeft + 'px'; t.style.top = (b.offsetTop - 30) + 'px' });
+$('hide').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; leaveT = setTimeout(() => setHot(null), 220) });
+$('hide').addEventListener('click', () => { if (!hot) return; const p = PATS.find(q => q.id === hot); hidden.add(hot); lastHidden = hot; hot = null; render(); toast(`${p.name} hidden`) });
+function toast(t) { $('toastT').textContent = t; $('toast').style.display = 'flex'; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').style.display = 'none' }, 5000) }
+$('undo').addEventListener('click', () => { if (lastHidden) hidden.delete(lastHidden); lastHidden = null; $('toast').style.display = 'none'; render() });
+function openPop() { const pop = $('pop'), list = PATS.filter(p => hidden.has(p.id));
+  pop.innerHTML = `<div class="ph">Hidden on this chart <small>SYNX · 1D</small></div>`
+    + list.map(p => `<div class="it"><i style="background:${p.col}"></i><div>${p.name}<small>${DAY(p.from)} to ${DAY(p.to)} · ${p.stage}</small></div><button type="button" data-show="${p.id}">Show</button></div>`).join('')
+    + `<div class="ft"><span>Saved with this chart. Signals and alerts stay on.</span><button type="button" data-show="*">Show all</button></div>`;
+  pop.style.display = 'block'; $('chip').setAttribute('aria-expanded', 'true') }
+function closePop() { $('pop').style.display = 'none'; $('chip').setAttribute('aria-expanded', 'false') }
+$('chip').addEventListener('click', e => { e.stopPropagation(); $('pop').style.display === 'block' ? closePop() : openPop() });
+$('pop').addEventListener('click', e => { e.stopPropagation(); const s = e.target.dataset && e.target.dataset.show; if (!s) return; if (s === '*') hidden.clear(); else hidden.delete(s); render() });
+document.addEventListener('click', () => closePop()); document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop() });
+$('reset').addEventListener('click', () => { hidden.clear(); hot = null; $('toast').style.display = 'none'; render() });
+render();
+
+</script>
+</body>
+</html>
