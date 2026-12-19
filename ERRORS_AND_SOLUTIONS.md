@@ -9386,6 +9386,93 @@ in its staleness check.
   author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
+### M958 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed in `fe7cd63b` with the drawing of CP82, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
+
+- **Numbered:** M946 until the merge of `main` `0ca09496` (2026-12-18) and M951 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
+- **Symptom:** on synthetic bars (scratch pictures `i68cmp/pics/base_drop_base_rally.png`, `base_rally_base_drop.png`)
+  the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at
+  3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020). Rally-Base-Rally
+  and Drop-Base-Drop draw their box (for example 4,390 to 4,635).
+- **Verified cause:** `terminal/src/lab/index.ts:747-748` draws a base as the box from the leg's end to the anchor
+  `base_low`; for the reversing bases (kind 1) the engine reads the base in the flipped view and its breakout line is the
+  base's other side (`chartpatterns/src/base.ts:88-89`, `c.data.lvl = b.hi`), while `base_low` sits next to the leg's end,
+  so the box has almost no height and does not reach the line.
+- **General class:** a drawing written for one form of a family and read on its siblings (KS-24).
+- **Solution:** the base box spans from the leg's end to the breakout line, the base the line was read against, for every
+  base type (`terminal/src/lab/index.ts`, CP82, `fe7cd63b`). The other places with the same mechanism: every family's
+  drawing is now built from one table per family and tested on all 36 types against the mockup's instances
+  (`terminal/tests/calc/chart_patterns_draw.test.ts`, `cp_instances.ts`).
+- **Status:** fixed in `fe7cd63b`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only: the box test gives `[47,4640]`
+  on the fix and `[47,4635]` on the old code (ledger `errors/M958`).
+- **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
+
+### M960 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
+
+- **Numbered:** M953 until the merge of `main` `265964f6` (2026-12-19), where another session's entry took it.
+- **Symptom:** on the synthetic 1h walk of `i68_settings_check.mjs`, the hover of a Continuation Down that did not break
+  out drew its name "Potential Continuation Down · not broken out" past the chart's right edge, cut after "not broker".
+- **Verified cause:** `terminal/src/app/cpDraw.ts` placed the name at its first point's x (`X(pt.nameAt)`) with no limit
+  on either side; a pattern near the right edge, or a name made longer by how it ended (CP83), ran past the plot. Mockup
+  v1 does the same at the left (the triple bottom's name starts 6 px before its card's plot), and the painter's test held
+  that position to the pixel.
+- **General class:** a label placed by its anchor alone, never measured against its box (KS-04).
+- **Solution:** the name keeps its first point's x where it fits and slides in from the edge where it does not
+  (`Math.max(2, Math.min(x, w - 4 - width))`); `tests/calc/chart_patterns_paint.test.ts` "CP83: the name stays whole inside
+  the plot" (fails on the old painter) and the name's place in the CP82 test follow it.
+- **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
+- **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
+
+### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
+
+- **Symptom:** the user (screenshot of the filter bar, "Pattern All 36" open): "ada yang terpotong, nanti di bereskan sekalian
+  sblm deploy". Only a sliver of the menu's top shows under the button; the list of 36 types is cut by the bar's edge.
+- **Verified cause:** the filter bar is a panel (`section.pn.fbar`) and every panel clips its content
+  (`pattern_scan/src/styles/pattern_scan.css` `.pn{… overflow:hidden}`); the Pattern menu is an absolute popover inside it
+  (`.dd > .pop.pat`), so all of it below the bar's bottom edge was cut. Measured on the build with the look fixture: at
+  1440, 1152 and 390 px no corner of the menu reaches the page (`elementFromPoint` hits the table beneath).
+- **General class:** a popover inside a box that clips its content (KS-04). The other places with the same mechanism were
+  checked: the page has no other popover; the Overview's and Sector's date menus stand in their page heads, not in a panel;
+  the Screener's popovers are placed at the page's top level.
+- **Solution:** the filter bar lets its content show past its edge (`.fbar{overflow:visible}`); the look check's step PM1
+  opens the menu at 1440, 1152 and 390 px and reads each corner on the page (fails on the old style).
+- **Status:** fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M961`).
+- **Lesson:** a popover's whole box is checked on the page after it opens, not only its button.
+
+### M959 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed in `9f04d0ff` with CP83, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`); pattern-worker `39871b02`)
+
+- **Numbered:** M947 until the merge of `main` `0ca09496` (2026-12-18) and M952 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
+- **Symptom:** the user (screenshots of SSIA, timeframe D): "lihat ada beberapa yang targetnya ngacok". I68's hover card of a
+  Potential Falling Wedge reads "Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%"; the drawing's
+  last leg runs from the wedge down to about 1,335, far below the wedge, where the price broke down.
+- **Verified cause (code; the SSIA instance not re-run):** before a breakout, `chartpatterns/src/core.ts` `step` moves the
+  candidate's last low (`x4`, `p4`) to any lower low (line 175) and only then asks the detector whether the pattern is over
+  (line 177-178, `consolidation.ts:148` "close below the lower line"). So the bar that breaks the pattern becomes its last low:
+  the zigzag reaches it and the invalidation is its low. An ended pattern's levels are then measured at that bar
+  (`core.ts:286` and `measure`), so a pattern that never broke out still carries a breakout, a target and an invalidation,
+  and I68 shows them, with percentages from today's close, and calls the stage only "Failed" (`terminal/src/lab/index.ts`
+  `STAGE_TXT`), with no reason, although the engine keeps it (`flags.deadReason`).
+- **General class:** a value computed for a state the object never reached, shown as if it were reached (KS-21); every
+  detector with a last low that follows the price before the breakout shares the mechanism (flags, triangles, wedges,
+  rectangles, reversals, cups, bases, continuation waves, sideways boxes).
+- **Solution (CP83, the user 2026-12-18: "Setuju usulan", "Ok boleh langsung sama pattern SCAN"; `9f04d0ff`):**
+  - the engine: when `over()` ends a pattern on a bar, `core.ts` `step` puts back the last low, its time and the
+    structure's completion it had before that bar, so the ended pattern's anchors and levels are the structure's own (one
+    place for every detector: flags, tight flags, waves, bases, reversals, cups, consolidations);
+  - how a pattern ended, in one place (`chartpatterns/src/outcome.ts`): `endKind` (reached; failed or expired after the
+    breakout; `no_breakout` before it) and `endReason` (the engine's reason in plain words, in the pattern's direction);
+    `tests/outcome.test.ts` reads every reason from the engine's files, so a reason added without words fails;
+  - the other places with the same mechanism, where an ending was read from the stage alone: I68 (Status All, Active,
+    Reached, Failed, Expired, Not broken out; the card says why; no target or invalidation for a pattern that did not break
+    out), the pattern-worker's rows (`end_kind`, `end_reason`; target and invalidation null for it) and the Pattern Scan
+    page ("Not broken out" for "Failed early"; To breakout read "passed" for a pattern that never broke out and now reads
+    "—"; the chart's steps had no line for an expiry after the breakout and now say how and why every pattern ended).
+- **Status:** fixed in `9f04d0ff`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only: `tests/outcome.test.ts` (the two
+  M959 tests fail on the old engine: the wedge's last low at its crash bar, 59.8 against 90.8), the worker's row test, the
+  page's model and look checks (ST2), the Terminal's I68 tests and `i68_settings_check.mjs` (69 checks); ledger
+  `errors/M959`, `feature/cp83-end-split`.
+- **Lesson:** a pattern that did not break out has no target or invalidation to show; the bar that ends a pattern is not
+  part of its structure.
+
 ### M922 — The alert-worker image would start without `shared/price-rows.ts`, which the Terminal's `timeframe.ts` now imports (found 2026-12-18 by the alert-worker's image test on the merged branch, before any deploy; fixed in `03040d14`, on `main` since `1329b374`; the alert-worker, uploaded by CLI, takes it at its next upload; tested by its author only)
 
 - **Symptom:** `apps/alert-worker/tests/image-imports.test.ts` failed on the session branch after the Pattern Scan page

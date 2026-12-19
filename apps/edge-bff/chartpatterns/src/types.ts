@@ -37,6 +37,9 @@ export interface Levels {
 }
 export interface Pattern {
   id: string; type: PatternType; dir: Dir; scales: number[]; stage: Stage;
+  /** in time order; the reversal family's first is `lead_in` (CP82): the highest high (lowest low for a top) of the
+      lookback before the first bottom, the start of the move into the pattern, drawn by a chart and no point of the shape
+      (times.start is the anchor after it) */
   anchors: Anchor[]; lines: Line[]; levels: Levels;
   times: { start: number; firstSeen: number; structureComplete: number | null; confirmed: number | null; outcome: number | null };
   /** at the last bar read (or the outcome bar): close, signed distance to the breakout line and to the target as

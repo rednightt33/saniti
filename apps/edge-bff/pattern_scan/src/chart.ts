@@ -32,7 +32,7 @@ import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomRes
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
   barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, ownTarget, parseKey, patOf, pglyph, placeBox,
-  pname, poleNear, poleOf, polePrice, poleStep, rowKey, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
+  endOf, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
 import type { PoleStore } from './poles.ts';
@@ -469,7 +469,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /* ---------- the lines the row describes: written when it is chosen, before its bars ---------- */
   /** the formation's dates (its first point after the pole or leg to its last) and, once its own bars are read, its length */
   function dates(r: Row, n: number | null) {
-    const pts = r.anchors.filter((a, i) => !(i === 0 && r.anchors.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
+    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
     const a = pts[0]?.t ?? r.t_start, b = pts[pts.length - 1]?.t ?? null;
     E.sub.textContent = a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
     headRowNow();
@@ -494,11 +494,14 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     E.mk.innerHTML = mk.join('');
     const st: string[] = [`<span class="s"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`];
     st.push(r.t_complete ? `<span class="s"><b>Structure complete</b> ${esc(keyLab(r.t_complete))}</span>` : `<span class="s w">Structure complete · waiting for the last ${r.dir === -1 ? 'peak' : 'low'}</span>`);
+    /* CP83: a closed pattern's last step says how it ended, when, and why in plain words (the worker's `end_reason`) */
+    const e = endOf(r), why = r.end_reason ? ` · ${esc(r.end_reason)}` : '', when = esc(keyLab(r.t_outcome));
     if (r.t_confirmed) st.push(`<span class="s"><b>Breakout</b> ${esc(keyLab(r.t_confirmed))}</span>`);
-    else if (r.stage === 'expired') st.push('<span class="s"><b>Expired</b> no breakout in time</span>');
-    else if (r.stage !== 'failed') st.push(`<span class="s w">Breakout · waiting for a close ${r.dir === 1 ? 'above' : 'below'} ${fPrice(r.breakout)}</span>`);
-    if (r.stage === 'failed') st.push(`<span class="s"><b class="dn">Failed</b> ${esc(keyLab(r.t_outcome))}</span>`);
-    if (r.stage === 'reached') st.push(`<span class="s"><b class="up">Target reached</b> ${esc(keyLab(r.t_outcome))}</span>`);
+    else if (e === null) st.push(`<span class="s w">Breakout · waiting for a close ${r.dir === 1 ? 'above' : 'below'} ${fPrice(r.breakout)}</span>`);
+    if (e === 'no_breakout') st.push(`<span class="s"><b>Not broken out</b> ${when}${why}</span>`);
+    else if (e === 'failed') st.push(`<span class="s"><b class="dn">Failed</b> ${when}${why}</span>`);
+    else if (e === 'expired') st.push(`<span class="s"><b>Expired</b> ${when}${why}</span>`);
+    else if (e === 'reached') st.push(`<span class="s"><b class="up">Target reached</b> ${when}</span>`);
     else if (r.stage === 'confirmed' && r.progress != null) st.push(`<span class="s w">Target · ${Math.round(r.progress * 100)}% of the way</span>`);
     E.steps.innerHTML = st.join('');
   }

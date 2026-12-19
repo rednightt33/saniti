@@ -1,0 +1,177 @@
+// EXEC-CHART-PATTERNS CP82 (the user 2026-12-18; mockup v1 verification/pattern_scan/mockup_i68_drawing_v1.html, "Pakai
+// rekomendasi"): I68's painter (app/cpDraw.ts) on a recording canvas, for the 36 SYNTHETIC instances the mockup drew
+// (tests/calc/cp_instances.ts), in the mockup card's own frame (560 x 300, the plot 8 px from the left, 62 px price axis,
+// 12 px above, 22 px below; the bars of the card's window, the price range over the bars and the target with 20 % below and
+// 34 % above). The chart's coordinate answers whole bars only, as lightweight-charts 5.2 does.
+import { describe, expect, it } from 'vitest';
+import { INSTANCES, MOCKUP, instance, walk } from './cp_instances';
+import { CP_DOT, CP_LABEL, cpHit, cpPaint } from '../../src/app/cpDraw';
+import { DRAWINGS } from '../../src/calc/indicators';
+
+const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', base: '#17348c', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
+const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /_base_/.test(t) ? 'base' : /resistance|support/.test(t) ? 'sideways'
+  : /triangle|rectangle|wedge/.test(t) ? 'triangle' : /double|triple|head/.test(t) ? 'reversal' : 'cup';
+const W = 560, H = 300, L = 8, R = 62, T = 12, Bm = 22, PW = W - L - R, PH = H - T - Bm, CHAR = 7;
+
+/** a canvas that records every fill, stroke and text with the state it was drawn in */
+function recorder() {
+  const ops: any[] = []; let path: any[] = [], st: any = { fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', globalAlpha: 1, dash: [], lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic' };
+  const stack: any[] = [];
+  const c: any = {
+    beginPath() { path = [] }, moveTo(x: number, y: number) { path.push(['M', x, y]) }, lineTo(x: number, y: number) { path.push(['L', x, y]) },
+    arcTo(...a: number[]) { path.push(['A', ...a]) }, arc(...a: number[]) { ops.push({ op: 'arc', a }) }, closePath() { path.push(['Z']) },
+    fill() { ops.push({ op: 'fill', path, ...st }) }, stroke() { ops.push({ op: 'stroke', path, ...st, dash: [...st.dash] }) },
+    fillText(t: string, x: number, y: number) { ops.push({ op: 'text', t, x, y, ...st }) }, measureText(t: string) { return { width: t.length * CHAR } },
+    setLineDash(d: number[]) { st.dash = d }, save() { stack.push({ ...st }) }, restore() { st = stack.pop() ?? st },
+  };
+  for(const k of ['fillStyle', 'strokeStyle', 'lineWidth', 'font', 'globalAlpha', 'lineCap', 'lineJoin', 'textAlign', 'textBaseline']) Object.defineProperty(c, k, { get: () => st[k], set: v => { st[k] = v } });
+  return { c, ops };
+}
+/** the card's frame of a type (mockup v1's `draw`: the window's bars, the price range) and a chart that answers whole bars */
+function frame(type: string) {
+  const { drawing, drawn, B } = instance(type), A = MOCKUP[type].A, last = B.C.length - 1, n = last - A + 1, slots = n + 9;
+  let lo = Infinity, hi = -Infinity; for(let i = A; i <= last; i++) { lo = Math.min(lo, B.L[i]); hi = Math.max(hi, B.H[i]) }
+  const tgt = drawn.target.v1; lo = Math.min(lo, tgt); hi = Math.max(hi, tgt); const rg = hi - lo; lo -= rg * 0.2; hi += rg * 0.34;
+  const X = (i: number) => L + (i - A + 0.5) / slots * PW, Y = (p: number) => T + (hi - p) / (hi - lo) * PH;
+  const ts = { logicalToCoordinate: (i: number) => Number.isInteger(i) ? X(i) : 0, coordinateToLogical: (x: number) => (x - L) / PW * slots + A - 0.5 };
+  return { X, Y, ts, drawing, drawn, B, A, last };
+}
+/** the instance alone painted (the walk's other patterns of its type left out), unless a drawing is given */
+function paint(type: string, o: { hot?: number | null; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
+  const fr = o.fr ?? frame(type), d = o.drawing ?? { ...fr.drawing, patterns: [fr.drawn] }, { c, ops } = recorder();
+  const prim: any = { d: { patterns: { list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
+    chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: null, hot: o.hot ?? null, hits: [] };
+  for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
+  return { ops, prim, fr };
+}
+/** a label's box from its rounded rectangle (moveTo x + r, y; arcTo x + w, y, x + w, y + h, r) */
+const boxes = (ops: any[]) => ops.filter(q => q.op === 'fill' && q.path[1]?.[0] === 'A').map(q => { const [, x1, y0, , y1, r] = q.path[1]; return { x0: q.path[0][1] - r, y0, x1, y1, r, color: q.fillStyle } });
+const texts = (ops: any[]) => ops.filter(q => q.op === 'text');
+const areas = (ops: any[]) => ops.filter(q => q.op === 'fill' && String(q.fillStyle).startsWith('rgba('));
+const TYPES = Object.keys(INSTANCES);
+
+describe('CP82: I68\'s painter, every type', () => {
+  it('the 36 instances scanned', () => { for(const t of TYPES) expect(instance(t).drawn, t).toBeTruthy() }, 120000);
+  it('no breakout dot, no invalidation; the words: the name without an arrow, the points, "Target" without its price', () => {
+    for(const t of TYPES) {
+      const { ops } = paint(t), { drawn } = instance(t), words = texts(ops).map(q => q.t);
+      expect(ops.filter(q => q.op === 'arc'), t).toEqual([]);
+      expect(words.filter(w => /Invalidation/.test(w)), t).toEqual([]);
+      expect(words, t).toContain(drawn.name); expect(words.join('|'), t).not.toMatch(/[▲▼]/);
+      expect(words.filter(w => /^Target/.test(w)), t).toEqual(['Target']);
+      expect(words.sort(), t).toEqual([drawn.name, ...drawn.pts.map((q: any) => q.label), 'Target'].sort());
+    }
+  });
+  it('every label 26 px tall, corners of 4 px, 13 px semibold text 10 px in, white on the family\'s colour', () => {
+    for(const t of TYPES) {
+      const { ops } = paint(t), bs = boxes(ops), ws = texts(ops), col = FAMCOL[famOf(t)];
+      expect(bs.length, t).toBe(ws.length);
+      for(const b of bs) { expect(b.y1 - b.y0, t).toBeCloseTo(CP_LABEL.h, 9); expect(b.r, t).toBe(4); expect(b.color, t).toBe(col) }
+      for(const [k, q] of ws.entries()) {
+        expect(q.font, t).toBe('600 13px Inter, system-ui, sans-serif'); expect(q.fillStyle, t).toBe('#ffffff');
+        expect(q.x, t).toBeCloseTo(bs[k].x0 + 10, 9); expect(q.y, t).toBeCloseTo(bs[k].y0 + 13.5, 9); expect(bs[k].x1 - bs[k].x0, t).toBeCloseTo(Math.ceil(q.t.length * CHAR) + 20, 9);
+      }
+    }
+  });
+  it('the lines in the family\'s colour, 2 px: solid where the price drew them, round dots [2, 4] where projected; the area in the same colour', () => {
+    for(const t of TYPES) {
+      const { ops } = paint(t), col = FAMCOL[famOf(t)], n = parseInt(col.slice(1), 16), strokes = ops.filter(q => q.op === 'stroke');
+      expect(strokes.length, t).toBeGreaterThan(2);
+      for(const q of strokes) {
+        expect(q.strokeStyle, t).toBe(col); expect(q.lineCap, t).toBe('round');
+        if(q.dash.length) { expect(q.dash, t).toEqual(CP_DOT); expect(q.lineWidth, t).toBe(2) }
+        else expect([2, 1.6], t).toContain(q.lineWidth);
+      }
+      const [area, ...more] = areas(ops); expect(more, t).toEqual([]);
+      expect(area.fillStyle, t).toBe(`rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},0.14)`);
+      /* a vertex between two bars (an apex, a lead-in's crossing) is placed between them, never at the chart's left edge */
+      for(const [, x] of area.path.filter((p: any[]) => p[0] !== 'Z')) expect(x, t).toBeGreaterThan(L);
+    }
+  });
+  it('the target: dotted from the breakout point to its level, 28 px to the right, the label ending 4 px before with its tail at the end', () => {
+    for(const t of TYPES) {
+      const { ops, fr } = paint(t), { drawn } = instance(t), up = drawn.dir === 1, x = fr.X(drawn.target.i), yb = fr.Y(drawn.target.v0), yt = fr.Y(drawn.target.v1);
+      const path = ops.find(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] === x + 28);
+      expect(path, t).toBeTruthy(); expect(path.dash, t).toEqual(CP_DOT);
+      expect(path.path, t).toEqual([['M', x, yb], ['L', x, yt], ['L', x + 28, yt]]);
+      const lab = texts(ops).findIndex(q => q.t === 'Target'), b = boxes(ops)[lab];
+      expect([b.x1, b.y0], t).toEqual([x + 24, up ? yt - 31 : yt + 5]);
+      const tail = ops.find(q => q.op === 'fill' && q.path.length === 4 && q.path[1][0] === 'L' && q.path[1][1] === x + 28);
+      expect(tail.path, t).toEqual([['M', x + 13, up ? yt - 5 : yt + 5], ['L', x + 28, yt], ['L', x + 23, up ? yt - 5 : yt + 5], ['Z']]);
+    }
+  });
+  it('the points\' names under a low and over a high; the name above the pattern\'s first point, clear of the candles and lines under it, never above the chart, a step up where a point\'s name is', () => {
+    let clamped = 0, stepped = 0, moved = 0, crowded = 0;
+    const over = (a: any, b: any) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > -3 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > -3;
+    for(const t of TYPES) {
+      const { ops, fr } = paint(t), { drawn, B } = instance(t), ws = texts(ops), bs = boxes(ops);
+      /* each point's name centred 22 px under its low (over its high), as the mockup places it; where a point's name placed
+         before is there, beside it (CHART_INTERACTIONS C10: labels never over each other) */
+      for(const q of drawn.pts) { const i = ws.findIndex(w => w.t === q.label), c = bs[i], y = fr.Y(q.v), cy = q.below ? y + 22 : y - 22, cx = fr.X(q.i), hw = (c.x1 - c.x0) / 2;
+        if(Math.abs((c.y0 + c.y1) / 2 - cy) < 1e-6 && Math.abs((c.x0 + c.x1) / 2 - cx) < 1e-6) continue;
+        moved++; expect(bs.slice(0, i).some(o => over(o, { x0: cx - hw, y0: cy - 13, x1: cx + hw, y1: cy + 13 })), `${t} ${q.label}: moved from a free place`).toBe(true);
+        expect(q.below ? c.y0 > y : c.y1 < y, `${t} ${q.label}: still on its side`).toBe(true) }
+      const k = ws.findIndex(q => q.t === drawn.name), b = bs[k];
+      /* above its first point, kept whole inside the plot (CP83: the mockup's triple bottom ran 6 px past the left edge) */
+      expect(b.x0, t).toBeCloseTo(Math.max(2, Math.min(fr.X(drawn.nameAt), W - 4 - (b.x1 - b.x0))), 9);
+      expect(b.y0, t).toBeGreaterThanOrEqual(3);
+      /* the highest of the candles under it (the lines and points are under those or the label's own check) */
+      const j0 = Math.floor(fr.ts.coordinateToLogical(b.x0)), j1 = Math.ceil(fr.ts.coordinateToLogical(b.x1));
+      let top = Infinity; for(let j = Math.max(0, j0); j <= Math.min(B.H.length - 1, j1); j++) top = Math.min(top, fr.Y(B.H[j]));
+      if(b.y0 <= 3) { clamped++; continue }
+      expect(b.y1, `${t}: the name over the candles under it`).toBeLessThanOrEqual(top - 9 + 1e-9);
+      const pref = { ...b, y0: b.y0, y1: b.y1 }, low = { ...b, y0: b.y0 + 30, y1: b.y1 + 30 };
+      if(bs.some((o, m) => m !== k && over(o, low)) && b.y1 < top - 9 - 1e-6) stepped++;   // stepped up from a point's name
+      /* over no other label; where none of its places (its own, 30 and 60 px higher, inside the chart) is free it keeps its
+         own, over the points' names, as the mockup draws it (C10 would leave it out; the Terminal's taller chart rarely needs it) */
+      if(bs.some((o, m) => m !== k && over(o, pref))) {
+        crowded++;
+        for(const y of [b.y0 - 30, b.y0 - 60]) if(y >= 3) expect(bs.some((o, m) => m !== k && over(o, { ...b, y0: y, y1: y + 26 })), `${t}: a free place left at ${y}`).toBe(true);
+      }
+    }
+    expect(clamped).toBeLessThan(TYPES.length / 2); expect(stepped).toBeGreaterThan(0); expect(moved).toBeLessThanOrEqual(2); expect(crowded).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('CP82: the Style switches and an ended pattern', () => {
+  it('each layer switch takes away its part only: the area, the lines, the names, the points\' names, the target', () => {
+    const t = 'double_bottom', all = paint(t).ops, { drawn } = instance(t), words = (ops: any[]) => texts(ops).map(q => q.t).sort();
+    const no = (k: string) => paint(t, { on: { [k]: false } }).ops;
+    expect(areas(no('area')).length).toBe(0); expect(areas(all).length).toBe(1);
+    expect(no('lines').filter(q => q.op === 'stroke').length).toBe(1);                            // the target's path alone
+    expect(words(no('names'))).toEqual(words(all).filter(w => w !== drawn.name));
+    expect(words(no('points'))).toEqual(words(all).filter(w => !/^Bottom/.test(w)));
+    const lv = no('levels'); expect(words(lv)).toEqual(words(all).filter(w => w !== 'Target'));
+    expect(lv.filter(q => q.op === 'stroke').length).toBe(all.filter(q => q.op === 'stroke').length - 1);
+  });
+  it('an ended pattern: faded with no label until the pointer is on it, then its name with its stage; never a target', () => {
+    const B = walk(92, 284), d: any = DRAWINGS.chart_patterns(B as any, { hidden_types: TYPES.filter(t => t !== 'double_bottom') });
+    const db = d.patterns.find((x: any) => x.breakout?.i === 243);
+    expect(db.closed).toBe(true); expect(db.stage).toBe('Target reached');
+    const fr = { ...frame('double_bottom') }, quiet = paint('double_bottom', { drawing: d, fr }), lit = paint('double_bottom', { drawing: d, fr, hot: db.g });
+    expect(texts(quiet.ops).length).toBe(0);
+    expect(quiet.ops.filter(q => q.op === 'stroke').every(q => q.globalAlpha === 0.5)).toBe(true);
+    expect(texts(lit.ops).map(q => q.t).sort()).toEqual(['Bottom 1', 'Bottom 2', 'Potential Double Bottom · target reached']);
+    expect(lit.ops.some(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] - q.path[1][1] === 28)).toBe(false);
+  });
+  it('the pointer finds a pattern on its area, its zigzag or one of its lines (the dotted breakout leg too)', () => {
+    const { prim, fr } = paint('double_bottom'), { drawn } = instance('double_bottom');
+    const leg = drawn.lines.find((l: any) => l.role === 'breakout_leg'), mx = (fr.X(leg.i0) + fr.X(leg.i1)) / 2, my = (fr.Y(leg.v0) + fr.Y(leg.v1)) / 2;
+    expect(cpHit(prim, mx, my + 4)).toBe(drawn.g);
+    expect(cpHit(prim, 2, 2)).toBe(null);
+  });
+});
+
+describe('CP83: the name stays whole inside the plot', () => {
+  it('a name with how the pattern ended, its first point near either edge, slides in rather than being cut', () => {
+    for(const t of ['double_bottom', 'bullish_flag', 'rising_wedge']) {
+      const fr = frame(t), name = fr.drawn.name + ' · not broken out';
+      for(const at of [fr.last + 4, fr.A - 6]) {
+        const { ops } = paint(t, { fr, drawing: { ...fr.drawing, patterns: [{ ...fr.drawn, suffix: ' · not broken out', nameAt: at }] } });
+        const txt = texts(ops).find(q => q.t === name), b = boxes(ops).find(q => txt && q.x0 <= txt.x && txt.x <= q.x1);
+        expect(txt, `${t} at ${at}`).toBeTruthy();
+        expect(b!.x0, `${t} at ${at}`).toBeGreaterThanOrEqual(0); expect(b!.x1, `${t} at ${at}`).toBeLessThanOrEqual(W);
+      }
+    }
+  });
+});

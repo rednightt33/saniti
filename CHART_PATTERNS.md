@@ -49,6 +49,18 @@ families. Pure module: no DOM, no Node API, no clock.
    target, the invalidation and the height are frozen at that bar) → `reached` (target), `failed` (invalidation),
    `expired` (no breakout in time, or no outcome within `maxOutcomeBars` 60) or `ambiguous` (target and invalidation in one
    bar). A target at or below zero is null (CP13).
+   - **How a pattern ended** (`outcome.ts`, CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti
+     dipecah", "Setuju usulan"): `endKind` reads the stage with whether the breakout was confirmed: `reached`; `failed`
+     (ambiguous too) or `expired` after the breakout; `no_breakout` when it ended before it, whatever its stage (failed: it
+     broke the other way; expired: it ran out of time). `endReason` gives the engine's reason (`flags.deadReason`) in plain
+     words in the pattern's direction (a bearish pattern's "lower line" in the flipped view is the chart's upper one).
+     `tests/outcome.test.ts` reads every reason the engine's files give and fails when one has no words, or words outlive
+     their reason. I68 and the pattern-worker (so the Pattern Scan page) read both; neither shows a target or an
+     invalidation for a pattern that did not break out.
+   - **The bar that ends a pattern before its breakout** is not its last low (ERRORS M959): `over()` judges the shape with
+     that bar's low, and when it ends the pattern the last low, its time and the structure's completion go back to what
+     they were, so the ended pattern's anchors and levels are the structure's own (SSIA daily: a falling wedge closed below
+     its lower line and took that bar's low as its last low: a target of +99.8 % and an invalidation of 1,335).
 6. **Causality.** At bar t the engine knows only bars up to t: a pivot is used from the bar it is known, indicator series
    are the Terminal's causal formulas (`terminal/src/calc/indicators.ts` `F`), the last point of a structure is the running
    extreme, and a breakout that happened before its structure was known ends the candidate. `causal.ts` `knownBy` is the
@@ -56,8 +68,9 @@ families. Pure module: no DOM, no Node API, no clock.
 7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
    duplicates of the first confirmed; the others carry `duplicateOf`. Families do not merge each other: a tight flag and a
    channel flag on the same pole are both reported (how often: not measured).
-8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known),
-   lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
+8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known, in
+   time order; a reversal's first is `lead_in`, CP82: the start of the leg into its first bottom, for a chart to draw and
+   read by no rule; `times.start` is the anchor after it), lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
    metrics, flags (marks), fingerprint (indicator values, never a gate) and checks. `patternSignals` gives the
    Screener-style series (1 on the bar a type's breakout is confirmed).
 9. **Bar length.** The engine reads the bar length from the bar keys (daily, or the usual gap between intraday keys); a
@@ -113,8 +126,11 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
 - **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
   user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
   - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
-  - **Status**: All, Active (forming, awaiting, confirmed), Reached (target), Failed (invalidation); expired and ambiguous
-    only under All. The drawing only: an output is known at its breakout's close, a stage only later (the look-ahead gate).
+  - **Status** (a select since CP83; six did not fit the pill): All, Active (forming, awaiting, confirmed), Reached
+    (target), Failed (invalidation after the breakout, ambiguous too), Expired (no outcome in time after the breakout), Not
+    broken out (ended before any breakout: it broke the other way or ran out of time; no target, no invalidation on its
+    card, its reason in plain words there). The drawing only: an output is known at its breakout's close, a stage only
+    later (the look-ahead gate).
   - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
     Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
     unticked ones). Duplicates are left out first, as the worker does.
@@ -128,7 +144,66 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     breakout line, a tight flag's or a continuation wave's pullback included (they had lines only before). The pattern
     clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
     before, another pattern in focus faded an area to 22% of its own, as little as 1%).
-  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
+  - **Drawing** (CP82, the user 2026-12-18 after two reference pictures: "chart pattern masih kurang yang di terminal,
+    tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1
+    `verification/pattern_scan/mockup_i68_drawing_v1.html`, its recommended switches: "Pakai rekomendasi"): one colour per
+    family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Base `#17348c`, Sideways channel `#a16207`, Triangle and
+    rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/lab/index.ts` `CP_FAMILIES`, the one place);
+    lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
+    leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
+    point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex; a base's
+    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958); a
+    reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
+    <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
+    its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The
+    Style switch `levels` is named "Target". Painted by `terminal/src/app/cpDraw.ts`; tests
+    `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
+    instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
+    `leadInMinBars` 5): the reading the mockup drew, near the pattern.
+  - **The price axis** (CP84 (1), the user 2026-12-19: "A. Sumbu dilebarkan sampai target", with the Pattern Scan page's
+    limit, "A — Pakai aturan A2"; illustration `verification/pattern_scan/mockup_cp84_choices.html`): the auto-fitted price
+    axis takes the targets of the active patterns whose breakout bar is in view (hidden and ended ones left out, and none
+    with the Style switch Target off), nearer targets first, while the range with them spans at most 1.3 times the candles'
+    in view (`terminal/src/app/cpDraw.ts` `cpAxis`, the page's `homeY` rule; the candles' lows and highs, their closes on a
+    line or return chart, in the chart's unit). The library merges that range with the candles' inside the price series' own
+    fit, so it takes the series' room (8 % above, 22 % below for the volume; `app/chart.ts` withRoom) and glides as any
+    auto-fitted axis (CHART_INTERACTIONS C15); a price axis the person stretched stays as they set it. A target farther than
+    that keeps the axis: its dotted line runs to the plot's edge and "Target ↑" ("Target ↓" for a bearish one) waits at the
+    top (bottom) edge, 6 px before the target's x. The target labels keep clear of the chart's notes at its top right ("1H
+    history … · Data through …"): the edge label a step of 30 px further in, a label in the plot on the other side of its
+    line. In mockup v1's 36 card windows the limit takes 5 of the 24 targets outside the candles' range and leaves 19 at the
+    edge (`terminal/tests/calc/chart_patterns_hide.test.ts`).
+  - **Labels with no free place** (CP84 (2), the user 2026-12-19: "B. Dibiarkan menimpa (seperti sekarang)"): a point's
+    label or the pattern's name keeps its first place over another label, an exception to C10 (`CHART_INTERACTIONS.md`,
+    the I68 row).
+  - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
+    pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %, the others faded without their labels);
+    only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
+    keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
+    and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
+  - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
+    (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1
+    `verification/pattern_scan/mockup_i68_hide_v1.html`): the pattern under the pointer, or the selected one with no hover
+    (the touch path: a tap, then Hide), has a Hide button (an eye with a stroke and "Hide", 26 px) at the end of its name
+    label, before the label where the plot ends; its tooltip "Hide this pattern from the chart · signals and alerts stay on".
+    On the way to the button the pointer may cross another pattern: one takes the hover from another only after the pointer
+    rests on it 250 ms, and off a pattern the hover stays while the pointer moves and 220 ms after it rests (`CpHover`); the
+    card goes under the pointer where it would cover the button. Hide takes the pattern's drawing off the chart and out of the
+    pointer's reach at once (the outputs, the Backtest, the Screener and the alerts are untouched: the list is no parameter),
+    clears its selection, and shows "<name> hidden · Undo" at the foot of the plot for 5 s.
+  - **The hidden list**: the legend row's chip "N hidden" opens "Hidden on this chart  <TICKER · TF>" under the row: each
+    hidden pattern with its colour, name, dates (its start to its breakout, end or newest bar) and stage ("Not drawn with
+    these settings" when a Status or Patterns choice leaves it out), and Show; the footer "Saved with this chart. Signals and
+    alerts stay on." with Show all; Esc or a press outside closes it. It is kept in the I68 entry's style,
+    `style.cpHidden = { "<TICKER>|<TF>": [{ k, n, c, t0, t1 }] }`, saved with the chart's indicators (`ml.ind.v1`, which the
+    account and a saved layout keep; never in a preset); `k` is the engine's pattern id, its type and the bar keys (dates, or
+    dates and times) of its points (`double_bottom:2019-09-18:2019-10-02`), never their indices, so a pattern stays hidden
+    as bars are added and the oldest leave the window. The settings window's Reset keeps the list (it is no field of that
+    window; Show all is its reset).
+  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build), and
+    `i68_hide_check.mjs` beside it (the hover and its button, Hide, Undo, the list, a reload, the selection, the axis, a pan
+    frame, the pictures beside mockup v1 and the CP84 illustration).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
 `PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
@@ -151,11 +226,11 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − 0.8 × pole | the pennant's highest high | as `bullish_flag` |
 | `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + 0.8 × pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
 | `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − 0.8 × pole | the pullback's high | as `bullish_tight_flag` |
-| `double_bottom` | reversal (`reversal.ts`) | B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
+| `double_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
 | `double_top` | reversal (`reversal.ts`) | mirror of `double_bottom` | close below the neckline | neckline − height | the last top | — |
-| `triple_bottom` | reversal (`reversal.ts`) | B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
+| `triple_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
 | `triple_top` | reversal (`reversal.ts`) | mirror of `triple_bottom` | close below the neckline | neckline − height | the last top | — |
-| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
+| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | (lead-in L0, drawn only) LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
 | `head_and_shoulders` | reversal (`reversal.ts`) | mirror of `inverse_head_and_shoulders` | close below the neckline | neckline − height | the right shoulder | — |
 | `ascending_triangle_up` | consolidation (`consolidation.ts`) | level highs, rising lows (4 or 5 points) | close above the upper line | line + width at the first bar | the lower of the last low and the lower line at the breakout | — |
 | `ascending_triangle_down` | consolidation (`consolidation.ts`) | an ascending triangle that breaks down (the mirror of a descending one) | close below the lower line | line − width | the higher of the last high and the upper line | — |
@@ -273,5 +348,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
-| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

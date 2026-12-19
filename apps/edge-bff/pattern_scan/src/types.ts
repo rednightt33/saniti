@@ -6,6 +6,8 @@ export type Tf = '1D' | '4h' | '1h' | '15m';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
 export type Dir = 1 | -1;
+/** CP83: reached; failed or expired after the breakout; not broken out when it ended before it (CONTRACT.md `end_kind`) */
+export type EndKind = 'reached' | 'failed' | 'expired' | 'no_breakout';
 
 export interface Anchor { role: string; t: string; price: number; kind: 'H' | 'L'; provisional: boolean }
 export interface Line { role: string; a: { t: string; price: number }; b: { t: string; price: number } }
@@ -17,6 +19,8 @@ export interface Row {
   textbook: boolean; lower_tf: boolean; box_bars: number | null; vol_ratio: number | null;
   t_start: string | null; t_seen: string | null; t_complete: string | null; t_confirmed: string | null; t_outcome: string | null;
   close: number; breakout: number; target: number | null; invalidation: number | null; height: number;
+  /** CP83: how a closed pattern ended and why, in plain words (null while active; absent from a row of an older worker) */
+  end_kind?: EndKind | null; end_reason?: string | null;
   to_breakout: number | null; to_target: number | null; progress: number | null; rr: number | null; age_bars: number;
   anchors: Anchor[]; lines: Line[];
   value20: number | null; rvol: number | null;

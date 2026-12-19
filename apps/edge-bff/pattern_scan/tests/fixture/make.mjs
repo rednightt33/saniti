@@ -112,14 +112,20 @@ function series(st, tf, type, tpl, stage, seed) {
   const detBar = Math.min(last, ax[L - 1] + 5), valBar = stage === 'forming' ? null : Math.min(last, ax[L] + 5);
   const act = ['forming', 'awaiting', 'confirmed'].includes(stage), pre2 = stage === 'forming' || stage === 'awaiting';
   const outBar = hitBar ?? failBar ?? (stage === 'expired' ? last : null);
+  const noBreak = bBar === null && (stage === 'failed' || stage === 'expired');
   const progress = bBar !== null && (stage === 'confirmed' || stage === 'reached') && d * (Tg - B) > 0 ? d * (C - B) / (d * (Tg - B)) : null;
   let rr = null; if (pre2 || stage === 'confirmed') { const rw = d * (Tg - C), rk = d * (C - I); if (rw > 0 && rk > 0) rr = rw / rk }
   const row = {
     ticker: st.tk, name: st.name, sector: st.sec, tf, id: `${type}:${ax[1]}:${ax[L]}`, type, dir: d, stage,
     textbook: false, lower_tf: false, box_bars: null, vol_ratio: null,
     t_start: keys[Math.max(0, ax[0])], t_seen: keys[detBar], t_complete: valBar == null ? null : keys[valBar], t_confirmed: bBar == null ? null : keys[bBar], t_outcome: outBar == null ? null : keys[outBar],
-    close: C, breakout: rp(B), target: rp(Tg) > 0 ? rp(Tg) : null, invalidation: rp(I), height: rp(Mp),
-    to_breakout: bBar == null ? (B - C) / C : null, to_target: (Tg - C) / C, progress, rr, age_bars: bBar != null ? last - bBar : last - detBar,
+    /* CP83 (CONTRACT.md `end_kind`, `end_reason`): this fixture's failed and expired patterns end before a breakout, so they
+       are "not broken out", with no target and no invalidation and the engine's words for why */
+    close: C, breakout: rp(B), target: noBreak ? null : rp(Tg) > 0 ? rp(Tg) : null, invalidation: noBreak ? null : rp(I), height: rp(Mp),
+    end_kind: stage === 'reached' ? 'reached' : noBreak ? 'no_breakout' : null,
+    end_reason: stage === 'reached' ? 'reached its target' : stage === 'failed' ? (d === 1 ? 'broke the other way: closed below the lower line' : 'broke the other way: closed above the upper line')
+      : stage === 'expired' ? 'ran out of time: the pattern took too long to break out' : null,
+    to_breakout: bBar == null ? (B - C) / C : null, to_target: noBreak ? null : (Tg - C) / C, progress, rr, age_bars: bBar != null ? last - bBar : last - detBar,
     anchors, lines, value20: null, rvol: null,
   };
   const vol = pb.map(() => Math.round(1e5 + r() * 4e6));

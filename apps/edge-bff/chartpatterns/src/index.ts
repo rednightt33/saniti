@@ -5,3 +5,4 @@ export { scanPatterns, patternSignals, scanFlags, flagSignals } from './engine.t
 export { knownBy } from './causal.ts';
 export { scanPoles, type PoleEvent } from './poles.ts';
 export { BarLength, barMinutes, DAY_MINUTES } from './barlength.ts';
+export { endKind, endReason, END_KINDS, END_WORDS, DEAD_ONLY, REASONS_WITH_WORDS, type EndKind } from './outcome.ts';
