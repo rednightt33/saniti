@@ -2676,7 +2676,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1009` | CI red on main 65ae72fa: the Screener's bundle test refused the icon version 20261219b | `8b9c0fdb5` | branch | M1009 | 0 |
+| `errors/M1009` | CI red on main 65ae72fa: the Screener's bundle test refused the icon version 20261219b | `8b9c0fdb5`, `ea5fa2c23` | branch | M1009 | 0 |
 
 ## Hitungan per status
 

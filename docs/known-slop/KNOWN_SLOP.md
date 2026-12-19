@@ -1029,6 +1029,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1007 | The Terminal opened with the shipped defaults (rail, buttons, Flow fold, logo), changed to the browser's settings once the chart was drawn (found by the user) | KS-33 |
 | M1008 | Chart 1 of a grid drawn 8 px into the chart below: a chart-box change not carried to the grid | KS-24, KS-08 |
 | M1009 | CI red: the icons' new version not in the form the pages' bundle tests read, those tests left out of the change's targeted tests | KS-29, KS-24 |
+| M1010 | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history again on the main thread (found by the user) | KS-13 |
 
 ### Checker findings with no ERRORS entry
 

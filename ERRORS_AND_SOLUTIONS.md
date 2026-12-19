@@ -10149,7 +10149,37 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1009 — CI red on `main` `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test refused the new icon version `20261219b` (found 2026-12-19 in the CI read at the end of the RF43-RF47 deploy, run `50505235171`; fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only)
+### M1010 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; open, the fix waits for UD513)
+
+- **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
+  daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
+  Chart Patterns, Alpha Price Structure V2, Institutional vs Retail Net; every write to the account blocked in the test browser):
+  a switch to 1H, 15M or 5M holds the page in one block of 684-865 ms (CPU at normal speed), to D 352-421 ms, to W 145-148 ms;
+  without indicators the longest block is 124-182 ms on 15M and 5M.
+- **Root cause (verified):** a CPU profile of the switch D→15M: `switchTimeframe` 690 ms, of which the Chart Patterns scan
+  (`scanPatterns`, `terminal/src/lab/index.ts:703-709` `cpScan`) 550 ms over 6,065 candles; the switch to D 398 ms, the scan 304 ms
+  over 2,165 candles. The scan reads every candle, so its time grows with their number, and an intraday chart holds about three
+  times the candles of a daily one (1H 6,375, 15M 6,065, 5M 7,376). The same scan runs at every live price change: the live pass
+  recomputes each price indicator at most every `FOLLOW_MS` 3 s (`app/liveBar.ts:34`, `:138`; `app/indicators.ts:1650-1662`, one
+  indicator per task, each over the whole series), and `cpScan`'s cache is keyed on the newest close, so a new close scans again.
+  Simulated in the test browser (the newest close moved by 5, `ctx.liveIndicators` called as `liveBar.ts:138` does): one block per
+  change of 596 ms on 5M, 408-576 ms on 15M, 485 ms on 1H, 192-208 ms on D, 54-73 ms on W.
+- **Not the cause (verified):** the work of a drag, a wheel zoom and the crosshair is the same on every timeframe (CPU 4x slower:
+  frame medians alike; JavaScript per drag 714 ms on D, 759 ms on 15M in a Chrome trace).
+- **Suspected, not verified:** the size of the freeze on the user's own computer (this machine's speed); the live part was
+  simulated, not measured in market hours (check: the same measurement on a weekday between 09:00 and 16:00 WIB).
+- **General class:** a computation over the whole candle history run in one block on the page's main thread and run again on every
+  new piece of data (a timeframe switch, a page rebuild for a new intraday candle, a live price change): its freeze grows with the
+  number of candles. Same mechanism: every registry price indicator recomputed by the live pass (cheap today, each under 50 ms
+  except I68), the page rebuild for a new intraday candle (every 5 minutes on 5M), the Flow indicators' broker data placed on
+  intraday candles (`onTheCandles`, 123 ms on the 15M switch), and cross-asset or macro series added to intraday charts later.
+- **Solution:** open; options asked as UD513 (A: heavy indicators computed in a Web Worker; B: on a live change an indicator over 50 ms
+  follows at the candle's close; C TEMPORARY: the scan cut into pieces of at most 50 ms).
+- **Status:** open; the fix waits for the user's choice (UD513, EXEC-REFINE-17DEC RF49).
+- **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
+  not only on the daily chart it was built on.
+
+### M1009 — CI red on `main` `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test refused the new icon version `20261219b` (found 2026-12-19 in the CI read at the end of the RF43-RF47 deploy, run `50505235171`; fixed in `8b9c0fdb5` and `ea5fa2c23` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** `apps/edge-bff/screener/tests/bundle/bundle.test.mjs` "links the EDGE icons that edge-bff serves": the page's
   `<link rel="icon" href="/favicon.svg?v=20261219b">` does not match `(\?v=\d{8})?`. Every other job and workflow of the commit
@@ -10161,8 +10191,9 @@ in its staleness check.
   out (KS-29, KS-24; M997, M1005).
 - **Solution:** the version is `20261220` (eight digits) in every page and `test_ui_1015c`; the Screener's bundle test (35) and the
   Backtest's (6) pass on their builds, the icon tests (16) too. The fix reaches the beta with the next deploy (the user's go).
-- **Status:** fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only.
-- **Lesson:** a change of the pages' shared links runs every page's bundle test with it.
+- **Status:** fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only. The Watchlist page's link was left out of
+  that commit (the edit made, not staged) and is committed in `ea5fa2c23`; `git grep 20261219b -- apps` finds none now.
+- **Lesson:** a change of the pages' shared links runs every page's bundle test with it, and `git status` is read before the commit.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

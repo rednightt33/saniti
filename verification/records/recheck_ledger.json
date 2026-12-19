@@ -43448,11 +43448,12 @@
     "M1009"
    ],
    "fix_commits": [
-    "8b9c0fdb5"
+    "8b9c0fdb5",
+    "ea5fa2c23"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: Screener bundle 35, Backtest bundle 6, test_ui_1015c and test_ui_1019b 16",
+   "author_test": "By its author only: Screener bundle 35, Backtest bundle 6, test_ui_1015c and test_ui_1019b 16; the Watchlist page (left out of 8b9c0fdb5) in ea5fa2c23, no link of an EDGE page on 20261219b left (git grep)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
