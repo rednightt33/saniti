@@ -252,8 +252,8 @@ export function startGrid() {
   setTimeout(tick, 250);
   /* EXEC-REFINE-17DEC RF26: a chart's floating dialog (ui/floatDialog.ts: a settings or alert dialog with no grey layer, so its
      frame no longer covers the page under the pointer) and the lists it opens may stand over another chart's cell: the pointer
-     over them goes to their frame */
-  const FLOATING = '.idlg-back.idlg-float:not([hidden]) > .idlg, .cs-pop:not([hidden]), .al-pop, .rc-pop';
+     over them goes to their frame. RF35: not while it is stepped aside for a pick on that frame's chart (ui/aside.ts) */
+  const FLOATING = '.idlg-back.idlg-float:not([hidden]):not([data-aside]) > .idlg, .cs-pop:not([hidden]), .al-pop, .rc-pop:not([data-aside])';
   const floatingAt = (x: number, y: number) => { for (const k of shown()) { if (!k) continue;
     try { for (const el of S.frames[k]?.f.contentDocument?.querySelectorAll(FLOATING) || []) { const q = el.getBoundingClientRect(); if (x >= q.left && x < q.right && y >= q.top && y < q.bottom) return k } } catch { /* loading */ } }
     return 0 };

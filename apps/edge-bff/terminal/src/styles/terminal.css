@@ -937,6 +937,8 @@ body.st-dragging,body.st-dragging *{cursor:grabbing!important;user-select:none}
 .rc-chart{height:26px;padding:0 9px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:500;white-space:nowrap}
 .rc-chart:hover{background:var(--hover)}
 .rs-layer{position:absolute;inset:0;z-index:30;cursor:col-resize;touch-action:none}
+/* EXEC-REFINE-17DEC RF35 (src/ui/aside.ts): a floating surface over the chart stepped aside while a period is picked on it */
+[data-aside],[data-aside] *{visibility:hidden!important;pointer-events:none!important}
 .rs-band{position:absolute;top:0;bottom:0;background:rgba(0,112,243,.12);border-left:1px solid rgba(0,112,243,.6);border-right:1px solid rgba(0,112,243,.6)}
 .chart-wrap.ev-rail .rs-band{bottom:24px}
 .rs-hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:var(--text);color:#fff;font-size:11.5px;white-space:nowrap;pointer-events:none}
