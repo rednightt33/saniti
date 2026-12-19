@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1010): a registry indicator computed in the Web Worker (calc/computeJob.ts) gives what
+/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012): a registry indicator computed in the Web Worker (calc/computeJob.ts) gives what
    the page computed before (app/indicators.ts regDef: F[key], settled() for a settle rule, DRAWINGS[key] on the candles), and its
    answer survives the copy the worker's postMessage makes (structuredClone). Every formula the registry and the lab module hold
    is run, not a chosen few: a new one enters by registering. The decision which computation leaves the page

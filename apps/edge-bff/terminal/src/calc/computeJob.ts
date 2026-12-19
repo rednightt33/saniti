@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1010; the user 2026-12-19: "Oke, jalankan 70% dan perbaikan 15 dan 5 menit. By the way,
+/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "Oke, jalankan 70% dan perbaikan 15 dan 5 menit. By the way,
    ini efek juga ya ke 1 jam"): one registry indicator's computation, as the page's app/indicators.ts regDef runs it, written so
    it runs the same in the page and in its Web Worker (calc/computeWorker.ts). Pure: the formula maps (F, DRAWINGS, SETTLE) are
    the calc modules', with the lab formulas registered by whoever imports '@edge-lab' first (the worker does; the page's

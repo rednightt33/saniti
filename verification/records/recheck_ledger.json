@@ -43420,11 +43420,10 @@
    "finding": "Check the change (UD510 A): the browser tab's icon, the 32 px icon and the 180 px home-screen icon show the stripes 20% larger; the top-left mark (light: brand-light.svg, dark: brand-dark.svg) unchanged; every page asks for the new icon (?v=20261219b).",
    "errors": [],
    "fix_commits": [
-    "8881ff1c6",
-    "8b9c0fdb5"
+    "8881ff1c6"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_ui_1019b, test_ui_1015c (16), favicon_before_after.png",
    "status": "to_check",
    "open_row": "",
@@ -43438,28 +43437,81 @@
   },
   {
    "key": "errors/M1009",
-   "execution": "EXEC-REFINE-17DEC",
-   "area": "Shell: favicon",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
    "run": "",
    "finding_id": "M1009",
-   "title": "CI red on main 65ae72fa: the Screener's bundle test refused the icon version 20261219b",
-   "finding": "ERRORS M1009 symptom: run 50505235171, job screener-and-backtest-page: screener/tests/bundle/bundle.test.mjs 'links the EDGE icons that edge-bff serves': /favicon.svg?v=20261219b does not match (\\?v=\\d{8})?.",
+   "title": "I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern)",
+   "finding": "ERRORS M1009 symptom: the user's MAPA daily continuation down showed a triangle under the breakout line that no candle traced (\"kenapa bentuknya ada segitiga yang saya tanda merahin\"); the audit of the 36 types found the same for both tight flags, and seven two-line patterns whose area's left edge ran from one line's first touch to the other's, shading the move into the pattern.",
    "errors": [
     "M1009"
    ],
    "fix_commits": [
-    "8b9c0fdb5",
-    "ea5fa2c23"
+    "2a783a62"
    ],
-   "fix_note": "",
-   "runs_on": "branch",
-   "author_test": "By its author only: Screener bundle 35, Backtest bundle 6, test_ui_1015c and test_ui_1019b 16; the Watchlist page (left out of 8b9c0fdb5) in ea5fa2c23, no link of an EDGE page on 20261219b left (git grep)",
+   "fix_note": "terminal/src/lab/index.ts cpShape: continuation waves and tight flags as measured moves (pole, breakout line, leg to the target; no area); a two-line area from the later first touch, the wedges as before (the user); app/cpDraw.ts paints the leg and finds a lines-only pattern near its lines",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns.test.ts, chart_patterns_draw.test.ts, chart_patterns_paint.test.ts (each new test fails on the old drawing), the Terminal suite 1937 of 1937; i68_hide_check 60 of 60, i68_settings_check 69 of 69; 44 renders compared with the beta's",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Run every page's bundle test on main; open the beta's pages and read their icon links (one version, eight digits).",
+   "recheck_action": "On the beta, a daily chart with a continuation wave and a tight flag: only the pole, the dotted breakout line and a dotted leg to Target; a triangle, rectangle or flag shaded from the later first touch, the two wedges as before; the reversals unchanged.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1009; CI run 50505235171",
+   "evidence": "ERRORS M1009",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1010",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "run": "",
+   "finding_id": "M1010",
+   "title": "The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit)",
+   "finding": "ERRORS M1010 symptom: i68_hide_check.mjs three axis checks red on main 65ae72fa (the price axis [1470, 5064] where the check wanted [2976, 4516]); the same on main alone.",
+   "errors": [
+    "M1010"
+   ],
+   "fix_commits": [
+    "735ad27f"
+   ],
+   "fix_note": "verification/terminal_api/terminal_look/i68_hide_check.mjs: PRICE_FILL read from terminal/src/data/priceRoom.ts, the room as roomed computes it",
+   "runs_on": "beta",
+   "author_test": "By its author only: i68_hide_check 60 of 60 on the merged build (3 red before)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run i68_hide_check.mjs on the beta's build: 60 of 60; change PRICE_FILL locally and see the check follow it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1010",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1011",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Screener and Backtest pages: perbaikan",
+   "run": "",
+   "finding_id": "M1011",
+   "title": "CI red on main: the Screener's bundle test wrote the icons' version as eight digits (RF47 made it 20261219b)",
+   "finding": "ERRORS M1011 symptom: CI run 50515117904 (and 50505235171 of 65ae72fa), screener-and-backtest-page: bundle.test.mjs 'links the EDGE icons that edge-bff serves' did not match favicon.svg?v=20261219b.",
+   "errors": [
+    "M1011"
+   ],
+   "fix_commits": [
+    "1c957fe4"
+   ],
+   "fix_note": "screener/tests/bundle/bundle.test.mjs and backtest/tests/bundle.test.mjs read the icon links from static/index.html and require the built page to carry them",
+   "runs_on": "beta",
+   "author_test": "By its author only: Screener bundle 35 of 35, Backtest bundle 6 of 6 on fresh builds",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "CI's screener-and-backtest-page job green on main; change the version in static/index.html alone and see both bundle tests fail.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1011",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -43490,15 +43542,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1010",
+   "key": "errors/M1012",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Terminal: indicator computations",
    "run": "",
-   "finding_id": "M1010",
+   "finding_id": "M1012",
    "title": "The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread",
-   "finding": "ERRORS M1010 symptom: the user 2026-12-19: \"ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding daily/ weekly\" (and \"1 jam juga jadi lama\"). Measured on the beta with the user's layout (AALI): a switch to 1H/15M/5M held the page 684-865 ms in one block (D 352-421, W 145-148); a live price change 408-596 ms on 1H/15M/5M (D 192-208); the Chart Patterns scan (I68) 550 ms of it on 6,065 15M candles.",
+   "finding": "ERRORS M1012 symptom: the user 2026-12-19: \"ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding daily/ weekly\" (and \"1 jam juga jadi lama\"). Measured on the beta with the user's layout (AALI): a switch to 1H/15M/5M held the page 684-865 ms in one block (D 352-421, W 145-148); a live price change 408-596 ms on 1H/15M/5M (D 192-208); the Chart Patterns scan (I68) 550 ms of it on 6,065 15M candles.",
    "errors": [
-    "M1010"
+    "M1012"
    ],
    "fix_commits": [
     "caabeecca"
@@ -43511,7 +43563,7 @@
    "recheck": [],
    "recheck_action": "On the beta with a layout holding Chart Patterns: switch D, W, 1H, 15M, 5M and back, and (in market hours, or ctx.liveIndicators in a test browser) a live price change: no block of 0.4 s or more, the patterns drawn the same as before; open the Terminal again: the first view not held by the scan; look for another indicator or step whose work grows with the candles on the main thread (the Flow indicators: FL34 58 ms on 5M).",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1010; scratchpad assess/ (before1, final_before_2, final_after_1, final_after_2)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1012; scratchpad assess/ (before1, final_before_2, final_after_1, final_after_2)",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

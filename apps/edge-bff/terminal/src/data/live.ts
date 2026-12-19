@@ -520,7 +520,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const firstCandleOn = (d: string) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < d) lo = m + 1; else hi = m } return lo };
   const barOf = (d: string) => intraday ? (N ? dates[Math.min(firstCandleOn(d), N - 1)] : null) : candleOf(d, groups, sessions);
   /* the daily figures on the candles: a session's values on the candles that show it (dayOf), its broker rows' first and
-     last session as candle indices. EXEC-REFINE-17DEC RF49 (ERRORS M1010): one plain loop per combination; the typed array's
+     last session as candle indices. EXEC-REFINE-17DEC RF49 (ERRORS M1012): one plain loop per combination; the typed array's
      `from` with a function per candle held the page 134-142 ms at a 15M switch (AALI, 6,065 candles), the loop 10 times less */
   const onTheCandles = <T extends { combos: any[]; flowFrom: number; flowTo: number; flow?: any }>(b: T): T => {
     if (!dayOf) return onAllCandles(b, N);

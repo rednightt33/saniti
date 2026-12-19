@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1010): the Web Worker that computes the Terminal's heavy registry indicators off the
+/* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012): the Web Worker that computes the Terminal's heavy registry indicators off the
    page's main thread, so the chart keeps answering the mouse while they run (the user asked where it runs: "Di server saya?";
    in each viewer's browser, beside the page, never on the server). It holds the same formulas as the page: the calc modules and,
    in the lab build, the lab formulas ('@edge-lab', src/lab/none.ts in the public build, as the page's main.ts). One job at a

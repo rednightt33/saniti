@@ -10069,7 +10069,7 @@ in its staleness check.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 
-### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
+### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** the user's layout "Untitled 5 copy" (read, read-only): two charts, AALI D left with FL34, AALI 15M right, Sync
   Crosshair on. Measured on the beta with its real data (6,065 15M candles of AALI in the database), the admin signed in and every
@@ -10104,12 +10104,12 @@ in its staleness check.
 - **Not covered (said in the report):** the remaining frame time is the charts' own drawing (lightweight-charts' canvases,
   "(program)" in the profiles) and, with Sync Crosshair, chart 1's panes following chart 2's pointer; the fixture of the look
   checks is ten times smaller than production, so the budget's frame times are measured on the beta (PAGE_PERFORMANCE.md rule 5).
-- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only (Terminal vitest 2001, the build,
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only (Terminal vitest 2001, the build,
   look_check11, view_work_check, multichart_check, `test_rights_first_paint_browser.py` 5, the beta measurement).
 - **Lesson:** a view that follows the chart is made at rest and only where it shows; a fix measured on the user's own layout
   finds the part a default layout hides (Sync Crosshair, a folded Flow Timeline).
 
-### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
+### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** A: "AALI IDX" without a logo, the folded right panel's "Broker activity" label, the Flow Timeline open, no Alert,
   arrangement, Layout or Full screen button, no drawing tools' column, "Loading AALI"; B (seconds later): the icon rail, the
@@ -10131,10 +10131,10 @@ in its staleness check.
   module draws its part with one markup and its init takes the part over. Recorded again on the beta: from the first paint to
   the drawn chart only the chart area changed. Guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py` records these
   parts (`CHROME`) for a visitor, a Free and a Paid account and fails on any change after the first paint.
-- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** what the browser already knows is drawn with the first paint; only what the data says waits for the data.
 
-### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`); tested by its author only)
+### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy, recorded with `c921a35b`); tested by its author only)
 
 - **Symptom:** `multichart_check.mjs` "every arrangement fills the chart area ... no overlap": in "2v" chart 1 and chart 2
   overlapped by 6,965 px² (8 px by the chart's width), and in every vertical arrangement; the same failure on the build before
@@ -10146,10 +10146,10 @@ in its staleness check.
   another (KS-08).
 - **Solution:** chart 1's height in a grid is its cell's less the gap (`calc(... - var(--chart-top))`), and every chart frame keeps
   the gap (`grid.css`); the check counts the gap as part of chart 1's cell. `multichart_check.mjs` passes.
-- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
+- **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1010 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca` on the branch, not deployed; tested by its author only)
+### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
   daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
@@ -10195,21 +10195,71 @@ in its staleness check.
 - **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
   not only on the daily chart it was built on.
 
-### M1009 — CI red on `main` `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test refused the new icon version `20261219b` (found 2026-12-19 in the CI read at the end of the RF43-RF47 deploy, run `50505235171`; fixed in `8b9c0fdb5` and `ea5fa2c23` on the branch, not deployed; tested by its author only)
+### M1009 — I68 drew shapes the price did not draw: a continuation wave's and a tight flag's correction closed into a triangle, and two-line areas that shaded the move into the pattern (found 2026-12-19 by the user, a MAPA daily continuation down with the triangle marked: "Saya bingung kenapa bentuknya ada segitiga yang saya tanda merahin ya", then "banyak yang ngaco nih"; the main agent's audit of the 36 types the same day, CP90; fixed in `2a783a62`, on the beta since `c921a35b` (2026-12-19, edge-bff `07d8ac87`); tested by its author only)
 
-- **Symptom:** `apps/edge-bff/screener/tests/bundle/bundle.test.mjs` "links the EDGE icons that edge-bff serves": the page's
-  `<link rel="icon" href="/favicon.svg?v=20261219b">` does not match `(\?v=\d{8})?`. Every other job and workflow of the commit
-  passed. The beta shows the icons (the version only names the file for the browser's cache).
-- **Root cause (verified in the diff):** RF47 (`8881ff1c6`) gave the icons the version `20261219b` (the date was taken by RF41's)
-  and ran the icon tests of edge-bff (`test_ui_1015c`, `test_ui_1019b`), not the pages' bundle tests, which read the same links
-  as eight digits.
-- **General class:** a shared value (the icons' link) checked by suites of other pages that the targeted tests of the change left
-  out (KS-29, KS-24; M997, M1005).
-- **Solution:** the version is `20261220` (eight digits) in every page and `test_ui_1015c`; the Screener's bundle test (35) and the
-  Backtest's (6) pass on their builds, the icon tests (16) too. The fix reaches the beta with the next deploy (the user's go).
-- **Status:** fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only. The Watchlist page's link was left out of
-  that commit (the edit made, not staged) and is committed in `ea5fa2c23`; `git grep 20261219b -- apps` finds none now.
-- **Lesson:** a change of the pages' shared links runs every page's bundle test with it, and `git status` is read before the commit.
+- **Symptom:** on the Terminal's chart a continuation wave showed a solid line from the pole's end to the correction's low,
+  closed to the dotted breakout line and shaded: a triangle under the breakout line that no candle traced (the user's MAPA
+  daily picture). The audit (made-up bars, the beta's build `26e09be5`) found the same for the two tight flags, and for seven
+  two-line patterns (ascending and descending triangle down, symmetrical triangle up and down, rectangle up, falling and
+  rising wedge) an area whose left edge ran from one line's first touch to the other's, shading the rise (fall) into the
+  pattern as a large triangle.
+- **Verified cause (code):** `terminal/src/lab/index.ts` `cpShape`. (1) The engine keeps two points of a continuation
+  wave's or tight flag's correction (`chartpatterns/src/wave.ts`: its start and its extreme, the correction's shape is free);
+  the drawing joined them with a straight line and closed it to the breakout line (`fill` of the points, the breakout point
+  and the line), per CP80 ("Continuation dan Tight flag diarsir di bagian koreksinya"). (2) A two-line area was the
+  quadrilateral from the upper line's first touch to the lower line's (`[ux, …], …, [lx, …]`); when the touches are far
+  apart its left edge is the leg that leads into the pattern.
+- **General class:** a drawing that joins stored points with a shape the data does not have: straight edges between points
+  where the price ran its own way, closed areas whose edge is no line of the pattern (KS-21). Same mechanism checked on the
+  other shapes: the reversals' area from where the lead-in crosses the neckline (the user kept it, "keep as is"), the bases'
+  box (M958, its far side the base's own), the cups' rim (their points are the price's swings): no other.
+- **Solution:** (1) a measured move (CP89, the user's sketch "Opsi D tapi yang di draw hanya garis merah saja"; CP90 (1)):
+  the pole, the breakout line from the pole's end and a dotted leg to the target's level; no correction line, no area. (2)
+  the area from the later of the two first touches (CP90 (2)), the wedges kept as they were at the user's word. Tests:
+  `chart_patterns.test.ts` (measured moves have no area, their leg's end), `chart_patterns_draw.test.ts` (the area's left
+  edge per type, the measured move's strokes), `chart_patterns_paint.test.ts` (the leg, its label, a lines-only hit); each
+  fails on the old drawing. Browser: `i68_hide_check.mjs` 60 of 60, `i68_settings_check.mjs` 69 of 69; 44 renders of the 36
+  types compared with the beta's, pixel by pixel (scratch, made-up bars).
+- **Status:** fixed in `2a783a62`, on the beta since `c921a35b` (2026-12-19, edge-bff `07d8ac87`). Tested by its author only (ledger `errors/M1009`).
+- **Lesson:** a drawing draws what the data holds: where the engine keeps only two points of a part, that part is a line
+  between them at most, never an area.
+
+### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in `735ad27f`, in `main` since `c921a35b` (2026-12-19; a check only, nothing on the site changes); tested by its author only)
+
+- **Symptom:** "the active pattern's target in view widens the axis", "the pattern hidden: its target no longer widens the
+  axis" and "zoomed in: the target past 1.3 times leaves the axis on the candles" red: the price axis read
+  [1470, 5064] where the check wanted [2976, 4516] (candles and target 3315-4393).
+- **Verified cause (code):** RF28 (`e8373418`, UD485 B, the user 2026-12-18) made the price pane's auto-fit fill 30 % of the
+  pane with the candles (`terminal/src/data/priceRoom.ts` `PRICE_FILL`, `roomed`: the room split 8 : 22, the lower end held
+  at 0); `i68_hide_check.mjs` wrote the 70 % fit (`/ 0.7`, `.22`, `.08`) by hand and was not run with RF28. The chart is
+  right: the numbers read are `roomed` of the range `cpAxis` gives.
+- **General class:** a check that writes a value its subject owns, not updated when the owner changed it (KS-29; the same as
+  M1000). Other places with the same mechanism: `i68_settings_check.mjs` holds no price room (69 of 69 on the merge); the
+  Terminal's unit tests read `roomed` itself.
+- **Solution:** the check reads `PRICE_FILL` from `priceRoom.ts` and computes the room as `roomed` does (split, floor at 0);
+  60 of 60 on the merged build.
+- **Status:** fixed in `735ad27f`, in `main` since `c921a35b` (2026-12-19; a check only, nothing on the site changes).
+  Tested by its author only (ledger `errors/M1010`).
+- **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
+
+### M1011 — CI red on `main` since `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test wrote the icons' version as eight digits; RF47 made it `20261219b` (found 2026-12-19 in the CI read at the end of the CP89/CP90 deploy, run `50515117904` of `5956092f`, the same red in run `50505235171` of `65ae72fa`; not this work's code; fixed in `1c957fe4`, on the beta since `242f6fab` (2026-12-19, edge-bff `ee77d40b`); tested by its author only)
+
+- **Symptom:** `screener/tests/bundle/bundle.test.mjs` "production bundle > links the EDGE icons that edge-bff serves":
+  the built page's `<link rel="icon" href="/favicon.svg?v=20261219b" …>` did not match `(\?v=\d{8})?`.
+- **Verified cause (code):** RF47 (`8881ff1c`, UD510 A) gave the icons the version `20261219b` (every page's `index.html`
+  and `static/index.html`); the bundle test held its own copy of the version's form (`\d{8}`, EXEC-FAVICON-SQUARE
+  2026-11-03) and was not run with RF47.
+- **General class:** a check that writes a form its subject owns, not updated when the owner changed it (KS-29; M1010 the
+  same day). The same copy stood in `backtest/tests/bundle.test.mjs` (not in a CI job that failed, the same mechanism);
+  `tests/test_ui_1015c.py` names the version itself and was updated with RF47.
+- **Solution:** both bundle tests read the icon links from EDGE's own page (`static/index.html`) and require the built page
+  to carry the same links, version included. Screener bundle 35 of 35, Backtest bundle 6 of 6.
+- **Status:** fixed in `1c957fe4`, on the beta since `242f6fab` (2026-12-19, edge-bff `ee77d40b`; tests only, no change a person
+  sees). Tested by its author only (ledger `errors/M1011`).
+- **The same red on another branch (merged 2026-12-19):** the session branch of RF48/RF49 had also fixed it, by an icon version of eight digits,
+  `20261220` (`8b9c0fdb5`, the Watchlist page's link in `ea5fa2c23`), recorded there as M1009 before this merge and folded into this entry
+  (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
+- **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

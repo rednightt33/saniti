@@ -33,7 +33,7 @@
    Exit 1 when a check fails; the report is OUT/i68_hide_check.json, the pictures OUT/*.png. */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -132,7 +132,8 @@ const overlap = (a, b) => !!a && !!b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3
    another, apart from A; T the active one whose target is in view */
 const { p, ctx, errors } = await open(1440);
 let s0 = await S(p);
-const cands = await p.evaluate(() => { const P = window.__i68.prim; return P.hits.map(h => ({ g:h.g, box:h.box, area:(h.box[2] - h.box[0]) * (h.box[3] - h.box[1]) })).filter(h => h.box[0] > 60 && h.box[2] < P.w * 0.8 && h.box[1] > 160) });
+/* a pattern with an area (a measured move, CP89, is lines only: no point inside it to hover) */
+const cands = await p.evaluate(() => { const P = window.__i68.prim; return P.hits.filter(h => h.poly.length).map(h => ({ g:h.g, box:h.box, area:(h.box[2] - h.box[0]) * (h.box[3] - h.box[1]) })).filter(h => h.box[0] > 60 && h.box[2] < P.w * 0.8 && h.box[1] > 160) });
 cands.sort((a, b) => b.area - a.area);
 const A = cands[0]?.g, B = cands.find(c => c.g !== A && (c.box[0] > cands[0].box[2] || c.box[2] < cands[0].box[0]))?.g ?? cands[1]?.g;
 const T = await p.evaluate(() => { const P = window.__i68.prim, ts = window.__mcChart.ctx.chart.timeScale(), vr = ts.getVisibleLogicalRange();
@@ -274,12 +275,18 @@ await ctx.close();
 }
 
 /* ---- 9. the axis (CP84 (1)) ---- */
+/* the share of the pane the visible candles fill, read from the Terminal's one place for it (RF28, UD485 B) */
+const PRICE_FILL = +readFileSync(fileURLToPath(new URL('../../../apps/edge-bff/terminal/src/data/priceRoom.ts', import.meta.url)), 'utf8').match(/export const PRICE_FILL = ([\d.]+)/)[1];
+if (!(PRICE_FILL > 0 && PRICE_FILL < 1)) throw new Error('i68_hide_check: PRICE_FILL not read from priceRoom.ts');
 let nearShot, farShot;
 {
   const o = await open(1440), q = o.p;
-  const axis = () => q.evaluate(() => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
-    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / 0.7; return [r[0] - k * .22, r[1] + k * .08] };
-    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } });
+  const axis = () => q.evaluate(FILL => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
+    /* the price pane's auto-fit (terminal/src/data/priceRoom.ts `roomed`): the candles fill FILL of the pane, the room split
+       8 : 22 above and below, the lower end held at 0 for prices (ERRORS M1010: the 70 % fit was written here, RF28 made it 30 %) */
+    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / FILL, min = r[0] - k * (1 - FILL) * 22 / 30;
+      return [r[0] >= 0 && min < 0 ? 0 : min, r[1] + k * (1 - FILL) * 8 / 30] };
+    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } }, PRICE_FILL);
   const close = (a, b) => !!a && !!b && Math.abs(a[0] - b[0]) <= 0.005 * (b[1] - b[0]) && Math.abs(a[1] - b[1]) <= 0.005 * (b[1] - b[0]);
   let x = await axis();
   check('the active pattern\'s target in view widens the axis: the series\' room around the candles and the target (0.5 %)', !!x.ax?.range && x.ax.taken.includes(T) && x.ax.range[1] > x.ax.base[1] && close(x.ps, x.want), x);
@@ -304,7 +311,12 @@ let nearShot, farShot;
   const tp = R.found.T.target;
   await q.evaluate(ti => window.__mcChart.ctx.chart.timeScale().setVisibleLogicalRange({ from:ti - 24, to:ti + 8 }), tp.i); await q.waitForTimeout(800);
   x = await axis(); s = await S(q);
-  const edge = s.edges.find(e => e[0] === T), tx = await q.evaluate(ti => window.__mcChart.ctx.chart.timeScale().logicalToCoordinate(ti), tp.i), ebw = edge && edge[1][2] - edge[1][0];
+  /* the target's x: its own bar's; a measured move's (CP89, a leg from the breakout to the target's level) where its leg
+     leaves the plot at the top */
+  const edge = s.edges.find(e => e[0] === T), ebw = edge && edge[1][2] - edge[1][0];
+  const tx = await q.evaluate(t => { const P = window.__i68.prim, D = P.d.patterns, ts = window.__mcChart.ctx.chart.timeScale(), X = i => ts.logicalToCoordinate(i + (D.off || 0));
+    const Y = v => P.series.priceToCoordinate(D.conv(v)), x0 = X(t.i); if (t.i1 === undefined) return x0;
+    const y0 = Y(t.v0), y1 = Y(t.v1); return x0 + (0 - y0) / (y1 - y0) * (X(t.i1) - x0) }, tp);
   check('zoomed in: the target past 1.3 times leaves the axis on the candles', x.ax && x.ax.range === null && !x.ax.taken.includes(T) && close(x.ps, x.want) && x.ps[1] < tp.v1, x);
   check('"Target ↑" waits at the plot\'s top edge (4 px, a step of 30 px down where the chart\'s note is) at the target\'s x (6 px before it, kept inside the plot)', !!edge && [4, 34, 64].includes(edge[1][1]) && near(edge[1][0], Math.max(2, Math.min(tx - 6, s.w - 4 - ebw)), 0.6), { edge, tx, w:s.w });
   cl = await clear();

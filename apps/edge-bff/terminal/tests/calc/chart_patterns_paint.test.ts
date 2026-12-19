@@ -49,6 +49,8 @@ const boxes = (ops: any[]) => ops.filter(q => q.op === 'fill' && q.path[1]?.[0] 
 const texts = (ops: any[]) => ops.filter(q => q.op === 'text');
 const areas = (ops: any[]) => ops.filter(q => q.op === 'fill' && String(q.fillStyle).startsWith('rgba('));
 const TYPES = Object.keys(INSTANCES);
+/* CP89, CP90 (1): the measured moves (continuation waves, tight flags): lines only, the target a leg to its level */
+const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 
 describe('CP82: I68\'s painter, every type', () => {
   it('the 36 instances scanned', () => { for(const t of TYPES) expect(instance(t).drawn, t).toBeTruthy() }, 120000);
@@ -82,14 +84,29 @@ describe('CP82: I68\'s painter, every type', () => {
         if(q.dash.length) { expect(q.dash, t).toEqual(CP_DOT); expect(q.lineWidth, t).toBe(2) }
         else expect([2, 1.6], t).toContain(q.lineWidth);
       }
+      if(MEAS(t)) { expect(areas(ops), t).toEqual([]); continue }   // a measured move has no area (CP89)
       const [area, ...more] = areas(ops); expect(more, t).toEqual([]);
       expect(area.fillStyle, t).toBe(`rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},0.14)`);
       /* a vertex between two bars (an apex, a lead-in's crossing) is placed between them, never at the chart's left edge */
       for(const [, x] of area.path.filter((p: any[]) => p[0] !== 'Z')) expect(x, t).toBeGreaterThan(L);
     }
   });
+  it('a measured move\'s target: a dotted leg from the breakout point to its level at the leg\'s end, the label ending 4 px before it with its tail there (CP89)', () => {
+    for(const t of TYPES.filter(MEAS)) {
+      const { ops, fr } = paint(t), { drawn } = instance(t), up = drawn.dir === 1, x = fr.X(drawn.target.i), x1 = fr.X(drawn.target.i1), yb = fr.Y(drawn.target.v0), yt = fr.Y(drawn.target.v1);
+      expect(x1 - x, t).toBeGreaterThan(0);
+      const leg = ops.find(q => q.op === 'stroke' && q.path.length === 2 && q.path[0][1] === x && q.path[1][1] === x1);
+      expect(leg, t).toBeTruthy(); expect(leg.dash, t).toEqual(CP_DOT);
+      expect(leg.path, t).toEqual([['M', x, yb], ['L', x1, yt]]);
+      expect(ops.some(q => q.op === 'stroke' && q.path.some((p: any[]) => p[1] === x + 28)), `${t}: no 28 px run`).toBe(false);
+      const lab = texts(ops).findIndex(q => q.t === 'Target'), b = boxes(ops)[lab];
+      expect([b.x1, b.y0], t).toEqual([x1 - 4, up ? yt - 31 : yt + 5]);
+      const tail = ops.find(q => q.op === 'fill' && q.path.length === 4 && q.path[1][0] === 'L' && q.path[1][1] === x1);
+      expect(tail.path, t).toEqual([['M', x1 - 15, up ? yt - 5 : yt + 5], ['L', x1, yt], ['L', x1 - 5, up ? yt - 5 : yt + 5], ['Z']]);
+    }
+  });
   it('the target: dotted from the breakout point to its level, 28 px to the right, the label ending 4 px before with its tail at the end', () => {
-    for(const t of TYPES) {
+    for(const t of TYPES.filter(t => !MEAS(t))) {
       const { ops, fr } = paint(t), { drawn } = instance(t), up = drawn.dir === 1, x = fr.X(drawn.target.i), yb = fr.Y(drawn.target.v0), yt = fr.Y(drawn.target.v1);
       const path = ops.find(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] === x + 28);
       expect(path, t).toBeTruthy(); expect(path.dash, t).toEqual(CP_DOT);
@@ -159,6 +176,18 @@ describe('CP82: the Style switches and an ended pattern', () => {
     const leg = drawn.lines.find((l: any) => l.role === 'breakout_leg'), mx = (fr.X(leg.i0) + fr.X(leg.i1)) / 2, my = (fr.Y(leg.v0) + fr.Y(leg.v1)) / 2;
     expect(cpHit(prim, mx, my + 4)).toBe(drawn.g);
     expect(cpHit(prim, 2, 2)).toBe(null);
+  });
+  it('a measured move (lines only) is found near its pole and its breakout line, not inside the hull of its lines (CP89)', () => {
+    for(const t of TYPES.filter(MEAS)) {
+      const { prim, fr } = paint(t), { drawn } = instance(t), pole = drawn.lines.find((l: any) => l.role === 'pole'), line = drawn.lines.find((l: any) => l.dash);
+      const mid = (l: any) => [(fr.X(l.i0) + fr.X(l.i1)) / 2, (fr.Y(l.v0) + fr.Y(l.v1)) / 2];
+      expect(cpHit(prim, mid(pole)[0], mid(pole)[1] + 3), t).toBe(drawn.g);
+      expect(cpHit(prim, mid(line)[0], mid(line)[1] - 3), t).toBe(drawn.g);
+      const h = prim.hits.find((q: any) => q.g === drawn.g); expect(h.poly, t).toEqual([]);
+      /* the pole's start and the breakout line's end: between them, far from both strokes, no hit (a hull would answer) */
+      const cx = (fr.X(pole.i0) + fr.X(line.i1)) / 2, cy = (fr.Y(pole.v0) + fr.Y(line.v1)) / 2;
+      if(Math.hypot(cx - mid(pole)[0], cy - mid(pole)[1]) > 20 && Math.abs(cy - fr.Y(line.v1)) > 12) expect(cpHit(prim, cx, cy), t).toBe(null);
+    }
   });
 });
 

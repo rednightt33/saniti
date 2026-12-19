@@ -294,18 +294,32 @@ describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
   it('the charts hold a tight flag and a continuation wave, both ways', () => {
     for(const re of [/Bullish Tight Flag/, /Bearish Tight Flag/, /Continuation Up/, /Continuation Down/]) expect(drawn.some(({ x }) => re.test(x.name)), String(re)).toBe(true);
   });
-  it('each pattern drawn has an area of three points or more, all of them on the chart', () => {
-    for(const { k, x } of drawn) {
+  it('each pattern drawn but a measured move has an area of three points or more, all of them on the chart', () => {
+    for(const { k, x } of drawn.filter(({ x }) => !/Tight Flag|Continuation/.test(x.name))) {
       expect(x.fill.length, `${k}: ${x.name}`).toBeGreaterThanOrEqual(3);
       expect(x.fill.every((q: number[]) => Number.isFinite(q[0]) && Number.isFinite(q[1])), `${k}: ${x.name}`).toBe(true);
     }
   });
-  it('a tight flag\'s and a continuation wave\'s area is its pullback: from the pole\'s end to the pullback\'s extreme, under (over) the breakout line', () => {
-    for(const { k, x } of drawn.filter(({ x }) => /Tight Flag|Continuation/.test(x.name))) {
-      const ps = x.fill.map((q: number[]) => q[1]), zs = x.zig.map((q: number[]) => q[1]);
-      const deep = x.dir === 1 ? Math.min(...zs) : Math.max(...zs);
-      expect(x.dir === 1 ? Math.min(...ps) : Math.max(...ps), `${k}: ${x.name}`).toBeCloseTo(deep, 6);   // reaches the pullback's extreme
-      expect(Math.min(...x.fill.map((q: number[]) => q[0])), `${k}: ${x.name}`).toBe(x.zig[0][0]);    // starts at the pole's end, not its start
+  /* CP89 (the user 2026-12-19, a sketch: "Opsi D tapi yang di draw hanya garis merah saja") and CP90 (1): before, the
+     correction was drawn straight and closed to the breakout line, a triangle the price did not draw (the MAPA daily
+     continuation down the user marked) */
+  it('a tight flag and a continuation wave are measured moves: the pole, the breakout line from the pole\'s end, a leg to the target; no correction, no area', () => {
+    const measured = drawn.filter(({ x }) => /Tight Flag|Continuation/.test(x.name));
+    expect(measured.length).toBeGreaterThanOrEqual(4);
+    for(const { k, x } of measured) {
+      const m = `${k}: ${x.name}`, pole = x.lines.find((l: any) => l.role === 'pole'), brk = x.lines.find((l: any) => l.dash);
+      expect(x.fill, m).toEqual([]);
+      expect(x.zig, m).toEqual([]);
+      expect(x.lines.map((l: any) => l.role).sort(), m).toEqual([brk.role, 'pole'].sort());   // two strokes only
+      expect(pole.dash, m).toBe(false);
+      expect(brk.i0, m).toBe(pole.i1);                                     // the breakout line from the pole's end
+      if(!x.breakout) continue;
+      expect(brk.i1, m).toBe(x.breakout.i);
+      const t = x.target ?? x.ifTarget, run = x.breakout.i - pole.i1;
+      if(!t) continue;
+      expect([t.i, t.v0], m).toEqual([x.breakout.i, x.breakout.v]);        // the leg starts at the breakout
+      expect(t.i1, m).toBe(x.breakout.i + Math.max(3, Math.round(0.5 * Math.max(0, run))));   // half the breakout line's run, 3 bars at least
+      expect(Math.sign(t.v1 - t.v0), m).toBe(x.dir);
     }
   });
   it('CP82 on these constructed charts: one colour per family, no invalidation drawn, every dotted line to its breakout bar, the pole solid', () => {

@@ -9,7 +9,7 @@
      W4  two charts (chart 2 on 15M): a drag of chart 2 makes the grid read chart 2's pop-ups only for the gesture's start (it read
          them every 250 ms), and changes nothing in chart 2's page outside its chart and toolbar, while it moves or at rest;
      W5  chart 2's page (a chart frame, no Flow Timeline) sets no cumulative point and writes no total while it is dragged;
-     W6  EXEC-REFINE-17DEC RF49 (ERRORS M1010): with I68 (Chart Patterns) on a 5M chart and its cost measured as a frame or more
+     W6  EXEC-REFINE-17DEC RF49 (ERRORS M1012): with I68 (Chart Patterns) on a 5M chart and its cost measured as a frame or more
          (app/offCompute.ts, the stored ml.calc.cost), a timeframe switch and a live change compute it in the Web Worker (marks
          terminal:calc-off, set once its answer is drawn; none terminal:calc-main) and the live change runs no task of 50 ms or
          more on the page while it waits;

@@ -192,7 +192,7 @@ export function initIndicators(ctx: Ctx) {
       pane:r.zone === 'panel' ? 'sub' : r.zone,              // 'overlay' (candle pane, price axis) | 'volume' (volume axis) | 'sub' (own pane)
       format:u.fmt, minMove:u.minMove,
       compute:p => mtf ? F[r.key]({ ...BARS, mtf:mtfInput(mtfTfs(r, p)) } as any, p) : calc(onDays ? DAILY_BARS : BARS, p),
-      /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1010): the same computation as a job for the Web Worker (calc/computeJob.ts),
+      /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012): the same computation as a job for the Web Worker (calc/computeJob.ts),
          and what the page does with its answer (a daily-only indicator's values put on the candles, a settle rule's runs kept),
          for a computation that is expected to hold a frame (app/offCompute.ts) */
       job:p => {
@@ -1643,7 +1643,7 @@ export function initIndicators(ctx: Ctx) {
      Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day), one step of the undo timeline */
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
-  /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1010; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
+  /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
      comes, so a timeframe switch, a page built again and a live change no longer hold the chart (I68: 0.3 s on 1D, 0.55 s on
