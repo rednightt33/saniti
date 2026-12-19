@@ -340,16 +340,24 @@ class PatternStore:
         with self.connect() as c:
             c.execute("UPDATE edge_bff.pattern_scan_results SET claimed_at = now() WHERE result_id = %s AND state = 'done'", (result_id,))
 
-    def claim(self, tf, profile, version, source):
+    def claim(self, tf, profile, version, source, engine=None):
         """A scheduled scan's claim of (timeframe, profile, data version): the new row's id, or the id of a claim no result
-        followed for CLAIM_STALE_MINUTES; None while another instance holds it or the result is stored."""
+        followed for CLAIM_STALE_MINUTES; None while another instance holds it or the result of this version (and of
+        `engine`, when known) is stored. Taken under the lock save() holds for the same timeframe and profile, and the
+        stored result read inside it: an instance that found no result, then lost the race to another that stored one
+        (its claim's row became the result, so the claim's key was free again), does not scan the same version twice
+        (CI run 50462112904, the scheduled test's two instances: ERRORS M962)."""
         with self.connect() as c:
+            c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (f'pattern_scan:{tf}:{profile}',))
             row = c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site)
-                VALUES (%s, %s, %s, 'running', %s, %s)
+                SELECT %s, %s, %s, 'running', %s, %s
+                WHERE NOT EXISTS (SELECT 1 FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                    AND data_version=%s AND state='done' AND (%s = '' OR engine=%s))
                 ON CONFLICT (timeframe, profile, data_version, engine) DO UPDATE SET claimed_at=now(), source=EXCLUDED.source, site=EXCLUDED.site
                 WHERE edge_bff.pattern_scan_results.state='running'
                   AND edge_bff.pattern_scan_results.claimed_at < now() - make_interval(mins => %s)
-                RETURNING result_id''', (tf, profile, version, source, self.site, CLAIM_STALE_MINUTES)).fetchone()
+                RETURNING result_id''', (tf, profile, version, source, self.site, tf, profile, version, engine or '', engine or '',
+                                          CLAIM_STALE_MINUTES)).fetchone()
         return row['result_id'] if row else None
 
     def release(self, result_id):
@@ -803,7 +811,7 @@ class PatternScan:
                     if self.fresh(row, version, engine):
                         await asyncio.to_thread(self.results.mark, row['result_id'])
                         continue
-                    claim = await asyncio.to_thread(self.results.claim, tf, profile, version, SCHEDULED_SOURCE)
+                    claim = await asyncio.to_thread(self.results.claim, tf, profile, version, SCHEDULED_SOURCE, engine)
                 except NotStored:
                     return {**out, 'skipped': 'no_table'}
                 except psycopg.errors.CheckViolation:
