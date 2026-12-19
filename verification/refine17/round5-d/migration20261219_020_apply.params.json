@@ -1,0 +1,53 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261219_020_edge_bff_terminal_layout_drawings.sql"
+ ],
+ "probes": [
+  [
+   "layout_drawings_table",
+   null,
+   "SELECT to_regclass('edge_bff.terminal_layout_drawings')::text"
+  ],
+  [
+   "layout_drawings_columns",
+   null,
+   "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema='edge_bff' AND table_name='terminal_layout_drawings' ORDER BY ordinal_position"
+  ],
+  [
+   "inherit_column",
+   null,
+   "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema='edge_bff' AND table_name='terminal_layouts' AND column_name='drawings_inherit'"
+  ],
+  [
+   "layouts_inheriting",
+   null,
+   "SELECT drawings_inherit, count(*) FROM edge_bff.terminal_layouts GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "foreign_key",
+   null,
+   "SELECT conname, confdeltype, convalidated FROM pg_constraint WHERE conname IN ('terminal_layout_drawings_layout','terminal_layouts_layout_owner') ORDER BY 1"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE table_schema='edge_bff' AND table_name='terminal_layout_drawings' AND grantee='edge_bff_runtime'"
+  ],
+  [
+   "layouts",
+   null,
+   "SELECT count(*) FROM edge_bff.terminal_layouts"
+  ],
+  [
+   "per_ticker_sets",
+   null,
+   "SELECT count(*) FROM edge_bff.terminal_drawings"
+  ],
+  [
+   "layout_sets",
+   null,
+   "SELECT count(*) FROM edge_bff.terminal_layout_drawings"
+  ]
+ ]
+}
