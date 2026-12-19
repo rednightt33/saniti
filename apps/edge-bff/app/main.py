@@ -833,6 +833,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/apple-touch-icon.png')
     @app.get('/edge-logo.svg')
     @app.get('/brand-dark.svg')            # the user 2026-12-19: the top-left mark in the dark theme (logo B)
+    @app.get('/brand-light.svg')           # the user 2026-12-19: the light theme's top-left mark (logo A as drawn); the favicon's stripes larger
     async def favicon(request: Request):
         name = request.url.path.lstrip('/')
         media = 'image/svg+xml' if name.endswith('.svg') else 'image/png'
