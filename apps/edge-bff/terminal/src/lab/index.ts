@@ -752,26 +752,30 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
      from there, as before), else the last point (an ended one projects nothing);
    - two lines (flags, pennants, triangles, wedges, rectangles, the sideways box): each from its first touch (the first high
      on the upper line, the first low on the lower, the pole's points excepted; the box square from its start) to the
-     breakout bar, or to the apex where the lines meet before it; solid, the area between them, the zigzag thinner;
+     breakout bar, or to the apex where the lines meet before it; solid, the zigzag thinner; the area between them from the
+     later of the two first touches (CP90 (2), the user 2026-12-19: "ganti dengan your proposed kecuali yang diatas": a left
+     edge from one line's first touch to the other's shaded the move into the pattern), the wedges' from each line's own
+     first touch as before (the user kept them as they were: "Falling Wedge / Rising Wedge ... keep as is");
    - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
      before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
      the breakout line dotted;
-   - every other shape (reversals, cups, continuation waves, tight flags): the zigzag solid, the breakout line (neckline,
-     rim) dotted from the first point to the breakout bar, a dotted leg from the last point to the breakout, the area its
-     points closed to the line up to the breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from
-     where that leg crosses the neckline;
+   - a measured move (continuation waves, tight flags; CP89, the user 2026-12-19 with a sketch: "Opsi D tapi yang di draw
+     hanya garis merah saja"): the pole, the breakout line dotted from the pole's end to the breakout bar, and the target as a
+     dotted leg from the breakout to the target's level (`leg`, half the breakout line's run, at least 3 bars); no correction
+     line and no area: the correction has no shape of its own (core.ts wave: two points only), and drawn straight and closed
+     to the breakout line it made a triangle the price did not draw;
+   - every other shape (reversals, cups): the zigzag solid, the breakout line (neckline, rim) dotted from the first point to
+     the breakout bar, a dotted leg from the last point to the breakout, the area its points closed to the line up to the
+     breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from where that leg crosses the neckline;
    - a pole (flags, bases, continuation waves) solid: the price drew it (before: dotted).
-   Every pattern keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"), a tight flag's and a continuation
-   wave's its pullback. */
+   Every pattern but a measured move keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"). */
 function cpShape(x: any, last: number) {
   const up = x.dir === 1, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
   const lead = an.find((a: any) => a.role === 'lead_in'), own = an.filter((a: any) => a.role !== 'lead_in');
   const role = (r: string) => x.lines.find((l: any) => l.role === r);
   const upper = role('upper'), lower = role('lower'), neck = role('neckline'), pole = role('pole');
   const conf: number | null = x.times.confirmed, brk: number = x.levels.breakout, fe = own[own.length - 1].index;
-  /* CP89 (the user 2026-12-19, a sketch: "Opsi D tapi yang di draw hanya garis merah saja") and CP90 (1): a continuation wave
-     and a tight flag are measured moves: the pole, the breakout line from the pole's end, and a dotted leg from the breakout
-     to the target, as long as 0.8 of the pole (the target's own factor); their correction is not drawn */
+  /* CP89, CP90 (1): a continuation wave and a tight flag are measured moves (see above) */
   const measured = /^continuation_|_tight_flag$/.test(x.type);
   const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
   const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
@@ -785,10 +789,9 @@ function cpShape(x: any, last: number) {
     let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
     if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
     xe = Math.max(xe, ux, lx);
-    /* CP90 (2): the area from the later first touch of the two lines, so the move into the pattern is not shaded (a
-       diagonal left edge from one line's first touch to the other's shaded it); each line still from its own touch */
-    const fx = Math.max(ux, lx);
-    fill.push([fx, cpLineAt(upper, fx)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [fx, cpLineAt(lower, fx)]);
+    /* CP90 (2): the area from the later first touch of the two lines; a wedge's from each line's own (kept by the user) */
+    const fu = /_wedge$/.test(x.type) ? ux : Math.max(ux, lx), fl = /_wedge$/.test(x.type) ? lx : fu;
+    fill.push([fu, cpLineAt(upper, fu)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [fl, cpLineAt(lower, fl)]);
     seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
     if (!pole) nameAt = Math.min(ux, lx);
     zw = 1.6;
@@ -820,7 +823,7 @@ function cpShape(x: any, last: number) {
   const word = /double|triple/.test(x.type) ? (/bottom/.test(x.type) ? 'Bottom' : 'Top') : '', hs = /head_and_shoulders/.test(x.type);
   const named = hs ? own.filter((a: any) => /^(shoulder_left|head|shoulder_right)$/.test(a.role)) : word ? own.filter((a: any) => /^extreme_\d+$/.test(a.role)) : [];
   const labels = named.map((a: any, j: number) => ({ i: a.index, v: a.price, label: word ? `${word} ${j + 1}` : ['Left shoulder', 'Head', 'Right shoulder'][j] ?? '', below: a.kind === 'L' }));
-  /* the leg's run: half of the breakout line's (the user's sketch: a short dotted leg down to the label), at least 3 bars */
+  /* a measured move's leg: half the breakout line's run (the user's sketch: a short dotted leg to the label), at least 3 bars */
   const leg = measured && pole ? Math.max(3, Math.round(0.5 * Math.max(0, bi - pole.b.index))) : 0;
   return { fill, lines, zig, zw, nameAt, bi, labels, leg };
 }

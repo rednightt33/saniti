@@ -21,6 +21,8 @@ const TYPES = Object.keys(INSTANCES);
 const lineAt = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index);
 const TWO = (t: string) => /flag|pennant|triangle|rectangle|wedge|resistance|support/.test(t) && !/tight/.test(t);
 const BASE = (t: string) => /_base_/.test(t);
+/* CP89, CP90 (1): the measured moves, drawn as their pole, their breakout line and a leg to the target */
+const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
 describe('CP82: the instances are mockup v1\'s own', () => {
@@ -55,7 +57,9 @@ describe('CP82: one colour per family, the name, no invalidation', () => {
       expect(drawn.name, t).toMatch(/^Potential [A-Z]/); expect(drawn.name, t).not.toMatch(/[▲▼]/);
       expect(drawn, t).not.toHaveProperty('inval');
       expect(drawn.info.inval, t).toBe(x.levels.invalidation);
-      expect(drawn.target, t).toEqual({ i: x.times.confirmed, v0: x.levels.breakout, v1: x.levels.target });
+      const { i1, ...target } = drawn.target;
+      expect(target, t).toEqual({ i: x.times.confirmed, v0: x.levels.breakout, v1: x.levels.target });
+      expect(i1 !== undefined, `${t}: a leg's end only for a measured move`).toBe(MEAS(t));
     }
   });
 });
@@ -81,9 +85,12 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
       const side = /resistance|support/.test(t), start = Math.min(U.a.index, Lo.a.index);
       const ux = side ? start : Math.max(U.a.index, own.find((a: any) => a.kind === 'H').index), lx = side ? start : Math.max(Lo.a.index, own.find((a: any) => a.kind === 'L').index);
       expect([up.i0, lw.i0], t).toEqual([ux, lx]);
-      /* the area: between the two lines from those touches (its left side the first leg), to the same end */
-      expect(drawn.fill.map((q: number[]) => q[0]), t).toEqual([ux, up.i1, up.i1, lx]);
-      expect(near(drawn.fill[0][1], lineAt(U, ux)) && near(drawn.fill[3][1], lineAt(Lo, lx)), t).toBe(true);
+      /* the area: between the two lines from the later of those touches, to the same end (CP90 (2), the user 2026-12-19: a
+         left edge from one line's first touch to the other's shaded the move into the pattern); a wedge's from each line's
+         own touch, its left side the first leg, as before (the user: "Falling Wedge / Rising Wedge ... keep as is") */
+      const wedge = /_wedge$/.test(t), fu = wedge ? ux : Math.max(ux, lx), fl = wedge ? lx : fu;
+      expect(drawn.fill.map((q: number[]) => q[0]), t).toEqual([fu, up.i1, up.i1, fl]);
+      expect(near(drawn.fill[0][1], lineAt(U, fu)) && near(drawn.fill[3][1], lineAt(Lo, fl)), t).toBe(true);
     }
   });
   it('a base: the breakout line dotted from the leg\'s end to the breakout bar; the leg solid', () => {
@@ -93,8 +100,20 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
       expect(drawn.lines.find((l: any) => l.role === 'pole').dash, t).toBe(false);
     }
   });
-  it('a neckline or a rim (reversals, cups, continuation waves, tight flags): dotted from the first point to the breakout bar, a dotted leg from the last point to the breakout', () => {
-    for(const t of TYPES.filter(t => !TWO(t) && !BASE(t))) {
+  it('a measured move (continuation waves, tight flags): the pole solid, the breakout line dotted from the pole\'s end to the breakout bar; no correction, no leg from its last point, no area (CP89)', () => {
+    const ms = TYPES.filter(MEAS); expect(ms.length).toBe(4);
+    for(const t of ms) {
+      const { x, drawn } = instance(t), bx = x.times.confirmed, brk = x.levels.breakout, P = x.lines.find((l: any) => l.role === 'pole');
+      const pole = drawn.lines.find((l: any) => l.role === 'pole'), line = drawn.lines.find((l: any) => l.dash);
+      expect(drawn.lines.length, t).toBe(2);
+      expect([pole.dash, pole.i0, pole.i1], t).toEqual([false, P.a.index, P.b.index]);
+      expect([line.dash, line.i0, line.i1], t).toEqual([true, P.b.index, bx]); expect(near(line.v1, brk), t).toBe(true);
+      expect([drawn.fill, drawn.zig], t).toEqual([[], []]);
+      expect(drawn.target.i1, t).toBe(bx + Math.max(3, Math.round(0.5 * (bx - P.b.index))));
+    }
+  });
+  it('a neckline or a rim (reversals, cups): dotted from the first point to the breakout bar, a dotted leg from the last point to the breakout', () => {
+    for(const t of TYPES.filter(t => !TWO(t) && !BASE(t) && !MEAS(t))) {
       const { x, drawn } = instance(t), bx = x.times.confirmed, brk = x.levels.breakout, own = x.anchors.filter((a: any) => a.role !== 'lead_in');
       const line = drawn.lines.find((l: any) => /^(neckline|upper|lower)$/.test(l.role)), leg = drawn.lines.find((l: any) => l.role === 'breakout_leg'), last = own[own.length - 1];
       expect([line.dash, line.i1], t).toEqual([true, bx]); expect(near(line.v1, brk), t).toBe(true);
@@ -164,7 +183,7 @@ describe('CP82: a reversal\'s lead-in leg (the engine\'s lead_in)', () => {
 });
 
 describe('CP82: every pattern of seeded walks (all 36 types ticked)', () => {
-  it('each drawn in its family\'s colour, with an area, no invalidation, its breakout line to its breakout bar', () => {
+  it('each drawn in its family\'s colour, with an area (none for a measured move), no invalidation, its breakout line to its breakout bar', () => {
     const seen = new Set<string>();
     for(const seed of [4, 8, 10, 14, 26, 30]) {
       const B = walk(seed, 1500), d: any = DRAWINGS.chart_patterns(B as any, {}), xs = scanPatterns(B as any, FLAG_V0).patterns.filter(x => !x.duplicateOf);
@@ -175,7 +194,8 @@ describe('CP82: every pattern of seeded walks (all 36 types ticked)', () => {
         expect(x, `${seed} ${p.name}`).toBeTruthy(); seen.add(x.type);
         expect(p.color, x.type).toBe(FAMCOL[familyOf(x.type)]);
         expect(p).not.toHaveProperty('inval');
-        expect(p.fill.length, x.type).toBeGreaterThanOrEqual(3);
+        if(MEAS(x.type)) expect(p.fill, x.type).toEqual([]);   // a measured move has no area (CP89)
+        else expect(p.fill.length, x.type).toBeGreaterThanOrEqual(3);
         expect(p.fill.flat().every(Number.isFinite), x.type).toBe(true);
         expect(p.lines.every((l: any) => [l.i0, l.v0, l.i1, l.v1].every(Number.isFinite)), x.type).toBe(true);
         if(x.times.confirmed !== null) {

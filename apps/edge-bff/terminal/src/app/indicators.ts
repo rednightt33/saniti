@@ -348,7 +348,7 @@ export function initIndicators(ctx: Ctx) {
     /* CP85: the hover's intent, the Hide button and its note, the pointer (the chart element's coordinates), the press, the
        left price axis' width; `cp` what the indicator does with a hidden pattern (refresh sets it) */
     hover: CpHover | null = null; ui: CpHideUi | null = null; ptr: number[] | null = null; down: number[] | null = null; lw = 0;
-    cp: { hide(pt: any, focus: boolean): void } | null = null; sizeRO: ResizeObserver | null = null; avoid: number[][] = []; avoidLg: number[][] = []; lgRO: ResizeObserver | null = null; lgMO: MutationObserver | null = null;
+    cp: { hide(pt: any, focus: boolean): void } | null = null; sizeRO: ResizeObserver | null = null; avoid: number[][] = [];
     constructor() {
       this.d = null; const self = this;
       // the ranges under the candles (as BandFill), the segments over them
@@ -380,50 +380,16 @@ export function initIndicators(ctx: Ctx) {
     detached() {
       if(this.el) { this.el.removeEventListener('pointermove', this.onMove); this.el.removeEventListener('pointerleave', this.onLeave); this.el.removeEventListener('pointerdown', this.onDown); this.el.removeEventListener('click', this.onClick); this.el.style.cursor = ''; this.el = null }
       this.hover?.drop(); this.ui?.destroy(); this.ui = null; this.sizeRO?.disconnect(); this.sizeRO = null;
-      this.lgRO?.disconnect(); this.lgRO = null; this.lgMO?.disconnect(); this.lgMO = null;
       this.chart = null; if(this.esc) document.removeEventListener('keydown', this.esc); if(this.tip) { this.tip.remove(); this.tip = null } }
     leftW() { try { return this.chart.priceScale('left').width() } catch { return 0 } }
-    /** the chart's notes over the plot (app/context.ts chartNote: its top right) and its legend (top left), in the plot's
-        coordinates, for the labels to keep clear of (cpPaint `avoid`); read when a drawing is set, when the chart's size
-        changes and when the notes or the legend change size (watchAvoid), never from the painter. `grow`: the legend's lines
-        keep the largest size seen since the drawing was set, so a line whose values change under the pointer (the OHLC line,
-        Volume) moves no label back and forth */
-    measureAvoid(grow = false) {
+    /** the chart's notes over the plot (app/context.ts chartNote: its top right), in the plot's coordinates, for the labels to
+        keep clear of (cpPaint `avoid`); read when a drawing is set and when the chart's size changes, never while it moves */
+    measureAvoid() {
       const el = this.el; if(!el) return;
-      const stack = this.notesEl(), r = el.getBoundingClientRect(), lw = this.leftW();
-      const box = (b: DOMRect) => [b.left - r.left - lw, b.top - r.top, b.right - r.left - lw, b.bottom - r.top];
-      const notes = stack ? [...stack.children].map(n => n.getBoundingClientRect()).filter(b => b.width > 0).map(box) : [];
-      /* CP90 (3): the legend at the plot's top left (the OHLC line, the indicators' names, the fold button), each line as wide
-         as what it shows (its children's union), so a pattern's name keeps clear of it where another place is free */
-      const lg = document.getElementById('indRow')?.parentElement, lines: number[][] = [];
-      if(lg) for(const row of [...lg.children] as HTMLElement[]) {
-        if(row.hidden || row.offsetParent === null) continue;
-        const parts = [...row.children].map(n => n.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
-        const rs = parts.length ? parts : [row.getBoundingClientRect()].filter(b => b.width > 0);
-        if(!rs.length) continue;
-        lines.push(box(new DOMRect(Math.min(...rs.map(b => b.left)), Math.min(...rs.map(b => b.top)), Math.max(...rs.map(b => b.right)) - Math.min(...rs.map(b => b.left)), Math.max(...rs.map(b => b.bottom)) - Math.min(...rs.map(b => b.top)))));
-      }
-      const old = this.avoidLg;
-      this.avoidLg = grow ? lines.map((q, k) => old[k] ? [Math.min(q[0], old[k][0]), Math.min(q[1], old[k][1]), Math.max(q[2], old[k][2]), Math.max(q[3], old[k][3])] : q) : lines;
-      const before = JSON.stringify(this.avoid);
-      this.avoid = [...notes, ...this.avoidLg];
-      return JSON.stringify(this.avoid) !== before;
-    }
-    notesEl(): Element | null {
-      let up: HTMLElement | null = this.el, stack: Element | null = null;
+      let up: HTMLElement | null = el, stack: Element | null = null;
       for(let k = 0; k < 4 && up && !stack; k++) { stack = up.querySelector(':scope > .tf-notes'); up = up.parentElement }
-      return stack }
-    /** the legend and the notes fill and change after a drawing is set (their lines are written as the chart paints): a change
-        of their size measures them again and paints the labels again, once per change, so a label never covers a line that
-        appeared after it was placed (CP90 (3)) */
-    watchAvoid() {
-      if(this.lgRO || !this.el) return;
-      const again = () => { if(this.measureAvoid(true) && this.req) this.req() };
-      const ro = this.lgRO = new ResizeObserver(again), seen = new WeakSet<Element>();
-      const watch = () => { for(const box of [document.getElementById('indRow')?.parentElement, this.notesEl()]) if(box) for(const n of [box, ...box.children]) if(!seen.has(n)) { seen.add(n); ro.observe(n) } };
-      watch();
-      this.lgMO = new MutationObserver(() => { watch(); again() });
-      for(const box of [document.getElementById('indRow')?.parentElement, this.notesEl()]) if(box) this.lgMO.observe(box, { childList:true });
+      const r = el.getBoundingClientRect(), lw = this.leftW();
+      this.avoid = stack ? [...stack.children].map(n => n.getBoundingClientRect()).filter(b => b.width > 0).map(b => [b.left - r.left - lw, b.top - r.top, b.right - r.left - lw, b.bottom - r.top]) : [];
     }
     /* a new drawing (new bars, a setting) numbers its patterns again: the hovered and the marked one are found again by their key */
     set(d) {
@@ -437,7 +403,7 @@ export function initIndicators(ctx: Ctx) {
       if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t, this.sel) };
       if(now && !this.ui && this.el) { this.ui = new CpHideUi(this.el, { hide:() => this.hidePick(), enter:() => { this.hover?.onButton(); cpTip(this, null, 0, 0) }, leave:() => this.hover?.away() });
         this.sizeRO = new ResizeObserver(() => { this.measureAvoid(); this.req && this.req() }); this.sizeRO.observe(this.el) }
-      if(now) { this.measureAvoid(); this.watchAvoid() }
+      if(now) this.measureAvoid();
       if(!now) { this.hover?.drop(); this.sel = null; this.ui?.place(null, 0, 0) }
       if(this.req) this.req();
     }

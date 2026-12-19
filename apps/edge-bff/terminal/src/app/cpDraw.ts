@@ -122,18 +122,11 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
     prim.hits.push({ g:pt.g, poly: shaped ? poly : [], zig:segs[0] ?? [], segs, box });   // lines only: found near them, not inside their hull
     if(quiet || !on) { c.globalAlpha = 1; continue }   // a faded pattern keeps its shape, not its labels
     const H = CP_LABEL.h, half = H / 2;
-    /* CP90 (3): a label whose every place is taken (the legend at the top left, another label) slides right past what it
-       would cover, at its first height; null where that place is taken too (then it keeps its first place, CP84 (2)) */
-    const slide = (x0: number, y: number, bw: number) => {
-      const block = used.filter(o => Math.min(y + H, o[3]) - Math.max(y, o[1]) > -3 && o[2] > x0 - 3 && o[0] < x0 + bw + 3);
-      const xr = block.length ? Math.max(...block.map(o => o[2])) + 8 : null;
-      return xr !== null && xr + bw < w - 4 && !hit([xr, y, xr + bw, y + H]) ? xr : null };
     /* a point's name first (it belongs to its point), then the pattern's name, which steps up when that place is taken */
     c.globalAlpha = a;
     if(P.on.points) for(const q of pt.pts) { const x = X(q.i), y = Y(q.v); if(x === null || y === null) continue; const bw = cpBadgeW(c, q.label);
       const dy = q.below ? [CP_LABEL_GAP - half, CP_LABEL_GAP - half + 30, CP_LABEL_GAP - half + 60] : [-CP_LABEL_GAP - half, -CP_LABEL_GAP - half - 30, -CP_LABEL_GAP - half - 60], dx = [-bw / 2, 6, -bw - 6];
-      const tries = dy.flatMap(v => dx.map(u => [x + u, y + v])), sx = slide(tries[0][0], tries[0][1], bw);
-      const at2 = tries.find(t2 => free([t2[0], t2[1], t2[0] + bw, t2[1] + H])) || (sx !== null ? [sx, tries[0][1]] : tries[0]);
+      const tries = dy.flatMap(v => dx.map(u => [x + u, y + v])), at2 = tries.find(t2 => free([t2[0], t2[1], t2[0] + bw, t2[1] + H])) || tries[0];
       used.push(cpBadge(c, at2[0], at2[1], q.label, col)) }
     if(P.on.names) {
       c.globalAlpha = a * (past ? .85 : 1);
@@ -153,10 +146,8 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         const pref = Math.max(3, (Number.isFinite(top) ? top : Y(pt.info.breakout) ?? h / 2) - CP_LABEL_GAP - half);
         /* its place is above its first point, so only its height moves: up a step where a label is (wherever the point is, in
            view or just outside it) */
-        const tries = [pref, pref - 30, pref - 60].filter(y => y >= 3);
-        let nx = x0, at = tries.find(y => y + H < h - 2 && !hit([x0, y, x1, y + H]));
-        if(at === undefined) { const y = tries[0] ?? pref, sx = slide(x0, y, bw); if(sx !== null) { nx = sx; at = y } else at = pref }   // CP90 (3)
-        const nb = cpBadge(c, nx, at, t, col); used.push(nb); prim.names.set(pt.g, nb);
+        const tries = [pref, pref - 30, pref - 60].filter(y => y >= 3), at = tries.find(y => y + H < h - 2 && !hit([x0, y, x1, y + H])) ?? pref;
+        const nb = cpBadge(c, x0, at, t, col); used.push(nb); prim.names.set(pt.g, nb);
       }
     }
     const sw = cpShownTarget(pt, prim.sel);
