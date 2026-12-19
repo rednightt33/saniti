@@ -50,6 +50,7 @@ const OUT_OF_TIME: Record<string, W> = {
   'handle too long': 'the handle lasted too long',
   'box too long': 'the range lasted too long',
   'the breakout line\'s points are too far back': 'its breakout line\'s points are too far back',
+  'the upper line\'s points are too far back': ['its upper line\'s points are too far back', 'its lower line\'s points are too far back'],
   'the lines met': 'its lines met before a breakout',
   'breakout line left the price range': 'its breakout line left the price range',
 };

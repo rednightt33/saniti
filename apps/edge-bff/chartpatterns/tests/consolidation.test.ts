@@ -35,7 +35,11 @@ test('the shape of two lines: level, rising and falling sides; rising highs, or 
      leaning away, or within levelTol, it keeps its name; two level lines stay a rectangle */
   const n = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25, 0.07);
   assert.equal(n(-0.1, 0.5), 'symmetrical'); assert.equal(n(-0.05, 0.5), 'ascending'); assert.equal(n(0.1, 0.5), 'ascending');
-  assert.equal(n(-0.5, 0.1), 'symmetrical'); assert.equal(n(-0.5, 0.05), 'descending'); assert.equal(n(-0.5, -0.1), 'descending');
+  assert.equal(n(-0.5, 0.1), 'symmetrical'); assert.equal(n(-0.5, 0.05), 'descending'); assert.equal(n(-0.5, -0.05), 'descending');
+  /* under falling highs, a lower line that leans DOWN by more than levelTol is a wedge's (CP89 U4), with the wedge's own
+     limit of drift (U3) */
+  assert.equal(n(-0.5, -0.1), 'wedge'); assert.equal(shapeOf(-1.6, -0.5, 0.15, 1.25, 0.07, 2), 'wedge'); assert.equal(shapeOf(-2.4, -0.5, 0.15, 1.25, 0.07, 2), null);
+  assert.equal(shapeOf(-1.6, 0.05, 0.15, 1.25, 0.07, 2), null, 'a triangle keeps the family\'s limit');
   assert.equal(n(-0.1, 0.1), 'rectangle'); assert.equal(s(-0.1, 0.5), 'ascending', 'without levelTol the old name');
   assert.equal(s(0, -0.5), null, 'level highs, falling lows: widening'); assert.equal(s(0.5, 0.9), null, 'rising highs');
   assert.equal(s(-3.4, 0.7), null, 'a spike and its fade: the upper line falls by more than the limit');
@@ -138,6 +142,86 @@ test('a triangle breaks out past half of the way to its apex, and price fills th
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
   for(const closes of [RECT, ASC, SYM, WEDGE]) for(const B of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
+    const full = scanPatterns(B, ONLY), n = B.C.length;
+    for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
+  }
+});
+
+/* ---- the wedge's own rules (the user 2026-12-19, CP89: galleries W1 to W5 and V1) ---- */
+const wedges = (r: ScanResult) => confirmed(r).filter(p => p.type === 'falling_wedge' || p.type === 'rising_wedge');
+
+test('a wedge breaks out above its last high, a level, not above its falling line (U1); mirrored, below its last low', () => {
+  /* the wedge of the tests above, but after its last low the price first climbs over the falling line and stalls under
+     the last high for eight bars, then breaks */
+  const closes = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 5], [100, 4], [100.5, 8], [120, 6]]);
+  for(const [B, type, d] of [[fromCloses(closes), 'falling_wedge', 1], [mirror(fromCloses(closes), 260), 'rising_wedge', -1]] as const){
+    const r = scanPatterns(B, ONLY), f = wedges(r);
+    assert.deepEqual(f.map(p => p.type), [type], show(r));
+    const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x])), t = p.times.confirmed!;
+    assert.ok(Math.abs(p.levels.breakout - a.high_2.price) < 1e-9, 'the breakout level is the last high');
+    assert.ok(d * (B.C[t] - a.high_2.price) > 0 && d * (B.C[t - 1] - a.high_2.price) <= 0, 'confirmed on the first close beyond it');
+    /* the falling line was crossed bars earlier: a close beyond it that is not beyond the last high confirms nothing */
+    const line = p.lines.find(l => l.role === (d === 1 ? 'upper' : 'lower'))!, at = (x: number) => line.a.price + line.slope * (x - line.a.index);
+    let crossed = -1; for(let x = a.low_3.index; x < t; x++) if(d * (B.C[x] - at(x)) > 0) { crossed = x; break }
+    assert.ok(crossed > 0 && t - crossed >= 5, `the line was crossed at ${crossed}, the breakout is at ${t}`);
+    assert.ok(Math.abs(p.levels.target! - (p.levels.breakout + d * p.levels.height)) < 1e-9);
+    assert.equal(patternSignals(r)[type].reduce((x, y) => x + y, 0), 1); assert.equal(patternSignals(r)[type][t], 1);
+  }
+});
+
+test('a wedge whose price never takes back its last high is no breakout (U1)', () => {
+  const r = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 5], [100, 4], [99, 20]])), ONLY);
+  assert.equal(wedges(r).length, 0, show(r));
+});
+
+test('the last low goes on following the price until the breakout (U5)', () => {
+  /* a first last low at 93, a bounce that stays under the last high, a lower low at 91, then the breakout */
+  const B = fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [93, 5], [99, 4], [91, 5], [120, 9]])), r = scanPatterns(B, ONLY), f = wedges(r);
+  assert.deepEqual(f.map(p => p.type), ['falling_wedge'], show(r));
+  const last = f[0].anchors[f[0].anchors.length - 1], t = f[0].times.confirmed!;
+  let lowest = t; for(let x = f[0].anchors[3].index; x <= t; x++) if(B.L[x] < B.L[lowest]) lowest = x;
+  assert.equal(last.index, lowest, 'the last point is the lowest low before the breakout'); assert.ok(Math.abs(last.price - B.L[lowest]) < 1e-9);
+  assert.ok(f[0].levels.invalidation <= last.price);
+});
+
+test('a wedge needs room between its points: a leg of fewer than 4 bars, or a last leg of fewer than 5, is none (U2)', () => {
+  const ok = scanPatterns(fromCloses(WEDGE), ONLY);
+  assert.equal(wedges(ok).length, 1, show(ok)); assert.equal(wedges(ok)[0].fingerprint.shortest_leg_bars, 4); assert.equal(wedges(ok)[0].fingerprint.last_leg_bars, 5);
+  /* the same prices with the third leg in 3 bars */
+  const leg = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 3], [91, 5], [120, 9]])), { ...ONLY, diagnostics: true });
+  assert.equal(wedges(leg).length, 0, show(leg)); assert.ok(leg.rejections.some(x => /wedge: shortest_leg_bars/.test(x.reason)));
+  /* the same prices with the last leg in 3 bars: the breakout comes while the rule fails */
+  const last = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 3], [120, 9]])), ONLY);
+  assert.equal(wedges(last).length, 0, show(last));
+  /* with the rules opened both are wedges: each rule is one that can refuse */
+  const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, minLegBars: 1, minLastLegBars: 1 } } };
+  assert.equal(wedges(scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 3], [91, 5], [120, 9]])), open)).length, 1);
+  assert.equal(wedges(scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 3], [120, 9]])), open)).length, 1);
+});
+
+test('the last low is level with the low before it, or short of it by at most a tenth of the height (U6)', () => {
+  /* the last low stops at 97.5, 3.5 above the low before it (94) in a pattern 18 high: no wedge; opened, it is one */
+  const closes = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [97.5, 5], [120, 9]]);
+  const r = scanPatterns(fromCloses(closes), ONLY);
+  assert.equal(wedges(r).length, 0, show(r));
+  const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxLastLowAbove: 1 } } };
+  assert.equal(wedges(scanPatterns(fromCloses(closes), open)).length, 1);
+  /* a last low a little above the low before it (95.2: 1.2 in 18) stays a wedge */
+  const near = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [95.2, 5], [120, 9]])), ONLY);
+  assert.equal(wedges(near).length, 1, show(near));
+});
+
+test('falling highs over a lower line that leans down by more than a level line may: a wedge, not a descending triangle (U4)', () => {
+  /* highs 112 and 104, lows 95.5 and 94: the lower line falls by about a tenth of the width */
+  const r = scanPatterns(fromCloses(path(130, [[95.5, 10], [112, 6], [94, 8], [104, 6], [93.2, 7], [120, 9]])), ONLY), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['falling_wedge'], show(r));
+  const d = f[0].fingerprint.lower_drift as number;
+  assert.ok(d < -ONLY.consolidation.levelTol && d > -ONLY.consolidation.flatTol, `lower drift ${d}`);
+});
+
+test('causal: the wedge\'s level breakout and its moving last low, at every cut', () => {
+  const closes = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [93, 5], [99, 4], [91, 5], [120, 9]]);
+  for(const B of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
     const full = scanPatterns(B, ONLY), n = B.C.length;
     for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
   }

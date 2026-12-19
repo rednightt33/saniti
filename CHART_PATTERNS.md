@@ -240,8 +240,8 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `symmetrical_triangle_down` | consolidation (`consolidation.ts`) | mirror, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
 | `rectangle_up` | consolidation (`consolidation.ts`) | level highs and level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
 | `rectangle_down` | consolidation (`consolidation.ts`) | level highs and lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
-| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
-| `rising_wedge` | consolidation (`consolidation.ts`) | mirror (both rising), breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging (the lower one falling by more than `levelTol` of the width: a level one is a descending triangle's); every leg between two points at least 4 bars, the last leg (last high to last low) at least 5; the last low at most 10% of the height above the low before it; the last low follows the price until the breakout (`consolidation.wedge`, CP89) | close above the **last high**, a level (not above the falling line) | last high + width | the lower of the last low and the lower line at the bar the close left the wedge through its upper line | — |
+| `rising_wedge` | consolidation (`consolidation.ts`) | the mirror of `falling_wedge` (both lines rising and converging, the same rules mirrored: the last high at most 10% of the height below the high before it), breaking down | close below the **last low**, a level | last low − width | the higher of the last high and the upper line at the bar the close left the wedge through its lower line | — |
 | `cup_and_handle` | cup (`cup.ts`) | left lip A, round bottom B, right lip C, handle of at least 10 bars | close above the right lip's high | lip + depth | the handle's low | — |
 | `inverted_cup_and_handle` | cup (`cup.ts`) | mirror of `cup_and_handle` | close below the right lip's low | lip − depth | the handle's high | — |
 | `cup_breakout` | cup (`cup.ts`) | a cup with no handle to speak of | close above the right lip's high | lip + depth | the handle's (running) low | — |
@@ -268,6 +268,15 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   neutral fact and is never shown as quality (CP49, after it failed the final test).
 - **Profiles:** Strict (`FLAG_V0`) by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose; the scheduled scans scan
   both (CP72 (b)).
+- **The wedge's rules are the same in both profiles** (`WEDGE_V1`, `consolidation.wedge`; the user 2026-12-19, CP89 "Go,
+  toleransi 10%"): they come from the user's eye on six galleries of the daily training set (W1 to W5, V1: 155 pictures;
+  `verification/chart_patterns/wedge_gallery.ts`, the labels against every fingerprint figure in `wedge_labels.py`, the
+  accepted wedges the engine still reports in `wedge_retention.ts`). The distance between the points decided nearly every
+  refusal (a last leg of 3 bars or fewer: 0 yes of 11; with the distance rules and the level breakout: 46 yes of 48
+  falling, 19 of 24 rising); no figure of the lines' shape separated yes from the rest, so the wedge takes the loose
+  profile's three shape limits in both profiles. The family's other limits (size in ATR, length, how open the lines
+  are, how the price fills them) stay each profile's own. Not measured against random entries yet, and the final-test
+  period is spent: a claim of accuracy needs a new locked period.
 - **What was measured** (`verification/chart_patterns/reports/final_test.md`, read once on 2026-12-17 on 2025-01-01 to
   2026-12-14): support breakdown, rectangle down, all patterns together and the bearish patterns together stood above
   random entries that carry the market's drift; cup and handle and inverse head and shoulders below; the volume mark

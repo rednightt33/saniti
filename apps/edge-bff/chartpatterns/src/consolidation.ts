@@ -27,7 +27,23 @@
    Breakout = a close above the upper line; height M = the width between the lines at the pattern's first bar, at most
    the pattern's range; target = the line at the breakout bar + targetK x M; invalidation = the lower of the last low
    and the lower line at that bar (the last low alone where the line has left the price range).
-   One signal per last high: the four-point reading of a five-point pattern is its duplicate. */
+   One signal per last high: the four-point reading of a five-point pattern is its duplicate.
+
+   The wedge's own rules (the user 2026-12-19, CP89 "Go, toleransi 10%", galleries W1 to W5 and V1; config.wedge; Falling
+   Wedge and, mirrored, Rising Wedge only):
+   - its breakout is a close above the LAST HIGH, a level line (the user: "Merah level breakout"), not above the falling
+     upper line: the price has to take back the pattern's last high. Until then the last low goes on following the price
+     (the user on V1: "you remark last point wrong"), so the wedge's last point is the lowest low before its breakout;
+   - since the sloping line no longer dates the breakout, the lines are judged where the price leaves them, at the first
+     close above the falling upper line after the last low (how open they are, how much they converge, how far apart
+     each line's points are, how the price fills them), not at the breakout bar; the invalidation is the lower of the
+     last low and the lower line at that bar.
+   - every leg between two consecutive points lasts at least wedge.minLegBars bars, the last one (last high to last low)
+     at least wedge.minLastLegBars;
+   - the last low is at most wedge.maxLastLowAbove of the pattern's height above the low before it;
+   - a triangle's "level" lower line that leans down by more than levelTol, under falling highs, is a wedge's (W1: the
+     user called 4 of 6 such descending triangles falling wedges), and the wedge has its own maxDrift, minConverge and
+     minAnchorSpan. */
 import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
 import type { Pivot } from './pivots.ts';
 import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
@@ -47,13 +63,20 @@ const NAMES: Record<Shape, [PatternType, PatternType]> = {              // [brea
     line that is not level, the other is the level line of an ascending or descending triangle only within levelTol;
     leaning TOWARDS the first by more (the two converge from both sides) the triangle is symmetrical. Leaning away it
     keeps its name. What is found does not change, and two level lines stay a rectangle. */
-export function shapeOf(du: number, dl: number, flatTol: number, maxDrift: number, levelTol = flatTol): Shape | null {
+export function shapeOf(du: number, dl: number, flatTol: number, maxDrift: number, levelTol = flatTol, wedgeMaxDrift = maxDrift): Shape | null {
   const flat = (x: number) => Math.abs(x) <= flatTol;
+  /* both lines fall, the lower one by more than a level line may lean: a wedge, with the wedge's own limit of drift */
+  if(du < -flatTol && dl < -levelTol) return Math.abs(du) > wedgeMaxDrift || Math.abs(dl) > wedgeMaxDrift ? null : 'wedge';
   if(Math.abs(du) > maxDrift || Math.abs(dl) > maxDrift) return null;
   if(flat(du)) return flat(dl) ? 'rectangle' : dl > flatTol ? (du < -levelTol ? 'symmetrical' : 'ascending') : null;
   if(du > flatTol) return null;
-  return flat(dl) ? (dl > levelTol ? 'symmetrical' : 'descending') : dl > flatTol ? 'symmetrical' : 'wedge';
+  return flat(dl) ? (dl > levelTol ? 'symmetrical' : 'descending') : 'symmetrical';
 }
+const isWedge = (c: Cand) => SHAPES[c.data.shape] === 'wedge';
+/** the bar a wedge's lines are judged at: the bar the close left the wedge through its falling upper line (c.data.lb,
+    kept by over(): the first close above that line once there is a last low), or bar u
+    while the price is still inside. Read from bars up to u only. */
+const wedgeEnd = (c: Cand, u: number) => c.data.lb >= 0 ? Math.min(c.data.lb, u) : u;
 const geom = (c: Cand) => {
   const five = c.data.layout === 0, hi1 = c.pts[five ? 1 : 0], hi2 = c.pts[five ? 3 : 2], first = c.pts[0];
   const mU = (hi2.p - hi1.p) / (hi2.x - hi1.x), lineU = (x: number) => hi1.p + mU * (x - hi1.x);
@@ -97,41 +120,68 @@ export const consolidation: Detector = {
       }
       /* five points: the shape is fixed by four pivots. Four points: the lower line still moves with the last low, so
          every shape the upper line allows is a candidate of its own, and at most one of them fits at the breakout */
-      const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol)].filter((s): s is Shape => s !== null)
-        : Math.abs(du) <= k.flatTol ? ['rectangle', du < -k.levelTol ? 'symmetrical' : 'ascending'] : du < -k.flatTol && du >= -k.maxDrift ? ['descending', 'symmetrical', 'wedge'] : [];
+      const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift)].filter((s): s is Shape => s !== null)
+        : Math.abs(du) <= k.flatTol ? ['rectangle', du < -k.levelTol ? 'symmetrical' : 'ascending']
+        : du < -k.flatTol ? [...(du >= -k.maxDrift ? ['descending', 'symmetrical'] as Shape[] : []), ...(du >= -k.wedge.maxDrift ? ['wedge'] as Shape[] : [])] : [];
       if(!shapes.length) { out.push({ refused: `${tag}: the highs rise, the lows fall under level highs, or a line moves too far`, anchors }); continue }
       const w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
       const checks = [
         check('size_atr', Z / a, '>=', k.minHeightAtr), check('formation_bars', span, '>=', k.minBars),
         check('closes_above_upper_line', above, '<=', 0),
         ...(layout === 0 ? [check('closes_below_lower_line', below, '<=', 0), check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.minOpenWidth),
-          ...(shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.minConverge)] : [])] : []),
+          ...(shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : [])] : []),
       ];
       const bad = checks.find(x => !x.pass);
       if(bad) { out.push({ refused: `${tag}: ${bad.rule}`, anchors }); continue }
+      /* a wedge: every leg between its confirmed points lasts at least wedge.minLegBars bars */
+      let shortest = Infinity;
+      for(let i = 1; i < anchors.length; i++) shortest = Math.min(shortest, anchors[i] - anchors[i - 1]);
+      const legs = check('shortest_leg_bars', shortest, '>=', k.wedge.minLegBars);
       for(const shape of shapes){
+        if(shape === 'wedge' && !legs.pass) { out.push({ refused: `${tag}: wedge: ${legs.rule}`, anchors }); continue }
+        const checks0 = checks;
         const type = NAMES[shape][v.d === 1 ? 0 : 1];
         out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
           pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
-          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a }, staticChecks: checks } satisfies Draft);
+          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
       }
     }
     return out;
   },
-  line: (c, x) => geom(c).lineU(x),
+  /* a wedge breaks out above its last high (a level); every other shape above its upper line */
+  line: (c, x) => isWedge(c) ? c.pts[c.pts.length - 1].p : geom(c).lineU(x),
   gates(env, c, v, u) {
     const k = env.config.consolidation, g = geom(c), tol = k.containTol * g.Z;
     if(!g.lowB || c.x4 < 0) return [check('last_low', 0, '>=', 1)];
     let below = 0, still = 0;
     for(let x = g.first.x; x <= u; x++){ if(v.cl[x] < g.lineL(x) - tol) below++; if(v.hi[x] === v.lo[x]) still++ }
-    const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift, k.levelTol), open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
+    const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift);
+    if(isWedge(c)){
+      /* judged where the price left the lines (header) */
+      const e = wedgeEnd(c, u), open = g.w0 > 0 ? (g.lineU(e) - g.lineL(e)) / g.w0 : 0, len = Math.max(1, e - g.first.x);
+      const prev = g.five ? c.pts[2] : c.pts[1], height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
+      return [
+        check('shape_holds', shape === 'wedge' ? 1 : 0, '>=', 1),
+        check('open_where_price_leaves', open, '>=', k.minOpenWidth),
+        check('price_fills_the_pattern', oneSide(g, v, e) / len, '<=', k.maxOneSide),
+        check('converges', open, '<=', 1 - k.wedge.minConverge),
+        check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.wedge.minAnchorSpan),
+        check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.wedge.minAnchorSpan),
+        check('closes_below_lower_line', below, '<=', 0),
+        check('last_low_above_lower_line', (g.lineL(c.x4) - c.p4) / g.Z, '<=', k.containTol),
+        check('last_leg_bars', c.x4 - g.hi2.x, '>=', k.wedge.minLastLegBars),
+        check('last_low_reaches_previous_low', height > 0 ? (c.p4 - prev.p) / height : Infinity, '<=', k.wedge.maxLastLowAbove),
+        ...(g.five ? [] : [check('last_low_stood', u - c.x4, '>=', c.scale), check('last_leg', (g.hi2.p - c.p4) / g.Z, '>=', k.minLastLeg)]),
+        check('bars_without_range', still / (u - g.first.x + 1), '<=', env.config.maxStillShare),
+      ];
+    }
+    const open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
     return [
       check('shape_holds', shape === SHAPES[c.data.shape] ? 1 : 0, '>=', 1),
       check('open_at_last_bar', open, '>=', k.minOpenWidth),
       /* a triangle's breakout comes after at least minApexProgress of the way to the apex (1 - the width left) */
       ...(shape === 'ascending' || shape === 'descending' || shape === 'symmetrical' ? [check('breakout_not_too_early', 1 - open, '>=', k.minApexProgress)] : []),
       check('price_fills_the_pattern', oneSide(g, v, u) / Math.max(1, len), '<=', k.maxOneSide),
-      ...(shape === 'wedge' ? [check('converges', open, '<=', 1 - k.minConverge)] : []),
       check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.minAnchorSpan),
       check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.minAnchorSpan),
       check('closes_below_lower_line', below, '<=', 0),
@@ -144,6 +194,18 @@ export const consolidation: Detector = {
   over(env, c, v, u) {
     const k = env.config.consolidation, g = geom(c);
     if(u - g.first.x > k.maxBars) return { how: 'expired', reason: 'formation too long' };
+    if(isWedge(c)){
+      /* the bar the close leaves the wedge through its upper line; the bars it then waits under its last high do not
+         wear the lines out, and a lower low made while it waits moves the last point (and what is measured from it:
+         the last leg, the low against the low before it, the lower line of four points), not this bar (V1 w12 and w14:
+         the user took both as rising wedges with their last point at the later extreme) */
+      if(c.data.lb < 0 && c.x4 >= 0 && v.cl[u] > g.lineU(u)) c.data.lb = u;
+      const e = wedgeEnd(c, u);
+      if(e > g.first.x && (g.hi2.x - g.hi1.x) / (e - g.first.x) < k.wedge.minAnchorSpan) return { how: 'expired', reason: 'the upper line\'s points are too far back' };
+      if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
+      if(g.five && g.lineU(e) - g.lineL(e) <= 0) return { how: 'expired', reason: 'the lines met' };
+      return null;
+    }
     if((g.hi2.x - g.hi1.x) / (u - g.first.x) < k.minAnchorSpan) return { how: 'expired', reason: 'the breakout line\'s points are too far back' };
     if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
     if(g.five && g.lineU(u) - g.lineL(u) <= 0) return { how: 'expired', reason: 'the lines met' };
@@ -151,7 +213,7 @@ export const consolidation: Detector = {
   },
   measure(c, u) {
     /* the lower line counts while it is a price (above zero on the real chart): a falling wedge's can leave the range */
-    const g = geom(c), has = g.lowB !== null, at = has ? g.lineL(u) : NaN, low = has && c.d * at > 0 ? at : Infinity;
+    const g = geom(c), has = g.lowB !== null, at = has ? g.lineL(isWedge(c) ? wedgeEnd(c, u) : u) : NaN, low = has && c.d * at > 0 ? at : Infinity;
     const floor = Math.min(g.lowA.p, c.x4 >= 0 ? c.p4 : Infinity, g.five ? c.pts[2].p : Infinity), range = Math.max(g.hi1.p, g.hi2.p) - floor;
     return { M: has && g.w0 > 0 ? Math.min(g.w0, range) : range, I: Math.min(c.x4 >= 0 ? c.p4 : g.lowA.p, low) };
   },
@@ -177,6 +239,10 @@ export const consolidation: Detector = {
       upper_anchor_span_share: (g.hi2.x - g.hi1.x) / len, lower_anchor_span_share: g.lowB ? (g.lowB.x - g.lowA.x) / len : null, apex_progress: apex !== null && apex > g.first.x ? (ref - g.first.x) / (apex - g.first.x) : null,
       last_low_to_lower_line: has && c.x4 >= 0 ? (c.p4 - g.lineL(c.x4)) / g.Z : null,
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null,
+      /* the distances between the points, in bars, and the last low against the low before it (the wedge's rules read them) */
+      last_leg_bars: c.x4 >= 0 ? c.x4 - g.hi2.x : null,
+      shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? c.x4 - g.hi2.x : Infinity),
+      last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - (g.five ? c.pts[2].p : c.pts[1].p)) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.five ? c.pts[2].p : c.pts[1].p, c.p4)) : null,
       /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
          breakout side (+ = the pattern continues that move) */
       prior_move: g.first.x > back ? (v.cl[g.first.x] - v.cl[back]) / g.Z : null,
