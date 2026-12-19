@@ -12,6 +12,7 @@ import { anchorTimeScale } from '../data/chartTime';
 import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
+import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
@@ -754,10 +755,25 @@ export function finishFlow(ctx: Ctx, flow: ReturnType<typeof initFlow>) {
     // the main chart grows / shrinks with the panel; re-sync the shared time range and axis widths afterwards
     requestAnimationFrame(() => requestAnimationFrame(() => { try{ pushRange(chart, flowChart); syncAxisWidths() }catch(_){} }));
   }
-  collapseBtn.addEventListener('click', () => setCollapsed(!mainCol.classList.contains('flow-collapsed')));
-  // U1: on a short screen (frame under 650 px) the Flow Timeline starts folded until the user opens it (remembered)
-  const folded = store.get('ml.flow.collapsed');
-  if(folded === '1' || (folded === null && document.documentElement.classList.contains('fit') && innerHeight < 650)) setCollapsed(true, false);
+  collapseBtn.addEventListener('click', () => { autoFolded = false; setCollapsed(!mainCol.classList.contains('flow-collapsed')) });
+  /* U1: on a short screen (a frame under FOLD_BELOW, 700 px since UD496 B) the Flow Timeline starts folded until the user opens it
+     (remembered); UD496 B: unless the head's pin is on (data/flowFold.ts, per browser) */
+  const pinBtn = document.getElementById('flowPin');
+  const pinned = () => store.get(PIN_KEY) === '1';
+  const showPin = () => { if(!pinBtn) return; const on = pinned();
+    pinBtn.setAttribute('aria-pressed', String(on));
+    const t = on ? 'Pinned open: the Flow Timeline does not fold by itself on a short screen (click to unpin)' : 'Pin open: keep the Flow Timeline from folding by itself on a short screen';
+    pinBtn.title = t; pinBtn.setAttribute('aria-label', t) };
+  let autoFolded = startsFolded(store.get('ml.flow.collapsed'), pinned(), document.documentElement.classList.contains('fit'), innerHeight);
+  if(autoFolded) setCollapsed(true, false);
+  autoFolded = autoFolded && store.get('ml.flow.collapsed') === null;          // folded by the rule, not by the user's stored choice
+  showPin();
+  /* the pin: on, the rule never folds it (a fold the rule made now opens; the user's own fold stays); off, the rule applies at
+     the next start. Neither is a fold choice of the user's, so `ml.flow.collapsed` (a layout setting) is not written */
+  if(pinBtn) pinBtn.onclick = () => {
+    if(pinned()) store.remove(PIN_KEY); else { store.set(PIN_KEY, '1'); if(autoFolded && mainCol.classList.contains('flow-collapsed')) setCollapsed(false, false) }
+    autoFolded = false; showPin();
+  };
 
   recomputeFlow();
   pushRange(chart, flowChart);

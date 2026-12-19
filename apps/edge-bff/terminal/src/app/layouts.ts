@@ -38,6 +38,7 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
   'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
   'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
+  'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
   'ml.wl.'] as const;                        // EXEC-TERMINAL-ALERTS A6: the list the Watchlist panel shows, the account's lists, not the chart's
 
 const ACTIVE_KEY = 'ml.layout.active', AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';

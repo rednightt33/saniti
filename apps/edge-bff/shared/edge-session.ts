@@ -95,6 +95,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.flow.filters', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'Flow Timeline filters' },
   { key:'ml.flow.cum', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'Flow Timeline cumulative line' },
   { key:'ml.flow.collapsed', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline folded' },
+  { key:'ml.flow.pin', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen\'s height, not the chart, so no layout holds it' },
   { key:'ml.full', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M962)' },
   { key:'ml.wl.list', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)' },
   { key:'edge-alert-open', match:'exact', area:'session', kind:'browser', where:'Alerts page, Terminal', what:'the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)' },
