@@ -160,7 +160,50 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
     instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
     `leadInMinBars` 5): the reading the mockup drew, near the pattern.
-  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build).
+  - **The price axis** (CP84 (1), the user 2026-12-19: "A. Sumbu dilebarkan sampai target", with the Pattern Scan page's
+    limit, "A — Pakai aturan A2"; illustration `verification/pattern_scan/mockup_cp84_choices.html`): the auto-fitted price
+    axis takes the targets of the active patterns whose breakout bar is in view (hidden and ended ones left out, and none
+    with the Style switch Target off), nearer targets first, while the range with them spans at most 1.3 times the candles'
+    in view (`terminal/src/app/cpDraw.ts` `cpAxis`, the page's `homeY` rule; the candles' lows and highs, their closes on a
+    line or return chart, in the chart's unit). The library merges that range with the candles' inside the price series' own
+    fit, so it takes the series' room (8 % above, 22 % below for the volume; `app/chart.ts` withRoom) and glides as any
+    auto-fitted axis (CHART_INTERACTIONS C15); a price axis the person stretched stays as they set it. A target farther than
+    that keeps the axis: its dotted line runs to the plot's edge and "Target ↑" ("Target ↓" for a bearish one) waits at the
+    top (bottom) edge, 6 px before the target's x. The target labels keep clear of the chart's notes at its top right ("1H
+    history … · Data through …"): the edge label a step of 30 px further in, a label in the plot on the other side of its
+    line. In mockup v1's 36 card windows the limit takes 5 of the 24 targets outside the candles' range and leaves 19 at the
+    edge (`terminal/tests/calc/chart_patterns_hide.test.ts`).
+  - **Labels with no free place** (CP84 (2), the user 2026-12-19: "B. Dibiarkan menimpa (seperti sekarang)"): a point's
+    label or the pattern's name keeps its first place over another label, an exception to C10 (`CHART_INTERACTIONS.md`,
+    the I68 row).
+  - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
+    pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %, the others faded without their labels);
+    only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
+    keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
+    and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
+  - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
+    (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1
+    `verification/pattern_scan/mockup_i68_hide_v1.html`): the pattern under the pointer, or the selected one with no hover
+    (the touch path: a tap, then Hide), has a Hide button (an eye with a stroke and "Hide", 26 px) at the end of its name
+    label, before the label where the plot ends; its tooltip "Hide this pattern from the chart · signals and alerts stay on".
+    On the way to the button the pointer may cross another pattern: one takes the hover from another only after the pointer
+    rests on it 250 ms, and off a pattern the hover stays while the pointer moves and 220 ms after it rests (`CpHover`); the
+    card goes under the pointer where it would cover the button. Hide takes the pattern's drawing off the chart and out of the
+    pointer's reach at once (the outputs, the Backtest, the Screener and the alerts are untouched: the list is no parameter),
+    clears its selection, and shows "<name> hidden · Undo" at the foot of the plot for 5 s.
+  - **The hidden list**: the legend row's chip "N hidden" opens "Hidden on this chart  <TICKER · TF>" under the row: each
+    hidden pattern with its colour, name, dates (its start to its breakout, end or newest bar) and stage ("Not drawn with
+    these settings" when a Status or Patterns choice leaves it out), and Show; the footer "Saved with this chart. Signals and
+    alerts stay on." with Show all; Esc or a press outside closes it. It is kept in the I68 entry's style,
+    `style.cpHidden = { "<TICKER>|<TF>": [{ k, n, c, t0, t1 }] }`, saved with the chart's indicators (`ml.ind.v1`, which the
+    account and a saved layout keep; never in a preset); `k` is the engine's pattern id, its type and the bar keys (dates, or
+    dates and times) of its points (`double_bottom:2019-09-18:2019-10-02`), never their indices, so a pattern stays hidden
+    as bars are added and the oldest leave the window. The settings window's Reset keeps the list (it is no field of that
+    window; Show all is its reset).
+  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build), and
+    `i68_hide_check.mjs` beside it (the hover and its button, Hide, Undo, the list, a reload, the selection, the axis, a pan
+    frame, the pictures beside mockup v1 and the CP84 illustration).
 
 Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
 `PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
@@ -305,5 +348,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
-| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82); its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; check `verification/terminal_api/terminal_look/i68_settings_check.mjs` |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |
