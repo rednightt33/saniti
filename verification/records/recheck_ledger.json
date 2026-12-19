@@ -38995,11 +38995,12 @@
    "run": "",
    "finding_id": "logo-20261218",
    "title": "The new EDGE logo in the favicon and the header",
-   "finding": "Feature (the user 2026-12-18: \"Favicon and header\"): check that every EDGE page (shell, Terminal, Screener, Backtest, Radar, Sector, Overview, Leaderboard, Broker P&L, Corporate Actions, Watchlist, admin) shows the new favicon in the tab after a reload, that the phone home-screen icon is the new one, and that the header logo (top bar, side bar, the Radar side bar) is the new drawing in light and dark themes, sharp at 32 px, with the \"E\" read by a screen reader.",
+   "finding": "Feature (the user 2026-12-18: \"Favicon and header\"): check that every EDGE page (shell, Terminal, Screener, Backtest, Radar, Sector, Overview, Leaderboard, Broker P&L, Corporate Actions, Watchlist, admin) shows the new favicon (graphite, three bars) in the tab after a reload, that the phone home-screen icon is the new one, and that the header logo (top bar, side bar, the Radar side bar) is the new drawing in light and dark themes, sharp at 32 px, with the \"E\" read by a screen reader.",
    "errors": [],
    "fix_commits": [
     "11692174",
-    "690d34d4"
+    "690d34d4",
+    "288a3205"
    ],
    "fix_note": "static/favicon.svg, favicon-32.png, apple-touch-icon.png, the .brand-mark rules, ?v=20261218",
    "runs_on": "branch",
