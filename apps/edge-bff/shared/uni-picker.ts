@@ -3,8 +3,8 @@
    ticks, the last row of each cut: "table perlu diperbaiki bagian leader board, yang terimpact.. kamu liat scrollbar
    sampingnya ada 3", then "terlalu dempet"): the body of the Universe picker, one design for the Leaderboard
    (leaderboard/src/dialogs.ts universePicker) and Broker P&L (broker_pnl/src/controls.ts openUniPicker), which drew the same
-   picker two ways (KNOWN SLOP KS-23, KS-24). Each page keeps its own dialog frame (title, search, foot) and its own choices
-   and counts; this module draws the three groups and fits them:
+   picker two ways (KNOWN SLOP KS-23, KS-24). Since round 5 the frame around them is one too (shared/uni-frame.ts: UD497 B);
+   each page keeps its own choices and counts; this module draws the three groups and fits them:
    - the dialog 760 px wide (`.ugp-dlg`, uni-picker.css), three columns with a divider between them, each with its head row
      (the group, how many choices it has, how many are picked), the Index group's "Members as of" note, one column on a phone;
    - every name whole: a name that does not fit wraps to a second line inside its column, never "…" (KS-01);

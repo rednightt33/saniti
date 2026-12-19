@@ -338,12 +338,8 @@ body.fw-on .page{overflow:hidden}
 .pk-added{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:var(--fw-medium)}
 .chip button{all:unset;cursor:pointer;width:16px;text-align:center;color:var(--text-3)}
-/* the Universe dialog: its three groups are the shared body (shared/uni-picker.css, the same picker as Broker P&L's, 760 px
-   wide; round4-u); its frame on the body's 12 px edge, the search as wide as the body */
-.pk.ugp-dlg .pk-h,.pk.ugp-dlg .pk-f{padding-left:12px;padding-right:12px}
-.pk.ugp-dlg .pk-b{padding:12px 0 0}
-.pk.ugp-dlg .pk-b>.q{display:flex;margin:0 12px}.pk.ugp-dlg .pk-b>.q input{flex:1;width:auto}
-.pk.ugp-dlg .pk-b>p{margin:8px 12px 10px;text-wrap:balance}
+/* the Universe dialog: its three groups and its frame are shared with Broker P&L (shared/uni-picker.ts, shared/uni-frame.ts,
+   their look shared/uni-picker.css; round4-u, UD497 B): no rule of this page's for them */
 @media (max-width:560px){.pkb2{grid-template-columns:minmax(0,1fr)}.pk-list{height:200px}}
 
 /* ---------- the tooltip of a row ---------- */

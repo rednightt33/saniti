@@ -5,6 +5,9 @@
    (and Broker P&L's). */
 import { describe, expect, it } from 'vitest';
 import { UNI_ROOM, UNI_ROOM_MIN, UNI_ROOM_STACKED, wholeRows } from '../../shared/uni-picker.ts';
+import { UNI_FRAME_MARGIN, UNI_FRAME_WORDS, uniClamp } from '../../shared/uni-frame.ts';
+import frameTs from '../../shared/uni-frame.ts?raw';
+import { W } from '../src/words.ts';
 // the sources as text (vite's ?raw)
 import lbTs from '../src/dialogs.ts?raw';
 import bpTs from '../../broker_pnl/src/controls.ts?raw';
@@ -48,7 +51,58 @@ describe('wholeRows: a list of rows of any height ends on a whole row', () => {
 
 describe('one picker on two pages (KS-23, KS-24)', () => {
   it('both pages draw the three groups with the shared body and take its look', () => {
-    for (const ts of [lbTs, bpTs]) { expect(ts).toMatch(/import \{ [^}]*drawUni[^}]*\} from '\.\.\/\.\.\/shared\/uni-picker\.ts'/); expect(ts).toMatch(/ugp-dlg/) }
+    for (const ts of [lbTs, bpTs]) expect(ts).toMatch(/import \{ [^}]*drawUni[^}]*\} from '\.\.\/\.\.\/shared\/uni-picker\.ts'/);
+    expect(frameTs).toMatch(/root\.className = `ugf ugp-dlg/);       // the shared width, set by the shared frame (UD497 B)
     for (const entry of [lbMain, bpMain, bpFixture]) expect(entry).toMatch(/shared\/uni-picker\.css'/);
+  });
+});
+
+/* UD497 B (the user 2026-12-19: "B satu bingkai untuk keduanya"): one frame around the groups for both pages
+   (shared/uni-frame.ts; its look in shared/uni-picker.css, uni_picker_styles.test.mjs). Measured by each page's look check
+   "UNI3" (the frame's parts, the same on both pages, light and dark, 1440 and 1152, a phone). */
+describe('one Universe frame on two pages (UD497 B)', () => {
+  const lbFn = lbTs.slice(lbTs.indexOf('export function universePicker'), lbTs.indexOf('type Choice ='));
+  const bpFn = bpTs.slice(bpTs.indexOf('export function openUniPicker'), bpTs.indexOf('/** a radio group of the filter bar'));
+  it('both pages open the shared frame, with their own picker class; neither writes a title, search, rule or foot of its own', () => {
+    for (const [name, ts, fn] of [['leaderboard', lbTs, lbFn], ['broker_pnl', bpTs, bpFn]] as const) {
+      expect(ts, name).toMatch(/import \{ [^}]*openUniFrame[^}]*\} from '\.\.\/\.\.\/shared\/uni-frame\.ts'/);
+      expect(fn, name).toMatch(/openUniFrame\(\{\s*cls: 'pk/);
+      expect(fn, name).toMatch(/fr\.place\(\)/);
+      expect(fn, name).toMatch(/UNI_FRAME_WORDS\.match\(/);
+      for (const own of ['frame(', 'class="q"', 'pk-hd', 'pk-q', 'pk-f', 'data-apply', 'data-uclear', 'uniTitle', 'W.pick.rule', 'W.uni.panel', '<p ']) expect(fn, `${name}: ${own}`).not.toContain(own);
+    }
+  });
+  it('the frame\'s parts: the title Universe with a grip, "Drag to move" and a close button; the search; the groups; the rule under them; the match line, then Clear, Cancel and Apply as one set', () => {
+    const html = frameTs.slice(frameTs.indexOf('root.innerHTML'), frameTs.indexOf('document.body.appendChild(root)'));
+    const at = (k: string) => html.indexOf(k);
+    for (const k of ['ugf-hd', 'ugf-grip', 'W.title', 'ugf-hint', 'data-ugf="close"', 'ugf-q', 'class="ugp"', 'ugf-rule', 'ugf-m', 'ugf-b', 'data-ugf="clear"', 'data-ugf="cancel"', 'data-ugf="apply"']) expect(at(k), k).toBeGreaterThan(-1);
+    // in that order: head, search, groups, rule, foot; the three buttons inside one set
+    expect([at('ugf-hd'), at('ugf-q'), at('class="ugp"'), at('ugf-rule'), at('ugf-m'), at('ugf-b')]).toEqual([...[at('ugf-hd'), at('ugf-q'), at('class="ugp"'), at('ugf-rule'), at('ugf-m'), at('ugf-b')]].sort((a, b) => a - b));
+    expect(html.slice(at('ugf-b'))).toMatch(/data-ugf="clear"[^]*data-ugf="cancel"[^]*data-ugf="apply"/);
+    // Clear is a button of the set (no blue link), the dialog is labelled by its title
+    expect(html).toMatch(/class="btn sm ghost" data-ugf="clear"/);
+    expect(frameTs).toMatch(/root\.setAttribute\('aria-label', W\.title\)/);
+  });
+  it('the frame\'s words: one home (the title the openers say, the rule, Apply counting the picks)', () => {
+    expect(UNI_FRAME_WORDS.title).toBe('Universe');
+    expect(W.bar.universe).toBe('Universe');                         // the Leaderboard's opener; Broker P&L's: its own test
+    expect(UNI_FRAME_WORDS.rule).toBe('Picks in one group: any of them. Picks in two groups: both.');
+    expect([UNI_FRAME_WORDS.apply(0), UNI_FRAME_WORDS.apply(3)]).toEqual(['Apply · all', 'Apply · 3']);
+    expect(UNI_FRAME_WORDS.match(12, 860)).toBe('12 of 860 stocks match');
+    expect('uniTitle' in W.pick || 'rule' in W.pick || 'match' in W.pick).toBe(false);
+  });
+  it('kept 8 px inside the window; a dialog taller than the window keeps its head in view', () => {
+    expect(UNI_FRAME_MARGIN).toBe(8);
+    expect(uniClamp((1384 - 760) / 2, (900 - 520) / 2, 760, 520, 1384, 900)).toEqual({ x: 312, y: 190 });
+    expect(uniClamp(-300, 5000, 760, 520, 1384, 900)).toEqual({ x: 8, y: 372 });
+    expect(uniClamp(9000, -40, 760, 520, 1384, 900)).toEqual({ x: 616, y: 8 });
+    expect(uniClamp(100, 100, 760, 1200, 1384, 900)).toEqual({ x: 100, y: 8 });
+  });
+  it('the head is the only handle (its close button excepted); Escape closes; Tab goes round; the search takes the focus on a desktop only', () => {
+    expect(frameTs).toMatch(/const hd = \$\('\.ugf-hd'\);\s*hd\.addEventListener\('pointerdown'/);
+    expect(frameTs).toMatch(/closest\('button'\)\) return;/);
+    expect(frameTs).not.toMatch(/root\.addEventListener\('pointerdown'/);
+    expect(frameTs).toMatch(/e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); o\.close\(\)/);
+    expect(frameTs).toMatch(/matchMedia\('\(pointer: fine\)'\)\.matches\) input\.focus/);
   });
 });

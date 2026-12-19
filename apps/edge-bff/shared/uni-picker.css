@@ -27,3 +27,29 @@
   .ugp-s{border-right:0;border-bottom:1px solid var(--border)}.ugp-s:last-child{border-bottom:0}
   .ugp-list{height:144px}
 }
+/* round5-u (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"): the Universe picker's frame, one for both pages
+   (shared/uni-frame.ts). Its head as the broker picker both pages share (shared/broker-picker.css .bpk-hd: a grip, the title,
+   "Drag to move", a close button; the head moves it); the search at the input height (--h-md, 32 px); the rule sentence under
+   the groups; the match line, then Clear, Cancel and Apply as one set. The root also carries the page's picker class (.pk):
+   these rules outrank a page's .pk (class and attribute). The lists give way to a short window (fitUni); in one too short even
+   for that the dialog scrolls (`overflow:auto`, which fitUni also reads to know how much to give). */
+.ugf[role="dialog"]{position:fixed;top:0;left:0;z-index:1300;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);color:var(--text);font:var(--fs-12) var(--sans);cursor:auto}
+.ugf.drag,.ugf.drag *{user-select:none}
+.ugf-hd{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 6px 0 12px;border-bottom:1px solid var(--border);cursor:move;user-select:none}
+.ugf.drag .ugf-hd{cursor:grabbing}
+.ugf-hd b{font-size:13px;font-weight:var(--fw-semibold);color:var(--text)}
+.ugf-grip{flex:none;width:10px;height:14px;background:radial-gradient(circle,var(--text-3) 1px,transparent 1.3px) 0 0/5px 5px}
+.ugf-hint{font-size:11.5px;color:var(--text-3)}
+.ugf-x{flex:none;margin-left:auto;width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-md);background:none;box-shadow:none;color:var(--text-3);cursor:pointer}
+.ugf-x:hover{background:var(--hover);color:var(--text)}
+.ugf-q{display:flex;align-items:center;gap:6px;flex:none;box-sizing:border-box;height:var(--h-md);margin:12px 12px 0;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);cursor:text}
+.ugf-q input{flex:1;min-width:0;height:28px;padding:0;border:0;outline:none;background:none;box-shadow:none;font:var(--fs-12) var(--sans);color:var(--text)}
+.ugf-q:focus-within{border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow))}   /* rule 8: no line, the soft shadow */
+.ugf-rule{flex:none;margin:8px 12px 0;font-size:11.5px;line-height:16px;color:var(--text-3);text-wrap:balance}
+.ugf-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:none;padding:10px 12px}
+.ugf-m{flex:1 1 160px;min-width:0;font-size:11.5px;line-height:16px;color:var(--text-3)}
+.ugf-b{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.ugf :focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.ugf .ugf-q input:focus-visible{outline:none}   /* rule 8: a field takes no ring; its box shows the focus */
+@media (max-width:640px){.ugf-hint{display:none}}

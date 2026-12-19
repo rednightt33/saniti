@@ -12,9 +12,22 @@ describe('one Universe picker on two pages', () => {
   it('the files are read (no empty text passes)', () => {
     expect(css.length).toBeGreaterThan(1000); for (const c of Object.values(pages)) expect(c.length).toBeGreaterThan(10000);
   });
-  it('no page keeps its own width, grid, list or row rule for the groups (the old .uni-g/.ug/.ur and .un-g/.un-s/.un-l/.pk.pku)', () => {
+  it('no page keeps its own width, grid, list or row rule for the groups (the old .uni-g/.ug/.ur and .un-g/.un-s/.un-l/.pk.pku), nor a rule for the frame (UD497 B: the old .pk.ugp-dlg edges, .un-n, .un-clr, .pku .pk-f)', () => {
     for (const [name, c] of Object.entries(pages))
-      for (const sel of ['.uni-g', '.ug{', '.ur{', '.ur ', '.un-g', '.un-s', '.un-l', '.un-r', '.un-as', '.pk.pku{width', '.ugp{', '.ugp-s', '.ugp-list', '.ugp-r', '.ugp-l', '.ugp-dlg[']) expect(c.includes(sel), `${name} styles ${sel}`).toBe(false);
+      for (const sel of ['.uni-g', '.ug{', '.ur{', '.ur ', '.un-g', '.un-s', '.un-l', '.un-r', '.un-as', '.pk.pku{width', '.ugp{', '.ugp-s', '.ugp-list', '.ugp-r', '.ugp-l', '.ugp-dlg', '.ugf', '.un-n', '.un-clr', '.pku .pk-f']) expect(c.includes(sel), `${name} styles ${sel}`).toBe(false);
+  });
+  it('UD497 B, one frame: outranks a page\'s .pk (class and attribute), fixed, 12 px corners; its head 40 px moves it; the search at the input height', () => {
+    const rule = sel => css.match(new RegExp(sel.replace(/[.[\]"()*]/g, m => '\\' + m) + '\\{([^}]*)\\}'))?.[1] ?? '';
+    const root = rule('.ugf[role="dialog"]');
+    expect(root).toMatch(/position:fixed/); expect(root).toMatch(/z-index:1300/); expect(root).toMatch(/border-radius:12px/); expect(root).toMatch(/overflow:auto/);
+    expect(root).toMatch(/max-height:calc\(100vh - 16px\)/);
+    const hd = rule('.ugf-hd'); expect(hd).toMatch(/height:40px/); expect(hd).toMatch(/cursor:move/);
+    expect(rule('.ugf-q')).toMatch(/height:var\(--h-md\)/);                       // the design system's input height, 32 px
+    expect(rule('.ugf-q:focus-within')).toMatch(/box-shadow:var\(--focus-shadow/);  // rule 8: the soft shadow, no ring
+    expect(rule('.ugf .ugf-q input:focus-visible')).toMatch(/outline:none/);
+    // the buttons one set: they never wrap apart (the foot wraps between the match line and the set)
+    expect(rule('.ugf-f')).toMatch(/flex-wrap:wrap/); expect(rule('.ugf-b')).toMatch(/flex:none/); expect(rule('.ugf-b')).toMatch(/margin-left:auto/);
+    expect(css).toMatch(/@media \(max-width:640px\)\{\.ugf-hint\{display:none\}\}/);
   });
   it('760 px wide, three equal columns with a divider, one on a phone', () => {
     expect(css).toMatch(/\.ugp-dlg\[role="dialog"\]\{width:min\(760px,calc\(100vw - 16px\)\)\}/);
