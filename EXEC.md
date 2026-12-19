@@ -25208,6 +25208,16 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   rising) yang dikonfirmasi sebelum U7 dan sekarang diakhiri mesin dengan alasan U7, digambar seperti dulu dilaporkan
   (dipotong di candle breakout, garis merah = level breakout). Kolam data latihan: 151 falling, 58 rising. Jawaban "Ya"
   berarti batas 24 candle salah membuangnya. Jawaban ditunggu.
+- **Arahan user 2026-12-19 (dengan gambar U1 w01 yang digambari dua garis menurut user):** "kita sekarang di proses fine
+  tune. Masih ada banyak pattern. Uji look ahead nanti setelah beres semua. Sekarang kita fokus strengthen, bagaimana mesin
+  mendeteksi pattern ... HTML yang kamu kasih tadi bener-bener ngaco semua. Dari sisi bagaimana garis digambar. Apa yang
+  berbeda dari mesin kita?" Dicatat: selama fine-tune, uji look-ahead besar (`replay.ts --probe`) dan suite panjang tidak
+  dijalankan per putaran; sekali di akhir sebelum pertanyaan deploy. U1 w01 dibaca dari mesin (Loose): mesin mengenal
+  ayunan sesudah titik-titik awal (puncak 720, 736, 750; low 717, 729, 742, 772 sesudah puncak 705) tetapi sebuah draf
+  hanya memakai 3-4 ayunan BERURUTAN pertama dan tiap garis ditarik lewat tepat dua titik; garis tidak pernah disesuaikan
+  dengan ayunan berikutnya. Garis user: garis atas dari puncak kedua (705) menyentuh puncak-puncak sesudahnya, garis
+  bawah dari low pertama (699) menyentuh low-low sesudahnya. Dijawab ke user; perubahan cara garis dibentuk belum
+  diusulkan sebagai build (menunggu arahan).
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.
