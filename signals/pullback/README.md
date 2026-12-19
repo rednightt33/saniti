@@ -214,6 +214,12 @@ Istilah: **setup** = sinyal dasar (H1a, 293 sinyal di latihan); **setup detail**
 atau satu kotak peta nilai). Konsekuensi yang disampaikan ke user: tanpa data yang tidak dipakai untuk memilih, pembuktiannya
 hanya lewat uji maju; setup 1 jam lain (H1b, H1c) tidak lagi punya periode uji akhir yang bersih.
 
+## Permintaan untuk handoff berikutnya (user 2026-12-19)
+
+"nanti pada saat hand off saya minta juga untuk dikasih top 10 deh dari strategi setup detailnya yang likely, balance, win rate,
+ekspektansi bagus tapi juga bukan merupakan kebetulan." Setiap handoff setup (mulai H1a+) memuat daftar 10 setup detail teratas.
+Cara mengurutkannya diusulkan dan disepakati saat handoff dibuat: seimbang antara win rate dan expectancy, serta lolos uji kebetulan.
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
