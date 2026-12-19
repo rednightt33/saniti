@@ -42975,7 +42975,7 @@
     "4efefa6c"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest alertFollow.test.ts 7 and the Terminal 1,998; edge-bff test_alerts.py L1 and 173 alert, layout and storage tests; layouts_check.mjs L1 steps (5 PASS)",
    "status": "to_check",
    "open_row": "",
@@ -43000,7 +43000,7 @@
     "4efefa6c"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: layouts_check.mjs L4 steps (5 PASS, the mark's middle on the line's pixels); rail_check.mjs all PASS",
    "status": "to_check",
    "open_row": "",
@@ -43027,7 +43027,7 @@
     "4efefa6c"
    ],
    "fix_note": "ERRORS M1000: the step reads the edit dialog of the line's alert; a new step reads the menu's Edit alert on",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: rail_check.mjs all PASS",
    "status": "waiting",
    "open_row": "",
@@ -43054,7 +43054,7 @@
     "4efefa6c"
    ],
    "fix_note": "ERRORS M1002: the panel reads again 300 ms after ctx.alerts.onChange",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: layouts_check.mjs (the new alert's row clicked right after it was made)",
    "status": "waiting",
    "open_row": "",
@@ -43081,7 +43081,7 @@
     "4efefa6c"
    ],
    "fix_note": "ERRORS M1003: the marks placed once more 350 ms after the last time-range change",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: layouts_check.mjs (the mark's middle on the line's pixels after the move)",
    "status": "waiting",
    "open_row": "",
@@ -43108,7 +43108,7 @@
     "413070e4"
    ],
    "fix_note": "ERRORS M1004: btn sm with its check icon, as Export CSV",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_alerts_page.py (Chromium: border and background as Export CSV's, the icon)",
    "status": "waiting",
    "open_row": "",
@@ -43133,7 +43133,7 @@
     "413070e4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_alerts_page.py (the clicked firing only read in the database, then Mark all read); layouts_check.mjs (the panel's Log)",
    "status": "to_check",
    "open_row": "",
@@ -43160,7 +43160,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "terminal vitest (priceAxis.test.ts), Backtest vitest 152, Screener vitest 2093, builds, look_check11, tests/test_chart_whole_labels.py 3",
    "status": "waiting",
    "open_row": "",
@@ -43185,7 +43185,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11, the shell screenshots",
    "status": "to_check",
    "open_row": "",
@@ -43210,7 +43210,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_ui_1015c.py, test_ui_1019b.py, the shell screenshots light and dark",
    "status": "to_check",
    "open_row": "",
@@ -43237,7 +43237,7 @@
     "4ef766a30"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_dark_theme_tokens.py, test_sector_colors.py, test_focus_ring.py, test_seg_selected_dark.py, every page's vitest and build, the look checks with dark steps",
    "status": "waiting",
    "open_row": "",
