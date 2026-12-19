@@ -6,6 +6,12 @@
    points joined. No ticker, date or price in the picture; the key (out/reversal_gallery/key-<tag>.json, ignored by Git)
    holds them and the fingerprint (never shown in the HTML, the user 2026-12-19).
 
+   Gallery R2 (--tag R2; CP100, the user 2026-12-19: "Buat galeri R2"): the three readings of R1 and the user's ANTM 1H
+   double top, one at a time. A, the distance between the last two tops or bottoms (6-9, 10-12, 13-16 bars; 4 each, the
+   last one passing the first by at most a tenth of the height); B, the last one passing the first (by 0.11-0.18 and
+   0.18-0.35 of the height; 3 each; 13 bars apart or more); C, a double or triple the engine finds only when a leg may pass
+   over smaller swings (reversal.maxSkip 2; 6; 13 bars apart or more, passing the first by at most a tenth). Loose.
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/reversal_gallery.ts --tag R1 --out verification/chart_patterns/out/gallery_R1.html [--seed 5] [--profile loose|strict] */
 import fs from 'node:fs';
@@ -24,26 +30,42 @@ if(!/^R[1-9]$/.test(TAG)) throw new Error('reversal_gallery: --tag R1 to R9');
 if(!target) throw new Error('reversal_gallery: --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const cfg = { ...(PROFILE === 'strict' ? FLAG_V0 : FLAG_V0_LOOSE), families: ['reversal'] };
-const TYPES = ['double_bottom', 'double_top', 'triple_bottom', 'triple_top'] as const, PER = 6;
+const TYPES = ['double_bottom', 'double_top', 'triple_bottom', 'triple_top'] as const, PER = 6, R2 = TAG === 'R2';
+const skipCfg = { ...cfg, reversal: { ...cfg.reversal, maxSkip: 2 } };
+const CELLS: [string, (f: Record<string, number>) => boolean, number][] = [
+  ['A_06_09', f => f.last_two_bottoms_apart >= 6 && f.last_two_bottoms_apart <= 9 && f.last_vs_first_bottom >= -0.1, 4],
+  ['A_10_12', f => f.last_two_bottoms_apart >= 10 && f.last_two_bottoms_apart <= 12 && f.last_vs_first_bottom >= -0.1, 4],
+  ['A_13_16', f => f.last_two_bottoms_apart >= 13 && f.last_two_bottoms_apart <= 16 && f.last_vs_first_bottom >= -0.1, 4],
+  ['B_11_18', f => f.last_two_bottoms_apart >= 13 && f.last_vs_first_bottom <= -0.11 && f.last_vs_first_bottom > -0.18, 3],
+  ['B_18_35', f => f.last_two_bottoms_apart >= 13 && f.last_vs_first_bottom <= -0.18 && f.last_vs_first_bottom >= -0.35, 3],
+  ['C_skip', f => f.last_two_bottoms_apart >= 13 && f.last_vs_first_bottom >= -0.1, 6]];
 const NAME: Record<string, string> = { double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top' };
 /* the patterns already shown in an earlier gallery of this kind are not shown again */
 const seen = new Set<string>();
 for(let n = 1; n <= 9; n++){ const f = path.join(OUT, 'reversal_gallery', `key-R${n}.json`); if(`R${n}` !== TAG && fs.existsSync(f)) for(const x of JSON.parse(fs.readFileSync(f, 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId) }
-type Item = Pattern & { ticker: string };
-const pools: Record<string, Item[]> = Object.fromEntries(TYPES.map(t => [t, []])), stocks = new Map<string, Stock>();
+type Item = Pattern & { ticker: string; cls?: string };
+const pools: Record<string, Item[]> = Object.fromEntries((R2 ? CELLS.map(c => c[0]) : TYPES).map(t => [t, []])), stocks = new Map<string, Stock>();
 const tally: Record<string, number> = Object.fromEntries(TYPES.map(t => [t, 0]));
 for(const { ticker } of manifest.tickers){
   const st = load(ticker); if(st.dropped) continue; stocks.set(ticker, st);
-  for(const p of scanPatterns(st, cfg).patterns as Pattern[]){
-    if(!(TYPES as readonly string[]).includes(p.type) || p.times.confirmed === null || p.duplicateOf || setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set !== 'train') continue;
+  const ok = (p: Pattern) => (TYPES as readonly string[]).includes(p.type) && p.times.confirmed !== null && !p.duplicateOf && setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set === 'train' && !seen.has(ticker + ' ' + p.id);
+  const plain = (scanPatterns(st, cfg).patterns as Pattern[]).filter(ok);
+  for(const p of plain){
     tally[p.type]++;
-    if(!seen.has(ticker + ' ' + p.id)) pools[p.type].push({ ...p, ticker });
+    if(!R2) { pools[p.type].push({ ...p, ticker }); continue }
+    const f = p.fingerprint as Record<string, number>, cell = CELLS.find(([k, test]) => k[0] !== 'C' && test(f));
+    if(cell) pools[cell[0]].push({ ...p, ticker, cls: cell[0] });
+  }
+  if(R2){
+    const ids = new Set(plain.map(p => p.id));
+    for(const p of (scanPatterns(st, skipCfg).patterns as Pattern[]).filter(ok))
+      if(!ids.has(p.id) && (p.fingerprint as Record<string, number>).skipped_points > 0 && CELLS[5][1](p.fingerprint as Record<string, number>)) pools.C_skip.push({ ...p, ticker, cls: 'C_skip' });
   }
 }
-console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: 'train', profile: PROFILE, confirmed: tally }));
+console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: 'train', profile: PROFILE, confirmed: tally, ...(R2 ? { pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) } : {}) }));
 
 const r = rng(seed), picked: Item[] = [], used = new Set<string>();
-for(const t of TYPES){ const cell = pools[t]; for(let i = 0; i < PER && cell.length; i++){
+for(const [t, per] of (R2 ? CELLS.map(c => [c[0], c[2]] as const) : TYPES.map(t => [t, PER] as const))){ const cell = pools[t]; for(let i = 0; i < per && cell.length; i++){
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
   cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) } }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
@@ -53,7 +75,7 @@ picked.forEach((p, i) => {
   const id = 'r' + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number;
   svgs.push(renderSvg(stocks.get(p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380 }));
   items.push({ id, dir: NAME[p.type] });
-  key.push({ id, ticker: p.ticker, type: p.type, patternId: p.id, stage: p.stage, cut, anchors: p.anchors.map(a => ({ role: a.role, index: a.index, price: a.price })), fingerprint: p.fingerprint, checks: p.checks });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.cls ?? null, patternId: p.id, stage: p.stage, cut, anchors: p.anchors.map(a => ({ role: a.role, index: a.index, price: a.price })), fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, 'reversal_gallery'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'reversal_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: PROFILE, snapshot_id: manifest.snapshot_id, confirmed: tally, items: key }, null, 1));
@@ -74,7 +96,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri double dan triple top/bottom (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Ini HASIL MESIN SEKARANG (profil ${PROFILE === 'strict' ? 'Strict' : 'Loose'}), acak: ${PER} double bottom, ${PER} double top, ${PER} triple bottom, ${PER} triple top. Judul tiap gambar menyebut nama dari mesin. Titik biru = titik pembentuk, disambung garis putus-putus (titik pertama = awal turunan/naikan menuju pola); garis hitam = neckline (level breakout); segitiga ungu = candle breakout (tutup melewati neckline). Chart berhenti di candle itu. Kalau bukan, pilih alasannya: titik salah (puncak/lembah yang dipilih mesin tidak pas), neckline salah, pola lain (mis. head and shoulders, triangle), atau bukan pola. Catatan boleh ditulis per gambar. Nilai dari bentuknya.</p>
+<h1>Galeri double dan triple top/bottom (${TAG})</h1><p>${R2 ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025, profil Loose, acak dan tidak ada yang pernah Anda lihat. Gambar-gambar ini dipilih untuk menguji tiga hal dari jawaban R1: seberapa dekat dua puncak/lembah terakhir boleh berada; seberapa jauh puncak/lembah terakhir boleh MELEWATI yang pertama; dan pola yang titik pertamanya melompati ayunan kecil (seperti ANTM 1 jam). Cara membaca sama seperti R1: titik biru = titik pembentuk; garis hitam = neckline; segitiga ungu = candle breakout; chart berhenti di candle itu. Nilai dari bentuknya.` : ''}${R2 ? '' : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Ini HASIL MESIN SEKARANG (profil ${PROFILE === 'strict' ? 'Strict' : 'Loose'}), acak: ${PER} double bottom, ${PER} double top, ${PER} triple bottom, ${PER} triple top. Judul tiap gambar menyebut nama dari mesin. Titik biru = titik pembentuk, disambung garis putus-putus (titik pertama = awal turunan/naikan menuju pola); garis hitam = neckline (level breakout); segitiga ungu = candle breakout (tutup melewati neckline). Chart berhenti di candle itu. Kalau bukan, pilih alasannya: titik salah (puncak/lembah yang dipilih mesin tidak pas), neckline salah, pola lain (mis. head and shoulders, triangle), atau bukan pola. Catatan boleh ditulis per gambar. Nilai dari bentuknya.`}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini pola yang disebut mesin, dan layak dilaporkan?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

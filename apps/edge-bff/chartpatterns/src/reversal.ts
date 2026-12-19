@@ -83,9 +83,15 @@ export const reversal: Detector = {
         check('first_bottom_is_extreme', (l1.price - ctx.otherLow) / M0, '<=', 0),
       ] : null, prior: ctx.priorHigh, lead: leadIn(env, v, l1, firstHigh) };
     };
-    /* double: the last two points */
-    {
-      const h2 = sw[m - 1], l1 = sw[m - 2], M0 = h2.price - l1.price, anchors = [l1.index, h2.index], c = common(l1, h2, M0);
+    /* a leg from sw[i] to sw[j] that passes over swings stays inside them (CP100, reversal.maxSkip): every swing between
+       lies within the two points' prices; consecutive points pass over none */
+    const inside = (i: number, j: number) => { const lo = Math.min(sw[i].price, sw[j].price), hi = Math.max(sw[i].price, sw[j].price);
+      for(let k = i + 1; k < j; k++) if(sw[k].price < lo || sw[k].price > hi) return false;
+      return true };
+    /* double: the last two points, the first of them up to maxSkip swing pairs back */
+    for(let s = 0; s <= r.maxSkip && m - 2 - 2 * s >= 0; s++){
+      if(s > 0 && !inside(m - 2 - 2 * s, m - 1)) continue;
+      const h2 = sw[m - 1], l1 = sw[m - 2 - 2 * s], M0 = h2.price - l1.price, anchors = [l1.index, h2.index], c = common(l1, h2, M0);
       if(!c.checks) out.push({ refused: 'double: no height, no ATR or no history before the first bottom', anchors });
       else {
         const bad = c.checks.find(x => !x.pass);
@@ -94,17 +100,23 @@ export const reversal: Detector = {
           const type = NAMES.double[v.d === 1 ? 0 : 1];
           out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}`, type, anchorsKey: `double|${l1.index}|${h2.index}`,
             pts: [point('extreme_1', l1), point('neckline', h2)], runRole: 'extreme_2', lead: c.lead,
-            data: { shape: 0, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: c.checks } satisfies Draft);
+            data: { shape: 0, atrRef: c.a as number, priorHigh: c.prior, skip: s }, staticChecks: c.checks } satisfies Draft);
         }
       }
     }
-    /* triple or head and shoulders: the last four points */
-    if(m >= 4){
-      const h4 = sw[m - 1], l3 = sw[m - 2], h2 = sw[m - 3], l1 = sw[m - 4], anchors = [l1.index, h2.index, l3.index, h4.index];
+    /* triple or head and shoulders: four points, each leg passing over up to maxSkip swing pairs in all */
+    const fours: [number, number, number, number, number][] = [];
+    for(let a3 = 0; a3 <= r.maxSkip; a3++) for(let a2 = 0; a2 <= r.maxSkip - a3; a2++) for(let a1 = 0; a1 <= r.maxSkip - a3 - a2; a1++){
+      const i4 = m - 1, i3 = i4 - 1 - 2 * a3, i2 = i3 - 1 - 2 * a2, i1 = i2 - 1 - 2 * a1;
+      if(i1 >= 0 && inside(i3, i4) && inside(i2, i3) && inside(i1, i2)) fours.push([i1, i2, i3, i4, a1 + a2 + a3]);
+    }
+    for(const [i1, i2, i3, i4, skip] of fours){
+      const h4 = sw[i4], l3 = sw[i3], h2 = sw[i2], l1 = sw[i1], anchors = [l1.index, h2.index, l3.index, h4.index];
       const slope = (h4.price - h2.price) / (h4.index - h2.index), neckAt = (x: number) => h2.price + slope * (x - h2.index);
       const Mhs = neckAt(l3.index) - l3.price, isHead = Mhs > 0 && (l1.price - l3.price) / Mhs >= r.headProminence;
       const N = Math.max(h2.price, h4.price), M0 = isHead ? Mhs : N - Math.min(l1.price, l3.price), c = common(l1, h2, M0);
       const shape = isHead ? 'hs' : 'triple';
+      if(isHead && skip > 0) continue;                                   // CP100 covers doubles and triples; a head and shoulders keeps consecutive swings
       if(!c.checks) out.push({ refused: shape + ': no height, no ATR or no history before the first bottom', anchors });
       else {
         const span = h4.index - h2.index;
@@ -121,7 +133,7 @@ export const reversal: Detector = {
           const type = NAMES[shape][v.d === 1 ? 0 : 1], roles = isHead ? ['shoulder_left', 'neckline_1', 'head', 'neckline_2'] : ['extreme_1', 'neckline_1', 'extreme_2', 'neckline_2'];
           out.push({ id: `${type}:${name(l1.index)}:${name(h2.index)}:${name(l3.index)}:${name(h4.index)}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
             pts: [l1, h2, l3, h4].map((p, i) => point(roles[i], p)), runRole: isHead ? 'shoulder_right' : 'extreme_3', lead: c.lead,
-            data: { shape: isHead ? 2 : 1, atrRef: c.a as number, priorHigh: c.prior }, staticChecks: checks } satisfies Draft);
+            data: { shape: isHead ? 2 : 1, atrRef: c.a as number, priorHigh: c.prior, skip }, staticChecks: checks } satisfies Draft);
         }
       }
     }
@@ -184,7 +196,7 @@ export const reversal: Detector = {
     const e50 = num(f.ema50[first.x]), e50b = first.x >= 10 ? num(f.ema50[first.x - 10]) : null;
     const rsi1 = viewRsi(f, d, first.x), rsiN = viewRsi(f, d, last.x), half = Math.floor((ref - first.x) / 2);
     return {
-      height_atr: M / c.data.atrRef, height_pct: M / Math.abs(first.p), width_bars: last.x - first.x, bars_since_last_bottom: ref - last.x,
+      skipped_points: 2 * (c.data.skip ?? 0), height_atr: M / c.data.atrRef, height_pct: M / Math.abs(first.p), width_bars: last.x - first.x, bars_since_last_bottom: ref - last.x,
       prior_trend: (c.data.priorHigh - first.p) / M,
       bottoms_spread: (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M,
       /* the same spread as the literature states it, in percent of the price ("lows within 3%") */
@@ -209,5 +221,5 @@ export const reversal: Detector = {
     };
   },
   group: c => String(c.pts[c.pts.length - 1].x),                         // the neckline's last high: a double's H2 is a five-point shape's H4
-  order: c => [-c.pts.length, c.firstSeen],
+  order: c => [-c.pts.length, c.firstSeen, c.data.skip ?? 0],
 };
