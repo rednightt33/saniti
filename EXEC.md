@@ -26942,4 +26942,8 @@ buat draft mockupnya dulu dan kirim ke saya."
   persegi penuh: ponsel membulatkan sudutnya sendiri) dan `.brand-mark` di bilah atas dan bilah samping shell serta
   bilah samping Radar memakai gambar yang sama; tautan ikon `?v=20261218`. Logo kartu bersama (`edge-logo.svg`,
   ekspor PNG/PDF) tidak berubah.
+- **Pilihan akhir (2026-12-19):** grafit, bukan slate: "untuk parttern grafit ... opsi Enya di perkecil lagi?" → "opsi B
+  ok" (tinggi 48% kotak), radius sudut "terlalu tajam" → "R3 ok" (luar 88, dalam 28 pada 1080), lalu variasi bentuk E →
+  "7 ok": tiga batang bertumpuk dengan ujung bulat, tanpa punggung, batang tengah lebih pendek. File yang sama
+  (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) memuat gambar ini; header memakai `favicon.svg`.
 - **Status:** di session branch; ke beta hanya dengan konfirmasi deploy user. RECHECK `feature/logo-20261218` (to_check).
