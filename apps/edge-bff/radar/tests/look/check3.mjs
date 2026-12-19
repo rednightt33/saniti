@@ -262,7 +262,7 @@ await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
   for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const r = await page.evaluate(() => [...document.querySelectorAll('#tb td, #pv')].map(t => t.textContent).join(' ').match(/Rp [\d,]{5,}\.\dB/g)); must(!r, `${f}: ${r}`) }
 });
 
-/* ---------- UD488 A (ERRORS M961; the user 2026-12-18, "Sesuai, bangun semua"): the Candidates table, wider than its card
+/* ---------- UD488 A (ERRORS M981; the user 2026-12-18, "Sesuai, bangun semua"): the Candidates table, wider than its card
    with rows as wide as the beta's real lists (tests/fixture/madeup.ts `wide`: 1209 px of columns in a 934 px card at 1440 px,
    where the beta measured 1160 in 938), fades at the side where more columns are and at neither side once nothing more lies
    there; its column heads copied under the stuck head fade with it; a table that fits has no fade; the cue follows a resize

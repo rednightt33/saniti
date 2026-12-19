@@ -41,7 +41,7 @@ const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"
     (4 px here, classic or none elsewhere), so it is measured, not assumed. */
 const SCROLLBAR_DELAY_MS = 2000;
 /** the board's stock cards two to a column, the first above the second (option 10, the user 2026-11-29) */
-/** UD488 A (ERRORS M961; KNOWN SLOP KS-04; EXEC-RADAR-VIEW R-V1 for the board's rows): a box that scrolls sideways fades
+/** UD488 A (ERRORS M981; KNOWN SLOP KS-04; EXEC-RADAR-VIEW R-V1 for the board's rows): a box that scrolls sideways fades
     at each side where more of it lies (`xs-r` more to the right, `xs-l` scrolled from the left; radar.css), none at the
     scroll's end, read again on a scroll and on any change of the box's or its content's size (a resize, logos arriving).
     `also`: boxes that show the same columns and scroll with it (the Candidates column heads copied under the stuck head) */
@@ -393,7 +393,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
             box!.scrollLeft = wrap.scrollLeft; $$('th[data-k]', box!).forEach(x => x.setAttribute('tabindex', '-1')); wireSort(box!) };
           fill(); new ResizeObserver(fill).observe(wrap);
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });
-          // UD488 A (ERRORS M961): the table and its copied heads fade at the side where more columns are
+          // UD488 A (ERRORS M981): the table and its copied heads fade at the side where more columns are
           sideCue(wrap, () => [box]);
         } else if (box) box.innerHTML = '';
         const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;

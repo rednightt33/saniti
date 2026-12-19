@@ -2459,7 +2459,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M960` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | branch | M960 | 0 |
+| `errors/M980` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | branch | M980 | 0 |
 
 ### Corporate Actions: geser lebar kolom tidak patah-patah (1)
 
@@ -2471,7 +2471,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M961` | Radar Candidates table cut at the card's edge with no cue | `8261ecdee`, `2ecaf39f0` | branch | M961 | 0 |
+| `errors/M981` | Radar Candidates table cut at the card's edge with no cue | `8261ecdee`, `2ecaf39f0` | branch | M981 | 0 |
 
 ### Terminal: panel kanan di Full screen dan panel diperbesar (1)
 

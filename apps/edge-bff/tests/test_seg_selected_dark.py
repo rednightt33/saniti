@@ -64,7 +64,7 @@ def test_the_shell_mini_tabs():
 
 
 def test_no_page_rule_outranks_the_dark_rule():
-    """ERRORS M960 (2026-12-18, the overdue RF4 check): the Backtest condition window's own rules for its selected segments
+    """ERRORS M980 (2026-12-18, the overdue RF4 check): the Backtest condition window's own rules for its selected segments
     (`#cw .seg button.on`, `#cw #cwSide button.on`: an id outranks the rule's classes) kept the light raised white in the
     dark theme, #111 on a #232323 track; and a page that reads the layer from a cascade layer loses to any of its own
     unlayered rules, whatever their weight. The rule's declarations are !important, so no page rule for a selected segment,

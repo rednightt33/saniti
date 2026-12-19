@@ -10189,8 +10189,9 @@ in its staleness check.
 - **Lesson:** a chart of broker figures beside a price takes its default view from where both exist; try a stock listed inside
   the period. The Leaderboard's fixed 60-session stock window has the same mechanism (asked as UD504).
 
-### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
+### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 
+- **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.
 - **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
   (`sel_dark.mjs`); RF4 itself (`.ws-tabs` in dark) had nothing to measure: the workspace tabs' markup was removed in
   `af1fe1866` and only their CSS was left.
@@ -10206,8 +10207,9 @@ in its staleness check.
 - **Status:** fixed in `f397a553e` on the branch, not deployed; tested by its author only.
 - **Lesson:** a system rule that no page may override needs the weight to win; a test of its text does not prove it applies.
 
-### M961 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD488 A; fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only)
+### M981 — Radar Candidates table cut at the card's edge with no cue on real lists (found 2026-12-18 by the main agent's overdue RF1 check on the beta, run by a fork; UD488 A; fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only)
 
+- **Number:** numbered M961 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M961; commits and reports made before name it M961.
 - **Symptom:** on the beta with real lists the Candidates columns need 1160 px in a box of 938 px (1440), 1046 px (1152)
   or 356 px (390); the box scrolls sideways with no mask or fade, so the "In radar" and "Also in" badges are cut at the
   card's edge. The fixture's narrower lists hide it.

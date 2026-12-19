@@ -10,7 +10,7 @@ proposed below. **Every fix and feature here was tested by its author only.**
 |---|---|---|
 | RF29 the menu's selected ribbon at the right | done | `f91d1ff10` |
 | RF30 the shell's part (menu and tabs hidden on the Terminal, shown at the edges, pins) | done | `941e22600`, `3bd9f1df7` |
-| UD488 A (ERRORS M961) the Radar Candidates table's side cue | done | `8261ecdee`, `2ecaf39f0` |
+| UD488 A (ERRORS M981) the Radar Candidates table's side cue | done | `8261ecdee`, `2ecaf39f0` |
 | M967 (found) the Radar's copied column heads off their columns | fixed | `08a03a7a1` |
 | M968 (found) the ribbon a 2 px dash on a short window | fixed with RF29 | `f91d1ff10` |
 | M969 (found) the menu runs past the bottom of a short window | open, asked (Q2) | none |
@@ -153,7 +153,7 @@ viewport"):
   the tabs as before.
 - Every other browser test passed unchanged: the whole browser suite ran twice, the second time 346 passed, 1 skipped.
 
-## 3. UD488 A (ERRORS M961): the Radar Candidates table's side cue
+## 3. UD488 A (ERRORS M981): the Radar Candidates table's side cue
 
 - **Verified cause:**
   - `apps/edge-bff/radar/src/app.ts:342` (at `15d9ab836`) draws the Candidates table in `.tbl-wrap`, which
@@ -352,7 +352,7 @@ live site has no tabs, tested).
   - **Solution:** painted bands, sticky at the copy's edges.
   - **Class:** KS-36.
   - **Lesson:** a cue on a part that covers others is painted, never a mask.
-- **M961:** status to "fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only"
+- **M981:** status to "fixed in `8261ecdee` and `2ecaf39f0` on the branch, not deployed; tested by its author only"
   (UD488 A).
 
 **Re-check ledger rows:**
@@ -367,7 +367,7 @@ live site has no tabs, tested).
   - pins remembered per browser;
   - other pages and the phone unchanged;
   - the Terminal's left-edge controls (drawing tools, Statistics) usable.
-- `errors/M961`, status `waiting`.
+- `errors/M981`, status `waiting`.
   - Fix commits: `8261ecdee`, `2ecaf39f0`. Runs on the branch.
   - Tested by `radar/tests/look/check3.mjs` UD488 A.
 - `errors/M967`, `waiting`, `08a03a7a1` (check3 M967).
@@ -444,7 +444,7 @@ Branch `refine17/round4-s` (from `15d9ab836`):
 |---|---|
 | `f91d1ff10` | RF29: the left menu's selected ribbon at the menu's right edge, 20 px in the middle of its button |
 | `941e22600` | RF30 (shell): on the Terminal the left menu and the tab strip hide, show at the window's edges, and pin |
-| `8261ecdee` | UD488 A (ERRORS M961): the Radar Candidates table fades at the side where more columns are |
+| `8261ecdee` | UD488 A (ERRORS M981): the Radar Candidates table fades at the side where more columns are |
 | `3bd9f1df7` | RF30 (shell): the strip's pin draws the shell's one pin; a part the pointer leaves for a frame hides |
 | `2ecaf39f0` | UD488 A: the copied column heads take the cue as painted bands, not a mask (the stuck head's band stays covered) |
 | `08a03a7a1` | ERRORS M967 (found building UD488 A): the Radar's copied column heads off their columns after a sideways scroll |

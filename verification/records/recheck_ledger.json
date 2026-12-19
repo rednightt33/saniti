@@ -41626,15 +41626,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M960",
+   "key": "errors/M980",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest)",
    "run": "",
-   "finding_id": "M960",
+   "finding_id": "M980",
    "title": "A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark",
-   "finding": "ERRORS M960 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
+   "finding": "ERRORS M980 symptom: dark theme, the Backtest condition window: the selected Entry / Exit drawn #111 on a #232323 track; the page's #cw rules outrank the design system's dark rule.",
    "errors": [
-    "M960"
+    "M980"
    ],
    "fix_commits": [
     "f397a553e"
@@ -41647,7 +41647,7 @@
    "recheck": [],
    "recheck_action": "Dark theme, every page and its windows and dialogs: every selected segment fills with the ink; the Backtest condition window's Entry / Exit with its count disc; light unchanged.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M960; verification/refine17/overdue4.md",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M980; verification/refine17/overdue4.md",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -41809,15 +41809,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M961",
+   "key": "errors/M981",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Radar: tanda tabel Candidates bisa digeser",
    "run": "",
-   "finding_id": "M961",
+   "finding_id": "M981",
    "title": "Radar Candidates table cut at the card's edge with no cue",
-   "finding": "ERRORS M961 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
+   "finding": "ERRORS M981 symptom: with real lists the Candidates columns need 1160 px in a 938 px card (1440), 1046 px (1152), 356 px (phone); the table scrolls sideways with no sign, the In radar and Also in badges cut.",
    "errors": [
-    "M961"
+    "M981"
    ],
    "fix_commits": [
     "8261ecdee",
@@ -41831,7 +41831,7 @@
    "recheck": [],
    "recheck_action": "Beta Radar with real lists at 1440, 1152, 390 px, light and dark: a fade on the side with more columns, none at the end; the stuck head's copied heads opaque and aligned.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M961",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M981",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

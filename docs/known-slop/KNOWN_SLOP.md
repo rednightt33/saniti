@@ -491,7 +491,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M960 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+- **Examples.** M980 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
   59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
   wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
@@ -978,8 +978,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M955 | The alert dialog: a focus key shared by two conditions, a line's label twice in a name | KS-11, KS-07 |
 | M956 | CI red: a new capability without the count test, a page's import walk reading a comment as an import | KS-24, KS-29 |
 | M957 | CI red: a panel's counts formatted with toLocaleString beside the Terminal's shared formatter | KS-07 |
-| M960 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
-| M961 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
 | M962 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
 | M963 | Terminal: the chart's menus under the chart library's pane-border handles | KS-08, KS-24 |
 | M964 | Terminal: Search markets' icon off its box's middle when the box shrinks | KS-34 |
@@ -996,6 +994,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M977 | Terminal alert dialog: a pane line's series named with its indicator's whole title after a change of titles | KS-24 |
 | M978 | A phone check of "on the screen" that no longer matched a panel that scrolls | KS-29 |
 | M979 | Terminal: the Statistics panel's range text cut at its default width | KS-01 |
+| M980 | A page rule outranked the system's dark selected-segment rule (Backtest condition window); dead light-only rules left | KS-06, KS-23, KS-29, KS-24 |
+| M981 | Radar Candidates table cut at the card's edge on real lists, sideways scroll without a cue | KS-04 |
 | M982 | Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (one key bound by the shell and the page) | KS-23 |
 | M983 | The account menu's items without an icon broke into one word a line | KS-01, KS-07 |
 | M984 | Three browser tests broken by a hidden menu since round 4 | KS-24, KS-29 |
