@@ -113,7 +113,7 @@ for (const w of [1440, 1000, 390]) for (const theme of ['light', 'dark']) await 
   const issues = await layout(); must(!issues.length, issues.slice(0, 6).join('; '));
   must(!(await page.locator('nav, .rail, #thm').count()), 'the page draws a rail or a theme button of its own (D-07, D-08)');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  must(theme === 'dark' ? bg === 'rgb(10, 10, 10)' : bg === 'rgb(250, 250, 250)', `the ${theme} background is ${bg}`);
+  must(theme === 'dark' ? bg === 'rgb(20, 20, 20)' : bg === 'rgb(250, 250, 250)', `the ${theme} background is ${bg}`);
   must((await rows()).length > 0, 'no stock row');
   await shot(`${w}-${theme}`);
   for (const y of [700, 1400, 2400]) { await page.evaluate(y => { document.querySelector('.page').scrollTop = y }, y); await settle(120); const more = await layout(); must(!more.length, more.slice(0, 6).join('; ')); await shot(`${w}-${theme}-${y}`) }

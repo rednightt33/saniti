@@ -113,7 +113,7 @@ for (const w of WIDTHS) for (const theme of ['light', 'dark']) await step(`L1 th
   const issues = await layout(); must(!issues.length, issues.slice(0, 6).join('; '));
   must(!(await page.locator('.apprail, nav').count()), 'the page draws a rail of its own (D8)');
   const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  must(theme === 'dark' ? dark === 'rgb(10, 10, 10)' : dark === 'rgb(250, 250, 250)', `the ${theme} background is ${dark}`);
+  must(theme === 'dark' ? dark === 'rgb(20, 20, 20)' : dark === 'rgb(250, 250, 250)', `the ${theme} background is ${dark}`);
   await shot(`${w}-${theme}`);
   // the History panel and the Status and Period controls stay inside the window too (stacked under 1180 px)
   await page.locator('#pv').scrollIntoViewIfNeeded(); await settle(100);
@@ -413,7 +413,7 @@ await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over 
     const dk = await page.evaluate(([x, y]) => { const d = document.documentElement, was = [d.className, d.dataset.theme]; d.classList.add('dark'); d.dataset.theme = 'dark';
       const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after'), r = { bg:cs?.backgroundColor, shadow:cs?.boxShadow };
       d.className = was[0]; if (was[1] == null) delete d.dataset.theme; else d.dataset.theme = was[1]; return r }, [geo.h.x, y]);
-    must(dk.bg === 'rgb(237, 237, 237)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
+    must(dk.bg === 'rgb(240, 240, 240)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
   }
   await page.mouse.down(); await page.mouse.move(geo.h.x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(200);
   const after = await w('ev');

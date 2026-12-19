@@ -187,7 +187,8 @@ await step('RF8 the Cumulative return card colours a sector by its own colour wh
 const UD419 = { financials: '#0070f3', infrastructures: '#17348c', 'properties-real-estate': '#7928ca', energy: '#f5a623', 'consumer-cyclicals': '#d6409f', 'basic-materials': '#a16207',
   'consumer-non-cyclicals': '#65a30d', healthcare: '#0891b2', industrials: '#475569', technology: '#4f46e5', 'transportation-logistic': '#e8590c' };
 const UD421 = { infrastructures: '#7d9bff', 'properties-real-estate': '#bf7af0', industrials: '#94a3b8' };
-const UD434 = { technology: '#818cf8' };      // UD434 "B" (the user 2026-12-18): Technology's dark variant, in the same dark block
+const UD434 = { technology: '#818cf8' };
+const UD507 = { financials: '#4c95ff', 'consumer-cyclicals': '#e46ab5', 'basic-materials': '#ca8a04' };   // UD507 C (2026-12-19): the lighter dark rows      // UD434 "B" (the user 2026-12-18): Technology's dark variant, in the same dark block
 const toks = () => page.evaluate(k => Object.fromEntries(k.map(n => [n, getComputedStyle(document.documentElement).getPropertyValue('--sec-' + n).trim()])), Object.keys(UD419));
 /** a CSS colour as the page resolves it ([r, g, b]) and the WCAG contrast of two of them */
 const rgbOf = css => page.evaluate(c => { const i = document.createElement('i'); i.style.color = c; document.body.appendChild(i); const v = getComputedStyle(i).color; i.remove(); return v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number) }, css);
@@ -198,7 +199,7 @@ await step('UD421 B, UD434 B the dark theme gives Infrastructures, Properties, I
   const L = await toks(); const badL = Object.entries(UD419).filter(([k, v]) => L[k] !== v);
   must(!badL.length, `light tokens changed: ${JSON.stringify(badL.map(([k]) => [k, L[k]]))}`);
   await open(1440, 'dark');
-  const D = await toks(), want = { ...UD419, ...UD421, ...UD434 }, badD = Object.entries(want).filter(([k, v]) => D[k] !== v);
+  const D = await toks(), want = { ...UD419, ...UD421, ...UD434, ...UD507 }, badD = Object.entries(want).filter(([k, v]) => D[k] !== v);
   must(!badD.length, `dark tokens: ${JSON.stringify(badD.map(([k, v]) => [k, D[k], 'want', v]))}`);
   // every sector line the Cumulative return card draws (all sectors on), against the card's own background
   const on = page.locator('[data-card=rcCard] .xlg-i[aria-pressed="false"]'); for (let i = await on.count(); i > 0; i--) { await on.first().click(); await settle(120) }
