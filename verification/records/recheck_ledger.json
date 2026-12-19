@@ -42824,6 +42824,83 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M994",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
+   "run": "",
+   "finding_id": "M994",
+   "title": "Terminal: the top price label cut by or touching the toolbar's border",
+   "finding": "ERRORS M994 symptom (the user 2026-12-19: \"y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya.\"): ANTM's top label 6,600 cut under the toolbar's line; reproduced: 5,000 and 5,250 half cut at the pane's top, 5,600 and 6,000 2-3 px under the line.",
+   "errors": [
+    "M994"
+   ],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "terminal vitest (priceAxis.test.ts), Backtest vitest 152, Screener vitest 2093, builds, look_check11, tests/test_chart_whole_labels.py 3",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal stretch and move the price axis until a label reaches the top: no cut label is drawn and the top label stands clear of the toolbar's line; the same on the Flow Timeline, an asset's window, the Backtest's charts and the Screener preview; read test_chart_whole_labels.py and confirm it fails on a chart without the rule.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M994; EXEC.md RF39",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf40",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Ikon Indicators baru",
+   "run": "",
+   "finding_id": "RF40",
+   "title": "The Terminal's Indicators icon a curve inside its axes",
+   "finding": "RF40, UD505 C (the user 2026-12-19: \"hanya ikon indikator yang dirubah, kita pakai C\"): the toolbar's Indicators button shows a curve inside X-Y axes (16 px, stroke 1.5); Events and Alert unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11, the shell screenshots",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Terminal at 1440, 1366 and a narrow width (icons only): the Indicators icon is the curve in its axes, centred, the same weight as Events and Alert.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md RF40",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf41",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Logo baru dan favicon",
+   "run": "",
+   "finding_id": "RF41",
+   "title": "The user's new logo as every brand mark and the favicon",
+   "finding": "RF41 (the user 2026-12-19: \"ini akan kita gunakan untuk logo di pojok kiri atas dan logo di favicon\"): the brand mark of the left menu, the phone bar and the public pages is the new logo; favicon.svg, favicon-32.png (rounded, transparent) and apple-touch-icon.png (180, full square) from it; every page's icon links ?v=20261219.",
+   "errors": [],
+   "fix_commits": [
+    "168784ca7"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_ui_1015c.py, test_ui_1019b.py, the shell screenshots light and dark",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta (a fresh tab) the tab icon is the new logo on every page; the left menu's top-left mark, the phone bar's and the sign-in page's are the logo, crisp in light and dark; add the site to a phone's home screen: the icon is the full square logo.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md RF41",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

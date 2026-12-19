@@ -65,6 +65,11 @@ axis gives this view back. The Terminal's settings dialogs (indicator, compared 
 A): no grey layer, moved by the title, the chart behind hovered, zoomed and dragged while one is open; the boxes that ask one
 thing (a name, a confirmation, Search markets, the Indicators menu) stay modal.
 
+**C4a. Whole axis labels.** A price axis draws whole labels only: a label its pane would cut at the top or the bottom edge
+is left out, as TradingView's axis does, and a chart under a toolbar starts a little below its line (the Terminal 8 px). Every
+chart takes it from `apps/edge-bff/shared/lw-axis.ts` (lightweight-charts `entireTextOnly`); `tests/test_chart_whole_labels.py`
+fails on a `createChart` without it (RF39, the user 2026-12-19, ERRORS M994).
+
 **C5. Getting back.** A double-click on an axis gives that axis its default back. The reset control gives every axis its
 default back and hides at the default view. It is the module's: the text button "Reset zoom" on the pages' cards and
 windows, the refresh icon (↻) in the Terminal's right panel (there "back to the main chart's view"). It sits at the plot's

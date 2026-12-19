@@ -10315,7 +10315,7 @@ in its staleness check.
 - **Class:** KS-29 (a test that does not hold what it claims on every run). **Status:** open; owner the main agent; trigger the
   next check round (EXEC-REFINE-17DEC round 5 "Terbuka").
 
-### M994 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; open, asked as UD506)
+### M994 — Terminal: the top price label cut by or touching the toolbar's border (found 2026-12-19 by the user: "y-axis-nya itu berbenturan dengan border kalau kamu lihat. Bandingkan dengan bagaimana TradingView mendisplay y-axis-nya."; answered UD506 "1 dan 2"; fixed in `168784ca7` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** ANTM on the beta: the left axis' top label "6,600" cut under the toolbar's line; reproduced in the look-check
   harness by stretching the axis step by step: "5,000" and "5,250" half cut at the pane's top, "5,600" and "6,000" 2-3 px under
@@ -10326,8 +10326,14 @@ in its staleness check.
   the toolbar's line.
 - **Class:** KS-07 (one page's chart rule beside the shared one), KS-04 (drawn outside its box); the same mechanism on every
   lightweight-charts chart of EDGE without the option (Backtest `signals.ts:161`, `results/overview.ts:58`, Screener `preview.ts:263`).
-- **Status:** open; the fix proposed (hide a label that does not fit whole through one shared default for every chart, with a
-  test that reads every `createChart`; and an 8 px gap) waits for UD506; RF39.
+- **Solution (UD506, the user 2026-12-19: "Ok usual 1 dan 2. Jalankaen"):** `apps/edge-bff/shared/lw-axis.ts` (`WHOLE_LABELS`,
+  `wholeLabels`): every chart's price scales draw whole labels only; the Terminal takes it in `ui/priceAxis.ts` `densePriceAxes`
+  (every chart and pane main.ts makes), Backtest (`signals.ts`, `results/overview.ts`) and Screener (`preview.ts`) through
+  `wholeLabels`; `tests/test_chart_whole_labels.py` reads every `createChart` of the pages' sources (with a self-test). The
+  Terminal's price pane starts 8 px under the toolbar's line (`terminal.css` `--chart-top`; the legend, the timeframe notes and
+  the period band follow it).
+- **Status:** fixed in `168784ca7` on the branch, not deployed; tested by its author only (Terminal vitest, Backtest 152, Screener
+  2093, the builds, look_check11, `test_chart_whole_labels.py` 3).
 
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
