@@ -216,7 +216,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
 
-## Menunggu uji ulang: 845 item
+## Menunggu uji ulang: 846 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -458,7 +458,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
 | Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Alert: CI | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Alert: CI | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 4 | 0 | 3 | 0 | 1 | 0 |
 | Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Corporate Actions: geser lebar kolom tidak patah-patah | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Radar: tanda tabel Candidates bisa digeser | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2482,13 +2482,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/P-03` | A firing is not pushed to the open Alerts page or the Terminal rail: the toast is at once, the Log, the red dot in the rail and the alert's status wait up to 60 s | `f7c6457d` | beta | M954 | 0 |
 | `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | beta | M954 | 0 |
 
-### Alert: CI (3)
+### Alert: CI (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M956` | CI red on main 0ca09496: the capability count and a comment read as an import | `7c035c7d` | beta | M956 | 0 |
 | `errors/M957` | CI red on main f0b38993: the Terminal panel foot formatted with toLocaleString | `51dc1a3a` | beta | M957 | 0 |
 | `errors/M994` | CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit | `b9e097b9` | beta | M994 | 0 |
+| `errors/M997` | CI red on main 3920f48d: SCREENER_ONBOARDING.md's line pointer into the Screener registry moved by L7 | `52628034` | bukan kode | M997 | 0 |
 
 ### Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) (1)
 
@@ -2626,7 +2627,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 845 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 846 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2636,7 +2637,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 190 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1595** |
+| **Total** | | **1596** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

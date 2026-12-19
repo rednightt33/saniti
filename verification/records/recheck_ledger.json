@@ -42934,6 +42934,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M997",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M997",
+   "title": "CI red on main 3920f48d: SCREENER_ONBOARDING.md's line pointer into the Screener registry moved by L7",
+   "finding": "ERRORS M997 symptom: run 50479362868, job screener-worker: onboarding_pointers.test.ts \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it\": SCREENER_ONBOARDING.md:456 registry.ts:435 startParams is on line 438.",
+   "errors": [
+    "M997"
+   ],
+   "fix_commits": [
+    "52628034"
+   ],
+   "fix_note": "ERRORS M997: the pointer reads registry.ts:438; a change to a file a document cites by line runs the pointer check with its targeted tests",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other documents that cite the files of 9d359818 by line (alerts.py, engine.ts, sites.ts, loop.ts, conditions.ts, grammar.ts, registry.ts, terminal alerts.ts and drawings.ts) whose lines moved.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M997; CI run 50479362868",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

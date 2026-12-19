@@ -9979,7 +9979,9 @@ in its staleness check.
   tests of a change to that file do not include (KS-30, KS-29).
 - **Solution:** the pointer reads `registry.ts:438`; the check passes (2 of 2). For the class: a change to a file that a
   document cites by line (`SCREENER_ONBOARDING.md` points into the Screener core, the Backtest core and the workers) runs
-  `apps/screener-worker/tests/onboarding_pointers.test.ts` with its targeted tests.
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` with its targeted tests. A scan of every Markdown file for line
+  pointers into the nine files of `9d359818` whose line changed found no other live one (the others name another
+  `engine.ts`, the Backtest's or the Screener's, or are dated check records).
 - **Status:** fixed by the records commit that follows `10c8a6d5` in `main` (no service deploys from it); its CI run read at
   the end of the work; tested by its author only.
 - **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
