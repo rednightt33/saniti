@@ -12,6 +12,7 @@ d = json.load(open(sys.argv[1]))
 s = d['summary']
 FIN = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
 ALLW = 'semua' if 'period' in d['summary'] else 'semua (latihan)'      # the merged process drills on all the data
+TFL = {'1h': '1 jam', '4h': '4 jam', '1D': 'harian'}[d['summary'].get('tf', '1h')]     # the setup's own timeframe
 TRAIN_STATS = {r['id']: r['m'] for r in json.load(open(sys.argv[4]))['setups']} if len(sys.argv) > 4 else {}
 TRAIN_STATS[s['setup']] = s['m_all']
 
@@ -50,7 +51,7 @@ tertolak bila modal dibatasi 10 posisi masing-masing 10%.</p>
 bersama). ESS = jumlah sinyal yang setara independen. Overlap = trade yang terbuka bersamaan dengan trade lain. Modal: semua sinyal diambil
 berurutan dengan 10 posisi masing-masing 10% modal; sinyal yang datang saat 10 posisi penuh ditolak.</p>__ROBUST__
 <h2>1. Model skor (semua ciri sekaligus)</h2>
-<p>Model pohon (XGBoost) dilatih di bagian cari dari <b>semua</b> sinyal 1 jam, lalu dinilai di bagian cek. Kemampuan membedakan di populasi (AUC):
+<p>Model pohon (XGBoost) dilatih di bagian cari dari <b>semua</b> sinyal __TFNAME__, lalu dinilai di bagian cek. Kemampuan membedakan di populasi (AUC):
 __AUC__ (0,5 = acak). Sinyal dibagi tiga menurut skornya:</p>__MODEL__
 <p>Ciri yang paling dipakai model untuk sinyal __ID__ (arah: + berarti nilai lebih tinggi menaikkan peluang works, − menurunkan):</p>__SHAP__
 <h2>2. Aturan kombinasi (kedalaman ditentukan data)</h2>
@@ -134,7 +135,7 @@ def sign(x):
     return '–' if x is None else f'{x:+.1f}'
 
 
-mt = ('<p><b>Populasi 1 jam, bagian cek:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m'], a.get('robust')) for a in d['model']['populasi']) + '</table>'
+mt = (f'<p><b>Populasi {TFL}, bagian cek:</b></p><table>' + MHEAD + ''.join(mrow(a['third'], a['m'], a.get('robust')) for a in d['model']['populasi']) + '</table>'
       + olap([(a['third'], a['m'], a.get('robust')) for a in d['model']['populasi']]))
 mt += (f"<p><b>Sinyal {d['summary']['setup']}, bagian cek:</b></p><table>" + MHEAD + ''.join(mrow(b['third'], b['m'], b.get('robust')) for b in d['model']['setup']) + '</table>'
        + olap([(b['third'], b['m'], b.get('robust')) for b in d['model']['setup']]))
@@ -226,6 +227,6 @@ html = (page.replace('__MODEL__', mt).replace('__SHAP__', sh).replace('__RULES__
         .replace('__NC__', str(s['n_check'])).replace('__W__', str(s['works'])).replace('__C__', str(s['cmp']))
         .replace('__AD__', sign(s['alpha_disc'])).replace('__AC__', sign(s['alpha_check'])).replace('__AUC__', str(d['model']['auc_check_population']))
         .replace('__TRIED__', f"{s['conditions_tried']:,}".replace(',', '.'))
-        .replace('__DISC__', PER[0]).replace('__CHECK__', PER[1]).replace('__DATA__', PER[2]).replace('__ALLDATA__', 'semua data' if ALLW == 'semua' else 'semua data latihan'))
+        .replace('__DISC__', PER[0]).replace('__CHECK__', PER[1]).replace('__DATA__', PER[2]).replace('__TFNAME__', TFL).replace('__ALLDATA__', 'semua data' if ALLW == 'semua' else 'semua data latihan'))
 open(sys.argv[2], 'w').write(html)
 print('written', len(html) // 1000, 'KB')

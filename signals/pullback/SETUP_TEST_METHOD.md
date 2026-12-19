@@ -258,8 +258,17 @@ kamus dan membandingkannya dengan halaman drill serta kamus.
 - nama berkas hasil memakai nama setup (`kelompok_<setup>`, `modal_10jt_<setup>`, `saringan_dan_uji_<setup>.csv`), dan periodenya
   dibaca dari sinyal.
 
+**Timeframe lain (pertama kali harian untuk D2+, user 2026-12-19: "siapkan data untuk d2+ dan drill d2+").**
+- `pipeline.py population … OUT.pkl 1D pb/boa3/signals_v3.csv` membangun populasi timeframe itu.
+- Batas tersier pembanding diambil dari lock bila ada (1 jam). Bila tidak, dihitung dengan resep `label_v3.py` dari baris
+  sebelum Juli 2025, untuk saham yang punya sinyal latihan di timeframe itu. Resep ini mereproduksi persis batas 1 jam di lock.
+- `run_pipeline.sh` memulai bagian cari di awal data timeframe (`metrics.TRAIN`: 1 jam 2023, 4 jam 2020, harian 2018). Bagian
+  cek tetap 2026.
+- Pemeriksaan populasi harian terhadap ciri latihan harian: 3.895/3.895 sinyal, label 100% sama, 1.585 kolom bernilai sama.
+
 **Batasan.**
-- Populasi hanya untuk setup 1 jam. Setup 4 jam dan harian butuh populasi di timeframe-nya sendiri: kolom `gate:` ada di
-  sana, dan ciri 1 jam tidak relevan.
+- Populasi tidak memuat kolom `gate:` (EMA timeframe di atasnya dari `boa.py`). Drill dan model tidak membacanya, dan syarat
+  setup D1–D3, D2+ dan semua setup 1 jam tidak memakainya. Setup H4c, H4c+ dan H4c+b memakai `gate:D>EMA200`, jadi populasi 4 jam
+  perlu kolom itu sebelum ketiganya dijalankan.
 - Versi "tanpa IHSG" membuang konstelasi IHSG (`mkt_`), tetapi tetap memuat empat ciri IHSG dasar (`ihsg_vs_sma50`,
   `ihsg_vs_sma200`, `ihsg_ret20`, `ihsg_ret60`), sama seperti drill-drill sebelumnya.

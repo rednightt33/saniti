@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The merged process for one 1h setup, after `pipeline.py population` (SETUP_TEST_METHOD.md, "Proses gabungan"; the user 2026-12-19:
+# The merged process for one setup, after `pipeline.py population` of its timeframe (SETUP_TEST_METHOD.md, "Proses gabungan"; the user 2026-12-19:
 # "Kenapa nggak langsung drill dan kamus langsung dijadikan satu?", "Catat ya, kalau gitu drillnya mesti diulang.", "H1C+.").
 # Steps: select the setup's signals, drill twice on all the data (drill1 without the index, drill2 with it; rules searched before
 # DRILL_SPLIT and checked from it), then the dictionary, the independent check, the five-step filter, the groups, the capital,
@@ -11,7 +11,9 @@ SID=$1; POP=$2; W=$3; STEPS=${4:-"drill dict tests"}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PY=${PY:-python3}; IND=${IND:?indicator dir}; MARKET=${MARKET:?market dir}
 export SETUP=$SID SETUP_DESC=${SETUP_DESC:-$SID}
-export DRILL_START=${DRILL_START:-2023-01-01} DRILL_SPLIT=${DRILL_SPLIT:-2026-01-01}
+# the search part starts where the timeframe's data starts (metrics.TRAIN: 1h 2023, 4h 2020, 1D 2018); the check part is 2026
+export DRILL_START=${DRILL_START:-$($PY -c "import json,sys; sys.path.insert(0,sys.argv[2]); from metrics import TRAIN; print(TRAIN[json.load(open(sys.argv[1])).get('tf', '1h')])" "${POP%.pkl}.json" "$HERE")}
+export DRILL_SPLIT=${DRILL_SPLIT:-2026-01-01}
 # the day after the last signal day of the population: every bar of the last day is read
 export DRILL_END=${DRILL_END:-$($PY -c "import json,sys,pandas as pd; print((pd.Timestamp(json.load(open(sys.argv[1]))['last'][:10]) + pd.Timedelta(days=1)).strftime('%Y-%m-%d'))" "${POP%.pkl}.json")}
 mkdir -p "$W/drill1" "$W/drill2"

@@ -93,22 +93,22 @@ def freeze(drill_json, model_json, ind, signals, out):
 
 
 # ---------------------------------------------------------------- the pipeline
-def signals_of(ind, tickers, keep, label_end=None):
+def signals_of(ind, tickers, keep, label_end=None, tf=TF):
     """the 1h B/O/A signals of the full price files (boa.setups; the only bar needed after t is t + 1, the entry), each with the
     version 3 label read until label_end (None: the end of the data) and the condition-matched comparator"""
     rows = []
     for tk in tickers:
-        p = f'{ind}/{tk}_{TF}.csv.gz'
+        p = f'{ind}/{tk}_{tf}.csv.gz'
         if not os.path.exists(p): continue
         d = pd.read_csv(p, usecols=lambda c: c in set(boa.COLS) | set(LCOLS), low_memory=False)
         if len(d) <= boa.N_PA + 3: continue
-        sigs, setup_bars = boa.setups(d, TF)
+        sigs, setup_bars = boa.setups(d, tf)
         for s in sigs: s['key'] = d['key'].iat[s['t']]
         rows += [{'ticker': tk, **s, '_frame': d, '_bars': setup_bars} for s in sigs if keep(s['key'])]
     return rows
 
 
-def label_and_compare(rows, cuts, label_end, rng):
+def label_and_compare(rows, cuts, label_end, rng, tf=TF):
     out = []
     frames = {}
     for r in rows:
@@ -127,7 +127,7 @@ def label_and_compare(rows, cuts, label_end, rng):
                               lim=len(d) if label_end is None else int(np.searchsorted(d['key'].to_numpy(), label_end)))
         f = frames[tk]; t = r['t']; entry, cut = r['entry'], r['cut']
         rec = {k: v for k, v in r.items() if not k.startswith('_')}
-        rec.update(tf=TF, not_entered=int(entry <= cut), works=np.nan, c_works=np.nan, label=None, ret=np.nan, c_ret=np.nan)
+        rec.update(tf=tf, not_entered=int(entry <= cut), works=np.nan, c_works=np.nan, label=None, ret=np.nan, c_ret=np.nan)
         if rec['not_entered'] or t + 1 >= f['lim']:
             out.append({**rec, 'w3': np.nan, 'w3_bars': np.nan, 'c3_works': np.nan, 'c3_resolved': 0, 'ret3': np.nan, 'c3_ret': np.nan, 'c3_bars': np.nan}); continue
         C = f['C'][:f['lim']]

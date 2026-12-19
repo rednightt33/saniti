@@ -245,6 +245,13 @@ handoff H1a dan H1a+ yang sekarang tetap berlaku sampai versi barunya selesai, l
 
 Berikutnya H1a dan H1a+ diulang dengan proses yang sama.
 
+**D2+ (user 2026-12-19: "siapkan data untuk d2+ dan drill d2+").** Populasi harian 2018–2026 dibangun, lalu D2+ di-drill di seluruh
+data (cari 2020–2025, cek 2026). Hasilnya ada di `results/drill_D2_plus.md`.
+- D2+ sendiri: 141 sinyal, +4,34% (rentang +0,73 s/d +8,10), dan +5,96% di bagian cari.
+- Di 2026 D2+ rugi −1,93%, sedangkan semua sinyal harian rata-rata −7,71%.
+- Aturan kombinasi tidak bertahan di 2026 (1 dari 20 dan 0 dari 19 positif), dan model skor tidak berurutan.
+- Kamus D2+ belum dijalankan.
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
