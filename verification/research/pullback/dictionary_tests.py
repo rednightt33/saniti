@@ -24,6 +24,7 @@ import final_test as ft
 from dictionary import details_of
 
 B, BLOCK, ALPHA, S_BLOCKS, MC, SEED = 5000, 5, 0.10, 16, 10000, 20261219
+SETUP = os.environ.get('SETUP', 'H1a')     # the setup's name on the outputs (the benchmark key stays 'H1a')
 out, specs = sys.argv[1], sys.argv[2].split(',')
 S = pd.read_pickle(f'{out}/signals_full.pkl'); S = S[S['_ret3'].notna()].reset_index(drop=True)
 r3 = S['_ret3'].to_numpy(float)
@@ -35,7 +36,8 @@ for k, spec in enumerate(specs, 1):
     for sid, kind, desc, m in details_of(S, dj, mj or None, f'drill{k}'): masks[sid] = m
 masks['H1a'] = np.ones(len(S), bool)                              # the setup itself is a family leader too
 mask_of = lambda r: masks[r['id']] if r['id'] in masks else next(masks[a] for a in r['aliases'] if a in masks)
-L = [r for r in d['details'] if r['leader'] and r['n'] >= 50]
+# the setup itself is the benchmark, not a candidate (found 2026-12-19 on H1a+: compared with itself it read as an infinite t)
+L = [r for r in d['details'] if r['leader'] and r['n'] >= 50 and r['kind'] != 'setup']
 M = np.array([mask_of(r) for r in L], dtype=np.float32)          # strategies x signals
 ids = [r['id'] for r in L]; pos = {i: j for j, i in enumerate(ids)}
 days = S['_key'].str[:10].to_numpy(); ud, dinv = np.unique(days, return_inverse=True); ND = len(ud)
@@ -120,6 +122,7 @@ def sensitivity(r):
     msk = mask_of(r); out_ = {}
     out_['cost_0.8%'] = round(100 * (r3[msk] - 0.004).mean(), 2); out_['cost_1.2%'] = round(100 * (r3[msk] - 0.008).mean(), 2)
     variants = []
+    if r['kind'] == 'setup': out_['variants'] = []; out_['pass'] = bool(out_['cost_0.8%'] > 0); return out_
     sid = r['id'] if r['id'] in masks else next(a for a in r['aliases'] if a in masks)
     k = int(sid.split('-')[0][5:]); page = drill_pages[k - 1]
     if '-peta-' in sid:
@@ -155,11 +158,11 @@ for x in f['rows']:
                  'exp%': r['m'].get('exp%'), 'p2': x['p2'], 't_vs_h1a': None if j is None else round(float(res1['H1a']['t'][j]), 2),
                  't_vs_0': None if j is None else round(float(res1['nol']['t'][j]), 2), 'rw_vs_h1a': rw_h, 'rw_vs_0': rw_0, 'p4': x['p4'], 'sens': sens})
 funnel = {'1 kualitas': len(rows), '2 kondisi pasar': sum(r['p2'] for r in rows),
-          'uji 1 (Romano-Wolf, lebih baik dari H1a)': sum(r['p2'] and r['rw_vs_h1a'] for r in rows),
+          f'uji 1 (Romano-Wolf, lebih baik dari {SETUP})': sum(r['p2'] and r['rw_vs_h1a'] for r in rows),
           '4 masuk akal': sum(r['p2'] and r['rw_vs_h1a'] and r['p4'] for r in rows),
           'uji 4 (kepekaan)': sum(r['p2'] and r['rw_vs_h1a'] and r['p4'] and r['sens']['pass'] for r in rows),
-          'informasi: Romano-Wolf menghasilkan uang (lawan nol), dari 710': sum(r['rw_vs_0'] for r in rows),
-          'informasi: lolos kepekaan, dari 710': sum(r['sens']['pass'] for r in rows)}
+          f'informasi: Romano-Wolf menghasilkan uang (lawan nol), dari {len(rows)}': sum(r['rw_vs_0'] for r in rows),
+          f'informasi: lolos kepekaan, dari {len(rows)}': sum(r['sens']['pass'] for r in rows)}
 print('funnel', funnel, flush=True)
 survivors = [r for r in rows if r['p2'] and r['rw_vs_h1a'] and r['p4'] and r['sens']['pass']]
 
@@ -182,7 +185,7 @@ def monte_carlo(msk, rng):
             'p_dd_over_20%': round(float((dds > 20).mean()), 3), 'p_dd_over_30%': round(float((dds > 30).mean()), 3)}
 
 
-mc_targets = [('H1a (semua sinyal)', np.ones(len(S), bool))] + [(f"K{r['family']}", mask_of(R[r['id']])) for r in survivors]
+mc_targets = [(f'{SETUP} (semua sinyal)', np.ones(len(S), bool))] + [(f"K{r['family']}", mask_of(R[r['id']])) for r in survivors]
 ref = sorted(rows, key=lambda r: -r['exp%'])[:10]
 mc_targets += [(f"K{r['family']} (referensi: 10 expectancy tertinggi)", mask_of(R[r['id']])) for r in ref if r not in survivors]
 res3 = {}

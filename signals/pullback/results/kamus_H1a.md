@@ -75,8 +75,8 @@ tidak ada satu pun setup detail yang menonjol di atas kebetulan.
 
 | Keluarga | Syarat | Sinyal | Win rate | Expectancy | Rentang 95% | p (acak) | q |
 |---|---|---|---|---|---|---|---|
-| K1665 | IHSG harian: CCI di kelompok 2 (−160 s/d −123) | 97 | 62,9% | +6,72% | +2,20 s/d +9,38 | 0,00005 | 0,16 |
-| K213 | ROC mingguan saham ≤ −19,4 & swing low V2 IHSG 1 jam LL & … IHSG 4 jam | 179 | 59,2% | +4,47% | +1,65 s/d +6,89 | 0,0002 | 0,32 |
+| K1665 | IHSG harian: CCI di kelompok 2 (−160 s/d −123) | 97 | 62,9% | +6,72% | +2,20 s/d +9,38 | 0,00005 | 0,32 |
+| K213 | ROC mingguan saham ≤ −19,4 & swing low V2 IHSG 1 jam LL & … IHSG 4 jam | 179 | 59,2% | +4,47% | +1,65 s/d +6,89 | 0,0002 | 0,42 |
 
 Keduanya bertumpu pada kondisi IHSG yang sedang jenuh jual. Sebagian besar sinyalnya terjadi saat IHSG di bawah SMA 200 dan 60 hari turun
 (69 dari 97 sinyal; 150 dari 179 sinyal). Daftar lengkap 710 kandidat beserta status setiap langkah ada di `saringan_710.csv` (di luar Git).
@@ -122,3 +122,14 @@ drill (di sinyal latihannya sendiri) dan 204/204 sama dengan kamus (jumlah sinya
 Kesimpulan: dengan uji yang memperhitungkan kemiripan antar strategi pun, tidak ada syarat tambahan yang terbukti di atas kebetulan. PBO
 juga menunjukkan bahwa memilih strategi teratas dari daftar hampir sama dengan memilih H1a. Yang paling mendekati (t lawan H1a): K797 4,07,
 K503 3,75, K874 3,70, K1665 3,58, K437 3,41. Batas lolosnya 4,69.
+
+## Koreksi 2026-12-19 (ditemukan saat menjalankan H1a+)
+
+Langkah 3 (melawan tanggal acak) membandingkan expectancy yang sudah dibulatkan 2 desimal, dan ikut menguji setup itu sendiri sebagai
+kandidat. Pembulatan membuat setup itu sendiri seolah selalu di atas kelompok acak, sehingga q kandidat lain ikut turun. Sekarang:
+- yang dibandingkan adalah expectancy persisnya;
+- setup itu sendiri hanya menjadi acuan, bukan kandidat.
+
+Untuk H1a hasil lolos/gagal tidak berubah (tetap 0). q terendah naik: K1665 dari 0,16 ke 0,32, dan K213 dari 0,32 ke 0,42. Uji 1 dan PBO
+juga dijalankan ulang tanpa setup itu sendiri di daftar kandidat, dan hasilnya sama. `H1a_spec.json` sudah dibuat ulang; pemeriksa
+tetap 710/710.

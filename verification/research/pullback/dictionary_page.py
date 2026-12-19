@@ -2,7 +2,8 @@
 same signals, Jaccard >= 0.8), its leader's measures, its members on a click, sortable and filterable; every setup detail is in
 the CSV beside it. Aggregates only (no ticker or date).
   python3 -I dictionary_page.py DICTIONARY_JSON OUT_HTML"""
-import json, re, sys
+import json, os, re, sys
+SETUP = os.environ.get('SETUP', 'H1a')
 
 d = json.load(open(sys.argv[1]))
 
@@ -45,7 +46,7 @@ for f_, mem in fams.items():
     rows.append({'f': f_, 'L': pack(lead), 'k': len(mem) + sum(len(r['aliases']) for r in mem), 'near': [near.get('family'), near.get('same_day%'), near.get('corr')],
                  'M': [pack(r) for r in sorted(mem, key=lambda r: -(r['m'].get('exp%') or -99)) if not r['leader']]})
 base = next(r for r in d['details'] if r['kind'] == 'setup')
-html = """<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kamus strategi H1a</title><style>
+html = """<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kamus strategi __SETUP__</title><style>
 body{font:13px/1.45 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{padding:18px 16px 60px}h1{font-size:20px;margin:0 0 6px}
 p{color:#444;max-width:1200px;margin:4px 0 8px}.ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0}input,select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px}
 table{border-collapse:collapse;background:#fff;font-size:12.5px}th,td{border-bottom:1px solid #eee;padding:5px 7px;text-align:left;vertical-align:top}
@@ -53,10 +54,10 @@ th{background:#f3f3f3;font-weight:600;position:sticky;top:0;cursor:pointer;white
 td.d{min-width:320px;max-width:520px}.pos{color:#0a7d55}.neg{color:#c0392b}.sub{color:#777;font-size:11px}tr.fam:hover{background:#f7f9ff;cursor:pointer}
 tr.mem td{background:#fbfbfb;font-size:12px}.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:11px;background:#eef2ff;color:#3346a8;margin-right:4px}
 .base td{background:#fffbea}.more{margin:10px 0}</style></head><body><main>
-<h1>Kamus strategi H1a: semua setup detail, seluruh data</h1>
-<p>Semua setup detail dari dua halaman drill H1a (aturan 1–20 dari setiap drill, sepertiga skor model, dan setiap kotak peta nilai), dengan batas nilai
-persis seperti di halaman drill, diukur di 100 saham dan seluruh data 1 jam (__FIRST__ sampai __LAST__; __N__ sinyal H1a yang selesai). Tidak ada pembagian
-cari/cek (keputusan user 2026-12-18). <b>Setup detail</b> = H1a ditambah syarat. <b>Keluarga</b> = setup detail yang memilih sinyal hampir sama
+<h1>Kamus strategi __SETUP__: semua setup detail, seluruh data</h1>
+<p>Semua setup detail dari halaman drill __SETUP__ (aturan 1–20 dari setiap drill, sepertiga skor model, dan setiap kotak peta nilai), dengan batas nilai
+persis seperti di halaman drill, diukur di 100 saham dan seluruh data 1 jam (__FIRST__ sampai __LAST__; __N__ sinyal __SETUP__ yang selesai). Tidak ada pembagian
+cari/cek (keputusan user 2026-12-18). <b>Setup detail</b> = __SETUP__ ditambah syarat. <b>Keluarga</b> = setup detail yang memilih sinyal hampir sama
 (Jaccard ≥ __J__: minimal __JP__% sinyalnya sama); satu baris per keluarga, diwakili pemimpinnya (anggota dengan sinyal terbanyak). Klik baris untuk anggotanya.
 Setup detail yang memilih sinyal persis sama dihitung sekali (kolom Anggota menghitung semuanya). Daftar lengkap: <b>kamus_setup_detail.csv</b>.</p>
 <p><b>Cara baca kolom.</b> Expectancy = hasil rata-rata per trade sesudah biaya 0,4%. Rentang 95% = kisaran wajar expectancy (hijau bila seluruhnya di atas nol).
@@ -98,6 +99,6 @@ document.getElementById('b').onclick=e=>{const t=e.target.closest('tr.fam');if(!
 </script></main></body></html>"""
 html = (html.replace('__ROWS__', json.dumps(rows, ensure_ascii=False)).replace('__BASE__', json.dumps(pack(base), ensure_ascii=False))
         .replace('__N__', f"{d['signals']:,}".replace(',', '.')).replace('__J__', str(d['jaccard']).replace('.', ',')).replace('__JP__', str(int(100 * d['jaccard'])))
-        .replace('__MIN__', '30').replace('__FIRST__', 'Maret 2023').replace('__LAST__', d['end']))
+        .replace('__MIN__', '30').replace('__SETUP__', SETUP).replace('__FIRST__', 'Maret 2023').replace('__LAST__', d['end']))
 open(sys.argv[2], 'w').write(html)
 print('written', len(html) // 1000, 'KB,', len(rows), 'families')

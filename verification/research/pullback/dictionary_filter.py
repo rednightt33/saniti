@@ -67,10 +67,13 @@ def null_of(n):
         idx = np.argmax(cs_cnt >= n, axis=1)
         null_cache[n] = 100 * cs_sum[np.arange(NPERM), idx] / cs_cnt[np.arange(NPERM), idx]
     return null_cache[n]
-T = [r for r in L if r['n'] >= 50]
+# the setup itself is the reference, not a candidate; the comparison uses the exact expectancy, not the 2-decimal one of the
+# measures (found 2026-12-19: the rounded value put the setup itself above every random group of its own size)
+T = [r for r in L if r['n'] >= 50 and r['kind'] != 'setup']
 pv = {}
 for r in T:
-    nd = null_of(r['n']); pv[r['id']] = (1 + int((nd >= r['m']['exp%']).sum())) / (NPERM + 1)
+    nd = null_of(r['n']); ex = 100 * r3[mask_of(r)].mean()
+    pv[r['id']] = (1 + int((nd >= ex - 1e-9).sum())) / (NPERM + 1)
 ids = sorted(pv, key=pv.get); m_ = len(ids); qv = {}; prev = 1.0
 for rank in range(m_, 0, -1):
     i = ids[rank - 1]; prev = min(prev, pv[i] * m_ / rank); qv[i] = prev

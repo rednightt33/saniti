@@ -26,6 +26,8 @@ from metrics import metrics, robustness, months_between
 from names import name
 
 TF = '1h'
+SETUP = os.environ.get('SETUP', 'H1a')            # the setup's name on the pages (its signals are signals_full.pkl)
+SETUP_DESC = os.environ.get('SETUP_DESC', 'H1a: B/O/A 1 jam + Stochastic harian oversold')
 START, END_DAY = '2023-01-01', None
 JACCARD = 0.8                  # the user's family bound (proposed 2026-12-18, "Ya wes, oke")
 MIN_SHOW = 30                  # the page hides setup details with fewer signals by default (they stay in the CSV)
@@ -107,7 +109,7 @@ def run(out, ind, market, *drills):
     S = pd.read_pickle(f'{out}/signals_full.pkl')
     S = S[S['_ret3'].notna()].reset_index(drop=True)
     end = (pd.Timestamp(S['_key'].max()[:10]) + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
-    D = [('H1a', 'setup', 'H1a: B/O/A 1 jam + Stochastic harian oversold', np.ones(len(S), bool))]
+    D = [('H1a', 'setup', SETUP_DESC, np.ones(len(S), bool))]       # 'H1a' is the key of the setup row in every later step
     for k, spec in enumerate(drills, 1):
         dj, _, mj = spec.partition(':')
         D += details_of(S, dj, mj or None, f'drill{k}')
