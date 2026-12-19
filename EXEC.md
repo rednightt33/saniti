@@ -17396,6 +17396,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD496 | (asked 2026-12-18 with context) RF30 and the Flow Timeline: it starts folded only on a Terminal frame under 650 px tall; with the tabs hidden a 14" laptop frame is 657 px, so a new user there gets the Flow Timeline open and a 404 px chart instead of 486 px. Options: A keep 650; B raise it to 700; C use the browser window's height | 2026-12-18 in the chat with context | RF30 | before the next deploy |
   | UD497 | (asked 2026-12-18 with context) RF31 as built by ROUND4-U: the Universe picker's body (the three groups) is one module for the Leaderboard and Broker P&L now, but the frames around it differ: the Leaderboard's is titled "Universe" with a close button and a 28 px search; Broker P&L's is titled "Sector, industry and index" with a drag grip and "Drag to move". Options: A keep each page's frame; B one frame for both (it would change how that page's other pickers look beside it) | 2026-12-18 in the chat with context | RF31 | none; when the user wants it |
   | UD498 | (asked 2026-12-18 with context) RF31 as built: to end each list on a whole row (rule T2) the rows grow a few px (on the test data the Index rows 32.8 px, the Sector rows 28 px). Options: A keep; B rows at their natural height, a column then ending up to one row (44 px) shorter than the others | 2026-12-18 in the chat with context | RF31 | none; when the user wants it |
+  | UD499 | (asked 2026-12-19 with context) RF33: the left menu revealed on the Terminal is 56 px wide with icons only; the Terminal's right panel can be dragged wider from its edge. Proposed: the menu (revealed or pinned) can be dragged wider from its right edge, from 56 px (icons) up to about 240 px where each page's name shows beside its icon, a double-click returns to 56 px, the width remembered per browser; the tab strip unchanged. Options: A as proposed; B the menu widens but keeps icons only (more room around them); C something else (the user says what) | 2026-12-19 in the chat with context | RF33 | before RF33 is built |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27161,6 +27162,14 @@ inch sekalipun chart terasa lega."
   kepalanya di data contoh (mockup menyembunyikannya).
 - Terbuka: M964 (ikon Search markets, ronde Terminal berikutnya), M965 (cek M761 dan M845 gagal di commit awal, sebelum ronde cek
   berikutnya), M969 (UD490). Pertanyaan baru: UD489-UD498.
+
+**RF33. Terminal: menu yang muncul saat hover bisa diubah ukurannya.** Kata-kata user 2026-12-19: "also, untuk hovereted menu
+terminal harus bisa juga di resize ya, lebih kurang sama spt expandable panel, panel kanan terminal. ini nanti dikerjakan saja
+setelah saya jawab pending Q kamu".
+- Dibaca 2026-12-19: menu kiri EDGE di Terminal (RF30, `static/edge-app.js` `room`, `static/index.html:9978` lebar 56 px, ikon saja)
+  muncul di atas halaman saat mouse di tepi kiri; panel kanan Terminal bisa digeser lebarnya dari tepinya (dobel klik kembali ke
+  bawaan, `terminal/src/app/broker.ts:327`). Ditanyakan: UD499 (apa yang berubah saat menu dilebarkan). Dikerjakan sesudah user
+  menjawab pertanyaan yang tertunda.
 
 **RF31. Leaderboard (dan Broker P&L): dialog Universe terlalu dempet.** Kata-kata user 2026-12-18 (screenshot dialog Universe
 Leaderboard: Sector 12, Industry 58, Index 33, tiga scrollbar abu-abu, nama terpotong, baris terakhir terpotong): "table perlu
