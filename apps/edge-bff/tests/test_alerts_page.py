@@ -223,3 +223,45 @@ def test_ud468_a_browser_only_alert_on_the_tab_being_looked_at_shows_a_toast_and
                 browser.close()
     finally:
         stop()
+
+
+@pytest.mark.skipif(not os.path.exists(CHROMIUM), reason='no Chromium')
+def test_ud467_a_held_flow_firing_shows_nothing_until_its_schedule_opens_then_toasts(settings, store, monkeypatch):
+    """UD467 (the user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya"): a firing that read the evening's broker
+    data under Market hours is held (no toast in the open shell), and toasts when the alert loop sends it at the opening."""
+    from datetime import datetime, timezone
+    playwright = pytest.importorskip('playwright.sync_api')
+    from test_screener import serve
+    monkeypatch.setattr(A, 'STREAM_POLL', 0.2)
+    local, stop = serve(configured(settings), store)
+    try:
+        with store.connect() as c:
+            c.execute('DELETE FROM edge_bff.alert_events'); c.execute('DELETE FROM edge_bff.alerts'); c.execute('DELETE FROM edge_bff.alert_settings')
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                page.locator('.side-nav button.nav-alerts').wait_for()
+                page.wait_for_timeout(1500)                                   # the stream is open
+                with store.connect() as c:
+                    owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
+                    c.execute('''INSERT INTO edge_bff.alert_settings(owner_key, settings) VALUES (%s, %s)''',
+                              (owner, Jsonb({'schedule': {'mode': 'market_hours'}})))
+                aid = put_alert(store, owner)
+                s = A.AlertStore(store, 'beta')
+                evening = datetime(2026, 12, 11, 19, 5, tzinfo=A.WIB)        # a Friday evening: held to Monday 08:45
+                assert s.apply({'firing_id': 'h1', 'alert_id': aid, 'data_date': '2026-12-11', 'values': {'close': 4580},
+                                'detected_at': evening.timestamp() * 1000}, lambda k: _Can(), now=evening) is not None
+                page.wait_for_timeout(2500)
+                assert page.locator('.edge-alert-toast').count() == 0, 'held: nothing shown yet'
+                # the schedule is open now (24/7 here, so the test does not hang on the clock it runs at): the loop sends it
+                with store.connect() as c:
+                    c.execute('UPDATE edge_bff.alert_settings SET settings=%s WHERE owner_key=%s', (Jsonb({'schedule': {'mode': '24/7'}}), owner))
+                assert s.deliver_due(lambda k: _Can(), now=datetime.now(timezone.utc)) == 1
+                toast = page.locator('.edge-alert-toast', has_text='INTQ breakout')
+                toast.wait_for(timeout=15000)
+                assert 'Broker data of Fri 11 Dec' in toast.locator('.eat-d').inner_text()
+            finally:
+                browser.close()
+    finally:
+        stop()
