@@ -78,6 +78,19 @@ export function keptNote(n: number): string {
 }
 const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
 
+/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts). EXEC-REFINE-17DEC RF45
+    (ERRORS M1002, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
+    (main.ts chromeFirst); initAlerts gives it its click when the page is built */
+export function alertButtonFirst(): void {
+  const ev = document.getElementById('evBtn');
+  if (!ev || document.getElementById('alertBtn')) return;
+  const b = document.createElement('button');
+  b.className = 'tool-btn ind-btn'; b.id = 'alertBtn'; b.type = 'button'; b.title = 'Create alert (Alt + A)';
+  b.setAttribute('aria-keyshortcuts', 'Alt+A'); b.setAttribute('aria-haspopup', 'dialog');
+  b.innerHTML = `${ALARM}<span data-text="Alert">Alert</span>`;
+  ev.after(b);
+}
+
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
@@ -128,15 +141,10 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     && a.conditions.some(c => c.kind === 'drawing' && refOf(c).set_id === setId && !refOf(c).layout_id)).length;
 
   // the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts)
-  const ev = document.getElementById('evBtn');
-  if (ev && !document.getElementById('alertBtn')) {
-    const b = document.createElement('button');
-    b.className = 'tool-btn ind-btn'; b.id = 'alertBtn'; b.type = 'button'; b.title = 'Create alert (Alt + A)';
-    b.setAttribute('aria-keyshortcuts', 'Alt+A'); b.setAttribute('aria-haspopup', 'dialog');
-    b.innerHTML = `${ALARM}<span data-text="Alert">Alert</span>`;
-    b.onclick = () => open();
-    ev.after(b);
-  }
+  // RF45: the one drawn with the first paint (alertButtonFirst), else a new one
+  alertButtonFirst();
+  const ab = document.getElementById('alertBtn');
+  if (ab) ab.onclick = () => open();
   document.addEventListener('keydown', e => {
     // ERRORS I-08: the key's place (KeyA), as every other Alt shortcut: Option+A on a Mac types "å"
     if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;

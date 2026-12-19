@@ -105,10 +105,33 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
   }, true);
 };
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
+const logoImg = (ticker: string, v: string, cls: string) => `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${v}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`;
 export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
-  ? `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${LOGOS[ticker]}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`
+  ? logoImg(ticker, LOGOS[ticker], cls)
   : flagOf(COUNTRY[ticker]) ? `<span class="tk-flag ${cls}" title="${COUNTRY[ticker]}">${flagOf(COUNTRY[ticker])}</span>`
   : `<span class="tk-mono ${cls}">${ticker.slice(0, 2)}</span>`;
+
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
+   the chart, ERRORS M333). The version of each logo this browser has drawn is kept (LOGO_SEEN, the newest 200), so the pill is
+   drawn with its logo at the first paint, the image the browser keeps for that version, and the list then draws the same; a
+   ticker never drawn here gets the logo's empty frame of the same size, so the ticker's text does not move when it arrives.
+   Kept outside a chart frame's space (the logos are the same in every chart). */
+const LOGO_SEEN = 'ml.logo.seen', LOGO_SEEN_MAX = 200;
+const seenLogos = (): Record<string, string> => { try { const m = JSON.parse(localStorage.getItem(LOGO_SEEN) || '{}'); return m && typeof m === 'object' ? m : {} } catch { return {} } };
+/** the ticker's logo as drawn now is its last: the logo list is there, or the ticker is a bond (its flag) */
+export const logoFinal = (ticker: string) => !!LOGOS || !!flagOf(COUNTRY[ticker]);
+export const logoSlot = (ticker: string, cls = 'tk-pill') => {
+  if (logoFinal(ticker)) return logoHtml(ticker, cls);
+  const v = seenLogos()[ticker];
+  return typeof v === 'string' && /^[\w.-]{1,128}$/.test(v) ? logoImg(ticker, v, cls) : `<span class="tk-logo tk-wait ${cls}" data-t="${ticker}" aria-hidden="true"></span>`;
+};
+export const rememberLogo = (ticker: string) => {
+  const v = LOGOS?.[ticker]; if (!v) return;
+  const m = seenLogos(); if (m[ticker] === v) return;
+  delete m[ticker]; m[ticker] = v;
+  const keys = Object.keys(m); for (const k of keys.slice(0, Math.max(0, keys.length - LOGO_SEEN_MAX))) delete m[k];
+  try { localStorage.setItem(LOGO_SEEN, JSON.stringify(m)) } catch { /* storage off: drawn when the list arrives */ }
+};
 
 export interface ActiveSeries extends CompareSpec { series: LWC.ISeriesApi<'Line'>; visible: boolean }
 
@@ -254,6 +277,8 @@ export interface Ctx {
   extraFlowHeight?: () => number;
   axisWidths?: { left: number; right: number };
   refitFlow?: () => void;
+  /** RF44: the Flow Timeline's cumulative line sets its waiting points once it can be seen (flow.ts drawCum) */
+  drawFlowCum?: () => void;
   /* EXEC-TERMINAL-POPOUT (broker.ts): what Broker activity shares with its windows (popout.ts), live */
   brokerShared?: BrokerShared;
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc

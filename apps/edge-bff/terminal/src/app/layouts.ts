@@ -45,6 +45,7 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.winst.', 'ml.assets.', 'ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.layout.',
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
+  'ml.logo.seen',                            // RF45: the logo versions this browser drew (context.ts logoSlot), the browser's
   'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
   'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
   'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
@@ -101,8 +102,24 @@ const ICON = {
   trash:'<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 10.2c.1.8.7 1.3 1.5 1.3h4.4c.8 0 1.4-.5 1.5-1.3l.8-10.2"/></svg>'
 };
 
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the toolbar's Layout button, after Price / Return, drawn with the
+    first paint (main.ts chromeFirst) under the name of the layout this browser has open (ACTIVE_KEY), as initLayouts paints
+    it; initLayouts takes it over when the page is built (its menu, its unsaved mark) */
+export function layoutButtonFirst(): void {
+  const anchor = $('modeGroup') as HTMLElement | null;
+  if (!anchor || $('layoutBtn')) return;
+  let name = 'Layout';
+  try { const a = JSON.parse(store.get(ACTIVE_KEY) || 'null'); if (a && typeof a.id === 'string' && typeof a.name === 'string') name = a.name } catch { /* none open */ }
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'layoutBtn'; btn.className = 'lay-btn'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = `<span class="lay-name">${esc(name)}</span>${ICON.chev}`;
+  const sep = document.createElement('div'); sep.className = 'divider lay-div';
+  anchor.after(sep, btn);
+}
+
 export function initLayouts(ctx: Ctx) {
-  if (ctx.M.mode !== 'live' || $('layoutBtn')) return;
+  const pre = $('layoutBtn') as HTMLButtonElement | null;
+  if (ctx.M.mode !== 'live' || pre?.dataset.live) return;   // this build's button is there already
   const read = <T>(k: string, d: T): T => { try { return JSON.parse(store.get(k) || 'null') ?? d } catch { return d } };
   let active: Active | null = read<Active | null>(ACTIVE_KEY, null);
   if (active && (typeof active.id !== 'string' || typeof active.name !== 'string')) active = null;
@@ -148,11 +165,10 @@ export function initLayouts(ctx: Ctx) {
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   /* ---- the toolbar button, after Price / Return (the user's red box) ---- */
-  const btn = document.createElement('button');
-  btn.type = 'button'; btn.id = 'layoutBtn'; btn.className = 'lay-btn'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
-  const anchor = $('modeGroup') as HTMLElement;
-  const sep = document.createElement('div'); sep.className = 'divider lay-div';
-  anchor.after(sep, btn);
+  // RF45: the one drawn with the first paint (layoutButtonFirst), else a new one
+  if (!pre) layoutButtonFirst();
+  const btn = $('layoutBtn') as HTMLButtonElement;
+  btn.dataset.live = '1';
   /* QA round 3 (M6, L6): a message wraps and sits at the bottom (never over the menu); a failure stays until it is closed */
   const toast = document.createElement('div'); toast.className = 'lay-toast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
   document.body.appendChild(toast);

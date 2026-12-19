@@ -919,6 +919,8 @@ html.fit .flow-stat-val{font-size:13px}
 .tk-flag svg{display:block;width:100%;height:100%}
 .tk-flag::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .tk-pill{margin-right:7px;vertical-align:middle}
+/* RF45 (ERRORS M1002): the logo's empty frame drawn with the first paint for a ticker whose logo this browser has not drawn yet */
+.tk-logo.tk-wait{display:inline-block}
 .tk-sm{width:16px;height:16px;font-size:7px;margin-right:5px;vertical-align:-3px}
 .gp-avatar.has-logo{background:transparent;padding:0}
 .gp-avatar.has-logo .tk-logo,.gp-avatar.has-logo .tk-mono,.gp-avatar.has-logo .tk-flag{width:32px;height:32px;font-size:11px}

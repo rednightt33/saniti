@@ -60,23 +60,41 @@ const whenText = (iso: string) => {
 /** a session date as the pages write it: "Tue 16 Dec" (design system rule 5) */
 const dayWords = (d: string) => { const t = new Date(d + 'T00:00:00Z'); return Number.isNaN(t.getTime()) ? d : `${t.toUTCString().slice(0, 3)} ${t.getUTCDate()} ${t.toUTCString().slice(8, 11)}` };
 
-export function initRail(ctx: Ctx): void {
-  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
-  if (!aside || !ws || !inner || document.getElementById('rpRail')) return;
-  const ticker = ctx.SYMBOL;
-  let view: View = 'broker';
-  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
-
-  // the rail
+/** the rail's buttons (no behaviour: initRail gives it) */
+function railNav(): HTMLElement {
   const rail = document.createElement('nav'); rail.className = 'rl-rail'; rail.id = 'rpRail'; rail.setAttribute('aria-label', 'Right panels');
   for (const v of ['broker', 'watchlist', 'alerts'] as View[]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rb'; b.dataset.view = v;
     b.setAttribute('aria-label', TITLE[v]); b.setAttribute('aria-pressed', 'false');
     b.innerHTML = ICONS[v] + (v === 'alerts' ? '<i class="badge" hidden></i>' : '') + `<span class="tip" role="tooltip">${TITLE[v]}</span>`;
-    b.onclick = () => choose(v, true);
     rail.appendChild(b);
   }
-  aside.appendChild(rail);
+  return rail;
+}
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
+    the folded "Broker activity" label, the Flow Timeline open and no Alert or Layout button, then the icon rail, the folded
+    Flow Timeline and the buttons once the chart was drawn): the rail is the same for every principal and ticker of the live
+    page, so it is drawn with the first paint (main.ts chromeFirst) and initRail takes it over when the page is built */
+export function railFirst(): void {
+  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace');
+  if (!aside || !ws || document.getElementById('rpRail')) return;
+  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = 'broker';
+  aside.appendChild(railNav());
+}
+
+export function initRail(ctx: Ctx): void {
+  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
+  const pre = document.getElementById('rpRail');
+  if (!aside || !ws || !inner || pre?.dataset.live) return;   // this build's rail is there already
+  const ticker = ctx.SYMBOL;
+  let view: View = 'broker';
+  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
+
+  // the rail: the one drawn with the first paint (railFirst), else a new one
+  const rail = pre ?? railNav();
+  rail.dataset.live = '1';
+  rail.querySelectorAll<HTMLButtonElement>('.rb').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
+  if (!pre) aside.appendChild(rail);
 
   // the two panels, each with its own head (Broker activity keeps its own)
   const panel = (v: 'watchlist' | 'alerts', body: string) => {

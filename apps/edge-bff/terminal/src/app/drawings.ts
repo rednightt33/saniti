@@ -149,6 +149,16 @@ export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): v
   };
 }
 
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the drawing tools' column at the chart's left, drawn empty with the
+    page's first paint (main.ts chromeFirst) so it does not appear once the chart is drawn; initDrawings puts its tools in its
+    place. The same class, so the same rules (its width, its line, hidden where the tools are hidden) */
+export function drawBarFirst(): void {
+  const wrap = document.getElementById('chart')?.parentElement;
+  if (!wrap || wrap.querySelector('.dr-bar')) return;
+  const b = document.createElement('div'); b.className = 'dr-bar dr-first'; b.setAttribute('aria-hidden', 'true');
+  wrap.appendChild(b);
+}
+
 export function initDrawings(ctx: Ctx) {
   const { chart, candle, container, SYMBOL, dates, Hist, volCtl, Ind } = ctx;
   const LibAny = Lib as any;
@@ -473,6 +483,7 @@ export function initDrawings(ctx: Ctx) {
     };
     setFilters(store.get(FKEY) !== '0', false);
   }
+  wrap.querySelector('.dr-bar.dr-first')?.remove();          // RF45: the column drawn with the first paint (drawBarFirst)
   wrap.appendChild(bar);
 
   function syncTool(kind: string | null) {

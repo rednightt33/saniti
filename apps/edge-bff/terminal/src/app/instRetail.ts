@@ -66,6 +66,8 @@ export function brokerNets(R: FlowRows, a: number, b: number, inv: string | null
 export function initInstRetail(ctx: Ctx) {
   const M = ctx.M, sec = document.querySelector('.st[data-sec="ir"]') as HTMLElement | null, body = $('irBody') as HTMLElement | null;
   if (!sec || !body || M.mode !== 'live' || (M.lockedData || []).includes('broker')) return;
+  // RF44 (ERRORS M1001): a chart frame of the grid shows no right panel (grid.css), so its section is never drawn there
+  if (document.documentElement.classList.contains('ml-cell')) return;
   sec.hidden = false;
   const life = lifeId();
   const st = { w:WINDOWS.includes(+store.get('ml.ir.w') as any) ? +store.get('ml.ir.w')! : 20, view:store.get('ml.ir.view') === 'std' ? 'std' : 'rolling' };

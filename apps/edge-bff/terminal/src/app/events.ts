@@ -75,14 +75,17 @@ export function initEvents(ctx: Ctx) {
   // Locked (main.ts lockedPage), and an empty 24 px rail under the dates would read as "no events"
   const eventsLocked = (ctx.M.lockedData || []).includes('events');
   let sig = '';
+  // RF44: a chart frame of the grid shows no events layer (grid.css), so it never lays one out
+  const inFrame = document.documentElement.classList.contains('ml-cell');
   function layout() {
     raf = 0;
+    if(inFrame) return;
     if(railed) wrapEl.classList.toggle('ev-rail', pref.on && !eventsLocked);
     const ts = chart.timeScale(), pane = chart.panes()[0];
     const left = chart.priceScale('left').width(), H = pane ? pane.getHeight() : 0, W = ts.width();
     const rng = ts.getVisibleLogicalRange();
     sig = [left, H, W, $('chart').clientHeight, rng && rng.from.toFixed(2), rng && rng.to.toFixed(2), pref.on, TYPES.map(t => +pref.types[t.id]).join(''), EVENTS.length].join('|');
-    layer.replaceChildren(); tip.hidden = true; marks = [];
+    layer.replaceChildren(); if(!tip.hidden) tip.hidden = true; marks = [];     // RF44: written only when it changes
     if(!pref.on || !H || eventsLocked) return;
     const pts = EVENTS.filter(e => pref.types[e.type]).map(e => ({ e, x:ts.timeToCoordinate((e.at || e.date) as any) })).filter(p => p.x != null && p.x >= 0 && p.x <= W).sort((a, b) => (a.x as number) - (b.x as number));
     const groups: { x: number; items: MarketEvent[] }[] = [];

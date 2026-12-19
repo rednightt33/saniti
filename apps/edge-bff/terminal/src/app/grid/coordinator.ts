@@ -150,8 +150,27 @@ export function startGrid() {
   /** one frame holds the pointer at a time: a frame left holding it would cover the page (and the other charts) */
   const only = (k: number) => { for (const fr of S.frames) if (fr && fr.k !== k && !modal[fr.k]) setPE(fr.k, false); if (k) setPE(k, true) };
   const release = (k: number) => { modal[k] = false; setPE(k, false) };
-  /** a pop-up of a frame is open: a fixed or absolute element outside its chart and toolbar that can be seen */
+  /** a pop-up of a frame is open: a fixed or absolute element outside its chart and toolbar that can be seen.
+      EXEC-REFINE-17DEC RF44 (ERRORS M1001): the answer is kept until something outside the frame's chart and toolbar changes
+      (a pop-up opens or closes there), so the 250 ms tick no longer reads the computed style of every element of the chart the
+      pointer is on (it cost the frame its smoothness while that chart was dragged, zoomed or hovered: its legend changes inside
+      the chart, which no pop-up depends on) */
+  const scans = new WeakMap<Document, { v: number; seen: number; up: boolean }>();
   function popupOpen(d: Document) {
+    let s = scans.get(d);
+    if (!s) {
+      const st = { v:1, seen:0, up:false }; s = st; scans.set(d, st);
+      new MutationObserver(recs => { if (st.seen !== st.v) return;
+        const wrap = d.querySelector('.chart-wrap'), bar = d.querySelector('header.tvbar');
+        // once more after a pop-up's opening or closing transition (its opacity read mid-way)
+        for (const r of recs) if (!(wrap?.contains(r.target) || bar?.contains(r.target))) { st.v++; setTimeout(() => { st.v++ }, 400); return } })
+        .observe(d, { subtree:true, childList:true, attributes:true, attributeFilter:['hidden', 'class', 'style', 'open', 'aria-hidden'] });
+    }
+    if (s.seen === s.v) return s.up;
+    s.seen = s.v; s.up = popupScan(d); return s.up;
+  }
+  function popupScan(d: Document) {
+    try { performance.mark('terminal:grid-popup-scan') } catch { /* marks are optional */ }   // counted by view_work_check.mjs
     const wrap = d.querySelector('.chart-wrap'), bar = d.querySelector('header.tvbar');
     for (const el of Array.from(d.body.querySelectorAll('*')) as HTMLElement[]) {
       if (wrap?.contains(el) || bar?.contains(el) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
@@ -205,7 +224,9 @@ export function startGrid() {
     const c0 = list.find(c => c.k === 0);
     /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
     document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
-    mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
+    /* ERRORS M1003: chart 1 starts the chart's gap under its cell's top (RF39 --chart-top, terminal.css), so it is that much shorter: it
+       ended 8 px inside the cell below in a vertical arrangement */
+    mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:calc(${c0.h}px - var(--chart-top, 0px))!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-notes,.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
     S.frames.forEach(fr => { if (fr) { fr.f.style.display = 'none'; fr.size = null } }); S.cellRects = {};
@@ -557,6 +578,9 @@ export function startGrid() {
   };
 
   return {
+    /** RF45 (ERRORS M1002): with the page's first paint, the arrangement button beside the Layout button drawn then (main.ts
+        chromeFirst), so the toolbar does not grow it once the chart is drawn */
+    chrome() { ensureButton() },
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();
       /* RF19: chart 1 as built is the lead (a ticker or timeframe it was asked for and has not taken yet stays the lead) */

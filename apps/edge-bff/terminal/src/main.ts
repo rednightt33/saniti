@@ -27,7 +27,7 @@ import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
 import type { MarketData, Point, Rights } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, chartNote, foldedAtStart, setCountries, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, chartNote, foldedAtStart, logoSlot, setCountries, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -36,20 +36,20 @@ import { initAxis } from './app/axis';
 import { initPicker } from './app/picker';
 import { finishFlow, initFlow } from './app/flow';
 import { initEvents } from './app/events';
-import { initDrawings } from './app/drawings';
-import { initAlerts } from './app/alerts';
-import { initRail } from './app/rail';
+import { drawBarFirst, initDrawings } from './app/drawings';
+import { alertButtonFirst, initAlerts } from './app/alerts';
+import { initRail, railFirst } from './app/rail';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
 import { initSelect } from './ui/select';
 import { initBroker } from './app/broker';
 import { initRangeSelect } from './app/rangeSelect';
 import { initReorder } from './ui/reorder';
-import { initFullscreen } from './ui/fullscreen';
+import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { initLayouts } from './app/layouts';
+import { initLayouts, layoutButtonFirst } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -58,6 +58,7 @@ import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
 import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
+import { PIN_KEY, startsFolded } from './data/flowFold';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
 import { densePriceAxes } from './ui/priceAxis';
@@ -217,7 +218,8 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
 
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
-  M.logosLater?.then(setLogos, () => {});                  // ERRORS M333: after the chart, not before it
+  // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)
+  M.logosLater?.then(setLogos, () => { document.querySelector('#symbolPill .tk-wait')?.remove() });
   if (M.fixedIncome) bondPage(M);
   paintRights(rightsOf(M));                                 // ERRORS M821: what the first paint drew, again (idempotent)
   initChart(ctx);
@@ -333,6 +335,7 @@ function boot() {
     return;
   }
   const loading = prepare(stored);
+  chromeFirst();
   mark('page script');
   const tf = timeframeButtons();
   liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
@@ -365,6 +368,7 @@ function rightsOf(M: MarketData): Rights {
 function paintRights(r: Rights) {
   const ws = $('workspace');
   $('symText').textContent = r.symbol;
+  if (liveChrome) { logoFirst(r.symbol); flowFoldFirst() }   // RF45
   const ring = document.querySelector<HTMLElement>('.ml-first');
   if (ring) ring.innerHTML = spin(`Loading ${r.symbol}`);
   if (r.bond) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
@@ -378,6 +382,36 @@ function paintRights(r: Rights) {
     if (!ws.classList.contains('right-collapsed') && ws.classList.contains('has-right')) $('bsBody').innerHTML = `<div class="rp-empty">${spin('Loading')}</div>`;
     document.body.classList.remove('rights-pending');
   }
+}
+
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: "A adalah pertama kali
+   terminal dibuka / abis refresh, B setelahnya after x miliseconds"): the parts of the live page that depend on this browser's
+   settings and not on the ticker's data are drawn with the first paint, as the built page draws them, instead of the shipped
+   markup's defaults until the chart is drawn (on a 15M or 5M ticker, seconds): the exchange label goes, the right edge is the
+   icon rail, the drawing tools' column is there, the toolbar holds the Alert, arrangement, Layout and Full screen buttons
+   and is fitted with them. paintRights adds the Flow Timeline's fold and the
+   ticker's logo once the ticker is known. Each part's own module draws it (one markup), and its init takes it over. */
+let liveChrome = false;
+function chromeFirst() {
+  liveChrome = true;
+  document.querySelector('#symbolPill .exchange')?.remove();
+  railFirst();
+  drawBarFirst();
+  alertButtonFirst();
+  fullButtonFirst();
+  if (!inCell()) { layoutButtonFirst(); gridHooks.chrome?.() }
+  fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // the labels the bar can hold with every button on it
+}
+/** RF45: the Flow Timeline's fold at the first paint, by the panel's own rule (data/flowFold.ts, as flow.ts finishFlow) */
+function flowFoldFirst() {
+  const col = document.querySelector('.main-col');
+  if (col && startsFolded(store.get('ml.flow.collapsed'), store.get(PIN_KEY) === '1', document.documentElement.classList.contains('fit'), innerHeight)) col.classList.add('flow-collapsed');
+}
+/** RF45: the ticker pill's logo, or its empty frame, at the first paint (context.ts logoSlot) */
+function logoFirst(symbol: string) {
+  const have = document.querySelector<HTMLElement>('#symbolPill .tk-pill');
+  if (have?.dataset.t === symbol) return;
+  have?.remove(); $('symText')?.insertAdjacentHTML('beforebegin', logoSlot(symbol));
 }
 
 /* the page once its data is there (the first load and a timeframe built in place) */

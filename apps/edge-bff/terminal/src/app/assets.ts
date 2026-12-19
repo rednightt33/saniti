@@ -16,7 +16,8 @@ import { ColorBoxHost } from './colorPicker';
 import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
-import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
+import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
+import { lifeId } from './life';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -639,6 +640,7 @@ export function initAssets(ctx: Ctx) {
     p.cum.applyOptions({ visible:cumOn() });
     p.chart.applyOptions({ leftPriceScale:{ textColor:cumOn() ? '#666666' : 'rgba(0,0,0,0)' } } as any);
   }
+  const written = new WeakMap<FlowPane, string>();         // RF44: each pane's totals as last written
   function paneSummary(p: FlowPane) {
     const [a0, b0] = visibleRange(), b = Math.min(b0, p.end), from = Math.max(a0, p.from);
     const counted = countedCandles(from, b, DAY_OF);
@@ -646,7 +648,8 @@ export function initAssets(ctx: Ctx) {
     const last = p.end >= 0 && p.end >= p.from ? p.net[p.end] : 0, avg = total / (counted.length || 1);
     const tone = (v: number) => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
     const stat = (l: string, v: number) => `<div class="flow-stat"><span class="flow-stat-label">${l}</span><span class="flow-stat-val ${tone(v)}">${p.state === 'loading' || !p.combos.length ? '–' : rupiah(v)}</span></div>`;
-    (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    const html = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    if (written.get(p) !== html) { written.set(p, html); (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = html }   // RF44: only when it changes
   }
   function paneTip(a: Asset, i: number) {
     const p = a.pane; if (!p) return;
@@ -674,11 +677,14 @@ export function initAssets(ctx: Ctx) {
     const c = to.timeScale().getVisibleLogicalRange(); if (c && Math.abs(c.from - r.from) < 1e-6 && Math.abs(c.to - r.to) < 1e-6) return;
     rLock = true; try { to.timeScale().setVisibleLogicalRange(r) } finally { rLock = false }
   }
-  let raf = 0;
+  /* RF44 (ERRORS M1001, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
+     again once it rests (VIEW_REST_MS, as the chart's own Flow Timeline), not on every frame of a drag, a wheel or a glide;
+     the time range itself follows on every frame */
+  let rest = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     panes().forEach(p => syncRange(chart, p.chart));
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }));
+    clearTimeout(rest);
+    rest = window.setTimeout(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });
   const follow = (p: any) => {
     if (xLock) return;

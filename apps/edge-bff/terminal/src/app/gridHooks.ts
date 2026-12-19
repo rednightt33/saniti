@@ -21,7 +21,9 @@ export interface LayoutGridHook {
       One listener: a build of the page sets it and takes it away when it ends (null) */
   watch(fn: ((byUser: boolean) => void) | null): void;
 }
-export const gridHooks: { boot?: () => void; life?: (ctx: Ctx) => void; cell?: () => boolean; layoutGrid?: LayoutGridHook;
+export const gridHooks: { boot?: () => void; life?: (ctx: Ctx) => void;
+  /** RF45: with the first paint, before the data (main.ts chromeFirst): the grid's toolbar button */
+  chrome?: () => void; cell?: () => boolean; layoutGrid?: LayoutGridHook;
   /** this build of the page runs on the grid's own value of the setting (a new chart's timeframe), which nobody chose;
       answered once, for the first build after it was set */
   ownDefault?: (key: string) => boolean } = {};

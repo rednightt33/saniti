@@ -45,6 +45,14 @@ RECORD = r"""
       tfs: vis(tg) ? [...tg.querySelectorAll('button')].map(x => x.dataset.timeframe + (x.disabled ? '-' : '')).join(' ') : 'hidden',
       events: vis(id('evBtn')) ? (document.querySelector('#evBtn .ev-lock') ? 'locked' : 'open') : 'hidden',
       chart: !!document.querySelector('#chart canvas'),
+      // EXEC-REFINE-17DEC RF45 (ERRORS M1002): the page's frame drawn from this browser's settings, not from the data
+      exch: vis(document.querySelector('#symbolPill .exchange')),
+      logoSlot: !!document.querySelector('#symbolPill .tk-pill'),
+      rail: vis(id('rpRail')) || (vis(id('brokerPanel')) ? 'folded-label:' + vis(document.querySelector('#brokerPanel .rail-label')) : 'no panel'),
+      drawCol: vis(document.querySelector('.chart-wrap > .dr-bar')),
+      alert: vis(id('alertBtn')), layout: vis(id('layoutBtn')) ? (id('layoutBtn').querySelector('.lay-name')?.textContent || '') : 'hidden',
+      full: vis(id('fullBtn')), grid: !!id('mcGridBtn'),
+      flowFold: document.querySelector('.main-col')?.classList.contains('flow-collapsed') || false,
     };
   };
   const seen = window.__rights = [];
@@ -63,6 +71,9 @@ RECORD = r"""
 })();
 """
 KEYS = ('sym', 'lockedBroker', 'lockedEvents', 'bond', 'stats', 'broker', 'flow', 'tfs', 'events')
+# RF45 (ERRORS M1002, the user 2026-12-19: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x
+# miliseconds"): the parts drawn from the browser's settings are drawn with the first paint too and never change after it
+CHROME = ('exch', 'logoSlot', 'rail', 'drawCol', 'alert', 'layout', 'full', 'grid', 'flowFold')
 
 
 @pytest.fixture
@@ -133,7 +144,7 @@ def judge(snaps, who, before_chart=True):
     assert shown, f'{who}: the page never left rights-pending: {snaps[-3:]}'
     first = shown[0]
     for s in shown[1:]:
-        changed = {k: (first[k], s[k]) for k in KEYS if s[k] != first[k]}
+        changed = {k: (first[k], s[k]) for k in KEYS + CHROME if s[k] != first[k]}
         assert not changed, f'{who}: drawn, then changed at {s["t"]} ms (first shown at {first["t"]} ms): {changed}'
     assert first['sym'] not in ('', 'hidden'), f'{who}: shown without its ticker: {first}'
     if before_chart:
