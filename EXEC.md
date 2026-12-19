@@ -27315,6 +27315,11 @@ berubah tiga jendela kuadran lain, ditanyakan UD503); UD497 B / M988 (`3ecb51683
 RF34 di Broker P&L / M989 (`d47f69132`, `b52a6db97`: kartu inventory dan Close and avg cost mulai dari harga pertama); kelas
 yang sama di jendela saham Leaderboard ditanyakan UD504.
 
+**Go deploy ronde 4 dan 5 ke beta (user 2026-12-19):** sesudah pertanyaan deploy (migrasi `20261219_020` di database bersama
+lalu push `main`, hanya edge-bff/beta; live tidak berubah) dan jawaban UD502 B: "Ok, once done kamu check yourself. Jika tidak
+ada yang perlu saya confirm, sync to main and deploy." Syaratnya: perubahan UD502 B selesai, dicek agen utama sendiri, dan tidak
+ada hal baru yang perlu konfirmasi user; lalu sinkron dengan `main`, terapkan migrasi, push `main`.
+
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
