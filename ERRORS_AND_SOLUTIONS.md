@@ -10069,6 +10069,86 @@ in its staleness check.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 
+### M1006 — The Terminal's 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees (found 2026-12-19 by the user: "1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth ... perhatikan page performance when carry out these fixes"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user's layout "Untitled 5 copy" (read, read-only): two charts, AALI D left with FL34, AALI 15M right, Sync
+  Crosshair on. Measured on the beta with its real data (6,065 15M candles of AALI in the database), the admin signed in and every
+  write blocked in the test browser: at a 4x slower processor the 15M chart's drag ran at a median of 33 ms a frame (63 of 140
+  frames over 33 ms, 8 long tasks) and its wheel zoom at 33 ms (6 long tasks); the 1D chart 33-50 ms with 34-52 long tasks
+  (2.0-3.1 s of them). At full speed in the test machine every frame took 16.7 ms: the lag shows on a slower computer.
+- **Verified cause (CPU profiles of the unminified build at 4x, `scratchpad/rf44`):** on every frame of a view change the page
+  (1) summed the Flow Timeline's cumulative line again and set all its points (`flow.ts` `computeCum`: 577 ms of a 4.9 s 15M drag;
+  its cost grows with the candles, 15M four times the daily ones, 5M twelve), also in a chart frame of the grid, which shows no
+  Flow Timeline, and with the Flow Timeline folded (the user's layout); (2) wrote the legend line and forced a layout even when
+  the line had not changed (`put`, 430 ms), and rewrote the Flow totals, the no-data note and the events tip in hidden panels
+  (73 writes in one drag in the 15M frame); (3) the grid read the computed style of every element of the chart frame under the
+  pointer every 250 ms to tell whether it had a pop-up open (`coordinator.ts` `popupOpen`, 145-180 ms), the 15M chart being that
+  frame; (4) the drawing library made a new Intl formatter for every time label of a drawing on every frame (`formatTime`, 440 ms
+  of the 1D drag). The added assets' Flow panes repeated (1) and (2) (`assets.ts`), and a chart frame drew the Institutional vs
+  Retail section of a right panel it never shows.
+- **General class:** a part that follows a chart's view (a line from the first visible candle, a total of the visible range, a
+  legend, an overlay) made again on every frame instead of at rest, written when unchanged, or made in a part the page does not
+  show (KS-13, KS-24: the sibling paths, the assets' panes and the chart frames); PAGE_PERFORMANCE.md rule 3.
+- **Solution (RF44):** the cumulative line, the totals and the asset panes are made again once the view rests (`VIEW_REST_MS`
+  120 ms, one value) and set their points only while they can be seen (a chart frame has no Flow Timeline, a folded one shows
+  none; the figures the legend reads stay current); the legend, the totals, the no-data note and the events tip are written only
+  when they change; a chart frame lays out no events layer and draws no Institutional vs Retail section; the grid reads a frame's
+  pop-ups again only after something outside its chart and toolbar changed (a mutation observer, and once more after a
+  transition), not every 250 ms; the drawing library's time label and fixed-number formatter use one formatter per locale and
+  option set (`terminal/drawing-patches.mjs`, applied by the build, each replacement found exactly once or the build fails).
+  Measured again on the beta with the same layout and data (the changed build served to the test browser only), at 4x: the 15M
+  drag median 16.7 ms (22 of 176 frames over 33 ms, no long task), its wheel 16.7 ms (no long task); the 1D drag 0-10 long tasks
+  instead of 42, its hover 4 instead of 52. Guards: `verification/terminal_api/terminal_look/view_work_check.mjs` (W1-W5: no
+  cumulative point or total while the view moves, once at rest, none when folded or in a chart frame, no pop-up read every 250 ms,
+  nothing outside a frame's chart changed) and `terminal/tests/data/drawing_patches.test.ts`.
+- **Not covered (said in the report):** the remaining frame time is the charts' own drawing (lightweight-charts' canvases,
+  "(program)" in the profiles) and, with Sync Crosshair, chart 1's panes following chart 2's pointer; the fixture of the look
+  checks is ten times smaller than production, so the budget's frame times are measured on the beta (PAGE_PERFORMANCE.md rule 5).
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only (Terminal vitest 2001, the build,
+  look_check11, view_work_check, multichart_check, `test_rights_first_paint_browser.py` 5, the beta measurement).
+- **Lesson:** a view that follows the chart is made at rest and only where it shows; a fix measured on the user's own layout
+  finds the part a default layout hides (Sync Crosshair, a folded Flow Timeline).
+
+### M1007 — The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn (found 2026-12-19 by the user, two screenshots: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** A: "AALI IDX" without a logo, the folded right panel's "Broker activity" label, the Flow Timeline open, no Alert,
+  arrangement, Layout or Full screen button, no drawing tools' column, "Loading AALI"; B (seconds later): the icon rail, the
+  Flow Timeline folded (the layout's choice), the buttons, the logo and the drawing column. Recorded on the beta at every frame
+  from the first paint: every one of these parts changed when the chart was drawn (2.1 s after the first paint on AALI D; later
+  on 15M or 5M).
+- **Verified cause:** these parts depend on this browser's settings and the live page, not on the ticker's data, but each was made
+  by its module's init inside `start()`, after the ticker's data loaded (`main.ts`: `initRail`, `initAlerts`, `initLayouts`,
+  `initFullscreen`, `initDrawings`, `finishFlow`'s fold, `initSearch`'s logo, the exchange label's removal, `fitToolbar`); M821's
+  fix drew only the parts that depend on the person's rights before the data.
+- **General class:** a first paint that the page's own stored state then changes, the rights' case of KS-33 extended to the
+  browser's settings (KS-33).
+- **Solution (RF45):** the live page draws them with its first paint (`main.ts` `chromeFirst`, `paintRights`): the exchange label
+  goes; the icon rail (`rail.ts` `railFirst`), the drawing tools' column (`drawings.ts` `drawBarFirst`, its tools put in when the
+  chart is built), the Alert, arrangement, Layout (named from the open layout) and Full screen buttons (`alerts.ts`,
+  `grid` `chrome`, `layouts.ts`, `fullscreen.ts` `…First`), the toolbar fitted with them; at the ticker's answer the Flow
+  Timeline's fold (the panel's own rule, `data/flowFold.ts`) and the logo (the version this browser last drew for the ticker,
+  `ml.logo.seen`, else the logo's empty frame of the same size, and no monogram before the logo list says there is no logo). Each
+  module draws its part with one markup and its init takes the part over. Recorded again on the beta: from the first paint to
+  the drawn chart only the chart area changed. Guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py` records these
+  parts (`CHROME`) for a visitor, a Free and a Paid account and fails on any change after the first paint.
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Lesson:** what the browser already knows is drawn with the first paint; only what the data says waits for the data.
+
+### M1008 — Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap kept in the cell's full height), and the chart frames had no gap (found 2026-12-19 by the main agent running `multichart_check.mjs` for RF44; fixed in `e417135df` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `multichart_check.mjs` "every arrangement fills the chart area ... no overlap": in "2v" chart 1 and chart 2
+  overlapped by 6,965 px² (8 px by the chart's width), and in every vertical arrangement; the same failure on the build before
+  this work, so it came with RF39 (on the beta since `fd772493`).
+- **Verified cause:** RF39 (`168784ca7`, ERRORS M998) starts the Terminal's chart 8 px under its top (`#chart{top:var(--chart-top)}`);
+  in a grid, the coordinator gives chart 1 its cell's height (`coordinator.ts` `mainSize`, `height:${c0.h}px`) with the top left at
+  8 px, so chart 1 reached 8 px into the cell below; the chart frames set `inset:0` (`grid.css`), so their charts had no gap.
+- **General class:** a change of one layout rule on one path, the grid's sibling path left out (KS-24), one chart drawn over
+  another (KS-08).
+- **Solution:** chart 1's height in a grid is its cell's less the gap (`calc(... - var(--chart-top))`), and every chart frame keeps
+  the gap (`grid.css`); the check counts the gap as part of chart 1's cell. `multichart_check.mjs` passes.
+- **Status:** fixed in `e417135df` on the branch, not deployed; tested by its author only.
+- **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

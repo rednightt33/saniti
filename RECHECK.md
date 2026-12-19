@@ -221,7 +221,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | beta |
 | Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | beta |
 
-## Menunggu uji ulang: 853 item
+## Menunggu uji ulang: 856 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -488,6 +488,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Label sumbu harga utuh dan jarak di bawah toolbar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tema gelap: kartu lebih jelas | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2647,11 +2650,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M999` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | beta | M999 | 0 |
 
+### Terminal: view-change work (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1006` | The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees | `e417135df`, `72af22ee4` | branch | M1006 | 0 |
+
+### Terminal: first paint (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1007` | The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn | `e417135df`, `72af22ee4` | branch | M1007 | 0 |
+
+### Terminal: grid (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | branch | M1008 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 853 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 856 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2661,7 +2682,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 195 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1608** |
+| **Total** | | **1611** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

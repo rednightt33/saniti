@@ -544,7 +544,10 @@ names what to measure.
   after it was first painted, and the rights' state is painted within the page's budget of the rights answer. Read the
   requests: one session read per load (the shell's). The Terminal's guard: `apps/edge-bff/tests/test_rights_first_paint_browser.py`
   (a recorder in the frame's document, every animation frame and DOM change from the first painted frame).
-- **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user).
+- **Examples.** M821 (the Terminal on the live site, 2026-12-17, found by the user). M1007 (the same mechanism with the browser's
+  own settings instead of the rights: the folded "Broker activity" label, the Flow Timeline open, no Alert or Layout button, then
+  the icon rail, the folded Flow Timeline and the buttons once the chart was drawn; the user, 2026-12-19). Detect it the same way:
+  the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
   the first paint and the built page share, so the two cannot differ:
   ```ts
@@ -1022,6 +1025,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1003 | A drawing's alarm mark left at the old height after the price scale settled | KS-05 |
 | M1004 | The Alerts page's Mark all read drawn as text beside a bordered Export CSV (found by the user) | KS-07 |
 | M1005 | CI red: line pointers into edge-bff's main.py moved by another session's change (M997 again) | KS-30, KS-29 |
+| M1006 | The Terminal's 15M chart not smooth: a view-following line, total and legend made on every frame, in hidden parts too, and a pop-up scan every 250 ms (found by the user) | KS-13, KS-24 |
+| M1007 | The Terminal opened with the shipped defaults (rail, buttons, Flow fold, logo), changed to the browser's settings once the chart was drawn (found by the user) | KS-33 |
+| M1008 | Chart 1 of a grid drawn 8 px into the chart below: a chart-box change not carried to the grid | KS-24, KS-08 |
 
 ### Checker findings with no ERRORS entry
 

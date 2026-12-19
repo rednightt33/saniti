@@ -17409,7 +17409,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD505 | (answered 2026-12-19: "hanya ikon indikator yang dirubah, kita pakai C" (only the Indicators icon, option C; Events and Alert unchanged); built `168784ca7`) (asked 2026-12-19 with context) RF40: the Terminal toolbar's Indicators, Events and Alert icons (now a wave, a notched flag and an alarm clock with two bells, which the user finds cartoon-like). Options on the page `opsi_ikon_toolbar.html`: A a line chart on an axis, a calendar, a plain bell; B three bars, a diamond marker on a time line, a bell with a dot; C a curve inside X-Y axes, a square flag, a price line with a triangle marker; D labels only (on a narrow screen the labels then must stay, the toolbar fills sooner) | 2026-12-19 in the chat with context | RF40 | before RF40 is built |
   | UD506 | (answered 2026-12-19, after the HTML illustration: "Ok usual 1 dan 2. Jalankaen"; built `168784ca7`) (asked 2026-12-19 with context) RF39: the Terminal's top price label cut by or touching the toolbar's border line (verified: lightweight-charts draws a corner label even when cut, `entireTextOnly` not set; the pane starts right at the border). Options: 1 hide a label that does not fit whole, as TradingView does (one shared default for every EDGE chart); 1 + 2 also an 8 px gap between the toolbar's line and the price pane (the chart 8 px shorter) | 2026-12-19 in the chat with context | RF39 | before RF39 is built |
   | UD507 | (answered 2026-12-19: "C aight" (C, dim); built `4ef766a30`, on the beta since `fd772493`) (asked 2026-12-19 with context) RF42, the dark theme: every page's cards (KPI tiles, cards, tables) barely stand out from the page in the dark theme. Measured: the card #111111 on the page #0a0a0a 1.05:1 and the card's line #262626 1.31:1, while the texts already read 5.5:1 and more. Options (page `usulan_tema_gelap.html`, the design system's components with the tokens changed, all pages at once): A neutral elevation (page #0a0a0a, card #1c1c1e, line #3d3d42); B slate, with the new logo (page #0d1117, card #1a2029, line #3a4553); C dim (page #141414, card #212121, line #3f3f3f); the Terminal keeps no dark theme | 2026-12-19 in the chat with context | RF42, the deploy of RF39-RF41 (the user: "sebelum kamu deploy, kita akan menambahkan satu item lagi") | before the next deploy |
-  | UD508 | (asked 2026-12-19 with context) RF43: a button at the very top of the Terminal's right rail (above Broker activity, Watchlist and Alerts, set apart by a thin line) that shows the top tabs and keeps them, and hides them again on a second click; it is the tabs' pin (`edge-terminal-pins`, the same state as "Pin tabs" in the strip), its icon a window with a top bar (empty while hidden, filled while shown), tooltip "Show tabs" / "Hide tabs", only where the tabs exist (the beta). Mockup sent: `mockup_tab_toggle.html` (scratchpad `rf43/`). Question: build it as drawn? | 2026-12-19 in the chat with context | RF43 | before RF43 is built |
+  | UD508 | (answered 2026-12-19: "ok", then "ok itu dijalankan setelah ini" (built after RF44 and RF45)) (asked 2026-12-19 with context) RF43: a button at the very top of the Terminal's right rail (above Broker activity, Watchlist and Alerts, set apart by a thin line) that shows the top tabs and keeps them, and hides them again on a second click; it is the tabs' pin (`edge-terminal-pins`, the same state as "Pin tabs" in the strip), its icon a window with a top bar (empty while hidden, filled while shown), tooltip "Show tabs" / "Hide tabs", only where the tabs exist (the beta). Mockup sent: `mockup_tab_toggle.html` (scratchpad `rf43/`). Question: build it as drawn? | 2026-12-19 in the chat with context | RF43 | before RF43 is built |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27406,6 +27406,41 @@ Financials, Consumer Cyclicals dan Basic Materials turun di bawah 3:1 pada baris
 **RF43. Terminal: tombol show/hide tab atas di rail kanan.** Kata-kata user 2026-12-19 (screenshot rail kanan Terminal: ikon Broker activity, Watchlist, Alerts), menanggapi penjelasan cara memunculkan tab atas: "tambahkan menu saja di paling atas ya saya SS, lebih kurang untuk show tab atau hide tab atas.", lalu "mockupdulu".
 - Dibaca 2026-12-19: rail kanan dibuat `terminal/src/app/rail.ts` (`initRail`, tiga tombol `.rb`, CSS `terminal.css:2470-2480`) di dalam frame Terminal; keadaan tab atas dimiliki shell (`static/edge-app.js` `room`: `pins.tabs`, `edge-terminal-pins`, `data-room-tabs` di `<html>`), dan klik pin hanya didengar di dokumen atas (`edge-app.js:618`), sedangkan gerakan mouse sudah dibaca di dokumen frame (`listen`). Kelas: kontrol shell yang perlu dipasang di halaman dalam frame; usul: shell juga mendengar klik dan menggambar keadaan tombol `[data-room-pin]` di dokumen frame yang dibacanya, jadi tombol di halaman mana pun dalam frame bekerja tanpa jalur kedua.
 - Mockup dikirim (`rf43/mockup_tab_toggle.html`): tombol di paling atas rail dengan garis pemisah, ikon jendela dengan bilah atas (kosong saat tersembunyi, terisi saat tampil), tooltip "Show tabs" / "Hide tabs", sama dengan pin "Pin tabs" di baris tab, hanya di beta (situs live belum punya tab). Ditanyakan UD508; tidak dibangun sebelum disetujui.
+
+**RF43 disetujui (UD508):** user 2026-12-19 menanggapi mockup: "ok", lalu "ok itu dijalankan setelah ini" (dibangun sesudah
+RF44 dan RF45 di bawah).
+
+**RF44. Terminal: 15M di layout dua grafik terasa lag.** Kata-kata user 2026-12-19: "1D kiri ANTM / 15M kanan AALI / 15M
+layoutnya lag / tidak smooth", dan "perhatikan page performance when carry out these fixes".
+- Dibaca 2026-12-19 (hanya membaca): layout aktif user "Untitled 5 copy" berisi dua grafik (AALI D dengan FL34 di kiri, AALI 15M
+  di kanan), Sync Crosshair menyala, Flow Timeline terlipat; AALI punya 6.065 candle 15M di database. Diukur di beta dengan data
+  asli (admin masuk, semua tulisan ke akun diblok di browser uji), CPU 4x lebih lambat: geser 15M median 33 ms per frame dengan
+  long task, grafik 1D 33-50 ms dengan 34-52 long task. Profil CPU: garis kumulatif Flow dihitung ulang dan semua titiknya
+  di-set di setiap frame (juga di frame grafik 2 yang tidak punya Flow Timeline dan saat Flow Timeline terlipat), legend ditulis
+  ulang walau sama, grid memindai seluruh elemen frame grafik 2 tiap 250 ms, pustaka gambar membuat formatter Intl baru per label
+  per frame; panel Flow aset tambahan mengulang hal yang sama. ERRORS M1006.
+- Dibangun (`e417135df`, nomor `72af22ee4`): semua yang mengikuti tampilan dihitung sekali saat tampilan diam (120 ms) dan hanya
+  di bagian yang terlihat; tulisan hanya saat nilainya berubah; pemindaian pop-up grid hanya saat ada perubahan di luar grafik;
+  formatter pustaka gambar di-cache (`drawing-patches.mjs`). Diukur ulang di beta dengan build ini (hanya untuk browser uji):
+  geser 15M median 16,7 ms tanpa long task, zoom 15M 16,7 ms; grafik 1D long task 42 -> 0-10. Penjaga: `view_work_check.mjs`
+  (W1-W5) dan `drawing_patches.test.ts`. Sisa waktu frame adalah gambar kanvas grafik itu sendiri: anggaran glide (9 dari 10
+  frame ≤ 16,7 ms pada CPU 4x) belum terpenuhi (p90 33,4 ms); bagian terbuka di PAGE_PERFORMANCE.md bagian 5 (pemilik agen utama;
+  pemicu: ronde performa Terminal berikutnya atau laporan grafik lambat berikutnya dari user).
+
+**RF45. Terminal: tampilan bawaan sekilas sebelum pengaturan user.** Kata-kata user 2026-12-19 (dua screenshot): "ss terlampir A
+adalah pertama kali terninal dibuk / abis refresh, B setelahnya after x miliseconds."
+- Dibaca 2026-12-19: rail ikon, kolom alat gambar, tombol Alert, arrangement, Layout dan Full screen, lipatan Flow Timeline, logo
+  dan label "IDX" dibuat oleh `start()` sesudah data ticker datang, padahal semuanya hanya bergantung pada pengaturan browser
+  (diukur di beta: semuanya berubah 2,1 detik sesudah tampilan pertama, lebih lama di 15M). Kelas KS-33 (perbaikan M821 hanya
+  untuk bagian yang bergantung hak akses). ERRORS M1007.
+- Dibangun (`e417135df`): bagian-bagian itu digambar bersama tampilan pertama (`main.ts` `chromeFirst`, `paintRights`), masing-masing
+  oleh modulnya sendiri lalu diambil alih saat halaman dibangun; logo memakai versi yang terakhir digambar browser
+  (`ml.logo.seen`), atau bingkai kosong seukuran logo. Direkam ulang di beta: sesudah tampilan pertama hanya area grafik yang
+  berubah. Penjaga: `test_rights_first_paint_browser.py` (bagian `CHROME`).
+
+**M1008 (ditemukan saat RF44):** jarak 8 px RF39 membuat grafik 1 di grid meluber 8 px ke sel di bawahnya pada susunan vertikal,
+dan frame grafik 2-4 tidak punya jarak itu. Diperbaiki (`e417135df`): tinggi grafik 1 dikurangi jarak itu, semua frame memakai
+jarak yang sama; `multichart_check.mjs` lulus.
 
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke

@@ -31,6 +31,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
 | The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
 | A frame of a chart's glide, on **every chart that glides** (C15 of CHART_INTERACTIONS.md: a wheel's zoom, a throw, a reset; adopted by the user 2026-12-18, CP75: "Berlaku untuk semua chart yang beranimasi", "tambahkan aturan ni juga ke page_performance"; first measured on the Pattern Scan chart, EXEC-CHART-PATTERNS PS-B2, 2026-12-18: each animation frame that moved the view, at a 4x slower processor, `pattern_scan/tests/look/check.mjs` G1, the best of three glides) | nine frames in ten ≤ 16.7 ms (one 60 Hz frame), none over 33.4 ms; the same svg; nothing measured while the view moves (rule 3) | median 5.9-7.6 ms, max 9-13 ms (1.2-2.0 ms median at full speed) | max 28-84 ms, 15 of 18 frames over 25 ms; a new svg and hover layer each frame, 448 getBBox in a notch's glide |
+| The Terminal: a drag or a wheel zoom of a chart, every frame (lightweight-charts; EXEC-REFINE-17DEC RF44, ERRORS M1006, the user 2026-12-19: "15M layoutnya lag"; measured on the beta's data, the user's layout of two charts, AALI D and 15M with Sync Crosshair, at a 4x slower processor; `view_work_check.mjs` W1-W5 counts the work per frame on the fixture) | the glide-frame budget above; no work that follows the view while it moves (it is made at rest, and only where it shows) | 15M drag median 16.7 ms, nine in ten within 33.4 ms (not yet 16.7: open item below), max 66.6 ms, no long task; 15M wheel median 16.7 ms, max 33.4 ms, no long task; 1D drag 0-10 long tasks (the charts' own canvases are the rest) | 15M drag median 33 ms, 63 of 140 over 33 ms, 8 long tasks; 1D drag 42 long tasks (2.4 s), hover 52 |
 | The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
@@ -61,7 +62,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    A glide or a drag of a chart is such a view change on every frame: only the picture moves; an overlay, a hover layer,
    a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
    `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
-   changes (M704). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
+   changes (M704). What follows the view is made only in a part that shows: a chart frame of the grid has no Flow Timeline,
+   events layer or right panel, a folded panel draws when it opens (ERRORS M1006). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
    untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.
    A drag of a control is such a view change on every frame too (a table's column border, a splitter, a panel's or a
    window's edge or corner; ERRORS M972, the user 2026-12-19 on the Corporate Actions column drag: "masukan ini ke page
@@ -109,6 +111,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **A glide-frame guard** for every chart that glides (CP75): the page's look check zooms with the wheel, throws and
   resets the chart at a 4x slower processor and fails over the budget of section 1, as `pattern_scan/tests/look/check.mjs`
   G1 does (the frames of the glide timed with `requestAnimationFrame`, the best of three glides).
+- **A view-work guard** for the Terminal (`verification/terminal_api/terminal_look/view_work_check.mjs`, ERRORS M1006): a drag
+  sets the Flow Timeline's cumulative points and totals no time while it moves and once at rest, none when folded or in a chart
+  frame, and the grid reads no frame's pop-ups every 250 ms (counted with the page's performance marks, whatever the data size).
 - Before a release of a page: the timings in its record (RAILWAY_CHANGELOG or the EXEC section) with the date.
 
 ## 4. A new page: the checklist
@@ -123,6 +128,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    answers kept by content, a growing file in parts), measured as a first visit and a reload.
 
 ## 5. Open items
+
+- **The Terminal's charts against the glide-frame budget (ERRORS M1006, EXEC-REFINE-17DEC RF44, 2026-12-19).** After RF44 the 15M
+  drag at a 4x slower processor has a median of 16.7 ms but nine frames in ten within 33.4 ms, not 16.7 ms, and the 1D chart with
+  FL34 and Sync Crosshair a median of 33 ms on hover; what remains is lightweight-charts drawing its canvases (and chart 1's panes
+  following chart 2's pointer when Sync Crosshair is on). Owner: the main agent; trigger: the next Terminal performance round or
+  the user's next report of a slow chart; the check is the beta measurement of RF44 (scratchpad method in ERRORS M1006).
 
 - **The glide-frame budget on the other gliding charts (CP75, 2026-12-18):** measured on the Pattern Scan chart only. Not
   measured yet: the Terminal's main chart, Flow Timeline and asset Flow Timelines (`smooth-nav`), the hand-drawn charts of

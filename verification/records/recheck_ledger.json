@@ -43275,6 +43275,90 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1006",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: view-change work",
+   "run": "",
+   "finding_id": "M1006",
+   "title": "The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees",
+   "finding": "ERRORS M1006 symptom: the user 2026-12-19, \"1D kiri ANTM, 15M kanan AALI. 15M layoutnya lag / tidak smooth\"; on the beta at 4x CPU the 15M drag ran at a median 33 ms a frame with long tasks; the Flow Timeline's cumulative line was summed and all its points set on every frame (also in chart frames and with the Flow Timeline folded), the legend written unchanged, the grid read every element of the frame under the pointer every 250 ms, the drawing library made an Intl formatter per label per frame.",
+   "errors": [
+    "M1006"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal vitest 2001, view_work_check.mjs W1-W5, drawing_patches.test.ts, multichart_check, look_check11, the beta measurement at 4x (15M drag median 33 -> 16.7 ms, long tasks 8 -> 0)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with a two-chart layout (D left, 15M right, Sync Crosshair on), drag, wheel and hover each chart at a 4x slower CPU and read frame times and long tasks; run view_work_check.mjs; look for other view-following parts made every frame or in hidden parts (other right-panel sections, Statistics, indicator panes).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1006; scratchpad rf44 runs 6, 7, 10, 11",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1007",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: first paint",
+   "run": "",
+   "finding_id": "M1007",
+   "title": "The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn",
+   "finding": "ERRORS M1007 symptom: the user's screenshots A (first open: AALI IDX, folded Broker activity label, Flow Timeline open, no Alert or Layout button) and B (the icon rail, the folded Flow Timeline, the buttons, the logo) a moment later.",
+   "errors": [
+    "M1007"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_rights_first_paint_browser.py 5 (CHROME parts), the beta recording (only the chart area changes after the first paint), before/after screenshots",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Terminal on the beta fresh and after a reload, single chart and grid, a visitor, a Free and a Paid account; record every frame from the first paint: the rail, the drawing column, the toolbar buttons and labels, the Flow Timeline's fold and the logo must not change after it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1007; scratchpad rf44/rf45_before_after.png",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1008",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: grid",
+   "run": "",
+   "finding_id": "M1008",
+   "title": "Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap",
+   "finding": "ERRORS M1008 symptom: multichart_check \"every arrangement fills the chart area ... no overlap\": 2v overlap 6965 px2 (8 px by the chart's width) on the build with RF39.",
+   "errors": [
+    "M1008"
+   ],
+   "fix_commits": [
+    "e417135df",
+    "72af22ee4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: multichart_check.mjs PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open every vertical arrangement on the beta and check chart 1 ends at its cell's border and every chart keeps the 8 px gap at its top; run multichart_check.mjs.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1008",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
