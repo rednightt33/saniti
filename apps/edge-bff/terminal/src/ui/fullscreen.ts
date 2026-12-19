@@ -8,12 +8,18 @@
    ERRORS M679 (the user 2026-12-14: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas
    --> balik jadi tidak full size"; "M679 juga di benarkan"): full screen itself is kept (FULL_KEY), so a new life (a
    timeframe switch builds the page again) and a reload start in full screen again; the panels' stored choices stay as
-   they are, so leaving still opens what was open. */
+   they are, so leaving still opens what was open.
+   EXEC-REFINE-17DEC RF27 (UD484 B, ERRORS M993): the folding is ui/panelHold.ts's, shared with the maximised pane: the right
+   rail stays and opens its panel inside Full screen, leaving keeps open what the user opened meanwhile, and the stored value
+   is '1' followed by the letters of the panels the user opened in it (panelHold.ts mineText), so the next life opens them
+   again. */
 import { $, store } from '../app/context';
+import { hold, letGo, mineFrom, mineText } from './panelHold';
 
-const KEYS = ['ml.stats.collapsed', 'ml.broker.collapsed', 'ml.flow.collapsed'];
 /** full screen on (shared/edge-session.ts STORAGE): read at every start, so it outlives a timeframe switch and a reload */
 export const FULL_KEY = 'ml.full';
+/** the stored value: '1' and the letters of the panels opened in Full screen ('1', '1r', '1rs'); null when off */
+export const fullValue = (v: string | null) => v && v[0] === '1' ? { mine:mineFrom(v.slice(1)) } : null;
 const ICON_IN = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg>';
 const ICON_OUT = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/></svg>';
 
@@ -23,33 +29,24 @@ export function initFullscreen() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'icon-btn ml-full-btn'; btn.id = 'fullBtn';
   search.after(btn);
-  const ws = $('workspace') as HTMLElement, main = document.querySelector('.main-col') as HTMLElement;
-  let on = false, was: { left: boolean; right: boolean; flow: boolean } | null = null, stored: (string | null)[] = [];
+  let on = false;
   const paint = () => {
     btn.innerHTML = on ? ICON_OUT : ICON_IN;
     const t = on ? 'Exit full screen' : 'Full screen';
     btn.title = t; btn.setAttribute('aria-label', t); btn.setAttribute('aria-pressed', String(on));
   };
-  const keepStored = () => KEYS.forEach((k, i) => { const v = stored[i]; if (v === null) store.remove(k); else store.set(k, v) });
-  function enter() {
+  /** `mine`: the panels the user had opened in Full screen before this life (M679's next life) */
+  function enter(mine: ReturnType<typeof mineFrom> = []) {
     if (on) return;
-    on = true; stored = KEYS.map(k => store.get(k));
-    was = { left: !ws.classList.contains('left-collapsed'), right: !ws.classList.contains('right-collapsed'), flow: !main.classList.contains('flow-collapsed') };
-    if (was.left) $('statsCollapse').click();
-    if (was.right) $('rpCollapse').click();
-    if (was.flow) $('flowCollapse').click();
-    try { keepStored() } catch { /* storage off: nothing was stored either */ }
+    on = true;
+    hold('full', ['stats', 'right', 'flow'], mine, m => { if (on) store.set(FULL_KEY, '1' + mineText(m)) });
     document.documentElement.classList.add('ml-full');
-    store.set(FULL_KEY, '1');
     paint();
   }
   function leave() {
     if (!on) return;
     on = false;
-    if (was?.left) $('statsExpand').click();
-    if (was?.right) $('rpExpand').click();
-    if (was?.flow) $('flowCollapse').click();
-    try { keepStored() } catch { /* as above */ }
+    letGo('full');
     document.documentElement.classList.remove('ml-full');
     store.remove(FULL_KEY);
     paint();
@@ -61,5 +58,6 @@ export function initFullscreen() {
         && !document.querySelector('.dr-menu:not([hidden]),.rc-pop,.rs-layer,[role=dialog]:not([hidden])')) leave();
   });
   paint();
-  if (store.get(FULL_KEY) === '1') enter();            // M679: this life starts in full screen again
+  const kept = fullValue(store.get(FULL_KEY));
+  if (kept) enter(kept.mine);                          // M679: this life starts in full screen again, RF27 with the user's panels
 }

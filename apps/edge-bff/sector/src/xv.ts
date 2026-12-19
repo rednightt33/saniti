@@ -22,7 +22,7 @@ import { morph, morphOne, morphing } from './morph.ts';
 import { labelInk } from './charts.ts';
 import type { StocksFile } from './types.ts';
 import { secC } from './sector-colors.ts';
-import { QUAD_CORNERS, QUAD_HUE } from './quad-colors.ts';
+import { QUAD_HUE, QUAD_ORDER, QUAD_TEXT, quadName, quadNameW, quadTints } from './quad-colors.ts';
 export { secC };
 
 type N = M.N;
@@ -420,7 +420,9 @@ export const basisName = (D: M.Data) => basisHead(D).replace('<br>', ' ');
 export const tdText = (t: string, cls = 'l') => `<td class="${cls}">${t}</td>`;
 export const tdTicker = (t: string, name: string, mark = '') => `<td class="l tkc"><button type="button" class="tk" data-term="${esc(t)}" title="${esc(W.term.rowTip(t))}">${mark}${esc(t)}</button><small>${esc(name)}</small></td>`;
 export const sw = (c: string | null, dash = false) => `<i class="xv-sw${dash ? ' d' : ''}" style="background:${c || 'var(--sx-dim)'}"></i>`;
-export const qTag = (q: string | null) => (q ? `<span class="xv-qt" style="--qc:${QC[q] || 'var(--text-3)'}">${esc(W.quad[q] || q)}</span>` : '—');
+/** a quadrant's tag in a window's table: its dot in the quadrant's hue, its word in the quadrant's tag ink (UD462 B, design
+    system rule 12: the hue itself read 2.6:1 for Weakening on the light window; quad-colors.ts QUAD_TEXT, as the card's .rq) */
+export const qTag = (q: string | null) => (q ? `<span class="xv-qt" style="--qc:${QC[q] || 'var(--text-3)'};--qt:${(QUAD_TEXT as Record<string, string>)[q] || 'var(--text-3)'}">${esc(W.quad[q] || q)}</span>` : '—');
 
 /* ===================== a line chart of the series dates (dateZoom) ===================== */
 export interface XSeries { n: string; label?: string; a: N[]; kind: 'other' | 'peek' | 'ih' | 'thin' | 'col' | 'sel' | 'hi'; color?: string; lg?: string; tag?: boolean; /** a dash pattern (a picked stock, PD) */ dash?: string }
@@ -625,12 +627,11 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(x.el.cht.textContent || 'Chart')}"></svg>`);
   const sv = box.querySelector(':scope > svg') as SVGSVGElement;
   ax = axHover(sv, [P.L, P.R]);
-  const QC = QUAD_CORNERS, QO = [0.06, 0.06, 0.05, 0.05];
   const ink = (k: Ink) => {
     const pts = shown(), sel = o.sel?.() || null, X = k.X, Y = k.Y;
     const cx = o.cx ?? 0, cy = o.cy ?? 0;
-    if (o.quads) { const qx = Math.max(P.L, Math.min(P.R, X(cx))), qy = Math.max(P.T, Math.min(P.B, Y(cy)));
-      k.rect(qx, P.T, P.R - qx, qy - P.T, { fill: QC[0], op: QO[0] }); k.rect(qx, qy, P.R - qx, P.B - qy, { fill: QC[1], op: QO[1] }); k.rect(P.L, qy, qx - P.L, P.B - qy, { fill: QC[2], op: QO[2] }); k.rect(P.L, P.T, qx - P.L, qy - P.T, { fill: QC[3], op: QO[3] }) }
+    // UD462 B: the quadrants' tints and names as the Rotation map card's (quad-colors.ts quadTints, quadName: one look)
+    if (o.quads) quadTints(k, P, X(cx), Y(cy));
     k.axis('x', { ticks: winTicks(z.x0, z.x1, Math.max(3, Math.round((P.R - P.L) / 90))).out, fmt: o.fx, at: P.B + 16, grid: 'var(--chart-grid)' });
     k.axis('y', { ticks: winTicks(z.y0, z.y1, 4).out, fmt: o.fy, at: P.L - 6, grid: 'var(--chart-grid)' });
     if (X(cx) >= P.L && X(cx) <= P.R) k.line(X(cx), P.T, X(cx), P.B, { c: 'var(--chart-base)' });
@@ -640,12 +641,12 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     const qbox: { x0: number; y0: number; x1: number; y1: number }[] = [];
     /* the quadrants' names in their corners, each only where no point lies under it (SECTOR-QA-20261214 C-04: on a phone the
        names sat under dots; the card's rule, D07) */
-    if (o.quads) { const q = o.quads, f = { font: '700 11px', ls: 0.55, tag: 'xv-ql' }, pts = shown(), sel0 = o.sel?.() || null;
+    if (o.quads) { const q = o.quads, pts = shown(), sel0 = o.sel?.() || null;
       const free = (b: { x0: number; y0: number; x1: number; y1: number }) => ![...pts, ...(sel0 ? [sel0] : [])].some(p => { const px = X(p.x), py = Y(p.y), r = k.r(p.r) + 1; return Math.hypot(Math.max(b.x0, Math.min(px, b.x1)) - px, Math.max(b.y0, Math.min(py, b.y1)) - py) < r });
       ([[0, P.R - 6, P.T + 14, 'end'], [1, P.R - 6, P.B - 8, 'end'], [2, P.L + 6, P.B - 8, 'start'], [3, P.L + 6, P.T + 14, 'start']] as [number, number, number, 'start' | 'end'][]).forEach(([i, qx, qy, a]) => {
-        const t = q[i].toUpperCase(), w = k.textW(t, '700 11px') + t.length * 0.55, b = { x0: a === 'end' ? qx - w : qx, y0: qy - 11, x1: a === 'end' ? qx : qx + w, y1: qy + 3 };
+        const w = quadNameW(k, q[i]), b = { x0: a === 'end' ? qx - w : qx, y0: qy - 11, x1: a === 'end' ? qx : qx + w, y1: qy + 3 };
         if (!free(b)) return;
-        k.text(t, qx, qy, { ...f, a, c: QC[i] }); qbox.push(b);
+        quadName(k, QUAD_ORDER[i], q[i], qx, qy, a, 'xv-ql'); qbox.push(b);
       }) }
     const hit = (p: XPoint) => lgOn(x, p.lg);
     k.clip(() => {

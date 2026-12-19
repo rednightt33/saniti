@@ -178,7 +178,13 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     the I68 row).
   - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
     pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
-    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %, the others faded without their labels);
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %); every other pattern is then muted (the user
+    2026-12-19: "bukan hanya warnanya tambah contrast, tapi warna lain harus termute"): grey `#a3a3a3`, area 5 %, lines at 35 %,
+    no labels, no target (`terminal/src/app/cpArea.ts` `cpMuted`), while a pattern only under the pointer fades the others in
+    their colours (CP80, area at least 8 %);
+    the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
+    broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
+    (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
     only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
     keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
     and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
@@ -331,7 +337,9 @@ before step 9.
 
 ## 7. Changing an existing pattern
 
-The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
+The handoff for a refinement the user asks for is `verification/chart_patterns/REFINE_HANDOFF.md` (the user 2026-12-19:
+what to read, which data to download and what to do with it, the rounds with the user and the gallery's format, with the
+example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
 compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
 step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 
@@ -349,4 +357,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
 | Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
+| A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

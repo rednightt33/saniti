@@ -63,6 +63,16 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
    changes (M704). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
    untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.
+   A drag of a control is such a view change on every frame too (a table's column border, a splitter, a panel's or a
+   window's edge or corner; ERRORS M972, the user 2026-12-19 on the Corporate Actions column drag: "masukan ini ke page
+   interaction dan slop, untuk pastikan tidak terjadi lagi"): the pointer sends more moves than the screen draws frames, so
+   the moves are gathered and the last one is applied once per animation frame; what does not move is measured once when
+   the drag starts (the other columns' widths), not on every move; a fit that depends on the end state (rows cut to whole
+   rows, a table's width, a list's height) runs once when the drag ends; an observer does not redo in the same frame what
+   the drag's update did. Check: the drag over 60 moves at a 4x slower processor, at most one long task in two moves and at
+   most 25 ms of layout and style per move (`corp_actions/tests/look/check.mjs` M972). Measured the same way: the Terminal's left menu edge (RF33,
+   `tests/test_terminal_room_browser.py`: revealed 0 long tasks and 9-11 ms a move; pinned 6-8 long tasks and about 10 ms, the
+   pinned page's room given once at the end, since moving the Terminal's frame every frame measured 24-29 ms a move).
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
    (M599).

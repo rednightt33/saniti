@@ -563,7 +563,7 @@ test('a result over BACKTEST_MAX_RESULT_BYTES of JSON ends the job FAILED LIMIT_
   } finally { await t.close() }
 });
 
-/* ERRORS M962 (UD469 A, the user 2026-12-19: "A, perlebar margin"): the job run after the timed-out one works under the
+/* ERRORS M994 (UD469 A, the user 2026-12-19: "A, perlebar margin"): the job run after the timed-out one works under the
    same limit, so the limit leaves it room on a slow runner: 3 s (it was 1 s, and a CI runner timed the next job out too),
    the timed-out job's download 3.5 s, its deadline bound scaled */
 test('a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its thread is stopped, and the next job runs', async () => {

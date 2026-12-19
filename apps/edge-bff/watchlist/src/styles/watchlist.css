@@ -568,7 +568,7 @@ tr.enter td{animation:wlfade .3s ease;background:var(--surface-2)}
    (tests/test_seg_selected_dark.py compares it with the system's) ===== */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
-  background:var(--text);color:var(--surface);box-shadow:none}
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 .slotx{flex-direction:column;gap:var(--s-2);border:1.5px dashed var(--text-3);background:var(--surface-2);color:var(--text-2);font-size:var(--fs-12);text-align:center;padding:var(--s-8)}
 .slotx b{color:var(--text);font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
 .slotx .sx-plus{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--text);color:var(--surface);margin-bottom:var(--s-2)}.slotx .sx-plus .ic{width:16px;height:16px}

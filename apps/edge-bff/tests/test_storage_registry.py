@@ -29,7 +29,6 @@ ENTRY = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(
 # calls whose key is a value made elsewhere: (file, argument text) -> the keys it reaches, each also found by the scan
 DYNAMIC = {
     ('static/edge-app.js', 'key'): ['edge-pins-height', 'edge-pins-open', 'edge-flow-open', 'edge-side-attach:', 'edge-sources-open:'],
-    ('terminal/src/ui/fullscreen.ts', 'k'): ['ml.stats.collapsed', 'ml.broker.collapsed', 'ml.flow.collapsed'],
     ('terminal/src/ui/reorder.ts', 'key'): ['ml.stats.order', 'ml.broker.order'],
     ('terminal/src/app/layouts.ts', 'k'): ['ml.ind.v1', 'ml.tf', 'ml.legend.hidden'],
     ('terminal/src/app/indMenu.ts', 'k'): ['ml.ind.box', 'ml.ind.navw'],

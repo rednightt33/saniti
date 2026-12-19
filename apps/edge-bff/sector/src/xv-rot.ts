@@ -11,7 +11,7 @@
 import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { mapDate, ROT_SEL, rotFill } from './cards/rot.ts';
-import { angHue } from './quad-colors.ts';
+import { QUAD_TEXT, angHue } from './quad-colors.ts';
 import { esc } from './ui.ts';
 import { W, byWeight } from './words.ts';
 import { addTo, pickOf, isHi, anyHi, chosenOf, dropLine, lineKind, secC, seedSort, seedExtra, choose, colOf, legend, qTag, QC, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, type XDef, type XPoint, type XV } from './xv.ts';
@@ -98,7 +98,7 @@ export const dsWin: XDef = { mode: 'table', leftW: 470, open(x) {
     // the card's compass tiles (cards/rot.ts rotD) at their own size, a highlighted one ringed in ink, another drawn sector's in its colour (RF13)
     lb.innerHTML = `<div class="xv-cmp" data-chart>${v.map(q => { const L2 = 10 + (22 * q.m.sp) / mx, c = angC(q.m.deg), a0 = (q.m.deg * Math.PI) / 180, ex = 40 + L2 * Math.cos(a0), ey = 40 - L2 * Math.sin(a0), on = isHi(st, q.n), sc = colOf(st, q.n);
       const tip = `<b>${esc(D.short(q.n))}</b> · ${esc(W.quad[q.q as string] || '—')}<br>${esc(W.rotD.tip(q.m.deg.toFixed(0), q.m.sp.toFixed(2), st.nw))}<br>${esc(W.rotD.deltas(M.ppx(q.m.dx, 2), M.ppx(q.m.dy, 2)))}<br><span class="mut">${esc(W.xv.clickLine)}</span>`;
-      return `<div class="cpi${on ? ' on2' : ''}" data-n="${esc(q.n)}" role="button" tabindex="0" aria-pressed="${on}" data-tip="${esc(tip)}"${sc && !on ? ` style="border-color:${sc};box-shadow:inset 0 0 0 .5px ${sc}"` : ''}><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="var(--surface-2)" stroke="var(--border)"/><line x1="6" x2="74" y1="40" y2="40" stroke="var(--border)"/><line x1="40" x2="40" y1="6" y2="74" stroke="var(--border)"/><line x1="40" y1="40" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4" fill="${c}"/></svg><b title="${esc(q.n)}">${esc(D.short(q.n))}</b><span style="color:${QC[q.q as string] || 'var(--text-3)'}">${q.m.deg.toFixed(0)}°</span></div>` }).join('')}</div><div class="xv-lgd"><span>${esc(W.rotD.foot)}</span></div>`;
+      return `<div class="cpi${on ? ' on2' : ''}" data-n="${esc(q.n)}" role="button" tabindex="0" aria-pressed="${on}" data-tip="${esc(tip)}"${sc && !on ? ` style="border-color:${sc};box-shadow:inset 0 0 0 .5px ${sc}"` : ''}><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="var(--surface-2)" stroke="var(--border)"/><line x1="6" x2="74" y1="40" y2="40" stroke="var(--border)"/><line x1="40" x2="40" y1="6" y2="74" stroke="var(--border)"/><line x1="40" y1="40" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4" fill="${c}"/></svg><b title="${esc(q.n)}">${esc(D.short(q.n))}</b><span style="color:${(QUAD_TEXT as Record<string, string>)[q.q as string] || 'var(--text-3)'}">${q.m.deg.toFixed(0)}°</span></div>` }).join('')}</div><div class="xv-lgd"><span>${esc(W.rotD.foot)}</span></div>`;
     x.el.ln.hidden = true;
     const S2 = stocksOf(x, chosen);
     const rows = S2.list.map(s => { const g = rotOf(s.c, D.IH), m = M.move(g, E, LB); return { ...s, deg: m ? m.deg : null, hd: m ? M.heading(m.deg) : '—', sp: m ? m.sp : null, dx: m ? m.dx : null, dy: m ? m.dy : null, q: M.quad(g.rs[E], g.mom[E]) } });

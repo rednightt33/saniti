@@ -78,13 +78,24 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   channel, rectangle or price range; `crosses` with `level` for a fib retracement; `target_hit`, `stop_hit` for a long
   position.
 
-  `DrawingRef = { "set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "…", "level"?: 0.618 }`.
+  `DrawingRef = { "set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "…", "level"?: 0.618, "layout_id"?: "lay_<32 hex>" }`.
 
-  The alert follows the drawing (decision 5): edge-bff reads the drawing's current geometry from
-  `edge_bff.terminal_drawings` whenever the worker asks for the alert, so moving the drawing moves the alert. Removing the
-  drawing removes the alert: the Terminal asks first ("This drawing is used in an alert. Remove it anyway?"), and the
-  server removes the alerts of every drawing a `PUT /api/v1/terminal/drawings/{ticker}/{set_id}` no longer holds, so the
-  rule holds from any client.
+  The alert follows the drawing (decision 5): edge-bff reads the drawing's current geometry whenever the worker asks for
+  the alert, so moving the drawing moves the alert. Removing the drawing removes the alert: the Terminal asks first ("This
+  drawing is used in an alert. Remove it anyway?"), and the server removes the alerts of every drawing a
+  `PUT /api/v1/terminal/drawings/{ticker}/{set_id}` no longer holds, so the rule holds from any client.
+
+  Per layout (EXEC-REFINE-17DEC RF36, UD500 A): `layout_id` is the layout the drawing is in (absent: the drawings kept
+  without a layout, every alert made before). It is edge-bff's alone: the worker's normalized condition may leave it out,
+  and edge-bff keeps the given one. Every read of the drawing (the check of a new alert, the geometry handed to the
+  worker, the kinds the Alerts page names, the feed) goes through one resolution, `apps/edge-bff/app/drawing_sets.py`
+  `resolve`: the layout's own set, else (a layout saved before RF36) the set kept without a layout, else gone. An alert
+  made on a drawing a layout shows from the kept set makes that set the layout's own first (a copy). An alert made before
+  RF36 names no layout and stays on the kept set (register UD502 B, the user 2026-12-19: "B: alert tetap pada gambar lama
+  yang tidak terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."): a layout's save never deletes
+  or changes it, and its mark shows in a layout only while that layout still shows the kept set. Deleting a layout deletes its drawings and, once the person confirms (409
+  `LAYOUT_ALERTS`, then `alerts=delete`), the alerts that read them; an alert on a layout deleted by older code reads its
+  drawing as gone.
 
   A line on a pane follows the pane's settings (user 2026-12-17): the alert stores the pane's series as it is set
   (`subject`), and the Terminal sends the new subject whenever the pane's

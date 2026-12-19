@@ -669,7 +669,7 @@ g.dt{cursor:pointer}
 .xv-t.hm td.hc{border:1px solid var(--surface);background-clip:padding-box!important;border-radius:4px;cursor:pointer}.xv-t.hm tbody td{border-bottom-color:transparent}
 .xv-t .xv-empty{color:var(--text-3)}
 .xv-sw{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}.xv-sw.d{border-top:2px dashed var(--text-3);height:0;background:none!important}
-.xv-qt{display:inline-flex;align-items:center;gap:5px;font-weight:var(--fw-semibold);color:var(--qc)}.xv-qt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--qc)}
+.xv-qt{display:inline-flex;align-items:center;gap:5px;font-weight:var(--fw-semibold);color:var(--qt,var(--text-2))}.xv-qt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--qc)}
 .xv-t td.bar{display:flex;align-items:center;gap:8px;justify-content:flex-end}.xv-t td.bar .bt{position:relative;flex:1;height:10px;background:var(--surface-2);border-radius:3px}
 .xv-t td.bar .bt i{position:absolute;top:0;bottom:0;border-radius:3px}.xv-t td.bar b{min-width:58px;text-align:right;font-weight:var(--fw-semibold)}
 .xv-t td.bar s.half,.xv-stk3 s.half{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--text-2)}
@@ -678,9 +678,6 @@ g.dt{cursor:pointer}
 .xv-rs{display:inline-block;min-width:26px;padding:1px 5px;border-radius:4px;background:var(--surface-2);font-weight:var(--fw-semibold)}
 /* the charts */
 .xv-axt{font-size:11.5px;fill:var(--text-2);font-weight:var(--fw-semibold)}
-.xv-ql{font-size:11px;font-weight:var(--fw-bold);letter-spacing:.05em;text-transform:uppercase}
-.xv-ql.q1{fill:var(--up)}.xv-ql.q2{fill:var(--amber-500,#d97706)}.xv-ql.q3{fill:var(--down)}.xv-ql.q4{fill:var(--blue)}
-.xv-qbg .q1{fill:var(--up);fill-opacity:.06}.xv-qbg .q2{fill:var(--amber-500,#d97706);fill-opacity:.06}.xv-qbg .q3{fill:var(--down);fill-opacity:.05}.xv-qbg .q4{fill:var(--blue);fill-opacity:.05}
 .xv-lbl{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .xv-gl{font-size:11px;fill:var(--text-2);font-weight:var(--fw-semibold)}.xv-gl.on{fill:var(--text);text-decoration:underline}
 .xv-cv .tsel{filter:drop-shadow(0 3px 5px rgba(0,0,0,.32))}:root.dark .xv-cv .tsel,[data-theme="dark"] .xv-cv .tsel{filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}

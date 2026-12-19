@@ -1,5 +1,52 @@
 # Railway changelog
 
+## 2026-12-19 — The beta (`edge-bff`) on `8ee3a90f`: EXEC-REFINE-17DEC rounds 4 and 5 (floating dialogs, the Terminal's room, drawings per layout and the rest); migration 20261219_020
+
+- **The user's words (2026-12-19):** after the deploy question (migration `20261219_020` on the shared database, then a push of
+  `main` deploying the beta's edge-bff only, the live site unchanged) and UD502 B: "Ok, once done kamu check yourself. Jika
+  tidak ada yang perlu saya confirm, sync to main and deploy." The agent's own check found nothing to confirm (UD501, UD503,
+  UD504 stay open with the built option A; none holds the beta back).
+- **What moved:** round 4 (RF26 floating settings dialogs, RF27 the right panel in Full screen and the maximised pane, RF28
+  candles fill 30 %, RF29 the selected ribbon at the right, RF30 the Terminal's hidden menu and tabs with pins, RF31 the Universe
+  picker, RF32 the Corporate Actions drag, UD488 A the Radar fade, M980 the dark selected segments) and round 5 (RF33 the menu
+  dragged wider, UD489 B, UD490 A, RF34, RF35, RF36 drawings per layout with UD502 B, RF37 Alt+T, RF38, UD491 B, UD496 B, UD462 B,
+  UD497 B, M964, M965, M983, M984, M989), the drag rule in PAGE_PERFORMANCE and KNOWN SLOP; ERRORS M963-M993 of this work.
+- **Sync:** `origin/main` `870fa082` merged into the session branch (another session's CP86-CP88 and ERRORS M962; this branch's
+  M960, M961, M962 renumbered M980, M981, M993 first); the beta `/version` `26e09be5` (that session's deploy, recorded by it),
+  the live site `6c739f7f`; nothing WAITING or BUILDING. The push touches no worker's watch paths (only `/apps/edge-bff/**`
+  among the services). Tests on the merged result: Terminal vitest 1990, build, look_check11 PASS; edge-bff 128 (drawings,
+  layouts, alerts, storage, shell keys, releases, contract records) and 217 before the last merge; records 22.
+- **Order:**
+  1. **Migration `20261219_020`** (DATABASE_CHANGELOG.md this date): DRYRUN `83f744fa` then APPLY `4d2b4675` on orc-test-runner,
+     `JOB_EXIT 0`, `VAR_REMOVED`; read back (11 layouts inheriting, 34 per-ticker sets, 0 layout sets). The beta and the live
+     site `/ready` 200 after it.
+  2. **`main` `870fa082` → `8ee3a90f`** (fast-forward, 10:02 UTC): **`edge-bff` (the beta) `df919684`** SUCCESS (10:03:33);
+     every other service SKIPPED (screener-worker, pattern-worker and the rest).
+- **Checks (after):** the beta `/version` `8ee3a90f`; `/ready`, `/terminal-app/`, `/alerts-app/`, `/leaderboard-app/`,
+  `/broker_pnl-app/`, `/sector-app/`, `/radar-app/`, `/corp_actions-app/` 200; `/api/v1/terminal/drawings` 401 without a
+  session; the live site stays `6c739f7f`.
+- **Rollback:** redeploy `26e09be5`'s deployment `3083d773` on `edge-bff` (the migration stays: expand-only; the older code does
+  not read the new table, and the layouts made meanwhile keep their drawings there).
+
+## 2026-12-19 — CP87, CP88 and the fix of ERRORS M962: the beta (`edge-bff`), pattern-worker and screener-worker on `26e09be5`
+
+- **The user's words (2026-12-19):** "ketika select pattern, bukan hanya warnanya tambah contrast, tapi warna lain harus
+  termute, lalu blm ada targetnya juga. Ini sekalian saja di kerjakan, dan you test ensure it works. Sekalian nanti deploy
+  perbaikan M962." and, for the target, "Pakai opsi B".
+- **What moved:** I68: a selected pattern mutes every other one (CP87) and draws its target even when it ended, "Target
+  if broken" when it never broke out, only that target widening the axis (CP88); edge-bff's scheduled Pattern Scan claims
+  under the save lock and refuses a stored version of the engine (M962); the refinement handoff (documents only). Lab only;
+  no migration, no variable.
+- **Sync:** `origin/main` `158b782f`, contained in the session branch; the beta `/version` `48d08751` (recorded), the live
+  site `6c739f7f`; the three services SKIPPED on `158b782f`, nothing WAITING or BUILDING. Checks before the push by the
+  agent itself: Terminal vitest 1,934 and build; `i68_hide_check` 60/60, `i68_settings_check` 69/69, `look_check11` (only
+  the Inside Bar "IB" row at 1280 red, as before); the selection of a not-broken-out and an expired pattern rendered on the
+  build; edge-bff pytest (pattern scan, releases, storage registry) 77; the Backtest tripwire's release record re-recorded.
+- **Push:** `main` `158b782f` → `26e09be5` (fast-forward, 09:17 UTC): **`edge-bff` (the beta) `3083d773`**, **pattern-worker
+  `9bef80d5`**, **screener-worker `54d4c089`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `26e09be5`; `/ready` and `/terminal-app/` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `65d4badc`, pattern-worker `39871b02`, screener-worker `ac2adcd6` (`48d08751`).
+
 ## 2026-12-19 — EXEC-CHART-PATTERNS CP82-CP85: the beta (`edge-bff`), pattern-worker and screener-worker on `48d08751`
 
 - **The user's words (2026-12-19):** "Once done, kamu check ensure that it works (bukan dengan subagents) jika tidak ada yang

@@ -29,6 +29,15 @@ export function hexA(h: string, a: number): string {
 /* ---- the registry: every chart drawn, so a redrawing removes the ones it replaces (D-16) ---- */
 interface Reg { host: HTMLElement; remove(): void; view?(): { zid: string; at: Carried } | null }
 export const LWREG = new Set<Reg>();
+/** RF34 (the user 2026-12-19 on the Terminal's Broker inventory window, UD487 C: "mulai dari 2018 saja agar tidak ada blank
+    space merah"; round 5 U3): where a chart of a period's broker figures beside the stock's close opens: the first of its `n`
+    sessions with a close (`has`), read from the data, never a date in code; 0 when the close is there from the start or there
+    is none; never so late that fewer than `min` sessions follow. The sessions before stay reachable by a zoom out or a move
+    left. One rule for the Close and avg cost chart (below) and the inventory chart (cards.ts invHome) */
+export function closeStart(has: (i: number) => boolean, n: number, min = 4): number {
+  let c = -1; for (let i = 0; i < n; i++) if (has(i)) { c = i; break }
+  return c <= 0 ? 0 : Math.max(0, Math.min(c, n - 1 - min));
+}
 /** remove every chart drawn inside `root` (before its DOM is replaced) and every chart no longer in the page */
 export function lwDrop(root?: Element | null) { LWREG.forEach(c => { if (!document.body.contains(c.host) || (root && root.contains(c.host))) c.remove() }) }
 /** the stored views of the charts (per ticker and period; ':s' a card's), only while the viewer changed them (2B) */
@@ -202,9 +211,10 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     if (fl) { fl.style.top = pr[1].top - hb.top + 22 + 'px'; fl.style.left = axw + 'px'; fl.style.height = Math.max(0, pr[1].height - 26) + 'px'; fitNote() }
   };
   requestAnimationFrame(live(placeTitles)); setTimeout(live(placeTitles), 60);
-  // the default view: the last 63 sessions of the period (2B); a view the viewer changed is kept per ticker and period
+  // the default view: the last 63 sessions of the period (2B), from the stock's first close when the period starts before it
+  // (RF34, closeStart); a view the viewer changed is kept per ticker and period
   const ts = ch.timeScale(), zr = LWZ[zid];
-  const pr = { from: L0 + Math.max(0, n - 63) - 0.5, to: L0 + n - 1 + (small ? 5 : 3) };
+  const pr = { from: L0 + Math.max(0, n - 63, closeStart(i => hasClose(s0 + i), n)) - 0.5, to: L0 + n - 1 + (small ? 5 : 3) };
   const view0 = () => { if (zr && zr.k === zk) ts.setVisibleLogicalRange(zr.r); else ts.setVisibleLogicalRange(pr) };
   view0(); requestAnimationFrame(live(view0));
   let settled = false;

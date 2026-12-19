@@ -4,6 +4,7 @@
    normal dan clickable") every day is, and the panel maps it to its sessions. The footer offers "Select on chart". */
 import { dateFormat } from '../data/intlCache';
 import { onEveryDispose } from '../app/life';
+import { ASIDE_MARK, markFloating } from './aside';
 
 export interface RangeCalendar { from: string; to: string }
 export interface CalendarOptions {
@@ -47,6 +48,7 @@ export function openRangeCalendar(o: CalendarOptions) {
   let start: string | null = null, hover: string | null = null;
   const pop = document.createElement('div');
   pop.className = 'rc-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a period');
+  markFloating(pop);                                     // RF35 (ui/aside.ts): a pick on the chart steps it aside
   document.body.appendChild(pop);
 
   const inMonthRange = (yy: number, mm: number) => ymd(yy, mm, 31) >= lo && ymd(yy, mm, 1) <= hi;
@@ -88,7 +90,8 @@ export function openRangeCalendar(o: CalendarOptions) {
       const t = day.dataset.day;
       if (!start) start = t;
       else { const [f, g] = t < start ? [t, start] : [start, t]; close(); o.onPick(f, g); return }
-    } else if (e.target.closest('[data-chart]')) { close(); o.onChart!(); return }
+    /* RF35: the focus goes back to the button that opened the calendar, so the pick brings it back there when it ends */
+    } else if (e.target.closest('[data-chart]')) { close(); o.anchor.focus({ preventScroll:true }); o.onChart!(); return }
     else return;
     render(); place();
   });
@@ -96,7 +99,8 @@ export function openRangeCalendar(o: CalendarOptions) {
     const day = e.target.closest('[data-day]');
     if (start && day && day.dataset.day !== hover) { hover = day.dataset.day; render() }
   });
-  const outside = (e: Event) => { if (!pop.contains(e.target as Node) && !o.anchor.contains(e.target as Node)) close() };
+  // RF35: while stepped aside for a pick on the chart, a press on the chart is the pick's, not a press outside
+  const outside = (e: Event) => { if (!pop.hasAttribute(ASIDE_MARK) && !pop.contains(e.target as Node) && !o.anchor.contains(e.target as Node)) close() };
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); o.anchor.focus() } };
   function close() {
     pop.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key);

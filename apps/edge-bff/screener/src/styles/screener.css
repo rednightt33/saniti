@@ -957,7 +957,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    (tests/test_seg_selected_dark.py compares it with the system's) ===== */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
-  background:var(--text);color:var(--surface);box-shadow:none}
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 .seg button:focus-visible{outline-offset:-1px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.35}
 input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}

@@ -6,13 +6,15 @@
    What the dialog can read is the chart's (Ind.alertSources: every output of every indicator) with each output's kind and
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
-import { alertsApi, alertsByDrawing } from '../data/alertsApi';
+import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
+import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { kindOf, outputLabel, preferred } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
+import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
 
 const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
@@ -31,9 +33,38 @@ export interface AlertsSurface {
   open(key?: string, drawing?: AlertDrawingTarget): void;
   edit(a: Alert): void;
   byDrawing(): Map<string, Alert[]>;
+  /** UD502 B: the alerts a removal of each drawing on this page deletes (drawingScope.removes), by "<set_id>/<drawing_id>" */
+  removedBy(): Map<string, Alert[]>;
+  /** UD502 B: the alerts made before RF36 (naming no layout) that read this ticker's set `setId` */
+  keptOutside(setId: string): number;
   refresh(): Promise<void>;
   onChange(fn: () => void): void;
 }
+
+/** RF36 (UD500 A): the alerts of this ticker by the drawing they read ("<set_id>/<drawing_id>"), each condition counted only
+    where it reads a set this page shows (drawingScope.reads: the open layout's, or one shown from the sets kept without a
+    layout): a copy of a layout holds drawings with the same ids, whose alerts are the source layout's, not its own. */
+export function alertsByShownDrawing(alerts: readonly Alert[], ticker: string, reads = drawingScope.reads): Map<string, Alert[]> {
+  const out = new Map<string, Alert[]>();
+  for (const a of alerts) {
+    if (a.ticker !== ticker) continue;
+    for (const c of a.conditions) if (c.kind === 'drawing' && reads(ticker, c.drawing as { set_id: string; layout_id?: string })) {
+      const k = `${c.drawing.set_id}/${c.drawing.drawing_id}`, l = out.get(k) ?? [];
+      if (!l.includes(a)) l.push(a);
+      out.set(k, l);
+    }
+  }
+  return out;
+}
+
+/** UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout
+    yang sudah mengubah gambar itu."): the note when a layout takes a set that alerts made before RF36 read. Not a question:
+    nothing of theirs is deleted; they stay on the drawing kept outside layouts and their marks leave this layout. */
+export function keptNote(n: number): string {
+  return `${n === 1 ? 'An alert made' : `${n} alerts made`} before drawings were kept per layout ${n === 1 ? 'stays' : 'stay'} on the drawing outside this layout, `
+    + `so ${n === 1 ? 'its mark no longer shows' : 'their marks no longer show'} here. Manage ${n === 1 ? 'it' : 'them'} on the Alerts page.`;
+}
+const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
 
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
@@ -71,8 +102,18 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
     openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}),
-      onSaved: () => { refresh() } });
+      onSaved: () => {
+        /* RF36: an alert made in a layout on a drawing it shows from the set kept without a layout made that set the
+           layout's own (apps/edge-bff/app/alerts.py drawing_exists); the older alerts on it stay there (UD502 B) */
+        if (target?.layoutId && drawingScope.isInherited(ticker, target.setId)) {
+          drawingScope.inherit(ticker, target.setId, false);
+          const n = keptOutside(target.setId); if (n) say(keptNote(n));
+        }
+        refresh();
+      } });
   }
+  const keptOutside = (setId: string) => alerts.filter(a => a.ticker === ticker
+    && a.conditions.some(c => c.kind === 'drawing' && refOf(c).set_id === setId && !refOf(c).layout_id)).length;
 
   // the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts)
   const ev = document.getElementById('evBtn');
@@ -93,7 +134,9 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
   // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
-  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`)).length;
+  // RF36, UD502 B: the alerts a removal of the pane deletes (those of this layout's pane; with no layout open, those naming none)
+  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`
+    && drawingScope.removes(refOf(c)))).length;
   ctx.Ind.alertsChanged = () => { setTimeout(() => refresh(), 1500) };
   /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
@@ -153,5 +196,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   lookFor();
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
-  return { open, edit, byDrawing: () => alertsByDrawing(alerts, ticker), refresh, onChange: fn => { watchers.push(fn) } };
+  return { open, edit, byDrawing: () => alertsByShownDrawing(alerts, ticker),
+    removedBy: () => alertsByShownDrawing(alerts, ticker, (_t, ref) => drawingScope.removes(ref)), keptOutside,
+    refresh, onChange: fn => { watchers.push(fn) } };
 }

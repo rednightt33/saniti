@@ -9,13 +9,13 @@ import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 import { secC } from '../sector-colors.ts';
-import { QUAD_HUE, angHue } from '../quad-colors.ts';
+import { QUAD_HUE, QUAD_TEXT, angHue, quadName, quadTints } from '../quad-colors.ts';
 
 /* one hue per quadrant (the prototype's Rotation colours, as tokens): the tab's one palette with the windows (UD450 B f,
-   quad-colors.ts); the quadrants' tints are mixed from it */
+   quad-colors.ts); a quadrant's words take its tag ink and its tint is mixed from its hue, one look with the windows
+   (UD462 B: quad-colors.ts QUAD_TEXT, quadTints, quadName) */
 const QC: Readonly<Record<M.Quad, string>> = QUAD_HUE;
-const QT: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
-const QB: Record<M.Quad, string> = { Leading: `color-mix(in srgb,${QC.Leading} 7%,transparent)`, Weakening: `color-mix(in srgb,${QC.Weakening} 8%,transparent)`, Lagging: `color-mix(in srgb,${QC.Lagging} 6%,transparent)`, Improving: `color-mix(in srgb,${QC.Improving} 6%,transparent)` };
+const QT: Readonly<Record<M.Quad, string>> = QUAD_TEXT;
 /** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
     selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
     chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
@@ -119,10 +119,10 @@ export const rotA: Card = {
       box.classList.toggle('lk', lk); box.classList.toggle('sl', sel.length > 0);
       const ink = (k: Ink) => {
         const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100)));
-        k.rect(cx, Tp, R - cx, cy - Tp, { fill: QB.Leading }); k.rect(cx, cy, R - cx, B - cy, { fill: QB.Weakening }); k.rect(L, cy, cx - L, B - cy, { fill: QB.Lagging }); k.rect(L, Tp, cx - L, cy - Tp, { fill: QB.Improving });
+        quadTints(k, { L, T: Tp, R, B }, cx, cy);                    // UD462 B: one look with the windows (quad-colors.ts)
         if (X(100) >= L && X(100) <= R) k.line(cx, Tp, cx, B, { c: 'var(--chart-base)' });
         if (Y(100) >= Tp && Y(100) <= B) k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
-        corners.forEach(({ t, x, y, an }) => k.text(W.quad[t].toUpperCase(), x, y, { a: an, font: '700 10.5px', ls: 0.63, c: QT[t], tag: 'qn' }));
+        corners.forEach(({ t, x, y, an }) => quadName(k, t, W.quad[t], x, y, an, 'qn'));
         k.axis('x', { ticks: xt.v, fmt: xt.f, at: B + 16 });
         k.axis('y', { ticks: yt.v, fmt: yt.f, at: L - 6 });
         k.text(`${W.rot.xAxis} →`, (L + R) / 2, Hh - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });

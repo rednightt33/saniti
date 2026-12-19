@@ -607,6 +607,10 @@ body{font-variant-numeric:tabular-nums}
 .dr-btn[aria-expanded="true"]::after{opacity:0!important}
 .dr-menu{position:absolute;z-index:12;left:46px;width:208px;box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px}
 .dr-menu[hidden]{display:none}
+/* ERRORS M963: above the chart library's border between two panes (lightweight-charts 5.2.1 draws its resize handle, 9 px
+   tall, at z-index 50 in the page's stacking): at 12 the right-click menu's item over that border could not be pressed (the
+   pointer reached the border); 60 as the indicator row's menu (.dr-menu.ind-menu), over the floating windows too */
+.dr-menu{z-index:60}
 .dr-mi{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 8px;border-radius:6px;font:500 13px var(--sans);color:var(--text);text-align:left}
 .dr-mi svg{flex:0 0 auto;width:28px;height:28px}
 .dr-mi:hover{background:var(--hover)}
@@ -624,7 +628,17 @@ body{font-variant-numeric:tabular-nums}
 .ind-soon{font-size:11px;color:var(--text-3)}
 .symbol-pill{cursor:pointer}
 .symbol-pill{flex:0 0 auto}
-.mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left}
+.mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 var(--mk-pr) 0 var(--mk-pl);border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left;
+  --mk-pl:10px;--mk-pr:8px;container:mk-search / inline-size}
+/* ERRORS M964 (KS-34): squeezed to its icon (too narrow for three letters of its name) the box shows the icon alone in its middle:
+   its name and key hint are not drawn, so the hidden name's gap no longer pushes the icon left, and the icon is moved by half the
+   difference of the two paddings (its content box is not the box's middle). The query reads the content box: 52 px is a box of
+   72 px. At 900 px and below the toolbar scrolls and the box takes its content's width (flex auto), so it is no container there */
+@media(max-width:900px){.mk-search{container-type:normal}}
+@container mk-search (max-width: 52px){
+  .mk-search span,.mk-search kbd{display:none}
+  .mk-search svg{margin-inline:auto;translate:calc((var(--mk-pr) - var(--mk-pl)) / 2) 0}
+}
 .mk-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* EXEC-TERMINAL-SESSION-TOGGLE: the Session lines pill (intraday only) sits right before Search markets, at the bar's right */
 .mk-search kbd{flex:none;font:500 11px var(--sans);color:var(--text-3);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
@@ -688,6 +702,12 @@ body{font-variant-numeric:tabular-nums}
 /* indicator settings dialog (generic: built from the indicator's schema) */
 .idlg-back{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.28)}
 .idlg-back[hidden]{display:none}
+/* EXEC-REFINE-17DEC RF26 (UD483 A): the settings and alert dialogs float (ui/floatDialog.ts): no grey layer, the pointer passes
+   to the page around the dialog (the chart hovered, zoomed and dragged behind it); a 1 px edge, as the right panel's windows
+   have (.fw), sets the white dialog apart from the white chart: a ring of its shadow, not a border, so its fields keep their
+   width (a border took 2 px and wrapped "Average of the last (sessions)" on a phone, look_check11 EXEC-FL-SD-REF) */
+.idlg-back.idlg-float{background:none;pointer-events:none}
+.idlg-back.idlg-float > .idlg{pointer-events:auto;box-shadow:0 0 0 1px var(--border),var(--shadow-lg)}
 .idlg{width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:20px 24px 18px;background:var(--surface);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.28);color:var(--text)}
 .idlg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .idlg-head h2{margin:0;font-size:18px;font-weight:600}
@@ -858,6 +878,10 @@ body{font-variant-numeric:tabular-nums}
 .ev-tip dd{margin:0;text-align:right;font-family:var(--mono)}
 /* Flow Timeline: collapse to its header row */
 .flow-collapse{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;margin-left:2px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text-3);cursor:pointer}
+/* UD496 B (data/flowFold.ts): the pin beside the title, the fold button's look; pinned, the selected fill (as a window's pin) */
+.flow-pin{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text-3);cursor:pointer}
+.flow-pin:hover{background:var(--hover);color:var(--text)}
+.flow-pin[aria-pressed="true"]{background:var(--sel);color:var(--text)}
 .flow-collapse:hover{background:var(--hover);color:var(--text)}
 .flow-collapse svg{transition:transform .15s}
 .main-col.flow-collapsed{grid-template-rows:46px minmax(240px,1fr) auto}
@@ -870,7 +894,7 @@ body{font-variant-numeric:tabular-nums}
    height left between the top and the footer, and the Flow Timeline its ratio (flow.ts). The fixture's 1:1 check
    removes .fit and keeps the reference's fixed 976 px column. */
 html.fit body{padding:0}
-html.fit .shell{width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;grid-template-rows:minmax(0,1fr) auto}
+html.fit .shell{width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;grid-template-rows:minmax(0,1fr)}   /* RF30: no footer row */
 html.fit .workspace{min-height:0;grid-template-rows:minmax(0,1fr)}
 html.fit .main-col{height:auto;min-height:0;grid-template-rows:46px minmax(200px,1fr) var(--flow-h)}
 html.fit .main-col.flow-collapsed{grid-template-rows:46px minmax(200px,1fr) auto}
@@ -927,6 +951,8 @@ body.st-dragging,body.st-dragging *{cursor:grabbing!important;user-select:none}
 .rc-chart{height:26px;padding:0 9px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:500;white-space:nowrap}
 .rc-chart:hover{background:var(--hover)}
 .rs-layer{position:absolute;inset:0;z-index:30;cursor:col-resize;touch-action:none}
+/* EXEC-REFINE-17DEC RF35 (src/ui/aside.ts): a floating surface over the chart stepped aside while a period is picked on it */
+[data-aside],[data-aside] *{visibility:hidden!important;pointer-events:none!important}
 .rs-band{position:absolute;top:0;bottom:0;background:rgba(0,112,243,.12);border-left:1px solid rgba(0,112,243,.6);border-right:1px solid rgba(0,112,243,.6)}
 .chart-wrap.ev-rail .rs-band{bottom:24px}
 .rs-hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:var(--text);color:#fff;font-size:11.5px;white-space:nowrap;pointer-events:none}
@@ -977,6 +1003,10 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 
 /* full screen (screenshot B): the folded Flow Timeline bar and the footer leave the chart the whole height */
 html.ml-full #flowPanel{display:none}
+/* EXEC-REFINE-17DEC RF30 (UD486): the library's attribution logo at the price pane's bottom left, in place of the footer
+   "Charts by TradingView" (app/attribution.ts): the library's own place, size and colours (light chart: dark mark, white edge) */
+.tv-logo{--fill:#131722;--stroke:#fff;position:absolute;left:10px;bottom:10px;z-index:3;display:block;width:35px;height:19px;margin:0;padding:0;border:0;line-height:0}
+.tv-logo svg{display:block}
 
 /* EXEC-TERMINAL-POPOUT W1 + I2: a panel as a window over the page (src/ui/floatwin.ts, src/app/popout.ts), live */
 .st.has-pop{position:relative}
@@ -1882,7 +1912,11 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 /* EXEC-CHART-MAX (user 2026-11-08, option A): a pane double clicked takes the whole chart; the side panels, their resize
    handles and the Flow Timeline are put away (the toolbar stays) */
 .workspace.chart-max{grid-template-columns:minmax(0,1fr) !important}
-.workspace.chart-max > .side,.workspace.chart-max > .side-resize,.workspace.chart-max .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
+.workspace.chart-max > .side.left,.workspace.chart-max > .side-resize,.workspace.chart-max:not(.has-rail) .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max:not(.has-rail) #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
+/* EXEC-REFINE-17DEC RF27 (UD484 B, the user 2026-12-18: "termasuk juga kondisi full screen as a result double klik kiri mouse di
+   chart"): with the right rail (live) the maximised pane keeps it, as Full screen does; the panel is folded to it on the double
+   click and a rail icon opens it beside the pane (ui/panelHold.ts); at 1100 px and below the drawer button opens it */
+@media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
 /* ERRORS M821: until the page knows what this person holds (main.ts paintRights, at the ticker's /bundle answer), nothing
@@ -1899,6 +1933,15 @@ body.rights-pending #symbolPill,body.rights-pending #toggleAddPanel,body.rights-
 /* EXEC-NAV-LEFT: inside EDGE the Statistics button is in EDGE's left menu; the folded panel takes no room here */
 html.edge-rail .workspace.left-collapsed{--left-w:0px}
 html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:hidden;min-width:0;width:0;border:0;padding:0}
+/* UD491 B (the user 2026-12-19: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"; app/stats.ts): inside EDGE a small
+   Statistics opener in the toolbar's left corner, over the drawing tools' column (41 px, .dr-bar) and centred on it, clear of
+   EDGE's reveal band (the frame's left and top 4 px, RF30), the drawing tools (under the toolbar) and the chart's left axis
+   (right of the column); the toolbar's first control starts after it. The Terminal's own button look (.tool-btn, its selected
+   fill while the panel is open) */
+.st-open{display:none}
+html.edge-rail .st-open{display:grid;place-items:center;position:absolute;left:5.5px;top:8px;width:30px;height:30px;padding:0;color:var(--text-2)}
+html.edge-rail .main-col .tvbar{padding-left:max(var(--lab-l,36px), 44px)}
+@media(max-width:900px){html.edge-rail .main-col .tvbar{padding-left:44px}}
 /* EXEC-DQ-SIZE (user 2026-11-11: "perlu dibuatkan legend"): Daily Quadrant's colour key on its legend row */
 .ind-keys{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-right:14px;font-weight:400;font-size:11.5px;color:var(--text-2)}
 .ind-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}

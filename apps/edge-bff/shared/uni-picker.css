@@ -1,0 +1,59 @@
+/* round4-u (the user 2026-12-18 on the Leaderboard's Universe dialog: "kamu liat scrollbar sampingnya ada 3", "terlalu
+   dempet"): the Universe picker's one look on the Leaderboard and Broker P&L (shared/uni-picker.ts). The pages' tokens
+   (spec v1.2, edge-canonical.css). The dialog is 760 px wide (the shared broker picker's width); three columns with a divider
+   between them; a head row per group; each name whole (a second line where it does not fit, never "…"); each list scrolls
+   inside its own column, its scrollbar 4 px from the divider (`scrollbar-gutter:stable` keeps the bar's room whether the
+   list scrolls or not, so a row never moves when it starts to), the counts 8 px from the bar; a list's height is set by
+   fitUni to whole rows (the heights here are its room before the fit). One column on a phone. */
+.ugp-dlg[role="dialog"]{width:min(760px,calc(100vw - 16px))}
+.ugp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.ugp-s{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+.ugp-s:last-child{border-right:0}
+.ugp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;height:32px;padding:0 12px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.ugp-h b{color:var(--text-2);font-weight:var(--fw-semibold)}
+.ugp-on{color:var(--text)}
+.ugp-as{flex:none;padding:6px 12px 0;font-size:11px;line-height:16px;color:var(--text-3)}
+.ugp-list{flex:none;box-sizing:border-box;height:256px;margin-right:4px;padding:4px 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:default}
+.ugp-r{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:8px;align-items:start;align-content:center;box-sizing:border-box;min-height:28px;padding:6px 8px 6px 12px;font-size:12px;line-height:16px;color:var(--text);cursor:pointer}
+.ugp-r:hover{background:var(--hover)}
+.ugp-r input{width:13px;height:13px;margin:1.5px 0 0;accent-color:var(--text)}
+.ugp-l{min-width:0;overflow-wrap:anywhere}
+.ugp-l i{font-size:11px;font-style:normal;color:var(--text-3)}
+.ugp-c{color:var(--text-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ugp-r.zero .ugp-l{color:var(--text-3)}
+.ugp-e{padding:8px 12px;font-size:12px;color:var(--text-3)}
+@media (max-width:600px){
+  .ugp{grid-template-columns:minmax(0,1fr)}
+  .ugp-s{border-right:0;border-bottom:1px solid var(--border)}.ugp-s:last-child{border-bottom:0}
+  .ugp-list{height:144px}
+}
+/* round5-u (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"): the Universe picker's frame, one for both pages
+   (shared/uni-frame.ts). Its head as the broker picker both pages share (shared/broker-picker.css .bpk-hd: a grip, the title,
+   "Drag to move", a close button; the head moves it); the search at the input height (--h-md, 32 px); the rule sentence under
+   the groups; the match line, then Clear, Cancel and Apply as one set. The root also carries the page's picker class (.pk):
+   these rules outrank a page's .pk (class and attribute). The lists give way to a short window (fitUni); in one too short even
+   for that the dialog scrolls (`overflow:auto`, which fitUni also reads to know how much to give). */
+.ugf[role="dialog"]{position:fixed;top:0;left:0;z-index:1300;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);color:var(--text);font:var(--fs-12) var(--sans);cursor:auto}
+.ugf.drag,.ugf.drag *{user-select:none}
+.ugf-hd{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 6px 0 12px;border-bottom:1px solid var(--border);cursor:move;user-select:none}
+.ugf.drag .ugf-hd{cursor:grabbing}
+.ugf-hd b{font-size:13px;font-weight:var(--fw-semibold);color:var(--text)}
+.ugf-grip{flex:none;width:10px;height:14px;background:radial-gradient(circle,var(--text-3) 1px,transparent 1.3px) 0 0/5px 5px}
+.ugf-hint{font-size:11.5px;color:var(--text-3)}
+.ugf-x{flex:none;margin-left:auto;width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-md);background:none;box-shadow:none;color:var(--text-3);cursor:pointer}
+.ugf-x:hover{background:var(--hover);color:var(--text)}
+.ugf-q{display:flex;align-items:center;gap:6px;flex:none;box-sizing:border-box;height:var(--h-md);margin:12px 12px 0;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);cursor:text}
+.ugf-q input{flex:1;min-width:0;height:28px;padding:0;border:0;outline:none;background:none;box-shadow:none;font:var(--fs-12) var(--sans);color:var(--text)}
+.ugf-q:focus-within{border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow))}   /* rule 8: no line, the soft shadow */
+.ugf-rule{flex:none;margin:8px 12px 0;font-size:11.5px;line-height:16px;color:var(--text-3);text-wrap:balance}
+.ugf-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:none;padding:10px 12px}
+.ugf-m{flex:1 1 160px;min-width:0;font-size:11.5px;line-height:16px;color:var(--text-3)}
+.ugf-b{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.ugf :focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.ugf .ugf-q input:focus-visible{outline:none}   /* rule 8: a field takes no ring; its box shows the focus */
+@media (max-width:640px){.ugf-hint{display:none}}
+/* a phone (the groups stacked): the match line takes its own line and the three buttons share the next one edge to edge, so
+   both lines start at the dialog's edge (UI_TABLES_LAYOUT L9, KS-36: the set alone at the far right of its line was found by
+   the probe at 390 and 360 px) */
+@media (max-width:600px){.ugf-m{flex-basis:100%}.ugf-b{flex:1 1 100%;margin-left:0}.ugf-b .btn{flex:1 1 0;min-width:0}}

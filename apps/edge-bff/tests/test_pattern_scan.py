@@ -819,6 +819,23 @@ def test_a_screen_answers_from_a_stored_result_only_of_the_engine_the_worker_rep
     assert len(worker.scans()) > asked, 'the 1D result of the old engine is stale'
 
 
+def test_a_claim_after_another_instance_stored_the_version_is_refused(settings, store, worker, database):
+    """ERRORS M962 (CI run 50462112904): an instance that found no stored result, then lost the race to another that
+    stored it (the other's claim row became the result, freeing the claim's key), must not claim and scan the same version
+    again; a new engine's scan of the same version still claims."""
+    worker.state = publication(h4=None)
+    version = pattern_scan.data_version('1D', PRICE, None)
+    a, b = scans_of(settings, store, worker), scans_of(settings, store, worker, site='live')
+    first = a.results.claim('1D', 'strict', version, 'hourly', 'cp-1')
+    assert first is not None and b.results.claim('1D', 'strict', version, 'hourly', 'cp-1') is None   # held
+    # the other instance's scan ends: its claim row becomes the stored result of engine cp-1
+    db(store, f"""UPDATE edge_bff.pattern_scan_results SET state='done', engine='cp-1', finished_at=now(), published_at=now(),
+        as_of='2026-10-27', stocks=1, scanned=1, patterns=0, bytes=1, result='\\x00'::bytea WHERE result_id={first}""")
+    assert b.results.claim('1D', 'strict', version, 'hourly', 'cp-1') is None, 'the version of this engine is stored'
+    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='running'")[0][0] == 0
+    assert b.results.claim('1D', 'strict', version, 'hourly', 'cp-2') is not None, 'a new engine scans the version again'
+
+
 def test_a_scheduled_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim(settings, store, worker, database, monkeypatch):
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
     worker.state = publication(h4=None)

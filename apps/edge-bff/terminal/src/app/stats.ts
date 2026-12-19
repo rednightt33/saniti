@@ -27,6 +27,25 @@ export function initStats(ctx: Ctx) {
   };
   $('statsCollapse').onclick = () => setLeftCollapsed(true);
   $('statsExpand').onclick = () => setLeftCollapsed(false);
+  /* UD491 B (the user 2026-12-19: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"): inside EDGE the Terminal's
+     folded rail is dropped and EDGE's menu (which holds its Statistics button) hides on the Terminal (RF30), so the Terminal
+     shows its own small opener at its left, above the drawing tools (index.html #statsOpen, shown with html.edge-rail only).
+     It works the panel's own buttons (a lock or Full screen's hold sees the same click) and shows the panel's state, read from
+     the workspace's class whoever set it (this panel, the first paint's fold in main.ts paintRights); EDGE's button follows
+     through tellEdge as for any change */
+  function showOpener(open: boolean) {
+    const opener = document.getElementById('statsOpen');
+    if(!opener) return;
+    opener.setAttribute('aria-expanded', String(open)); opener.classList.toggle('active', open);
+    const t = open ? 'Close Statistics' : 'Open Statistics'; opener.title = t; opener.setAttribute('aria-label', t);
+  }
+  { const opener = document.getElementById('statsOpen');
+    if(opener) {
+      opener.onclick = () => (ws.classList.contains('left-collapsed') ? $('statsExpand') : $('statsCollapse')).click();
+      const sync = () => showOpener(!ws.classList.contains('left-collapsed'));
+      new MutationObserver(sync).observe(ws, { attributes:true, attributeFilter:['class'] });    // this life's (app/life.ts disconnects it)
+      sync();
+    } }
   /* EXEC-NAV-LEFT (user 2026-11-09: "kalau diterminal dia ada statistics bisa buat seperti terlampir"): inside EDGE the
      Statistics button sits in EDGE's left menu. EDGE (the same origin) says so with {source:'edge', type:'rail'}; the
      Terminal then drops its own folded rail, opens or closes the panel when EDGE asks ({type:'stats', open}) and tells

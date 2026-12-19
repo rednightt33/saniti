@@ -1,5 +1,33 @@
 # Database changelog
 
+## 2026-12-19 — EXEC-REFINE-17DEC RF36: the Terminal's drawings per layout (migration 20261219_020), applied on the shared database
+
+The user 2026-12-19, register UD500: "A Gambar per layout" (each layout its own drawings per ticker; a new layout starts empty;
+"Save as" copies them; the drawings of today go to every layout that exists); UD502: "B: alert tetap pada gambar lama yang tidak
+terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."; the deploy go: "Ok, once done kamu check
+yourself. Jika tidak ada yang perlu saya confirm, sync to main and deploy." ERRORS M990.
+
+- **`20261219_020_edge_bff_terminal_layout_drawings.sql`** (sha256 `05cc50d5253d2874bcad89ee086be9370cd80ba729d3a2dcc63110f33569a44c`):
+  a new table `edge_bff.terminal_layout_drawings` (owner_key, layout_id `^lay_[0-9a-f]{32}$`, ticker, set_id; drawings a JSON
+  list of at most 100,000 bytes, check `terminal_layout_drawings_size`; schema_version; revision; key (owner_key, layout_id,
+  ticker, set_id); foreign key `terminal_layout_drawings_layout` (layout_id, owner_key) to `terminal_layouts` ON DELETE CASCADE);
+  `terminal_layouts.drawings_inherit boolean NOT NULL DEFAULT true` (every layout saved before reads the per-ticker set until its
+  first save of it; no row rewritten); `terminal_layouts_layout_owner UNIQUE (layout_id, owner_key)` (the key the foreign key
+  names). `edge_bff_runtime` SELECT, INSERT, UPDATE, DELETE only, nothing for PUBLIC (the verify block refuses more); a second run
+  refused; rollback block in the file. `terminal_drawings` unchanged. No market data. Expand-only: the live site's code names
+  neither the table nor the column.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for the run
+  and removed, `VAR_REMOVED`):** DRYRUN `83f744fa` (body OK, rolled back), APPLY `4d2b4675`, `JOB_EXIT 0` each; parameters
+  `verification/refine17/round5-d/migration20261219_020{,_apply}.params.json`, logs `_dryrun.log` / `_apply.log`. The first try
+  stopped at the runner guard (`DEPLOYMENT_LIST_FAILED`, a transient read; the retry passed). Rehearsed first on a disposable
+  local PostgreSQL 16 (`apps/edge-bff/tests/test_layout_drawings.py`).
+- **Read back (the APPLY job's probes):** the table and its columns; `drawings_inherit` boolean, not null, default true, all 11
+  layouts true; both constraints validated, the foreign key `confdeltype` c; the runtime role's four grants; 11 layouts, 34
+  per-ticker sets, 0 layout sets. The beta and the live site answer `/ready` 200 after it. Not a large write (an empty table, a
+  catalog-only column). `APPLIED.sha256` has the line.
+- **Rollback:** a new forward migration with the file's rollback block (it deletes every drawing kept in a layout; the per-ticker
+  sets stay), after edge-bff runs code without the per-layout drawings.
+
 ## 2026-12-19 — UD467: migration 20261219_010 (a firing held until the owner's schedule opens) applied on the shared database
 
 The user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya" (register UD467, check round r2 D-03), for a Custom

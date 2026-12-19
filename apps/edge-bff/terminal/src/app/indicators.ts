@@ -15,7 +15,8 @@ import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
-import { draggable } from './draggable';
+import { floatDialog } from '../ui/floatDialog';
+import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
@@ -41,6 +42,7 @@ import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
 import { lifeId } from './life';
+import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
 import { cpAxis, cpHit, cpPaint } from './cpDraw';
@@ -400,7 +402,7 @@ export function initIndicators(ctx: Ctx) {
       if(old) { this.sel = find(sk); const h = find(hk); if(h === null) this.hover?.drop(); else if(this.hover) this.hover.hot = this.hot = h }
       /* the I68 check (verification/terminal_api/terminal_look/i68_hide_check.mjs) reads the patterns in view, their name
          labels, the hit test and the axis rule from here; nothing on the page reads it */
-      if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t) };
+      if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t, this.sel) };
       if(now && !this.ui && this.el) { this.ui = new CpHideUi(this.el, { hide:() => this.hidePick(), enter:() => { this.hover?.onButton(); cpTip(this, null, 0, 0) }, leave:() => this.hover?.away() });
         this.sizeRO = new ResizeObserver(() => { this.measureAvoid(); this.req && this.req() }); this.sizeRO.observe(this.el) }
       if(now) this.measureAvoid();
@@ -430,7 +432,7 @@ export function initIndicators(ctx: Ctx) {
     /* CP84 (1): the targets in view widen the auto-fitted price axis by at most 1.3 times (app/cpDraw.ts cpAxis); the library
        merges this range with the candles' inside the series' own fit, which then takes its room and glides (C15) */
     autoscaleInfo(from, to) {
-      const lab = this.d ? labelScale(this.d.labels, from, to, this.h) : null, ax = this.d?.patterns ? cpAxis(this.d.patterns, from, to) : null;
+      const lab = this.d ? labelScale(this.d.labels, from, to, this.h) : null, ax = this.d?.patterns ? cpAxis(this.d.patterns, from, to, this.sel) : null;
       if(!ax?.range) return lab;
       return { priceRange:{ minValue:Math.min(ax.range[0], lab?.priceRange.minValue ?? Infinity), maxValue:Math.max(ax.range[1], lab?.priceRange.maxValue ?? -Infinity) }, ...(lab?.margins ? { margins:lab.margins } : {}) };
     }
@@ -699,7 +701,8 @@ export function initIndicators(ctx: Ctx) {
   const layoutPanes = () => {
     const panes = chart.panes(), subs = Math.max(0, panes.length - 1);
     /* ERRORS M758 (A7-03, A7-04): the maximised pane follows its owner; an owner gone ends it (the classes and the key too) */
-    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); return }
+    if(maxBy !== null) { const k = maxPaneNow(); if(k === null || k >= panes.length) { setMax(null); return } if(k !== maxPane) { setMax(k, maxBy); return } layoutMax(panes); ctx.placeLogo?.(k); return }
+    ctx.placeLogo?.(0);                                     // EXEC-REFINE-17DEC RF30: the logo in the price pane (app/attribution.ts)
     /* QA round 3 (H1): a folded pane is as high as its own title row (a row that wraps, a long note, a touch-sized button)
        plus its margins, never a fixed height the row may overflow */
     const folded = new Map<number, number>();
@@ -740,8 +743,13 @@ export function initIndicators(ctx: Ctx) {
   let maxPane: number | null = null, maxBy: any = null;
   const ownerOf = (k: number) => k === 0 ? 'price' : list.find(i => i.def.pane === 'sub' && paneOfInst(i)?.paneIndex() === k) ?? null;
   const maxPaneNow = (): number | null => maxBy === null ? null : maxBy === 'price' ? 0 : (k => typeof k === 'number' && k > 0 ? k : null)(paneOfInst(maxBy)?.paneIndex());
-  const keyOfMax = () => maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null;
-  const ownerOfKey = (v: string | null) => v === 'price' ? 'price' : /^ind:\d+$/.test(v || '') ? list[+v!.slice(4)] ?? null : null;
+  /* EXEC-REFINE-17DEC RF27 (UD484 B): the maximised pane keeps the right rail; the panel is folded to it and opened from it
+     through ui/panelHold.ts, as Full screen does; the key ends with "|" and the letters of the panels the user opened in it
+     ("price|r"), so the next life opens them again */
+  const keyOfMax = () => { const base = maxBy === 'price' ? 'price' : maxBy && list.includes(maxBy) ? 'ind:' + list.indexOf(maxBy) : null, mine = mineText(mineOf('max'));
+    return base && mine ? base + '|' + mine : base };
+  const ownerOfKey = (v: string | null) => { const b = (v || '').split('|')[0]; return b === 'price' ? 'price' : /^ind:\d+$/.test(b) ? list[+b.slice(4)] ?? null : null };
+  let maxMine: PanelName[] = [], holdingMax = false;        // the panels opened in the maximised pane before this life (its key)
   const layoutMax = (panes) => {
     panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
     const text = (chart.options() as any).layout?.textColor || '#191919';
@@ -751,7 +759,12 @@ export function initIndicators(ctx: Ctx) {
   };
   const setMax = (k: number | null, by: any = k === null ? null : ownerOf(k)) => {
     if(k !== null && by === null) return;                   // no owner found: nothing to give the chart to
+    const was = maxPane;
     maxBy = by; maxPane = k;
+    /* after the page's start (a kept pane is given the chart before the right panel's buttons are wired, main.ts) */
+    if(was === null && k !== null) queueMicrotask(() => { if(maxPane === null || holdingMax) return; holdingMax = true;
+      hold('max', ['right'], maxMine, () => { const key = keyOfMax(); if(key) store.set(MAX_KEY, key) }); maxMine = [] });
+    else if(was !== null && k === null && holdingMax) { holdingMax = false; letGo('max') }
     const key = keyOfMax();
     if(key) store.set(MAX_KEY, key); else store.remove(MAX_KEY);
     const ws = document.getElementById('workspace');
@@ -1366,6 +1379,7 @@ export function initIndicators(ctx: Ctx) {
     let el = inst.box;
     if(!el) {
       el = inst.box = document.createElement('div'); el.className = 'ind-box'; el.dataset.def = inst.def.id; document.body.appendChild(el);   // over the page (placeBox)
+      markFloating(el);                                   // RF35 (ui/aside.ts): over the chart, a pick on the chart steps it aside
       inst.boxBody = document.createElement('div'); inst.boxBody.className = 'ind-box-c'; el.appendChild(inst.boxBody);
       for(const k of ['l', 'r', 'b', 'c']) { const h = document.createElement('span'); h.className = `ind-box-rz rz-${k}`; h.dataset.rz = k; h.setAttribute('aria-hidden', 'true'); el.appendChild(h) }
       el.addEventListener('click', (e: any) => {
@@ -1883,9 +1897,13 @@ export function initIndicators(ctx: Ctx) {
   /* ---- settings dialog (generic: the fields come from the definition) ---- */
   const back: any = document.createElement('div');
   back.className = 'idlg-back'; back.hidden = true; document.body.appendChild(back);
-  let openFor = null;
+  let openFor = null, closeOpen: ((keep: boolean) => void) | null = null;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   function openSettings(inst) {
+    /* EXEC-REFINE-17DEC RF26: with the page usable behind the floating dialog, another indicator's gear can be pressed while
+       one is open: that press is a click outside (Ok, below), so the open one is applied first; one whose inputs are not
+       valid stays open and the other does not open */
+    if(openFor) { closeOpen?.(true); if(openFor) return }
     const def = inst.def, snap = JSON.stringify({ p:inst.params, s:inst.style }), restore = () => { const o = JSON.parse(snap); inst.params = o.p; inst.style = o.s };
     /* ERRORS M763 (check round agents_20261215-flupdate-r1, A3-01): the dialog's fields read and write the indicator's
        settings as they are NOW: a computation may replace inst.params with a new object (freezeTokens and a growing list's
@@ -1900,7 +1918,7 @@ export function initIndicators(ctx: Ctx) {
        This replaces UD279's "open when the dialog opens" (R7) and widens UD297 (closed on a phone, 2026-12-16) to all
        widths; the fold itself (UD279 A) stays */
     const meanShut = !!def.meaning;
-    back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
+    back.innerHTML = `<div class="idlg" role="dialog" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
         ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="${!meanShut}" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"${meanShut ? ' hidden' : ''}></div></div>` : ''}
@@ -1908,7 +1926,10 @@ export function initIndicators(ctx: Ctx) {
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
         <div class="idlg-foot"><button class="idlg-btn" type="button" data-act="reset">Reset</button>${PRESETS ? '<button class="idlg-btn" type="button" data-act="preset">Save as preset…</button>' : ''}<span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">Ok</button></div></div>`;
-    draggable(back.querySelector('.idlg'), back.querySelector('.idlg-head'));   // user 2026-11-01: moved by its header
+    /* EXEC-REFINE-17DEC RF26 (UD483 A): a floating window (ui/floatDialog.ts): moved by its title, the chart behind usable; a
+       plain click outside applies, as Ok (the user 2026-11-08); a press outside while a colour box is open closes the box only
+       (checker S-7) */
+    const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(true) });
     back.querySelector('h2').textContent = def.name;
     const body = back.querySelector('.idlg-body'), errBox = back.querySelector('.idlg-err'), dlg = back.querySelector('.idlg');
     dlg.classList.toggle('idlg-flow', !!def.flow);
@@ -2195,19 +2216,16 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'brokers' && f.typed) { const w = document.createElement('div'); w.className = 'idlg-row idlg-brk'; const lab = document.createElement('span'); lab.textContent = f.label; if(f.hint) lab.title = f.hint;
         const host = typedHost(f, store_, recomputes); host.classList.add('idlg-brk-list'); w.append(lab, host); return w }
       if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
-      /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
+      /* a date: empty = the first visible candle; "On chart" picks it with the range tool. RF35: the dialog steps aside and
+         comes back by the picker's own rule (ui/aside.ts), as every surface over the chart does; the focus goes to the date
+         field after a pick, back to "On chart" after Esc or Cancel (the picker's) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
         const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : store_[f.key];
         inp.title = 'Empty: the first visible candle'; inp.setAttribute('aria-label', f.label);
         inp.onchange = () => { store_[f.key] = inp.value || 'view'; live(recomputes) };
         const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'idlg-btn'; pick.textContent = 'On chart';
-        pick.onclick = () => {
-          back.hidden = true;
-          const back_ = (sel: string) => { back.hidden = false; (body.querySelector(sel) as any)?.focus() };
-          ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); back_(`input[aria-label="${f.label}"]`) },
-            () => back_(`input[aria-label="${f.label}"] + .idlg-btn`));
-        };
+        pick.onclick = () => ctx.selectRangeOnChart(from => { store_[f.key] = from; live(recomputes); paint(); (body.querySelector(`input[aria-label="${f.label}"]`) as any)?.focus() });
         box.append(inp, pick);
         return row(f.label, box, f.hint);
       }
@@ -2302,14 +2320,14 @@ export function initIndicators(ctx: Ctx) {
           Hist.push({ undo:() => set(snap), redo:() => set(after) });
         }
       }
-      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null;
+      back.hidden = true; document.removeEventListener('keydown', onKey, true); openFor = null; closeOpen = null; unfloat();
       /* audit U18: the focus goes back to the gear after Ok too (after the click that closed the dialog has ended) */
       /* the row's buttons are hidden unless the row is hovered or holds the focus: shown for the moment the focus moves in */
       const gear = inst.row.querySelector('[data-act="cfg"]'), had = inst.row.classList.contains('hov');
       inst.row.classList.add('hov'); gear?.focus({ focusVisible:false } as any); if(!had) inst.row.classList.remove('hov');
     };
     const onKey = (e: any) => {
-      if(back.hidden) return;                                            // stepped aside for a pick on the chart: its keys are the chart's
+      if(back.hidden || isAside(back)) return;                           // closed, or stepped aside for a pick on the chart (RF35): its keys are the chart's
       if(e.key === 'Escape' && cbox.open) { e.stopPropagation(); e.preventDefault(); cbox.escape(); return }
       if(document.querySelector('.cs-pop:not([hidden]), .idlg .fl-pop:not([hidden]), .idlg .btp-pop')) return;      // a dropdown list is open (box A's too, EXEC-FL-UPDATE): it handles Esc itself
       if(e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }
@@ -2319,14 +2337,12 @@ export function initIndicators(ctx: Ctx) {
         if(e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus() } else if(!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus() }
       }
     };
-    back.onmousedown = (e: any) => cbox.backdropDown(e);
     back.onclick = (e: any) => {
       const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-act]');
       /* user 2026-11-08 (TradingView: "langsung klik di luar box setting tersebut, maka itu sudah langsung apply"; "(4) OK"):
-         a click outside the dialog applies, as Ok; Cancel, × and Esc discard; invalid inputs keep it open with their message */
-      if(cbox.swallowClick(e)) return;                                    // checker S-7: that press closed the colour box only
-      if(e.target === back) close(true);
-      else if(t) { tab = t.dataset.tab; paint() }
+         a click outside the dialog applies, as Ok (floatDialog's `outside` above, RF26); Cancel, × and Esc discard; invalid
+         inputs keep it open with their message */
+      if(t) { tab = t.dataset.tab; paint() }
       else if(e.target.closest('.idlg-x')) close(false);
       else if(a && a.dataset.act === 'ok') close(true);
       else if(a && a.dataset.act === 'cancel') close(false);
@@ -2342,7 +2358,7 @@ export function initIndicators(ctx: Ctx) {
       }
     };
     document.addEventListener('keydown', onKey, true);
-    openFor = inst; back.hidden = false; paint(); paintMeaning();
+    openFor = inst; closeOpen = close; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }
@@ -2539,6 +2555,7 @@ export function initIndicators(ctx: Ctx) {
   save();
   /* ERRORS M754: the pane kept maximised gets the whole chart again; one this life no longer has is forgotten */
   { const by = ownerOfKey(store.get(MAX_KEY)), k = by === null ? null : by === 'price' ? 0 : paneOfInst(by)?.paneIndex() ?? null;
+    maxMine = mineFrom((store.get(MAX_KEY) || '').split('|')[1] || '');
     if(k !== null && (k === 0 || by !== 'price')) setMax(k, by); else store.remove(MAX_KEY) }
   const Indicators = {
     defs: DEFS,
