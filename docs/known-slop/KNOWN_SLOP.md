@@ -977,6 +977,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M957 | CI red: a panel's counts formatted with toLocaleString beside the Terminal's shared formatter | KS-07 |
 | M958 | I68: the reversing base patterns' box drawn from the wrong anchor, a strip apart from its breakout line | KS-24 |
 | M959 | Chart patterns: a pattern that never broke out shows a target and invalidation measured on the bar that ended it (found by the user) | KS-21 |
+| M961 | Pattern Scan: the Pattern menu cut at the filter bar's edge, a popover inside a panel that clips its content (found by the user) | KS-04 |
 
 ### Checker findings with no ERRORS entry
 

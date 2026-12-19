@@ -9422,6 +9422,22 @@ in its staleness check.
 - **Status:** fixed on the branch in `4b3c764a`, not deployed. Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed on the branch in `a8359408`, not deployed)
+
+- **Symptom:** the user (screenshot of the filter bar, "Pattern All 36" open): "ada yang terpotong, nanti di bereskan sekalian
+  sblm deploy". Only a sliver of the menu's top shows under the button; the list of 36 types is cut by the bar's edge.
+- **Verified cause:** the filter bar is a panel (`section.pn.fbar`) and every panel clips its content
+  (`pattern_scan/src/styles/pattern_scan.css` `.pn{… overflow:hidden}`); the Pattern menu is an absolute popover inside it
+  (`.dd > .pop.pat`), so all of it below the bar's bottom edge was cut. Measured on the build with the look fixture: at
+  1440, 1152 and 390 px no corner of the menu reaches the page (`elementFromPoint` hits the table beneath).
+- **General class:** a popover inside a box that clips its content (KS-04). The other places with the same mechanism were
+  checked: the page has no other popover; the Overview's and Sector's date menus stand in their page heads, not in a panel;
+  the Screener's popovers are placed at the page's top level.
+- **Solution:** the filter bar lets its content show past its edge (`.fbar{overflow:visible}`); the look check's step PM1
+  opens the menu at 1440, 1152 and 390 px and reads each corner on the page (fails on the old style).
+- **Status:** fixed on the branch in `a8359408`, not deployed. Tested by its author only (ledger `errors/M961`).
+- **Lesson:** a popover's whole box is checked on the page after it opens, not only its button.
+
 ### M959 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed on the branch in `9f04d0ff` with CP83, not deployed)
 
 - **Numbered:** M947 until the merge of `main` `0ca09496` (2026-12-18) and M952 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
