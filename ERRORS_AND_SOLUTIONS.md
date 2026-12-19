@@ -10178,6 +10178,24 @@ in its staleness check.
 - **Lesson:** a drawing draws what the data holds: where the engine keeps only two points of a part, that part is a line
   between them at most, never an area.
 
+### M1010 — The I68 browser check red on `main` since RF28: its axis checks still expected the price pane's old 70 % fit (found 2026-12-19 by the main agent running `i68_hide_check.mjs` for M1009 on the merge with `main` `65ae72fa`; the same 3 of 60 red on `main` alone, built in a worktree; fixed in the commit after `e5371738` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "the active pattern's target in view widens the axis", "the pattern hidden: its target no longer widens the
+  axis" and "zoomed in: the target past 1.3 times leaves the axis on the candles" red: the price axis read
+  [1470, 5064] where the check wanted [2976, 4516] (candles and target 3315-4393).
+- **Verified cause (code):** RF28 (`e8373418`, UD485 B, the user 2026-12-18) made the price pane's auto-fit fill 30 % of the
+  pane with the candles (`terminal/src/data/priceRoom.ts` `PRICE_FILL`, `roomed`: the room split 8 : 22, the lower end held
+  at 0); `i68_hide_check.mjs` wrote the 70 % fit (`/ 0.7`, `.22`, `.08`) by hand and was not run with RF28. The chart is
+  right: the numbers read are `roomed` of the range `cpAxis` gives.
+- **General class:** a check that writes a value its subject owns, not updated when the owner changed it (KS-29; the same as
+  M1000). Other places with the same mechanism: `i68_settings_check.mjs` holds no price room (69 of 69 on the merge); the
+  Terminal's unit tests read `roomed` itself.
+- **Solution:** the check reads `PRICE_FILL` from `priceRoom.ts` and computes the room as `roomed` does (split, floor at 0);
+  60 of 60 on the merged build.
+- **Status:** fixed in the commit after `e5371738` on the branch, not deployed (a check only; nothing on the site changes).
+  Tested by its author only (ledger `errors/M1010`).
+- **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

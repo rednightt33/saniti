@@ -33,7 +33,7 @@
    Exit 1 when a check fails; the report is OUT/i68_hide_check.json, the pictures OUT/*.png. */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -275,12 +275,18 @@ await ctx.close();
 }
 
 /* ---- 9. the axis (CP84 (1)) ---- */
+/* the share of the pane the visible candles fill, read from the Terminal's one place for it (RF28, UD485 B) */
+const PRICE_FILL = +readFileSync(fileURLToPath(new URL('../../../apps/edge-bff/terminal/src/data/priceRoom.ts', import.meta.url)), 'utf8').match(/export const PRICE_FILL = ([\d.]+)/)[1];
+if (!(PRICE_FILL > 0 && PRICE_FILL < 1)) throw new Error('i68_hide_check: PRICE_FILL not read from priceRoom.ts');
 let nearShot, farShot;
 {
   const o = await open(1440), q = o.p;
-  const axis = () => q.evaluate(() => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
-    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / 0.7; return [r[0] - k * .22, r[1] + k * .08] };
-    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } });
+  const axis = () => q.evaluate(FILL => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
+    /* the price pane's auto-fit (terminal/src/data/priceRoom.ts `roomed`): the candles fill FILL of the pane, the room split
+       8 : 22 above and below, the lower end held at 0 for prices (ERRORS M1010: the 70 % fit was written here, RF28 made it 30 %) */
+    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / FILL, min = r[0] - k * (1 - FILL) * 22 / 30;
+      return [r[0] >= 0 && min < 0 ? 0 : min, r[1] + k * (1 - FILL) * 8 / 30] };
+    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } }, PRICE_FILL);
   const close = (a, b) => !!a && !!b && Math.abs(a[0] - b[0]) <= 0.005 * (b[1] - b[0]) && Math.abs(a[1] - b[1]) <= 0.005 * (b[1] - b[0]);
   let x = await axis();
   check('the active pattern\'s target in view widens the axis: the series\' room around the candles and the target (0.5 %)', !!x.ax?.range && x.ax.taken.includes(T) && x.ax.range[1] > x.ax.base[1] && close(x.ps, x.want), x);

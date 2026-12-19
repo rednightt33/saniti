@@ -1029,6 +1029,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1007 | The Terminal opened with the shipped defaults (rail, buttons, Flow fold, logo), changed to the browser's settings once the chart was drawn (found by the user) | KS-33 |
 | M1008 | Chart 1 of a grid drawn 8 px into the chart below: a chart-box change not carried to the grid | KS-24, KS-08 |
 | M1009 | I68 closed a continuation wave's two correction points into a triangle and shaded the move into two-line patterns: shapes the price did not draw (found by the user) | KS-21 |
+| M1010 | The I68 browser check kept the price pane's old 70 % fit by hand; RF28 made it 30 %, three axis checks red on `main` | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

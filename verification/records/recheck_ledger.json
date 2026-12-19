@@ -43461,6 +43461,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1010",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "run": "",
+   "finding_id": "M1010",
+   "title": "The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit)",
+   "finding": "ERRORS M1010 symptom: i68_hide_check.mjs three axis checks red on main 65ae72fa (the price axis [1470, 5064] where the check wanted [2976, 4516]); the same on main alone.",
+   "errors": [
+    "M1010"
+   ],
+   "fix_commits": [],
+   "fix_note": "verification/terminal_api/terminal_look/i68_hide_check.mjs: PRICE_FILL read from terminal/src/data/priceRoom.ts, the room as roomed computes it",
+   "runs_on": "branch",
+   "author_test": "By its author only: i68_hide_check 60 of 60 on the merged build (3 red before)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run i68_hide_check.mjs on the beta's build: 60 of 60; change PRICE_FILL locally and see the check follow it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1010",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
