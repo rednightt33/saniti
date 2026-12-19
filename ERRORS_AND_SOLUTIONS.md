@@ -9437,8 +9437,10 @@ in its staleness check.
   anchors) the one seen first wins, though its shape no longer holds.
 - **General class:** every family can expire a candidate from `pending` (core.ts, one place); the wrong name appears where
   one structure has several typed variants, today the consolidation family's four-point form (rectangle or ascending;
-  descending, symmetrical or wedge), on every timeframe, both profiles, in I68 and the Pattern Scan page. How many
-  patterns it touches: not measured yet (needs the training replay).
+  descending, symmetrical or wedge), on every timeframe, both profiles, in I68 and the Pattern Scan page. Measured
+  2026-12-19 (`verification/chart_patterns/wedge_gallery.ts --stats`, snapshot `8772bef0c9dff439`, 300 stocks daily,
+  training set, Strict, consolidation family): 1,475 patterns listed as ended before their breakout while a rule of theirs
+  fails; 148 of them hide a twin whose rules all pass.
 - **Solution:** not built. Proposed with CP86: a candidate that expires while `pending` ends `dead` (withdrawn), or is
   listed only if its rules held on its last bar before the end, so the representative is a variant whose shape holds;
   counts before and after on the training set first.
