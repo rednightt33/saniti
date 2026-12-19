@@ -992,6 +992,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M973 | Leaderboard: the Universe dialog cut its names and last rows, centred on its empty body and grew past the window | KS-01, KS-03, KS-04, KS-21 |
 | M974 | Broker P&L: the Universe picker cut long names and its phone lists (a px height whole only for one row height) | KS-01, KS-03 |
 | M975 | The Universe picker drawn two ways on two pages | KS-23, KS-24 |
+| M990 | Terminal: a new layout shows the drawings of the layout before it (their owner, ticker or layout, never decided) | KS-11 |
 
 ### Checker findings with no ERRORS entry
 

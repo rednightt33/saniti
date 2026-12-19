@@ -10015,6 +10015,21 @@ in its staleness check.
 - **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
   runs at the end of the gesture, not on every step.
 
+### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; open, asked as UD500)
+
+- **Symptom:** after creating another layout in the Terminal, the drawings made in the previous layout are still on the chart.
+- **Verified cause:** a design gap, not a fault of the code as written: the drawings are kept per ticker on the EDGE account
+  (`terminal/src/app/drawings.ts:149-170`: the sets `chart`, `flow`, `pane_<id>` of a ticker; `terminal/src/data/drawingsApi.ts:45-46`)
+  and are left out of a layout on purpose (`terminal/src/app/layouts.ts:33-35` NOT_LAYOUT `ml.draw.`, `ml.drawings`); no
+  decision ever said whether drawings follow the layout (EXEC-DRAW-ALL-TF and EXEC-DRAW-PANES decided per ticker and on the
+  account, not the layout).
+- **Class:** a piece of a page's state whose owner (the ticker, the layout, the browser) was never decided, so it follows the
+  owner its storage happened to get; the same question stands for every account-side store a layout could hold (drawings,
+  compared assets `ml.assets.`, the side panels `ml.stats.`, `ml.broker.`).
+- **Status:** open; the owner is the user's decision UD500 (A drawings per layout, B per ticker as now, C per layout with a
+  "same drawings in every layout" switch); built after the answer (RF36).
+- **Lesson:** when a store is added, say which owner it follows (ticker, layout, browser, account) in the code and the docs.
+
 ### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** dark theme, the Backtest's condition window open: the selected side drawn #111 on a #232323 track
