@@ -53,3 +53,7 @@
 .ugf :focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
 .ugf .ugf-q input:focus-visible{outline:none}   /* rule 8: a field takes no ring; its box shows the focus */
 @media (max-width:640px){.ugf-hint{display:none}}
+/* a phone (the groups stacked): the match line takes its own line and the three buttons share the next one edge to edge, so
+   both lines start at the dialog's edge (UI_TABLES_LAYOUT L9, KS-36: the set alone at the far right of its line was found by
+   the probe at 390 and 360 px) */
+@media (max-width:600px){.ugf-m{flex-basis:100%}.ugf-b{flex:1 1 100%;margin-left:0}.ugf-b .btn{flex:1 1 0;min-width:0}}

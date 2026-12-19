@@ -967,6 +967,8 @@ const frameBad = sel => page.evaluate(([sel, R]) => {
   if (Math.abs(dr.right - 1 - br.right - R.edge) > 0.6) out.push('the set does not end on the right edge');
   if (!(br.top >= rr.bottom - 0.5)) out.push('the foot is not under the rule sentence');
   if (mr.right > br.left + 0.5 && Math.abs(mr.top - br.top) < 4) out.push('the match line runs into the buttons');
+  // KS-36: a foot on two lines starts both at the dialog's edge (a phone: the buttons edge to edge on the second)
+  if (br.top > mr.bottom - 0.5 && (Math.abs(br.left - mr.left) > 0.6 || Math.abs(dr.left + 1 + R.edge - br.left) > 0.6)) out.push(`the foot's second line starts ${(br.left - mr.left).toFixed(1)} px from its first`);
   if (m.scrollWidth > m.clientWidth + 0.5) out.push('the match line is cut');
   if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push('the dialog is not inside the window');
   if (getComputedStyle(d).fontFamily.split(',')[0].replace(/"/g, '').trim() !== 'Inter') out.push('not in Inter');

@@ -28,6 +28,8 @@ describe('one Universe picker on two pages', () => {
     // the buttons one set: they never wrap apart (the foot wraps between the match line and the set)
     expect(rule('.ugf-f')).toMatch(/flex-wrap:wrap/); expect(rule('.ugf-b')).toMatch(/flex:none/); expect(rule('.ugf-b')).toMatch(/margin-left:auto/);
     expect(css).toMatch(/@media \(max-width:640px\)\{\.ugf-hint\{display:none\}\}/);
+    // a phone: the match line on its own line, the three buttons edge to edge on the next (KS-36: both lines on one edge)
+    expect(css).toMatch(/@media \(max-width:600px\)\{\.ugf-m\{flex-basis:100%\}\.ugf-b\{flex:1 1 100%;margin-left:0\}\.ugf-b \.btn\{flex:1 1 0;min-width:0\}\}/);
   });
   it('760 px wide, three equal columns with a divider, one on a phone', () => {
     expect(css).toMatch(/\.ugp-dlg\[role="dialog"\]\{width:min\(760px,calc\(100vw - 16px\)\)\}/);
