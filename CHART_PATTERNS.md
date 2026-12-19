@@ -331,7 +331,9 @@ before step 9.
 
 ## 7. Changing an existing pattern
 
-The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
+The handoff for a refinement the user asks for is `verification/chart_patterns/REFINE_HANDOFF.md` (the user 2026-12-19:
+what to read, which data to download and what to do with it, the rounds with the user and the gallery's format, with the
+example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
 compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
 step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 
@@ -349,4 +351,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
 | Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
+| A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |
