@@ -119,3 +119,11 @@ describe('check round r2 P-02: the Log keeps the older rows a reader opened only
     expect(olderKept(held.slice(0, 2), held.slice(0, 2), null)).toEqual([]);
   });
 });
+
+describe('UD467: a held firing in the Log', () => {
+  it('says it waits for the schedule, then what went', () => {
+    expect(sentWords({ toast: 'deferred', browser: 'deferred', email: 'deferred' })).toBe('Held until the schedule opens');
+    expect(sentWords({ toast: 'sent', browser: 'sent', email: 'sent' })).toBe('Toast, Browser, Email');
+    expect(sentWords({ toast: 'stopped' })).toBe('Not sent: the alert stopped first');
+  });
+});

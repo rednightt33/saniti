@@ -165,7 +165,13 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   jsonb, `revision`, `next_check`; an index on (owner_key) and on (status, ticker, timeframe) for the worker's feed.
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
-  no_page | muted_schedule | email_limit | email_failed | too_late | plan_ended; an email is `sent` when queued and turns
+  no_page | muted_schedule | deferred | stopped | email_limit | email_failed | too_late | plan_ended; `deliver_at`: a
+  firing that read broker data (a data date) while the owner's schedule was closed is held, its channels `deferred` and
+  `deliver_at` the schedule's next opening (`next_open`: Market hours the next weekday's 08:45, Custom its next day's
+  `from`; UD467, the user 2026-12-19), and edge-bff's alert loop (`deliver_due`, every exchange) sends it then, judged at
+  that moment (`stopped` when its alert is no longer active, held again when its schedule changed), gives it a new
+  `event_id` so the stream sends it, and sets `deliver_at` to the moment it went; the stream leaves a held row out until
+  then; a once alert stops when it reached the person; an email is `sent` when queued and turns
   `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent, check round r2 D-06), `read_at`.
   The stream's rows also carry `show` (check round r2 D-01): whether the firing is still within the hour it is delivered
   in (`deliverable`, UD330 3A); the shell toasts and notifies only then. Purged after 90 days (UD335 8A) by edge-bff's hourly

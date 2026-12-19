@@ -152,7 +152,9 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
     browser notification and the email, ERRORS M847): the broker data's date (Flow) or the bar's time; "—" without */
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
 const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
-  email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+  email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
+  // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first
+  deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
   const went = Object.entries(sent).filter(([, v]) => v === 'sent').map(([k]) => k[0].toUpperCase() + k.slice(1));

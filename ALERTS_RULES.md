@@ -153,9 +153,16 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   menjadi "Email failed" atau "Email not sent: the address refuses mail" (D-06).
 - **Jadwal** (Notification settings): 24/7, Market hours (Senin–Jumat, jam bursa, waktu Jakarta), atau Custom (hari dan
   jam sendiri). Di luar jadwal alert **tetap diperiksa**, tetapi yang berbunyi hanya dicatat di Log sebagai **Muted**.
-  Jam jadwal dihitung per menit utuh: jadwal sampai 16:30 masih mencakup 16:30:59 (D-02). Alert Flow membaca data broker
-  yang terbit malam hari, jadi dengan jadwal Market hours bunyinya selalu Muted; aturannya menunggu keputusan user
-  (UD467).
+  Jam jadwal dihitung per menit utuh: jadwal sampai 16:30 masih mencakup 16:30:59 (D-02).
+- **Bunyi yang membaca data broker di luar jadwal ditahan** (UD467, user 19 Des: "A: dikirim saat bursa buka keesokan
+  harinya"; jadwal Custom sama: "Custom ikut aturan A"): alert Flow, dan pengecekan malam alert harga terhadap garis Flow,
+  membaca data broker yang terbit malam hari. Kalau saat itu jadwal tertutup, bunyinya langsung masuk Log dengan status
+  "Held until the schedule opens", lalu toast, notifikasi browser dan emailnya dikirim saat jadwal buka berikutnya: Market
+  hours pukul 08:45 hari kerja berikutnya (Jumat malam menjadi Senin 08:45; jadwal ini tidak mengenal hari libur bursa),
+  Custom pada jam mulai hari berikutnya yang dipilih. Alert "Once only" baru selesai saat itu. Bila alertnya dijeda,
+  dihapus atau sudah selesai sebelum jadwal buka, tidak ada yang dikirim ("Not sent: the alert stopped first"); bila
+  jadwalnya diubah, bunyi itu menunggu pembukaan jadwal yang baru. Saat terkirim, baris Log-nya naik ke paling atas. Bunyi
+  alert harga biasa di luar jadwal tetap Muted.
 - **Titik merah** di tab Alerts (menu kiri) dan di ikon Alerts pada rel kanan Terminal selama ada bunyi yang belum dibaca.
 
 ## 6. Batas

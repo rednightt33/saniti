@@ -170,6 +170,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
             # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
+            # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_010_edge_bff_alert_deliver_at.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
