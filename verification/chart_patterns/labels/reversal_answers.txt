@@ -6,3 +6,9 @@ R1 r01=Y r02=Y r03=N r04=N r05=N r06=N r07=Y r08=N r09=Y r10=N r11=Y r12=Y r13=Y
 R2 r01=Y r02=Y r03=Y r04=Y r05=R r06=Y r07=Y r08=R r09=Y r10=R r11=O r12=Y r13=O r14=R r15=Y r16=Y r17=N r18=O r19=Y r20=N r21=Y r22=Y r23=N r24=N
 R3 r01=N r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=R r10=Y r11=Y r12=Y r13=Y r14=N r15=Y r16=N r17=Y r18=P r19=Y r20=Y r21=Y r22=O r23=O r24=N
 # r23: huge double bottom
+R4 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=R r10=Y r11=Y r12=Y r13=Y r14=Y r15=Y r16=Y r17=Y r18=R r19=R r20=Y r21=Y r22=Y r23=Y
+# r10: ini double top (the engine called it a triple top; how a triple and the double inside it are named: CP105)
+# r23: sangat layak The user on the gallery: "Ini hanya feedback
+# seberapa banyak candle dari titik A ke B dan seberapa banyak candle dari titik B ke C. Mungkin bisa juga untuk
+# memfilter akurasi double top and triple top. And you're right, double top bisa ada di dalam triple top. Bahkan hampir
+# likely di dalam triple top pasti ada double top."
