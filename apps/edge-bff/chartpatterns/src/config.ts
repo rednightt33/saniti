@@ -41,6 +41,10 @@ export interface ReversalConfig {
   dtMinHeightAtr: number; dtMinPriorTrend: number; dtMaxFormationBars: number;
   /** double and triple: the breakout comes at most this many bars after the last bottom (derived from the answers) */
   dtMaxWaitBars: number;
+  /** double and triple: bars from the first bottom to the first neckline high (A to B) and from the last neckline high to
+      the last bottom (B to C), each at least these (the user on R4: "seberapa banyak candle dari titik A ke B dan ... dari
+      titik B ke C"; derived from the answers) */
+  dtMinLegAB: number; dtMinLegBC: number;
 }
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
@@ -321,7 +325,7 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
   ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false], ['maxLastShort', 0, 1, false],
-  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true],
+  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {

@@ -25,14 +25,28 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HE
    opened, and legs passing over swings: the profiles' other rules (swings, containment) differ, so a pattern is looked
    up where it was seen */
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['reversal'], reversal: { ...P.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
-  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, extremumTol: 1 } });
+  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, extremumTol: 1 } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 const datasetOf = new Map<string, string>();               // snapshot id -> dataset folder
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const scans = new Map<string, { st: Stock; ps: Pattern[] }>();
-function scan(dataset: string, ticker: string, profile: 'loose' | 'strict' = 'loose') {
-  const k = profile + '/' + dataset + '/' + ticker;
-  if(!scans.has(k)){ const st = loadFrom(path.join(DATASETS, dataset), ticker); scans.set(k, { st, ps: scanPatterns(st, OPEN[profile]).patterns as Pattern[] }) }
+const stocks = new Map<string, Stock>();
+/* the bars from WARM before the pattern's first point to SPAN after it (the engine reads at most trendLookback, ATR and
+   pivot bars back, all far under WARM): a scan of the window finds the pattern as the whole history does, in a fraction
+   of the time; the whole history only when the window does not find it */
+const WARM = 400, SPAN = 400;
+function scan(dataset: string, ticker: string, profile: 'loose' | 'strict' = 'loose', id = '') {
+  const sk = dataset + '/' + ticker;
+  if(!stocks.has(sk)) stocks.set(sk, loadFrom(path.join(DATASETS, dataset), ticker));
+  const st = stocks.get(sk)!, first = st.T.indexOf(id.split(':')[1] ?? '');
+  if(first >= 0){
+    const a = Math.max(0, first - WARM), b = Math.min(st.T.length, first + SPAN);
+    const w: Stock = { ...st, T: st.T.slice(a, b), O: st.O.slice(a, b), H: st.H.slice(a, b), L: st.L.slice(a, b), C: st.C.slice(a, b), V: st.V.slice(a, b) };
+    const ps = scanPatterns(w, OPEN[profile]).patterns as Pattern[];
+    if(ps.some(q => q.id === id)) return { st: w, ps };
+  }
+  const k = profile + '/' + sk;
+  if(!scans.has(k)) scans.set(k, { st, ps: scanPatterns(st, OPEN[profile]).patterns as Pattern[] });
   return scans.get(k)!;
 }
 const val = (p: Pattern, rule: string) => { const c = p.checks.find(x => x.rule === rule); return c ? Number(c.value) : null };
@@ -61,15 +75,16 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
+    if(answer === 'R') continue;                                       // unsure: counts for neither side of a limit
     if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
-    const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose'), p = ps.find(q => q.id === it.patternId);
+    const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId), p = ps.find(q => q.id === it.patternId);
     if(!p) { missing.push(`${tag} ${id}`); continue }
     items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
   }
 }
 const cases = JSON.parse(fs.readFileSync(path.join(LABELS, 'reversal_cases.json'), 'utf8')).cases;
 for(const c of cases){
-  const { st, ps } = scan(c.dataset, c.ticker), p = ps.find(q => q.id === c.id);
+  const { st, ps } = scan(c.dataset, c.ticker, 'loose', c.id), p = ps.find(q => q.id === c.id);
   if(!p) { missing.push(c.case); continue }
   items.push({ source: c.case, kind: 'case', type: p.type, answer: c.answer, ...figures(p, st, c.seen_at) });
 }

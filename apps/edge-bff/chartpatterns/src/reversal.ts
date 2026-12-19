@@ -181,6 +181,8 @@ export const reversal: Detector = {
         check('last_bottom_not_short', (last.p - before) / M, '<=', r.maxLastShort),
         ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', r.extremumTol)] : []),
         check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', r.minSeparation),
+        check('first_leg_bars', c.pts[1].x - c.pts[0].x, '>=', r.dtMinLegAB),
+        check('last_leg_bars', last.x - c.pts[c.pts.length - 1].x, '>=', r.dtMinLegBC),
       );
     }
     return out;

@@ -20,7 +20,7 @@ function path(from: number, legs: [number, number][]): number[] {
 }
 /* the mechanics are tested on fixed limits: the profiles' limits of doubles and triples are derived from the user's
    answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
-const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000 };
+const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
@@ -175,7 +175,7 @@ test('a triple whose middle bottom stands apart is none; the double drawn over i
   assert.deepEqual(ext, [100, 99]); assert.equal(Math.round(neck.price), 114, 'the neckline is the high the eye takes, over the smaller swing of 111 and 101.5');
   assert.ok((f[0].fingerprint.skipped_points as number) > 0);
   /* the rule refuses it: opened, the same bars are a triple */
-  assert.ok(confirmed(scanPatterns(B, { ...cfg, reversal: { ...cfg.reversal, extremumTol: 0.3 } })).some(p => p.type === 'triple_bottom'));
+  assert.ok(scanPatterns(B, { ...cfg, reversal: { ...cfg.reversal, extremumTol: 0.3 } }).patterns.some(p => p.type === 'triple_bottom' && p.times.confirmed !== null));
 });
 
 test('a double or triple breaks out within dtMaxWaitBars of its last bottom (CP102)', () => {

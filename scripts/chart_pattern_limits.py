@@ -12,8 +12,9 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   counted over the answers that pass every other limit (so a refusal another limit explains does not move this one);
   the limit sits halfway between the last value it keeps and the next value it refuses. With no refusal beyond the Y,
   the answers give no reason to refuse: the limit is the loosest Y. Repeated until no limit moves.
-- Strict: keeps STRICT_KEEP of the Y that Loose keeps (the tenth percentile of a `min` figure, the ninetieth of a
-  `max` one), never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
+- Strict: keeps STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in Strict
+  what the ninety-percent rule had dropped): it never refuses a picture the user accepted and refuses beyond the furthest
+  one, never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
 - The user's own screenshot cases (kind "case", answer Y) pass both profiles whatever the split says; a reading the user
   rejected on their own screenshot (a case answered N, O or P, e.g. a triple where they drew a double) is refused, by
   the one limit that costs the fewest accepted gallery pictures.
@@ -30,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = ROOT / 'verification/chart_patterns/labels/reversal.json'
 OUT = ROOT / 'apps/edge-bff/chartpatterns/src/calibration.ts'
-STRICT_KEEP = 0.9
+STRICT_KEEP = 1.0   # gallery R4 (Strict, the pages' default): at 0.9 Strict refused 24 of the 61 pictures the user accepted
 MIN_Y_STRICT = 10
 REFUSE = {'N', 'O', 'P'}
 TRIPLES = {'triple_bottom', 'triple_top'}
@@ -45,6 +46,8 @@ LIMITS = [
     ('dtMinHeightAtr', 'height_atr', 'min', False, None, 'the height (ATR)'),
     ('dtMaxFormationBars', 'formation', 'max', True, None, 'bars from the first top or bottom to the breakout'),
     ('dtMaxWaitBars', 'wait', 'max', True, None, 'bars from the last top or bottom to the breakout'),
+    ('dtMinLegAB', 'leg_ab', 'min', True, None, 'bars from the first bottom to the first neckline high (A to B)'),
+    ('dtMinLegBC', 'leg_bc', 'min', True, None, 'bars from the last neckline high to the last bottom (B to C)'),
 ]
 
 
