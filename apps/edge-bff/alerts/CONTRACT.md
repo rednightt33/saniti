@@ -68,7 +68,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   per transaction or a price level, no cross of lots against a fixed number) keep a screen of many stocks comparable and
   are not applied to one stock's alert (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and the
   Flow indicators). A universe attribute, a cross-section value or rank is refused (a screen-date value), as a Flow entry
-  with no per-bar value. The dialog builds its tests from `apps/edge-bff/terminal/src/app/alertModel.ts`;
+  with no per-bar value. A parameter's choices are the registry's own, the ones the chart computes (`oneStock` in the
+  grammar's limits and the registry's `ParamOptions`, EXEC-ALERT-LAYOUTS L7, ERRORS M908 A-01): the Screener's narrowing
+  of them (P17 a, VWAP without Session) is for a screen and is not applied to an alert, so VWAP Session reads as on the
+  chart. The dialog builds its tests from `apps/edge-bff/terminal/src/app/alertModel.ts`;
   `apps/alert-worker/tests/dialog-contract.test.ts` checks that every test it can build passes the worker.
 
 - **`drawing`**: `{ "kind": "drawing", "subject": <Side>, "op": <op>, "drawing": <DrawingRef> }`. The subject is a price
@@ -117,9 +120,13 @@ as last published, then again when the day's broker data is out (EXEC-ALERT-LINE
 intraday path): `bar` fires once per candle, so the evening re-check fires only where the day's candle has not. Broker data that arrives for several days at once is checked day by day, in order,
 each firing naming its data date (UD329 2A).
 
-The first reading of an alert (no state yet) fires nothing that closed, or was published, before the alert was made: a
-bar that is still forming fires when its conditions hold now (once, bar, minute); a Flow alert starts at the next data
-date. A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
+The first reading of an alert (no state yet) judges the price now (UD470 B, the user 2026-12-19: "langsung lah"; "A harusnya
+alert langsung bunyi, B tidak"): a bar that is still forming fires when its conditions hold now (once, bar, minute); with no
+bar forming (the market closed), the newest closed candle fires once at once when it already meets every condition
+(`at_creation: true` on the firing, dated by that candle, sent as any firing, whatever trigger); a Flow alert its newest
+data date the same. Older candles and data dates never fire. A line that starts after the newest candle has no value on
+it, so nothing fires until a candle reaches it. An edit that changes the definition is a new first reading; a candle that
+already fired does not fire again (its firing id, `alert_id:bar`, is applied once). A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
 held only at its close fires then. once per minute fires again on the forming bar after 60 seconds.
 
 ### 2.3 Expiry, late bars, corporate actions
@@ -224,13 +231,17 @@ the key in `x-alert-worker-key`, never logged):
 | Route | Does |
 |---|---|
 | `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
-| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, values, state}], states: {alert_id: state}, resend}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
+| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, at_creation?, values, state}], states: {alert_id: state}, revs: {alert_id: revision}, resend}`; each feed alert carries its `revision` (EXEC-ALERT-LAYOUTS L3). edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
 | `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 
 The worker (`apps/alert-worker`, README there) holds the feed in memory and reads every alert every ALERT_EVAL_SECONDS
 (15): the published bars of its (ticker, timeframe) from terminal-api, the live bars from Redis joined by their links,
 the conditions on every bar, the trigger. An alert's state is the worker's while its definition (conditions without the
-geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the worker has none.
+geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the worker has none. The worker hands a state
+with the revision it holds (`revs`) and edge-bff saves it only onto that revision; a feed that brings a new revision of the
+same definition (an edit of the name, the message, the notices) makes the worker hand its state again, so a state dropped
+for an edit that overlapped the exchange is never lost (ERRORS M996). A worker that sends no `revs`: edge-bff keeps the
+older guard (a state is not saved onto an alert edited after the exchange began).
 
 ## 6. Limits and email
 

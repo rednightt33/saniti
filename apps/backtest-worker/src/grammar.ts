@@ -51,7 +51,9 @@ import { lookbackSides, seriesLookbackStarts } from '../../edge-bff/screener/src
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
 
 /** The grammar's limits (the Screener's own dev values: SCREENER_CAP_BUDGET_MS 4500, SCREENER_WITHIN_MAX 130). */
-export interface GrammarLimits { capBudgetMs: number; withinMax: number }
+/** oneStock: the series of one stock, an alert's (EXEC-ALERT-LAYOUTS L7: the alert worker's readings; registry.ts
+    ParamOptions.oneStock); the Backtest never sets it */
+export interface GrammarLimits { capBudgetMs: number; withinMax: number; oneStock?: boolean }
 export const GRAMMAR_DEFAULTS: GrammarLimits = { capBudgetMs: 4500, withinMax: 130 };
 
 /** Metric reference kinds that have no per-day value in a backtest, with the reason the refusal gives. */
@@ -567,7 +569,7 @@ export function seriesOfRef(c: Calc, ref: unknown, field: string, limits: Gramma
   if (isObj(ref) && ref.kind === 'flow' && isD(ref.metric)) return dSeries(c, checkDRef(ref, field), field);
   const flow = tickerFlow(c), index: TickerBars | undefined = c.meta.index ? { ticker: 'IHSG', dates: [...c.meta.index.dates], bars: c.meta.index.bars } : undefined;
   let r: ResolvedSeries;
-  try { r = resolveSeries(ref as never, field, { capBudgetMs: limits.capBudgetMs, index, flow: flowBind(flow), catalog: METRICS_CATALOG }) }
+  try { r = resolveSeries(ref as never, field, { capBudgetMs: limits.capBudgetMs, index, flow: flowBind(flow), catalog: METRICS_CATALOG, ...(limits.oneStock ? { oneStock: true } : {}) }) }
   catch (e) { throw asValidation(e, field) }
   onResolved?.(r);
   return memoFull(c, r, field);

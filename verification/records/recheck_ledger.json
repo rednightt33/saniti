@@ -37134,11 +37134,13 @@
    "errors": [
     "M908"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M908 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M908 A-01: EXEC-ALERT-LAYOUTS L7: ParamOptions.oneStock and GrammarLimits.oneStock (alert-worker only) skip the Screener narrowing; seriesOfRef passes it to resolveSeries; KNOWN in dialog-contract.test.ts emptied",
+   "runs_on": "beta",
+   "author_test": "By its author only: conditions.test.ts \"L7\" (VWAP Session accepted, equal to F.vwap; the Screener binding still refuses); dialog-contract.test.ts; backtest-worker grammar, flow-grammar, pit, conditions-unchanged, version, hash-golden, lookahead 47 of 47; Screener core vitest; tripwire re-recorded",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "The Screener's parameter narrowing (resolveScreenerParams) to offer a one-stock reading the base options (VWAP Session), with the look-ahead gate; then KNOWN in dialog-contract.test.ts emptied.",
@@ -37646,11 +37648,13 @@
    "errors": [
     "M914"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M914 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9f841541"
+   ],
+   "fix_note": "ERRORS M914: the user's UD348 C (a position's alert reads up to the box's right edge), built in 9f841541",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker tests/geometry.test.ts \"UD348 C\"",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the failure as the checker wrote it on the build with the fix; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -42821,6 +42825,139 @@
    "recheck_action": "On Broker P&L pick a stock listed inside the period (or the fixture's ?ipo= and ?latep=): the inventory card and the Close and avg cost card open at its first close, Reset and a double-click on the date axis return there, zooming out reaches the earlier sessions with the note.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M989; verification/refine17/round5-u.md U3",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M994",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M994",
+   "title": "CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit",
+   "finding": "ERRORS M994 symptom: run 50455549100, job backtest-worker: server.test.ts \"a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT ... and the next job runs\" ended the next job FAILED; the same commit's other run passed.",
+   "errors": [
+    "M994"
+   ],
+   "fix_commits": [
+    "b9e097b9"
+   ],
+   "fix_note": "ERRORS M994: the user's UD469 \"A, perlebar margin\" (2026-12-19): the test's limit 3 s, download 3.5 s, bound 3,450 ms",
+   "runs_on": "beta",
+   "author_test": "By its author only: the test 3 of 3 alone and 4 of 4 run at once; the tripwire OK",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the fix: run the backtest-worker server tests under load (several in parallel) and see the next job finish.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M994; CI run 50455549100",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M995",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "M995",
+   "title": "A drawing with an alert offers Add alert again on right-click and Alt+A",
+   "finding": "ERRORS M995 symptom: right-click on a horizontal ray that holds an alert shows \"Add alert on horizontal ray…\", which opens a new alert; Alt+A with the ray chosen does the same.",
+   "errors": [
+    "M995"
+   ],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M995: EXEC-ALERT-LAYOUTS L2 (the user's \"Go gelombang 1\", 2026-12-19): alertOfDrawing() with the mark's layout rule; \"Edit alert on …\" opens the newest, Alt+A the same",
+   "runs_on": "beta",
+   "author_test": "By its author only: Terminal typecheck; vitest alertChoices.test.ts \"M995\" and layout_drawings.test.ts (26 of 26)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M995",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M996",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "M996",
+   "title": "An alert's worker state not saved after it was edited soon after its first reading",
+   "finding": "ERRORS M996 symptom: the beta's ANTM alert held state {} 6 and 9 minutes after its last edit while the worker read ANTM every cycle.",
+   "errors": [
+    "M996"
+   ],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M996: EXEC-ALERT-LAYOUTS L3: the feed carries revision, the worker hands revs and re-hands a state on a new revision of the same definition; save_states writes onto that revision",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker suite 72 of 72 (loop.test.ts \"L3\"); edge-bff test_alerts.py and test_alerts_page.py 38 of 38 (test_l3_a_state_is_saved_onto_the_revision_it_was_read_under)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M996",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l6",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "UD470",
+   "title": "An alert made while its newest candle (or data date) already meets every condition fires once at once",
+   "finding": "UD470 B (the user 2026-12-19: \"langsung lah\"; with two pictures: \"A harusnya alert langsung bunyi, B tidak\"): the first reading of an alert with no live bar (the market closed) fires the newest closed candle once, at_creation, when every condition holds on it, sent as any firing whatever the trigger; a Flow alert its newest data date; a line that starts after the newest candle has no value on it and does not fire; older candles never fire; an edit of the definition reads anew but a candle that fired does not fire twice (firing id).",
+   "errors": [],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: engine.test.ts and loop.test.ts first-reading tests (price and Flow) rewritten for the rule; E-04 test acknowledges the creation firing; alert-worker suite 72 of 72",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with the market closed: make a close-above alert on a horizontal ray under the newest candle (fires once at once, toast and Log dated by that candle) and one on a ray that starts after the newest candle (nothing); a Flow alert whose newest data date meets it (fires once); edit the name (no second firing), edit the level (reads anew, the same candle not twice); with the market open the live bar is judged as before.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS L6; apps/edge-bff/alerts/CONTRACT.md 2.2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M997",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M997",
+   "title": "CI red on main 3920f48d: SCREENER_ONBOARDING.md's line pointer into the Screener registry moved by L7",
+   "finding": "ERRORS M997 symptom: run 50479362868, job screener-worker: onboarding_pointers.test.ts \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it\": SCREENER_ONBOARDING.md:456 registry.ts:435 startParams is on line 438.",
+   "errors": [
+    "M997"
+   ],
+   "fix_commits": [
+    "52628034"
+   ],
+   "fix_note": "ERRORS M997: the pointer reads registry.ts:438; a change to a file a document cites by line runs the pointer check with its targeted tests",
+   "runs_on": "not_code",
+   "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run apps/screener-worker/tests/onboarding_pointers.test.ts on main; look for other documents that cite the files of 9d359818 by line (alerts.py, engine.ts, sites.ts, loop.ts, conditions.ts, grammar.ts, registry.ts, terminal alerts.ts and drawings.ts) whose lines moved.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M997; CI run 50479362868",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

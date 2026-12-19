@@ -842,7 +842,9 @@ export function initDrawings(ctx: Ctx) {
     const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
     if(target) {
       // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
-      ctxItem(iconAlarm, `Add alert on ${target.name}…`, 'Alt + A', true, () => ctx.alerts!.open(undefined, target));
+      // ERRORS M995: a drawing that already has an alert offers that alert to edit, not a second one
+      const has = ctx.alerts!.alertOf(target);
+      ctxItem(iconAlarm, `${has ? 'Edit' : 'Add'} alert on ${target.name}…`, 'Alt + A', true, () => ctx.alerts!.openFor(target));
       menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     }
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);

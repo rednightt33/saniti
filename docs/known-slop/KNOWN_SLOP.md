@@ -1010,6 +1010,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M991 | The live site's older code can orphan the beta's alerts on a layout's drawings (rows given a new meaning) | KS-27 |
 | M992 | A browser test of the admin page failing by timing on main too (the reference requests' 503 caught by its watch) | KS-29 |
 | M993 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
+| M994 | CI red once: a timeout test's next job held to the same 1-second limit on a slow runner | KS-29 |
+| M995 | A drawing with an alert offered Add alert again on right-click and Alt+A (found by the user) | KS-24 |
+| M996 | An alert's worker state dropped by edge-bff's edit guard and never sent again | KS-22 |
+| M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
 | M998 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
 | M999 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
 

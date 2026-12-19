@@ -45,6 +45,8 @@ export function tailOf(keys: readonly string[], closeMs: readonly (number | null
   const seen = state?.seen ?? closed, day = dataDays ? state?.day ?? data : undefined, floor = day === undefined || seen < day ? seen : day;
   let lo = 0, hi = Math.max(0, last);
   while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] > floor) hi = m; else lo = m + 1 }
+  // UD470 B: a Flow alert's first reading may fire its newest data date (engine.ts step), so that date's values are kept
+  if (dataDays && state?.day === undefined && data !== undefined) { const i = keys.indexOf(data); if (i >= 0 && i < lo) lo = i }
   return { from: lo, floor };
 }
 

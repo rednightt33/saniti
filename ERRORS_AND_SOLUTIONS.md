@@ -9032,7 +9032,7 @@ in its staleness check.
 - **Root cause (verified):** `shared/alert-geometry.ts` stepped future points by weekdays for every timeframe and sampled the running day's times; `engine.ts` took candidates oldest first up to the cap; the legend's offer read the registry without the output kinds; the follow-up of a pane's settings re-armed on any moved field; `conditions.ts` refused before its daily test; `alert-output-kinds.json` listed I09, I12 and I54's codes as `direction`.
 - **General class:** a rule fixed on the path observed and not on the others the same mechanism reaches (KS-24).
 - **Solution:** `periodOf` places weekly and monthly future points by period; real hits first and log-only ones fill the rest (a once alert gets one log-only and its first real hit); `hasAlertKind` decides the offer; a stopped alert re-arms only when its timeframe, trigger or expiry moved; the daily test before the refusal; I09, I12 and I54 `value`, I68 `none` (the merge with `main` of 2026-12-18 met ERRORS M852 (4), which marked I68's breakouts `event` so that every output has a kind; the worker's registry does not hold I68 (M840: Terminal-only), so the dialog would offer an alert the worker refuses at Create; `tests/dialog-contract.test.ts` fails on `event`, and `none` is also a kind, so both tests pass; I68 becomes alertable when the worker reads it); `weekdayTimes` per weekday without the running day. E2-07 is the user's decision (UD348: should a position alert stop at its drawn right edge?).
-- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07 open (UD348).
+- **Status:** E2-01 to E2-06 and E2-08 fixed in `0d78c6e2`, on the beta since `4de55dc4`; tested by its author only (the worker's tests, the geometry tests). E2-07: the user's UD348 C built in `9f841541` (a position's alert reads up to the box's right edge), on the beta since `202b1ace`; tested by its author only.
 - **Lesson:** a re-check reads the mechanism on every path; the rest of a partly fixed item is a finding of its own.
 
 ### M915 — Alert delivery after the fixes of M901, M902 and M909 (found 2026-12-18 by the re-check agents_20261218-alerts-r1, D2-01 to D2-11; fixed in `a2f87a81` except D2-02's reader of the health, on the beta since `4de55dc4` (2026-12-18, M4); tested by its author only)
@@ -9144,13 +9144,19 @@ in its staleness check.
 - **Status:** fixed in `9aa68870` and `4ac16866`, on the beta since `4de55dc4`; tested by its author only (`page_check.mjs` at four widths and dark, `tests/test_alerts.py` the Log's days, paging and CSV, the page's vitest).
 - **Lesson:** a page's counts and periods come from where the limits are counted.
 
-### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 open; tested by their author only)
+### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 fixed in `9d359818` (EXEC-ALERT-LAYOUTS L7, 2026-12-19), on the beta since `3920f48d` (2026-12-19, with the alert-worker upload); tested by their author only)
 
 - **Symptom:** checker T: eight category outputs (I09, I12, I54 direction, I58 color_index, I59 positive, I63 wt1_color, wt2_color) were offered with empty From/To lists (T-05); I68 Chart Patterns shipped with no alert kind and its guard test was red (T-06). The main agent's guard test (A-01): VWAP with its registry default anchor Session, as the chart opens it, is refused by the worker ("use one of Week, Month, Quarter, Year").
 - **Root cause (verified):** T-05: their kind was category but the registry lists no categories for them; T-06: a new lab indicator the worker does not compute (I68) entered the registry without a kind; A-01: the worker binds through the Screener's parameter narrowing (`screener/src/core/registry.ts` resolveScreenerParams), which offers VWAP's anchors without Session.
 - **General class:** the dialog's offer and the worker's acceptance kept apart (KS-24, KS-22).
 - **Solution:** I68's outputs are none (the worker does not run the pattern engine); the eight listless codes are a state (two values) or a value (more); `apps/alert-worker/tests/dialog-contract.test.ts` holds every output the dialog offers to the worker's check, derived from the kinds file, with the open gap A-01 named until fixed.
-- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 open: the fix is a change of the Screener's shared narrowing for a one-stock reading (the Backtest and the Screener read it too, the look-ahead gate); EXEC open parts, trigger: the next alerts engine round, before alerts reach the live site.
+- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 fixed on the branch (EXEC-ALERT-LAYOUTS L7, the user's
+  "Ok" to the plan and "Go gelombang 1", 2026-12-19; on the beta since `3920f48d`): a one-stock reading (`ParamOptions.oneStock`, `GrammarLimits.oneStock`,
+  set only by alert-worker) skips the Screener's narrowing of the choices (P17 a) and takes the registry's own, the ones the
+  chart computes; `seriesOfRef` passes it to `resolveSeries`, so the worker computes VWAP Session as the chart does
+  (`apps/alert-worker/tests/conditions.test.ts` "L7": accepted and equal to `F.vwap`; the Screener's binding still refuses
+  it); `dialog-contract.test.ts` `KNOWN` emptied. The Screener and the Backtest pass no `oneStock` and read as before (the
+  look-ahead gate 47 of 47, the Screener core suite, the Backtest tripwire re-recorded); tested by its author only.
 - **Lesson:** derive what a dialog offers from what its reader accepts, and test the two together.
 
 ### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; D-05 and D-09 fixed by the user's decisions UD346 B and UD347 C in `8bcc161f`, on the beta since `4de55dc4` (2026-12-18, M4), tested by its author only; D-02 open: to verify on the beta)
@@ -9886,6 +9892,99 @@ in its staleness check.
 - **Status:** the formatter fixed in `51dc1a3a`, on the beta since `743b175e` (the user's "Ok", 2026-12-19); tested by
   its author only. The Screener test: a timing flake, not a defect of this work: the rerun of the failed jobs (run `50353804472`, attempt 2) passed the edge-bff job whole (job `155370925050`); edge-bff-pages failed again on the formatter alone (job `155370925706`, 1 of 1880), as `main` does not hold `51dc1a3a` yet.
 - **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
+
+### M994 — CI red on `main` `265964f6` (Backtest look-ahead gate, backtest-worker job, one of the commit's two runs): the timeout test's next job ran under the same 1-second limit on a slow runner (found 2026-12-19 in the CI read at the end of the UD467 deploy, run `50455549100`; not this work's code; the user's UD469 A "perlebar margin", fixed in `b9e097b9`, on the beta since `3920f48d` (2026-12-19, the commit of `main` the backtest-worker upload came from); tested by its author only)
+
+- **Symptom:** `apps/backtest-worker/tests/server.test.ts` "a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its
+  thread is stopped, and the next job runs" (line 583): the next job ended `FAILED` where `FINISHED` was expected; 327 of 328
+  passed. The same commit's other run of the gate (`50455546756`) passed it whole; it passes locally 3 of 3. The commits of
+  this deploy change no file of `apps/backtest-worker`. The red of `0bc3c7ab` (Record statuses: ERRORS M953's heading
+  named a commit the beta ran only once the deploy ended) is the records' order, mended by `265964f6`; its other runs were
+  cancelled by that push.
+- **Root cause (verified in the test):** the test starts the app with `BACKTEST_TIMEOUT_SECONDS=1` for the job it makes time
+  out, and the job it then runs to show the thread was freed works under that same 1-second limit: on a runner slow enough
+  that BBCA's default job takes over a second, it times out too.
+- **General class:** a test whose limit is the size of the work it measures (KS-29).
+- **Solution:** the user's UD469 (2026-12-19): "A, perlebar margin". The test runs under a 3 s limit (was 1 s), the
+  timed-out job's download 3.5 s and its deadline bound 3,450 ms, so the next job has three times the room; the Backtest
+  tripwire's worker record names the change (`scripts/screener/backtest_worker_baseline.json`, EXEC-TERMINAL-ALERTS);
+  `engine_version` unchanged (`9d5143a0`: no source file changed).
+- **Numbered:** M958, then M962, until the merges of `main` `158b782f` and `f9293d88` (2026-12-19), where other sessions' entries took them.
+- **Status:** fixed in `b9e097b9`, in `main` since `3920f48d` (2026-12-19; CI reads it on that push); tested by its author only (the
+  test 3 of 3 alone and 4 of 4 run at once; the server suite 29 of 30, the one failure the heap-limit test that fails in the
+  session's container without this change too).
+- **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
+
+### M995 — A drawing that already has an alert offers "Add alert" again on right-click (and on Alt+A), not its alert to edit (found 2026-12-19 by the user, a picture of the ANTM horizontal ray with its alarm mark: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit alert, bukan add alert lagi"; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L2, gelombang 1, the user's "Go gelombang 1" 2026-12-19), on the beta since `3920f48d` (2026-12-19); tested by its author only)
+
+- **Symptom:** right-click on a horizontal ray that holds an alert shows "Add alert on horizontal ray… Alt + A", which opens
+  a new alert's dialog; Alt+A with the ray chosen does the same.
+- **Root cause (verified in the code):** the chart menu writes the item whatever the drawing holds
+  (`apps/edge-bff/terminal/src/app/drawings.ts:804`, `ctx.alerts.open(undefined, target)`), and Alt+A with one drawing
+  chosen opens a new alert too (`terminal/src/app/alerts.ts:92`); the alerts module knows a drawing's alerts
+  (`byDrawing()`) and has `edit(a)`, which only the alarm mark on the chart and the right panel use.
+- **General class:** an entry point that opens a new item where one exists, its siblings opening the existing one (KS-24).
+- **Solution:** every way into a drawing's alert (the chart menu, Alt+A on a chosen drawing) opens its alert to edit when it
+  has one ("Edit alert on horizontal ray…"), a new one only when it has none; with two or more alerts on one drawing, the
+  newest, the others in the right panel. One lookup, `alertOfDrawing()` (`terminal/src/app/alerts.ts`), reads the drawing's
+  alerts with the same layout rule as its alarm mark (`alertsByShownDrawing`, `drawingScope.reads`), so an alert on the same
+  drawing id in another layout is not offered; the surface's `alertOf()` names the menu item and `openFor()` opens it
+  (EXEC-ALERT-LAYOUTS L2; `terminal/tests/alertChoices.test.ts` "M995").
+- **Numbered:** M963 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M963.
+- **Status:** fixed, on the beta since `3920f48d` (2026-12-19); tested by its author only (the Terminal's typecheck and
+  its vitest, 26 of 26 in the two files).
+- **Lesson:** an action on a thing that may already exist asks first whether it does, on every path to it.
+
+### M996 — An alert's worker state not saved after it was edited soon after its first reading (found 2026-12-19 by the main agent reading the beta for the user's ANTM question; the mechanism suspected, the check named; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L3, gelombang 1), on the beta since `3920f48d` (2026-12-19, with the alert-worker upload); tested by its author only)
+
+- **Symptom:** the beta's only alert (ANTM 1D, close above a horizontal ray, made 08:41 UTC, edited 08:44 UTC) still held
+  the state `{}` at 08:50 and 08:53 UTC, while the alert worker read ANTM on every cycle (its log: the ANTM files read at
+  08:42, 08:43, 08:48) and reports no unreadable alert. The firing itself does not depend on it (the worker reads with the
+  state it holds); after a worker restart the alert would start again from its first reading.
+- **Root cause (suspected):** the worker hands a state once, when it changes (`sites.ts record`); edge-bff skips a state
+  whose alert was edited after the exchange began (`alerts.py save_states` `since`, check round r2 E-04), so a state handed
+  in the exchange an edit overlapped is dropped, and an edit that leaves the definition as it was (a name, a message, the
+  notices) makes the worker keep that state and never hand it again. The worker hands the state after an edit in a
+  reproduction (`antm_repro`), and edge-bff's loop saves a state handed after an edit (a loop simulation): the gap is the
+  dropped hand-over. Check that confirms it: make an alert on the beta, wait a minute without editing it, read its state
+  (expected saved); then edit only its name within the next exchange and read it again (expected `{}` kept).
+- **General class:** a value sent once and skipped on the receiving side with no way to send it again (KS-22).
+- **Solution:** the feed carries each alert's revision (`alerts.py feed`); the worker holds it (`sites.ts HeldAlert.rev`)
+  and hands each state with the revision it holds (`revs` in the exchange's answer); edge-bff saves a state only onto that
+  revision (`save_states`, `revision=%s`), and the worker hands its state again when a feed brings a new revision of the same
+  definition (an edit of the name, the message or the notices), so the state dropped for an overlapping edit is sent again
+  under the new revision. A worker that sends no `revs` keeps the `since` guard (both sides deploy apart). A firing's own
+  state keeps the `since` guard in `apply`; the re-hand covers it too (the held state includes the firing). The base of the
+  feed by revision of L5 (EXEC-ALERT-LAYOUTS L3; tests: `apps/alert-worker/tests/loop.test.ts` "L3",
+  `apps/edge-bff/tests/test_alerts.py::test_l3_a_state_is_saved_onto_the_revision_it_was_read_under`).
+- **Numbered:** M964 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M964.
+- **Status:** fixed, on the beta since `3920f48d` (2026-12-19, alert-worker `9cfab84c`): the beta's ANTM alert, whose state
+  held `{}`, has its state saved since the first exchange after the upload (11:11 UTC; revision 3). The suspected cause not
+  confirmed on the beta (the check above was not run: the fix removes the path either way); tested by its author only (the alert-worker suite 72 of 72,
+  edge-bff `test_alerts.py` and `test_alerts_page.py` 38 of 38).
+- **Lesson:** a guard that drops a message needs the sender to send it again.
+
+### M997 — CI red on `main` `3920f48d` (Backtest look-ahead gate, screener-worker job): a document's line pointer into the Screener registry moved by EXEC-ALERT-LAYOUTS L7 (found 2026-12-19 in the CI read at the end of the gelombang 1 deploy, run `50479362868`; fixed by the records commit that follows `10c8a6d5` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names
+  one file, existing lines, and the symbol written next to it": `SCREENER_ONBOARDING.md:456`
+  `apps/edge-bff/screener/src/core/registry.ts:435` `startParams` is on line 438. Every other job of the gate passed
+  (alert-worker, backtest-worker, pattern-worker, chartpatterns, the Screener and Backtest pages). The deployed code is
+  not affected: a document's pointer only.
+- **Root cause (verified in the diff):** `9d359818` added three lines above `startParams` in `registry.ts` (`ParamOptions.oneStock`
+  and the skip of the narrowing), and the commit did not run the pointer check that guards `SCREENER_ONBOARDING.md`
+  (it lives in the screener-worker suite, which the targeted tests of the change left out: the Screener core and the
+  Backtest gate suites were run).
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted
+  tests of a change to that file do not include (KS-30, KS-29).
+- **Solution:** the pointer reads `registry.ts:438`; the check passes (2 of 2). For the class: a change to a file that a
+  document cites by line (`SCREENER_ONBOARDING.md` points into the Screener core, the Backtest core and the workers) runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` with its targeted tests. A scan of every Markdown file for line
+  pointers into the nine files of `9d359818` whose line changed found no other live one (the others name another
+  `engine.ts`, the Backtest's or the Screener's, or are dated check records).
+- **Status:** fixed by the records commit that follows `10c8a6d5` in `main` (no service deploys from it); its CI run read at
+  the end of the work; tested by its author only.
+- **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-19 — EXEC-ALERT-LAYOUTS gelombang 1: the beta (`edge-bff`), screener-worker and pattern-worker on `3920f48d`; `alert-worker` and `backtest-worker` uploaded from it
+
+- **The user's words (2026-12-19):** "Go gelombang 1" (L2, L3, L7, L6), then "Deploy wave 1 to beta", answering the question
+  that named the push of `main` (the beta's edge-bff, screener-worker and pattern-worker: one file of the Screener core
+  changed, the Screener's results not), the uploads of alert-worker (L3, L6, L7) and backtest-worker (engine_version only,
+  the Backtest's results not), that the beta's ANTM alert would read anew and may fire at once, and that the live site
+  stays as it is.
+- **Sync:** `origin/main` `f9293d88`, contained in the session branch (no other push since); the beta `/version` `8ee3a90f`
+  (as recorded), the live site `6c739f7f`; edge-bff `df919684` SUCCESS, alert-worker `b3d988e2` SUCCESS, backtest-worker
+  `59ff47d0`, screener-worker `54d4c089` and pattern-worker `9bef80d5` SLEEPING; nothing WAITING or BUILDING. Tests on the
+  head: alert-worker 72, edge-bff alerts and the Alerts page in Chromium 38, Terminal typecheck and vitest 26,
+  backtest-worker grammar, Flow, pit, conditions-unchanged, version, hash-golden and look-ahead 47, Screener core 510 (one
+  skipped), records 22, the tripwire OK.
+- **Order:**
+  1. **`main` `f9293d88` → `3920f48d`** (fast-forward, 11:10 UTC): **`edge-bff` (the beta) `c61c5b1b`** SUCCESS,
+     **screener-worker `a7e19586`** SUCCESS, **pattern-worker `7a9ac5fc`** SUCCESS.
+  2. **`alert-worker` `9cfab84c`** SUCCESS: CLI upload of `git archive 3920f48d` of its Dockerfile's COPY paths (121 files)
+     with its Dockerfile and `railway.json` at the root; started 11:10:56, the beta's feed (1 alert, 0 unreadable) at 11:11:14.
+  3. **`backtest-worker` `9745d705`** SUCCESS: CLI upload of `git archive 3920f48d` of its Dockerfile's COPY paths (104
+     files); its start line answers `engine_version` `31ad1a23fc172c9d`, the tripwire's record.
+- **Checks (after):** the beta `/version` `3920f48d`; `/ready`, `/alerts-app/`, `/terminal-app/` 200; `/api/v1/alerts` 401
+  without a session; no `alert_exchange_failed` in the beta's log; the live site stays `6c739f7f`. On dev (read-only): the
+  beta's ANTM alert fired at its new first reading (L6, UD470 B): one firing at 11:11:27 for the candle of 2026-12-18,
+  toast, browser and email `sent`; its state now saved (`seen` and `fired` 2026-12-18, revision 3), where it held `{}`
+  before (L3, ERRORS M996). Not checked from the session: the drawing menu's "Edit alert on …" in a signed-in browser
+  (L2) and a VWAP Session alert made in the dialog (L7).
+- **Rollback:** redeploy `df919684` on `edge-bff`, `b3d988e2` on alert-worker (removed: re-upload `git archive 8ee3a90f`),
+  `59ff47d0` on backtest-worker (the same), and the previous screener-worker and pattern-worker deployments.
+
 ## 2026-12-19 — The beta (`edge-bff`) on `8ee3a90f`: EXEC-REFINE-17DEC rounds 4 and 5 (floating dialogs, the Terminal's room, drawings per layout and the rest); migration 20261219_020
 
 - **The user's words (2026-12-19):** after the deploy question (migration `20261219_020` on the shared database, then a push of

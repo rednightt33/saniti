@@ -17,7 +17,7 @@ function bars(sig: number[], closes: (number | null)[], data?: number[]): Evalua
 const ids = (fs: { firing_id: string }[]) => fs.map(f => f.firing_id);
 const run = (trigger: Trigger, e: Evaluated, s: AlertState | null, now: number) => step('a_0123456789abcdef0123', trigger, e, s, now);
 
-test('first reading: nothing closed before fires; the live bar fires when it holds (not bar_close)', () => {
+test('first reading: the live bar fires when it holds (not bar_close); with no live bar, the newest closed candle that holds fires once (UD470 B)', () => {
   const e = bars([1, 1, 1], [T0 - 10 * min, T0 - 5 * min, null]);
   for (const t of ['once', 'bar', 'minute'] as const) {
     const r = run(t, e, null, T0);
@@ -27,8 +27,16 @@ test('first reading: nothing closed before fires; the live bar fires when it hol
   }
   const c = run('bar_close', e, null, T0);
   assert.deepEqual([c.firings.length, c.state.seen], [0, e.keys[1]]);
-  // a closed newest bar on the first reading (after hours): nothing fires
-  assert.equal(run('bar', bars([1, 1], [T0 - 10 * min, T0 - 5 * min]), null, T0).firings.length, 0);
+  // UD470 B (the user 2026-12-19: "langsung lah"; "A harusnya alert langsung bunyi, B tidak"): after hours the newest closed
+  // candle is the price now: it fires once when it holds, for every trigger, dated by it; an older candle that held does not
+  for (const t of ['once', 'bar', 'minute', 'bar_close'] as const) {
+    const r = run(t, bars([1, 1], [T0 - 10 * min, T0 - 5 * min]), null, T0);
+    assert.deepEqual([r.firings.length, r.firings[0]?.bar_time, r.firings[0]?.at_creation], [1, bars([1, 1], [T0 - 10 * min, T0 - 5 * min]).keys[1], true], t);
+    assert.equal(run(t, bars([1, 1], [T0 - 10 * min, T0 - 5 * min]), r.state, T0 + 60_000).firings.length, 0, `${t}: once, not at every reading`);
+  }
+  assert.equal(run('bar', bars([1, 0], [T0 - 10 * min, T0 - 5 * min]), null, T0).firings.length, 0, 'only the newest candle is the price now');
+  // with a live candle that does not hold, the newest closed one that held does not fire: the live candle is the price now
+  assert.equal(run('bar', bars([1, 1, 0], [T0 - 10 * min, T0 - 5 * min, null]), null, T0).firings.length, 0);
 });
 
 test('once per bar: fires once on the live bar, not again at its close; a bar that held only at its close fires then', () => {
@@ -86,10 +94,12 @@ test('after a long gap the real hit fires first; the log-only ones fill what is 
   assert.deepEqual(o.firings.map(f => !!f.log_only), [true, false]);
 });
 
-test('a Flow alert: each data date after the last one read, in order, with its data date; the first reading reads none', () => {
+test('a Flow alert: each data date after the last one read, in order, with its data date; the first reading fires only its newest date when it holds (UD470 B)', () => {
   const e = bars([1, 0, 1, 1, 0], [1, 1, 1, 1, null], [1, 1, 1, 1, 0]);
   const first = run('bar', e, null, T0);
-  assert.deepEqual([first.firings.length, first.state.day], [0, e.keys[3]]);
+  assert.deepEqual([first.firings.map(f => [f.data_date, f.at_creation]), first.state.day], [[[e.keys[3], true]], e.keys[3]]);
+  assert.equal(run('bar', e, first.state, T0).firings.length, 0, 'once');
+  assert.equal(run('bar', bars([1, 0, 1, 0, 0], [1, 1, 1, 1, null], [1, 1, 1, 1, 0]), null, T0).firings.length, 0, 'the newest date does not hold: nothing');
   const r = run('bar', e, stateOf({ v: 1, day: e.keys[0] }), T0);      // three dates published at once
   assert.deepEqual(r.firings.map(f => f.data_date), [e.keys[2], e.keys[3]]);
   assert.equal(r.state.day, e.keys[3]);
