@@ -9671,7 +9671,7 @@ in its staleness check.
 - **Lesson:** a loop that reads outside sources says, in its health, how long its current turn has run and when each
   source last answered.
 
-### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01, D-02, D-04, D-05, D-06, D-07; D-03 asked as UD467; fixed in `f7c6457d`, `19611c32` and, D-07 by the user's UD468 "a dan b", `ce6e3bef`, on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
+### M953 — Alert delivery: a late firing the server called sent showed nothing, a schedule's end minute muted the closing bar, firings after a restart were "no page", a queued email read as sent, sounds not unlocked (found 2026-12-18 by check round agents_20261218-alerts-r2, D-01 to D-07; fixed in `f7c6457d`, `19611c32`, D-07 by the user's UD468 "a dan b" in `ce6e3bef` and D-03 by the user's UD467 A in `5eff4f01` (migration 20261219_010 applied 2026-12-19), on the beta since `f0b38993` (2026-12-18, edge-bff `557126a6`; alert-worker `b3d988e2`, backtest-worker `59ff47d0`, screener-worker `b86e5eea`); tested by its author only)
 
 - **Symptom:** D-01 (high): a firing read 10 to 60 minutes before it reached the stream (a worker restart, an edge-bff
   outage) was marked sent and spent a "Once only" alert, but the shell showed no toast, no sound and no notification.
@@ -9698,12 +9698,16 @@ in its staleness check.
   stays as apply left it, as D2-05 decided for an email that cannot go). D-07: the user's UD468 (2026-12-18, "468 a dan b
   jalankan"): on a tab being looked at, a firing whose alert sends a browser notification and no toast shows a toast (A),
   and the browser notification shows there too (B; UD332 5A had it only for a tab not looked at). D-03: the user's UD467
-  (2026-12-19, "A: dikirim saat bursa buka keesokan harinya"): a Flow firing read after the session is held and sent at the
-  schedule's next opening; not built yet (the user's go awaited; EXEC.md EXEC-TERMINAL-ALERTS open parts).
+  (2026-12-19, "A: dikirim saat bursa buka keesokan harinya"; Custom "Pilihan 1, Custom ikut aturan A"; "Go"): a firing
+  that read broker data (a data date) while the schedule was closed is written with its channels `deferred` and
+  `deliver_at` the schedule's next opening (`next_open`: Market hours the next weekday's 08:45, Custom its next day's
+  `from`), and the alert loop's `deliver_due` sends it then, with a new event id so the stream sends it (`stopped` when the
+  alert stopped first, held again when its schedule changed); a once alert stops then; migration `20261219_010`
+  (`alert_events.deliver_at`); `tests/test_alerts.py` ud467 (3), `tests/test_alerts_page.py` ud467 (Chromium).
 - **Status:** D-01, D-02 and D-06 fixed in `f7c6457d`, D-04 and D-05 in `19611c32`, D-07 in `ce6e3bef`, on the
   beta since `f0b38993`; tested by its author only (`tests/test_alerts.py` r2 d01, d02, d04, d06; `tests/test_alerts_page.py` 5 pass in
   Chromium, ud468 failing on the shell before it; D-05 has no headless measure: Chromium starts audio contexts running);
-  D-03 open (decided UD467 A, build awaiting the user's go).
+  D-03 in `5eff4f01` and `804d1f15`, on the branch, its migration applied (DATABASE_CHANGELOG 2026-12-19).
 - **Lesson:** when the server decides whether something reached the person, the browser shows by the server's verdict,
   not by a clock of its own.
 

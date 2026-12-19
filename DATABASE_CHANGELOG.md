@@ -1,5 +1,21 @@
 # Database changelog
 
+## 2026-12-19 — UD467: migration 20261219_010 (a firing held until the owner's schedule opens) applied on the shared database
+
+The user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya" (register UD467, check round r2 D-03), for a Custom
+schedule "Pilihan 1, Custom ikut aturan A", then "Go, abis itu kamu ensure that it works.. then langsung deploy".
+
+- **`20261219_010_edge_bff_alert_deliver_at.sql`:** the column `edge_bff.alert_events.deliver_at` (timestamptz, nullable):
+  when a firing that read broker data while the owner's schedule was closed is sent (the schedule's next opening; set to
+  the moment it went once sent); the partial index `alert_events_deliver` (deliver_at) where it is set; the comment of
+  `sent` lists every status. Expand-only: code before it names its columns in every INSERT and reads no `deliver_at`.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/terminal_api/alerts/jobs/migration20261219_010{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `40cd11a6…`, `JOB_EXIT 0` (the first removal check of the DRYRUN read an empty variable list and retried).
+- **Read back (the APPLY job's probes):** `deliver_at` timestamp with time zone, nullable; the index
+  `alert_events_deliver ... WHERE (deliver_at IS NOT NULL)`; 0 log rows and 2 alerts (the admin's) on the shared database.
+
 ## 2026-12-18 — EXEC-ALERT-LINE-GAP: migration 20261218_030 applied on the shared database
 
 The user 2026-12-18: "Deploy to beta", answering the question that named this migration (the line alerts: the column

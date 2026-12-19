@@ -1,0 +1,28 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261219_010_edge_bff_alert_deliver_at.sql"
+ ],
+ "probes": [
+  [
+   "deliver_at_column",
+   null,
+   "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema='edge_bff' AND table_name='alert_events' AND column_name='deliver_at'"
+  ],
+  [
+   "deliver_index",
+   null,
+   "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname='edge_bff' AND indexname='alert_events_deliver'"
+  ],
+  [
+   "events",
+   null,
+   "SELECT count(*) FROM edge_bff.alert_events"
+  ],
+  [
+   "alerts",
+   null,
+   "SELECT count(*) FROM edge_bff.alerts"
+  ]
+ ]
+}
