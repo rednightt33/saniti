@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-19 — The beta (`edge-bff`) on `743b175e`: the Terminal panel's Log foot through the shared formatter (ERRORS M957, the CI red of `f0b38993`)
+
+- **The user's words (2026-12-19):** "Ok", answering the question that named the push of `main` redeploying the beta's
+  edge-bff only, with the number format of the Terminal panel's Log foot, the live site untouched.
+- **Sync:** `origin/main` `f0b38993`, contained in the session branch; the beta `/version` `f0b38993`, the live site
+  `6c739f7f`; edge-bff `557126a6` SUCCESS, screener-worker, pattern-worker and telegram-monitor SLEEPING, nothing WAITING or
+  BUILDING. The push moves `apps/edge-bff/terminal/src/app/rail.ts` and records. Tests: Terminal typecheck,
+  `intl_cache.test.ts` and `alertChoices.test.ts` 19, `test_record_status.py` 9.
+- **Order:** `main` `f0b38993` → `743b175e` (fast-forward, 05:30 UTC): **`edge-bff` (the beta) `c5a5e510`** SUCCESS;
+  screener-worker, pattern-worker and telegram-monitor SKIPPED.
+- **Checks (after):** the beta `/version` `743b175e`; `/ready`, `/terminal-app/`, `/alerts-app/` 200. The live site stays
+  `6c739f7f`.
+- **Rollback:** redeploy `557126a6` on `edge-bff`.
+
 ## 2026-12-18 — Check round agents_20261218-alerts-r2 fixes: the beta (`edge-bff`) on `f0b38993`, `alert-worker`, `backtest-worker`, `screener-worker`, `pattern-worker`, `telegram-monitor`
 
 - **The user's words (2026-12-18):** "468 a dan b jalankan - tes sekali lagi enesure it works dan deploy push main bersama

@@ -41610,7 +41610,7 @@
     "51dc1a3a"
    ],
    "fix_note": "ERRORS M957",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal vitest intl_cache.test.ts and alertChoices.test.ts 19 pass; typecheck",
    "status": "waiting",
    "open_row": "",
