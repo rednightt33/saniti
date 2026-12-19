@@ -8,6 +8,9 @@ Dokumen ini adalah resep lengkap langkah C dalam alur user (2026-12-18): **ide (
 (C) > aturan saringan, disepakati bersama per jenis strategi, lalu saring (D) > masuk Git untuk fase alpha (E)**. Semua angka batas
 di bawah ini ada di kode yang disebut. Mengubah angka berarti mengubah kode dan dokumen ini sekaligus.
 
+> **Akan diganti (user 2026-12-19):** drill dan kamus digabung menjadi satu proses di seluruh data (cari 2023–2025, cek 2026), dan semua
+> drill diulang. Dokumen ini diperbarui ketika proses gabungan selesai dibangun; lihat README bagian "Drill dan kamus digabung".
+
 ## 0. Satu perintah
 
 ```bash

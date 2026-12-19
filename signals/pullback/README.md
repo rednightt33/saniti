@@ -220,6 +220,23 @@ hanya lewat uji maju; setup 1 jam lain (H1b, H1c) tidak lagi punya periode uji a
 ekspektansi bagus tapi juga bukan merupakan kebetulan." Setiap handoff setup (mulai H1a+) memuat daftar 10 setup detail teratas.
 Cara mengurutkannya diusulkan dan disepakati saat handoff dibuat: seimbang antara win rate dan expectancy, serta lolos uji kebetulan.
 
+## Drill dan kamus digabung, drill diulang (user 2026-12-19)
+
+User 2026-12-19: "Kenapa nggak langsung drill dan kamus langsung dijadikan satu?", lalu sesudah usulan proses gabungan: "Catat ya,
+kalau gitu drillnya mesti diulang."
+
+**Proses gabungan (satu perintah per setup):**
+1. Bangun sinyal setup di seluruh data (2023 – Desember 2026).
+2. Drill di seluruh data, dua versi (tanpa dan dengan IHSG):
+   - batas kelompok peta nilai dari seluruh data;
+   - aturan kombinasi dicari di 2023–2025 dan dicek di 2026;
+   - model skor dilatih di 2023–2025 dan dibaca di 2026.
+3. Kamus, saringan 1–5, uji 1–4, PBO, Monte Carlo, kepekaan, dan modal 10 juta dari hasil yang sama.
+4. Satu bundel keluaran: halaman drill, kamus, tabel saringan dan uji, top 10, spec handoff, dan pemeriksa.
+
+**Konsekuensi yang dicatat:** drill H1a, H1a+, dan H1c+ yang sudah ada (data sampai Juni 2025) harus diulang dengan proses ini. Hasil dan
+handoff H1a dan H1a+ yang sekarang tetap berlaku sampai versi barunya selesai, lalu diganti.
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia
