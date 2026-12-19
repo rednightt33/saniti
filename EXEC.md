@@ -27282,6 +27282,15 @@ UD457, `434b0e3a9`) dan M978 (cek ponsel tidak cocok lagi, `434b0e3a9`). Terbuka
 ada sebelumnya; pemilik agen utama, pemicu ronde Terminal atau ronde cek berikutnya); kartu "Who holds the inventory" Broker P&L
 untuk kelas RF34 diberikan ke ROUND5-U (U3).
 
+**Hasil ROUND5-S (digabung 2026-12-19, laporan `verification/refine17/round5-s.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** RF33 (`78140ccb5`, `21a870fe2`: tepi menu 56-240 px, nama di samping ikon begitu semua nama muat utuh, ikon tidak
+bergeser, dobel klik kembali 56, lebar per browser `edge-menu-width`; ukuran geser dicatat di PAGE_PERFORMANCE aturan 3); UD489 B
+(`78140ccb5`, pin pengunjung tidak pernah disimpan menimpa pin akun); UD490 A / M969 (`78140ccb5`, menu bergulir di semua
+halaman; jendela pendek tetap lebih dulu memperkecil tombol halaman ke ikonnya, lalu bergulir: tanpa itu tombol Sign in
+pengunjung jatuh 202 px di bawah layar 657 px); RF37 / M982 (`cef4e4e34`, tombol milik halaman menang; `tests/test_shell_keys.py`);
+ditemukan dan diperbaiki: M983 (item menu akun tanpa ikon pecah satu kata per baris); M984 (tiga tes browser yang mengklik menu
+Terminal sejak RF30; diperbaiki agen utama `28e1749b5`, 14 lulus).
+
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
 **Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna

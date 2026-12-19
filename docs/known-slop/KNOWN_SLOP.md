@@ -996,6 +996,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M977 | Terminal alert dialog: a pane line's series named with its indicator's whole title after a change of titles | KS-24 |
 | M978 | A phone check of "on the screen" that no longer matched a panel that scrolls | KS-29 |
 | M979 | Terminal: the Statistics panel's range text cut at its default width | KS-01 |
+| M982 | Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (one key bound by the shell and the page) | KS-23 |
+| M983 | The account menu's items without an icon broke into one word a line | KS-01, KS-07 |
+| M984 | Three browser tests broken by a hidden menu since round 4 | KS-24, KS-29 |
 | M990 | Terminal: a new layout shows the drawings of the layout before it (their owner, ticker or layout, never decided) | KS-11 |
 
 ### Checker findings with no ERRORS entry

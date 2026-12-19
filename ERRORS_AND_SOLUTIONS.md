@@ -9939,14 +9939,19 @@ in its staleness check.
 - **Status:** fixed in `f91d1ff10` on the branch, not deployed; tested by its author only.
 - **Lesson:** a mark's size never follows a box that shrinks with the window.
 
-### M969 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; open, asked as UD490)
+### M969 — The left menu runs past the bottom of a short window (found 2026-12-18 by ROUND4-S measuring RF30, the same before; answered UD490 A 2026-12-19, fixed in `78140ccb5` on the branch, not deployed; tested by its author only)
 
 - **Symptom (beta, the admin):** at 1366 x 657 on the Terminal the menu's last button ends at 774 px (778 before this work): theme,
   settings and account out of reach when the menu is shown; at 1152 x 720 settings and account; on other pages at 657 px the
   account button cut by 12 px. The live site's visitor and account fit (647 px).
 - **Verified cause:** `static/index.html:9978` `.side-nav` is a fixed flex column with no overflow handling; its tooltips and the
   account menu are drawn outside the menu, so `overflow:auto` alone would cut them.
-- **Class:** KS-04, KS-36. **Status:** open; owner the main agent; trigger the answer to UD490.
+- **Class:** KS-04, KS-36. **Solution (UD490 A, the user 2026-12-19: "A menu bisa digulir"; ROUND5-S):** the menu scrolls on
+  every page (a short window still first narrows the page buttons to their icon, then scrolls); the tooltips are one box in
+  `<body>` and the account menu is fixed beside the menu, so neither is cut; no system scrollbar (it would take 11-15 px of the
+  55 px): a soft shadow at the end with more buttons and a thin bar while the pointer is over the menu. Measured at 1366 x 657,
+  1152 x 720 and 1920 x 1080, light and dark (`test_the_menu_scrolls_on_a_short_window`). **Status:** fixed in `78140ccb5` on
+  the branch, not deployed; tested by its author only.
 
 ### M970 — UD488 A's first build let the rows show through the stuck Candidates head (found 2026-12-18 by ROUND4-S's KNOWN SLOP probe before its report; fixed in `2ecaf39f0` on the branch, never deployed; tested by its author only)
 
@@ -10077,6 +10082,44 @@ in its staleness check.
 - **Verified cause:** not read yet (outside round 5's items).
 - **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
   round 5 "Terbuka").
+
+### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** with the focus in the Terminal of a workspace tab, Alt+T opened a new tab (the trend line was armed behind it).
+- **Verified cause:** `apps/edge-bff/shared/workspace-tabs.ts:787-795` (at `6580fdc07`) bound Alt+T and Alt+W on each tab page's
+  document and read neither `defaultPrevented` nor whether the page took the key; `terminal/src/app/drawings.ts:712-716` binds
+  Alt+T on the same document. Both ran; the new tab won the screen.
+- **Class:** KS-23 (one key with two homes and no rule of who yields).
+- **Solution:** the shell's keys listed once (`SHELL_KEYS`); the shell reads them on the page's window in the bubble phase, after
+  the page's own handlers (a handler added late included), and acts only on a key no handler took. `tests/test_shell_keys.py`
+  reads every page's sources (a binding of a shell key must take it) with a self-test on made-up code; a browser test: on the
+  Terminal Alt+T arms the trend line and opens no tab, on the Screener it opens a tab, Alt+W likewise (red on the base).
+- **Status:** fixed in `cef4e4e34` on the branch, not deployed; tested by its author only.
+- **Lesson:** a layer that binds keys inside another's document acts last and only on what was not taken.
+
+### M983 — The account menu's items without an icon broke into one word a line (found 2026-12-19 by ROUND5-S building UD490 A, the same on the base; fixed in `78140ccb5` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in every account menu (the left menu's and the phone's, the live site's accounts too) "Password and sign-in" was
+  74 px tall in 4 lines and "Admin page" in 2.
+- **Verified cause:** `static/index.html:1897-1901` lays each item out as an 18 px icon column, a label and a chevron; the
+  text-only items (`edge-app.js:805-807` at the base) landed in the icon column.
+- **Class:** KS-01 (a label not whole on one line), KS-07 (items of one menu drawn two ways).
+- **Solution:** an item without an icon takes the whole row; in the left menu the Sign out row's look.
+- **Status:** fixed in `78140ccb5` on the branch, not deployed; tested by its author only (1440, 1366, 390 and 360 px).
+- **Lesson:** a grid made for an icon row checks the rows without one.
+
+### M984 — Three browser tests broken by RF30 since round 4 (found 2026-12-19 by ROUND5-S running the shell's browser tests; fixed in `28e1749b5` on the branch by the main agent; tested by its author only)
+
+- **Symptom:** `test_fix_plans.py` (the account menu changes the password), `test_mfa_replace_live.py` (a new authenticator from
+  Password and sign-in) and `test_page_titles.py` (the tab title names each page) timed out on a menu button "outside of the
+  viewport", on the base `6580fdc07` too.
+- **Verified cause:** they click the left menu on the Terminal, which RF30 (`941e22600`) hides until the pointer rests at the left
+  edge; round 4 adapted `test_support_browser.py` and `test_workspace_tabs_browser.py` only.
+- **Class:** KS-24 (a sibling path of a change left untested), KS-29.
+- **Solution:** `e2e_people.reveal_menu(page)` before those clicks. 14 passed (the three files, a disposable Postgres).
+- **Status:** fixed in `28e1749b5` on the branch, not deployed; tested by its author only.
+- **Lesson:** a change that hides a control runs every test that clicks it (search the tests for its name), not only the ones
+  of its own page.
 
 ### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 

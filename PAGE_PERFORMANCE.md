@@ -70,7 +70,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    the drag starts (the other columns' widths), not on every move; a fit that depends on the end state (rows cut to whole
    rows, a table's width, a list's height) runs once when the drag ends; an observer does not redo in the same frame what
    the drag's update did. Check: the drag over 60 moves at a 4x slower processor, at most one long task in two moves and at
-   most 25 ms of layout and style per move (`corp_actions/tests/look/check.mjs` M972).
+   most 25 ms of layout and style per move (`corp_actions/tests/look/check.mjs` M972). Measured the same way: the Terminal's left menu edge (RF33,
+   `tests/test_terminal_room_browser.py`: revealed 0 long tasks and 9-11 ms a move; pinned 6-8 long tasks and about 10 ms, the
+   pinned page's room given once at the end, since moving the Terminal's frame every frame measured 24-29 ms a move).
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
    (M599).

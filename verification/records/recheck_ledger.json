@@ -42263,6 +42263,165 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf33",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri Terminal bisa dilebarkan",
+   "run": "",
+   "finding_id": "RF33",
+   "title": "The Terminal's left menu dragged wider from its edge (56 to 240 px, names beside the icons)",
+   "finding": "RF33 / UD499 A (the user 2026-12-19: \"untuk hovereted menu terminal harus bisa juga di resize ya, lebih kurang sama spt expandable panel, panel kanan terminal\"; \"A seperti usulan\"): the menu (revealed or pinned) drags from its right edge from 56 px to 240 px, names beside the icons once every name fits whole, icons never move sideways, the ribbon at the menu's edge, a double-click back to 56, arrow keys by 16 px, kept per browser (edge-menu-width); the drag follows the M972 rule.",
+   "errors": [],
+   "fix_commits": [
+    "78140ccb5",
+    "21a870fe2"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "test_terminal_room_browser.py (RF33 steps), drag measured at CPU x4 (revealed 0 long tasks, 9-11 ms a move; pinned 6-8 long tasks, about 10 ms)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal reveal and pin the menu, drag its edge slowly and quickly (CPU x4 too), double-click, keyboard arrows, reload: names whole, icons fixed, ribbon at the edge, width kept, no blank strip while the pinned room moves at the end.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-s.md S1; EXEC.md RF33",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud489",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu dipin untuk pengunjung",
+   "run": "",
+   "finding_id": "UD489",
+   "title": "A visitor's menu starts pinned on the Terminal",
+   "finding": "UD489 B (the user 2026-12-19: \"B untuk pengunjung, menu dipin sejak awal\"): on the live site a visitor (not signed in) gets the menu pinned on the Terminal at every start, Sign in on screen at 1366 x 657; a visitor's pin changes never stored over an account's; a signed-in account keeps RF30.",
+   "errors": [],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "test_terminal_room_browser.py (the live-site visitor test rewritten for UD489 B; both ways of the pins)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Signed out on the live site (after a promotion) or the live harness: the Terminal's menu is pinned, Sign in visible at 1366 x 657; change a pin, sign in: the account's own pins unchanged.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-s.md S2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M969",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu kiri bisa digulir di layar pendek",
+   "run": "",
+   "finding_id": "M969",
+   "title": "The left menu ran past the bottom of a short window",
+   "finding": "ERRORS M969 symptom: at 1366 x 657 on the Terminal the menu's last button ended at 774 px (theme, settings and account out of reach), at 1152 x 720 settings and account; on other pages at 657 px the account button cut by 12 px.",
+   "errors": [
+    "M969"
+   ],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "test_the_menu_scrolls_on_a_short_window (1366 x 657, 1152 x 720, 1920 x 1080, light and dark; red with the base styles)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "At 1366 x 657 and 1152 x 720 on the Terminal (shown and pinned) and other pages: the menu scrolls to its last button, the tooltips and the account menu show whole outside it, no system scrollbar, the end shadow and the thin bar; nothing scrolls on a tall window.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M969; verification/refine17/round5-s.md S3",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M982",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Alt+T di Terminal untuk trend line",
+   "run": "",
+   "finding_id": "M982",
+   "title": "Terminal in a tab: Alt+T opened a new tab instead of arming the trend line",
+   "finding": "ERRORS M982 symptom: the user 2026-12-19: \"Bug di terminal, alt + T malah nambah tab, bukannya trend line\"; with the focus in the Terminal of a workspace tab Alt+T opened a new tab, the trend line armed behind it.",
+   "errors": [
+    "M982"
+   ],
+   "fix_commits": [
+    "cef4e4e34"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_shell_keys.py (sources rule with a self-test), the browser test on the Terminal, the Screener and the shell (red on the base)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta in tabs: on the Terminal Alt+T arms the trend line and opens no tab, Alt+H/J/V/R/B/A still the Terminal's; on the Screener and the Overview Alt+T opens a tab and Alt+W closes one; read test_shell_keys.py and confirm it fails when a page binds a shell key without taking it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M982; verification/refine17/round5-s.md S4",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M983",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Menu akun satu baris",
+   "run": "",
+   "finding_id": "M983",
+   "title": "The account menu's items without an icon broke into one word a line",
+   "finding": "ERRORS M983 symptom: in every account menu \"Password and sign-in\" 74 px tall in 4 lines, \"Admin page\" in 2 (the left menu's and the phone's).",
+   "errors": [
+    "M983"
+   ],
+   "fix_commits": [
+    "78140ccb5"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "measured at 1440, 1366, 390 and 360 px (the phone's menu too)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the account menu at 1440, 1366, 390 and 360 px, light and dark, as an admin and as a live account: every item on one line, Settings hidden on a desktop.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M983; verification/refine17/round5-s.md section 5",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M984",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Tes browser yang mengklik menu Terminal",
+   "run": "",
+   "finding_id": "M984",
+   "title": "Three browser tests broken by the Terminal's hidden menu (RF30)",
+   "finding": "ERRORS M984 symptom: test_fix_plans.py, test_mfa_replace_live.py and test_page_titles.py timed out on a menu button \"outside of the viewport\" on the Terminal since RF30.",
+   "errors": [
+    "M984"
+   ],
+   "fix_commits": [
+    "28e1749b5"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "the three files with a disposable Postgres: 14 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the three files and search the tests for other clicks on the left menu while the Terminal shows (nav.side-nav, Account menu): each reveals the menu first.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M984",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
