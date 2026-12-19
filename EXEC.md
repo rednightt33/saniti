@@ -27610,6 +27610,76 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
+## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (rencana; menunggu go user)
+
+**Permintaan user 2026-12-19:** "Multi layout sudah dibuat. Coba kamu cek latest kondisi main dan comeup dengan plan. Design
+plan yang ready untuk multiuser ketika nanti di plug di live. Aware bahwa beta dan live might be different strucutrally
+wise, dan addiitional build might be needed when we bring this to live, jadi tidak apa. Yang penting strkturnya saja
+disiapkan agar tidak terlalu sulit nantinya." Untuk A-01: "siapkan plan". Rencana saja; eksekusi sesudah go user.
+
+**Keadaan `main` `f9293d88` (dibaca 2026-12-19):** gambar per layout sudah ada (EXEC-REFINE-17DEC RF36, UD500 A, migrasi
+`20261219_020`): referensi drawing di alert membawa `layout_id` (milik edge-bff, worker tidak membacanya;
+`alerts/CONTRACT.md` 2.1), feed mengambil set milik layout itu, lalu set tanpa layout (`drawing_sets.resolve`), dan
+`delete_orphans` dibatasi per layout. Alert yang dibuat sebelum RF36 tetap pada gambar per ticker (UD502 B). Indikator
+disimpan per layout di `terminal_layouts.state['ml.ind.v1']`; indikator di luar layout hanya di browser. Indikator pane
+punya id tetap (`pid`), indikator overlay (SMA di harga) tidak; alert indikator menyimpan parameternya saat dibuat
+(keputusan 7A, kini diganti UD464 nomor 5).
+
+**Prinsip:** perubahan pengaturan hanya terjadi di Terminal, jadi Terminal yang mengikuti (seperti `followPanes`, M845);
+server tidak membaca bentuk state Terminal (bentuknya milik Terminal). Setiap alert milik satu pemilik (`owner_key`) dan
+satu situs; semua perubahan lewat PATCH yang diperiksa ulang worker. Migrasi expand-only.
+
+**L1 — Alert mengikuti pengaturan indikator (UD464 nomor 5, user 2026-12-19: "alert should stick to value").**
+- Setiap indikator (overlay dan pane) mendapat id tetap `iid`, disimpan bersama pengaturannya di `ml.ind.v1` (layout dan
+  browser); pengaturan lama diberi id sekali (`migrateSaved`). Pane tetap memakai `pid`.
+- Kondisi alert indikator membawa referensi milik edge-bff `src: {layout_id?, chart?, iid}` (diperiksa edge-bff seperti
+  `layout_id` drawing; worker mengabaikannya).
+- Saat pengaturan indikator disimpan di Terminal, setiap alert pemilik itu dengan `src` yang sama (layout yang terbuka,
+  `iid` itu) di-PATCH dengan parameter baru (satu fungsi untuk garis pane dan alert indikator). Worker melihat definisi
+  berubah: bacaan pertama lagi, tanpa bunyi ulang candle lama. Nama bawaan alert ("RSI (14, close) Crossing 70") ikut
+  berubah bila namanya belum diubah orang.
+- Indikator dihapus: pertanyaan dan penghapusan yang ada (I-03) mencakup alert indikator lewat `iid`; layout dihapus:
+  pertanyaan `LAYOUT_ALERTS` RF36 mencakup alert indikator layout itu.
+- Alert yang dibuat sebelum L1 (tanpa `src`) tetap dengan parameternya (seperti UD502 B).
+
+**L2 — Klik kanan / Alt+A membuka alert yang sudah ada (ERRORS M995).** Menu drawing dan Alt+A mencari alert drawing itu
+dengan aturan layout yang sama dengan tandanya (`drawingScope.reads`): ada → "Edit alert on …"; dua atau lebih → yang
+terbaru; tidak ada → "Add alert on …".
+
+**L3 — State worker tidak hilang sesudah edit (ERRORS M996).** Feed membawa `revision` tiap alert; worker mengirim state
+bersama revision yang ia baca; edge-bff menyimpannya bila revision masih yang sekarang (menggantikan penjaga `since`),
+dan worker mengirim ulang state-nya bila feed membawa revision baru dengan definisi yang sama.
+
+**L4 — Klik baris panel Alerts mengarah ke garisnya (fitur user 2026-12-19).** Ticker yang sama: alert drawing yang
+garisnya ada di layout terbuka: chart bergeser agar garis terlihat, garis dipilih dan disorot sebentar; garis di layout
+lain: catatan "Garis alert ini ada di layout <nama>" dengan tombol Open layout; alert indikator: baris legend
+indikatornya (`iid`) disorot; alert harga: tidak ada garis. Ticker lain: pindah ticker, lalu hal yang sama sesudah chart
+terbuka.
+
+**L5 — Struktur multiuser untuk live.** Sekarang edge-bff mengirim seluruh alert aktif situs setiap ada alert atau gambar
+yang berubah; dengan ribuan pengguna, satu geseran garis mengirim ulang semuanya. Struktur: feed per revision (hanya alert
+yang berubah sejak versi terakhir worker, plus daftar yang dihapus; feed penuh saat worker mulai ulang). Revision dari L3
+adalah dasarnya. Di beta cukup kontraknya dan sisi edge-bff/worker yang bisa memakai keduanya; dinyalakan saat live.
+Situs live menjalankan loop alert sendiri (`site` live) pada worker yang sama dan database bersama, jadi tidak perlu
+struktur lain; yang berbeda di live (paket, batas, email) sudah hak paket.
+
+**L6 — Alert bunyi bila kondisinya sudah terpenuhi saat dibuat (UD470, menunggu konfirmasi opsi B).** Bacaan pertama:
+bila candle tutup terakhir sudah memenuhi semua kondisi, bunyi sekali sebagai "sudah terpenuhi saat dibuat", dikirim
+(bukan hanya Log) walau candle itu tutup berjam-jam sebelumnya; trigger tetap berlaku sesudahnya.
+
+**L7 — VWAP anchor Session (A-01, ERRORS M908).** Penyebab: worker membaca parameter lewat penyempitan Screener
+(`registry.ts resolveScreenerParams`, keputusan Screener P17 a: anchor Session tidak ditawarkan di Screener). Rencana:
+bacaan satu saham (`oneStock`, hanya dipakai alert-worker) memakai pilihan registry dasar, yaitu yang dihitung chart;
+Screener dan Backtest tidak berubah. Diteruskan juga ke jalur hitung worker (`seriesOfRef` → `resolveSeries`). Tes:
+alert VWAP Session intraday sama dengan VWAP chart; celah A-01 di `dialog-contract.test.ts` ditutup. Perubahan inti
+Screener dicatat di tripwire Backtest.
+
+**Urutan:** gelombang 1: L2, L3, L7, L6 (bila B); gelombang 2: L1, L4; gelombang 3 (menjelang live): L5. Setiap gelombang
+diuji, catatan ditulis, deploy beta dengan konfirmasi user.
+
+**Pertanyaan ke user:** UD470 (opsi B?); L4 garis di layout lain (catatan + Open layout, atau langsung pindah layout); L5
+dibangun sekarang atau menjelang live.
+
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 
 **Go user 2026-12-18:** "Ya, kamu siapkan saja untuk uji beban. Alternatively, jika nanti hasilnya bad, maka kalau
