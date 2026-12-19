@@ -292,40 +292,71 @@ def test_an_alert_keeps_the_layout_its_drawing_is_in_and_reads_that_drawing(app,
     assert r.status_code == 422 and r.json()['error']['field'] == 'conditions[0].drawing'
 
 
-def test_a_layouts_first_save_takes_this_sites_alerts_on_that_set(app, store):
-    assert put(app, drawings=[line('d1'), line('d2')]).status_code == 201
+def geometry_of(store, alert_id):
+    """the drawing the worker reads for an alert now (the feed, drawing_sets.resolve)"""
+    return next(x['conditions'][0]['geometry'] for x in A.AlertStore(store, 'beta').feed() if x['alert_id'] == alert_id)
+
+
+def test_a_layouts_first_save_leaves_the_alerts_made_before_on_the_per_ticker_set(app, store):
+    """UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari
+    layout yang sudah mengubah gambar itu."): a layout's first save of a set it inherits moves no alert and deletes none."""
+    assert put(app, drawings=[line('d1', 100), line('d2', 200)]).status_code == 201
     o = old_layout(app)
-    legacy, other = alert_on(app, 'd1'), alert_on(app, 'd2')
+    first, second = alert_on(app, 'd1'), alert_on(app, 'd2')
     with store.connect() as c:                                               # the live site's alert on the same set
         c.execute("""INSERT INTO edge_bff.alerts(alert_id, owner_key, site, name, ticker, timeframe, conditions, trigger, notify)
             VALUES ('a_' || repeat('7', 20), %s, 'live', 'live', 'BBRI', '1D', %s, 'bar', %s)""",
-                  (o, Jsonb(legacy['conditions']), Jsonb(NOTIFY)))
-    # the old layout removes d2 at its first save: the set becomes its own, this site's alerts on it name the layout,
-    # d2's goes with d2 (the page asked), the live site's alert stays on the per-ticker set
-    assert put(app, layout=OLD, drawings=[line('d1')], revision=1).status_code == 200
+                  (o, Jsonb(first['conditions']), Jsonb(NOTIFY)))
+    # the old layout moves d1 at its first save: the set becomes its own, every alert stays as it was
+    assert put(app, layout=OLD, drawings=[line('d1', 150), line('d2', 200)], revision=1).status_code == 200
     got = {a['alert_id']: a for a in app.get('/api/v1/alerts').json()['alerts']}
-    assert set(got) == {legacy['alert_id']} and got[legacy['alert_id']]['conditions'][0]['drawing']['layout_id'] == OLD
-    assert got[legacy['alert_id']]['revision'] == legacy['revision'] + 1                 # a page holding it reads it again
+    assert set(got) == {first['alert_id'], second['alert_id']}
+    for a in (first, second):
+        assert 'layout_id' not in got[a['alert_id']]['conditions'][0]['drawing'] and got[a['alert_id']]['revision'] == a['revision']
     with store.connect() as c:
         live = c.execute("SELECT conditions FROM edge_bff.alerts WHERE site='live'").fetchone()['conditions']
-    assert 'layout_id' not in live[0]['drawing']
-    # the per-ticker set no longer carries the moved alert
-    assert put(app, drawings=[], revision=1).status_code == 200
-    assert legacy['alert_id'] in alert_ids(app)
+    assert live == first['conditions']
+    # they keep reading the per-ticker line, not the layout's moved one
+    assert geometry_of(store, first['alert_id'])['points'][0]['price'] == 100
+    # a save with no layout open still deletes their orphans, as before
+    assert put(app, drawings=[line('d2', 200)], revision=1).status_code == 200
+    assert alert_ids(app) == {second['alert_id']}
 
 
-def test_an_alert_on_a_drawing_an_old_layout_inherits_makes_the_set_the_layouts(app, store):
+def test_a_layouts_save_removing_a_drawing_an_older_alert_reads_keeps_the_alert(app, store):
+    """UD502 B: the layout removes the drawing (its first save, then a later one): the alert made before RF36 stays and still
+    reads the per-ticker line."""
+    assert put(app, drawings=[line('d1', 100), line('d2', 200)]).status_code == 201
+    old_layout(app)
+    legacy = alert_on(app, 'd1')
+    assert put(app, layout=OLD, drawings=[line('d2', 200)], revision=1).status_code == 200          # the first save, d1 gone
+    assert legacy['alert_id'] in alert_ids(app) and geometry_of(store, legacy['alert_id'])['points'][0]['price'] == 100
+    assert put(app, layout=OLD, drawings=[], revision=2).status_code == 200                         # a later save, everything gone
+    assert app.delete('/api/v1/terminal/drawings/BBRI/chart', headers=app.h, params={'layout': OLD}).status_code == 204
+    got = next(a for a in app.get('/api/v1/alerts').json()['alerts'] if a['alert_id'] == legacy['alert_id'])
+    assert got['conditions'] == legacy['conditions'] and got['revision'] == legacy['revision']
+    assert got['drawing_kinds'] == {'chart/d1': 'trend-line'}                                       # the per-ticker line
+    assert geometry_of(store, legacy['alert_id'])['points'][0]['price'] == 100
+    # a pane the inheriting layout removes (a kept empty set): the alert on the per-ticker pane stays too
+    assert put(app, set_id=PANE, drawings=[line('p1')]).status_code == 201
+    on_pane = alert_on(app, 'p1', set_id=PANE)
+    assert app.delete(f'/api/v1/terminal/drawings/BBRI/{PANE}', headers=app.h, params={'layout': OLD}).status_code == 204
+    assert on_pane['alert_id'] in alert_ids(app)
+
+
+def test_an_alert_on_a_drawing_an_old_layout_inherits_makes_the_set_the_layouts_and_leaves_the_older_alerts(app, store):
     assert put(app, drawings=[line('d1')]).status_code == 201
     old_layout(app)
     legacy = alert_on(app)
     a = alert_on(app, layout=OLD)
     shown = sets(app, layout=OLD)['chart']
-    assert shown['inherited'] is False and shown['revision'] == 2 and ids(shown) == ['d1']
+    assert shown['inherited'] is False and shown['revision'] == 2 and ids(shown) == ['d1']           # the layout's own copy
     got = {x['alert_id']: x for x in app.get('/api/v1/alerts').json()['alerts']}
-    assert got[legacy['alert_id']]['conditions'][0]['drawing']['layout_id'] == OLD and got[a['alert_id']]['conditions'][0]['drawing']['layout_id'] == OLD
-    # the page with no layout open removing d1 now deletes neither (they follow the layout's own set)
+    assert 'layout_id' not in got[legacy['alert_id']]['conditions'][0]['drawing']                     # UD502 B: not moved
+    assert got[a['alert_id']]['conditions'][0]['drawing']['layout_id'] == OLD
+    # the page with no layout open removing d1 deletes the older alert only (the layout's follows the layout's own set)
     assert put(app, drawings=[], revision=1).status_code == 200
-    assert alert_ids(app) == {legacy['alert_id'], a['alert_id']}
+    assert alert_ids(app) == {a['alert_id']}
 
 
 def test_deleting_a_layout_whose_drawing_an_alert_reads_asks_first(app, store):
