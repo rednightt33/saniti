@@ -27410,6 +27410,14 @@ Financials, Consumer Cyclicals dan Basic Materials turun di bawah 3:1 pada baris
 **RF43 disetujui (UD508):** user 2026-12-19 menanggapi mockup: "ok", lalu "ok itu dijalankan setelah ini" (dibangun sesudah
 RF44 dan RF45 di bawah).
 
+**RF43 dibangun (sesudah RF44 dan RF45, sesuai "ok itu dijalankan setelah ini"):** tombol tab paling atas di rail kanan Terminal,
+dipisah garis tipis; shell EDGE yang memilikinya (`static/edge-app.js` room: mendengar kliknya di dokumen frame, menampilkannya hanya
+di tempat yang punya baris tab, menekannya selama tab di-pin, namanya "Show tabs" / "Hide tabs" dari `edge-labels.js`), Terminal
+hanya menggambarnya (`rail.ts` `roomPin`, event "edge-room-pins"); bilah atas ikon terisi saat aktif; klik lagi menyembunyikan
+tab saat itu juga. Sama dengan pin "Pin tabs" di baris tab (`edge-terminal-pins`). Situs live tidak punya tab, jadi tombolnya tidak
+muncul. Dibandingkan 1:1 dengan mockup (`rf43_mockup_vs_build.png`). Penjaga: `tests/test_terminal_room_browser.py`
+(`test_the_rail_pin_shows_and_hides_the_tabs`, dan di situs live tombolnya tersembunyi).
+
 **RF44. Terminal: 15M di layout dua grafik terasa lag.** Kata-kata user 2026-12-19: "1D kiri ANTM / 15M kanan AALI / 15M
 layoutnya lag / tidak smooth", dan "perhatikan page performance when carry out these fixes".
 - Dibaca 2026-12-19 (hanya membaca): layout aktif user "Untitled 5 copy" berisi dua grafik (AALI D dengan FL34 di kiri, AALI 15M
