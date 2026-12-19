@@ -5,8 +5,9 @@
      signal (1 where every condition holds on that bar).
    - The state (kept by edge-bff between restarts, edge_bff.alerts.state): `seen` the newest closed bar already read,
      `fired` the bar of the last firing and `at` its time, `day` the newest broker data date read (a Flow alert).
-   - First reading of an alert (no `seen`): nothing that closed before it was made fires; the live bar does (once, bar,
-     minute) when its conditions hold now.
+   - First reading of an alert (no `seen`): the candle that is the price now fires when its conditions hold (UD470 B, the
+     user 2026-12-19: "langsung lah"): the live bar (once, bar, minute), or with no live bar (the market closed) the newest
+     closed candle, once, `at_creation`; older closed candles never fire. A Flow alert: its newest data date the same.
    - Closed bars after `seen`, in order: each fires when its conditions held at its close, unless the bar already fired
      while it was forming (once, bar, minute) - bar_close fires only here. A firing for a bar that closed more than
      LATE_MS before is `late`, more than LOG_ONLY_MS before `log_only` (written to the log, nothing sent: UD330 3A); a bar
@@ -54,6 +55,8 @@ export interface Firing {
   firing_id: string; alert_id: string; bar_time: string; data_date?: string;
   late: boolean; log_only?: boolean; values: Values; state: AlertState;
   detected_at?: number;                  // ERRORS D-03: when the worker read it (ms); edge-bff dates the firing by it
+  /** UD470 B: fired at the alert's first reading because the newest candle (or data date) already met its conditions */
+  at_creation?: boolean;
 }
 
 export const LATE_MS = 5 * 60_000;
@@ -101,7 +104,12 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
     let newest = -1;
     for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { newest = i; break }
     if (newest < 0) return { firings, state: s };
-    if (s.day === undefined) { s.day = e.keys[newest]; return { firings, state: s } }
+    if (s.day === undefined) {
+      s.day = e.keys[newest];
+      // UD470 B (the user 2026-12-19: "langsung lah"): the newest data date already meets the conditions: it fires once now
+      if (e.signal[newest]) { fire(newest, { data_date: e.keys[newest], at_creation: true }); for (const f of firings) f.state = { ...f.state, day: s.day } }
+      return { firings, state: s };
+    }
     for (let i = 0; i <= newest && !done; i++) {
       if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
       s.day = e.keys[i];
@@ -119,6 +127,11 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
     if (newestClosed >= 0) s.seen = e.keys[newestClosed];
     else s.seen = '';
     if (live && e.signal[last] && trigger !== 'bar_close') fire(last, {}, trigger === 'minute' ? `${alertId}:${e.keys[last]}:${minuteOf(now)}` : undefined);
+    /* UD470 B (the user 2026-12-19: "langsung lah"; "A harusnya alert langsung bunyi, B tidak"): with no candle forming (the
+       market closed), the newest closed candle is the price now: when it already meets every condition the alert fires
+       once at once, dated by that candle; a line that starts after it (B) has no value on it, so nothing fires. With a
+       candle forming, that candle is judged (above), as it is the price now. */
+    else if (!live && newestClosed >= 0 && e.signal[newestClosed]) fire(newestClosed, { at_creation: true });
     // an alert on the bars and the broker data marks its newest data date too: nothing published before it fires
     if (e.intraday && e.dataDays) for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { s.day = e.keys[i]; break }
     for (const f of firings) f.state = { ...f.state, seen: s.seen, ...(s.day !== undefined ? { day: s.day } : {}) };

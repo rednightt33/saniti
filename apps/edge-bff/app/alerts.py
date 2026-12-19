@@ -799,7 +799,7 @@ class AlertStore:
         """This site's active alerts in evaluation form: each drawing condition carries its drawing as it is saved now (the
         alert follows the drawing, decision 5)."""
         with self.connect() as c:
-            rows = c.execute('''SELECT alert_id, ticker, timeframe, conditions, trigger, state, owner_key FROM edge_bff.alerts
+            rows = c.execute('''SELECT alert_id, ticker, timeframe, conditions, trigger, state, owner_key, revision FROM edge_bff.alerts
                 WHERE site=%s AND status='active' ORDER BY ticker, timeframe, alert_id''', (self.site,)).fetchall()
             sets = {}
             out = []
@@ -809,18 +809,22 @@ class AlertStore:
                     if cond['kind'] == 'drawing':
                         cond = {**cond, 'geometry': drawing_in(sets, c, drawing_key(r['owner_key'], r['ticker'], cond['drawing']), cond['drawing']['drawing_id'])}
                     conds.append(cond)
+                # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the alert's revision, so the worker hands each state with the revision it
+                # read under and hands it again after an edit (save_states); the base of a feed by revision (L5)
                 out.append({'alert_id': r['alert_id'], 'ticker': r['ticker'], 'timeframe': r['timeframe'], 'conditions': conds,
-                            'trigger': r['trigger'], 'state': r['state']})
+                            'trigger': r['trigger'], 'state': r['state'], 'revision': r['revision']})
         return out
 
     def db_now(self):
         with self.connect() as c:
             return c.execute('SELECT now() AS t').fetchone()['t']
 
-    def save_states(self, states, since=None):
-        """The worker's states of its alerts. `since`: when the exchange that brought them began (the database's clock); an
-        alert edited after it keeps the state its edit set (check round r2 E-04: a state the worker read under the old
-        definition was saved onto the edited alert; the worker hands the new one after its next reading)."""
+    def save_states(self, states, since=None, revs=None):
+        """The worker's states of its alerts. `revs` (EXEC-ALERT-LAYOUTS L3, ERRORS M996): the revision of the alert each
+        state was read under; a state is saved only onto that revision (an alert edited since keeps the state its edit set,
+        check round r2 E-04), and the worker hands its state again when the feed brings a new revision, so no state is lost.
+        A worker that sends no revision (before L3): `since`, when the exchange began (an alert edited after it keeps its
+        state; that state was then not handed again, M996)."""
         if not states:
             return 0
         with self.connect() as c:
@@ -831,8 +835,14 @@ class AlertStore:
                 if len(json.dumps(state)) > STATE_BYTES:
                     logger.warning(json.dumps({'event': 'alert_state_too_large', 'alert_id': alert_id}))
                     continue
-                n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
-                    AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
+                rev = (revs or {}).get(alert_id)
+                rev = rev if isinstance(rev, int) and not isinstance(rev, bool) else None
+                if rev is not None:
+                    n += c.execute('UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s AND revision=%s',
+                                   (Jsonb(state), alert_id, self.site, rev)).rowcount
+                else:
+                    n += c.execute('''UPDATE edge_bff.alerts SET state=%s WHERE alert_id=%s AND site=%s
+                        AND (%s::timestamptz IS NULL OR updated_at < %s)''', (Jsonb(state), alert_id, self.site, since, since)).rowcount
         return n
 
     def apply(self, firing, principal_of, now=None, since=None):
@@ -1049,7 +1059,8 @@ class AlertLoop:
         # ERRORS D2-11: the worker's state of an alert whose firing was not applied is not saved (a restart of the worker
         # before it hands the firing again would otherwise read on past it)
         held = {f.get('alert_id') for f in got.get('firings') or [] if isinstance(f.get('firing_id'), str) and f['firing_id'] in self.failures}
-        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started)
+        revs = got.get('revs') if isinstance(got.get('revs'), dict) else None
+        self.alerts.save_states({k: v for k, v in (got.get('states') or {}).items() if k not in held}, since=started, revs=revs)
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
         # check round r2 L-06: the worker holds more firings than one answer carries (`more`): ask again at once, the acks of

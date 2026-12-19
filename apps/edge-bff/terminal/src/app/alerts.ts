@@ -31,6 +31,12 @@ export function alertTimeframe(tf: string | undefined): AlertTimeframe {
 
 export interface AlertsSurface {
   open(key?: string, drawing?: AlertDrawingTarget): void;
+  /** ERRORS M995 (the user 2026-12-19: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi
+      edit alert, bukan add alert lagi"): the alert a drawing already has on this page (byDrawing: the sets the page shows),
+      the newest when it has several; null when it has none */
+  alertOf(drawing: AlertDrawingTarget): Alert | null;
+  /** every way into a drawing's alert (the drawing's menu, Alt+A): its alert to edit when it has one, a new one otherwise */
+  openFor(drawing: AlertDrawingTarget): void;
   edit(a: Alert): void;
   byDrawing(): Map<string, Alert[]>;
   /** UD502 B: the alerts a removal of each drawing on this page deletes (drawingScope.removes), by "<set_id>/<drawing_id>" */
@@ -55,6 +61,12 @@ export function alertsByShownDrawing(alerts: readonly Alert[], ticker: string, r
     }
   }
   return out;
+}
+
+/** ERRORS M995: the alert a drawing already has on this page (the sets it shows), the newest when it has several, or null */
+export function alertOfDrawing(alerts: readonly Alert[], ticker: string, setId: string, drawingId: string, reads = drawingScope.reads): Alert | null {
+  const list = alertsByShownDrawing(alerts, ticker, reads).get(`${setId}/${drawingId}`) ?? [];
+  return list.reduce<Alert | null>((m, a) => !m || Date.parse(a.created_at) > Date.parse(m.created_at) ? a : m, null);
 }
 
 /** UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout
@@ -130,7 +142,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (document.querySelector('.idlg-back:not([hidden]), .lay-back')) return;
     // UD349 A (the user 2026-12-18): with one drawing chosen that an alert can read, Alt+A opens that drawing's alert
-    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) open(undefined, t); else open();
+    // ERRORS M995: a chosen drawing that already has an alert opens that alert to edit
+    e.preventDefault(); const t = ctx.alertTarget?.(); if (t) openFor(t); else open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
   // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
@@ -196,7 +209,9 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   lookFor();
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
-  return { open, edit, byDrawing: () => alertsByShownDrawing(alerts, ticker),
+  const alertOf = (d: AlertDrawingTarget): Alert | null => alertOfDrawing(alerts, ticker, d.setId, d.drawingId);
+  const openFor = (d: AlertDrawingTarget) => { const a = alertOf(d); if (a) edit(a); else open(undefined, d) };
+  return { open, edit, alertOf, openFor, byDrawing: () => alertsByShownDrawing(alerts, ticker),
     removedBy: () => alertsByShownDrawing(alerts, ticker, (_t, ref) => drawingScope.removes(ref)), keptOutside,
     refresh, onChange: fn => { watchers.push(fn) } };
 }

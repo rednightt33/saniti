@@ -123,3 +123,21 @@ describe('Above By and Below By', () => {
     expect(drawingOps('fib-retracement').some(o => o.op.endsWith('_by'))).toBe(false);
   });
 });
+
+/* ERRORS M995 (the user 2026-12-19: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit
+   alert, bukan add alert lagi"): a drawing's menu and Alt+A open the alert the drawing already has on this page (the newest
+   when several), a new one only when it has none; an alert on a drawing the page does not show is not offered. */
+describe('M995: the alert a drawing already has', () => {
+  it('is the newest of those it has on this page, none when it has none', async () => {
+    const { alertOfDrawing } = await import('../src/app/alerts');
+    const a = (id: string, at: string, drawing: Record<string, unknown>) => ({ alert_id: id, ticker: 'ANTM', created_at: at,
+      conditions: [{ kind: 'drawing', subject: {}, op: 'gt', drawing }] }) as never;
+    const all = [a('one', '2026-12-19T08:41:00Z', { set_id: 'chart', drawing_id: 'd1' }), a('two', '2026-12-19T08:50:00Z', { set_id: 'chart', drawing_id: 'd1' }),
+      a('other', '2026-12-19T09:00:00Z', { set_id: 'chart', drawing_id: 'd2' })];
+    const shown = () => true;
+    expect((alertOfDrawing(all, 'ANTM', 'chart', 'd1', shown) as { alert_id: string } | null)?.alert_id).toBe('two');
+    expect(alertOfDrawing(all, 'ANTM', 'chart', 'd3', shown)).toBeNull();
+    expect(alertOfDrawing(all, 'BBRI', 'chart', 'd1', shown)).toBeNull();
+    expect(alertOfDrawing(all, 'ANTM', 'chart', 'd1', () => false)).toBeNull();          // a set this page does not show
+  });
+});
