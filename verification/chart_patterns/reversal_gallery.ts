@@ -11,6 +11,7 @@
    last one passing the first by at most a tenth of the height); B, the last one passing the first (by 0.11-0.18 and
    0.18-0.35 of the height; 3 each; 13 bars apart or more); C, a double or triple the engine finds only when a leg may pass
    over smaller swings (reversal.maxSkip 2; 6; 13 bars apart or more, passing the first by at most a tenth). Loose.
+   R3 (the user 2026-12-19: "sample lagi"): the same groups, a fresh sample (none of R1 or R2).
 
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/reversal_gallery.ts --tag R1 --out verification/chart_patterns/out/gallery_R1.html [--seed 5] [--profile loose|strict] */
@@ -30,7 +31,7 @@ if(!/^R[1-9]$/.test(TAG)) throw new Error('reversal_gallery: --tag R1 to R9');
 if(!target) throw new Error('reversal_gallery: --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const cfg = { ...(PROFILE === 'strict' ? FLAG_V0 : FLAG_V0_LOOSE), families: ['reversal'] };
-const TYPES = ['double_bottom', 'double_top', 'triple_bottom', 'triple_top'] as const, PER = 6, R2 = TAG === 'R2';
+const TYPES = ['double_bottom', 'double_top', 'triple_bottom', 'triple_top'] as const, PER = 6, R2 = TAG !== 'R1';   // R3 and later: a fresh sample of R2's groups
 const skipCfg = { ...cfg, reversal: { ...cfg.reversal, maxSkip: 2 } };
 const CELLS: [string, (f: Record<string, number>) => boolean, number][] = [
   ['A_06_09', f => f.last_two_bottoms_apart >= 6 && f.last_two_bottoms_apart <= 9 && f.last_vs_first_bottom >= -0.1, 4],
