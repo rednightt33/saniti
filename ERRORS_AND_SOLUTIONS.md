@@ -10196,7 +10196,7 @@ in its staleness check.
   Tested by its author only (ledger `errors/M1010`).
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
 
-### M1011 — CI red on `main` since `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test wrote the icons' version as eight digits; RF47 made it `20261219b` (found 2026-12-19 in the CI read at the end of the CP89/CP90 deploy, run `50515117904` of `5956092f`, the same red in run `50505235171` of `65ae72fa`; not this work's code; fixed on the branch, not deployed; tested by its author only)
+### M1011 — CI red on `main` since `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test wrote the icons' version as eight digits; RF47 made it `20261219b` (found 2026-12-19 in the CI read at the end of the CP89/CP90 deploy, run `50515117904` of `5956092f`, the same red in run `50505235171` of `65ae72fa`; not this work's code; fixed in `1c957fe4` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** `screener/tests/bundle/bundle.test.mjs` "production bundle > links the EDGE icons that edge-bff serves":
   the built page's `<link rel="icon" href="/favicon.svg?v=20261219b" …>` did not match `(\?v=\d{8})?`.
@@ -10208,7 +10208,7 @@ in its staleness check.
   `tests/test_ui_1015c.py` names the version itself and was updated with RF47.
 - **Solution:** both bundle tests read the icon links from EDGE's own page (`static/index.html`) and require the built page
   to carry the same links, version included. Screener bundle 35 of 35, Backtest bundle 6 of 6.
-- **Status:** fixed on the branch, not deployed (tests only; the push to `main` rebuilds the beta's edge-bff with no change
+- **Status:** fixed in `1c957fe4` on the branch, not deployed (tests only; the push to `main` rebuilds the beta's edge-bff with no change
   a person sees). Tested by its author only (ledger `errors/M1011`).
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
