@@ -2628,7 +2628,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M999` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60` | branch | M999 | 0 |
+| `errors/M999` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db5a` | branch | M999 | 0 |
 
 ## Hitungan per status
 

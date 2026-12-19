@@ -25232,7 +25232,9 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   Wedge terkonfirmasi di data latihan (Loose): 504. **Galeri G1** (`wedge_gallery.ts --tag G1 --seed 11`,
   `out/gallery_G1.html`; tidak masuk Git): hasil mesin sekarang, 12 falling dan 12 rising acak yang belum pernah dilihat,
   digambar seperti W5/V1. Belum dijalankan (di akhir, arahan user): suite penuh, replay dua profil, uji look-ahead.
-  Jawaban G1 ditunggu.
+  **Jawaban G1 (user 2026-12-19): "G1 sudah benar."** Wedge (falling dan rising) selesai dari sisi mata user; sisa: uji
+  akhir sekali jalan (suite penuh, replay, look-ahead), record tripwire Backtest dan deploy (CP94 (2), (3)), sesudah
+  pattern lain yang mau di-refine user.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.
