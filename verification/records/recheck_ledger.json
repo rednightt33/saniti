@@ -41624,6 +41624,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M958",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M958",
+   "title": "CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit",
+   "finding": "ERRORS M958 symptom: run 50455549100, job backtest-worker: server.test.ts \"a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT ... and the next job runs\" ended the next job FAILED; the same commit's other run passed.",
+   "errors": [
+    "M958"
+   ],
+   "fix_commits": [],
+   "fix_note": "ERRORS M958: proposed, asked (UD469)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS \"Pending decisions\" UD469",
+   "recheck": [],
+   "recheck_action": "After the fix: run the backtest-worker server tests under load (several in parallel) and see the next job finish.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M958; CI run 50455549100",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

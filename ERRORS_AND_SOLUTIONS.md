@@ -9779,6 +9779,25 @@ in its staleness check.
   its author only. The Screener test: a timing flake, not a defect of this work: the rerun of the failed jobs (run `50353804472`, attempt 2) passed the edge-bff job whole (job `155370925050`); edge-bff-pages failed again on the formatter alone (job `155370925706`, 1 of 1880), as `main` does not hold `51dc1a3a` yet.
 - **Lesson:** a page's new figure takes the page's shared formatter, whatever its size.
 
+### M958 — CI red on `main` `265964f6` (Backtest look-ahead gate, backtest-worker job, one of the commit's two runs): the timeout test's next job ran under the same 1-second limit on a slow runner (found 2026-12-19 in the CI read at the end of the UD467 deploy, run `50455549100`; not this work's code; a fix proposed, UD469)
+
+- **Symptom:** `apps/backtest-worker/tests/server.test.ts` "a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its
+  thread is stopped, and the next job runs" (line 583): the next job ended `FAILED` where `FINISHED` was expected; 327 of 328
+  passed. The same commit's other run of the gate (`50455546756`) passed it whole; it passes locally 3 of 3. The commits of
+  this deploy change no file of `apps/backtest-worker`. The red of `0bc3c7ab` (Record statuses: ERRORS M953's heading
+  named a commit the beta ran only once the deploy ended) is the records' order, mended by `265964f6`; its other runs were
+  cancelled by that push.
+- **Root cause (verified in the test):** the test starts the app with `BACKTEST_TIMEOUT_SECONDS=1` for the job it makes time
+  out, and the job it then runs to show the thread was freed works under that same 1-second limit: on a runner slow enough
+  that BBCA's default job takes over a second, it times out too.
+- **General class:** a test whose limit is the size of the work it measures (KS-29).
+- **Solution (proposed, not built):** the next job is judged by the thread being free and the job not stopped for the earlier
+  one (its own TIMEOUT accepted on a slow runner), or the test's limit and delay doubled (2 s, a 2.5 s download, the 1,450 ms
+  bound scaled). A change of `apps/backtest-worker` (tests included) needs the Backtest tripwire's record with the user's
+  decision (`check_backtest_untouched.mjs --record`), so it is asked (UD469).
+- **Status:** open: the user's decision (UD469).
+- **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

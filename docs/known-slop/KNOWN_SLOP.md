@@ -975,6 +975,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M955 | The alert dialog: a focus key shared by two conditions, a line's label twice in a name | KS-11, KS-07 |
 | M956 | CI red: a new capability without the count test, a page's import walk reading a comment as an import | KS-24, KS-29 |
 | M957 | CI red: a panel's counts formatted with toLocaleString beside the Terminal's shared formatter | KS-07 |
+| M958 | CI red once: a timeout test's next job held to the same 1-second limit on a slow runner | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
