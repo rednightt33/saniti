@@ -25087,6 +25087,10 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   S, E, N. Bacaan: pada wedge profil Loose dengan breakout di atas puncak terakhir, kaki terpendek >= 4 candle dan D-E
   >= 5 candle, 92% layak di mata user; jarak antar titik adalah penyebab utama penolakan di W2/W3, bukan bentuk garisnya.
   Sumbu panjang (W3 w03, w19) tidak muncul di 24 gambar acak: jarang, tetap terbuka di CP88 (4).
+- **Galeri W5 (user 2026-12-19, sesudah usulan CP89: "coba tarik sample lagi"; `wedge_gallery.ts --tag W5 --seed 6`,
+  `out/gallery_W5.html`, kunci `out/wedge_gallery/key-W5.json`; tidak masuk Git):** tarikan acak kedua dengan aturan W4
+  (kaki terpendek >= 4 candle, D-E >= 5), 24 gambar dari 219 yang belum pernah tampil; jawaban dan alasan seperti W4.
+  CP89 tetap menunggu.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.

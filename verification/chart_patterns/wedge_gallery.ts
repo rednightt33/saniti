@@ -41,7 +41,8 @@
    drawn at random among those whose distances are sound (shortest leg at least 4 bars, last leg at least 5), none shown
    in W2 or W3, so the other figures vary freely; a refusal names its reason (W the wick of a point is too long, G the
    lines do not fit the points or the price cuts through them, S the lines do not converge, E the last low is odd, N no
-   pattern for another reason, R unsure), so an error class without a figure gets a name.
+   pattern for another reason, R unsure), so an error class without a figure gets a name. W5 and later (the user
+   2026-12-19: "coba tarik sample lagi") are the same draw again, without any picture an earlier gallery showed.
 
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/wedge_gallery.ts --out verification/chart_patterns/out/gallery_W1.html [--seed 5] [--stats] */
@@ -57,7 +58,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), statsOnly = process.argv.includes('--stats'), TAG = opt('--tag', 'W1');
-if(!['W1', 'W2', 'W3', 'W4'].includes(TAG)) throw new Error('wedge_gallery: --tag W1, W2, W3 or W4');
+if(!/^W[1-9]$/.test(TAG)) throw new Error('wedge_gallery: --tag W1 to W9 (W4 and later: a fresh random sample of sound distances)');
 if(!target && !statsOnly) throw new Error('wedge_gallery: --out <file.html> (or --stats)');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const K = FLAG_V0.consolidation, strict = { ...FLAG_V0, families: ['consolidation'] };
@@ -66,9 +67,9 @@ const VARIANTS = { span: open({ minAnchorSpan: 0.2 }), converge: open({ minConve
 type Item = Pattern & { ticker: string; cls: string; sub: number; engine: string; why: string; cut?: number; level?: { from: number; price: number }; dist?: Record<string, number> };
 const pools: Record<string, Item[]> = TAG === 'W1' ? { name: [], span: [], converge: [], steep: [], now: [] } : {};
 /* W2: the cells, S (shortest leg) x X (bars between the upper line's two points); [S from, S to, X from, X to, pictures] */
-const W3 = TAG === 'W3', W4 = TAG === 'W4', OTHER_LEGS = 4, UPPER_APART = 15, SOUND_LEG = 4, SOUND_LAST_LEG = 5;
+const W3 = TAG === 'W3', W4 = Number(TAG.slice(1)) >= 4, OTHER_LEGS = 4, UPPER_APART = 15, SOUND_LEG = 4, SOUND_LAST_LEG = 5;
 const seen = new Set<string>();                    // W4: the patterns the user already answered
-if(W4) for(const t of ['W2', 'W3']){ const f = path.join(OUT, 'wedge_gallery', `key-${t}.json`); if(fs.existsSync(f)) for(const x of JSON.parse(fs.readFileSync(f, 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId) }
+if(W4) for(const t of ['W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9'].filter(t => t !== TAG)){ const f = path.join(OUT, 'wedge_gallery', `key-${t}.json`); if(fs.existsSync(f)) for(const x of JSON.parse(fs.readFileSync(f, 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId) }
 const CELLS: [number, number, number, number, number][] = W4 ? [[SOUND_LEG, 999, 0, 999, 24]] : W3 ? [4, 5, 6, 7, 8, 9, 10].map(d => [d, d, UPPER_APART, 999, d <= 8 ? 4 : 2]) : [
   [1, 1, 0, 999, 2], [2, 3, 0, 14, 3], [2, 3, 15, 20, 3], [2, 3, 21, 30, 3], [2, 3, 31, 999, 2],
   [4, 5, 0, 14, 3], [4, 5, 15, 20, 3], [4, 5, 21, 30, 3], [4, 5, 31, 999, 2],
