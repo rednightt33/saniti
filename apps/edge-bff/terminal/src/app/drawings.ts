@@ -16,6 +16,7 @@ import { ACTIVE_KEY, activeLayoutId } from './layouts';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
+import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 
@@ -177,7 +178,13 @@ export function initDrawings(ctx: Ctx) {
   drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
     : activeLayoutId(store.get(ACTIVE_KEY)));
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
-  const acct = ctx.M.mode === 'live' && !guest ? accountDrawings(say, 400, () => { ctx.alerts?.refresh() }) : null;
+  /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
+     the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
+  const acct = ctx.M.mode === 'live' && !guest ? accountDrawings(say, 400, (t, s) => {
+    const n = t === SYMBOL ? ctx.alerts?.keptOutside(s) ?? 0 : 0;
+    if(n) say(keptNote(n));
+    ctx.alerts?.refresh();
+  }) : null;
   if (acct && !CELL) drawingScope.flushWith(acct.flush);
   const page = new Map<string, string>();
   const keep = guest ? { get:(k: string) => page.get(k) ?? null, set:(k: string, v: string) => { page.set(k, v) }, remove:(k: string) => { page.delete(k) } } : store;
@@ -280,8 +287,11 @@ export function initDrawings(ctx: Ctx) {
      Removing it asks first, on every way a drawing is removed (the toolbar's trash, the right-click menus, Delete or
      Backspace), with the mockup's words; the server then removes the alerts of every drawing its set no longer holds
      (app/drawings.py), and the marks are read again. A drawing with an alert carries an alarm mark at its first point. */
+  /* UD502 B: the question counts the alerts the removal deletes (removedBy): in a layout an alert made before RF36 is not one,
+     it stays on the drawing kept outside layouts (keptNote says so after the save); its mark shows while the layout
+     inherits the set (byDrawing) */
   const alertedBy = (ids: readonly string[]) => {
-    const m = ctx.alerts?.byDrawing(); if(!m || !ids.length) return 0;
+    const m = ctx.alerts?.removedBy(); if(!m || !ids.length) return 0;
     const want = new Set(ids), seen = new Set<string>();
     for(const [k, list] of m) if(want.has(k.slice(k.indexOf('/') + 1))) list.forEach(a => seen.add(a.alert_id));
     return seen.size;

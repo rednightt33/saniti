@@ -71,8 +71,8 @@ Per layout (EXEC-REFINE-17DEC RF36, the user 2026-12-19, UD500: "A Gambar per la
 `layout` when the owner holds no such layout). Its sets are the layout's own (`edge_bff.terminal_layout_drawings`); a layout
 saved before RF36, or made by older code, inherits (`drawings_inherit`): it also shows the sets kept without a layout it has
 none of its own for (`inherited` true, their revision), and its first save of one (sent with that revision) writes its own
-row, its revision after the inherited one, while this site's alerts on that set take the layout; its removal of one keeps
-an empty set of its own. Without `layout`, the sets kept without a layout, as before (the page with no layout open; the
+row, its revision after the inherited one; its removal of one keeps an empty set of its own. An alert made before RF36
+(naming no layout) stays on the set kept without a layout (UD502 B): a layout's save never deletes or changes it. Without `layout`, the sets kept without a layout, as before (the page with no layout open; the
 live site's older page). The plan's `terminal.drawings_max` counts places, each once whatever the layouts that hold it; the
 code bounds the sets stored across both tables at 20,000 (`drawing_sets.ROWS_HARD`, 422 `LIMIT_EXCEEDED` `stored_sets`).
 EDGE session, writes with CSRF:

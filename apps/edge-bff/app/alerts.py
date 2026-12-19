@@ -528,14 +528,15 @@ class AlertStore:
 
     def drawing_exists(self, c, owner, ticker, ref):
         """The drawing is saved where the reference says (drawing_sets.resolve). RF36: an alert made on a drawing a layout
-        shows from the per-ticker set makes that set the layout's own first (drawing_sets.take), so a layout's alert never
-        reads a set the page with no layout open would change."""
+        shows from the per-ticker set makes that set the layout's own first (drawing_sets.take, a copy), so a layout's alert
+        never reads a set the page with no layout open would change. The alerts made before RF36 on that set stay on the
+        per-ticker set (UD502 B)."""
         lay = ref.get('layout_id')
         if lay is not None and drawing_sets.ready(c) and drawing_sets.own_row(c, owner, lay, ticker, ref['set_id']) is None \
                 and drawing_sets.layout_inherits(c, owner, lay, lock=True):
             shown = drawing_sets.ticker_row(c, owner, ticker, ref['set_id'], lock=True)
             if shown is not None and any(isinstance(d, dict) and d.get('id') == ref['drawing_id'] for d in shown['drawings']):
-                drawing_sets.take(c, owner, self.site, lay, ticker, ref['set_id'], shown)
+                drawing_sets.take(c, owner, lay, ticker, ref['set_id'], shown)
         return drawing_in({}, c, drawing_key(owner, ticker, ref), ref['drawing_id']) is not None
 
     def with_geometry(self, owner, a):

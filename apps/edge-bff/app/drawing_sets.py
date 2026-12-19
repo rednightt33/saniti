@@ -12,8 +12,11 @@ which owner it follows):
     set, else none.
 `resolve` is that rule, the one every reader goes through: the drawings routes, and the alerts (the check of a new alert,
 the geometry the worker reads, the kinds the Alerts page names, the feed). A layout's first save of a set it inherits writes
-its own row (`take`) and takes this site's alerts that read that set without naming a layout: from that layout's view the
-drawings are its own now, so an alert keeps following the line the person sees and edits there.
+its own row (`take`). Register UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan
+tandanya hilang dari layout yang sudah mengubah gambar itu."): an alert made before RF36 (its reference names no layout) is
+never moved into a layout; it keeps reading the per-ticker set, and a layout that took the set no longer shows its mark (the
+page, terminal src/data/drawingsApi.ts drawingScope.reads). A layout's save or removal never deletes or changes such an
+alert (alerts.delete_orphans is scoped by the layout); a save with no layout open still deletes their orphans.
 
 Counting (decision RF36-4, a question to the user in verification/refine17/round5-d.md): the plan's terminal.drawings_max
 counts places (a ticker with its chart, Flow Timeline or pane, the capability's own words), each once whatever the layouts
@@ -100,32 +103,14 @@ def layout_sets(c, owner, ticker, layout_id):
     return sorted(own, key=lambda r: r['set_id'])
 
 
-def take_alerts(c, owner, site, layout_id, ticker, set_id):
-    """This site's alerts that read the per-ticker set (ticker, set_id) without naming a layout now name `layout_id` (the
-    layout took the set as its own). Their revision moves on, so a page holding them as they were reads them again before
-    it changes one; the other site's alerts stay as they are (its code may not know a layout in a reference yet)."""
-    if c.execute("SELECT to_regclass('edge_bff.alerts') IS NOT NULL AS ok").fetchone()['ok'] is not True:
-        return 0
-    return c.execute('''UPDATE edge_bff.alerts a SET conditions = (
-            SELECT jsonb_agg(CASE WHEN x->>'kind' = 'drawing' AND x->'drawing'->>'set_id' = %(s)s AND NOT (x->'drawing' ? 'layout_id')
-                                  THEN jsonb_set(x, '{drawing,layout_id}', to_jsonb(%(l)s::text)) ELSE x END ORDER BY n)
-            FROM jsonb_array_elements(a.conditions) WITH ORDINALITY AS e(x, n)),
-            revision = revision + 1, updated_at = now()
-        WHERE a.owner_key = %(o)s AND a.site = %(site)s AND a.ticker = %(t)s AND EXISTS (
-            SELECT 1 FROM jsonb_array_elements(a.conditions) x
-            WHERE x->>'kind' = 'drawing' AND x->'drawing'->>'set_id' = %(s)s AND NOT (x->'drawing' ? 'layout_id'))''',
-                     {'o': owner, 'site': site, 'l': layout_id, 't': ticker, 's': set_id}).rowcount
-
-
-def take(c, owner, site, layout_id, ticker, set_id, shown, drawings=None):
+def take(c, owner, layout_id, ticker, set_id, shown, drawings=None):
     """A layout's first row of the per-ticker set it inherits (`shown`, its row): the layout's own from now on, with
-    `drawings` (a save) or the inherited ones (an alert made on it), its revision after the inherited one; this site's
-    alerts that read the set without naming a layout take the layout (take_alerts). The new row."""
+    `drawings` (a save) or the inherited ones (an alert made on it), its revision after the inherited one. The alerts that
+    read the per-ticker set without naming a layout stay on it (UD502 B). The new row."""
     row = c.execute('''INSERT INTO edge_bff.terminal_layout_drawings(owner_key,layout_id,ticker,set_id,drawings,schema_version,revision)
         VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
                     (owner, layout_id, ticker, set_id, Jsonb(shown['drawings'] if drawings is None else drawings),
                      shown['schema_version'] if drawings is None else SCHEMA_VERSION, shown['revision'] + 1)).fetchone()
-    take_alerts(c, owner, site, layout_id, ticker, set_id)
     return row
 
 

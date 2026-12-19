@@ -90,8 +90,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   and edge-bff keeps the given one. Every read of the drawing (the check of a new alert, the geometry handed to the
   worker, the kinds the Alerts page names, the feed) goes through one resolution, `apps/edge-bff/app/drawing_sets.py`
   `resolve`: the layout's own set, else (a layout saved before RF36) the set kept without a layout, else gone. An alert
-  made on a drawing a layout shows from the kept set makes that set the layout's own first; a layout's first save of such a
-  set takes this site's alerts on it. Deleting a layout deletes its drawings and, once the person confirms (409
+  made on a drawing a layout shows from the kept set makes that set the layout's own first (a copy). An alert made before
+  RF36 names no layout and stays on the kept set (register UD502 B, the user 2026-12-19: "B: alert tetap pada gambar lama
+  yang tidak terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."): a layout's save never deletes
+  or changes it, and its mark shows in a layout only while that layout still shows the kept set. Deleting a layout deletes its drawings and, once the person confirms (409
   `LAYOUT_ALERTS`, then `alerts=delete`), the alerts that read them; an alert on a layout deleted by older code reads its
   drawing as gone.
 

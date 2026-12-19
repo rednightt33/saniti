@@ -111,11 +111,10 @@ def layout_gone():
 
 class DrawingStore:
     """edge_bff.terminal_drawings (the per-ticker sets) and edge_bff.terminal_layout_drawings (a layout's own sets, RF36);
-    every statement names the owner. A missing table is 503 DRAWINGS_NOT_READY. site: this site's alerts are the ones a
-    layout takes with a set (drawing_sets.take)."""
+    every statement names the owner. A missing table is 503 DRAWINGS_NOT_READY."""
 
-    def __init__(self, store, site=None):
-        self.store, self.site = store, site
+    def __init__(self, store):
+        self.store = store
 
     @contextmanager
     def connect(self):
@@ -205,7 +204,7 @@ class DrawingStore:
                 if revision != shown['revision']:
                     raise failure('REVISION_CONFLICT', 409, 'revision' if revision is not None else None,
                                   details={'revision': shown['revision']})
-                saved = S.take(c, owner, self.site, layout, ticker, set_id, shown, drawings)
+                saved = S.take(c, owner, layout, ticker, set_id, shown, drawings)
                 delete_orphans(c, owner, ticker, set_id, drawings, layout)
                 return {**saved, 'layout_id': layout}, False
             if revision is not None:
@@ -246,7 +245,7 @@ class DrawingStore:
                     c.execute('DELETE FROM edge_bff.terminal_layout_drawings WHERE owner_key=%s AND layout_id=%s AND ticker=%s AND set_id=%s',
                               (owner, layout, ticker, set_id))
                 elif shown is not None:
-                    S.take(c, owner, self.site, layout, ticker, set_id, shown, [])
+                    S.take(c, owner, layout, ticker, set_id, shown, [])
                 gone = own is not None or shown is not None
                 if gone:
                     delete_orphans(c, owner, ticker, set_id, [], layout)
@@ -256,7 +255,7 @@ class DrawingStore:
 
 class Drawings:
     def __init__(self, settings, store):
-        self.settings, self.store = settings, DrawingStore(store, getattr(settings, 'site', None))
+        self.settings, self.store = settings, DrawingStore(store)
 
     @staticmethod
     def ticker(ticker):
