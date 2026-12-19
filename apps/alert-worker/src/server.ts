@@ -24,7 +24,9 @@ import type { Config } from './config.ts';
 import { readLive } from './live.ts';
 import { Evaluator } from './loop.ts';
 import type { CycleReport } from './loop.ts';
-import { ALERT_TIMEFRAMES, LIVE_HEALTH, TerminalHistory } from './market.ts';
+import { ALERT_TIMEFRAMES, TerminalHistory } from './market.ts';
+import type { LiveSource } from './market.ts';
+import { SourceGate } from './gate.ts';
 import type { LiveSource } from './market.ts';
 import { Redis } from './redis.ts';
 import { SITES, Sites } from './sites.ts';
@@ -114,7 +116,9 @@ export class CycleBudget {
   }
 }
 
-export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, sites: Sites, ev: Evaluator | null, live: boolean, budget: CycleBudget | null = null): http.Server {
+export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, sites: Sites, ev: Evaluator | null, live: boolean, budget: CycleBudget | null = null,
+  sources: { live?: LiveSource | null; files?: SourceGate | null } = {}): http.Server {
+  const none = new SourceGate('none'), liveGate = sources.live?.gate ?? none, filesGate = sources.files ?? none, newest = sources.live?.newest ?? { at: 0 };
   const key = Buffer.from(cfg.workerKey);
   const iso = (ms: number | null) => ms ? new Date(ms).toISOString() : null;
   return http.createServer((req, res) => {
@@ -123,10 +127,19 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
       if (req.method === 'GET' && path === '/health') {
         budget?.observe(ev?.last ?? null, ev?.lastAt ?? null);       // a reading the loop's tick has not counted yet
         // the budget's three fields are null without a CycleBudget (not measured), never 0 (that would read as within it)
-        return send(res, 200, { ok: true, live, live_source: { ok_at: iso(LIVE_HEALTH.ok_at), failed_at: iso(LIVE_HEALTH.failed_at),
-          failing: LIVE_HEALTH.failed_at > LIVE_HEALTH.ok_at },
+        const t = Date.now();
+        return send(res, 200, { ok: true, live, live_source: { ok_at: iso(liveGate.ok_at), failed_at: iso(liveGate.failed_at),
+          failing: liveGate.failing, down_until: iso(liveGate.down_until > t ? liveGate.down_until : 0),
+          // check round r2 L-04: the open of the newest live bar read, so a feed that stopped writing is seen
+          newest_bar_at: iso(newest.at) },
+          // r2 L-05: the published files (terminal-api)
+          files_source: { ok_at: iso(filesGate.ok_at), failed_at: iso(filesGate.failed_at), failing: filesGate.failing,
+            down_until: iso(filesGate.down_until > t ? filesGate.down_until : 0) },
           sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
-          cycle_budget_ms: budget?.budgetMs ?? null, slow_cycles: budget ? budget.slow : null, slow_since: iso(budget?.since ?? null) });
+          // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
+          cycle_running_ms: ev?.startedAt != null ? t - ev.startedAt : null,
+          cycle_budget_ms: budget?.budgetMs ?? null, slow_cycles: budget ? budget.slow : null, slow_since: iso(budget?.since ?? null),
+          pending_dropped: sites.dropped });
       }
       if (!keyOk(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
       if (req.method === 'POST' && path === '/v1/validate') return send(res, 200, validateBody(await readBody(req, cfg.maxRequestBytes)));
@@ -150,11 +163,13 @@ export async function main(env = process.env): Promise<void> {
   const cfg = loadConfig(env);
   const client = new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
   const redis = cfg.redisUrl ? new Redis(cfg.redisUrl) : null;
-  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since) } : null;
+  // check round r2 L-01, L-04: the live source keeps its gate and the newest bar it read; r2 L-05: the files' gate is the history's
+  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since), gate: new SourceGate('live'), newest: { at: 0 } } : null;
   const sites = new Sites();
-  const ev = new Evaluator(sites, new TerminalHistory(client, cfg.refreshSeconds * 1000), live, { log });
+  const history = new TerminalHistory(client, cfg.refreshSeconds * 1000);
+  const ev = new Evaluator(sites, history, live, { log });
   const budget = new CycleBudget(cfg.cycleBudgetMs);
-  const server = makeServer(cfg, sites, ev, !!redis, budget);
+  const server = makeServer(cfg, sites, ev, !!redis, budget, { live, files: history.gate });
   server.listen(cfg.port, () => log('info', 'alert_worker_started', describeConfig(cfg)));
   const tick = async () => {
     try { const r = await ev.cycle(); if (r && (r.firings || r.failed)) log('info', 'alert_cycle', { ...r }) }
@@ -168,6 +183,17 @@ export async function main(env = process.env): Promise<void> {
     }
   };
   const timer = setInterval(tick, cfg.evalSeconds * 1000);
+  /* check round r2 L-02: a reading that hangs (a source that never answers past every time limit, a promise that never
+     settles) stopped every alert for good and nobody saw it. A reading still running after ALERT_CYCLE_HARD_MS stops the
+     process: Railway starts it again (railway.json restartPolicyType ON_FAILURE), and the readings after the start catch
+     up the bars missed (CONTRACT 2.3: late up to 60 minutes). /health shows a running reading's age meanwhile. */
+  const watchdog = setInterval(() => {
+    if (ev.startedAt != null && Date.now() - ev.startedAt > cfg.cycleHardMs) {
+      log('error', 'alert_cycle_stuck', { running_ms: Date.now() - ev.startedAt, hard_ms: cfg.cycleHardMs });
+      process.exit(1);
+    }
+  }, 15_000);
+  watchdog.unref?.();
   const stop = () => { clearInterval(timer); server.close(); redis?.close(); setTimeout(() => process.exit(0), 2000).unref() };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }

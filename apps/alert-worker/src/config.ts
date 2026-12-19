@@ -14,6 +14,8 @@
    ALERT_CYCLE_BUDGET_MS         the longest one reading of every alert should take (default 5000, 100..300000; the
                                  load test's budget, EXEC-ALERT-LINE-GAP step 7): /health counts the readings in a row
                                  over it (slow_cycles), and edge-bff's watcher (app/alert_health.py) tells Telegram
+   ALERT_CYCLE_HARD_MS           a reading still running after this long stops the process, which Railway starts again
+                                 (check round r2 L-02: a hang is not waited out; default 600000, 60000..3600000)
    ALERT_REFRESH_SECONDS         seconds a ticker's published files are kept before terminal-api is asked again
                                  (default 300, 30..3600; files are cached by hash, so a reread is one manifest)
    ALERT_CACHE_BYTES             memory cache of the published files as downloaded (gzip; default 67108864). The worker
@@ -30,7 +32,7 @@ import type { TerminalOptions } from '../../backtest-worker/src/terminal.ts';
 export const KEY_MIN_LENGTH = 32;
 export interface Config {
   port: number; workerKey: string; terminal: TerminalOptions; redisUrl: string | null;
-  evalSeconds: number; refreshSeconds: number; maxRequestBytes: number; cycleBudgetMs: number;
+  evalSeconds: number; refreshSeconds: number; maxRequestBytes: number; cycleBudgetMs: number; cycleHardMs: number;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -58,6 +60,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     port: whole('PORT', 8080, 1, 65535), workerKey, redisUrl: redis || null,
     evalSeconds: whole('ALERT_EVAL_SECONDS', 15, 5, 300), refreshSeconds: whole('ALERT_REFRESH_SECONDS', 300, 30, 3600),
     cycleBudgetMs: whole('ALERT_CYCLE_BUDGET_MS', 5000, 100, 300000),
+    cycleHardMs: whole('ALERT_CYCLE_HARD_MS', 600000, 60000, 3600000),
     maxRequestBytes: whole('ALERT_MAX_REQUEST_BYTES', 16 * 1024 * 1024, 1024, 256 * 1024 * 1024),
     terminal: { url, proxyKey, cacheBytes: whole('ALERT_CACHE_BYTES', 64 * 1024 * 1024, 0, 4 * 1024 ** 3),
       concurrency: whole('ALERT_DOWNLOAD_CONCURRENCY', 6, 1, 64), retries: 2, retryBaseMs: 300, timeoutMs, fileOrigin: origin,
@@ -67,4 +70,4 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
 /** The configuration without its secrets (the start-up log line). */
 export const describeConfig = (c: Config) => ({ port: c.port, terminal_url: c.terminal.url, live: !!c.redisUrl, eval_seconds: c.evalSeconds,
-  refresh_seconds: c.refreshSeconds, cycle_budget_ms: c.cycleBudgetMs, cache_bytes: c.terminal.cacheBytes, concurrency: c.terminal.concurrency });
+  refresh_seconds: c.refreshSeconds, cycle_budget_ms: c.cycleBudgetMs, cycle_hard_ms: c.cycleHardMs, cache_bytes: c.terminal.cacheBytes, concurrency: c.terminal.concurrency });

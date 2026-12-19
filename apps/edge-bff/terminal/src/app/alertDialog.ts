@@ -5,7 +5,7 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
 import type { GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
@@ -142,6 +142,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const labelOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s))?.label ?? (s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric);
   const targetOf = (id: string, v: number | ''): Target | undefined => id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : byId.get(id)?.source;
+  /* check round r2 I-02 (ALERT_LINE_GAP_MOCKUP box 2: "Low Below By 3% SMA (20, close)"): a gap's line named as its list shows
+     it, the indicator with its parameters, and its line only where the indicator has more than one on the price scale
+     ("BB (20, 2) Upper"); not the option's "SMA (20, close) · SMA" */
+  const gapLabel = (s: Source) => gapLineLabel(gapLines, s) ?? labelOf(s);
   /** the grammar condition of a row (null with what is missing) */
   function conditionOf(c: CondState, k: number): { cond?: Condition; name?: string; missing?: string } {
     const src = byId.get(c.src);
@@ -163,7 +167,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
       if (c.amount === '' || !(Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line` };
-      return { cond: lineCondition(choice) as Condition, name: lineName(choice, labelOf) };
+      return { cond: lineCondition(choice) as Condition, name: lineName(choice, gapLabel) };
     }
     if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
     if (MOVE_OPS.includes(op) && (c.amount === '' || !(Number(c.bars) >= 1))) return { missing: `condition ${k + 1}: give the amount and the number of bars` };
@@ -208,7 +212,14 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
 
+  /* check round r2 I-01: a control's focus key names its condition, so the focus comes back to the control of the condition
+     it was in (the labels Operator, Unit, Line repeat in every condition) */
   function condParts(c: CondState, k: number): HTMLElement[] {
+    const parts = condPartsOf(c, k);
+    for (const p of parts) for (const el of [p, ...p.querySelectorAll<HTMLElement>('[data-fk]')]) if (el.dataset.fk) el.dataset.fk = `c${k}:${el.dataset.fk}`;
+    return parts;
+  }
+  function condPartsOf(c: CondState, k: number): HTMLElement[] {
     const out: HTMLElement[] = [], src = byId.get(c.src) ?? price;
     if (k > 0) {
       const and = document.createElement('div'); and.className = 'al-andline'; and.innerHTML = '<span>AND</span>';

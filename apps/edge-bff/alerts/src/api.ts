@@ -45,7 +45,7 @@ export const api = {
     name, message: a.message, ticker: a.ticker, timeframe: a.timeframe, conditions: a.conditions, trigger: a.trigger,
     expires_at: a.expires_at, notify: a.notify }),
   bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', `${A}/bulk`, { action, ids }),
-  log: (days: number, before?: number) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean }>('GET', `${A}/log?days=${days}${before ? `&before=${before}` : ''}`),
+  log: (days: number, before?: number) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean; since?: string }>('GET', `${A}/log?days=${days}${before ? `&before=${before}` : ''}`),
   read: () => call<{ read: number }>('POST', `${A}/log/read`, {}),
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),

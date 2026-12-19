@@ -123,11 +123,11 @@ def test_a_slow_worker_is_told_on_its_third_reading_in_a_row_and_normal_once_whe
     assert slow == {'source_table': 'Alert_Worker_Health', 'execution_id': 'alert-worker-beta-slow-2026-12-18-101600',
                     'details': {'event': 'slow', 'site': 'beta', 'at': '2026-12-18 10:16:00', 'slow_cycles': 3,
                                 'budget_ms': 5000, 'last_ms': 6234, 'alerts': 10000, 'live_failing': False,
-                                'live_since': None}}
+                                'live_since': None, 'minutes': None}}
     assert normal['execution_id'] == 'alert-worker-beta-normal-2026-12-18-101900'
     assert normal['details'] == {'event': 'normal', 'site': 'beta', 'at': '2026-12-18 10:19:00', 'slow_cycles': 0,
                                  'budget_ms': 5000, 'last_ms': 3400, 'alerts': 10000, 'live_failing': False,
-                                 'live_since': None}
+                                 'live_since': None, 'minutes': None}
     assert all(s['key'] is None for s in worker.seen)                     # /health is open: the key never travels
     assert all(s['url'] == WORKER + '/health' for s in worker.seen)
 
@@ -164,7 +164,7 @@ def test_the_live_source_failing_five_minutes_is_told_with_its_last_answer():
     assert live['execution_id'] == 'alert-worker-beta-live-2026-12-18-101900'
     assert live['details'] == {'event': 'live', 'site': 'beta', 'at': '2026-12-18 10:19:00', 'slow_cycles': 0,
                                'budget_ms': 5000, 'last_ms': 3300, 'alerts': 10000, 'live_failing': True,
-                               'live_since': '2026-12-18 10:13:30'}
+                               'live_since': '2026-12-18 10:13:30', 'minutes': None}
 
 
 def test_a_failing_that_comes_and_goes_is_not_five_minutes():
@@ -226,15 +226,50 @@ def test_a_message_not_accepted_is_posted_again_with_the_same_id_and_a_refusal_i
     assert len(telegram.seen) == 1 and w.outbox == []                       # a refused shape is never posted again
 
 
-def test_an_unreadable_worker_sends_nothing_and_is_logged_once(caplog):
+def test_an_unreadable_worker_is_logged_once_and_told_as_down_on_its_third_reading(caplog):
+    # check round r2 L-03: a worker away was only logged; it is told ("down") once it lasts DOWN_READINGS readings, and a
+    # "normal" follows when it answers again
     worker, telegram = Worker(), Telegram()
     w, clock = watch_of(worker, telegram)
     with caplog.at_level(logging.INFO, logger='edge_bff.alert_health'):
+        drive(w, clock, worker, [None] * 2 + [health()])
+    assert telegram.seen == []                                              # two readings: not yet
+    with caplog.at_level(logging.INFO, logger='edge_bff.alert_health'):
         drive(w, clock, worker, [None] * 5 + [health()])
-    assert telegram.seen == []
+    assert telegram.events() == ['down', 'normal']
+    assert telegram.seen[0]['body']['details']['minutes'] == 3
     lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == 'edge_bff.alert_health']
-    assert [x['event'] for x in lines] == ['alert_health_unreadable', 'alert_health_readable']
+    assert [x['event'] for x in lines][:2] == ['alert_health_unreadable', 'alert_health_readable']
+    assert 'alert_health_down' in [x['event'] for x in lines]
     assert SECRET not in caplog.text
+
+
+def test_r2_a_stalled_reading_a_stopped_loop_a_stale_feed_and_unreadable_files_are_told():
+    # check round r2 L-02, L-04, L-05: a reading running two minutes (a hang), none finished for two minutes while the worker
+    # answers (the loop stopped), the newest live bar of today 45 minutes old in the continuous hours, the files failing 5 min
+    at = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace('+00:00', 'Z')
+    w = H.Watch(settings_of())
+    out = w.observe(H.reading_of(health(cycle_running_ms=121_000, last_cycle_at=at(T0 - 130))), T0)
+    assert [e for e, _ in out] == ['stalled'] and out[0][1]['minutes'] == 2
+    out = w.observe(H.reading_of(health(cycle_running_ms=None, last_cycle_at=at(T0 + 55))), T0 + 60)
+    assert [e for e, _ in out] == ['normal']
+    w = H.Watch(settings_of())
+    assert [e for e, _ in w.observe(H.reading_of(health(cycle_running_ms=None, last_cycle_at=at(T0 - 200))), T0)] == ['stalled']
+    # a worker before r2 (no cycle_running_ms) is never read as stopped by its last reading's age
+    assert H.Watch(settings_of()).observe(H.reading_of(health(last_cycle_at=at(T0 - 3600))), T0) == []
+    # stale: 10:14 WIB on a Friday is inside 09:15-11:30; a bar of today 46 minutes old; not one of yesterday (a holiday)
+    src = lambda newest: {'ok_at': at(T0), 'failed_at': None, 'failing': False, 'newest_bar_at': newest}
+    w = H.Watch(settings_of())
+    assert [e for e, _ in w.observe(H.reading_of(health(live_source=src(at(T0 - 46 * 60)))), T0)] == ['stale']
+    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(T0 - 30 * 60)))), T0) == []
+    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(T0 - 86400)))), T0) == []
+    lunch = T0 + 2.5 * 3600                                                  # 12:44 WIB: the break, no warning
+    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(lunch - 60 * 60)))), lunch) == []
+    # files failing in every reading for five minutes
+    w = H.Watch(settings_of())
+    files = {'ok_at': None, 'failed_at': at(T0), 'failing': True, 'down_until': None}
+    sent = [e for k in range(6) for e, _ in w.observe(H.reading_of(health(files_source=files)), T0 + 60 * k)]
+    assert sent == ['files']
 
 
 def test_only_the_beta_with_the_worker_and_telegram_watches():
@@ -286,11 +321,19 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
             [reading(failing=True, ok_at=None, ms=27000, slow=1)] * 6 + [reading(ms=3000)],
             [reading(ms=900000, slow=10_000, alerts=10_000_000, budget=300_000)] + [reading(ms=None, budget=100)]
             + [reading(ms=120, budget=100)],
+            # check round r2: stalled, stale, files (down is sent by tick, below)
+            [H.reading_of(health(cycle_running_ms=200_000))],
+            [H.reading_of(health(live_source={'ok_at': None, 'failed_at': None, 'failing': False,
+                                               'newest_bar_at': datetime.fromtimestamp(T0 - 3000, timezone.utc).isoformat()}))],
+            [H.reading_of(health(files_source={'ok_at': None, 'failed_at': None, 'failing': True}))] * 6,
         ]
         for steps in cases:
             w = H.Watch(settings_of(site=site))
             for k, r in enumerate(steps):
                 sent += w.observe(r, T0 + 60 * k)
+    w = H.Watch(settings_of())
+    w.unreadable = H.DOWN_READINGS
+    sent.append(('down', w.down(T0)))
     assert {e for e, _ in sent} == set(H.EVENTS)
     for event, details in sent:
         execution_id = H.Watch.execution_id(details)

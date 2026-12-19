@@ -65,8 +65,12 @@ test('a refresh answers the kept History while terminal-api names the same files
   // terminal-api away: the kept History
   state.fail = true; now = 2_000_000;
   assert.equal(await hist.history('BBCA', 'D', true), g2);
-  // a price alert's frame of the same ticker is kept apart (no broker data)
+  // a price alert's frame of the same ticker is kept apart (no broker data); check round r2 L-05: after a failure the files'
+  // source is down for its backoff (15 s): a ticker never read waits, and is read once the backoff has passed
   state.fail = false;
+  await assert.rejects(hist.history('BBCA', 'D', false), /not readable now/);
+  assert.deepEqual([hist.gate.failing, hist.gate.open(now)], [true, false]);
+  now = 2_016_000;
   const price = await hist.history('BBCA', 'D', false);
   assert.equal(price!.broker, null);
 });
@@ -87,4 +91,25 @@ test('the tickers first read together are asked again over many readings, not al
   for (; now <= 600_000; now += 15_000) { const b = state.bundles; for (const t of tickers) await hist.history(t, 'D', false); again.push(state.bundles - b) }
   assert.equal(again.reduce((a, b) => a + b, 0), 200);
   assert.ok(Math.max(...again) <= 60, again.join(' '));
+});
+
+/* check round r2 L-01, L-05 (gate.ts): a source that hangs or fails costs one wait per reading, not one per pair, and is
+   asked again after its backoff; the failure is in /health and the log */
+test('r2 L-05: a failing terminal-api is not asked again for every ticker at every reading; it is asked again after the backoff', async () => {
+  const { state, client } = fake();
+  let now = 0;
+  const hist = new TerminalHistory(client, 300_000, () => now);
+  for (const t of ['AAAA', 'BBBB', 'CCCC']) await hist.history(t, 'D', false);
+  const loaded = state.loads;
+  state.fail = true; now = 1_000_000;
+  for (const t of ['AAAA', 'BBBB', 'CCCC']) assert.ok(await hist.history(t, 'D', false), 'the kept bars are read');
+  const asked = state.loads + state.bundles;
+  assert.ok(asked - loaded <= 1, `one ask reached terminal-api while it failed (${asked - loaded})`);
+  now = 1_005_000;
+  for (const t of ['AAAA', 'BBBB', 'CCCC']) await hist.history(t, 'D', false);
+  assert.equal(state.loads + state.bundles, asked, 'none during the backoff');
+  state.fail = false; now = 1_016_000;
+  await hist.history('AAAA', 'D', false);
+  assert.ok(state.loads + state.bundles > asked, 'asked again after the backoff');
+  assert.equal(hist.gate.failing, false);
 });

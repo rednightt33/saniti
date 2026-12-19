@@ -186,3 +186,48 @@ test('a kept reading holds only the bars its state has not read; a state that we
   r = await ev.cycle();
   assert.deepEqual([r!.read, r!.failed, r!.firings], [0, 0, 0], 'then kept');
 });
+
+/* check round r2 L-01: a live source that fails (or hangs past its time limit) is down for its backoff (gate.ts): one reading
+   asks it at most once per lane, the alerts read the published bars meanwhile, and it is asked again after the backoff */
+test('r2 L-01: a failing live source is asked once per lane in a reading, not once per pair, and again after its backoff', async () => {
+  const hist = new FakeHistory(), sites = new Sites();
+  let calls = 0, wall = Date.now();
+  const { SourceGate } = await import('../src/gate.ts');
+  const gate = new SourceGate('live');
+  const live: LiveSource = { read: () => { calls++; return Promise.reject(new Error('Redis did not answer in time.')) }, gate, newest: { at: 0 } };
+  const ev = new Evaluator(sites, hist, live, { now: () => wall, concurrency: 4 });
+  sites.exchange('beta', 'v1', M.stocks.slice(0, 12).map((s, k) => ({ ...priceAlert(100 + k, 1), ticker: s.ticker })), []);
+  await ev.cycle();
+  assert.ok(calls <= 4, `asked ${calls} times in one reading of 12 tickers`);
+  assert.equal(gate.failing, true);
+  const first = calls;
+  await ev.cycle();
+  assert.equal(calls, first, 'not asked during the backoff');
+  gate.down_until = 0;                          // the backoff has passed
+  await ev.cycle();
+  assert.ok(calls > first, 'asked again after the backoff');
+});
+
+/* Check round r2 E-04 (run agents_20261218-alerts-r2, verified by the session): an edited alert starts afresh. The state
+   its old definition left, not yet handed to edge-bff, was handed in the very exchange that brought the edit and saved onto
+   the edited alert; a cycle running across the edit recorded the old definition's reading onto the new one. */
+test('r2 E-04: an alert whose definition changed is not given, nor hands, the old definition\'s state', async () => {
+  const { live, sites, ev, hist } = setup();
+  const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
+  sites.exchange('beta', 'v1', [priceAlert(7, close * 0.5)], []);
+  await ev.cycle();
+  live.bars = [liveBar(nextDay(last), last, close * 2)];
+  await ev.cycle();                                              // the old definition fires on the live bar: a state and a firing wait
+  // the person edits the conditions; the feed brings them with the state edge-bff reset ({})
+  const out = sites.exchange('beta', 'v2', [{ ...priceAlert(7, close * 3), state: {} }], []);
+  assert.equal(out.states[ID(7)], undefined, 'the old definition\'s state is not handed with the edit');
+  assert.equal(out.firings.length, 1, 'the firing of the old definition still goes to the Log');
+  assert.equal((out.firings[0] as { state?: unknown }).state, undefined, '... without a state to save onto the edited alert');
+  const held = sites.alerts('beta')[0];
+  assert.equal(held.state, null, 'the edited alert starts afresh (no state: its first reading)');
+  // a reading of the old definition that ends after the edit records nothing
+  sites.record('beta', ID(7), [], { v: 1, seen: 'x' } as never, 'an older definition');
+  assert.equal(sites.alerts('beta')[0].state, null);
+  sites.record('beta', ID(7), [], { v: 1, seen: 'y' } as never, held.def);
+  assert.equal((sites.alerts('beta')[0].state as { seen?: string }).seen, 'y', 'a reading of the current definition is recorded');
+});

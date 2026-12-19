@@ -165,7 +165,16 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   jsonb, `revision`, `next_check`; an index on (owner_key) and on (status, ticker, timeframe) for the worker's feed.
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
-  muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
+  no_page | muted_schedule | deferred | stopped | email_limit | email_failed | too_late | plan_ended; `deliver_at`: a
+  firing that read broker data (a data date) while the owner's schedule was closed is held, its channels `deferred` and
+  `deliver_at` the schedule's next opening (`next_open`: Market hours the next weekday's 08:45, Custom its next day's
+  `from`; UD467, the user 2026-12-19), and edge-bff's alert loop (`deliver_due`, every exchange) sends it then, judged at
+  that moment (`stopped` when its alert is no longer active, held again when its schedule changed), gives it a new
+  `event_id` so the stream sends it, and sets `deliver_at` to the moment it went; the stream leaves a held row out until
+  then; a once alert stops when it reached the person; an email is `sent` when queued and turns
+  `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent, check round r2 D-06), `read_at`.
+  The stream's rows also carry `show` (check round r2 D-01): whether the firing is still within the hour it is delivered
+  in (`deliverable`, UD330 3A); the shell toasts and notifies only then. Purged after 90 days (UD335 8A) by edge-bff's hourly
   housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
   ("Broker data of Wed 16 Dec", "15m bar of 10:30" on the day it fired, "15m bar of Wed 09 Dec, 10:15" before, " · late"; `app/alerts.py` `data_words`, ERRORS M847),
   which the toast, the browser notification, the email and the page's Log show as given.
@@ -195,7 +204,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
-| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, a browser notification for `sent.browser` = sent while EDGE is not seen, the sound with either) |
+| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, and for `sent.browser` = sent on the tab being looked at (UD468 A), a browser notification for `sent.browser` = sent whether EDGE is seen or not (UD468 B), the sound with either; only rows with `show`, check round r2 D-01) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;
