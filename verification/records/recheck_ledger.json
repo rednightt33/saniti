@@ -42901,6 +42901,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M995",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Tema gelap: kartu lebih jelas",
+   "run": "",
+   "finding_id": "M995",
+   "title": "The dark theme's cards barely stood out from their page, on every page",
+   "finding": "ERRORS M995 symptom (the user 2026-12-19: \"Most of the cards kurang jelas atau kurang terlihat. Misalkan AHSG KPI cards LQ45 dan lain sebagainya ... Semuanya juga kena impact.\"): card #111111 on page #0a0a0a 1.05:1, line #262626 1.31:1.",
+   "errors": [
+    "M995"
+   ],
+   "fix_commits": [
+    "4ef766a30"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "tests/test_dark_theme_tokens.py, test_sector_colors.py, test_focus_ring.py, test_seg_selected_dark.py, every page's vitest and build, the look checks with dark steps",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Switch the beta to the dark theme and open every page (Overview, Watchlist, Radar, Sector, Screener, Backtest, Broker P&L, Leaderboard, Corporate Actions, Alerts, Pattern Scan, Monitor, Admin): cards, KPI tiles and tables stand out from the page, lines visible, texts and the sector colours readable on rows (hover, selected); the light theme unchanged; the Terminal unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M995; EXEC.md RF42",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

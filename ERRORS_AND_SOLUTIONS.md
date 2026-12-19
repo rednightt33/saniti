@@ -10335,6 +10335,23 @@ in its staleness check.
 - **Status:** fixed in `168784ca7` on the branch, not deployed; tested by its author only (Terminal vitest, Backtest 152, Screener
   2093, the builds, look_check11, `test_chart_whole_labels.py` 3).
 
+### M995 — The dark theme's cards barely stood out from their page, on every page (found 2026-12-19 by the user: "Most of the cards kurang jelas atau kurang terlihat ... Semuanya juga kena impact"; fixed in `4ef766a30` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in the dark theme the KPI tiles, cards and tables of the Market Overview, Leaderboard, Alerts, Pattern Scan and every
+  other page were hard to tell from the page around them.
+- **Verified cause:** the design system's dark tokens (`.claude/skills/edge-design-system/assets/spec-v1.2.css:96-105`): a card
+  `--surface` #111111 on the page `--bg` #0a0a0a reads 1.05:1 and the card's line `--border` #262626 1.31:1; the texts already
+  read 5.47:1 and more. Every page carries these values (the system's copies and pages that write the tokens themselves), so all
+  were alike.
+- **Class:** KS-06 (a dark theme whose surfaces the system never measured), KS-23 (one set of values in many copies).
+- **Solution (UD507 C, the user 2026-12-19: "C aight", after the options page):** page #141414, card #212121 (1.14:1), line #3f3f3f
+  (1.75:1), the other surfaces and texts one step lighter (design system rule 15), in the system and every copy; three sector
+  colours got dark variants to keep 3:1 on the lighter rows. `apps/edge-bff/tests/test_dark_theme_tokens.py` reads every dark
+  token block from the sources.
+- **Status:** fixed in `4ef766a30` on the branch, not deployed; tested by its author only (the pages' vitest and builds, `test_sector_colors.py`,
+  `test_focus_ring.py`, `test_seg_selected_dark.py`, `test_dark_theme_tokens.py`, the look checks of the pages with dark steps).
+- **Lesson:** a theme's surfaces get a measure of their own (card on page, line on page), not only its texts.
+
 ### M980 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
 - **Number:** numbered M960 until the merge of `main` `158b782f` on 2026-12-19, where another session's entry took M960; commits and reports made before name it M960.

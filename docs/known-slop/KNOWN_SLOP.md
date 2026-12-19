@@ -154,7 +154,8 @@ names what to measure.
 - **Looks like.** A blue border on a selected or open button ("EDGE algo" in a mockup), a blue focus ring, the browser's
   native blue checkbox, a black outline around a clicked tile, an ink fill for a toggle that should be raised white, a
   double focus mark (an outline and a ring together), white text on a mid-green tile below 4.5:1, a dark theme that keeps
-  light grey dots, a page that does not follow the dark theme.
+  light grey dots, a page that does not follow the dark theme, dark cards the same tone as their page (M995: card 1.05:1, line
+  1.31:1 on the page; measured by `apps/edge-bff/tests/test_dark_theme_tokens.py`, design system rule 15).
 - **Why.** A mockup's or a page's own CSS (or the browser's default) instead of the system's state: rule 2 (selected:
   `.on`, a shadow, no border), rule 8 (a field's focus: the border goes, the soft shadow), rule 11 (the Terminal's selected
   state: `--sel-shadow`), rule 12 (contrast 4.5:1), rule 13 (focus: one neutral grey ring, never blue). The spec's
@@ -1010,6 +1011,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M992 | A browser test of the admin page failing by timing on main too (the reference requests' 503 caught by its watch) | KS-29 |
 | M993 | Terminal: the right panel lost or restored wrongly across Full screen and the maximised pane | KS-11, KS-24 |
 | M994 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
+| M995 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
 
 ### Checker findings with no ERRORS entry
 
