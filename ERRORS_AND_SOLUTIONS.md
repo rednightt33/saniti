@@ -10196,6 +10196,22 @@ in its staleness check.
   Tested by its author only (ledger `errors/M1010`).
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy.
 
+### M1011 — CI red on `main` since `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test wrote the icons' version as eight digits; RF47 made it `20261219b` (found 2026-12-19 in the CI read at the end of the CP89/CP90 deploy, run `50515117904` of `5956092f`, the same red in run `50505235171` of `65ae72fa`; not this work's code; fixed on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `screener/tests/bundle/bundle.test.mjs` "production bundle > links the EDGE icons that edge-bff serves":
+  the built page's `<link rel="icon" href="/favicon.svg?v=20261219b" …>` did not match `(\?v=\d{8})?`.
+- **Verified cause (code):** RF47 (`8881ff1c`, UD510 A) gave the icons the version `20261219b` (every page's `index.html`
+  and `static/index.html`); the bundle test held its own copy of the version's form (`\d{8}`, EXEC-FAVICON-SQUARE
+  2026-11-03) and was not run with RF47.
+- **General class:** a check that writes a form its subject owns, not updated when the owner changed it (KS-29; M1010 the
+  same day). The same copy stood in `backtest/tests/bundle.test.mjs` (not in a CI job that failed, the same mechanism);
+  `tests/test_ui_1015c.py` names the version itself and was updated with RF47.
+- **Solution:** both bundle tests read the icon links from EDGE's own page (`static/index.html`) and require the built page
+  to carry the same links, version included. Screener bundle 35 of 35, Backtest bundle 6 of 6.
+- **Status:** fixed on the branch, not deployed (tests only; the push to `main` rebuilds the beta's edge-bff with no change
+  a person sees). Tested by its author only (ledger `errors/M1011`).
+- **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

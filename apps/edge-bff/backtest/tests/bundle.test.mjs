@@ -31,8 +31,12 @@ describe('production bundle', () => {
   it('links the EDGE icons, as EDGE\'s own page does (static/index.html), which edge-bff serves (app/main.py)', async () => {
     const html = await readFile(join(DIST, 'index.html'), 'utf8');
     const main = await readFile(fileURLToPath(new URL('../../app/main.py', import.meta.url)), 'utf8');
+    /* the icons' version as EDGE's own page carries it (ERRORS M1011: an eight-digit form written here; RF47 made it 20261219b) */
+    const shell = await readFile(fileURLToPath(new URL('../../static/index.html', import.meta.url)), 'utf8');
     for (const [href, type] of [['/favicon.svg', 'image/svg+xml'], ['/favicon-32.png', 'image/png']]) {
-      expect(html).toMatch(new RegExp(`<link rel="icon" href="${href.replace(/[.+]/g, '\\$&')}(\\?v=\\d{8})?" type="${type.replace(/[.+]/g, '\\$&')}"`));   // the version: EXEC-FAVICON-SQUARE 2026-11-03
+      const link = shell.match(new RegExp(`<link rel="icon" href="${href.replace(/[.+]/g, '\\$&')}(\\?v=[^"]+)?" type="${type.replace(/[.+]/g, '\\$&')}"`));
+      expect(link, `static/index.html links ${href}`).toBeTruthy();
+      expect(html).toContain(link[0]);
       expect(main).toContain(`@app.get('${href}')`);
       await readFile(fileURLToPath(new URL(`../../static${href}`, import.meta.url)));
     }
