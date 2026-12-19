@@ -453,7 +453,7 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   `stockListsOf`, called at `snapshot.ts:375` `stockListsOf`). The file is read as `brokers` is (`refresh.ts:471` `stockLists`); one not indexed, missing, off the
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
-- **Pinned series** (`snapshot.ts:399-422` `desc0`): every registry indicator at `apps/edge-bff/screener/src/core/registry.ts:435` `startParams` (the
+- **Pinned series** (`snapshot.ts:399-422` `desc0`): every registry indicator at `apps/edge-bff/screener/src/core/registry.ts:438` `startParams` (the
   registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 122 outputs on 2026-12-06; the core's declared
   derived series of the default cards (`condition.ts:814` `declaredDerivedSeries`: the bar fields, the prior Donchian
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53

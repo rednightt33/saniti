@@ -1012,6 +1012,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M994 | CI red once: a timeout test's next job held to the same 1-second limit on a slow runner | KS-29 |
 | M995 | A drawing with an alert offered Add alert again on right-click and Alt+A (found by the user) | KS-24 |
 | M996 | An alert's worker state dropped by edge-bff's edit guard and never sent again | KS-22 |
+| M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

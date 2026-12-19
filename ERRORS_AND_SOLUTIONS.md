@@ -9964,6 +9964,26 @@ in its staleness check.
   edge-bff `test_alerts.py` and `test_alerts_page.py` 38 of 38).
 - **Lesson:** a guard that drops a message needs the sender to send it again.
 
+### M997 — CI red on `main` `3920f48d` (Backtest look-ahead gate, screener-worker job): a document's line pointer into the Screener registry moved by EXEC-ALERT-LAYOUTS L7 (found 2026-12-19 in the CI read at the end of the gelombang 1 deploy, run `50479362868`; fixed by the records commit that follows `10c8a6d5` in `main`, a document only, from which no service deploys; tested by its author only)
+
+- **Symptom:** `apps/screener-worker/tests/onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names
+  one file, existing lines, and the symbol written next to it": `SCREENER_ONBOARDING.md:456`
+  `apps/edge-bff/screener/src/core/registry.ts:435` `startParams` is on line 438. Every other job of the gate passed
+  (alert-worker, backtest-worker, pattern-worker, chartpatterns, the Screener and Backtest pages). The deployed code is
+  not affected: a document's pointer only.
+- **Root cause (verified in the diff):** `9d359818` added three lines above `startParams` in `registry.ts` (`ParamOptions.oneStock`
+  and the skip of the narrowing), and the commit did not run the pointer check that guards `SCREENER_ONBOARDING.md`
+  (it lives in the screener-worker suite, which the targeted tests of the change left out: the Screener core and the
+  Backtest gate suites were run).
+- **General class:** a document that cites a file by line, kept by a check in another service's suite that the targeted
+  tests of a change to that file do not include (KS-30, KS-29).
+- **Solution:** the pointer reads `registry.ts:438`; the check passes (2 of 2). For the class: a change to a file that a
+  document cites by line (`SCREENER_ONBOARDING.md` points into the Screener core, the Backtest core and the workers) runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` with its targeted tests.
+- **Status:** fixed by the records commit that follows `10c8a6d5` in `main` (no service deploys from it); its CI run read at
+  the end of the work; tested by its author only.
+- **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
