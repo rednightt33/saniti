@@ -85,22 +85,91 @@ const wedgeEnd = (c: Cand, u: number) => c.data.lb >= 0 ? Math.min(c.data.lb, u)
     galleries W4, W5 and V1 the user accepted drew the lines as they stood at that bar); every other shape's, and a
     wedge's before that bar, is the running last low */
 const lastLow = (c: Cand) => c.data.lb >= 0 ? { x: c.data.lx, p: c.data.lp } : { x: c.x4, p: c.p4 };
+/* the line points by their place in c.pts (data u1, u2: the upper line's; l1, l2: the lower line's, l2 -1 when the lower
+   line runs to the last low). A line may pass over swing points (wedge.maxSkip): those are no anchors */
 const geom = (c: Cand) => {
-  const five = c.data.layout === 0, hi1 = c.pts[five ? 1 : 0], hi2 = c.pts[five ? 3 : 2], first = c.pts[0];
+  const d = c.data, five = d.l2 >= 0, hi1 = c.pts[d.u1], hi2 = c.pts[d.u2], first = c.pts[0];
   const mU = (hi2.p - hi1.p) / (hi2.x - hi1.x), lineU = (x: number) => hi1.p + mU * (x - hi1.x);
   /* the lower line: through the two confirmed lows, or through the confirmed low and the running last low */
-  const run = lastLow(c), lowA = five ? c.pts[0] : c.pts[1], lowB = five ? c.pts[2] : (run.x >= 0 ? run : null);
+  const run = lastLow(c), lowA = c.pts[d.l1], lowB = five ? c.pts[d.l2] : (run.x >= 0 ? run : null);
   const mL = lowB ? (lowB.p - lowA.p) / (lowB.x - lowA.x) : NaN, lineL = (x: number) => lowA.p + mL * (x - lowA.x);
   const Z = c.data.Z, w0 = lineU(first.x) - lineL(first.x);
-  return { five, first, hi1, hi2, lowA, lowB, mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
+  /* prev: the last confirmed point of the lower line (the low the last low is read against) */
+  return { five, first, hi1, hi2, lowA, lowB, prev: c.pts[five ? d.l2 : d.l1], mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
 };
 
+/** how many swing lows a lower line passed over are under it by more than tol (data k0x, k0p, ...; nk of them) */
+function passedBelow(c: Cand, g: ReturnType<typeof geom>, tol: number): number {
+  let n = 0;
+  for(let i = 0; i < c.data.nk; i++) if(c.data[`k${i}p`] < g.lineL(c.data[`k${i}x`]) - tol) n++;
+  return n;
+}
 /** the longest run of bars, from the pattern's first bar to the bar before u, whose close stays on one side of the
     middle between the two lines (white space: a pattern price does not cross is two lines around nothing) */
 function oneSide(g: ReturnType<typeof geom>, v: View, u: number): number {
   let run = 0, best = 0, side = 0;
   for(let x = g.first.x; x < u; x++){ const s = v.cl[x] >= (g.lineU(x) + g.lineL(x)) / 2 ? 1 : -1; run = s === side ? run + 1 : 1; side = s; if(run > best) best = run }
   return best;
+}
+
+/** Wedges whose lines pass over swing points (CP96, the user 2026-12-19: "A"; config wedge.maxSkip): the eye draws a line
+    through the two swings that hold the price, and a swing between them that stays inside is passed over (AALI 1H, 4 to
+    21 Sep 2026: the upper line through the high of 4 Sep and the high of 18 Sep over the high of 10 Sep). The upper line
+    runs from an earlier high (up to maxSkip highs passed over, each at most containTol x Z above it) to the newest high;
+    the lower line through two confirmed lows (five points: every low between them at most containTol x Z under it) or
+    from a confirmed low to the running last low (four points: the lows passed over are checked as the last low moves,
+    gates `passed_lows_above_lower_line`). Its first low may be the low before the upper line's first high. Only
+    wedges: the consecutive drafts above are left as they are, and a draft they already make is not made twice. */
+function skipDrafts(env: Parameters<Detector['propose']>[0], v: View, sw: Pivot[], name: (i: number) => string,
+  point: (role: string, p: Pivot) => Draft['pts'][number]): ReturnType<Detector['propose']> {
+  const k = env.config.consolidation, m = sw.length, out: ReturnType<Detector['propose']> = [], hi2 = sw[m - 1];
+  for(let s = 0; s <= k.wedge.maxSkip; s++){
+    const j = m - 3 - 2 * s; if(j < 0) break;
+    const hi1 = sw[j], inner = sw.slice(j + 1, m - 1), highsIn = inner.filter(p => p.kind === 'H'), lowsIn = inner.filter(p => p.kind === 'L');
+    const mU = (hi2.price - hi1.price) / (hi2.index - hi1.index), lineU = (x: number) => hi1.price + mU * (x - hi1.index);
+    const Z = Math.max(...lowsIn.map(p => lineU(p.index) - p.price)), tol = k.containTol * Z;
+    if(!(Z > 0) || highsIn.some(p => p.price > lineU(p.index) + tol)) continue;
+    const du = (hi2.price - hi1.price) / Z;
+    if(!(du < -k.flatTol) || du < -k.wedge.maxDrift) continue;
+    const lows = [...(j >= 1 ? [sw[j - 1]] : []), ...lowsIn];
+    const make = (la: Pivot, lb: Pivot | null) => {
+      const five = lb !== null, first = la.index < hi1.index ? la : hi1;
+      /* the consecutive drafts: five points L, H, L, H and four points H, L, H */
+      if(s === 0 && (five ? la === sw[m - 4] && lb === sw[m - 2] : la === sw[m - 2])) return;
+      const passed = lows.filter(p => p.index > la.index && p !== lb), anchors = [la, hi1, ...(lb ? [lb] : []), hi2].sort((x, y) => x.index - y.index);
+      const idx = anchors.map(p => p.index), a = num(env.atr[first.index]), span = hi2.index - first.index, tag = `${five ? 'five' : 'four'} points over ${s} high(s)`;
+      if(a === null || !(a > 0)) return;
+      const mL = lb ? (lb.price - la.price) / (lb.index - la.index) : NaN, lineL = (x: number) => la.price + mL * (x - la.index);
+      let above = 0, below = 0;
+      for(let x = first.index; x <= hi2.index; x++){
+        if(x !== hi1.index && x !== hi2.index && v.cl[x] > lineU(x) + tol) above++;
+        if(five && v.cl[x] < lineL(x) - tol) below++;
+      }
+      const dl = lb ? (lb.price - la.price) / Z : NaN, w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
+      let shortest = Infinity;
+      for(let i = 1; i < idx.length; i++) shortest = Math.min(shortest, idx[i] - idx[i - 1]);
+      const checks = [
+        check('size_atr', Z / a, '>=', k.minHeightAtr), check('formation_bars', span, '>=', k.minBars), check('closes_above_upper_line', above, '<=', 0),
+        ...(five ? [check('shape_holds', shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift) === 'wedge' ? 1 : 0, '>=', 1),
+          check('closes_below_lower_line', below, '<=', 0), check('passed_lows_above_lower_line', passed.filter(p => p.price < lineL(p.index) - tol).length, '<=', 0),
+          check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.minOpenWidth), check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : []),
+        check('shortest_leg_bars', shortest, '>=', k.wedge.minLegBars),
+      ];
+      const bad = checks.find(x => !x.pass);
+      if(bad) { out.push({ refused: `${tag}: wedge: ${bad.rule}`, anchors: idx }); return }
+      const roles = { H: 0, L: 0 }, pts = anchors.map(p => point(`${p.kind === 'H' ? 'high' : 'low'}_${++roles[p.kind]}`, p));
+      const at = (p: Pivot) => anchors.indexOf(p), type = NAMES.wedge[v.d === 1 ? 0 : 1];
+      const data: Record<string, number> = { layout: five ? 0 : 1, shape: SHAPES.indexOf('wedge'), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
+        u1: at(hi1), u2: at(hi2), l1: at(la), l2: lb ? at(lb) : -1, skip: s + passed.length, nk: five ? 0 : passed.length };
+      if(!five) passed.forEach((p, i) => { data[`k${i}x`] = p.index; data[`k${i}p`] = p.price });
+      out.push({ id: `${type}:${idx.map(name).join(':')}`, type, anchorsKey: `wedge|${idx.join('|')}`, pts, runRole: `low_${roles.L + 1}`, data, staticChecks: checks } satisfies Draft);
+    };
+    for(const la of lows){
+      make(la, null);
+      for(const lb of lowsIn) if(lb.index > la.index) make(la, lb);
+    }
+  }
+  return out;
 }
 
 export const consolidation: Detector = {
@@ -151,9 +220,11 @@ export const consolidation: Detector = {
         const type = NAMES[shape][v.d === 1 ? 0 : 1];
         out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
           pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
-          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
+          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
+            ...(layout === 0 ? { u1: 1, u2: 3, l1: 0, l2: 2 } : { u1: 0, u2: 2, l1: 1, l2: -1 }), skip: 0, nk: 0 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
       }
     }
+    if(k.wedge.maxSkip > 0) out.push(...skipDrafts(env, v, sw, name, point));
     return out;
   },
   /* a wedge breaks out above its last high (a level); every other shape above its upper line */
@@ -168,7 +239,7 @@ export const consolidation: Detector = {
     if(isWedge(c)){
       /* judged where the price left the lines (header) */
       const e = wedgeEnd(c, u), open = g.w0 > 0 ? (g.lineU(e) - g.lineL(e)) / g.w0 : 0, len = Math.max(1, e - g.first.x);
-      const L = lastLow(c), prev = g.five ? c.pts[2] : c.pts[1], height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
+      const L = lastLow(c), prev = g.prev, height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
       return [
         check('shape_holds', shape === 'wedge' ? 1 : 0, '>=', 1),
         check('open_where_price_leaves', open, '>=', k.minOpenWidth),
@@ -182,6 +253,8 @@ export const consolidation: Detector = {
         check('last_low_reaches_previous_low', height > 0 ? (c.p4 - prev.p) / height : Infinity, '<=', k.wedge.maxLastLowAbove),
         ...(g.five ? [] : [check('last_low_stood', e - L.x, '>=', c.scale), check('last_leg', (g.hi2.p - L.p) / g.Z, '>=', k.minLastLeg)]),
         check('bars_without_range', still / (u - g.first.x + 1), '<=', env.config.maxStillShare),
+        /* a lower line that passes over swing lows keeps them above it (within containTol) */
+        ...(c.data.nk > 0 ? [check('passed_lows_above_lower_line', passedBelow(c, g, tol), '<=', 0)] : []),
       ];
     }
     const open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
@@ -238,7 +311,7 @@ export const consolidation: Detector = {
   measure(c, u) {
     /* the lower line counts while it is a price (above zero on the real chart): a falling wedge's can leave the range */
     const g = geom(c), has = g.lowB !== null, at = has ? g.lineL(isWedge(c) ? wedgeEnd(c, u) : u) : NaN, low = has && c.d * at > 0 ? at : Infinity;
-    const floor = Math.min(g.lowA.p, c.x4 >= 0 ? c.p4 : Infinity, g.five ? c.pts[2].p : Infinity), range = Math.max(g.hi1.p, g.hi2.p) - floor;
+    const floor = Math.min(g.lowA.p, c.x4 >= 0 ? c.p4 : Infinity, g.five ? g.prev.p : Infinity), range = Math.max(g.hi1.p, g.hi2.p) - floor;
     return { M: has && g.w0 > 0 ? Math.min(g.w0, range) : range, I: Math.min(c.x4 >= 0 ? c.p4 : g.lowA.p, low) };
   },
   lines(c, end) {
@@ -256,7 +329,7 @@ export const consolidation: Detector = {
     let before = -Infinity;
     for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     return {
-      size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: g.five ? 5 : 4,
+      size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: c.pts.length + 1, skipped_points: c.data.skip,
       upper_drift: g.du, lower_drift: has ? g.dl : null, convergence: has && (w0 as number) > 0 ? 1 - (wEnd as number) / (w0 as number) : null,
       width_end_to_start: ratio(wEnd, w0),
       longest_one_side_share: has ? oneSide(g, v, ref) / len : null,
@@ -266,7 +339,7 @@ export const consolidation: Detector = {
       /* the distances between the points, in bars, and the last low against the low before it (the wedge's rules read them) */
       last_leg_bars: c.x4 >= 0 ? lastLow(c).x - g.hi2.x : null,
       shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? lastLow(c).x - g.hi2.x : Infinity),
-      last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - (g.five ? c.pts[2].p : c.pts[1].p)) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.five ? c.pts[2].p : c.pts[1].p, c.p4)) : null,
+      last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - g.prev.p) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.prev.p, c.p4)) : null,
       /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
          breakout side (+ = the pattern continues that move) */
       prior_move: g.first.x > back ? (v.cl[g.first.x] - v.cl[back]) / g.Z : null,
@@ -281,5 +354,5 @@ export const consolidation: Detector = {
     };
   },
   group: c => String(c.pts[c.pts.length - 1].x),
-  order: c => [c.data.layout, c.firstSeen],
+  order: c => [c.data.skip, c.data.layout, c.firstSeen],
 };
