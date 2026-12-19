@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-19 — EXEC-CHART-PATTERNS CP82-CP85: the beta (`edge-bff`), pattern-worker and screener-worker on `48d08751`
+
+- **The user's words (2026-12-19):** "Once done, kamu check ensure that it works (bukan dengan subagents) jika tidak ada yang
+  perlu di confirm, sync dan deploy to main. CI test run on pararel dan nanti di cek hasilnya."; CP85 (5) A, one deploy with
+  CP82, CP83, CP84 (1) and CP85; the Pattern Scan menu cut (M961): "nanti di bereskan sekalian sblm deploy".
+- **What moved:** I68 drawn as mockup v1 (CP82, ERRORS M958), its Status split by how a pattern ended with the reason on the
+  card (CP83), the price axis widened to the targets in view (CP84 (1), at most 1.3 times), Hide a pattern and the selection
+  rule (CP85), the name kept inside the plot (M960); the engine: a pattern ended before its breakout keeps its last low
+  (M959), the reversal anchor `lead_in`, `outcome.ts` (the engine identity changed: the stored Pattern Scan results are
+  scanned again once); the pattern-worker's rows `end_kind`, `end_reason`; the Pattern Scan page's Stage split and its
+  Pattern menu shown whole (M961). Lab only (the admin on the beta); no migration, no variable.
+- **Sync:** `origin/main` `265964f6`, contained in the session branch; the beta `/version` `0bc3c7ab` (recorded), the live
+  site `6c739f7f`; the newest deployments of the three services SKIPPED on `265964f6`, nothing WAITING or BUILDING. Checks
+  before the push, on the merged result, by the agent itself: Terminal typecheck, vitest 1,929, build; `i68_hide_check`
+  60/60, `i68_settings_check` 69/69, `look_check11` (only the Inside Bar "IB" row at 1280 red, as before); chartpatterns
+  suite, pattern-worker suite; the Pattern Scan page's vitest and look check 43/43; edge-bff pytest (releases, storage
+  registry, pattern scan, live switch) 82; the Backtest and Screener registries current; the Backtest tripwire re-recorded;
+  the records' tests.
+- **Push:** `main` `265964f6` → `48d08751` (fast-forward, 07:45 UTC): **`edge-bff` (the beta) `65d4badc`**, **pattern-worker
+  `39871b02`**, **screener-worker `ac2adcd6`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `48d08751`; `/ready` and `/terminal-app/` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `6d58e798` (`0bc3c7ab`), pattern-worker `7d59c2e3` and screener-worker `b86e5eea`
+  (`f0b38993`).
+
 ## 2026-12-19 — UD467: the beta (`edge-bff`) on `0bc3c7ab` (a firing that read broker data out of the schedule held until it opens); migration 20261219_010
 
 - **The user's words (2026-12-19):** "A: dikirim saat bursa buka keesokan harinya", for a Custom schedule "Pilihan 1, Custom

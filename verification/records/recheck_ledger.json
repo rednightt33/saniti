@@ -39592,7 +39592,7 @@
     "fe7cd63b"
    ],
    "fix_note": "terminal/src/app/cpDraw.ts (new painter), src/lab/index.ts (CP_FAMILIES, drawings), chartpatterns/src/reversal.ts (anchor lead_in), pattern_scan/src/model.ts (shapeAnchors)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_draw.test.ts (11 of 12 fail on the old code), chart_patterns_paint.test.ts, reversal.test.ts (4 of 8 fail on the old code), Terminal vitest 1,895, chartpatterns 87/87, pattern-worker 21/21, i68_settings_check 65/65, side-by-sides of 13 types against the mockup",
    "status": "to_check",
    "open_row": "",
@@ -39617,7 +39617,7 @@
     "9f04d0ff"
    ],
    "fix_note": "chartpatterns/src/outcome.ts, core.ts; pattern-worker/src/patterns.ts (end_kind, end_reason); terminal/src/lab/index.ts, app/indicators.ts, data/indRegistry.json; pattern_scan/src/model.ts, chart.ts, table.ts, app.ts, index.html",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chartpatterns 92/92 (outcome.test.ts), pattern-worker 22/22, Terminal vitest 1,896, i68_settings_check 69/69, Pattern Scan vitest 73 and look check 42/42 (ST2)",
    "status": "to_check",
    "open_row": "",
@@ -39642,7 +39642,7 @@
     "ba1639b7"
    ],
    "fix_note": "terminal/src/app/cpDraw.ts cpAxis and the edge label; app/indicators.ts autoscaleInfo",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts (axis tests fail on the old code), i68_hide_check 60/60 (the axis steps), Terminal vitest 1,929",
    "status": "to_check",
    "open_row": "",
@@ -39667,7 +39667,7 @@
     "ba1639b7"
    ],
    "fix_note": "terminal/src/app/cpHide.ts (new), cpDraw.ts, indicators.ts, styles/terminal.css",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts 25 (22 fail on the old code), i68_hide_check 60/60, i68_settings_check 69/69, look_check11 (only the old IB row red)",
    "status": "to_check",
    "open_row": "",
@@ -39694,7 +39694,7 @@
     "9f04d0ff"
    ],
    "fix_note": "chartpatterns/src/core.ts step: the last low put back when over() ends the pattern on a bar; I68, the worker and the page show no target or invalidation for a pattern that did not break out",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/outcome.test.ts M959 tests (fail on the old engine: last low 59.8 at the crash bar against 90.8), both directions, four families",
    "status": "waiting",
    "open_row": "",
@@ -39721,7 +39721,7 @@
     "4b3c764a"
    ],
    "fix_note": "terminal/src/app/cpDraw.ts: the name slides in from an edge it would cross",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint.test.ts \"CP83: the name stays whole inside the plot\" (fails on the old painter); the rendered hover on the walk",
    "status": "waiting",
    "open_row": "",
@@ -39748,7 +39748,7 @@
     "a8359408"
    ],
    "fix_note": "pattern_scan/src/styles/pattern_scan.css: .fbar overflow visible",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look check step PM1 (fails on the old style) at 1440, 1152 and 390 px; all 43 look steps pass",
    "status": "waiting",
    "open_row": "",
@@ -39775,7 +39775,7 @@
     "fe7cd63b"
    ],
    "fix_note": "terminal/src/lab/index.ts: the base box from the leg's end to the breakout line",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_draw.test.ts base box [47,4640] (old code [47,4635]), the 36-type drawing test",
    "status": "waiting",
    "open_row": "",

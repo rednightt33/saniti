@@ -9386,7 +9386,7 @@ in its staleness check.
   author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
-### M958 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed on the branch in `fe7cd63b` with the drawing of CP82, not deployed)
+### M958 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed in `fe7cd63b` with the drawing of CP82, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
 
 - **Numbered:** M946 until the merge of `main` `0ca09496` (2026-12-18) and M951 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
 - **Symptom:** on synthetic bars (scratch pictures `i68cmp/pics/base_drop_base_rally.png`, `base_rally_base_drop.png`)
@@ -9402,11 +9402,11 @@ in its staleness check.
   base type (`terminal/src/lab/index.ts`, CP82, `fe7cd63b`). The other places with the same mechanism: every family's
   drawing is now built from one table per family and tested on all 36 types against the mockup's instances
   (`terminal/tests/calc/chart_patterns_draw.test.ts`, `cp_instances.ts`).
-- **Status:** fixed on the branch in `fe7cd63b`, not deployed. Tested by its author only: the box test gives `[47,4640]`
+- **Status:** fixed in `fe7cd63b`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only: the box test gives `[47,4640]`
   on the fix and `[47,4635]` on the old code (ledger `errors/M958`).
 - **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
 
-### M960 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed on the branch in `4b3c764a`, not deployed)
+### M960 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
 
 - **Numbered:** M953 until the merge of `main` `265964f6` (2026-12-19), where another session's entry took it.
 - **Symptom:** on the synthetic 1h walk of `i68_settings_check.mjs`, the hover of a Continuation Down that did not break
@@ -9419,10 +9419,10 @@ in its staleness check.
 - **Solution:** the name keeps its first point's x where it fits and slides in from the edge where it does not
   (`Math.max(2, Math.min(x, w - 4 - width))`); `tests/calc/chart_patterns_paint.test.ts` "CP83: the name stays whole inside
   the plot" (fails on the old painter) and the name's place in the CP82 test follow it.
-- **Status:** fixed on the branch in `4b3c764a`, not deployed. Tested by its author only (ledger `errors/M960`).
+- **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed on the branch in `a8359408`, not deployed)
+### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
 
 - **Symptom:** the user (screenshot of the filter bar, "Pattern All 36" open): "ada yang terpotong, nanti di bereskan sekalian
   sblm deploy". Only a sliver of the menu's top shows under the button; the list of 36 types is cut by the bar's edge.
@@ -9435,10 +9435,10 @@ in its staleness check.
   the Screener's popovers are placed at the page's top level.
 - **Solution:** the filter bar lets its content show past its edge (`.fbar{overflow:visible}`); the look check's step PM1
   opens the menu at 1440, 1152 and 390 px and reads each corner on the page (fails on the old style).
-- **Status:** fixed on the branch in `a8359408`, not deployed. Tested by its author only (ledger `errors/M961`).
+- **Status:** fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M961`).
 - **Lesson:** a popover's whole box is checked on the page after it opens, not only its button.
 
-### M959 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed on the branch in `9f04d0ff` with CP83, not deployed)
+### M959 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed in `9f04d0ff` with CP83, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`); pattern-worker `39871b02`)
 
 - **Numbered:** M947 until the merge of `main` `0ca09496` (2026-12-18) and M952 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
 - **Symptom:** the user (screenshots of SSIA, timeframe D): "lihat ada beberapa yang targetnya ngacok". I68's hover card of a
@@ -9466,7 +9466,7 @@ in its staleness check.
     out), the pattern-worker's rows (`end_kind`, `end_reason`; target and invalidation null for it) and the Pattern Scan
     page ("Not broken out" for "Failed early"; To breakout read "passed" for a pattern that never broke out and now reads
     "—"; the chart's steps had no line for an expiry after the breakout and now say how and why every pattern ended).
-- **Status:** fixed on the branch in `9f04d0ff`, not deployed. Tested by its author only: `tests/outcome.test.ts` (the two
+- **Status:** fixed in `9f04d0ff`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only: `tests/outcome.test.ts` (the two
   M959 tests fail on the old engine: the wedge's last low at its crash bar, 59.8 against 90.8), the worker's row test, the
   page's model and look checks (ST2), the Terminal's I68 tests and `i68_settings_check.mjs` (69 checks); ledger
   `errors/M959`, `feature/cp83-end-split`.
