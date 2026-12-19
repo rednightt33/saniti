@@ -6,7 +6,7 @@
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
    lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
    Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
-   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), ?quiet=<B> (broker B without a row in any period), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?uni=big (12 sectors, 58 industries, 33 index lists of long made-up names), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04). window.__nav
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), ?quiet=<B> (broker B without a row in any period), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?uni=big (12 sectors, 58 industries, 33 index lists of long made-up names), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04), ?latep=<T>[:k] and ?ipo=<T>[:k] (RF34: T's closes, or closes and broker rows, start k sessions before its last). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
@@ -50,6 +50,15 @@ for (const q of (p.get('quiet') || '').split(',').filter(Boolean)) {
   for (const [n, f] of Object.entries(B.files)) if (n.includes('-sides-')) { const c = (f as any).columns.indexOf('broker'); (f as any).rows = (f as any).rows.filter((r: unknown[]) => r[c] !== q) }
   for (const t in B.bundles) { const b = B.bundles[t].broker as any, keep = b.b.map((x: string, k: number) => (x === q ? -1 : k)).filter((k: number) => k >= 0);
     for (const c of ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl']) b[c] = keep.map((k: number) => b[c][k]) }
+}
+// RF34 (round 5 U3): ?latep=<T>[:k]: T's daily closes start k sessions before its last (default 20) while its broker rows stay (a
+// close starting later than the broker data); ?ipo=<T>[:k]: its broker rows start there too (a stock listed inside the period)
+for (const [q, both] of [[p.get('latep'), false], [p.get('ipo'), true]] as const) {
+  if (!q) continue;
+  const [t, k] = q.split(':'), b = B.bundles[t] as any; if (!b) continue;
+  const cut = b.price.d[Math.max(0, b.price.d.length - (+k || 20))], keep = (d: string[]) => d.map((x, i) => (x >= cut ? i : -1)).filter(i => i >= 0);
+  const kp = keep(b.price.d); for (const c of ['d', 'o', 'h', 'l', 'c']) b.price[c] = kp.map((i: number) => b.price[c][i]);
+  if (both) { const kb = keep(b.broker.d); for (const c of ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl']) b.broker[c] = kb.map((i: number) => b.broker[c][i]) }
 }
 let fail = p.get('fail') === '1', retFail = p.get('retfail') === '1';
 (window as any).__healRet = () => { retFail = false };

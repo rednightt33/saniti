@@ -278,8 +278,9 @@ export const W = {
     brokersTitle: 'Brokers', search: 'Search code or name', selectAll: 'Select all', added: (n: number) => `Added brokers · ${n}`, clear: 'Clear',
     cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), count: (n: number) => `${n} brokers`,
     none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
-    uniTitle: 'Universe', sector: 'Sector', industry: 'Industry', index: 'Index', rule: 'Picks in one group: any of them. Picks in two groups: both.',
-    match: (n: number, of: number) => `${n} of ${of} stocks match`, zero: 'No stock matches these picks: remove one to apply',
+    // the Universe picker's title, search, rule sentence, buttons and match line: its shared frame's (shared/uni-frame.ts
+    // UNI_FRAME_WORDS, UD497 B); the group names and this page's Apply rule stay here
+    sector: 'Sector', industry: 'Industry', index: 'Index', zero: 'No stock matches these picks: remove one to apply',
     noIndustry: 'Industries are not in the published files yet.', noIndex: 'Index member lists are not in the published files yet.',
   },
 };

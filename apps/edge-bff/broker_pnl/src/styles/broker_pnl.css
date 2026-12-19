@@ -556,8 +556,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .unc .unb:focus-visible,.unx:focus-visible{border-radius:4px;box-shadow:0 0 0 2px var(--focus-ring)}
 .unx{all:unset;flex:none;width:18px;height:18px;border-radius:50%;text-align:center;font-size:14px;line-height:18px;cursor:pointer}
 .unx:hover{background:color-mix(in srgb,var(--surface) 22%,transparent)}
-/* its width and its three groups: the shared body (shared/uni-picker.css, the same picker as the Leaderboard's; round4-u) */
-.pku .pk-f{align-items:center}.un-n{margin-right:auto;color:var(--text-3);font-size:11.5px}.un-clr{margin-right:4px}
+/* its dialog: the shared body and frame (shared/uni-picker.ts, shared/uni-frame.ts, their look shared/uni-picker.css; the same
+   dialog as the Leaderboard's: round4-u, UD497 B): no rule of this page's for it */
 /* the stock window's stock: a search box showing the stock (windows.ts, controls.ts stockBox) */
 .tkq.fw-sq{position:relative;width:auto;min-width:250px;max-width:360px}
 .fw-sqc{display:inline-flex;align-items:baseline;gap:6px;flex:none;max-width:190px;overflow:hidden;white-space:nowrap}

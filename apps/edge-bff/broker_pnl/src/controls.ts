@@ -11,6 +11,7 @@ import { W } from './words.ts';
 import { pkCentre, pkClamp, pkHandle } from './view.ts';
 import { brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
 import { UNI_WORDS, drawUni, type UniGroupView } from '../../shared/uni-picker.ts';
+import { UNI_FRAME_WORDS, openUniFrame } from '../../shared/uni-frame.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -183,16 +184,21 @@ export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void, cur: 
 /** the Universe picker: a search, then Sector, Industry and Index side by side (stacked on a phone), each choice with how
     many of the page's stocks it holds; the Index group says the date its members are as of. Its three groups are the
     shared body (shared/uni-picker.ts, the same picker as the Leaderboard's: round4-u, the user 2026-12-18 "terlalu
-    dempet"): every name whole, each list on whole rows, its scrollbar inside its own column */
+    dempet"): every name whole, each list on whole rows, its scrollbar inside its own column. Its frame is the shared frame
+    (shared/uni-frame.ts, UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"): "Universe", the 32 px search, the
+    rule sentence under the groups, Clear with Cancel and Apply, a close button, moved by its head. This page keeps its own
+    pickers' outside press (it closes the dialog) and its class (pk pku: closePicker and the button's toggle find it) */
 export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void, cur: readonly string[] = S.F.uni) {
   closePicker();
   const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(cur);
   let q = ''; owner.setAttribute('aria-expanded', 'true');
-  const pop = document.createElement('div'); pop.className = 'pk pkf pku ugp-dlg'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
-  document.body.appendChild(pop);
-  pop.innerHTML = `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.uni.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div><label class="pk-q">${SEARCH_IC}<input type="text" placeholder="${esc(W.uni.search)}" aria-label="${esc(W.uni.search)}"></label><div class="ugp"></div><div class="pk-f"><span class="un-n"></span><button type="button" class="pk-clr un-clr">${W.picker.clear}</button><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok"></button></div>`;
   const back = () => { if (owner.isConnected) owner.focus(); else ($('.unq .unb') as HTMLElement | null)?.focus() };
-  const grid = $('.ugp', pop) as HTMLElement;
+  const fr = openUniFrame({
+    cls: 'pk pku', close: () => { closePicker(); back() }, search: v => { q = v; paint() },
+    clear: () => { draft.clear(); paint() },
+    apply: () => { const v = opts.map(o => M.uniKey(o.g, o.v)).filter(k => draft.has(k)); closePicker(); apply(v) },
+  });
+  const grid = fr.grid;
   const paint = () => {
     const Q = q.toLowerCase();
     drawUni(grid, M.UNI_GROUPS.map((g): UniGroupView => {
@@ -200,19 +206,14 @@ export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: s
       return { key: g, title: W.uni.groups[g], total: all.length, picked: all.filter(o => draft.has(M.uniKey(g, o.v))).length,
         note: g === 'index' && u.lists?.as_of ? UNI_WORDS.asOf(M.fDY(u.lists.as_of)) : undefined, empty: g === 'index' && !u.lists ? W.uni.noLists : '',
         rows: shown.map(o => ({ value: M.uniKey(g, o.v), label: o.label, code: g === 'index' && o.label !== o.v ? o.v : undefined, n: o.n, on: draft.has(M.uniKey(g, o.v)) })) };
-    }), { frame: pop });
-    ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(draft.size);
-    ($('.un-n', pop) as HTMLElement).textContent = W.uni.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size);
+    }), { frame: fr.root });
+    fr.foot(UNI_FRAME_WORDS.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size), draft.size);
   };
   grid.addEventListener('change', e => { const c = e.target as HTMLInputElement; if (c.type !== 'checkbox') return; if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() });
   paint();
-  floatPicker(pop, box, 'uni');
-  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
-  ($('.un-clr', pop) as HTMLElement).onclick = () => { draft.clear(); paint() };
-  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); back() };
-  ($('.pk-ok', pop) as HTMLElement).onclick = () => { const v = opts.map(o => M.uniKey(o.g, o.v)).filter(k => draft.has(k)); closePicker(); apply(v) };
-  pop.addEventListener('click', e => e.stopPropagation());
-  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); back(); return } if (e.key === 'Tab') trapTab(pop, e) });
+  fr.place();
+  // as this page's other floating pickers: a press outside closes it
+  document.addEventListener('pointerdown', pkGuard, true);
 }
 
 /** a radio group of the filter bar (the page's and the stock window's strip): its buttons, the pressed one marked */

@@ -8,12 +8,19 @@ const css = readFileSync(new URL('../src/styles/sector.css', import.meta.url), '
 const pal = readFileSync(new URL('../src/quad-colors.ts', import.meta.url), 'utf8');
 const rule = sel => { const i = css.indexOf(sel + '{'); return i < 0 ? '' : css.slice(i + sel.length + 1, css.indexOf('}', i)) };
 
-describe('UD450 B f: the windows\' CSS quadrant marks are the palette\'s', () => {
-  it('Weakening is --amber-500 in the palette and in the windows\' quadrant names and tints; no --amber-400 left', () => {
+describe('UD450 B f, UD462 B: the windows\' CSS holds no quadrant colour of its own', () => {
+  it('Weakening is --amber-500 in the palette; the windows\' corner names and tints are drawn from the palette (quad-colors.ts), so the CSS keeps no copy of them; no --amber-400 left', () => {
     expect(pal).toMatch(/Weakening: 'var\(--amber-500\)'/);
-    expect(css).toMatch(/\.xv-ql\.q2\{fill:var\(--amber-500[,)]/);
-    expect(css).toMatch(/\.xv-qbg \.q2\{fill:var\(--amber-500[,)]/);
+    // the old svg rules (.xv-ql name fills, .xv-qbg tints at 6/6/5/5 %) drew nothing since the canvas (EXEC-SMOOTH-SCATTER) and
+    // kept a second copy of the values (UD462 B: one place)
+    expect(css).not.toMatch(/\.xv-ql|\.xv-qbg/);
     expect(css).not.toMatch(/amber-400/);
+  });
+  it('a window\'s Quadrant tag writes its word in the tag ink (--qt, design system rule 12) and keeps the hue for its dot (--qc)', () => {
+    const tag = rule('.xv-qt');
+    expect(tag).toMatch(/color:var\(--qt,var\(--text-2\)\)/);
+    expect(tag).not.toMatch(/color:var\(--qc\)/);
+    expect(rule('.xv-qt::before')).toMatch(/background:var\(--qc\)/);
   });
 });
 

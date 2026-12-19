@@ -306,8 +306,9 @@ await step('F5 the Universe picker: a sector applies everywhere, Apply is off wh
   must(await count('.pk[role=dialog][aria-modal=true]') === 1, 'no Universe dialog');
   const lab = await page.locator('.pk .ugp-s').first().locator('.ugp-r .ugp-l').first().textContent();
   await page.locator('.pk .ugp-s').first().locator('.ugp-r input').first().check(); await settle(150);
-  must(/\d+ of \d+ stocks match/.test(await text('.pk .pk-m')), await text('.pk .pk-m'));
-  await page.click('.pk [data-apply]'); await settle(700);
+  must(/\d+ of \d+ stocks match/.test(await text('.pk .ugf-m')), await text('.pk .ugf-m'));
+  must(await text('.pk [data-ugf="apply"]') === 'Apply · 1', 'Apply does not count the pick: ' + await text('.pk [data-ugf="apply"]'));
+  await page.click('.pk [data-ugf="apply"]'); await settle(700);
   must((await text('#unib')).includes(lab.trim()), `the button does not name ${lab}`);
   must(await count('.pk') === 0, 'the dialog stayed');
 });
@@ -914,12 +915,12 @@ await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled d
   await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).click(); await settle(150);
   const after = await page.evaluate(v => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'), c = l.querySelector(`input[value="${v}"]`); return { top: l.scrollTop, same: window.__row.isConnected && window.__row.contains(c), focus: document.activeElement === c, on: c.checked, head: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-on').textContent } }, at.v);
   must(after.top === at.top && after.same && after.focus && after.on && after.head === '1 picked', `after a tick: ${JSON.stringify({ ...after, before: at.top })}`);
-  await page.fill('.pk .q input', 'zzzz'); await settle(150);
+  await page.fill('.pk .ugf-q input', 'zzzz'); await settle(150);
   must(JSON.stringify(await page.locator('.pk .ugp-e').allInnerTexts()) === JSON.stringify(['No match', 'No match', 'No match']), 'a search that hides every choice does not say "No match" in each group: ' + await page.locator('.pk .ugp-e').allInnerTexts());
-  await page.fill('.pk .q input', 'agricultural'); await settle(150);
+  await page.fill('.pk .ugf-q input', 'agricultural'); await settle(150);
   const q = await page.evaluate(() => ({ h: document.querySelector('.pk').getBoundingClientRect().height, n: document.querySelectorAll('.pk .ugp-s[data-g="ind"] .ugp-r').length, top: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list').scrollTop }));
   must(Math.abs(q.h - h0) <= 1 && q.n === 3 && q.top === 0, `a search moved the dialog or kept the old scroll: ${JSON.stringify({ ...q, h0 })}`);
-  await page.fill('.pk .q input', ''); await settle(150);
+  await page.fill('.pk .ugf-q input', ''); await settle(150);
   must(await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).isChecked() && await count('.pk .ugp-s[data-g="ind"] .ugp-r') === 58, 'the search lost the tick or the rows');
   let bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, 'after the search: ' + bad.slice(0, 4).join(' | '));
   const secH = () => page.evaluate(() => document.querySelector('.pk .ugp-s[data-g="sec"] .ugp-list').getBoundingClientRect().height);
@@ -930,6 +931,89 @@ await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled d
     if (vh === 440) must(lh < 255, `a 440 px window: the lists keep ${lh.toFixed(0)} px (the dialog must give way)`);
     if (vh === 900) must(lh > 255, `back at 900 px the lists do not take their room back (${lh.toFixed(0)} px)`);
   }
+});
+
+/* ---------- UNI3: the Universe dialog's one frame (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"), the same as
+   Broker P&L's (shared/uni-frame.ts; its check has the same steps and the same rule, FRAME_RULE): the head (a grip, the title
+   "Universe", "Drag to move" on a desktop, a close button at its right, 40 px) moves the dialog and keeps it inside the window;
+   the search at the input height (32 px) on the body's 12 px edges; the rule sentence under the groups, whole; the match line,
+   then Clear, Cancel and Apply as one set on one line at the right; Escape, × and Cancel close it and give the focus back to
+   the opener ---------- */
+const FRAME_RULE = { title: 'Universe', head: 40, search: 32, edge: 12, hint: 'Drag to move', rule: 'Picks in one group: any of them. Picks in two groups: both.', buttons: ['Clear', 'Cancel', 'Apply'] };
+const frameBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const q = s => d.querySelector(s), r = e => e.getBoundingClientRect(), dr = r(d), phone = innerWidth <= 640;
+  if (d.getAttribute('aria-label') !== R.title || d.getAttribute('role') !== 'dialog' || d.getAttribute('aria-modal') !== 'true') out.push('the dialog is not labelled ' + R.title);
+  const hd = q('.ugf-hd'), hr = r(hd), title = q('.ugf-hd b'), x = q('.ugf-hd .ugf-x'), grip = q('.ugf-hd .ugf-grip'), hint = q('.ugf-hd .ugf-hint');
+  if (Math.abs(hr.height - R.head) > 0.5) out.push(`the head is ${hr.height} px`);
+  if (title?.textContent !== R.title) out.push(`the title "${title?.textContent}"`);
+  if (!grip || r(grip).width < 4) out.push('no grip');
+  if (!x || x.getAttribute('aria-label') !== 'Close' || Math.abs(r(x).right - (hr.right - 6)) > 1.5) out.push('no close button at the head\'s right');
+  const hv = hint && getComputedStyle(hint).display !== 'none';
+  if (phone ? hv : !(hv && hint.textContent === R.hint)) out.push(`the hint ${hv ? 'shows' : 'is hidden'} at ${innerWidth} px`);
+  if (getComputedStyle(hd).cursor !== 'move') out.push('the head does not show it moves');
+  const sb = q('.ugf-q'), sr = r(sb), inp = q('.ugf-q input');
+  if (Math.abs(sr.height - R.search) > 0.5) out.push(`the search is ${sr.height} px tall, not ${R.search}`);
+  if (Math.abs(sr.left - dr.left - 1 - R.edge) > 0.6 || Math.abs(dr.right - 1 - sr.right - R.edge) > 0.6) out.push(`the search is not on the ${R.edge} px edges`);
+  if (!inp.placeholder || inp.getAttribute('aria-label') !== inp.placeholder) out.push('the search has no words');
+  const g = r(q('.ugp')), rule = q('.ugf-rule'), rr = r(rule);
+  if (rule?.textContent !== R.rule) out.push(`the rule sentence "${rule?.textContent}"`);
+  if (!(rr.top >= g.bottom - 0.5) || getComputedStyle(rule).display === 'none') out.push('the rule sentence is not under the groups');
+  if (rule.scrollWidth > rule.clientWidth + 0.5 || rr.right > dr.right - R.edge + 0.5) out.push('the rule sentence is cut');
+  const m = q('.ugf-m'), set = q('.ugf-b'), bs = [...set.querySelectorAll('button')], mr = r(m), br = r(set);
+  if (bs.map(b => b.textContent.replace(/ · .*$/, '')).join() !== R.buttons.join()) out.push(`the buttons ${bs.map(b => b.textContent)}`);
+  if (new Set(bs.map(b => Math.round(r(b).top))).size !== 1) out.push('the buttons are not on one line');
+  if (!bs.every(b => b.classList.contains('btn') && b.classList.contains('sm'))) out.push('a button of the set is not a small button (Clear a link?)');
+  if (Math.abs(dr.right - 1 - br.right - R.edge) > 0.6) out.push('the set does not end on the right edge');
+  if (!(br.top >= rr.bottom - 0.5)) out.push('the foot is not under the rule sentence');
+  if (mr.right > br.left + 0.5 && Math.abs(mr.top - br.top) < 4) out.push('the match line runs into the buttons');
+  // KS-36: a foot on two lines starts both at the dialog's edge (a phone: the buttons edge to edge on the second)
+  if (br.top > mr.bottom - 0.5 && (Math.abs(br.left - mr.left) > 0.6 || Math.abs(dr.left + 1 + R.edge - br.left) > 0.6)) out.push(`the foot's second line starts ${(br.left - mr.left).toFixed(1)} px from its first`);
+  if (m.scrollWidth > m.clientWidth + 0.5) out.push('the match line is cut');
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push('the dialog is not inside the window');
+  if (getComputedStyle(d).fontFamily.split(',')[0].replace(/"/g, '').trim() !== 'Inter') out.push('not in Inter');
+  return out;
+}, [sel, FRAME_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI3 the Universe dialog's frame at ${w} x ${h} ${theme}: the head (grip, Universe, ${FRAME_RULE.hint} on a desktop, × at its right, ${FRAME_RULE.head} px), the ${FRAME_RULE.search} px search, the rule sentence under the groups, the match line then Clear, Cancel and Apply on one line`, async () => {
+  await open(w, theme, { bars: true, h });
+  await page.click('#unib'); await settle(400);
+  let bad = await frameBad('.pk.ugf'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  if (SHOTS && w >= 1000) { await page.mouse.move(2, 2); await page.locator('.ugf .ugf-q input').evaluate(e => e.blur()); await settle(100); await page.locator('.ugf').screenshot({ path: join(SHOTS, `uni3-leaderboard-${w}-${theme}.png`) }) }
+  // a tick: Apply counts it, the match line follows
+  await page.locator('.ugf .ugp-s[data-g="sec"] .ugp-r input').first().check(); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · 1' && /\d+ of \d+ stocks match/.test(await text('.ugf .ugf-m')), 'after a tick: ' + await text('.ugf .ugf-f'));
+  bad = await frameBad('.pk.ugf'); must(!bad.length, 'after a tick: ' + bad.slice(0, 4).join(' | '));
+  await page.click('.ugf [data-ugf="clear"]'); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · all' && !(await page.locator('.ugf .ugp-r input:checked').count()), 'Clear did not clear the picks');
+});
+await step('UNI3 the Universe dialog moves by its head only, inside the window; Escape, × and Cancel close it and give the focus back to Universe', async () => {
+  await open(1440, 'light');
+  const box = () => page.evaluate(() => { const r = document.querySelector('.ugf').getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, W: innerWidth, H: innerHeight } });
+  await page.click('#unib'); await settle(400);
+  const b0 = await box(), hd = await page.locator('.ugf .ugf-hd').boundingBox();
+  must(Math.abs(b0.x - (b0.W - (b0.r - b0.x)) / 2) <= 1 && Math.abs(b0.y - (b0.H - (b0.b - b0.y)) / 2) <= 1, 'not centred: ' + JSON.stringify(b0));
+  await page.mouse.move(hd.x + 160, hd.y + 20); await page.mouse.down(); await page.mouse.move(hd.x - 40, hd.y - 60, { steps: 5 }); await page.mouse.up(); await settle(100);
+  const b1 = await box(); must(Math.abs(b1.x - (b0.x - 200)) <= 1 && Math.abs(b1.y - Math.max(8, b0.y - 80)) <= 1, `the head did not move it: ${JSON.stringify([b0, b1])}`);
+  const hd2 = await page.locator('.ugf .ugf-hd').boundingBox();
+  await page.mouse.move(hd2.x + 160, hd2.y + 20); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 4 }); await page.mouse.up(); await settle(100);
+  const b2 = await box(); must(b2.r <= b2.W - 8 + 1 && b2.b <= b2.H - 8 + 1, 'dragged out of the window: ' + JSON.stringify(b2));
+  // a press in the search, on the rule sentence or on a list never moves it
+  for (const sel of ['.ugf .ugf-q input', '.ugf .ugf-rule', '.ugf .ugp-s[data-g="ind"] .ugp-list']) {
+    const a = await box(), e = await page.locator(sel).boundingBox();
+    await page.mouse.move(e.x + 20, e.y + 8); await page.mouse.down(); await page.mouse.move(e.x + 140, e.y + 20, { steps: 4 }); await page.mouse.up(); await settle(80);   // inside the dialog (a release outside is a click outside)
+    const z = await box(); must(Math.abs(z.x - a.x) + Math.abs(z.y - a.y) < 1, `a press on ${sel} moved the dialog`);
+  }
+  for (const how of ['Escape', '×', 'Cancel']) {
+    if (how !== 'Escape') { await page.click('#unib'); await settle(300) }
+    if (how === 'Escape') await page.keyboard.press('Escape'); else await page.click(how === '×' ? '.ugf [data-ugf="close"]' : '.ugf [data-ugf="cancel"]');
+    await settle(150);
+    must(!(await count('.ugf')) && await page.evaluate(() => document.activeElement?.id === 'unib'), `${how} did not close and give the focus back`);
+  }
+  // Tab goes round inside the dialog
+  await page.click('#unib'); await settle(300);
+  for (let i = 0; i < 80; i++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.ugf')), 'Tab left the dialog');
+  await page.keyboard.press('Escape'); await settle(100);
 });
 
 await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
