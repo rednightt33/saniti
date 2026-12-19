@@ -4,7 +4,9 @@
    on the date axis); the sessions before stay reachable. The browser step: tests/look/check.mjs "RF34". */
 import { describe, expect, it } from 'vitest';
 import { INV_MIN_X, invHome } from '../src/cards.ts';
+import { closeStart } from '../src/lw.ts';
 import cardsSrc from '../src/cards.ts?raw';
+import lwSrc from '../src/lw.ts?raw';
 
 const N = NaN;
 const ps = (lead: number, n: number) => Array.from({ length: n }, (_, i) => (i < lead ? N : 1000 + i));
@@ -38,5 +40,11 @@ describe('RF34: where the inventory chart\'s default view starts', () => {
     expect(fn).toMatch(/const LIM: DWin = H\.x0 \? \{ x0: 0, x1: n - 1,/);
     // no year or date written in code for it
     expect(fn).not.toMatch(/20(1[6-9]|2\d)-\d\d/);
+  });
+  it('the Close and avg cost chart opens by the same rule: its last 63 sessions, from the first close when that is later', () => {
+    const has = (lead: number) => (i: number) => i >= lead;
+    expect([closeStart(has(0), 63), closeStart(has(43), 63), closeStart(has(63), 63), closeStart(has(61), 63)]).toEqual([0, 43, 0, 58]);
+    expect(lwSrc).toMatch(/from: L0 \+ Math\.max\(0, n - 63, closeStart\(i => hasClose\(s0 \+ i\), n\)\) - 0\.5/);
+    expect(cardsSrc).toMatch(/const x0 = closeStart\(i => M\.fin\(ps\[i\]\), ps\.length, min\)/);
   });
 });

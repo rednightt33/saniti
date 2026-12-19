@@ -8,7 +8,7 @@ import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, 
 import { smoothClear, smoothDraw, smoothRepaint, widthOf, type Ink } from '../../shared/smooth-scatter.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
-import { lwChart, type RsHost } from './lw.ts';
+import { closeStart, lwChart, type RsHost } from './lw.ts';
 import { BEH, BSH, W } from './words.ts';
 import { logo } from './logos.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
@@ -402,9 +402,7 @@ export const INV_MIN_X = 4;
     a zoom out or a move left (the limits keep 0). `early`: the first session before x0 that holds lots (-1: none), so the
     chart says they exist while they are out of view */
 export function invHome(ps: ArrayLike<number>, tot: ArrayLike<number>, min = INV_MIN_X): { x0: number; early: number } {
-  const n = ps.length; let c = -1;
-  for (let i = 0; i < n; i++) if (M.fin(ps[i])) { c = i; break }
-  const x0 = c <= 0 ? 0 : Math.max(0, Math.min(c, n - 1 - min));
+  const x0 = closeStart(i => M.fin(ps[i]), ps.length, min);       // the one rule with the Close and avg cost chart (lw.ts)
   let early = -1; for (let i = 0; i < x0; i++) if (tot[i] > 0) { early = i; break }
   return { x0, early };
 }
@@ -470,6 +468,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
     sv = host.querySelector(':scope > svg'); ax = axHover(sv as SVGSVGElement, [L, R]);
   }
   paint(); host.classList.toggle('tz-picked', !!UI.INVSEL);
+  host.dataset.home = String(H.x0);                                   // RF34: the default view's first session (the look check reads it)
   const at = (mx: number) => Math.max(0, Math.min(n - 1, Math.round(z.x0 + ((mx - L) / (R - L)) * (z.x1 - z.x0))));
   const layerAt = (mx: number, my: number) => { const i = at(mx), v = z.y0 + ((Bt - my) / ih) * (z.y1 - z.y0); let a = 0; for (let k = 0; k < layers.length; k++) { if (off(k)) continue; const b = a + layers[k][i]; if (v >= a && v < b && layers[k][i] > 0) return k; a = b } return -1 };
   const rsVisible = () => !(host.querySelector(':scope > .zrs') as HTMLElement | null)?.hidden;

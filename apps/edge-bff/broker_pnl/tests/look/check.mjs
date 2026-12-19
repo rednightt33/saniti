@@ -1386,10 +1386,14 @@ const invState = host => page.evaluate(h => {
   const close = [...sv.querySelectorAll('path')].find(p => p.getAttribute('stroke') === 'var(--text)' && p.getAttribute('stroke-width') === '1.6');
   const m = close?.getAttribute('d')?.match(/^M([\d.]+),/), t = sv.querySelector('[data-inv-x]'), tb = t?.getBoundingClientRect(), b = sv.getBoundingClientRect();
   const rs = c.querySelector(':scope > .zrs');
-  return { closeX: m ? +m[1] : null, title: t?.textContent ?? '', titleIn: !!tb && tb.left >= b.left + 60 - 0.5 && tb.right <= b.right - 60 + 0.5, x0: sv.querySelector('[data-ax="x"]')?.textContent ?? '', reset: !!rs && !rs.hidden };
+  const lw = document.querySelector('#trap .tr-c')?._frame?.();
+  return { closeX: m ? +m[1] : null, title: t?.textContent ?? '', titleIn: !!tb && tb.left >= b.left + 60 - 0.5 && tb.right <= b.right - 60 + 0.5, x0: sv.querySelector('[data-ax="x"]')?.textContent ?? '', reset: !!rs && !rs.hidden, home: +(c.dataset.home ?? -1), lwFrom: lw ? lw.from : null, n: lw ? lw.n : null };
 }, host);
+/** the Close and avg cost card opens at the same session (lw.ts closeStart): its view's first bar is the inventory chart's home */
+const lwSame = (t, s) => { const want = s ? Math.max(0, s.n - 63, s.home) - 0.5 : NaN;   // the library keeps a view from the first bar at 0
+  return s && s.lwFrom != null && (Math.abs(s.lwFrom - want) < 0.01 || (want < 0 && s.lwFrom >= want && s.lwFrom <= 0.01)) ? null : `${t}: the Close and avg cost card opens at ${s?.lwFrom}, its home ${s?.home} of ${s?.n}` };
 const pickStock = async t => { await page.locator(`#mt tbody tr[data-t="${t}"] td:nth-child(3)`).click(); await settle(700); await page.evaluate(() => document.querySelector('#invc').scrollIntoView({ block: 'center' })); await settle(300) };
-await step('RF34 the inventory card opens where the close starts (a close later than the broker data, a stock listed inside the period), the older sessions a zoom out away, Reset back to the first close; a stock with its close from the start unchanged', async () => {
+await step('RF34 the inventory card and the Close and avg cost card open where the close starts (a close later than the broker data, a stock listed inside the period), the older sessions a zoom out away, Reset back to the first close; a stock with its close from the start unchanged', async () => {
   await open(1440, 'light', { query: 'latep=AAAA:20&ipo=BBBB:15', wait: 1200 });
   const bad = [];
   // AAAA: closes from 20 sessions before its last, its broker rows from the period's start
@@ -1397,6 +1401,8 @@ await step('RF34 the inventory card opens where the close starts (a close later 
   if (!s || Math.abs(s.closeX - 60) > 1) bad.push(`AAAA: the close starts at x ${s?.closeX}, not the plot's left edge (60)`);
   if (!/^Lots held before the first close \(/.test(s?.title) || !s.titleIn) bad.push(`AAAA: the date axis says "${s?.title}" (in its plot: ${s?.titleIn})`);
   if (s?.reset) bad.push('AAAA: Reset shows at the default view');
+  if (!(s?.home > 0)) bad.push(`AAAA: no later home (${s?.home})`);
+  const l1 = lwSame('AAAA', s); if (l1) bad.push(l1);
   await shot('rf34-latep-home');
   const p = await plotOf('#invc .icv');
   for (let i = 0; i < 12; i++) { await page.mouse.move(p.b.x + (p.L + p.R) / 2, p.b.y + (p.T + p.B) / 2); await page.mouse.wheel(0, 600); await page.waitForTimeout(60) }
@@ -1408,11 +1414,13 @@ await step('RF34 the inventory card opens where the close starts (a close later 
     if (Math.abs(s.closeX - 60) > 1 || s.reset) bad.push(`AAAA after Reset: the close at x ${s.closeX}, Reset ${s.reset ? 'shown' : 'hidden'}`) }
   // BBBB: listed 15 sessions before its last (no close and no lots before): from the first close, nothing to name
   await pickStock('BBBB'); s = await invState('#invc .icv');
-  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset) bad.push(`BBBB: ${JSON.stringify(s)}`);
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || !(s.home > 0)) bad.push(`BBBB: ${JSON.stringify(s)}`);
+  { const l = lwSame('BBBB', s); if (l) bad.push(l) }
   await shot('rf34-ipo-home');
   // CCCC: its close from the period's first session: the whole period as before
   await pickStock('CCCC'); s = await invState('#invc .icv');
-  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset) bad.push(`CCCC: ${JSON.stringify(s)}`);
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || s.home !== 0) bad.push(`CCCC: ${JSON.stringify(s)}`);
+  { const l = lwSame('CCCC', s); if (l) bad.push(l) }
   // the window opened from the card follows the same rule
   await pickStock('AAAA'); await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
   s = await invState('.fw .icv');
