@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 176 item
+## Fitur baru menunggu cek pertama: 177 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -188,6 +188,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal I68: sumbu harga | `feature/cp84-axis-to-target` | I68 widens the price axis to the targets of the patterns in view, at most 1.3 times | `ba1639b7` | beta |
 | Terminal I68: sembunyikan pola | `feature/cp85-hide-pattern` | Hide a pattern from the I68 drawing; the selection rule | `ba1639b7` | beta |
 | Terminal I68: pola terpilih | `feature/i68-selected-mutes-others` | A selected pattern mutes every other pattern of I68 | `4f6f7bf3` | branch |
+| Terminal I68: target pola terpilih | `feature/i68-selected-target` | A selected pattern draws its target even when it ended; "Target if broken" when it never broke out | `d1ef73d1` | branch |
 | Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
@@ -2449,9 +2450,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 118 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 176 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 177 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1556** |
+| **Total** | | **1557** |
 
 Dari 118 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 69 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

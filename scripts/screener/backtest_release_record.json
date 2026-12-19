@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
-  "base_commit": "265964f6b68b26560b1ae77cf8105ae885dfba9c",
-  "recorded_on": "c7cc58395c364ae8a6f33ae523d5f14eb0258a38",
+  "base_commit": "158b782fa51bca58629f176eaaa51e2cece2490e",
+  "recorded_on": "d1ef73d155419025bca9fb5e85436e65fd366f9e",
   "recorded_at": "2026-12-19",
-  "engine_version": "ae4b98090bbbbd05",
-  "base_engine_version": "9d5143a07a23e48e",
+  "engine_version": "1dfc696ae489c14a",
+  "base_engine_version": "ae4b98090bbbbd05",
   "registry_version": "cfac082009bea381",
-  "base_registry_version": "077fd717bb45c455",
+  "base_registry_version": "cfac082009bea381",
   "formula_tree": "1d712ab0fe208e6f135d61b1e0381143fec6c35c33d74736a7ad8af7e7ef737c",
   "formula_files": 2,
   "ids": [
@@ -18,5 +18,5 @@
     "decision": "Ok semua. Jalankan (the user 2026-12-18, EXEC-CHART-PATTERNS, after \"yes\" to the four questions: an unticked pattern type leaves the drawing and the outputs, Direction replaced by the quick choice, both profiles at 11:00 and 15:00, 15m by default); CP71 A \"A ya\"; CP74 A \"yes\"",
     "date": "2026-12-18"
   },
-  "note": "I68 Chart Patterns (lab): the types ticked in its settings (hidden_types) leave the drawing and the outputs; Status (All, Active, Reached, Failed) filters the drawing; Show default Every pattern; Direction replaced (old params migrated); keyless bars zero-padded; the engine identity derived from the engine's files (CP71 A, ENGINE_VERSION removed from chartpatterns) Re-recorded for CP80 (the user 2026-12-18: I68 draws an area for every pattern; the drawing only, no output changed). Re-recorded for CP82 and CP83 (the user 2026-12-18: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\": I68 draws as mockup v1, its Status split by how a pattern ended; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged). Re-recorded for CP82-CP85 (the user 2026-12-18 and 2026-12-19: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\", CP84 \"A. Sumbu dilebarkan sampai target\", CP85 \"sudah OK\": I68 draws as mockup v1, its Status split by how a pattern ended, the axis widened to the targets in view, a pattern hidden from the drawing; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged)."
+  "note": "I68 Chart Patterns (lab): the types ticked in its settings (hidden_types) leave the drawing and the outputs; Status (All, Active, Reached, Failed) filters the drawing; Show default Every pattern; Direction replaced (old params migrated); keyless bars zero-padded; the engine identity derived from the engine's files (CP71 A, ENGINE_VERSION removed from chartpatterns) Re-recorded for CP80 (the user 2026-12-18: I68 draws an area for every pattern; the drawing only, no output changed). Re-recorded for CP82 and CP83 (the user 2026-12-18: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\": I68 draws as mockup v1, its Status split by how a pattern ended; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged). Re-recorded for CP82-CP85 (the user 2026-12-18 and 2026-12-19: \"Pakai rekomendasi\", \"Setuju usulan\", \"Ok boleh langsung sama pattern SCAN\", CP84 \"A. Sumbu dilebarkan sampai target\", CP85 \"sudah OK\": I68 draws as mockup v1, its Status split by how a pattern ended, the axis widened to the targets in view, a pattern hidden from the drawing; the engine's reversal anchor lead_in and the last low kept when a pattern ends before its breakout; the Backtest output unchanged). Re-recorded for CP87 and CP88 (the user 2026-12-19: \"warna lain harus termute\", \"Pakai opsi B\": a selected pattern mutes the others and draws its target, the would-be one when it never broke out; the drawing only, the Backtest output unchanged)."
 }

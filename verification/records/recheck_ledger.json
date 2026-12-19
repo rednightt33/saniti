@@ -39705,6 +39705,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/i68-selected-target",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: target pola terpilih",
+   "run": "",
+   "finding_id": "CP88",
+   "title": "A selected pattern draws its target even when it ended; \"Target if broken\" when it never broke out",
+   "finding": "Check (the user 2026-12-19: \"lalu blm ada targetnya juga\", then \"Pakai opsi B\"): on the Terminal with I68, a selected pattern that ended after its breakout (reached, failed, expired) draws its target with \"Target\"; a selected pattern that never broke out draws the target it would have had, worded \"Target if broken\"; not selected, neither draws one (CP83); while a pattern is selected only its target widens the price axis (at most 1.3 times, else the label at the edge).",
+   "errors": [],
+   "fix_commits": [
+    "d1ef73d1"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts cpShownTarget and cpAxis(sel), src/lab/index.ts ifTarget, app/indicators.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns_paint.test.ts CP88 (3 tests fail on the old code), chart_patterns.test.ts, Terminal vitest 1,934, i68_hide_check 60/60, the rendered selection of a not-broken-out and an expired pattern",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 Status Not broken out and Expired: click a pattern: its target drawn (\"Target if broken\" for not broken out), the axis widened to it; click it again: gone.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP88)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M959",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart pattern: perbaikan",
