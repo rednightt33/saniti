@@ -1016,6 +1016,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
 | M998 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
 | M999 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
+| M1000 | CI red: line pointers into edge-bff main.py moved by a new route; the pointer check left out of the targeted tests again (the class of M997) | KS-30, KS-29 |
 
 ### Checker findings with no ERRORS entry
 
