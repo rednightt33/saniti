@@ -85,8 +85,13 @@ bisa diberi alert dan dihitung sama dengan garis VWAP di chart (ERRORS M908 A-01
 bisa dipilih sebagai garis alert seperti output lain. Pengaturannya (jenis MA, panjang, pengali BB) disebut di nama alert
 hanya bila garis smoothing dibaca (UD338 "Option B prime").
 
-**Parameter indikator disimpan bersama alert** (keputusan 7A): mengubah pengaturan indikator di chart sesudahnya tidak
-mengubah alert yang sudah dibuat. Nama bawaan alert memuat parameternya, mis. "RSI (14, close) Crossing 70".
+**Alert ikut pengaturan indikatornya** (UD464 nomor 5, user 2026-12-19: "alert should stick to value"; menggantikan
+keputusan 7A; EXEC-ALERT-LAYOUTS L1): alert yang dibuat pada indikator di chart mengingat indikator itu. Bila pengaturan
+indikator itu diubah (mis. RSI 14 menjadi 21), alertnya ikut membaca pengaturan baru, di semua ticker, dan nama bawaannya
+ikut berganti ("RSI (14, close) Crossing 70" menjadi "RSI (21, close) Crossing 70"); nama yang ditulis sendiri tidak diubah.
+Hanya indikator di layout yang sama: salinan layout lain tidak ikut. Menghapus indikator itu bertanya dulu (menyebut
+ticker alertnya) lalu menghapus alertnya; menghapus layout juga menghitung dan menghapus alert indikator layout itu. Alert
+yang dibuat sebelum aturan ini tetap dengan parameternya.
 
 ## 3. Alert pada gambar
 
@@ -109,6 +114,11 @@ punya alert, menunya "Edit alert on …" dan membuka alert itu, yang terbaru bil
 - Setiap pemberitahuan (toast, notifikasi browser, email, Log) menyebut **tanggal data** yang dibaca: "Broker data of
   Wed 16 Dec" untuk alert Flow, "15m bar of 10:30" (hari itu) atau "15m bar of Wed 09 Dec, 10:15" (hari sebelumnya) untuk alert harga, dengan " · late" bila terlambat
   (ERRORS M847).
+
+**Klik alert di panel Alerts** (kanan; EXEC-ALERT-LAYOUTS L4): alert pada gambar membawa chart ke garisnya, garis dipilih
+dan tanda jamnya disorot sebentar; garis di layout lain: catatan "This alert's line is on the layout …" dengan tombol Open
+layout; alert pada indikator: baris legend indikatornya disorot; alert ticker lain: Terminal pindah ke ticker itu lalu
+menunjukkannya; alert harga biasa tidak punya garis.
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai

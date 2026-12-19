@@ -9986,6 +9986,60 @@ in its staleness check.
   the end of the work; tested by its author only.
 - **Lesson:** a targeted test run of a shared file includes the checks of the documents that cite it by line.
 
+### M1000 — The alerts browser check's step "Alt+A on the chosen line opens its alert" red since the M995 fix: the check not updated, nor run with the fix (found 2026-12-19 by the main agent running `rail_check.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the branch; tested by its author only)
+
+- **Symptom:** `verification/terminal_api/alerts/rail_check.mjs` "UD349 A: Alt+A with the line chosen opens the alert on that
+  line" fails: the dialog has no condition fields; the same on `main` `fd772493` without this work's change.
+- **Root cause (verified in the code and the run):** `9d359818` (M995, gelombang 1) made Alt+A on a chosen drawing that has an
+  alert open that alert to edit; the check's line already has the alert it made a step before, so the edit dialog opens
+  (its condition shown as words, not fields), which the check read as the create dialog. Gelombang 1 ran the Terminal's
+  vitest and typecheck, not this browser check (it is not in CI: it needs the build and Chromium).
+- **General class:** a behaviour change whose browser check, outside CI, is not run with it (KS-29, KS-24).
+- **Solution:** the step reads the edit dialog of the line's alert ("Edit alert on", the condition in words names the line's
+  alert) and a new step reads the menu's "Edit alert on trend line…" (M995); gelombang 2 runs the check (`rail_check.mjs`
+  all PASS) with its own (`layouts_check.mjs`).
+- **Status:** fixed in `4efefa6c`, on the branch; tested by its author only.
+- **Lesson:** a change of what a Terminal action opens runs the browser checks of that action, not only the unit tests.
+
+### M1001 — The Terminal look check stops at the Indicators window on `main` `fd772493`, the public build too (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; open; not caused by this work)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` times out at its first step waiting for
+  `#indMenu:not([hidden])` (line 172), on the build of this work and on the build of `main` `fd772493` without it.
+- **Root cause (SUSPECTED, not verified):** a change of the Terminal's toolbar or the stand-in since the last passing run
+  (look checks of round r2, 2026-12-18); a probe with the check's settings (FL03, the right panel open) opens `#indMenu` on
+  the same build, so the difference is in the check's own stand-in data or steps. M708 (the lab build) is the older form.
+  Check that confirms it: run the check on the commits between `f0b38993` and `fd772493` and find the first that fails.
+- **General class:** a look check left red by a change it was not run with (KS-29).
+- **Solution:** none yet; owner: the session that changes the Terminal's look next (EXEC-REFINE-17DEC), trigger: its next look
+  change. Gelombang 2's own look is measured by `layouts_check.mjs` and `rail_check.mjs`.
+- **Status:** open (EXEC-ALERT-LAYOUTS, "Temuan di luar lingkup").
+- **Lesson:** a look check is run on every Terminal look change, and its red is fixed or reported then.
+
+### M1002 — The Terminal's Alerts panel showed an alert made, changed or deleted on the same page only at its next minute's read (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L1; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the branch; tested by its author only)
+
+- **Symptom:** an alert made from the alert dialog, an alert following its indicator's new settings (L1, a new name), and the
+  alerts deleted with an indicator stayed as they were in the right panel's list until its once-a-minute read.
+- **Root cause (verified in the code):** the panel (`terminal/src/app/rail.ts`) reads the alerts on its own (opening, the minute's
+  poll, a firing pushed by EDGE) and did not follow the Terminal's alert list (`alerts.ts` `onChange`, after every save).
+- **General class:** two lists of the same data on one page, one not told of the other's changes (KS-24).
+- **Solution:** the panel reads again 300 ms after the Terminal's alert list changes (`ctx.alerts.onChange`).
+- **Status:** fixed in `4efefa6c`, on the branch; tested by its author only (`layouts_check.mjs`).
+- **Lesson:** a second view of a list subscribes to the first's changes.
+
+### M1003 — A drawing's alarm mark left at the old height after the price scale settled (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L4; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the branch; tested by its author only)
+
+- **Symptom:** after the chart moved (a glide, a scroll that changes the price range), a line's alarm mark could stay at the
+  height of the price scale before the move, away from its line, until the next move.
+- **Root cause (verified in the run, `layouts_check.mjs` picture):** the marks are placed on each change of the visible time
+  range (`drawings.ts` `paintMarks`), but the price scale's autoscale (and smoothNav's glide) settles after the last such
+  change, and no event says so.
+- **General class:** a position computed from a scale that changes after the event it listens to (KS-05).
+- **Solution:** the marks are placed once more 350 ms after the last time-range change, and after a line is shown from the
+  Alerts panel.
+- **Status:** fixed in `4efefa6c`, on the branch; tested by its author only (`layouts_check.mjs`: the mark's
+  middle on the line's pixels).
+- **Lesson:** an overlay on a chart is placed again once the chart's scales settle.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

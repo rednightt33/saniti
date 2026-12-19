@@ -42963,6 +42963,137 @@
    "step8_key": null
   },
   {
+   "key": "feature/alert-layouts-l1",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: dialog",
+   "run": "",
+   "finding_id": "UD464",
+   "title": "An indicator alert follows its indicator's later settings (iid, src)",
+   "finding": "UD464 nomor 5 (the user 2026-12-19: \"alert should stick to value\"), EXEC-ALERT-LAYOUTS L1: a condition names the chart's indicator each source was read from (src: at, iid, layout_id?); a change of that indicator's settings on a page of its layout sends its alerts (every ticker) the new settings, the default name and message with the new title; a copy of the layout or another tab never sends its own back; removing the indicator asks, naming the tickers, and deletes its alerts; deleting the layout counts and deletes them; an alert made before keeps its parameters; edge-bff checks src and never sends it to the worker.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: vitest alertFollow.test.ts 7 and the Terminal 1,998; edge-bff test_alerts.py L1 and 173 alert, layout and storage tests; layouts_check.mjs L1 steps (5 PASS)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta: put an SMA and an RSI on the chart, make an alert from each legend menu, change their settings (the alerts and their default names follow; one renamed by hand keeps its name), copy the layout and change the copy's RSI (the original layout's alert stays), remove the SMA (asked with the ticker, its alert deleted), delete a layout with an indicator alert (counted and deleted); the worker reads the followed alert anew.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; apps/edge-bff/alerts/CONTRACT.md 2.1",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l4",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "L4",
+   "title": "A click on an alert in the Terminal's Alerts panel shows its line",
+   "finding": "EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: \"ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert linenya\"; plan answer \"ya\"): a drawing alert's row moves the chart to the line's start with the newest bars at the right edge, chooses the line and marks its alarm mark; a line of another layout is named with an Open layout button; an indicator alert marks its legend row; another ticker's alert is shown once the Terminal opened on its ticker; a price alert shows nothing.",
+   "errors": [],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: layouts_check.mjs L4 steps (5 PASS, the mark's middle on the line's pixels); rail_check.mjs all PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta at 1440 and 1152 px: click each kind of alert row (a line far in the past or future, a line of another layout then Open layout, an indicator alert with the names hidden, another ticker's alert) and read where the chart goes, what is chosen and marked, that no blank space opens beside the bars, and that the price scale shows the line.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2; verification/terminal_api/alerts/layouts_check.mjs",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1000",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: CI",
+   "run": "",
+   "finding_id": "M1000",
+   "title": "The alerts browser check's Alt+A step red since the M995 fix",
+   "finding": "ERRORS M1000 symptom: rail_check.mjs \"UD349 A: Alt+A with the line chosen opens the alert on that line\" fails: the dialog has no condition fields (also on main fd772493).",
+   "errors": [
+    "M1000"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1000: the step reads the edit dialog of the line's alert; a new step reads the menu's Edit alert on",
+   "runs_on": "branch",
+   "author_test": "By its author only: rail_check.mjs all PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run rail_check.mjs on the build; look for other browser checks of the Terminal's alert actions that M995 changed.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1000",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1002",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1002",
+   "title": "The Terminal's Alerts panel stale after the page's own alert changes",
+   "finding": "ERRORS M1002 symptom: an alert made from the dialog, one following its indicator, and those deleted with an indicator stayed as they were in the right panel until its once-a-minute read.",
+   "errors": [
+    "M1002"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1002: the panel reads again 300 ms after ctx.alerts.onChange",
+   "runs_on": "branch",
+   "author_test": "By its author only: layouts_check.mjs (the new alert's row clicked right after it was made)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Make, edit, follow and delete alerts with the Alerts panel open and read that the list changes at once; look for other views of the alerts on the page.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1002",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1003",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1003",
+   "title": "A drawing's alarm mark left at the old height after the price scale settled",
+   "finding": "ERRORS M1003 symptom: after the chart moved, a line's alarm mark could stay at the height of the price scale before the move, away from its line.",
+   "errors": [
+    "M1003"
+   ],
+   "fix_commits": [
+    "4efefa6c"
+   ],
+   "fix_note": "ERRORS M1003: the marks placed once more 350 ms after the last time-range change",
+   "runs_on": "branch",
+   "author_test": "By its author only: layouts_check.mjs (the mark's middle on the line's pixels after the move)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scroll and glide the chart with line alerts on the price chart and on a pane; read that each mark sits on its line after the move ends.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1003",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M998",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Label sumbu harga utuh dan jarak di bawah toolbar",

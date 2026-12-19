@@ -1016,6 +1016,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
 | M998 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
 | M999 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
+| M1000 | A browser check of the alerts left red by a behaviour change it was not run with (Alt+A now edits a line's alert) | KS-29, KS-24 |
+| M1001 | The Terminal look check stops at the Indicators window on main (left red by an earlier change) | KS-29 |
+| M1002 | The Terminal's Alerts panel not told of the page's own alert changes (up to a minute stale) | KS-24 |
+| M1003 | A drawing's alarm mark left at the old height after the price scale settled | KS-05 |
 
 ### Checker findings with no ERRORS entry
 
