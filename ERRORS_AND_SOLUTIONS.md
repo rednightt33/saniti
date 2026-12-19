@@ -9422,6 +9422,29 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M962 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP86)
+
+- **Symptom:** on ANTM daily, Strict, the structure the user calls a falling wedge (highs 2022-08-11 and 2022-09-15, low
+  2022-08-29) is listed as "descending_triangle_up, expired" (I68: "Potential Descending Triangle", not broken out),
+  while its twin `falling_wedge:2022-08-11:2022-08-29:2022-09-15` (same anchors, every rule passing, "awaiting" since
+  2022-10-28) carries `duplicateOf` the triangle and is left out. The triangle's own `shape_holds` had failed since
+  2022-10-12 (stage `pending`, "a rule fails for now").
+- **Verified cause (code and the run):** `chartpatterns/src/core.ts` `step` ends a candidate as `expired` whenever the
+  family's `over()` says so and the candidate was ever reported, whatever its current stage: a `pending` candidate (its
+  rules fail now, so "not a pattern now" by the results rule) becomes an expired pattern and is listed. The group's
+  representative is then chosen by `rank` (`confirmedAt`, then the family's `order`: layout, first seen), so of the
+  four-point consolidation's shape variants (`consolidation.ts` `propose`: descending, symmetrical, wedge on the same
+  anchors) the one seen first wins, though its shape no longer holds.
+- **General class:** every family can expire a candidate from `pending` (core.ts, one place); the wrong name appears where
+  one structure has several typed variants, today the consolidation family's four-point form (rectangle or ascending;
+  descending, symmetrical or wedge), on every timeframe, both profiles, in I68 and the Pattern Scan page. How many
+  patterns it touches: not measured yet (needs the training replay).
+- **Solution:** not built. Proposed with CP86: a candidate that expires while `pending` ends `dead` (withdrawn), or is
+  listed only if its rules held on its last bar before the end, so the representative is a variant whose shape holds;
+  counts before and after on the training set first.
+- **Status:** open, waiting for the user's decision (EXEC-CHART-PATTERNS CP86).
+- **Lesson:** a stage that ends a pattern reads whether its rules hold at that bar, not only whether it was ever reported.
+
 ### M961 — Pattern Scan: the Pattern menu cut at the filter bar's edge (found 2026-12-19 by the user on the beta, a screenshot; fixed in `a8359408`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`))
 
 - **Symptom:** the user (screenshot of the filter bar, "Pattern All 36" open): "ada yang terpotong, nanti di bereskan sekalian
