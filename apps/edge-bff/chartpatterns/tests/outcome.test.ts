@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS CP83 and ERRORS M952: how a pattern ended (src/outcome.ts) and the bar that ends a pattern before
+/* EXEC-CHART-PATTERNS CP83 and ERRORS M959: how a pattern ended (src/outcome.ts) and the bar that ends a pattern before
    its breakout, on SYNTHETIC series. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -61,11 +61,11 @@ test('the words read the direction: a bearish pattern\'s lower line in the flipp
   assert.equal(endReason('confirmed', true, null, 1), null);
 });
 
-/* a falling wedge whose price closes far below its lower line before any breakout (SSIA daily's case, ERRORS M952) */
+/* a falling wedge whose price closes far below its lower line before any breakout (SSIA daily's case, ERRORS M959) */
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'] };
 const BROKEN_WEDGE = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 5], [92, 2], [60, 1], [60, 10]]);
 
-test('M952: the bar that ends a pattern before its breakout is not its last low; the levels are the structure\'s own', () => {
+test('M959: the bar that ends a pattern before its breakout is not its last low; the levels are the structure\'s own', () => {
   for(const [B, type, d] of [[fromCloses(BROKEN_WEDGE), 'falling_wedge', 1], [mirror(fromCloses(BROKEN_WEDGE), 260), 'rising_wedge', -1]] as const){
     const r = scanPatterns(B, ONLY), p = r.patterns.find(x => x.type === type && !x.duplicateOf);
     assert.ok(p, show(r));
@@ -80,7 +80,7 @@ test('M952: the bar that ends a pattern before its breakout is not its last low;
   }
 });
 
-test('M952, the same mechanism on the other families: every pattern that failed before its breakout keeps its last low before the bar that ended it', () => {
+test('M959, the same mechanism on the other families: every pattern that failed before its breakout keeps its last low before the bar that ended it', () => {
   /* the families' own fixtures through one rule: a flag that gives back its pole, a wave that undoes it, a double bottom
      whose last bottom falls too far: each ends on a bar, and none takes that bar as its last low */
   const cases: [string, number[]][] = [

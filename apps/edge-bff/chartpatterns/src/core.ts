@@ -179,7 +179,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     /* the bar's low is read as the new last low for the rules of over(), which judge the shape with it; when over() ends the
        pattern on this bar, that bar was the move that broke it, not a part of it: the last low, its time and the bar the
        structure was complete go back to what they were, so the levels and the anchors of the ended pattern are the
-       structure's own (ERRORS M952: a wedge that closed below its lower line was given that bar's low as its last low, its
+       structure's own (ERRORS M959: a wedge that closed below its lower line was given that bar's low as its last low, its
        height measured to it, a target of +99.8 % and an invalidation 1,335 on SSIA daily) */
     const was = { x4: c.x4, p4: c.p4, sc: c.structureComplete };
     if(c.x4 < 0 || v.lo[u] < c.p4) { c.x4 = u; c.p4 = v.lo[u]; c.structureComplete = null }

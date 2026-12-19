@@ -9386,8 +9386,9 @@ in its staleness check.
   author only.
 - **Lesson:** a test that needs "X before Y" makes Y start from X's own event, never from a timer.
 
-### M951 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed on the branch in `fe7cd63b` with the drawing of CP82, not deployed)
+### M958 — I68: the base of a Drop-Base-Rally or a Rally-Base-Drop drawn as a strip of a few rupiah, its breakout line alone above it (found 2026-12-18 by the sub-agent comparing every I68 type with the user's reference pictures; fixed on the branch in `fe7cd63b` with the drawing of CP82, not deployed)
 
+- **Numbered:** M946 until the merge of `main` `0ca09496` (2026-12-18) and M951 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
 - **Symptom:** on synthetic bars (scratch pictures `i68cmp/pics/base_drop_base_rally.png`, `base_rally_base_drop.png`)
   the Drop-Base-Rally's area spans 3,615 to 3,620 (5 rupiah) at the drop's low and its breakout line floats alone at
   3,830; the Rally-Base-Drop's the same mirrored (a 35-rupiah strip at 6,555-6,590, the line at 6,020). Rally-Base-Rally
@@ -9402,11 +9403,12 @@ in its staleness check.
   drawing is now built from one table per family and tested on all 36 types against the mockup's instances
   (`terminal/tests/calc/chart_patterns_draw.test.ts`, `cp_instances.ts`).
 - **Status:** fixed on the branch in `fe7cd63b`, not deployed. Tested by its author only: the box test gives `[47,4640]`
-  on the fix and `[47,4635]` on the old code (ledger `errors/M951`).
+  on the fix and `[47,4635]` on the old code (ledger `errors/M958`).
 - **Lesson:** a family's drawing is checked on every type of the family, both directions, before it ships.
 
-### M953 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed on the branch in `4b3c764a`, not deployed)
+### M960 — I68: a pattern's name cut at the plot's edge (found 2026-12-18 by the agent, pictures of CP83 before the deploy question; fixed on the branch in `4b3c764a`, not deployed)
 
+- **Numbered:** M953 until the merge of `main` `265964f6` (2026-12-19), where another session's entry took it.
 - **Symptom:** on the synthetic 1h walk of `i68_settings_check.mjs`, the hover of a Continuation Down that did not break
   out drew its name "Potential Continuation Down · not broken out" past the chart's right edge, cut after "not broker".
 - **Verified cause:** `terminal/src/app/cpDraw.ts` placed the name at its first point's x (`X(pt.nameAt)`) with no limit
@@ -9417,11 +9419,12 @@ in its staleness check.
 - **Solution:** the name keeps its first point's x where it fits and slides in from the edge where it does not
   (`Math.max(2, Math.min(x, w - 4 - width))`); `tests/calc/chart_patterns_paint.test.ts` "CP83: the name stays whole inside
   the plot" (fails on the old painter) and the name's place in the CP82 test follow it.
-- **Status:** fixed on the branch in `4b3c764a`, not deployed. Tested by its author only (ledger `errors/M953`).
+- **Status:** fixed on the branch in `4b3c764a`, not deployed. Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M952 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed on the branch in `9f04d0ff` with CP83, not deployed)
+### M959 — Chart patterns: a pattern that ended before its breakout shows a target and an invalidation measured on the bar that ended it, that bar's low taken as its last low (found 2026-12-18 by the user, SSIA daily, a Potential Falling Wedge "Failed" with Target 2,128 +99.8% and Invalidation 1,335; fixed on the branch in `9f04d0ff` with CP83, not deployed)
 
+- **Numbered:** M947 until the merge of `main` `0ca09496` (2026-12-18) and M952 until the merge of `main` `265964f6` (2026-12-19): other sessions' entries took both.
 - **Symptom:** the user (screenshots of SSIA, timeframe D): "lihat ada beberapa yang targetnya ngacok". I68's hover card of a
   Potential Falling Wedge reads "Failed, Breakout 1,705, Target 2,128 +99.8%, Invalidation 1,335 +25.4%"; the drawing's
   last leg runs from the wedge down to about 1,335, far below the wedge, where the price broke down.
@@ -9448,9 +9451,9 @@ in its staleness check.
     page ("Not broken out" for "Failed early"; To breakout read "passed" for a pattern that never broke out and now reads
     "—"; the chart's steps had no line for an expiry after the breakout and now say how and why every pattern ended).
 - **Status:** fixed on the branch in `9f04d0ff`, not deployed. Tested by its author only: `tests/outcome.test.ts` (the two
-  M952 tests fail on the old engine: the wedge's last low at its crash bar, 59.8 against 90.8), the worker's row test, the
+  M959 tests fail on the old engine: the wedge's last low at its crash bar, 59.8 against 90.8), the worker's row test, the
   page's model and look checks (ST2), the Terminal's I68 tests and `i68_settings_check.mjs` (69 checks); ledger
-  `errors/M952`, `feature/cp83-end-split`.
+  `errors/M959`, `feature/cp83-end-split`.
 - **Lesson:** a pattern that did not break out has no target or invalidation to show; the bar that ends a pattern is not
   part of its structure.
 

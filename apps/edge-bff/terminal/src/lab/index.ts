@@ -753,7 +753,7 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
    - two lines (flags, pennants, triangles, wedges, rectangles, the sideways box): each from its first touch (the first high
      on the upper line, the first low on the lower, the pole's points excepted; the box square from its start) to the
      breakout bar, or to the apex where the lines meet before it; solid, the area between them, the zigzag thinner;
-   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M951:
+   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
      before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
      the breakout line dotted;
    - every other shape (reversals, cups, continuation waves, tight flags): the zigzag solid, the breakout line (neckline,

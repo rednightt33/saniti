@@ -2377,9 +2377,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
 | `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
 | `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
-| `errors/M952` | A pattern that ended before its breakout took the bar that ended it as its last low | `9f04d0ff` | branch | M952 | 0 |
-| `errors/M953` | I68: a pattern's name cut at the plot's edge | `4b3c764a` | branch | M953 | 0 |
-| `errors/M951` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | branch | M951 | 0 |
+| `errors/M959` | A pattern that ended before its breakout took the bar that ended it as its last low | `9f04d0ff` | branch | M959 | 0 |
+| `errors/M960` | I68: a pattern's name cut at the plot's edge | `4b3c764a` | branch | M960 | 0 |
+| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | branch | M958 | 0 |
 | `errors/M944` | CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12 | `4b05e212` | beta | M944 | 0 |
 | `errors/M945` | CI red: the sleeping-worker wake test raced its own timer | `e5857021` | beta | M945 | 0 |
 
