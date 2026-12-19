@@ -17379,7 +17379,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD463 | (numbered UD455 until the merge of `main` `202b1ace` on 2026-12-18, where another session's question took it) (asked 2026-12-18 with context; the user 2026-12-18: "Opsi C bisa dibuat, siapkan draft emailnya dan documentations necessary, nanti": the draft to Railway prepared, `verification/railway_support/M940_screener_worker_never_sleeps.md`, sent only with the user's yes; A asked whether it solves it: it detects only) ERRORS M940, the user's memory chart: screener-worker never slept from 16 Dec 16:14 to 18 Dec 05:50 UTC, kept awake by a request every 30 s from the Railway host itself (not our code; the redeploy of 18 Dec ended it for now). Which of: (a) a daily sleep check of every sleep-enabled service, derived from `.railway/railway.ts`, alerting on Telegram; (b) the workers count their `/health` and `/ready` requests with source and user agent in an hourly log line; (c) a Railway support thread with the network evidence; or only watch | 2026-12-18 with context | the cost of a worker that stays awake | before the next sleepless night |
   | UD464 | (numbered UD455 until the merge of `main` `7bfaea75` on 2026-12-18, where another session's question took UD455) (partly answered 2026-12-18: (2) "ya" to 20 bars by default, 5-250, on the alert's timeframe; (3) "B — Ketiganya": the Screener and the Backtest offer Above By / Below By too, with the look-ahead gate; (4) "A — Ditahan, lalu di-deploy bersama ALERT-LINE-GAP setelah selesai dibangun"; (1) "A — Sebaran harga di sekitar garis itu sendiri" (2026-12-18: the root mean square of price − line over N bars), after a question: "Konsepnya sama seperti Bollinger Band, tapi ... yang dipakai adalah VWAP cost ... Titik line tergantung dari apa yang user pilih. How we handle this?", asked again with the two Bollinger-like definitions, and (5) whether an alert on an indicator line follows a later change of the indicator's settings, answered with a question on the worker's load for many users; then the user asked a check of the accuracy, the trigger and the load at 10,000 alerts, answered 2026-12-18 with the facts read and a measurement (PLAN ALERT-LINE-GAP), and (6) answered 2026-12-18: "ok" to A (intraday against the latest published line, T-1; the Screener and the Backtest the same, t-1), then "A dan B / kalau intraday pakai A, once data broker hari H terbit, maka otomatis line akan berubah, maka alert akan terbit lagi": the evening re-check against day H's line asked, answered: (7) "benar" (the trigger rule stays: Once per bar once per candle, Once ends; the evening fires only where the day's candle has not), (8) "Line terbaru, back test as is" (the Screener the newest line, the Backtest unchanged); (5) answered 2026-12-19: "Yes, alert itu ikut value indikator yang dikasih alertnya. Kalau value indikator berubah karena settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value": an alert on an indicator reads the indicator as it is set on the chart, its later settings included (this replaces decision 7A, "parameters kept with the alert"; ALERTS_RULES section 2); not built yet: which chart's settings it follows once drawings and indicators are kept per layout is asked, and the build waits for the user's go) (asked 2026-12-18 with context) PLAN ALERT-LINE-GAP (the alert conditions Above By / Below By: the price an amount, a percent or standard deviations above or below a line; name agreed 2026-12-18 "sudah cocok"): (1) the standard deviation of the gap (price − line) over N bars, or of the price over N bars as Bollinger Bands; (2) N's default and range; (3) the alerts only (as the channel conditions, decision 1A) or the Screener and the Backtest offer it too; (4) the user's "deploy bersamaan itu": the Flow Timeline head fix (M946) and the footer's removal (`90f2b41c`, on the branch) held to deploy with ALERT-LINE-GAP, or deployed now | 2026-12-18 in the chat with context | ALERT-LINE-GAP's execution plan and build; the deploy of `90f2b41c` | before ALERT-LINE-GAP is built |
   | UD465 | (built 2026-12-18: migration `20261218_030` applied, `terminal.line_alerts_max`; on the beta since `0ca09496`) (answered 2026-12-18: "benar, tetap 25 yang basic, maksimal 5 diantaranya jenis baru" to B with 5 in place of 10; Free not named: it stays without alerts, as the question said) (asked 2026-12-18 with context) The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", then "maksudnya 10 alerts". Today on the live site a Paid account may hold at most 25 alerts of every kind (UD324, UD336 1A), a Free account none (it sees the upgrade box, UD336 3A), the admin no limit. Options: A every account that may make alerts holds at most 10 alerts of every kind on the live site (25 becomes 10); B the 25 stays and at most 10 of them may be Above By / Below By or price against a Flow line; and whether Free accounts get alerts (10) or stay without | 2026-12-18 in the chat with context | the plan limit for the live release of alerts (ACCESS_MATRIX.md section 1, a migration) | before alerts are released to the live site |
-  | UD470 | (answered 2026-12-19: "langsung lah" (B), and with two pictures: "A harusnya alert langsung bunyi, B tidak": A a horizontal ray that starts on or before the newest candle, which closed above it, fires at once; B a ray that starts after the newest candle (in the future) does not, as no candle lies on it yet; built in EXEC-ALERT-LAYOUTS L6 after the go) (asked 2026-12-19 with context) The ANTM alert (close above a horizontal ray, made on a Saturday): the first reading does not fire bars that closed before the alert was made, only the live bar (engine.ts step), so it fires at Monday's first live price if still above the line. Options: A keep it (as TradingView: an alert reads prices that come after it); B an alert made while its condition already holds on the newest closed bar fires once at once (a late notice of that bar) | 2026-12-19 in the chat with context | alerts made outside the session | before alerts reach the live site |
+  | UD470 | (answered 2026-12-19: "langsung lah" (B), and with two pictures: "A harusnya alert langsung bunyi, B tidak": A a horizontal ray that starts on or before the newest candle, which closed above it, fires at once; B a ray that starts after the newest candle (in the future) does not, as no candle lies on it yet; built 2026-12-19 in EXEC-ALERT-LAYOUTS L6 after the user's "Go gelombang 1", on the branch) (asked 2026-12-19 with context) The ANTM alert (close above a horizontal ray, made on a Saturday): the first reading does not fire bars that closed before the alert was made, only the live bar (engine.ts step), so it fires at Monday's first live price if still above the line. Options: A keep it (as TradingView: an alert reads prices that come after it); B an alert made while its condition already holds on the newest closed bar fires once at once (a late notice of that bar) | 2026-12-19 in the chat with context | alerts made outside the session | before alerts reach the live site |
   | UD469 | (answered 2026-12-19: "A, perlebar margin": the test's limit 3 s, built, ERRORS M994 (numbered M958, then M962, until the merges of `main` `158b782f` and `f9293d88`)) (asked 2026-12-19 with context) ERRORS M994: the Backtest worker's timeout test failed once in CI (the job it runs after the timed-out one works under the same 1-second limit, and a slow runner timed it out too); the other run of the same commit passed. Options: A widen the test's margin (2 s limit, the bound scaled) or accept the next job's own TIMEOUT on a slow runner, recorded in the Backtest tripwire (a change of apps/backtest-worker, tests included, needs that record with the user's decision); B leave it and rerun the job when it happens | 2026-12-19 in the chat with context | the Backtest look-ahead gate's flake | before the next Backtest worker change |
   | UD467 | (answered 2026-12-19: "A: dikirim saat bursa buka keesokan harinya"; and for a Custom schedule: "Pilihan 1, Custom ikut aturan A: notifikasi dikirim saat jendela Custom berikutnya buka"; then "Go, abis itu kamu ensure that it works.. then langsung deploy": built in `5eff4f01`, `804d1f15`, migration 20261219_010 applied) Check round r2 D-03 (ERRORS M953): a Flow alert reads the broker data published in the evening (about 19:00 WIB), so under the Market hours schedule (08:45-17:15) every one of its firings is muted (logged, nothing sent; a "Once only" alert keeps reading). Options: A a firing whose data came after the session is judged by the schedule at the next session's open (sent at 08:45 the next weekday); B the Market hours schedule does not mute a Flow alert's firings (they go when the data comes); C keep it, and the dialog and the settings say that Market hours mutes Flow alerts | 2026-12-18 in the chat with context | Flow alerts under Market hours | before alerts reach the live site |
   | UD468 | (answered 2026-12-18: "468 a dan b jalankan": both A and B, built in `edge-app.js` fired(), `tests/test_alerts_page.py` ud468) Check round r2 D-07 (ERRORS M953): an alert whose only screen channel is the browser notification (toast off) shows nothing while the person is looking at the EDGE tab (UD332 5A: a browser notice only when the tab is not looked at), yet it counts as sent and a "Once only" alert stops. Options: A on a tab being looked at, such a firing shows a toast instead; B the browser notification shows on a tab being looked at too; C keep it (the Log and the red dot only) | 2026-12-18 in the chat with context | browser-only alerts | before alerts reach the live site |
@@ -27610,7 +27610,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (rencana; menunggu go user)
+## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 user 2026-12-19; gelombang 2 dan 3 menunggu go)
 
 **Permintaan user 2026-12-19:** "Multi layout sudah dibuat. Coba kamu cek latest kondisi main dan comeup dengan plan. Design
 plan yang ready untuk multiuser ketika nanti di plug di live. Aware bahwa beta dan live might be different strucutrally
@@ -27683,7 +27683,28 @@ diuji, catatan ditulis, deploy beta dengan konfirmasi user.
 dibangun sekarang atau menjelang live.
 
 **Jawaban user 2026-12-19:** rencana A-01 (L7): "Ok"; L4 garis di layout lain, catatan + Open layout: "ya"; L5 kontrak
-disiapkan sekarang, dinyalakan menjelang live: "ya". Masih terbuka: go eksekusi rencana ini dan UD470 (opsi B).
+disiapkan sekarang, dinyalakan menjelang live: "ya". UD470: "langsung lah" (B), dengan dua gambar: "A harusnya alert
+langsung bunyi, B tidak".
+
+**Go user 2026-12-19:** "Go gelombang 1" (L2, L3, L7, L6). Gelombang 2 (L1, L4) dan 3 (L5) menunggu go masing-masing.
+
+**Gelombang 1 dibangun 2026-12-19 (di branch sesi; deploy beta menunggu konfirmasi user):**
+- L2 (ERRORS M995): `alertOfDrawing()` di `terminal/src/app/alerts.ts` mencari alert drawing dengan aturan layout tandanya
+  (`alertsByShownDrawing`); menu drawing menulis "Edit alert on …" bila ada dan membuka yang terbaru, Alt+A sama
+  (`openFor`). Tes: `terminal/tests/alertChoices.test.ts` "M995".
+- L3 (ERRORS M996): feed membawa `revision`; worker menyimpan `rev` per alert dan mengirim `revs`; edge-bff menyimpan state
+  hanya pada revision itu (worker lama tanpa `revs`: penjaga `since` tetap); revision baru dengan definisi sama membuat
+  worker mengirim state lagi. Tes: `alert-worker/tests/loop.test.ts` "L3", `edge-bff/tests/test_alerts.py` L3.
+- L7 (ERRORS M908 A-01): `ParamOptions.oneStock` (Screener registry) dan `GrammarLimits.oneStock` (grammar Backtest,
+  diteruskan `seriesOfRef` → `resolveSeries`); hanya alert-worker yang mengisinya. Screener dan Backtest tidak berubah
+  (gerbang look-ahead 47/47, suite inti Screener, tripwire Backtest direkam ulang: `engine_version` berubah karena inti
+  Screener dan `grammar.ts` berubah). `dialog-contract.test.ts` `KNOWN` dikosongkan.
+- L6 (UD470 B): bacaan pertama tanpa bar berjalan membunyikan candle tutup terakhir sekali bila semua kondisinya terpenuhi
+  (`at_creation: true`); alert Flow tanggal data terbarunya (`tailOf` menyimpan nilainya). Tes engine dan loop ditulis ulang
+  untuk aturan baru. Alert ANTM di beta (state masih `{}`) dibaca ulang dari awal sesudah worker di-upload, jadi berbunyi
+  bila candle terakhirnya masih di atas garis.
+- Catatan: `alerts/CONTRACT.md` (2.1, 2.2, 5), `ALERTS_RULES.md` (bagian 2, 3, 4), ERRORS M995, M996, M908; baris ledger
+  `waiting`/`to_check`, RECHECK.md.
 
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 
@@ -27805,29 +27826,12 @@ screener-worker, pattern-worker, telegram-monitor) dan upload alert-worker `b3d9
   jalankan": di tab yang sedang dilihat muncul toast (A) dan notifikasi browser juga muncul (B); dibangun dan dites.
 
 
-**Item user 2026-12-19 (dikumpulkan, belum dibangun; menunggu perintah user):** gambar ANTM dan panel Alerts.
-- **Bug, klik kanan / Alt+A pada drawing yang sudah punya alert** ("klik kanan harusnya merubah jadi edit alert, bukan add
-  alert lagi"): ERRORS M995. Kode: `terminal/src/app/drawings.ts:804` dan `alerts.ts:92` selalu membuka alert baru; usul:
-  "Edit alert on …" membuka alertnya, alert baru hanya bila belum ada; dua alert atau lebih pada satu drawing: yang
-  terbaru.
-- **ANTM belum bunyi** ("ini harusnya trigger dong? karna current price > horizontal ray?"): dicek di beta 08:46-08:55 UTC:
-  close Jumat 18 Des 2.580 di atas ray 2.555,66 (17 Des 2.530 di bawahnya); alert dibuat Sabtu 19 Des 15:41 WIB, diedit
-  15:44. Aturan bacaan pertama (`engine.ts step`, ALERTS_RULES): bar yang sudah tutup sebelum alert dibuat tidak
-  dibunyikan, hanya bar live; Sabtu tidak ada bar live, jadi alert ini bunyi pada harga live pertama Senin bila masih di
-  atas ray. Ditanyakan (UD470): tetap, atau bunyi sekali saat dibuat bila bar terakhir sudah memenuhi.
-- **Dugaan dari salinan layout** ("Could this be the reason?"): bukan penyebabnya: beta hanya memegang 1 alert
-  (`a_592f21de…`), drawing-nya ada di set `chart` ANTM, worker membacanya (unreadable 0). Drawing disimpan per ticker dan
-  set (`chart`, `pane_<id>`), bukan per layout, jadi salinan layout memakai drawing yang sama dan tidak menyalin alert.
-  Risiko untuk sesi lain yang sedang memisahkan drawing per layout: alert menunjuk `set_id` + `drawing_id`; bila set
-  drawing berubah per layout, alert yang ada harus ikut (dipindah ke set barunya), kalau tidak alert kehilangan
-  garisnya dan tidak bunyi. Pemicu: sebelum pemisahan drawing per layout di-deploy.
-- **Ditemukan saat mengecek ANTM:** state worker untuk alert ini tidak tersimpan di database sesudah diedit (ERRORS M996,
-  dugaan dengan cek yang menegaskannya); tidak menghalangi bunyi.
-- **Fitur, klik baris di panel Alerts kanan** ("ketika di klik maka akan auto hover/ mengarahkan langsung ke respective
-  alert linenya"): sekarang klik baris pada ticker yang sama tidak melakukan apa-apa (`rail.ts` `.al-row` onclick hanya
-  pindah ticker bila beda). Usul: alert pada drawing: chart menggeser ke garisnya, garis dipilih dan disorot sebentar;
-  ticker lain: pindah ticker lalu menyorot; alert pada garis indikator: baris legend indikatornya disorot; alert harga
-  biasa: tidak ada garis untuk disorot.
+**Item user 2026-12-19 (gambar ANTM dan panel Alerts): dipindah ke EXEC-ALERT-LAYOUTS.** Klik kanan / Alt+A pada drawing
+yang sudah punya alert (ERRORS M995): L2. ANTM belum bunyi (bacaan pertama tidak membunyikan candle yang tutup sebelum alert
+dibuat; UD470 dijawab B): L6. State worker tidak tersimpan sesudah edit (ERRORS M996): L3. Ketiganya dibangun di gelombang
+1 (2026-12-19, di branch; deploy beta menunggu konfirmasi). Dugaan salinan layout: bukan penyebabnya; drawing per layout
+sudah dibangun sesi lain (RF36) dengan alert ikut layout-nya. Klik baris panel Alerts mengarah ke garisnya: L4 (gelombang 2,
+menunggu go).
 
 **Kata-kata user 2026-12-18:** "Saat ini belum ada alert ya. Misalkan kalau indikator tersebut overlay, dan berbentuk line,
 misalkan harga sudah jatuh $3 di bawah atau 3% di atas. Atau harga saat ini berada di 2 standar deviasi di atas, 2 standar

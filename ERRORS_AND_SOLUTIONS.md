@@ -9144,13 +9144,19 @@ in its staleness check.
 - **Status:** fixed in `9aa68870` and `4ac16866`, on the beta since `4de55dc4`; tested by its author only (`page_check.mjs` at four widths and dark, `tests/test_alerts.py` the Log's days, paging and CSV, the page's vitest).
 - **Lesson:** a page's counts and periods come from where the limits are counted.
 
-### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 open; tested by their author only)
+### M908 — Outputs the alert dialog offered that no alert could be made on (found 2026-12-17 by check round agents_20261217-alerts, T-05, T-06, A-01; T-06 fixed in `9aa68870` and T-05 in `3cabddab`, on the beta since `4de55dc4` (2026-12-18, M4); A-01 fixed in `9d359818` (EXEC-ALERT-LAYOUTS L7, 2026-12-19), on the branch; tested by their author only)
 
 - **Symptom:** checker T: eight category outputs (I09, I12, I54 direction, I58 color_index, I59 positive, I63 wt1_color, wt2_color) were offered with empty From/To lists (T-05); I68 Chart Patterns shipped with no alert kind and its guard test was red (T-06). The main agent's guard test (A-01): VWAP with its registry default anchor Session, as the chart opens it, is refused by the worker ("use one of Week, Month, Quarter, Year").
 - **Root cause (verified):** T-05: their kind was category but the registry lists no categories for them; T-06: a new lab indicator the worker does not compute (I68) entered the registry without a kind; A-01: the worker binds through the Screener's parameter narrowing (`screener/src/core/registry.ts` resolveScreenerParams), which offers VWAP's anchors without Session.
 - **General class:** the dialog's offer and the worker's acceptance kept apart (KS-24, KS-22).
 - **Solution:** I68's outputs are none (the worker does not run the pattern engine); the eight listless codes are a state (two values) or a value (more); `apps/alert-worker/tests/dialog-contract.test.ts` holds every output the dialog offers to the worker's check, derived from the kinds file, with the open gap A-01 named until fixed.
-- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 open: the fix is a change of the Screener's shared narrowing for a one-stock reading (the Backtest and the Screener read it too, the look-ahead gate); EXEC open parts, trigger: the next alerts engine round, before alerts reach the live site.
+- **Status:** T-05 and T-06 fixed, tested by their author only; A-01 fixed on the branch (EXEC-ALERT-LAYOUTS L7, the user's
+  "Ok" to the plan and "Go gelombang 1", 2026-12-19): a one-stock reading (`ParamOptions.oneStock`, `GrammarLimits.oneStock`,
+  set only by alert-worker) skips the Screener's narrowing of the choices (P17 a) and takes the registry's own, the ones the
+  chart computes; `seriesOfRef` passes it to `resolveSeries`, so the worker computes VWAP Session as the chart does
+  (`apps/alert-worker/tests/conditions.test.ts` "L7": accepted and equal to `F.vwap`; the Screener's binding still refuses
+  it); `dialog-contract.test.ts` `KNOWN` emptied. The Screener and the Backtest pass no `oneStock` and read as before (the
+  look-ahead gate 47 of 47, the Screener core suite, the Backtest tripwire re-recorded); tested by its author only.
 - **Lesson:** derive what a dialog offers from what its reader accepts, and test the two together.
 
 ### M909 — Alert emails on the beta, and two rules of sending the person decides (found 2026-12-17 by check round agents_20261217-alerts, D-02, D-05, D-09; D-05 and D-09 fixed by the user's decisions UD346 B and UD347 C in `8bcc161f`, on the beta since `4de55dc4` (2026-12-18, M4), tested by its author only; D-02 open: to verify on the beta)
@@ -9909,7 +9915,7 @@ in its staleness check.
   session's container without this change too).
 - **Lesson:** a test that proves a limit stops work runs the work after it with room to spare.
 
-### M995 — A drawing that already has an alert offers "Add alert" again on right-click (and on Alt+A), not its alert to edit (found 2026-12-19 by the user, a picture of the ANTM horizontal ray with its alarm mark: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit alert, bukan add alert lagi"; open: the build waits for the user's go)
+### M995 — A drawing that already has an alert offers "Add alert" again on right-click (and on Alt+A), not its alert to edit (found 2026-12-19 by the user, a picture of the ANTM horizontal ray with its alarm mark: "kalau di drawing/ apapun itu sudah ada alert, maka klik kanan harusnya merubah jadi edit alert, bukan add alert lagi"; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L2, gelombang 1, the user's "Go gelombang 1" 2026-12-19), on the branch; tested by its author only)
 
 - **Symptom:** right-click on a horizontal ray that holds an alert shows "Add alert on horizontal ray… Alt + A", which opens
   a new alert's dialog; Alt+A with the ray chosen does the same.
@@ -9918,14 +9924,18 @@ in its staleness check.
   chosen opens a new alert too (`terminal/src/app/alerts.ts:92`); the alerts module knows a drawing's alerts
   (`byDrawing()`) and has `edit(a)`, which only the alarm mark on the chart and the right panel use.
 - **General class:** an entry point that opens a new item where one exists, its siblings opening the existing one (KS-24).
-- **Solution (proposed, not built):** every way into a drawing's alert (the chart menu, Alt+A on a chosen drawing) opens
-  its alert to edit when it has one ("Edit alert on horizontal ray…"), a new one only when it has none; with two or more
-  alerts on one drawing, the newest, the others in the right panel.
+- **Solution:** every way into a drawing's alert (the chart menu, Alt+A on a chosen drawing) opens its alert to edit when it
+  has one ("Edit alert on horizontal ray…"), a new one only when it has none; with two or more alerts on one drawing, the
+  newest, the others in the right panel. One lookup, `alertOfDrawing()` (`terminal/src/app/alerts.ts`), reads the drawing's
+  alerts with the same layout rule as its alarm mark (`alertsByShownDrawing`, `drawingScope.reads`), so an alert on the same
+  drawing id in another layout is not offered; the surface's `alertOf()` names the menu item and `openFor()` opens it
+  (EXEC-ALERT-LAYOUTS L2; `terminal/tests/alertChoices.test.ts` "M995").
 - **Numbered:** M963 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M963.
-- **Status:** open (the user's go).
+- **Status:** fixed on the branch (EXEC-ALERT-LAYOUTS gelombang 1); tested by its author only (the Terminal's typecheck and
+  its vitest, 26 of 26 in the two files).
 - **Lesson:** an action on a thing that may already exist asks first whether it does, on every path to it.
 
-### M996 — An alert's worker state not saved after it was edited soon after its first reading (found 2026-12-19 by the main agent reading the beta for the user's ANTM question; the mechanism suspected, the check named; open)
+### M996 — An alert's worker state not saved after it was edited soon after its first reading (found 2026-12-19 by the main agent reading the beta for the user's ANTM question; the mechanism suspected, the check named; fixed in `9d359818` (EXEC-ALERT-LAYOUTS L3, gelombang 1), on the branch; tested by its author only)
 
 - **Symptom:** the beta's only alert (ANTM 1D, close above a horizontal ray, made 08:41 UTC, edited 08:44 UTC) still held
   the state `{}` at 08:50 and 08:53 UTC, while the alert worker read ANTM on every cycle (its log: the ANTM files read at
@@ -9939,11 +9949,18 @@ in its staleness check.
   dropped hand-over. Check that confirms it: make an alert on the beta, wait a minute without editing it, read its state
   (expected saved); then edit only its name within the next exchange and read it again (expected `{}` kept).
 - **General class:** a value sent once and skipped on the receiving side with no way to send it again (KS-22).
-- **Solution (proposed):** the feed carries each alert's revision and the worker hands each state with the revision it
-  read under; edge-bff saves it when the revision is the alert's current one, and the worker hands its state again when a
-  feed brings a new revision of the same definition (so an edit of a name re-sends it).
+- **Solution:** the feed carries each alert's revision (`alerts.py feed`); the worker holds it (`sites.ts HeldAlert.rev`)
+  and hands each state with the revision it holds (`revs` in the exchange's answer); edge-bff saves a state only onto that
+  revision (`save_states`, `revision=%s`), and the worker hands its state again when a feed brings a new revision of the same
+  definition (an edit of the name, the message or the notices), so the state dropped for an overlapping edit is sent again
+  under the new revision. A worker that sends no `revs` keeps the `since` guard (both sides deploy apart). A firing's own
+  state keeps the `since` guard in `apply`; the re-hand covers it too (the held state includes the firing). The base of the
+  feed by revision of L5 (EXEC-ALERT-LAYOUTS L3; tests: `apps/alert-worker/tests/loop.test.ts` "L3",
+  `apps/edge-bff/tests/test_alerts.py::test_l3_a_state_is_saved_onto_the_revision_it_was_read_under`).
 - **Numbered:** M964 until the merge of `main` `f9293d88` (2026-12-19), where another session's entry took M964.
-- **Status:** open (to confirm with the check above, then the user's go).
+- **Status:** fixed on the branch (EXEC-ALERT-LAYOUTS gelombang 1); the suspected cause not confirmed on the beta (the check
+  above was not run: the fix removes the path either way); tested by its author only (the alert-worker suite 72 of 72,
+  edge-bff `test_alerts.py` and `test_alerts_page.py` 38 of 38).
 - **Lesson:** a guard that drops a message needs the sender to send it again.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)

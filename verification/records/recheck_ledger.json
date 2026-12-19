@@ -37134,11 +37134,13 @@
    "errors": [
     "M908"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M908 (open)",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M908 A-01: EXEC-ALERT-LAYOUTS L7: ParamOptions.oneStock and GrammarLimits.oneStock (alert-worker only) skip the Screener narrowing; seriesOfRef passes it to resolveSeries; KNOWN in dialog-contract.test.ts emptied",
+   "runs_on": "branch",
+   "author_test": "By its author only: conditions.test.ts \"L7\" (VWAP Session accepted, equal to F.vwap; the Screener binding still refuses); dialog-contract.test.ts; backtest-worker grammar, flow-grammar, pit, conditions-unchanged, version, hash-golden, lookahead 47 of 47; Screener core vitest; tripwire re-recorded",
+   "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "The Screener's parameter narrowing (resolveScreenerParams) to offer a one-stock reading the base options (VWAP Session), with the look-ahead gate; then KNOWN in dialog-contract.test.ts emptied.",
@@ -42865,12 +42867,14 @@
    "errors": [
     "M995"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M995: proposed, the build waits for the user's go",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-TERMINAL-ALERTS \"Item user 2026-12-19\"",
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M995: EXEC-ALERT-LAYOUTS L2 (the user's \"Go gelombang 1\", 2026-12-19): alertOfDrawing() with the mark's layout rule; \"Edit alert on …\" opens the newest, Alt+A the same",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal typecheck; vitest alertChoices.test.ts \"M995\" and layout_drawings.test.ts (26 of 26)",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
    "tested_out_by": "none",
@@ -42890,17 +42894,44 @@
    "errors": [
     "M996"
    ],
-   "fix_commits": [],
-   "fix_note": "ERRORS M996: proposed, the build waits for the user's go",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-TERMINAL-ALERTS \"Item user 2026-12-19\"",
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "ERRORS M996: EXEC-ALERT-LAYOUTS L3: the feed carries revision, the worker hands revs and re-hands a state on a new revision of the same definition; save_states writes onto that revision",
+   "runs_on": "branch",
+   "author_test": "By its author only: alert-worker suite 72 of 72 (loop.test.ts \"L3\"); edge-bff test_alerts.py and test_alerts_page.py 38 of 38 (test_l3_a_state_is_saved_onto_the_revision_it_was_read_under)",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce the symptom as ERRORS writes it on the build with the fix; look for the same mechanism on the other paths.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M996",
    "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-layouts-l6",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: mesin",
+   "run": "",
+   "finding_id": "UD470",
+   "title": "An alert made while its newest candle (or data date) already meets every condition fires once at once",
+   "finding": "UD470 B (the user 2026-12-19: \"langsung lah\"; with two pictures: \"A harusnya alert langsung bunyi, B tidak\"): the first reading of an alert with no live bar (the market closed) fires the newest closed candle once, at_creation, when every condition holds on it, sent as any firing whatever the trigger; a Flow alert its newest data date; a line that starts after the newest candle has no value on it and does not fire; older candles never fire; an edit of the definition reads anew but a candle that fired does not fire twice (firing id).",
+   "errors": [],
+   "fix_commits": [
+    "9d359818"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: engine.test.ts and loop.test.ts first-reading tests (price and Flow) rewritten for the rule; E-04 test acknowledges the creation firing; alert-worker suite 72 of 72",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with the market closed: make a close-above alert on a horizontal ray under the newest candle (fires once at once, toast and Log dated by that candle) and one on a ray that starts after the newest candle (nothing); a Flow alert whose newest data date meets it (fires once); edit the name (no second firing), edit the level (reads anew, the same candle not twice); with the market open the live bar is judged as before.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS L6; apps/edge-bff/alerts/CONTRACT.md 2.2",
+   "from": "feature",
    "step8_fate": null,
    "step8_key": null
   }
