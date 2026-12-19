@@ -1028,6 +1028,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1006 | The Terminal's 15M chart not smooth: a view-following line, total and legend made on every frame, in hidden parts too, and a pop-up scan every 250 ms (found by the user) | KS-13, KS-24 |
 | M1007 | The Terminal opened with the shipped defaults (rail, buttons, Flow fold, logo), changed to the browser's settings once the chart was drawn (found by the user) | KS-33 |
 | M1008 | Chart 1 of a grid drawn 8 px into the chart below: a chart-box change not carried to the grid | KS-24, KS-08 |
+| M1009 | CI red: the icons' new version not in the form the pages' bundle tests read, those tests left out of the change's targeted tests | KS-29, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

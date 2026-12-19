@@ -10149,6 +10149,21 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
+### M1009 — CI red on `main` `65ae72fa` (Backtest look-ahead gate, screener-and-backtest-page job): the Screener's bundle test refused the new icon version `20261219b` (found 2026-12-19 in the CI read at the end of the RF43-RF47 deploy, run `50505235171`; fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `apps/edge-bff/screener/tests/bundle/bundle.test.mjs` "links the EDGE icons that edge-bff serves": the page's
+  `<link rel="icon" href="/favicon.svg?v=20261219b">` does not match `(\?v=\d{8})?`. Every other job and workflow of the commit
+  passed. The beta shows the icons (the version only names the file for the browser's cache).
+- **Root cause (verified in the diff):** RF47 (`8881ff1c6`) gave the icons the version `20261219b` (the date was taken by RF41's)
+  and ran the icon tests of edge-bff (`test_ui_1015c`, `test_ui_1019b`), not the pages' bundle tests, which read the same links
+  as eight digits.
+- **General class:** a shared value (the icons' link) checked by suites of other pages that the targeted tests of the change left
+  out (KS-29, KS-24; M997, M1005).
+- **Solution:** the version is `20261220` (eight digits) in every page and `test_ui_1015c`; the Screener's bundle test (35) and the
+  Backtest's (6) pass on their builds, the icon tests (16) too. The fix reaches the beta with the next deploy (the user's go).
+- **Status:** fixed in `8b9c0fdb5` on the branch, not deployed; tested by its author only.
+- **Lesson:** a change of the pages' shared links runs every page's bundle test with it.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

@@ -43420,10 +43420,11 @@
    "finding": "Check the change (UD510 A): the browser tab's icon, the 32 px icon and the 180 px home-screen icon show the stripes 20% larger; the top-left mark (light: brand-light.svg, dark: brand-dark.svg) unchanged; every page asks for the new icon (?v=20261219b).",
    "errors": [],
    "fix_commits": [
-    "8881ff1c6"
+    "8881ff1c6",
+    "8b9c0fdb5"
    ],
    "fix_note": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "author_test": "By its author only: test_ui_1019b, test_ui_1015c (16), favicon_before_after.png",
    "status": "to_check",
    "open_row": "",
@@ -43432,6 +43433,33 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-REFINE-17DEC RF47; scratchpad rf46/favicon_before_after.png",
    "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1009",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Shell: favicon",
+   "run": "",
+   "finding_id": "M1009",
+   "title": "CI red on main 65ae72fa: the Screener's bundle test refused the icon version 20261219b",
+   "finding": "ERRORS M1009 symptom: run 50505235171, job screener-and-backtest-page: screener/tests/bundle/bundle.test.mjs 'links the EDGE icons that edge-bff serves': /favicon.svg?v=20261219b does not match (\\?v=\\d{8})?.",
+   "errors": [
+    "M1009"
+   ],
+   "fix_commits": [
+    "8b9c0fdb5"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: Screener bundle 35, Backtest bundle 6, test_ui_1015c and test_ui_1019b 16",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run every page's bundle test on main; open the beta's pages and read their icon links (one version, eight digits).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1009; CI run 50505235171",
+   "from": "fix",
    "step8_fate": null,
    "step8_key": null
   }
