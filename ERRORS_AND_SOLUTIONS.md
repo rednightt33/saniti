@@ -9459,7 +9459,8 @@ in its staleness check.
 - **Measured (training set, 300 stocks daily, snapshot `8772bef0c9dff439`, `wedge_retention.ts`):** of the 95 pictures the
   user accepted, Loose confirms 85 at the same bar (6 lost to the 10% rule, 2 to the distances, 2 to older rules) and
   drops 20 of the 36 refused; Strict confirms 47 (its other family limits: size 3 ATR, length 120 bars, open width,
-  containment), asked as CP94. Listed patterns, Strict: falling wedge 651 to 1,081, rising wedge 479 to 750, descending
+  containment), asked as CP94. Listed patterns, Strict: falling wedge 651 to 1,081 (confirmed 474 to 385, ended before a breakout 177 to
+  696: a wedge now waits for the close above its last high), rising wedge 479 to 750 (confirmed 376 to 320), descending
   triangle up 330 to 257, ascending triangle down 186 to 127 (Loose: falling wedge 1,884 to 1,641, rising wedge 1,387 to
   942: its wedges now carry the distance rules); by the one-per-formation rule 31 symmetrical or ascending
   triangles leave the list behind a wedge and 19 enter; every other type unchanged. ANTM: the three cases are falling
