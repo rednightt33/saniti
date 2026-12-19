@@ -102,6 +102,12 @@
       <!-- CENTER: chart + Flow Timeline (same width, plot areas aligned) -->
       <div class="main-col">
     <header class="tvbar" aria-label="Trading toolbar">
+      <!-- UD491 B (the user 2026-12-19: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"): inside EDGE (html.edge-rail,
+           where the Terminal's own folded rail is dropped) a small opener of the Statistics panel at the left, above the drawing
+           tools; in step with EDGE's menu button (app/stats.ts) -->
+      <button class="tool-btn st-open" id="statsOpen" type="button" aria-controls="statsPanel" aria-expanded="false" title="Open Statistics" aria-label="Open Statistics">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg>
+      </button>
       <div class="symbol-pill" id="symbolPill" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Change symbol" title="Change symbol (Ctrl K)">
         <span id="symText"></span>
         <span class="exchange">IDX</span>
