@@ -29,6 +29,12 @@
    close above the falling line; a wedge whose close never gets there within 60 bars, or that first closes below its
    invalidation level, is left out. The box shows the shape's measures and every distance, no outcome.
 
+   Gallery W3 (--tag W3; the user 2026-12-19 after W2: "jarak D dan E jgua perlu di take into account untuk setiap
+   conclusion", then "Buat galeri W3"): W2's answers never took a last leg (D the last high to E the last low) of 3 bars
+   or fewer and nearly always took 9 or more; 4 to 8 was mixed. W3 is W2's pool with that leg at 4 to 10 bars, one cell a
+   bar count, every other leg at least 4 bars and the upper line's points at least 15 bars apart (so the last leg is the
+   only short distance in the picture).
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/wedge_gallery.ts --out verification/chart_patterns/out/gallery_W1.html [--seed 5] [--stats] */
 import fs from 'node:fs';
@@ -43,7 +49,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), statsOnly = process.argv.includes('--stats'), TAG = opt('--tag', 'W1');
-if(TAG !== 'W1' && TAG !== 'W2') throw new Error('wedge_gallery: --tag W1 or W2');
+if(!['W1', 'W2', 'W3'].includes(TAG)) throw new Error('wedge_gallery: --tag W1, W2 or W3');
 if(!target && !statsOnly) throw new Error('wedge_gallery: --out <file.html> (or --stats)');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const K = FLAG_V0.consolidation, strict = { ...FLAG_V0, families: ['consolidation'] };
@@ -52,7 +58,8 @@ const VARIANTS = { span: open({ minAnchorSpan: 0.2 }), converge: open({ minConve
 type Item = Pattern & { ticker: string; cls: string; sub: number; engine: string; why: string; cut?: number; level?: { from: number; price: number }; dist?: Record<string, number> };
 const pools: Record<string, Item[]> = TAG === 'W1' ? { name: [], span: [], converge: [], steep: [], now: [] } : {};
 /* W2: the cells, S (shortest leg) x X (bars between the upper line's two points); [S from, S to, X from, X to, pictures] */
-const CELLS: [number, number, number, number, number][] = [
+const W3 = TAG === 'W3', OTHER_LEGS = 4, UPPER_APART = 15;
+const CELLS: [number, number, number, number, number][] = W3 ? [4, 5, 6, 7, 8, 9, 10].map(d => [d, d, UPPER_APART, 999, d <= 8 ? 4 : 2]) : [
   [1, 1, 0, 999, 2], [2, 3, 0, 14, 3], [2, 3, 15, 20, 3], [2, 3, 21, 30, 3], [2, 3, 31, 999, 2],
   [4, 5, 0, 14, 3], [4, 5, 15, 20, 3], [4, 5, 21, 30, 3], [4, 5, 31, 999, 2],
   [6, 8, 0, 20, 3], [6, 8, 21, 30, 2], [6, 8, 31, 999, 1],
@@ -64,7 +71,7 @@ const tally = { stocks: 0, strict_falling_wedge: 0, strict_descending_triangle_u
 const stocks = new Map<string, Stock>();
 for(const { ticker } of manifest.tickers){
   const st = load(ticker); if(st.dropped) continue; stocks.set(ticker, st); tally.stocks++;
-  if(TAG === 'W2'){
+  if(TAG !== 'W1'){
     for(const p of scanPatterns(st, loose).patterns as Pattern[]){
       if(p.type !== 'falling_wedge' || p.times.confirmed === null || p.duplicateOf || setOf(p, st.T, manifest.split.test_from, loose.maxOutcomeBars).set !== 'train') continue;
       const hs = p.anchors.filter(a => a.kind === 'H'), ls = p.anchors.filter(a => a.kind === 'L'), hi1 = hs[0], hi2 = hs[hs.length - 1], at = p.times.confirmed;
@@ -75,8 +82,9 @@ for(const { ticker } of manifest.tickers){
       }
       if(cut < 0) { reach.never++; continue } reach[cut === at ? 'same_bar' : 'later']++;
       const legs = p.anchors.slice(1).map((a, i) => a.index - p.anchors[i].index), S = Math.min(...legs), X = hi2.index - hi1.index;
-      const sub = CELLS.findIndex(([s0, s1, x0, x1]) => S >= s0 && S <= s1 && X >= x0 && X <= x1);
-      const dist: Record<string, number> = { shortest_leg: S, upper_points: X, lower_points: ls[ls.length - 1].index - ls[0].index, last_point_to_breakout: cut - p.anchors[p.anchors.length - 1].index, length_to_breakout: cut - p.anchors[0].index };
+      const DE = legs[legs.length - 1], rest = Math.min(...legs.slice(0, -1));
+      const sub = W3 ? (rest >= OTHER_LEGS ? CELLS.findIndex(([d, , x0]) => DE === d && X >= x0) : -1) : CELLS.findIndex(([s0, s1, x0, x1]) => S >= s0 && S <= s1 && X >= x0 && X <= x1);
+      const dist: Record<string, number> = { last_leg: DE, shortest_leg: S, upper_points: X, lower_points: ls[ls.length - 1].index - ls[0].index, last_point_to_breakout: cut - p.anchors[p.anchors.length - 1].index, length_to_breakout: cut - p.anchors[0].index };
       legs.forEach((v, i) => { dist[`leg_${i + 1}`] = v });
       (pools[`c${sub}`] ??= []).push({ ...p, ticker, cls: 'dist', sub, engine: 'Falling Wedge (profil Loose)', why: 'Garis merah = puncak terakhir; gambar dipotong di candle pertama yang ditutup di atasnya.', cut, level: { from: hi2.index, price: hi2.price }, dist });
     }
@@ -115,7 +123,7 @@ for(const { ticker } of manifest.tickers){
 }
 const sizes = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, { pool: v.length, by_sub: [0, 1, 2].map(s => v.filter(p => p.sub === s).length) }]));
 console.log(JSON.stringify(TAG === 'W1' ? { snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, ...tally, pools: sizes }
-  : { snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, stocks: tally.stocks, close_above_last_high: reach, cells: CELLS.map(([s0, s1, x0, x1, n], i) => ({ S: [s0, s1], X: [x0, x1], pool: pools[`c${i}`]?.length ?? 0, shown: n })) }));
+  : { snapshot: manifest.snapshot_id, set: 'train', before: manifest.split.test_from, stocks: tally.stocks, close_above_last_high: reach, cells: CELLS.map(([s0, s1, x0, x1, n], i) => ({ [W3 ? 'last_leg' : 'S']: [s0, s1], X: [x0, x1], pool: pools[`c${i}`]?.length ?? 0, shown: n })) }));
 if(statsOnly) process.exit(0);
 
 /* the sample: fixed seed, one stock at most once while a cell has another */
@@ -124,7 +132,7 @@ const take = (cell: Item[], n: number) => { for(let i = 0; i < n && cell.length;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
   cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) } };
 const cell = (cls: string, sub: number) => pools[cls].filter(p => p.sub === sub);
-if(TAG === 'W2') CELLS.forEach(([, , , , n], i) => take(pools[`c${i}`] ?? [], n));
+if(TAG !== 'W1') CELLS.forEach(([, , , , n], i) => take(pools[`c${i}`] ?? [], n));
 else {
   for(const s of [0, 1, 2]) take(cell('name', s), 2);
   take(cell('span', 0), 3); take(cell('span', 1), 2);
@@ -179,7 +187,7 @@ button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opa
 .done{background:#eefaf3;border-color:#9ad3b0}kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}
 details{margin-top:10px;border:1px solid #e6e6e6;border-radius:8px;padding:8px 10px}summary{cursor:pointer;font-weight:600;min-height:28px}
 table{border-collapse:collapse;width:100%;margin-top:6px}td{padding:4px 0;border-top:1px solid #f0f0f0}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px;white-space:nowrap}#why{color:#6b6b6b;margin:6px 0 0}</style></head><body><main>
-<h1>Galeri falling wedge (${TAG})</h1><p>${TAG === 'W1' ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dari bentuknya.` : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Semuanya falling wedge menurut mesin (profil Loose), dipilih supaya jarak antar titiknya beragam: dari titik yang sangat berdekatan sampai yang berjauhan. Dua garis hitam = garis pola; titik biru = titik pembentuknya; garis merah = puncak terakhir (level breakout); segitiga ungu = candle pertama yang ditutup di atas garis merah. Chart berhenti di candle itu. Yang dicari: seberapa dekat titik-titiknya boleh berada supaya masih layak disebut falling wedge. Nilai dari bentuknya.`}</p>
+<h1>Galeri falling wedge (${TAG})</h1><p>${TAG === 'W1' ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dari bentuknya.` : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Semuanya falling wedge menurut mesin (profil Loose), dipilih supaya jarak antar titiknya beragam: dari titik yang sangat berdekatan sampai yang berjauhan. Dua garis hitam = garis pola; titik biru = titik pembentuknya; garis merah = puncak terakhir (level breakout); segitiga ungu = candle pertama yang ditutup di atas garis merah. Chart berhenti di candle itu. ${W3 ? 'Di galeri ini yang beragam adalah jarak dari puncak terakhir ke low terakhir (4 sampai 10 candle); titik lain berjarak wajar.' : ''} Yang dicari: seberapa dekat titik-titiknya boleh berada supaya masih layak disebut falling wedge. Nilai dari bentuknya.`}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini falling wedge yang layak dilaporkan?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
