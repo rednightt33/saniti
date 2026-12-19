@@ -84,6 +84,6 @@ for r in f['rows']:
                 'exp%': r['m'].get('exp%'), 'pf': r['m'].get('pf'), 'hold': r['m'].get('hold_days'), **sim})
 json.dump({'base': base, 'rows': res, 'rule': {'start': START_CAPITAL, 'share': SHARE, 'slots': SLOTS, 'lot': LOT}}, open(f'{out}/portfolio.json', 'w'), ensure_ascii=False)
 D = pd.DataFrame(res)
-print('H1a itself:', base)
+print(os.environ.get('SETUP', 'H1a'), 'itself:', base)
 print(D['final'].describe(percentiles=[.05, .1, .25, .5, .75, .9, .95]).round(0).to_string())
 print('below 10 million:', int((D['final'] < START_CAPITAL).sum()), 'of', len(D))

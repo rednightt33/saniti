@@ -2,6 +2,9 @@
 
 User 2026-12-19: "coba h1c+ sekarang, drill down dulu".
 
+> **Diganti** oleh drill di seluruh data dengan proses gabungan (`kamus_H1c_plus.md`, user 2026-12-19: "Catat ya, kalau gitu drillnya
+> mesti diulang", "H1C+."). Dokumen ini tetap sebagai riwayat.
+
 Dua versi dijalankan sekaligus, **tanpa IHSG** (fitur `fp5v3`) dan **dengan IHSG** (`fp6v3`). Susunannya:
 - data latihan: cari sebelum 2025, cek Januari – Juni 2025;
 - kolom teks terbaca;

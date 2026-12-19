@@ -6,7 +6,7 @@ saja"). Every definition is derived from the code and the frozen files that prod
   parameters, unit, scaling, the bar read), and every family that passed the quality step: its leader (the signal to build), its
   members, each condition exactly (feature, operator, threshold, or a value range with its bounds), with all measures and tests;
 - conditions CSV: one row per condition of the leaders (aggregates only);
-- test vectors (outside Git: they hold stocks and dates): every H1a signal with its entry, stop, target and outcome, the signals each
+- test vectors (outside Git: they hold stocks and dates): every signal of the setup with its entry, stop, target and outcome, the signals each
   family selects, and the value of every condition feature on every signal, so an implementation can be checked number by number.
   python3 -I handoff.py DICT_DIR IND_DIR DRILL_JSON[,DRILL_JSON...] LOCK_JSON SPEC_DIR VECTOR_DIR"""
 import json, os, re, sys
@@ -19,9 +19,13 @@ from dictionary import details_of
 
 out, ind, drill_specs, lock_path, spec_dir, vec_dir = sys.argv[1], sys.argv[2], sys.argv[3].split(','), sys.argv[4], sys.argv[5], sys.argv[6]
 drills = [x.partition(':')[0] for x in drill_specs]; models = [x.partition(':')[2] or None for x in drill_specs]   # DRILL_JSON[:MODEL_JSON]
-# the setup handed off (default H1a): its name, the tag of its files, the conditions it adds to H1a, the user's words for this handoff
+# the setup handed off (default H1a): its name, the tag of its files, the user's words for this handoff; its own conditions are read
+# from candidates.py (each condition says its feature, operator and value), so any setup is handed off without writing them here
 SETUP = os.environ.get('SETUP', 'H1a'); TAG = os.environ.get('SETUP_TAG', SETUP.replace('+', '_plus'))
-SETUP_EXTRA = json.loads(os.environ.get('SETUP_EXTRA', '[]'))
+from candidates import all_setups, spec_of
+_, SETUP_TF, SETUP_NAME, _conds = next(c for c in all_setups() if c[0] == SETUP)
+SETUP_CONDS = [spec_of(c) for c in _conds]
+DECIDE_BEFORE = '2025-07-01'     # final_test.features_of: each stock's scaling decided on its rows before this date (fingerprint.DECIDE_BEFORE)
 DECISION = os.environ.get('SETUP_DECISION', '"Oke coba kirim handoffnya, ini nanti akan jadikan based pembuatan 710 signal, jadi kriteria kondisi harus cukup as clear as possible" (2026-12-19)')
 os.makedirs(spec_dir, exist_ok=True); os.makedirs(vec_dir, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,7 +36,7 @@ lock = json.load(open(lock_path)); PL = lock['price_level']
 pages = [json.load(open(x)) for x in drills]
 d = json.load(open(f'{out}/dictionary.json')); flt = json.load(open(f'{out}/filter.json')); tests = json.load(open(f'{out}/tests.json'))
 port = {r['family']: r for r in json.load(open(f'{out}/portfolio.json'))['rows']}
-groups = pd.read_csv(f'{out}/kelompok_710.csv').set_index('keluarga')
+groups = pd.read_csv(f'{out}/kelompok_{TAG}.csv').set_index('keluarga')
 T = {r['id']: r for r in tests['rows']}
 
 READ = {  # which bar a prefix reads at a signal (fingerprint.known_index, boa.py)
@@ -77,7 +81,7 @@ DIFF, VOL, CUM = fpm.DIFF_UNITS, fpm.VOL_UNITS, fpm.CUM_UNITS
 
 def scaling(tf, col):
     """the scaling of an indicator column (fingerprint.normalize), with the frozen price-level decision of its timeframe"""
-    rule = ('Per stock, from its rows before 2025-07-01: a column with fewer than 30 values there is left out (empty); one with at most 6 '
+    rule = (f'Per stock, from its rows before {DECIDE_BEFORE}: a column with fewer than 30 values there is left out (empty); one with at most 6 '
             'distinct values there is used as it is (a flag or a code); otherwise: ')
     u = fpm.unit_of(col); pl = PL.get(f'{tf}|{col}')
     if pl: s = 'a price level: (value - close) / ATR(14) of the same bars (distance to the close in ATR; negative = below the close)'
@@ -221,7 +225,7 @@ for x in flt['rows']:
                      'ihsg_states': x['states'], 'nearest_other_family': lead['near']},
         'capital_10m': {k: pr.get(k) for k in ('final', 'return%', 'cagr%', 'max_dd%', 'loss_streak', 'months_pos%', 'taken', 'skip_full', 'skip_lot')},
         'tests': {'step1_quality': True, 'step2_ihsg_states': x['p2'], 'p_vs_random_dates': x['p'], 'q_bh': x['q'], 'step4_sense': x['p4'], 'step4_note': x['why4'],
-                  'test1_t_vs_h1a': t.get('t_vs_h1a'), 'test1_t_vs_zero': t.get('t_vs_0'), 'test1_romano_wolf_pass_vs_h1a': t.get('rw_vs_h1a'),
+                  'test1_t_vs_setup': t.get('t_vs_h1a'), 'test1_t_vs_zero': t.get('t_vs_0'), 'test1_romano_wolf_pass_vs_setup': t.get('rw_vs_h1a'),
                   'test1_romano_wolf_pass_vs_zero': t.get('rw_vs_0'), 'test1_critical_t': tests['test1']['H1a']['rw_critical_first'],
                   'test4_sensitivity_pass': (t.get('sens') or {}).get('pass'), 'test4': t.get('sens')},
         'status': (f'profitable beyond chance after the correction for every setup detail tried (test 1, Romano-Wolf against zero); NOT proven better than {SETUP} itself; a candidate for a forward test'
@@ -229,7 +233,7 @@ for x in flt['rows']:
                    else 'passed the quality step only; NOT proven better than chance (test 1); a hypothesis for a forward test'),
         'members': mem})
 families.sort(key=lambda f_: -(f_['measures']['expectancy%'] or -99))
-for c in SETUP_EXTRA: features.add(c['feature'])
+for c in SETUP_CONDS: features.add(c['feature']) if c['feature'] != 'cls' else None     # cls is the B/O/A order, defined in the setup block
 # the top 10 (the user 2026-12-19: "top 10 ... yang likely, balance, win rate, ekspektansi bagus tapi juga bukan merupakan kebetulan"):
 # tier A = the evidence that it is not chance (test 1 against zero, or the random-date step); tier B = t against zero >= 3 with the
 # IHSG states, sense and sensitivity passed; within a tier the balanced score = the mean percentile of the win rate, the lower end of
@@ -242,6 +246,19 @@ _days = S_all['_key'].str[:10].to_numpy()
 def _dates(f_):
     sid_ = f_['leader_setup_detail'] if f_['leader_setup_detail'] in _m else f_['identical_sets'][0]
     return set(_days[_m[sid_]])
+# the merged process (drill pages with a period): each family's search part and check part apart; rules and model thirds were chosen
+# on the search part, so the check part is the only part not used to choose them (SETUP_TEST_METHOD.md section 11)
+_pg = json.load(open(drills[0]))['summary'].get('period')
+if _pg:
+    _k = S_all['_key'].str[:10]
+    _parts = {'search_part': (_pg[0], _pg[1], ((_k >= _pg[0]) & (_k < _pg[1])).to_numpy()),
+              'check_part': (_pg[1], _pg[2], ((_k >= _pg[1]) & (_k < _pg[2])).to_numpy())}
+    for f_ in families:
+        sid_ = f_['leader_setup_detail'] if f_['leader_setup_detail'] in _m else f_['identical_sets'][0]
+        for nm, (a_, b_, pm) in _parts.items():
+            X = S_all[_m[sid_] & pm]
+            f_['measures'][nm] = {'from': a_, 'before': b_, 'signals': len(X), 'win%': round(100 * X['_works'].mean(), 1) if len(X) else None,
+                                  'expectancy%': round(100 * X['_ret3'].mean(), 2) if len(X) else None}
 pool = []
 for f_ in families:
     t_ = f_['tests']; mm = f_['measures']
@@ -260,11 +277,12 @@ for i in order:
     taken.append(dts)
     t_ = f_['tests']; mm = f_['measures']
     top.append({'rank': len(top) + 1, 'tier': tier, 'signal_id': f_['signal_id'], 'plain': f_['plain'], 'signals': mm['signals'], 'win%': mm['win%'], 'payoff': mm['payoff'],
-                'expectancy%': mm['expectancy%'], 'expectancy_ci95%': mm['expectancy_ci95%'], 't_vs_zero': t_['test1_t_vs_zero'], 't_vs_setup': t_['test1_t_vs_h1a'],
+                'expectancy%': mm['expectancy%'], 'expectancy_ci95%': mm['expectancy_ci95%'], 't_vs_zero': t_['test1_t_vs_zero'], 't_vs_setup': t_['test1_t_vs_setup'],
                 'not_chance_evidence': ('test 1 against zero passed (Romano-Wolf)' if t_['test1_romano_wolf_pass_vs_zero'] else 'random-date step passed (q %.3f)' % t_['q_bh'] if tier == 'A'
                                         else 't against zero >= 3 (not corrected for the number tried)'),
                 'weak_points': _weak(f_),
-                'balanced_score': round(float(score[i]), 3)})
+                'balanced_score': round(float(score[i]), 3),
+                **({'check_part': mm['check_part']} if 'check_part' in mm else {})})
     if len(top) == 10: break
 fdefs = {fe: feature_def(fe) for fe in sorted(features)}
 spec = {
@@ -278,20 +296,22 @@ spec = {
              'calendar': 'session ends from IHSG\'s 1-hour bars (a bar closes at open + its length, held to the session end of its day)',
              'weekly': 'built from the daily bars: ISO weeks, open = first open, high = highest, low = lowest, close = last close, volume = sum, key = the week\'s last session',
              'indicators': 'EDGE\'s own code (apps/edge-bff/terminal/src/calc/indicators.ts F, at DEFAULTS; Flow through apps/backtest-worker grammar seriesOfRef); causality checked: 0 values read the future (stocks 40.6M values, IHSG 4.3M)',
-             'period_measured': f"2023-03 to 2026-12-16, {len(S_all)} resolved {SETUP} signals, {S_all['_ticker'].nunique()} stocks"},
+             'period_measured': f"{S_all['_key'].min()[:10]} to {S_all['_key'].max()[:10]}, {len(S_all)} resolved {SETUP} signals, {S_all['_ticker'].nunique()} stocks"},
     f'setup_{SETUP}': {
-        'timeframe': '1h',
+        'name': SETUP_NAME, 'timeframe': SETUP_TF,
         'trigger_A': 'Alpha Price Action BUY (I56; lookback 30, break source High) break_a = 1 on bar t. Candle 1 = the lowest low of the 30 completed bars before t (a tie: the most recent); Candle A = the first older bar whose high is above Candle 1\'s high; the break = the high of bar t above Candle A\'s high',
         'B': 'Alpha Extract (I59, defaults) bull = 1 (BDO crosses above -Upper or -Extreme)',
         'O': 'Alpha Volatile (I54, defaults) outside_down = 1: the first bar of each run counts',
-        'order': 'at least one of B or O on bar t or within the 30 bars before it (the latest B and the latest O); "A only" is not H1a',
-        'daily_filter': 'Alpha Stochastic (I63; pullback tuner 5, overbought 60, oversold -60) in_os = 1 on the last daily session before the signal\'s date: WT1 below -60. ALWAYS required for H1a',
+        'order': ('the class of the signal (feature cls): "A only" when neither B nor O is on bar t or within the 30 bars before it (the latest B '
+                  'and the latest O), otherwise B, O or both before or on A; the setup conditions below say which classes count'),
+        'setup_conditions_all_must_hold': [{**c, 'plain_name': 'class of the signal (B/O/A order)' if c['feature'] == 'cls' else name(c['feature']),
+                                            'definition': 'see the features block' if c['feature'] != 'cls' else 'see order'} for c in SETUP_CONDS],
         'one_signal_per_move': 'one signal per stock and Candle 1 bar: the first break of that pullback',
         'entry': 'the open of bar t + 1; no trade when entry <= the Candle 1 low',
         'stop': 'the first 1-hour close below the Candle 1 low', 'target': 'the first 1-hour close at or above entry + 2 x (entry - Candle 1 low)',
         'exit': 'at that close, whichever comes first, no time limit; cost 0.4% round trip', 'long_only': True,
         'conditions_evaluated': 'at the close of bar t (shape features that use the entry price: at the open of t + 1, before the order)',
-        **({'extra_conditions_of_this_setup': SETUP_EXTRA} if SETUP_EXTRA else {})},
+},
     'portfolio_rule_used_in_results': '10% of the capital at the entry (cash plus open positions at cost), whole lots of 100 shares, at most 10 open positions; a signal arriving with 10 open or too dear for one lot is skipped',
     'open_decisions': [f"a new signal on a stock whose position is still open: the results open a second position ({(next(r for r in d['details'] if r['kind'] == 'setup')['robust'] or {}).get('same_ticker_overlap%')}% of {SETUP} trades overlap another on the same stock)",
                        'per-stock history in the signal card: three levels (this stock as examples, similar stocks with >= 20 signals, all stocks) - proposed, to be confirmed'],

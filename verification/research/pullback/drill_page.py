@@ -5,11 +5,13 @@ what held.
   python3 -I drill_page.py DRILL_JSON OUT_HTML [FINAL_JSON SETUP_STATS_JSON]   (setup_stats.py's file: the training numbers of
   the other setups the final test measured, H1a+)"""
 import json, sys
+import pandas as pd
 
 TFN = {'1h': '1 jam', '4h': '4 jam', '1D': 'Harian', 'D': 'Harian (flow)', '1W': 'Mingguan', 'setup': 'Setup / pasar'}
 d = json.load(open(sys.argv[1]))
 s = d['summary']
 FIN = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+ALLW = 'semua' if 'period' in d['summary'] else 'semua (latihan)'      # the merged process drills on all the data
 TRAIN_STATS = {r['id']: r['m'] for r in json.load(open(sys.argv[4]))['setups']} if len(sys.argv) > 4 else {}
 TRAIN_STATS[s['setup']] = s['m_all']
 
@@ -32,7 +34,7 @@ input{font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:8px;widt
 .lab{font-weight:600;align-self:center}.sub{color:#777;font-size:11px}.ov{font-size:12px;color:#444;margin:-6px 0 8px}.fin{font-size:11px;color:#1a1a1a}.fbox{background:#fff;border:2px solid #1a1a1a;border-radius:8px;padding:10px 14px;margin:10px 0 16px}
 select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px}</style></head><body><main>
 <h1>Drill-down __ID__ · __NAME__</h1>__FINAL__
-<p>Data latihan saja (sebelum Juli 2025). <b>Works</b> = close mencapai 2R sebelum close di bawah risk. <b>Alpha</b> = % works dikurangi % works candle acak
+<p>__DATA__ <b>Works</b> = close mencapai 2R sebelum close di bawah risk. <b>Alpha</b> = % works dikurangi % works candle acak
 dengan kondisi sama (struktur, oversold, kedalaman, volatilitas). <b>Cari</b> = __DISC__, <b>cek</b> = __CHECK__: temuan dicari di bagian cari
 lalu diperiksa di bagian cek, yang belum pernah dipakai untuk mencari.</p>
 <p><b>Cara baca metrik.</b> Win rate = % trade yang works (rentang = kisaran wajarnya untuk jumlah sinyal itu). Rata untung / rugi = hasil
@@ -44,7 +46,7 @@ setiap tabel: berapa tanggal berbeda, ESS (sinyal yang setara independen), trade
 tertolak bila modal dibatasi 10 posisi masing-masing 10%.</p>
 <table>__MHEAD____MALL____MDISC____MCHECK__</table>__OLAP__
 <table>__RHEAD____RALL____RDISC____RCHECK__</table>
-<p><b>Keyakinan dan tumpang-tindih (semua data latihan).</b> Rentang 95% expectancy: tanggal sinyal diambil ulang 2.000 kali (sinyal satu hari diambil
+<p><b>Keyakinan dan tumpang-tindih (__ALLDATA__).</b> Rentang 95% expectancy: tanggal sinyal diambil ulang 2.000 kali (sinyal satu hari diambil
 bersama). ESS = jumlah sinyal yang setara independen. Overlap = trade yang terbuka bersamaan dengan trade lain. Modal: semua sinyal diambil
 berurutan dengan 10 posisi masing-masing 10% modal; sinyal yang datang saat 10 posisi penuh ditolak.</p>__ROBUST__
 <h2>1. Model skor (semua ciri sekaligus)</h2>
@@ -190,24 +192,33 @@ m = d['summary']
 rb = m.get('robust') or {}
 robust = ('<table><tr><th>Expectancy</th><th>Rentang 95%</th><th>ESS</th><th>Sinyal</th><th>Tanggal unik</th><th>Overlap</th><th>Overlap saham sama</th>'
           '<th>Posisi bersamaan rata / maks</th><th>Sinyal ditolak</th><th>Modal terpakai</th><th>Exp. sinyal yang diambil</th><th>Tanpa 5 terbaik</th>'
-          '<th>Perkiraan sinyal uji akhir (18 bulan)</th></tr>'
+          + ('<th>Perkiraan sinyal uji akhir (18 bulan)</th>' if ALLW != 'semua' else '') + '</tr>'
           f"<tr><td class='n'><b>{f(m['m_all']['exp%'], 2, True, True)}</b></td><td class='n'>{f(rb.get('exp_ci%', [None])[0], 2, True, True)} s/d "
           f"{f(rb.get('exp_ci%', [None, None])[1], 2, True, True)}</td><td class='n'>{f(rb.get('ess'), 0)}</td><td class='n'>{m['m_all']['n']}</td>"
           f"<td class='n'>{rb.get('unique_dates', '–')}</td><td class='n'>{f(rb.get('overlap%'), 0, True)}</td><td class='n'>{f(rb.get('same_ticker_overlap%'), 0, True)}</td>"
           f"<td class='n'>{f(rb.get('avg_concurrent'), 1)} / {rb.get('max_concurrent', '–')}</td><td class='n'>{f(rb.get('rejection%'), 0, True)}</td>"
           f"<td class='n'>{f(rb.get('capital_use%'), 0, True)}</td><td class='n'>{f(rb.get('taken_exp%'), 2, True, True)}</td>"
-          f"<td class='n'>{f(rb.get('exp_without_top5%'), 2, True, True)}</td><td class='n'>{rb.get('final_signals_est', '–')}</td></tr></table>")
+          f"<td class='n'>{f(rb.get('exp_without_top5%'), 2, True, True)}</td>" + (f"<td class='n'>{rb.get('final_signals_est', '–')}</td>" if ALLW != 'semua' else '') + "</tr></table>")
 fs = FIN['setups'][s['setup']] if FIN else None
 page = (page.replace('__ROBUST__', robust).replace('__MHEAD__', MHEAD).replace('__RHEAD__', RHEAD)
-        .replace('__MALL__', mrow('semua (latihan)', m['m_all'], m.get('robust'))).replace('__MDISC__', mrow('cari', m['m_disc'], m.get('robust_disc')))
+        .replace('__MALL__', mrow(ALLW, m['m_all'], m.get('robust'))).replace('__MDISC__', mrow('cari', m['m_disc'], m.get('robust_disc')))
         .replace('__MCHECK__', mrow('cek', m['m_check'], m.get('robust_check')) + (mrow('<b>uji akhir</b>', fs['m'], fs['robust']) if fs else ''))
-        .replace('__RALL__', risk('semua (latihan)', m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc']))
+        .replace('__RALL__', risk(ALLW, m['m_all'])).replace('__RDISC__', risk('cari', m['m_disc']))
         .replace('__RCHECK__', risk('cek', m['m_check']) + (risk('uji akhir', fs['m']) if fs else '')))
 page = page.replace('__OLAP__', olap([('cari', m['m_disc'], m.get('robust_disc')), ('cek', m['m_check'], m.get('robust_check'))]
                                      + ([('uji akhir', fs['m'], fs['robust'])] if fs else [])))
 page = page.replace('__FINAL__', final_section() if FIN else '').replace('__COLOUR__', (
     '<p>Warna sel: <select id="colour"><option value="latihan">menurut latihan</option><option value="akhir">menurut uji akhir (sel dengan ≥ 10 sinyal)</option></select> '
     '· baris tebal kecil "akhir" = alpha expectancy di uji akhir (jumlah sinyal).</p>') if FIN else '')
+def period_words(s):
+    """Where the drill searched and checked, from the summary's own period (start, split, end); the old drills had none."""
+    if 'period' not in s:
+        return 'sebelum ' + s['split'], s['split'] + ' sampai Juni 2025', 'Data latihan saja (sebelum Juli 2025).'
+    a, b, e = s['period']
+    last = (pd.Timestamp(e) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+    return (f'{a} sampai sebelum {b}', f'{b} sampai {last}',
+            f'Seluruh data ({a} sampai {last}): batas kelompok dari seluruh data, aturan dicari di bagian cari dan diperiksa di bagian cek.')
+PER = period_words(s)
 html = (page.replace('__MODEL__', mt).replace('__SHAP__', sh).replace('__RULES__', rt)
         .replace('__MAPJSON__', json.dumps(d['map'], ensure_ascii=False)).replace('__TFN__', json.dumps(TFN))
         .replace('__BASE__', str(s['m_all']['alpha_exp%'])).replace('__FBASE__', str(FIN['setups'][s['setup']]['m'].get('alpha_exp%') if FIN else 0)).replace('__BASEA__', f"{s['m_all']['alpha_exp%']:+.2f}%".replace('.', ','))
@@ -215,6 +226,6 @@ html = (page.replace('__MODEL__', mt).replace('__SHAP__', sh).replace('__RULES__
         .replace('__NC__', str(s['n_check'])).replace('__W__', str(s['works'])).replace('__C__', str(s['cmp']))
         .replace('__AD__', sign(s['alpha_disc'])).replace('__AC__', sign(s['alpha_check'])).replace('__AUC__', str(d['model']['auc_check_population']))
         .replace('__TRIED__', f"{s['conditions_tried']:,}".replace(',', '.'))
-        .replace('__DISC__', 'sebelum ' + s['split']).replace('__CHECK__', s['split'] + ' sampai Juni 2025'))
+        .replace('__DISC__', PER[0]).replace('__CHECK__', PER[1]).replace('__DATA__', PER[2]).replace('__ALLDATA__', 'semua data' if ALLW == 'semua' else 'semua data latihan'))
 open(sys.argv[2], 'w').write(html)
 print('written', len(html) // 1000, 'KB')

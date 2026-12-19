@@ -214,10 +214,14 @@ def model(P, S, disc_p, disc_s, save=None, rob=None):
 if __name__ == '__main__':
     fp, sid, out, ind, market = sys.argv[1:6]
     cid, tf, sname, conds_ = next(c for c in all_setups() if c[0] == sid)
-    P = pd.read_csv(f'{fp}/features_{tf}.csv.gz', low_memory=False)
+    # the merged process (the user 2026-12-19: drill and dictionary in one, "drillnya mesti diulang"): FP_DIR may be the population
+    # pickle of all the data; DRILL_START / DRILL_SPLIT / DRILL_END set the search and check parts (defaults: the training data);
+    # DROP_MKT=1 leaves the index constellation out (the version without IHSG)
+    P = pd.read_pickle(fp) if fp.endswith('.pkl') else pd.read_csv(f'{fp}/features_{tf}.csv.gz', low_memory=False)
+    if os.environ.get('DROP_MKT'): P = P[[c for c in P.columns if not c.startswith('mkt_')]]
     P = P[P['_c2_works'].notna()].reset_index(drop=True)
     S = P[mask_of(P, conds_)]
-    split = SPLIT[tf]
+    start, split, end = os.environ.get('DRILL_START', TRAIN[tf]), os.environ.get('DRILL_SPLIT', SPLIT[tf]), os.environ.get('DRILL_END', TRAIN_END)
     disc_s = (S['_key'].str[:10] < split).to_numpy(); disc_p = (P['_key'].str[:10] < split).to_numpy()
     D, C = S[disc_s], S[~disc_s]
     vm = value_map(S, disc_s)
@@ -228,8 +232,8 @@ if __name__ == '__main__':
     def rob(X, part, seed):
         X = X[X['_ret3'].notna()]
         if len(X) < 5: return None
-        a, b = (TRAIN[tf], split) if part == 'disc' else (split, TRAIN_END)
-        return robustness(X, tf, ind, market, np.random.default_rng(20261218 + seed), start=a, end=b, keys_end=TRAIN_END)
+        a, b = (start, split) if part == 'disc' else (split, end)
+        return robustness(X, tf, ind, market, np.random.default_rng(20261218 + seed), start=a, end=b, keys_end=end)
     rules, seen_masks = [], set()
     for rule, mask, a in sorted(found, key=lambda r: -r[2]):
         # a rule selecting exactly the signals of one listed already is the same rule in other words (EMA 13 for SMA 21)
@@ -245,7 +249,7 @@ if __name__ == '__main__':
                       'n_check': int(mc.sum()), 'works_check': None if mc.sum() == 0 else round(100 * C['_works'][mc].mean(), 1),
                       'cmp_check': None if mc.sum() == 0 else round(100 * C['_c2_works'][mc].mean(), 1),
                       'alpha_check': None if mc.sum() < 5 else round(alpha(C['_works'][mc], C['_c2_works'][mc]), 1),
-                      'm_disc': metrics(D[mask], tf, months_between(TRAIN[tf], split)), 'm_check': metrics(C[mc], tf, months_between(split, TRAIN_END)),
+                      'm_disc': metrics(D[mask], tf, months_between(start, split)), 'm_check': metrics(C[mc], tf, months_between(split, end)),
                       'r_disc': rob(D[mask], 'disc', 1000 + 2 * len(rules)), 'r_check': rob(C[mc], 'check', 1001 + 2 * len(rules))})
     TF_OF[0] = tf
     mod = model(P, S, disc_p, disc_s, save=f'{out}/model_{cid}.json', rob=rob)
@@ -253,9 +257,9 @@ if __name__ == '__main__':
                'works': round(100 * S['_works'].mean(), 1), 'cmp': round(100 * S['_c2_works'].mean(), 1),
                'alpha_disc': round(alpha(D['_works'], D['_c2_works']), 1), 'alpha_check': round(alpha(C['_works'], C['_c2_works']), 1),
                'conditions_tried': tried, 'features': len(vm),
-               'm_all': metrics(S, tf, months_between(TRAIN[tf], TRAIN_END)), 'm_disc': metrics(D, tf, months_between(TRAIN[tf], split)),
-               'm_check': metrics(C, tf, months_between(split, TRAIN_END)),
-               'robust': robustness(S[S['_ret3'].notna()], tf, ind, market, np.random.default_rng(20261218)),
+               'm_all': metrics(S, tf, months_between(start, end)), 'm_disc': metrics(D, tf, months_between(start, split)),
+               'm_check': metrics(C, tf, months_between(split, end)), 'period': [start, split, end],
+               'robust': robustness(S[S['_ret3'].notna()], tf, ind, market, np.random.default_rng(20261218), start=start, end=end, keys_end=end),
                'robust_disc': rob(D, 'disc', 1), 'robust_check': rob(C, 'check', 2)}
     json.dump({'summary': summary, 'rules': rules, 'model': mod, 'map': vm}, open(f'{out}/drill_{cid}.json', 'w'), ensure_ascii=False)
     print(json.dumps(summary, ensure_ascii=False))

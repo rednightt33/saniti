@@ -15,9 +15,17 @@ import pandas as pd
 PERIODS = {'1D': [('2018', '2020-12-31'), ('2021', '2022-12-31'), ('2023', '2025-06-30')],
            '4h': [('2020', '2021-12-31'), ('2022', '2023-12-31'), ('2024', '2025-06-30')],
            '1h': [('2023', '2023-12-31'), ('2024', '2024-12-31'), ('2025', '2025-06-30')]}
-BO = lambda F: F['cls'] != 'A only'
-eq = lambda c, v: (lambda F: pd.to_numeric(F[c], errors='coerce') == v)
-is_ = lambda c, v: (lambda F: F[c].astype(str) == v)
+
+
+def _spec(fn, feature, op, value):
+    """a condition that says what it is (feature, operator, value), so a handoff derives the setup's conditions from this file"""
+    fn.spec = {'feature': feature, 'op': op, 'value': value}
+    return fn
+
+
+BO = _spec(lambda F: F['cls'] != 'A only', 'cls', 'not_equals_text', 'A only')
+eq = lambda c, v: _spec(lambda F: pd.to_numeric(F[c], errors='coerce') == v, c, 'equals', v)
+is_ = lambda c, v: _spec(lambda F: F[c].astype(str) == v, c, 'equals_text', v)
 CANDIDATES = [
     ('D1', '1D', 'B/O/A harian; mingguan di bawah EMA 26', [BO, eq('higher_1W:ma:ema26_above', 0)]),
     ('D2', '1D', 'D1 + SMI 4 jam oversold', [BO, eq('higher_1W:ma:ema26_above', 0), eq('1D:alpha_smi_mtf.smi2_os', 1)]),
@@ -25,7 +33,7 @@ CANDIDATES = [
     ('H4a', '4h', 'B/O/A 4 jam; bull divergence harian dalam 30 hari', [BO, eq('higher_1D:div_bull_30', 1)]),
     ('H4b', '4h', 'B/O/A 4 jam; mingguan di bawah EMA 26 dan Stochastic harian oversold',
      [BO, eq('higher_1W:ma:ema26_above', 0), eq('higher_1D:alpha_stochastic.in_os', 1)]),
-    ('H4c', '4h', 'tembus A saja (tanpa B/O) 4 jam; harian di bawah EMA 200', [lambda F: F['cls'] == 'A only', is_('gate:D>EMA200', 'False')]),
+    ('H4c', '4h', 'tembus A saja (tanpa B/O) 4 jam; harian di bawah EMA 200', [is_('cls', 'A only'), is_('gate:D>EMA200', 'False')]),
     ('H1a', '1h', 'B/O/A 1 jam; Stochastic harian oversold', [BO, eq('higher_1D:alpha_stochastic.in_os', 1)]),
     ('H1b', '1h', 'B/O/A 1 jam; Broker Strength (FL56) membaik dari negatif', [BO, is_('flowpath:FL56.value', 'membaik_negatif')]),
     ('H1c', '1h', 'B/O/A 1 jam; struktur 4 jam dan harian turun, tanpa bull div di candle sinyal',
@@ -79,12 +87,12 @@ if __name__ == '__main__':
 # the tuned versions (step 4, tune.py; signals/pullback/results/tuning_v3.md): a base setup plus one condition; a condition
 # written "q80:<feature>" is the feature at or above its 80th percentile over all signals of the timeframe
 TUNED = {
-    'H1a+': ('H1a', '+ struktur 4 jam turun (V2)', lambda F: pd.to_numeric(F['higher_4h:v2_structure'], errors='coerce') == 0),
-    'H1c+': ('H1c', '+ close 1 jam di atas EMA 55', lambda F: pd.to_numeric(F['1h:ma:ema55_above'], errors='coerce') == 1),
-    'D2+': ('D2', '+ Stochastic 4 jam oversold', lambda F: pd.to_numeric(F['lower_4h:alpha_stochastic.in_os'], errors='coerce') == 1),
+    'H1a+': ('H1a', '+ struktur 4 jam turun (V2)', eq('higher_4h:v2_structure', 0)),
+    'H1c+': ('H1c', '+ close 1 jam di atas EMA 55', eq('1h:ma:ema55_above', 1)),
+    'D2+': ('D2', '+ Stochastic 4 jam oversold', eq('lower_4h:alpha_stochastic.in_os', 1)),
     'H4c+': ('H4c', '+ −DI mingguan di kuintil teratas', 'q80:higher_1W:adx.minus_di'),
-    'H4c+b': ('H4c', '+ Stochastic harian oversold', lambda F: pd.to_numeric(F['higher_1D:alpha_stochastic.in_os'], errors='coerce') == 1),
-    'H1b+': ('H1b', '+ close mingguan di bawah SMA 200', lambda F: pd.to_numeric(F['higher_1W:ma:sma200_above'], errors='coerce') == 0),
+    'H4c+b': ('H4c', '+ Stochastic harian oversold', eq('higher_1D:alpha_stochastic.in_os', 1)),
+    'H1b+': ('H1b', '+ close mingguan di bawah SMA 200', eq('higher_1W:ma:sma200_above', 0)),
 }
 
 
@@ -92,6 +100,13 @@ def all_setups():
     """every setup: (id, timeframe, plain name, conditions), the base candidates then the tuned versions"""
     base = {c[0]: c for c in CANDIDATES}
     return list(CANDIDATES) + [(k, base[b][1], f'{base[b][2]} {lab}', list(base[b][3]) + [cond]) for k, (b, lab, cond) in TUNED.items()]
+
+
+def spec_of(c):
+    """what a condition of a setup is: {'feature', 'op', 'value'} (a 'q80:' condition: at or above the 80th percentile of the feature
+    over the signals it is applied to)"""
+    if isinstance(c, str) and c.startswith('q80:'): return {'feature': c[4:], 'op': 'ge_quantile_of_the_signals', 'value': 0.8}
+    return dict(c.spec)
 
 
 def mask_of(F, conds):

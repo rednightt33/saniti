@@ -3,10 +3,10 @@ antara yang pakai ISG dan yang tidak pakai ISG sama sekali. dan group juga by ex
 details that passed step 1 of dictionary_filter.py, each with the highest timeframe its conditions read (derived from the feature
 names: the signal's own 1h, the stock's higher 4h / daily / weekly, the daily broker flow, an index's timeframe) and whether any
 condition reads an index (IHSG); then bands of expectancy, win rate and holding time. A model third reads every feature: its own
-group. Writes kelompok_710.csv and kelompok_710.html beside the filter's files.
+group. Writes kelompok_<setup>.csv and kelompok_<setup>.html beside the filter's files.
   python3 -I dictionary_groups.py DICT_DIR DRILL_JSON[,DRILL_JSON...]"""
 import json, os, re, sys
-SETUP = os.environ.get('SETUP', 'H1a')
+SETUP = os.environ.get('SETUP', 'H1a'); TAG = SETUP.replace('+', '_plus')
 import pandas as pd
 
 out, drills = sys.argv[1], [x.partition(':')[0] for x in sys.argv[2].split(',')]
@@ -60,10 +60,11 @@ for r in f['rows']:
                  'ember_win_rate': band(m.get('win%'), [50, 55, 60], ['< 50%', '50–55%', '55–60%', '≥ 60%']),
                  'ember_hold': band(m.get('hold_days'), [5, 10, 15], ['< 5 hari', '5–10 hari', '10–15 hari', '≥ 15 hari'])})
 D = pd.DataFrame(rows)
-D.to_csv(f'{out}/kelompok_710.csv', index=False)
+D.to_csv(f'{out}/kelompok_{TAG}.csv', index=False)
 TF_ORDER = ['1 jam', '4 jam', 'harian', 'mingguan', 'model (semua ciri)']; IX = ['tanpa IHSG', 'pakai IHSG', 'model']
 def fmt(x, nd=2, plus=False):
     return '–' if pd.isna(x) else ((f'{x:+.{nd}f}' if plus else f'{x:.{nd}f}').replace('.', ','))
+N3 = sum(bool(x.get('p3')) for x in f['rows'])
 html = ['<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kamus ' + SETUP + ' per kelompok</title><style>'
         'body{font:13px/1.45 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{padding:18px 16px 60px;max-width:1300px}'
         'h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 6px}p{color:#444}table{border-collapse:collapse;background:#fff;margin:4px 0 10px}'
@@ -72,7 +73,7 @@ html = ['<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kamus
         '</style></head><body><main><h1>Kamus ' + SETUP + f' per kelompok: {len(f["rows"])} keluarga yang lolos saringan kualitas</h1>'
         f'<p>Setiap keluarga diwakili pemimpinnya. <b>Timeframe tertinggi</b> = timeframe paling besar yang dibaca syaratnya (1 jam = candle sinyal sendiri; '
         'flow broker, likuiditas dan ringkasan IHSG dibaca harian). <b>Pakai IHSG</b> = minimal satu syarat membaca IHSG. Model skor membaca semua ciri, jadi '
-        f'kelompoknya sendiri. Acuan {SETUP} sendiri: expectancy +{fmt(f["base_exp"])}%. Belum ada yang lolos langkah "bukan kebetulan" (q ≤ 0,10).</p>']
+        f'kelompoknya sendiri. Acuan {SETUP} sendiri: expectancy {fmt(f["base_exp"], plus=True)}%. ' + (f'{N3} keluarga lolos langkah "bukan kebetulan" (q ≤ 0,10).' if N3 else 'Belum ada yang lolos langkah "bukan kebetulan" (q ≤ 0,10).') + '</p>']
 g = D.groupby(['tf_tertinggi', 'ihsg'])
 html.append('<h2>1. Ringkasan per timeframe tertinggi dan IHSG</h2><table><tr><th>Timeframe tertinggi</th><th>IHSG</th><th>Keluarga</th><th>Lolos kondisi pasar</th>'
             '<th>Median expectancy</th><th>Terbaik</th><th>Median win rate</th><th>Median hold (hari)</th><th>Median sinyal</th></tr>')
@@ -108,5 +109,5 @@ for tf in TF_ORDER:
                         f"<td>{'lolos' if r['lolos_kondisi_pasar'] else 'tidak'}</td><td class='n'>{fmt(r['q'])}</td></tr>")
         html.append('</table></details>')
 html.append('</main></body></html>')
-open(f'{out}/kelompok_710.html', 'w').write('\n'.join(html))
+open(f'{out}/kelompok_{TAG}.html', 'w').write('\n'.join(html))
 print(D.groupby(['tf_tertinggi', 'ihsg']).agg(n=('sinyal', 'size'), exp=('expectancy%', 'median'), wr=('win_rate%', 'median'), hold=('hold_hari', 'median')).round(2).to_string())

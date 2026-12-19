@@ -13,7 +13,8 @@ data (no split), then grouped into families of setup details that pick nearly th
          family leader (the setup details in order of their signal count) whose signals it shares with a Jaccard index >= JACCARD
          (the signals in both / the signals in either); between families: the share of a family's entry dates that another
          family also enters on, and the correlation of their daily entry counts
-  MARKET_IND=<folder> python3 -I dictionary.py build LOCK_JSON IND_DIR MARKET_DIR OUT_DIR
+  MARKET_IND=<folder> python3 -I dictionary.py build LOCK_JSON IND_DIR MARKET_DIR OUT_DIR   (H1a only; the merged process selects
+         any setup from the population of pipeline.py instead)
   python3 -I dictionary.py run OUT_DIR IND_DIR MARKET_DIR DRILL_JSON[:MODEL_JSON] ...   (one or more drill pages of the setup)"""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -79,8 +80,11 @@ def details_of(S, drill_json, model_json, tag):
         X = X.apply(pd.to_numeric, errors='coerce').astype(float); X.columns = [f'f{i}' for i in range(len(fr['features']))]
         b = xgb.Booster(); b.load_model(model_json)
         g = np.digitize(b.predict(xgb.DMatrix(X)), fr['cuts']['setup'])
+        # where the model learned and where its third cuts came from (drill.model: the setup's scores in the check part)
+        per = d['summary'].get('period')
+        where = (f'dilatih di bagian cari sebelum {per[1]}, batas sepertiga dari skor bagian cek' if per else 'batas sepertiga dari latihan')
         for k, lab in enumerate(('skor rendah', 'skor tengah', 'skor tinggi')):
-            out.append((f'{tag}-model-{k + 1}', 'model', f'model skor {tag}: {lab} (batas sepertiga dari latihan)', g == k))
+            out.append((f'{tag}-model-{k + 1}', 'model', f'model skor {tag}: {lab} ({where})', g == k))
     for m in d['map']:
         c = m['f']
         if c not in S.columns: continue

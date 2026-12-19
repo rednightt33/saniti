@@ -2,14 +2,16 @@
 mau ensure aja bahwa proses yang dikerjakan sudah benar, jadi hasilnya juga benar"). For a random sample of the setup details and the
 named ones, the signals are selected again without dictionary.py's code (the frozen definitions applied by hand: a value-map cell by
 its quintile edges or its level, a rule by each condition), then compared with the dictionary on two things:
-- the training signals (before 2025-07-01) against the drill page the user read: each cell's signal count must equal the page's;
+- the signals the drill page counted against the page the user read: each cell's signal count must equal the page's (the drills
+  before the merged process counted the training signals, before 2025-07-01, or those of --fp; a drill of the merged process
+  counted every signal: --all);
 - every signal: the count and the expectancy against dictionary.json.
-  python3 -I dictionary_verify.py DICT_DIR DRILL_JSON[,DRILL_JSON...] [FAMILY ...] [--fp TRAINING_FEATURES_DIR]"""
+  python3 -I dictionary_verify.py DICT_DIR DRILL_JSON[,DRILL_JSON...] [FAMILY ...] [--fp TRAINING_FEATURES_DIR | --all]"""
 import json, random, sys
 import numpy as np
 import pandas as pd
 
-args = [a for i, a in enumerate(sys.argv) if a != '--fp' and (i == 0 or sys.argv[i - 1] != '--fp')]
+args = [a for i, a in enumerate(sys.argv) if a not in ('--fp', '--all') and (i == 0 or sys.argv[i - 1] != '--fp')]
 out, drills, named = args[1], args[2].split(','), [int(x) for x in args[3:]]
 S = pd.read_pickle(f'{out}/signals_full.pkl'); S = S[S['_ret3'].notna()].reset_index(drop=True)
 d = json.load(open(f'{out}/dictionary.json')); f = json.load(open(f'{out}/filter.json'))
@@ -20,6 +22,7 @@ if FP:
     T = pd.read_csv(f'{FP}/features_1h.csv.gz', usecols=lambda c: c in ('_ticker', '_key', '_c2_works', 'cls', 'higher_1D:alpha_stochastic.in_os'), low_memory=False)
     T = T[T['_c2_works'].notna() & (T['cls'] != 'A only') & (pd.to_numeric(T['higher_1D:alpha_stochastic.in_os'], errors='coerce') == 1)]
     train = pd.MultiIndex.from_frame(S[['_ticker', '_key']]).isin(pd.MultiIndex.from_frame(T[['_ticker', '_key']]))
+elif '--all' in sys.argv: train = np.ones(len(S), bool)      # the merged process: the page counted the whole data
 else: train = (S['_key'] < '2025-07-01').to_numpy()
 pages = [json.load(open(x)) for x in drills]
 

@@ -237,6 +237,14 @@ kalau gitu drillnya mesti diulang."
 **Konsekuensi yang dicatat:** drill H1a, H1a+, dan H1c+ yang sudah ada (data sampai Juni 2025) harus diulang dengan proses ini. Hasil dan
 handoff H1a dan H1a+ yang sekarang tetap berlaku sampai versi barunya selesai, lalu diganti.
 
+**Dibangun dan dijalankan untuk H1c+ (user 2026-12-19: "H1C+.").** Resepnya ada di `SETUP_TEST_METHOD.md` bagian 11
+(`pipeline.py`, `run_pipeline.sh`). Hasilnya ada di `results/kamus_H1c_plus.md`, dan handoff-nya di `handoff/HANDOFF_H1C_PLUS.md`.
+- H1c+ untung di 2023–2025 (+3,32%), tetapi rugi di 2026 (−3,51%).
+- 3 setup detail terbukti lebih baik dari H1c+ sendiri sesudah koreksi, dan ketiganya positif di 2026 (18–25 sinyal).
+- Dari 99 keluarga dengan ≥ 10 sinyal di 2026, hanya 13 yang positif di 2026.
+
+Berikutnya H1a dan H1a+ diulang dengan proses yang sama.
+
 ## Item tertunda (user 2026-12-17)
 
 - **Divergence di timeframe lebih kecil sebelum tembus Candle A** (user 2026-12-17: "kalau di time frame misalkan 1 jam dia

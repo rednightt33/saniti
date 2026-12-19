@@ -108,7 +108,18 @@ print('PBO', res2, flush=True)
 # ---------------------------------------------------------------- test 4: sensitivity
 base = h_obs
 drill_pages = [json.load(open(x.partition(':')[0])) for x in specs]
-train = (S['_key'] < '2025-01-01').to_numpy()                      # the drill's discovery part: where its percentiles came from
+
+
+def search_part(page):
+    """the drill's search part, where its percentiles came from: the page's own period (start, split, end), or for the drills made
+    before the merged process their training search part (metrics.TRAIN to the split)"""
+    from metrics import TRAIN
+    a, b = page['summary']['period'][:2] if 'period' in page['summary'] else (TRAIN['1h'], page['summary']['split'])
+    k = S['_key'].str[:10]
+    return ((k >= a) & (k < b)).to_numpy()
+
+
+train_of = [search_part(pg) for pg in drill_pages]
 
 
 def ci_of(msk):
@@ -134,7 +145,7 @@ def sensitivity(r):
         rule = page['rules'][int(sid.split('aturan')[1]) - 1]; defs = [tuple(x) for x in rule['defs']]
         for j, (c, op, th) in enumerate(defs):
             if op not in ('le', 'ge'): continue
-            v = pd.to_numeric(S.loc[train & ft.mask(S, ft.H1A), c], errors='coerce').dropna()
+            v = pd.to_numeric(S.loc[train_of[k - 1], c], errors='coerce').dropna()     # S holds only the setup's signals
             q = np.quantile(v, [0.2, 0.4, 0.6, 0.8])
             looser = [x for x in q if (x > th + 1e-12 if op == 'le' else x < th - 1e-12)]
             if not looser: continue
@@ -194,3 +205,18 @@ for lab, msk in mc_targets:
 for b in res1.values(): b.pop('t')
 json.dump({'settings': {'B': B, 'block': BLOCK, 'alpha': ALPHA, 'blocks': S_BLOCKS, 'mc': MC, 'universe': len(L)}, 'test1': res1, 'test2': res2,
            'test3': res3, 'funnel': funnel, 'rows': rows}, open(f'{out}/tests.json', 'w'), ensure_ascii=False)
+
+# ---------------------------------------------------------------- one CSV of the filter and the tests (aggregates only: no stock, no date)
+FR = {x['id']: x for x in f['rows']}
+flat = []
+for r in rows:
+    x, m, rb = FR[r['id']], R[r['id']]['m'], R[r['id']].get('robust') or {}
+    ci_ = rb.get('exp_ci%') or [None, None]; ey = m.get('exp_by_year%') or {}
+    flat.append({'keluarga': f"K{r['family']}", 'jenis': r['kind'], 'syarat': r['desc'], 'sinyal': r['n'], 'win_rate%': m.get('win%'),
+                 'rr': m.get('payoff'), 'expectancy%': m.get('exp%'), 'ci_bawah%': ci_[0], 'ci_atas%': ci_[1], 'profit_factor': m.get('pf'),
+                 **{f'exp_{y}%': ey.get(y) for y in sorted(ey)},
+                 'lolos_2_kondisi_pasar': x['p2'], 'p_vs_tanggal_acak': x.get('p'), 'q_sesudah_koreksi': x.get('q'), 'lolos_3_bukan_kebetulan': x.get('p3'),
+                 'lolos_4_masuk_akal': x['p4'], f't_lawan_{SETUP}': r['t_vs_h1a'], 't_lawan_nol': r['t_vs_0'],
+                 f'lolos_uji1_lawan_{SETUP}': r['rw_vs_h1a'], 'lolos_uji1_lawan_nol': r['rw_vs_0'], 'lolos_uji4_kepekaan': r['sens']['pass'],
+                 'exp_biaya_0.8%': r['sens']['cost_0.8%'], 'exp_biaya_1.2%': r['sens']['cost_1.2%']})
+pd.DataFrame(flat).to_csv(f"{out}/saringan_dan_uji_{SETUP.replace('+', '_plus')}.csv", index=False)

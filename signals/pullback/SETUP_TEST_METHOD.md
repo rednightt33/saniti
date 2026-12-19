@@ -8,8 +8,9 @@ Dokumen ini adalah resep lengkap langkah C dalam alur user (2026-12-18): **ide (
 (C) > aturan saringan, disepakati bersama per jenis strategi, lalu saring (D) > masuk Git untuk fase alpha (E)**. Semua angka batas
 di bawah ini ada di kode yang disebut. Mengubah angka berarti mengubah kode dan dokumen ini sekaligus.
 
-> **Akan diganti (user 2026-12-19):** drill dan kamus digabung menjadi satu proses di seluruh data (cari 2023–2025, cek 2026), dan semua
-> drill diulang. Dokumen ini diperbarui ketika proses gabungan selesai dibangun; lihat README bagian "Drill dan kamus digabung".
+> **Proses gabungan (user 2026-12-19):** drill dan kamus kini satu proses di seluruh data (cari 2023–2025, cek 2026), dan semua
+> drill diulang dengannya. Resepnya ada di **bagian 11**. Bagian 0–10 tetap berlaku untuk cara membaca halaman, metrik, dan aturan
+> kejujuran, tapi drill tidak lagi dijalankan di data latihan saja.
 
 ## 0. Satu perintah
 
@@ -218,3 +219,47 @@ kuat = batas bawah rentang 95% juga > 0 (setup); tidak terbaca = < 20; tidak ber
   scratchpad). `python3` sistem tidak punya XGBoost.
 
 Hasil H1a: `results/final_H1a.md`.
+
+
+## 11. Proses gabungan: drill dan kamus di seluruh data (`pipeline.py`, `run_pipeline.sh`; pertama kali untuk H1c+, 2026-12-19)
+
+User 2026-12-19: "Semua data drill sudah dites menggunakan data dari 2023 sampai 2026 belum? ... Aturannya kan dicek seluruh
+populasi.", "Kenapa nggak langsung drill dan kamus langsung dijadikan satu?", "Catat ya, kalau gitu drillnya mesti diulang.", lalu
+"H1C+." (mulai bangun dan jalankan untuk H1c+ dulu).
+
+| Langkah | Perintah | Hasil |
+|---|---|---|
+| 1. Populasi (sekali untuk semua setup 1 jam) | `MARKET_IND=<IHSG> python3 -I pipeline.py population LOCK_JSON IND_DIR MARKET_DIR POP.pkl` | semua sinyal B/O/A 1 jam dari awal sampai akhir data; label versi 3 dibaca sampai akhir data (trade yang belum selesai disisihkan dan dihitung); pembanding berkondisi sama; ciri seperti yang dibaca drill (skala per saham diputuskan dari barisnya sebelum 2025-07-01 dengan keputusan level harga yang dibekukan di LOCK_JSON); konstelasi IHSG. `POP.json` mencatat jumlahnya. |
+| 2. Setup sampai uji 1–4 | `PY=… IND=… MARKET=… SETUP_DESC="…" run_pipeline.sh SETUP_ID POP.pkl WORK_DIR` | pilih sinyal setup (syaratnya dibaca dari `candidates.py`), drill1 tanpa konstelasi IHSG dan drill2 dengan konstelasi IHSG (berjalan bersamaan), kamus, saringan 5 langkah, cek terpisah, kelompok, modal 10 juta, uji 1–4, halaman kamus |
+| 3. Halaman drill | `drill_page.py WORK_DIR/drill{1,2}/drill_<ID>.json OUT_HTML` | halaman yang sama dengan sebelumnya, teks periodenya dibaca dari ringkasan drill |
+| 4. Handoff | `SETUP=<ID> SETUP_DECISION='"…" (tanggal)' handoff.py WORK_DIR IND_DIR DRILL1:MODEL1,DRILL2:MODEL2 LOCK_JSON SPEC_DIR VECTOR_DIR`, lalu `handoff_check.py SPEC VECTOR_DIR` | spec, syarat, vektor; pemeriksa membangun ulang setiap keluarga dari spec saja |
+
+**Periode di dalam drill** (`DRILL_START`, `DRILL_SPLIT`, `DRILL_END`; `run_pipeline.sh` mengisi 2023-01-01, 2026-01-01, dan hari
+sesudah sinyal terakhir populasi):
+- batas kelompok peta nilai (kuintil) dihitung dari **seluruh** sinyal setup. Hasil trade tidak dipakai untuk membuat batas ini;
+- ambang aturan (persentil 20/40/60/80) dihitung dan aturan dicari di **bagian cari** (2023–2025), lalu diperiksa di **bagian cek** (2026);
+- model skor dilatih di bagian cari populasi, lalu dinilai di seluruh data. Batas sepertiganya dari skor sinyal setup di bagian cek;
+- kamus mengukur setiap setup detail di seluruh data. Kolom tahun **2026 sama dengan bagian cek**.
+
+**Cara membaca kamus gabungan.** Aturan dan sepertiga model **dipilih** di bagian cari. Jadi angka seluruh data mereka memuat
+data yang dipakai untuk memilih, dan cenderung terlalu bagus. Satu-satunya bagian yang tidak dipakai untuk memilih adalah 2026
+(bagian cek). Kotak peta nilai tidak dipilih: semua kotak masuk kamus. Uji 1 (Romano–Wolf) mengoreksi banyaknya setup detail di
+kamus, tetapi tidak mengoreksi pencarian aturan di drill (puluhan ribu syarat). Karena itu setiap laporan menunjukkan angka 2026
+di samping angka seluruh data.
+
+**Pemeriksaan pipeline.** Populasi H1a yang dipilih dari populasi gabungan sama persis dengan bangunan kamus H1a sebelumnya:
+457 dari 457 sinyal, dan 2.792 kolom ciri bernilai sama. `dictionary_verify.py --all` membangun ulang 200 setup detail tanpa kode
+kamus dan membandingkannya dengan halaman drill serta kamus.
+
+**Yang diubah supaya proses berlaku untuk setup mana pun:**
+- syarat setup ditulis sebagai data (`candidates.spec_of`: ciri, operator, nilai), dan handoff membacanya dari situ. Uji
+  menunjukkan mask 15 setup tetap sama sebelum dan sesudah perubahan;
+- kepekaan uji 4 membaca bagian cari dari ringkasan setiap drill (bukan tanggal tetap dan bukan syarat H1a);
+- nama berkas hasil memakai nama setup (`kelompok_<setup>`, `modal_10jt_<setup>`, `saringan_dan_uji_<setup>.csv`), dan periodenya
+  dibaca dari sinyal.
+
+**Batasan.**
+- Populasi hanya untuk setup 1 jam. Setup 4 jam dan harian butuh populasi di timeframe-nya sendiri: kolom `gate:` ada di
+  sana, dan ciri 1 jam tidak relevan.
+- Versi "tanpa IHSG" membuang konstelasi IHSG (`mkt_`), tetapi tetap memuat empat ciri IHSG dasar (`ihsg_vs_sma50`,
+  `ihsg_vs_sma200`, `ihsg_ret20`, `ihsg_ret60`), sama seperti drill-drill sebelumnya.
