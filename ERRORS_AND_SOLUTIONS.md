@@ -9901,20 +9901,23 @@ in its staleness check.
 - **Status:** fixed in `78a8c2676` on the branch, not deployed; tested by its author only.
 - **Lesson:** a page layer that must be pressed stands above the chart library's own handles.
 
-### M964 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; open)
+### M964 — Terminal: Search markets' icon off its box's middle when the box shrinks to it (found 2026-12-18 by ROUND4-T's KNOWN SLOP probe, the same on the starting commit; fixed in `078e776d9` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** probe KS-34: `#symSearch` shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel
   open.
 - **Verified cause:** its `padding:0 8px 0 10px` and the hidden text's 8 px gap push the icon left (`terminal.css:624`).
-- **Class:** KS-34. **Status:** open; owner the main agent; trigger the next Terminal round.
+- **Class:** KS-34. **Solution (round 5, ROUND5-T):** squeezed to its icon, the box shows the icon alone in its middle
+  (measured 0 px off; the look check measures it). **Status:** fixed in `078e776d9` on the branch, not deployed; tested by its author only.
 
-### M965 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; open)
+### M965 — Two fixed Terminal entries whose browser checks fail on the starting commit of round 4 (M761 phone Reset, M845 pane line alert) (found 2026-12-18 by ROUND4-T running `flupdate_check.mjs` and `rail_check.mjs`; resolved by M977 and M978, fixed in `434b0e3a9` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset is not on the screen (`"reset":{"in":false}`);
   `rail_check.mjs` M845: "the pane line's alert reads the pane's series (FL34 Level)" fails. Both identical on `15d9ab836`.
 - **Cause:** not yet read: a later change broke the fix, or the checks no longer match the page (suspected, to verify).
 - **Class:** KS-29 (a check that no longer holds what it claims) or a regression. **Status:** open; owner the main agent;
   trigger: before the next check round (re-check M761 and M845 with the original findings).
+- **Resolved (round 5, ROUND5-T, 2026-12-19):** M845 was a regression of the page (M977, fixed in `434b0e3a9`); M761's phone
+  check no longer matched the page (M978, fixed in `434b0e3a9`). Both fixes tested by their author only.
 
 ### M967 — Radar: the copied Candidates column heads off their columns after a sideways scroll (found 2026-12-18 by ROUND4-S building UD488 A, the same before; fixed in `08a03a7a1` on the branch, not deployed; tested by its author only)
 
@@ -10029,6 +10032,51 @@ in its staleness check.
 - **Status:** the user's decision UD500 (asked with A drawings per layout, B per ticker as now, C per layout with a "same drawings
   in every layout" switch) answered 2026-12-19: "A Gambar per layout"; being built in round 5 (ROUND5-D), not on the branch yet.
 - **Lesson:** when a store is added, say which owner it follows (ticker, layout, browser, account) in the code and the docs.
+
+### M976 — Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart (found 2026-12-19 by the user: "Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... Terutama point 1 takutnya ini masalah struktural."; fixed in `4328dbc3c`, `ff8485348` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the Top brokers pop-out window, Custom then "Select on chart": the window stayed over the chart and took the
+  pick's presses. ROUND5-T confirmed on the base build that Alt+B with a window over the chart set no period and that the right
+  panel's drawer at 1024 px was closed by the first press.
+- **Verified cause:** `terminal/src/app/rangeSelect.ts:25-104` owned the pick but not what covers the chart; each caller decided:
+  `app/popout.ts:98-107` nothing, `app/indicators.ts:2175` hid its own dialog, `app/broker.ts:238` (Alt+B) only closed the
+  calendar, `broker.ts:460`, `indicators.ts:1355` and `:1586` nothing. The user's "structural" reading was right.
+- **Class:** KS-24 (a gate on one path, the sibling paths left out), KS-23 (one rule written in each caller).
+- **Solution:** `terminal/src/ui/aside.ts`: the constructors mark their floating surfaces (pop-out windows and their dim layer,
+  floating dialogs, the range calendar, the right panel's drawer, indicator boxes); for the pick's life the picker steps aside
+  every marked surface over the chart and brings each back as it was (done, Esc, Cancel, another pick), the focus to the opener,
+  Esc the pick's. The date field's own hiding removed (one way). Per chart in the grid.
+- **Status:** fixed in `4328dbc3c`, `ff8485348` on the branch, not deployed; tested by its author only (look_check11 round 5, RF35's 7 checks; `refine17_round5.test.ts`).
+- **Lesson:** a mode that needs a region free clears it itself, from marks its surfaces carry, never by its callers.
+
+### M977 — Terminal alert dialog: a pane line's series named with its indicator's whole title (found 2026-12-19 by ROUND5-T reading M965: rail_check M845 red since UD457; fixed in `434b0e3a9` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the alert dialog's series field for a line in an indicator pane read "Level · Institutional vs Retail Net (Regular,
+  20D)" instead of "Level" (`rail_check.mjs` M845 red since `eec504785`).
+- **Verified cause:** `terminal/src/app/alertModel.ts` `outputLabel` assumed an output's title extends its indicator's; since
+  UD457 (`eec504785`) an output's title names only its own settings.
+- **Class:** KS-24 (a change of titles not followed to every reader).
+- **Solution:** name what the output's settings add (none: its name).
+- **Status:** fixed in `434b0e3a9` on the branch, not deployed; tested by its author only (`rail_check.mjs` 40/40, alertChoices unit tests).
+- **Lesson:** a rule that reads another rule's text breaks silently when that text changes shape; test it with the current shape.
+
+### M978 — The phone check of M761 no longer matched the page (found 2026-12-19 by ROUND5-T reading M965; fixed in `434b0e3a9` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `flupdate_check.mjs` M761 (phone): the Flow Timeline's Reset "not on the screen", 3 px under its edge.
+- **Verified cause:** the check was written before R20 (`6d1ed6e05`, the Flow Timeline scrolls inside itself on a phone) and
+  RF21 (`595b73b80`); Reset is within the screen's width and reachable in its scrolling panel.
+- **Class:** KS-29 (a check that no longer holds what it claims).
+- **Solution:** the check reads the width and the panel scrolled to Reset.
+- **Status:** fixed in `434b0e3a9` on the branch, not deployed; tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
+- **Lesson:** a check of "on the screen" says which scroll box it allows.
+
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; open)
+
+- **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
+  the Statistics panel open (probe KS-01).
+- **Verified cause:** not read yet (outside round 5's items).
+- **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
+  round 5 "Terbuka").
 
 ### M960 — Backtest condition window: the selected Entry / Exit (and any `#cw` segment) invisible in the dark theme; the Backtest's dead `.ws-tabs` rules (found 2026-12-18 by the main agent's overdue RF4 check, run by a fork; fixed in `f397a553e` on the branch, not deployed; tested by its author only)
 

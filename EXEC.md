@@ -27273,6 +27273,15 @@ broker inventory."
   Rencana: pick juga mengunci sorot broker itu, sehingga semua jalan menyorotnya; kotak Broker Inventory di chart harga tetap
   dengan sorotnya sendiri (UD405 "6 B"). ROUND5-T T2.
 
+**Hasil ROUND5-T (digabung 2026-12-19, laporan `verification/refine17/round5-t.md`; di branch, belum di-deploy, diuji pembuatnya
+saja):** RF35 (ERRORS M976, `ui/aside.ts`, `4328dbc3c`, `ff8485348`); RF38 (`ff8485348`; undo klik yang menambah broker
+mengembalikan daftar dan sorot sebelumnya); RF34 (`523b37735`; jendela Inst vs Retail, peta Foreign × Domestic dan Flow Timeline
+tidak terkena mekanisme yang sama); UD491 B (`9c477e38c`, tombol kecil di pojok kiri toolbar, hanya di dalam EDGE); UD496 B
+(`8f3d58f15`, batas 700 px, pin per browser `ml.flow.pin`); M964 (`078e776d9`); M965 selesai lewat M977 (halaman rusak sejak
+UD457, `434b0e3a9`) dan M978 (cek ponsel tidak cocok lagi, `434b0e3a9`). Terbuka: M979 (teks rentang Statistics terpotong, sudah
+ada sebelumnya; pemilik agen utama, pemicu ronde Terminal atau ronde cek berikutnya); kartu "Who holds the inventory" Broker P&L
+untuk kelas RF34 diberikan ke ROUND5-U (U3).
+
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
 **Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna

@@ -42052,6 +42052,217 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M976",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: memilih periode di chart tanpa tertutup jendela",
+   "run": "",
+   "finding_id": "M976",
+   "title": "Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart",
+   "finding": "ERRORS M976 symptom: the Top brokers pop-out window, Custom then Select on chart: the window stayed over the chart and took the pick's presses (the user 2026-12-19: \"ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... takutnya ini masalah struktural\"); Alt+B under a window set no period; the right panel's drawer at 1024 px was closed by the first press.",
+   "errors": [
+    "M976"
+   ],
+   "fix_commits": [
+    "4328dbc3c",
+    "ff8485348"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11 round 5 (RF35, 7 checks), terminal tests/data/refine17_round5.test.ts, multichart_sync_check",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal open the Top brokers and Broker summary pop-out windows over the chart, Custom then Select on chart: every floating surface over the chart steps aside while choosing and comes back as it was (done, Esc, Cancel), focus back on the opener; the same from a floating indicator dialog's On chart, Alt+B with a window over the chart, the drawer at a narrow width, an indicator box over the newest candles, and in a 2x2 grid.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M976; verification/refine17/round5-t.md T1",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M964",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: ikon Search markets di tengah",
+   "run": "",
+   "finding_id": "M964",
+   "title": "Terminal: Search markets' icon off its box's middle when the box shrinks to it",
+   "finding": "ERRORS M964 symptom: probe KS-34: #symSearch shrunk to its icon sits 2.9 px left of its box's middle at 1152 px with the right panel open.",
+   "errors": [
+    "M964"
+   ],
+   "fix_commits": [
+    "078e776d9"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11 (the KS-34 measure, 0 px off), KNOWN SLOP probe",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Shrink the Terminal (1152 px with the right panel open, then narrower) until Search markets shows only its icon: the icon is in the box's middle (probe KS-34), light and dark.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M964; verification/refine17/round5-t.md T6",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M977",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: nama seri alert garis pane",
+   "run": "",
+   "finding_id": "M977",
+   "title": "Terminal alert dialog: a pane line's series named with its indicator's whole title (M845's check red since UD457)",
+   "finding": "ERRORS M977 symptom: the alert dialog's series field for a pane line read \"Level · Institutional vs Retail Net (Regular, 20D)\" instead of \"Level\" (rail_check M845 red since eec504785).",
+   "errors": [
+    "M977",
+    "M965"
+   ],
+   "fix_commits": [
+    "434b0e3a9"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "rail_check.mjs 40/40 (M845), alertChoices unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Draw a line in an indicator pane (FL34 Level and another Flow indicator), open its alert: the series field names the output alone; other outputs with their own settings name only what their settings add.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M977; verification/refine17/round5-t.md T7",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M978",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: cek Reset Flow Timeline di ponsel",
+   "run": "",
+   "finding_id": "M978",
+   "title": "flupdate_check M761 (phone) no longer matched the page (Reset reachable in its scrolling panel)",
+   "finding": "ERRORS M978 symptom: flupdate_check.mjs M761 (phone): the Flow Timeline's Reset not on the screen (\"reset\":{\"in\":false}), 3 px under its edge while reachable in the panel that scrolls.",
+   "errors": [
+    "M978",
+    "M965"
+   ],
+   "fix_commits": [
+    "434b0e3a9"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "flupdate_check.mjs PASS (base FAIL on M761 phone)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On a phone width open the Flow Timeline: Reset is within the screen's width and reachable by scrolling its panel; read the check and confirm it tests that and fails when Reset is cut sideways.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M978; verification/refine17/round5-t.md T7",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf38",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: klik broker menyorot di Broker inventory",
+   "run": "",
+   "finding_id": "RF38",
+   "title": "A broker picked anywhere becomes the one locked broker of Broker inventory",
+   "finding": "RF38 (the user 2026-12-19: \"ketika broker di klik, maka akan menambah broker inventory (panel kanan, which sudah) dan menghilightnya di panel kanan broker inventory\"): a broker picked from every path (the panel's Top brokers, the pop-out windows, a legend box, Inst vs Retail) is added and becomes the one locked (highlighted) broker of Broker inventory in the panel and its window; a second pick keeps it; undo/redo with the list; the price chart's Broker Inventory box keeps its own highlight.",
+   "errors": [],
+   "fix_commits": [
+    "ff8485348"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11 round 5 (RF38 from the window and the panel), refine17_round5.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Click brokers in Top brokers (panel and pop-out window), a legend box and Inst vs Retail: each is added and highlighted in Broker inventory (panel and window), a second click keeps it, Ctrl+Z restores list and highlight, the price chart's box unchanged.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T2; EXEC.md RF38",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf34",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: jendela Broker inventory mulai dari harga pertama",
+   "run": "",
+   "finding_id": "RF34",
+   "title": "The Broker inventory window opens at the first session with a daily close",
+   "finding": "RF34 (UD487 changed to C, the user 2026-12-19: \"mulai dari 2018 saja agar tidak ada blank space merah\"): the default view and Reset zoom start at the first session with a daily close (from the data), the older broker sessions reachable by zooming out, the note only while they exist and are out of view; a stock whose broker data starts after its price.",
+   "errors": [],
+   "fix_commits": [
+    "523b37735"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "refine17_round5.test.ts (home with the close later, at 0, never), look_check11 round 5",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open Broker inventory's window for a stock with broker data from 2016 (ANTM): it opens at 2 Jan 2018, no blank price pane; zoom out reaches 2016-2017 with the note; Reset returns; a recent IPO opens at its first session.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T3; EXEC.md RF34",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud491",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: tombol Statistics milik Terminal",
+   "run": "",
+   "finding_id": "UD491",
+   "title": "The Terminal's own Statistics opener inside EDGE",
+   "finding": "UD491 B (the user 2026-12-19: \"B Terminal punya tombol Statistics kecil sendiri di sisi kiri\"): a small opener in the toolbar's left corner over the drawing tools column, clear of the reveal band, the tools, the left axis and the symbol pill; shows whether the panel is open, in step with EDGE's menu button; not shown outside EDGE.",
+   "errors": [],
+   "fix_commits": [
+    "9c477e38c"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11 round 5 (UD491)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta's Terminal (menu hidden) open and close Statistics from the new opener and from the revealed menu's button: both show the same state; the opener covers nothing at 1440, 1366 x 657 and 1152.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T4",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/refine17-ud496",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: Flow Timeline terlipat di bawah 700 px dan pin",
+   "run": "",
+   "finding_id": "UD496",
+   "title": "The Flow Timeline folds by itself under 700 px, and a pin keeps it open",
+   "finding": "UD496 B (the user 2026-12-19: \"B naikkan ke 700 - tapi harus ada tombol auto pin supaya gak auto terlipat\"): the fold height 700 px; a pin on the Flow Timeline's head (state, tooltip): pinned it never folds by itself, the user's own fold still works; kept per browser (ml.flow.pin).",
+   "errors": [],
+   "fix_commits": [
+    "8f3d58f15"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "look_check11 round 5 (657 px folds, pinned stays open after reload and resize, 760 px open)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "At 1366 x 657 the Flow Timeline starts folded; pin it, reload and resize: it stays open; fold it by hand while pinned; unpin; at 760 px tall it starts open.",
+   "tested_out_by": "none",
+   "evidence": "verification/refine17/round5-t.md T5",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
