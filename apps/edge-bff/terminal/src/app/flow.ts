@@ -27,7 +27,7 @@ import { attachSmoothNav, drawToolArmed } from './smoothNav';
 /** EXEC-TERMINAL-CUM: where the Flow's cumulative line starts, live: 'view' = the first visible candle (Stockbit's F
     Flow), 'history' = the first session of the data (the line before 2026-10-27). */
 export const FLOW_CUMULATIVE_FROM: 'view' | 'history' = 'view';
-/** RF44 (ERRORS M1001, PAGE_PERFORMANCE.md rule 3): how long the view stays still before what follows it is made again (the
+/** RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): how long the view stays still before what follows it is made again (the
     cumulative line's start, the totals): every Flow Timeline, the chart's and the added assets' (assets.ts) */
 export const VIEW_REST_MS = 120;
 
@@ -350,7 +350,7 @@ export function initFlow(ctx: Ctx) {
      Stockbit's). Sessions before the first visible candle and after the broker data are not drawn. Fallback: 'history'
      here (or /terminal-app/?cum=history) sums from the first session of the data, as before; the fixture keeps it. */
   const cumFrom = LIVE && FLOW_CUMULATIVE_FROM === 'view' && new URLSearchParams(location.search).get('cum') !== 'history' ? 'view' : 'history';
-  /* EXEC-REFINE-17DEC RF44 (ERRORS M1001; the user 2026-12-19: "15M layoutnya lag / tidak smooth ... perhatikan page
+  /* EXEC-REFINE-17DEC RF44 (ERRORS M1006; the user 2026-12-19: "15M layoutnya lag / tidak smooth ... perhatikan page
      performance"): the line follows the view, so it is summed again once the view rests (PAGE_PERFORMANCE.md rule 3), not on
      every frame of a drag, a wheel or a glide, where summing the sessions and setting every point cost each frame in
      proportion to the candles (15M has four times the daily candles, 5M twelve). Its points are set only while the line can be

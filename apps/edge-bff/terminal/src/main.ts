@@ -384,7 +384,7 @@ function paintRights(r: Rights) {
   }
 }
 
-/* EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: "A adalah pertama kali
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: "A adalah pertama kali
    terminal dibuka / abis refresh, B setelahnya after x miliseconds"): the parts of the live page that depend on this browser's
    settings and not on the ticker's data are drawn with the first paint, as the built page draws them, instead of the shipped
    markup's defaults until the chart is drawn (on a 15M or 5M ticker, seconds): the exchange label goes, the right edge is the

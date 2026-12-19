@@ -102,7 +102,7 @@ const ICON = {
   trash:'<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 10.2c.1.8.7 1.3 1.5 1.3h4.4c.8 0 1.4-.5 1.5-1.3l.8-10.2"/></svg>'
 };
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the toolbar's Layout button, after Price / Return, drawn with the
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the toolbar's Layout button, after Price / Return, drawn with the
     first paint (main.ts chromeFirst) under the name of the layout this browser has open (ACTIVE_KEY), as initLayouts paints
     it; initLayouts takes it over when the page is built (its menu, its unsaved mark) */
 export function layoutButtonFirst(): void {

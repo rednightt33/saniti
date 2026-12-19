@@ -151,7 +151,7 @@ export function startGrid() {
   const only = (k: number) => { for (const fr of S.frames) if (fr && fr.k !== k && !modal[fr.k]) setPE(fr.k, false); if (k) setPE(k, true) };
   const release = (k: number) => { modal[k] = false; setPE(k, false) };
   /** a pop-up of a frame is open: a fixed or absolute element outside its chart and toolbar that can be seen.
-      EXEC-REFINE-17DEC RF44 (ERRORS M1001): the answer is kept until something outside the frame's chart and toolbar changes
+      EXEC-REFINE-17DEC RF44 (ERRORS M1006): the answer is kept until something outside the frame's chart and toolbar changes
       (a pop-up opens or closes there), so the 250 ms tick no longer reads the computed style of every element of the chart the
       pointer is on (it cost the frame its smoothness while that chart was dragged, zoomed or hovered: its legend changes inside
       the chart, which no pop-up depends on) */
@@ -224,7 +224,7 @@ export function startGrid() {
     const c0 = list.find(c => c.k === 0);
     /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
     document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
-    /* ERRORS M1003: chart 1 starts the chart's gap under its cell's top (RF39 --chart-top, terminal.css), so it is that much shorter: it
+    /* ERRORS M1008: chart 1 starts the chart's gap under its cell's top (RF39 --chart-top, terminal.css), so it is that much shorter: it
        ended 8 px inside the cell below in a vertical arrangement */
     mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:calc(${c0.h}px - var(--chart-top, 0px))!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-notes,.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
@@ -578,7 +578,7 @@ export function startGrid() {
   };
 
   return {
-    /** RF45 (ERRORS M1002): with the page's first paint, the arrangement button beside the Layout button drawn then (main.ts
+    /** RF45 (ERRORS M1007): with the page's first paint, the arrangement button beside the Layout button drawn then (main.ts
         chromeFirst), so the toolbar does not grow it once the chart is drawn */
     chrome() { ensureButton() },
     /** after every build of the main page: its chart, its toolbar button, its label */

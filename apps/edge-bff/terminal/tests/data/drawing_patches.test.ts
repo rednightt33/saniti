@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF44 (ERRORS M1001): the drawing library's formatters that run on every frame of a pan or a zoom use one
+/* EXEC-REFINE-17DEC RF44 (ERRORS M1006): the drawing library's formatters that run on every frame of a pan or a zoom use one
    formatter per locale and option set, as the Terminal's own (src/data/intlCache.ts). The build patches them (drawing-patches.mjs,
    applied by vite.config.ts, each found exactly once, or the build fails); here the patched library is read: no formatter is made inside
    those two functions any more, and each replacement gives the text the library gave. */

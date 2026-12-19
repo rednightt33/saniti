@@ -111,7 +111,7 @@ export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
   : flagOf(COUNTRY[ticker]) ? `<span class="tk-flag ${cls}" title="${COUNTRY[ticker]}">${flagOf(COUNTRY[ticker])}</span>`
   : `<span class="tk-mono ${cls}">${ticker.slice(0, 2)}</span>`;
 
-/* EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
    the chart, ERRORS M333). The version of each logo this browser has drawn is kept (LOGO_SEEN, the newest 200), so the pill is
    drawn with its logo at the first paint, the image the browser keeps for that version, and the list then draws the same; a
    ticker never drawn here gets the logo's empty frame of the same size, so the ticker's text does not move when it arrives.

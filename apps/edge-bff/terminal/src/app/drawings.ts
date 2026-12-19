@@ -149,7 +149,7 @@ export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): v
   };
 }
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33): the drawing tools' column at the chart's left, drawn empty with the
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the drawing tools' column at the chart's left, drawn empty with the
     page's first paint (main.ts chromeFirst) so it does not appear once the chart is drawn; initDrawings puts its tools in its
     place. The same class, so the same rules (its width, its line, hidden where the tools are hidden) */
 export function drawBarFirst(): void {

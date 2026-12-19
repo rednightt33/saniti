@@ -1,4 +1,4 @@
-/* EXEC-REFINE-17DEC RF44 (ERRORS M1001; the user 2026-12-19: "15M layoutnya lag / tidak smooth ... perhatikan page performance
+/* EXEC-REFINE-17DEC RF44 (ERRORS M1006; the user 2026-12-19: "15M layoutnya lag / tidak smooth ... perhatikan page performance
    when carry out these fixes"): what the Terminal does while a chart's view moves, on the built page with BBRI's exported rows
    (PAGE_PERFORMANCE.md rule 3: a view change moves the picture; what follows the view is made once when it rests, and a node is
    written only when its value changes). Counted with the page's performance marks and a mutation observer, so the check holds

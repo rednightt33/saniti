@@ -677,7 +677,7 @@ export function initAssets(ctx: Ctx) {
     const c = to.timeScale().getVisibleLogicalRange(); if (c && Math.abs(c.from - r.from) < 1e-6 && Math.abs(c.to - r.to) < 1e-6) return;
     rLock = true; try { to.timeScale().setVisibleLogicalRange(r) } finally { rLock = false }
   }
-  /* RF44 (ERRORS M1001, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
+  /* RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
      again once it rests (VIEW_REST_MS, as the chart's own Flow Timeline), not on every frame of a drag, a wheel or a glide;
      the time range itself follows on every frame */
   let rest = 0; const life = lifeId();

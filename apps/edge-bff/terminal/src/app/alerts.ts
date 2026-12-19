@@ -84,7 +84,7 @@ export function keptNote(n: number): string {
 const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
 
 /** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts). EXEC-REFINE-17DEC RF45
-    (ERRORS M1002, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
+    (ERRORS M1007, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
     (main.ts chromeFirst); initAlerts gives it its click when the page is built */
 export function alertButtonFirst(): void {
   const ev = document.getElementById('evBtn');

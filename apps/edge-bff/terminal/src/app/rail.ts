@@ -72,7 +72,7 @@ function railNav(): HTMLElement {
   }
   return rail;
 }
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1002, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
     the folded "Broker activity" label, the Flow Timeline open and no Alert or Layout button, then the icon rail, the folded
     Flow Timeline and the buttons once the chart was drawn): the rail is the same for every principal and ticker of the live
     page, so it is drawn with the first paint (main.ts chromeFirst) and initRail takes it over when the page is built */
