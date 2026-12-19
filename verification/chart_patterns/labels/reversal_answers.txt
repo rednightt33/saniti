@@ -1,0 +1,8 @@
+# The user's answers to the galleries of double and triple tops and bottoms, as pasted in the chat (EXEC-CHART-PATTERNS
+# CP99 to CP101). One line per gallery; notes after the line. The pictures' keys (stock and pattern) are in
+# verification/chart_patterns/out/reversal_gallery/key-<tag>.json, kept out of Git (market data).
+R1 r01=Y r02=Y r03=N r04=N r05=N r06=N r07=Y r08=N r09=Y r10=N r11=Y r12=Y r13=Y r14=N r15=Y r16=N r17=Y r18=Y r19=Y r20=Y r21=N r22=O r23=O r24=N
+# r04: bukan lah
+R2 r01=Y r02=Y r03=Y r04=Y r05=R r06=Y r07=Y r08=R r09=Y r10=R r11=O r12=Y r13=O r14=R r15=Y r16=Y r17=N r18=O r19=Y r20=N r21=Y r22=Y r23=N r24=N
+R3 r01=N r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=R r10=Y r11=Y r12=Y r13=Y r14=N r15=Y r16=N r17=Y r18=P r19=Y r20=Y r21=Y r22=O r23=O r24=N
+# r23: huge double bottom

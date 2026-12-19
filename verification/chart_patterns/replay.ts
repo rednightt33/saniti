@@ -25,8 +25,10 @@ const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
 
 export interface Stock { ticker: string; T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; dropped: number }
-export function load(ticker: string): Stock {
-  const doc = JSON.parse(fs.readFileSync(path.join(DATA, `${ticker}.json`), 'utf8'));
+export function load(ticker: string): Stock { return loadFrom(DATA, ticker) }
+/** a stock of another dataset folder (the labels read several) */
+export function loadFrom(dir: string, ticker: string): Stock {
+  const doc = JSON.parse(fs.readFileSync(path.join(dir, `${ticker}.json`), 'utf8'));
   const s: Stock = { ticker, T: [], O: [], H: [], L: [], C: [], V: [], dropped: 0 };
   for(const [d, o, h, l, c, v] of doc.rows as [string, number, number, number, number, number | null][]){
     const ok = [o, h, l, c].every(x => typeof x === 'number' && Number.isFinite(x) && x > 0) && h >= Math.max(o, c) && l <= Math.min(o, c);

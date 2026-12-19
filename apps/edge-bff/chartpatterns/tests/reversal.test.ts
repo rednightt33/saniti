@@ -18,7 +18,10 @@ function path(from: number, legs: [number, number][]): number[] {
   let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'] };
+/* the mechanics are tested on fixed limits: the profiles' limits of doubles and triples are derived from the user's
+   answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
+const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000 };
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
 const TRIPLE = path(130, [[100, 12], [112, 5], [100.4, 5], [111.4, 5], [100.2, 5], [114, 5], [134, 8]]);
@@ -39,7 +42,7 @@ test('double bottom: neckline at the middle high, target = neckline + height, in
   assert.equal(p.stage, 'reached'); assert.equal(p.lines[0].role, 'neckline'); assert.equal(p.lines[0].slope, 0);
   assert.ok(p.anchors.every(x => x.knownAt <= p.times.confirmed!) && p.times.firstSeen >= a.neckline.knownAt);
   assert.equal(patternSignals(r).double_bottom[p.times.confirmed!], 1);
-  assert.ok(p.checks.every(c => c.pass) && p.checks.some(c => c.rule === 'prior_trend') && p.checks.some(c => c.rule === 'bottoms_alike'));
+  assert.ok(p.checks.every(c => c.pass) && p.checks.some(c => c.rule === 'prior_trend') && p.checks.some(c => c.rule === 'last_bottom_not_short'));
   for(const k of ['height_atr', 'rsi_divergence', 'volume_last_to_first_bottom', 'prior_trend']) assert.ok(k in p.fingerprint, k);
 });
 
@@ -150,4 +153,41 @@ test('stages and causality: seen before the breakout, and a scan of the bars so 
     assert.ok(early.stage === 'forming' || early.stage === 'awaiting'); assert.equal(early.levels.conditional, true);
     for(let t = 50; t < B.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `${p.type} cut ${t}`);
   }
+});
+
+/* ---- CP102: doubles and triples on the user's answers (the user 2026-12-19: "terserah dari mana, pokoknya benerin semuanya") ---- */
+test('a double bottom reads the decline since the price was last below its first bottom, not an older low (CP102, ANTM 1H Oct)', () => {
+  /* an older low at 90, a rally to 130, then the double bottom at 100: the older low is the end of another move */
+  const B = fromCloses(path(95, [[90, 8], [130, 15], [100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]])), f = confirmed(scanPatterns(B, ONLY));
+  assert.deepEqual(f.map(p => p.type), ['double_bottom']);
+  const pt = f[0].checks.find(c => c.rule === 'prior_trend')!, M = f[0].levels.height;
+  assert.ok(Math.abs(Number(pt.value) - (130.2 - 99.8) / M) < 0.05, `the decline is measured from the rally's high: ${pt.value}`);
+});
+
+test('a triple whose middle bottom stands apart is none; the double drawn over it is reported (CP102, R2 r15, R3 r12, ANTM 1H Apr)', () => {
+  /* bottoms 100, 101.5 and 99.2 under highs 111 and 114: the first two alike (0.11 of the height), the middle one 0.16
+     above the last; with extremumTol 0.12 the middle bottom is a smaller swing and the double over it is the pattern (the
+     first two bottoms 9 bars apart, so they are no double of their own) */
+  const B = fromCloses(path(130, [[100, 12], [111, 4], [101.5, 5], [114, 6], [99.2, 7], [136, 8]])), cfg = { ...ONLY, reversal: { ...ONLY.reversal, extremumTol: 0.12 } };
+  const r = scanPatterns(B, cfg), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['double_bottom'], JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf])));
+  const ext = f[0].anchors.filter(a => a.role.startsWith('extreme')).map(a => Math.round(a.price)), neck = f[0].anchors.find(a => a.role === 'neckline')!;
+  assert.deepEqual(ext, [100, 99]); assert.equal(Math.round(neck.price), 114, 'the neckline is the high the eye takes, over the smaller swing of 111 and 101.5');
+  assert.ok((f[0].fingerprint.skipped_points as number) > 0);
+  /* the rule refuses it: opened, the same bars are a triple */
+  assert.ok(confirmed(scanPatterns(B, { ...cfg, reversal: { ...cfg.reversal, extremumTol: 0.3 } })).some(p => p.type === 'triple_bottom'));
+});
+
+test('a double or triple breaks out within dtMaxWaitBars of its last bottom (CP102)', () => {
+  const slow = path(130, [[100, 12], [114, 5], [100.5, 5], [108, 6], [102, 6], [108, 6], [102, 6], [116, 6], [136, 8]]);
+  assert.equal(confirmed(scanPatterns(fromCloses(slow), ONLY)).filter(p => p.type === 'double_bottom').length, 1);
+  const r = scanPatterns(fromCloses(slow), { ...ONLY, reversal: { ...ONLY.reversal, dtMaxWaitBars: 10 } });
+  assert.equal(confirmed(r).filter(p => p.type === 'double_bottom').length, 0, JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.flags])));
+});
+
+test('the profiles take the limits of doubles and triples from the derived file (CP102)', async () => {
+  const { REVERSAL_DT_LIMITS } = await import('../src/calibration.ts');
+  for(const [cfg, d] of [[FLAG_V0, REVERSAL_DT_LIMITS.strict], [FLAG_V0_LOOSE, REVERSAL_DT_LIMITS.loose]] as const)
+    for(const [k, v] of Object.entries(d)) assert.equal((cfg.reversal as unknown as Record<string, number>)[k], v, k);
+  assert.deepEqual(configProblems(FLAG_V0), []); assert.deepEqual(configProblems(FLAG_V0_LOOSE), []);
 });

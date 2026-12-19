@@ -1,0 +1,68 @@
+/* EXEC-CHART-PATTERNS CP102 (the user 2026-12-19: "aturan ini tidak bisa di hardcode ya.. harus terus di adjust berdasarkan
+   jawaban saya distribusinya dimana"; "terserah dari mana, pokoknya benerin semuanya"): the answer labels of double and
+   triple tops and bottoms, the input of scripts/chart_patterns/derive_limits.py.
+
+   Reads the user's answers (labels/reversal_answers.txt), the galleries' keys (out/reversal_gallery/key-R<n>.json: which
+   stock and pattern each picture was) and the user's screenshot cases (labels/reversal_cases.json). For each answered
+   pattern it scans the stock again with the engine of the working tree, every limit the answers set opened (so the
+   pattern is found whatever those limits are now), and reads the figures those limits judge from the engine's own checks:
+   the bars between the last two extremes, how far the last one passes or stops short of the ones before (shares of the
+   height), the decline into the pattern (heights), its height (ATR), the triple's neckline highs apart and its middle bottom apart from the others (shares of the
+   height), the formation's length (bars, from the first extreme to the breakout, or to the bar the user looked at), and
+   how many swings its legs pass over. Writes labels/reversal.json: answers and figures only, no stock, date or price.
+   Rerun after every new answer set or case, then derive_limits.py --write.
+
+     node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
+       verification/chart_patterns/reversal_labels.ts */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { loadFrom, type Stock } from './replay.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
+/* the Loose profile with every limit derived from the answers opened, and legs passing over swings */
+const OPEN = { ...FLAG_V0_LOOSE, families: ['reversal'], reversal: { ...FLAG_V0_LOOSE.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
+  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, extremumTol: 1 } };
+const datasetOf = new Map<string, string>();               // snapshot id -> dataset folder
+for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
+const scans = new Map<string, { st: Stock; ps: Pattern[] }>();
+function scan(dataset: string, ticker: string) {
+  const k = dataset + '/' + ticker;
+  if(!scans.has(k)){ const st = loadFrom(path.join(DATASETS, dataset), ticker); scans.set(k, { st, ps: scanPatterns(st, OPEN).patterns as Pattern[] }) }
+  return scans.get(k)!;
+}
+const val = (p: Pattern, rule: string) => { const c = p.checks.find(x => x.rule === rule); return c ? Number(c.value) : null };
+function figures(p: Pattern, st: Stock, seenAt?: string) {
+  const short = val(p, 'last_bottom_not_short'), ext = p.anchors.filter(a => a.role.startsWith('extreme')), first = ext[0];
+  const end = p.times.confirmed ?? (seenAt ? st.T.findIndex(t => t >= seenAt) : st.T.length - 1);
+  const r3 = (x: number | null) => x === null ? null : Math.round(x * 1e6) / 1e6;   // the limits round outward from these
+  return { apart: val(p, 'bottoms_apart'), past: r3(short === null ? null : Math.max(0, -short)), short: r3(short === null ? null : Math.max(0, short)),
+    prior: r3(val(p, 'prior_trend')), height_atr: r3(val(p, 'height_atr')), neck_diff: r3(val(p, 'neckline_highs_alike')), mid_diff: r3(val(p, 'middle_bottom_alike')), formation: end - first.index, wait: end - ext[ext.length - 1].index,
+    skip: (p.fingerprint as Record<string, number>).skipped_points ?? 0, confirmed: p.times.confirmed !== null };
+}
+const items: unknown[] = [], missing: string[] = [];
+const text = fs.readFileSync(path.join(LABELS, 'reversal_answers.txt'), 'utf8');
+for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
+  const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`);
+  if(!fs.existsSync(keyFile)) throw new Error(`reversal_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
+  const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id);
+  if(!dataset) throw new Error(`reversal_labels: no dataset with snapshot ${key.snapshot_id}`);
+  const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
+  for(const a of rest){
+    const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
+    if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
+    const { st, ps } = scan(dataset, it.ticker), p = ps.find(q => q.id === it.patternId);
+    if(!p) { missing.push(`${tag} ${id}`); continue }
+    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
+  }
+}
+const cases = JSON.parse(fs.readFileSync(path.join(LABELS, 'reversal_cases.json'), 'utf8')).cases;
+for(const c of cases){
+  const { st, ps } = scan(c.dataset, c.ticker), p = ps.find(q => q.id === c.id);
+  if(!p) { missing.push(c.case); continue }
+  items.push({ source: c.case, kind: 'case', type: p.type, answer: c.answer, ...figures(p, st, c.seen_at) });
+}
+if(missing.length) throw new Error('reversal_labels: not found with the limits opened: ' + missing.join('; '));
+fs.writeFileSync(path.join(LABELS, 'reversal.json'), JSON.stringify({ about: 'Answers to the galleries of double and triple tops and bottoms and the user\'s screenshot cases, with the figures the derived limits judge (verification/chart_patterns/reversal_labels.ts). No stock, date or price.', items }, null, 1) + '\n');
+console.log(JSON.stringify({ items: items.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}) }));

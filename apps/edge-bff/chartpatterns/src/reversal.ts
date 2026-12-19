@@ -46,8 +46,13 @@ const height = (c: Cand) => {
   return N(0) - Math.min(...lows(c).map(l => l.p));
 };
 
-function context(env: Env, v: View, l1: Pivot, upTo: number) {
-  const from = Math.max(0, l1.index - env.config.reversal.trendLookback);
+/* the decline into the first bottom. A head and shoulders reads the trendLookback bars before it. A double or triple
+   (CP102: the user's ANTM 1H double top of 30 Sep and 6 Oct 2026, refused because a high of 21 Sep, before the decline of
+   25 to 29 Sep, stood above its first top) reads the decline since the price was last beyond the first bottom: what came
+   before that is another move, and the first bottom is the extreme of its own decline */
+function context(env: Env, v: View, l1: Pivot, upTo: number, ownMove = false) {
+  let from = Math.max(0, l1.index - env.config.reversal.trendLookback);
+  if(ownMove) for(let x = l1.index - 1; x >= from; x--) if(v.lo[x] < l1.price) { from = x + 1; break }
   let high = -Infinity, low = Infinity;
   for(let x = from; x < l1.index; x++) high = Math.max(high, v.hi[x]);
   for(let x = from; x <= upTo; x++) if(x !== l1.index) low = Math.min(low, v.lo[x]);
@@ -75,11 +80,11 @@ export const reversal: Detector = {
     const point = (role: string, p: Pivot) => ({ role, x: p.index, p: p.price, kind: p.kind, knownAt: p.knownAt });
     /* the first bottom is the low of the decline: of the lookback before it and of the bars up to the first neckline high
        (a head, or a later bottom a little lower, comes after that) */
-    const common = (l1: Pivot, firstHigh: Pivot, M0: number) => {
-      const a = num(env.atr[l1.index]), ctx = context(env, v, l1, firstHigh.index);
+    const common = (l1: Pivot, firstHigh: Pivot, M0: number, hs = false) => {
+      const a = num(env.atr[l1.index]), ctx = context(env, v, l1, firstHigh.index, !hs);
       return { a, checks: a !== null && a > 0 && M0 > 0 && ctx.bars >= 5 ? [
-        check('height_atr', M0 / a, '>=', r.minHeightAtr),
-        check('prior_trend', (ctx.priorHigh - l1.price) / M0, '>=', r.minPriorTrend),
+        check('height_atr', M0 / a, '>=', hs ? r.minHeightAtr : r.dtMinHeightAtr),
+        check('prior_trend', (ctx.priorHigh - l1.price) / M0, '>=', hs ? r.minPriorTrend : r.dtMinPriorTrend),
         check('first_bottom_is_extreme', (l1.price - ctx.otherLow) / M0, '<=', 0),
       ] : null, prior: ctx.priorHigh, lead: leadIn(env, v, l1, firstHigh) };
     };
@@ -114,7 +119,7 @@ export const reversal: Detector = {
       const h4 = sw[i4], l3 = sw[i3], h2 = sw[i2], l1 = sw[i1], anchors = [l1.index, h2.index, l3.index, h4.index];
       const slope = (h4.price - h2.price) / (h4.index - h2.index), neckAt = (x: number) => h2.price + slope * (x - h2.index);
       const Mhs = neckAt(l3.index) - l3.price, isHead = Mhs > 0 && (l1.price - l3.price) / Mhs >= r.headProminence;
-      const N = Math.max(h2.price, h4.price), M0 = isHead ? Mhs : N - Math.min(l1.price, l3.price), c = common(l1, h2, M0);
+      const N = Math.max(h2.price, h4.price), M0 = isHead ? Mhs : N - Math.min(l1.price, l3.price), c = common(l1, h2, M0, isHead);
       const shape = isHead ? 'hs' : 'triple';
       if(isHead && skip > 0) continue;                                   // CP100 covers doubles and triples; a head and shoulders keeps consecutive swings
       if(!c.checks) out.push({ refused: shape + ': no height, no ATR or no history before the first bottom', anchors });
@@ -168,9 +173,13 @@ export const reversal: Detector = {
         check('time_symmetry', Math.min(left, right) / Math.max(left, right), '>=', r.minTimeSymmetry),
       );
     } else {
-      const ps = ls.map(l => l.p);
+      /* the last bottom may stop short of the lowest bottom before it by at most maxLastShort (passing it: over()); a
+         triple's middle bottom is alike to the first and to the last (extremumTol): one that stands apart from either is
+         a smaller swing the eye passes over (R2 r15, R3 r12: the user took the double drawn over it) */
+      const before = Math.min(...ls.slice(0, -1).map(l => l.p));
       out.push(
-        check('bottoms_alike', (Math.max(...ps) - Math.min(...ps)) / M, '<=', r.extremumTol),
+        check('last_bottom_not_short', (last.p - before) / M, '<=', r.maxLastShort),
+        ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', r.extremumTol)] : []),
         check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', r.minSeparation),
       );
     }
@@ -178,8 +187,11 @@ export const reversal: Detector = {
   },
   over(env, c, _v, u) {
     const r = env.config.reversal;
-    if(u - c.pts[0].x > r.maxFormationBars) return { how: 'expired', reason: 'formation too long' };
+    if(u - c.pts[0].x > (shapeOf(c) === 'hs' ? r.maxFormationBars : r.dtMaxFormationBars)) return { how: 'expired', reason: 'formation too long' };
     if(c.x4 < 0) return null;
+    /* a double or triple breaks out within dtMaxWaitBars of its last bottom (derived from the answers, CP102: the user
+       refused pictures whose breakout came 88 to 134 bars after it) */
+    if(shapeOf(c) !== 'hs' && u - c.x4 > r.dtMaxWaitBars) return { how: 'expired', reason: 'no breakout in time after the last bottom' };
     const M = height(c);
     if(shapeOf(c) === 'hs') { if((c.p4 - c.pts[2].p) / M < r.headProminence) return { how: 'failed', reason: 'right shoulder too close to the head' } }
     else { const before = Math.min(...c.pts.filter(p => p.kind === 'L').map(p => p.p)); if((before - c.p4) / M > r.maxLastPast) return { how: 'failed', reason: 'last bottom too far below the others' } }

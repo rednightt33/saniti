@@ -3,6 +3,7 @@
    8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
    wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
 import { DAY_MINUTES } from './barlength.ts';
+import { REVERSAL_DT_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
@@ -11,13 +12,15 @@ export interface ReversalConfig {
   /** the decline into the pattern: the highest high of the trendLookback bars before the first bottom stands at least
       this many heights above it */
   minPriorTrend: number; trendLookback: number;
-  /** double and triple: the bottoms differ by at most this share of the height; triple: so do its two neckline highs */
+  /** triple: its middle bottom differs from the first and from the last by at most extremumTol of the height, and its
+      two neckline highs by at most necklineTol (both derived from the answers, CP102) */
   extremumTol: number; necklineTol: number;
   /** head and shoulders: the head is below each shoulder by at least this share of the height (five points whose
       middle low is less prominent than this are a triple); the shoulders differ by at most shoulderTol; the neckline
       rises or falls by at most maxNeckSlope of the height; the shorter side is at least minTimeSymmetry of the longer */
   headProminence: number; shoulderTol: number; maxNeckSlope: number; minTimeSymmetry: number;
-  /** the last two bottoms are at least this many bars apart; the formation lasts at most this many bars */
+  /** double and triple: the last two bottoms are at least minSeparation bars apart (derived from the answers, CP102);
+      head and shoulders: the formation lasts at most maxFormationBars bars */
   minSeparation: number; maxFormationBars: number;
   /** a close may pass the neckline before the breakout by this share of the height; inside the last leg (the last
       neckline high to the last bottom) no rebound is larger than maxInnerRebound of the height */
@@ -30,8 +33,14 @@ export interface ReversalConfig {
       over stays inside the leg (between its two points' prices) */
   maxSkip: number;
   /** double and triple: the last bottom may pass the lowest bottom before it (a lower low; mirrored, a higher high) by at
-      most this share of the height (CP101; before it the limit was extremumTol, both sides) */
-  maxLastPast: number;
+      most maxLastPast of the height, and stop short of it by at most maxLastShort (CP101, CP102; before them both sides
+      were extremumTol). Derived from the answers */
+  maxLastPast: number; maxLastShort: number;
+  /** double and triple: their own minimum height (ATR), decline into the pattern (heights) and longest formation (bars),
+      derived from the answers (CP102); the head and shoulders keeps minHeightAtr, minPriorTrend and maxFormationBars */
+  dtMinHeightAtr: number; dtMinPriorTrend: number; dtMaxFormationBars: number;
+  /** double and triple: the breakout comes at most this many bars after the last bottom (derived from the answers) */
+  dtMaxWaitBars: number;
 }
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
@@ -215,13 +224,13 @@ export interface FlagConfig {
   minBarMinutes: Record<string, number>;
 }
 export const REVERSAL_V0: ReversalConfig = {
-  minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60, extremumTol: 0.15, necklineTol: 0.25,
-  headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, minSeparation: 10, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
-  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 0, maxLastPast: 0.15,
+  minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60,
+  headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
+  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 2, ...REVERSAL_DT_LIMITS.strict,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
-  ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2, extremumTol: 0.25, necklineTol: 0.4,
-  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 7, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, maxLastPast: 0.25,
+  ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2,
+  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, ...REVERSAL_DT_LIMITS.loose,
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
@@ -311,7 +320,8 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
-  ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false],
+  ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false], ['maxLastShort', 0, 1, false],
+  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {
@@ -365,7 +375,7 @@ export function configProblems(c: FlagConfig): string[] {
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   /* the same across keys (re-check 2026-12-17): a mark or a second limit that the first limit makes unreachable */
   const baseMax = Math.max(Number(c?.base?.maxBaseBars), Number(c?.base?.touch?.maxBaseBars));
-  for(const [name, lo, hi] of [['base.minBaseBars <= base.touch.maxBaseBars', c?.base?.minBaseBars, c?.base?.touch?.maxBaseBars], ['reversal.minSeparation <= reversal.maxFormationBars', c?.reversal?.minSeparation, c?.reversal?.maxFormationBars],
+  for(const [name, lo, hi] of [['base.minBaseBars <= base.touch.maxBaseBars', c?.base?.minBaseBars, c?.base?.touch?.maxBaseBars], ['reversal.minSeparation <= reversal.dtMaxFormationBars', c?.reversal?.minSeparation, c?.reversal?.dtMaxFormationBars],
     ['tight.textbookMinPauseBars <= maxConsolBars', c?.tight?.textbookMinPauseBars, c?.maxConsolBars], ['sideways.lowerTfBelowBars: 0 (no mark) or above sideways.minBars', c?.sideways?.lowerTfBelowBars === 0 ? undefined : c?.sideways?.minBars, Number(c?.sideways?.lowerTfBelowBars) - 1],
     ...Object.entries(c?.base?.textbookMinBars && typeof c.base.textbookMinBars === 'object' ? c.base.textbookMinBars : {}).map(([t, v]) => [`base.textbookMinBars.${t} <= the longest base`, v, baseMax])] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);

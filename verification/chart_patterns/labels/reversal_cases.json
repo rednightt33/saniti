@@ -1,0 +1,9 @@
+{
+ "about": "The user's own screenshots of double and triple tops and bottoms (EXEC-CHART-PATTERNS CP100 to CP103): each must be found, under the name the user gave it, in both profiles. A reading the user rejected for the same structure is an answer O. Points by bar key of the dataset; the bars themselves stay out of Git (verification/chart_patterns/datasets, read-only from PostgreSQL). seen_at: the bar the user looked at (a pattern still forming is judged there).",
+ "cases": [
+  {"case": "ANTM 1H Dec 2026", "dataset": "antm_1h", "ticker": "ANTM", "said": "ANTM 1H, kedetect double TOP?", "id": "double_top:2026-11-13T14:00:2026-11-20T09:00", "answer": "Y", "seen_at": "2026-12-18T16:00"},
+  {"case": "ANTM 1H Oct 2026", "dataset": "antm_1h", "ticker": "ANTM", "said": "ANTM 1 H kedetect?", "id": "double_top:2026-09-30T09:00:2026-10-05T11:00", "answer": "Y"},
+  {"case": "ANTM 1H Apr 2026", "dataset": "antm_1h", "ticker": "ANTM", "said": "ANTH 1 H, kedetect? (ANTM: no ANTH in the price table)", "id": "double_bottom:2026-03-27T09:00:2026-04-01T14:00", "answer": "Y"},
+  {"case": "ANTM 1H Apr 2026, read as a triple", "dataset": "antm_1h", "ticker": "ANTM", "said": "the user drew a double bottom on the same bars", "id": "triple_bottom:2026-03-27T09:00:2026-03-31T09:00:2026-03-31T13:00:2026-04-01T14:00", "answer": "O"}
+ ]
+}

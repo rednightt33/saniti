@@ -46,6 +46,7 @@ const OTHER_WAY: Record<string, W> = {
 };
 const OUT_OF_TIME: Record<string, W> = {
   'formation too long': 'the pattern took too long to break out',
+  'no breakout in time after the last bottom': ['no breakout in time after its last bottom', 'no breakdown in time after its last top'],
   'correction too long': 'the pullback lasted too long',
   'base too long': 'the base lasted too long',
   'handle too long': 'the handle lasted too long',
