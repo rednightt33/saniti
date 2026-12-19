@@ -246,8 +246,8 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `symmetrical_triangle_down` | consolidation (`consolidation.ts`) | mirror, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
 | `rectangle_up` | consolidation (`consolidation.ts`) | level highs and level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
 | `rectangle_down` | consolidation (`consolidation.ts`) | level highs and lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
-| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging (the lower one falling by more than `levelTol` of the width: a level one is a descending triangle's); every leg between two points at least 4 bars, the last leg (last high to last low) at least 5; the last low at most 10% of the height above the low before it; the last low follows the price until the breakout (`consolidation.wedge`, CP93) | close above the **last high**, a level (not above the falling line) | last high + width | the lower of the last low and the lower line at the bar the close left the wedge through its upper line | — |
-| `rising_wedge` | consolidation (`consolidation.ts`) | the mirror of `falling_wedge` (both lines rising and converging, the same rules mirrored: the last high at most 10% of the height below the high before it), breaking down | close below the **last low**, a level | last low − width | the higher of the last high and the upper line at the bar the close left the wedge through its lower line | — |
+| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging (the lower one falling by more than `levelTol` of the width: a level one is a descending triangle's); every leg between two points at least 4 bars, the last leg (last high to last low) at least 5; the last low at most 20% of the height above the low before it, and following the price for at most 24 bars after the close left the wedge through its falling line; the last low follows the price until the breakout (`consolidation.wedge`, CP93) | close above the **last high**, a level (not above the falling line) | last high + width | the lower of the last low and the lower line at the bar the close left the wedge through its upper line | — |
+| `rising_wedge` | consolidation (`consolidation.ts`) | the mirror of `falling_wedge` (both lines rising and converging, the same rules mirrored: the last high at most 20% of the height below the high before it, following the price for at most 24 bars), breaking down | close below the **last low**, a level | last low − width | the higher of the last high and the upper line at the bar the close left the wedge through its lower line | — |
 | `cup_and_handle` | cup (`cup.ts`) | left lip A, round bottom B, right lip C, handle of at least 10 bars | close above the right lip's high | lip + depth | the handle's low | — |
 | `inverted_cup_and_handle` | cup (`cup.ts`) | mirror of `cup_and_handle` | close below the right lip's low | lip − depth | the handle's high | — |
 | `cup_breakout` | cup (`cup.ts`) | a cup with no handle to speak of | close above the right lip's high | lip + depth | the handle's (running) low | — |
@@ -280,8 +280,11 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   accepted wedges the engine still reports in `wedge_retention.ts`). The distance between the points decided nearly every
   refusal (a last leg of 3 bars or fewer: 0 yes of 11; with the distance rules and the level breakout: 46 yes of 48
   falling, 19 of 24 rising); no figure of the lines' shape separated yes from the rest, so the wedge takes the loose
-  profile's three shape limits in both profiles. The family's other limits (size in ATR, length, how open the lines
-  are, how the price fills them) stay each profile's own. Not measured against random entries yet, and the final-test
+  profile's three shape limits in both profiles. After the gallery of what the build adds and removes (D1, Strict, 24 pictures; CP95, "Ok coba 20%") the last point
+  may be 20% of the height short of the previous one (two accepted wedges were 12% and 17% short) and follows the price
+  for at most 24 bars after the close left the wedge (two refused pictures ran on for 44 and 52 bars; the longest run
+  among the accepted wedges is 23). The family's other limits (size in ATR, length, how open the lines
+  are, how the price fills them) stay each profile's own (the user on CP94: "B"). Not measured against random entries yet, and the final-test
   period is spent: a claim of accuracy needs a new locked period.
 - **What was measured** (`verification/chart_patterns/reports/final_test.md`, read once on 2026-12-17 on 2025-01-01 to
   2026-12-14): support breakdown, rectangle down, all patterns together and the bearish patterns together stood above

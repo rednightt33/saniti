@@ -51,6 +51,7 @@ const OUT_OF_TIME: Record<string, W> = {
   'box too long': 'the range lasted too long',
   'the breakout line\'s points are too far back': 'its breakout line\'s points are too far back',
   'the upper line\'s points are too far back': ['its upper line\'s points are too far back', 'its lower line\'s points are too far back'],
+  'the last low ran on after the price left the wedge': ['the price kept falling long after it left the wedge', 'the price kept rising long after it left the wedge'],
   'the lines met': 'its lines met before a breakout',
   'breakout line left the price range': 'its breakout line left the price range',
 };

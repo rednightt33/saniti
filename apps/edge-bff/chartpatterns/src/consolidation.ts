@@ -41,6 +41,8 @@
    - every leg between two consecutive points lasts at least wedge.minLegBars bars, the last one (last high to last low)
      at least wedge.minLastLegBars;
    - the last low is at most wedge.maxLastLowAbove of the pattern's height above the low before it;
+   - the last low follows the price for at most wedge.maxLastLowRunBars bars after the close left the wedge through its
+     falling line: a price that keeps falling long after it is no longer the wedge its early points drew (U7);
    - a triangle's "level" lower line that leans down by more than levelTol, under falling highs, is a wedge's (W1: the
      user called 4 of 6 such descending triangles falling wedges), and the wedge has its own maxDrift, minConverge and
      minAnchorSpan. */
@@ -201,6 +203,7 @@ export const consolidation: Detector = {
          the user took both as rising wedges with their last point at the later extreme) */
       if(c.data.lb < 0 && c.x4 >= 0 && v.cl[u] > g.lineU(u)) c.data.lb = u;
       const e = wedgeEnd(c, u);
+      if(c.data.lb >= 0 && c.x4 - c.data.lb > k.wedge.maxLastLowRunBars) return { how: 'expired', reason: 'the last low ran on after the price left the wedge' };
       if(e > g.first.x && (g.hi2.x - g.hi1.x) / (e - g.first.x) < k.wedge.minAnchorSpan) return { how: 'expired', reason: 'the upper line\'s points are too far back' };
       if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
       if(g.five && g.lineU(e) - g.lineL(e) <= 0) return { how: 'expired', reason: 'the lines met' };

@@ -37,8 +37,14 @@ export interface WedgeConfig {
       user's eye, 4 bars 0 of 4, 5 to 7 bars 11 of 12) */
   minLegBars: number; minLastLegBars: number;
   /** the last low is at most this share of the pattern's height above the low before it (U6, the user: the last
-      point is "minimal sejajar atau boleh lebih pendek sedikit"; "Go, toleransi 10%") */
+      point is "minimal sejajar atau boleh lebih pendek sedikit"; "Go, toleransi 10%", then after gallery D1, where two
+      wedges the user took were 12% and 17% short: "Ok coba 20%") */
   maxLastLowAbove: number;
+  /** the last low follows the price for at most this many bars after the close first left the wedge through its
+      falling line (U7; gallery D1 w18 and w20, the user: "trendlinenya salah, therefore titik break jadi salah": the
+      last low ran on for 44 and 52 bars and the lines of the early points no longer described the price; among the 96
+      labelled wedges the user took the longest run is 23 bars) */
+  maxLastLowRunBars: number;
 }
 /** The consolidation family's rules (consolidation.ts): Triangle, Rectangle, Falling and Rising Wedge. */
 export interface ConsolidationConfig {
@@ -209,7 +215,7 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
-export const WEDGE_V1: WedgeConfig = { minAnchorSpan: 0.3, minConverge: 0.2, maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.1 };
+export const WEDGE_V1: WedgeConfig = { minAnchorSpan: 0.3, minConverge: 0.2, maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxLastLowRunBars: 24 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
 export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 4, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.45, minBowlR2: 0.4, minPriorAdvance: 0.3, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.6, maxHandleRatio: 0.6, namedHandleBars: 6, namedHandleRatio: 0.1, longHandleBars: 10 };
@@ -285,7 +291,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const WEDGE_RULES: [keyof WedgeConfig, number, number, boolean][] = [
-  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false],
+  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxLastLowRunBars', 1, 500, true],
 ];
 const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['levelTol', 0, 5, false], ['maxDrift', 0, 20, false],

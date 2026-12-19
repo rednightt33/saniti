@@ -200,8 +200,8 @@ test('a wedge needs room between its points: a leg of fewer than 4 bars, or a la
 });
 
 test('the last low is level with the low before it, or short of it by at most a tenth of the height (U6)', () => {
-  /* the last low stops at 97.5, 3.5 above the low before it (94) in a pattern 18 high: no wedge; opened, it is one */
-  const closes = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [97.5, 5], [120, 9]]);
+  /* the last low stops at 98.5, 4.5 above the low before it (94) in a pattern 18 high: no wedge; opened, it is one */
+  const closes = path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [98.5, 5], [120, 9]]);
   const r = scanPatterns(fromCloses(closes), ONLY);
   assert.equal(wedges(r).length, 0, show(r));
   const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxLastLowAbove: 1 } } };
@@ -209,6 +209,19 @@ test('the last low is level with the low before it, or short of it by at most a 
   /* a last low a little above the low before it (95.2: 1.2 in 18) stays a wedge */
   const near = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [95.2, 5], [120, 9]])), ONLY);
   assert.equal(wedges(near).length, 1, show(near));
+});
+
+test('a wedge whose last low keeps following the price long after the close left its falling line is no wedge (U7)', () => {
+  /* after the last high (102) the price falls to 95, closes back above the falling line (99) and then drifts down for 34
+     bars to 93 before it rises through the last high: the lines of the early points no longer describe it */
+  const legs = (drift: number): [number, number][] => [[100, 10], [112, 5], [94, 7], [102, 4], [95, 5], [99, 3], [93, drift], [120, 9]];
+  const r = scanPatterns(fromCloses(path(130, legs(34))), ONLY);
+  assert.equal(wedges(r).length, 0, show(r));
+  const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxLastLowRunBars: 500 } } };
+  assert.equal(wedges(scanPatterns(fromCloses(path(130, legs(34))), open)).length, 1, 'opened, the same bars are a wedge');
+  /* the same shape with a short drift (10 bars) stays a wedge */
+  const short = scanPatterns(fromCloses(path(130, legs(10))), ONLY);
+  assert.equal(wedges(short).length, 1, show(short));
 });
 
 test('falling highs over a lower line that leans down by more than a level line may: a wedge, not a descending triangle (U4)', () => {
