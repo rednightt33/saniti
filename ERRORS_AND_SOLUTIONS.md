@@ -9428,6 +9428,48 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M999 — Chart patterns: a falling or rising wedge breaks out on its sloping line, has no minimum distance between its points, freezes its last point early, and is named a triangle or refused by Strict limits the user's eye does not use (found 2026-12-19 by the user, ANTM daily, three screenshots and six galleries; fixed in `1629773f` on the session branch, not deployed)
+
+- **Symptom:** the user's three falling wedges on ANTM daily (2018, 2022, 2024-2025): the engine named one a descending
+  triangle, expired one on its breakout bar and refused one. In the galleries of the training set (W1 to W5, V1: 155
+  pictures) the user refused wedges whose points stand 1 to 3 bars apart, set the breakout level at the last high ("Merah
+  level breakout"), marked a last point the engine had frozen too early ("you remark last point wrong") and asked that the
+  last point reaches the one before it ("minimal sejajar atau boleh lebih pendek sedikit").
+- **Verified cause (code and runs):** `chartpatterns/src/consolidation.ts`, one detector for the six consolidation types:
+  (1) the wedge's breakout was the close above its falling upper line (`line` = `lineU`), which a sideways drift crosses
+  without any rise: of 1,688 Loose falling wedges of the training set that "broke out", 702 never closed above their last
+  high; (2) no rule read the bars between two points, so a zigzag of 1 to 3 bars made a wedge (W2: last leg of 3 bars or
+  fewer, 0 yes of 11); (3) the last point stopped at the sloping-line breakout, before the pattern's real last extreme
+  (27 of 112 labelled pictures); (4) `shapeOf` named a formation whose lower line falls by less than `flatTol` (0.15) a
+  descending triangle, though the family's own `levelTol` (0.07) already says that line is not level (ANTM 2024, drift
+  -0.09); (5) the Strict profile's shape limits (`minAnchorSpan` 0.4, `minConverge` 0.3, `maxDrift` 1.25) refused pictures
+  the user accepted (W1: 4 of 5 and 4 of 6), ANTM 2022 at 0.393 on its breakout bar and ANTM 2018 on drift.
+- **General class:** a pattern whose breakout is read on a sloping line and whose points carry no minimum spacing. In this
+  engine the two-line consolidation shapes share it (triangles, rectangles: one detector, both directions, every
+  timeframe, both profiles, I68 and the Pattern Scan); the user's scope is the two wedges ("ini buat falling dan rising
+  wedge aja bro"), so the other shapes keep their rules and are not judged here.
+- **Solution (EXEC-CHART-PATTERNS CP93, the user 2026-12-19: "Go, toleransi 10%"):** a wedge's own rules, one set for both
+  profiles (`config.ts` `WEDGE_V1`, validated like every other limit), in the detector (`consolidation.ts`), the mirror by
+  the engine's mirrored view: U1 the breakout level is the last high (the target: that level plus the pattern's width);
+  U2 every leg at least 4 bars, the last leg at least 5; U3 span 0.3, narrowing 0.2, drift up to 2 for wedges in both
+  profiles; U4 two falling lines (the lower by more than `levelTol`) are a wedge; U5 the last point follows the price
+  until the breakout, the lines judged at the bar the close left the wedge; U6 the last point at most 10% of the
+  pattern's height short of the previous point of its side. Seven new tests in `tests/consolidation.test.ts` (six of the suite fail on the
+  old detector), causality at every cut included.
+- **Measured (training set, 300 stocks daily, snapshot `8772bef0c9dff439`, `wedge_retention.ts`):** of the 95 pictures the
+  user accepted, Loose confirms 85 at the same bar (6 lost to the 10% rule, 2 to the distances, 2 to older rules) and
+  drops 20 of the 36 refused; Strict confirms 47 (its other family limits: size 3 ATR, length 120 bars, open width,
+  containment), asked as CP94. Listed patterns, Strict: falling wedge 651 to 1,081, rising wedge 479 to 750, descending
+  triangle up 330 to 257, ascending triangle down 186 to 127 (Loose: falling wedge 1,884 to 1,641, rising wedge 1,387 to
+  942: its wedges now carry the distance rules); by the one-per-formation rule 31 symmetrical or ascending
+  triangles leave the list behind a wedge and 19 enter; every other type unchanged. ANTM: the three cases are falling
+  wedges in both profiles (breakouts 2018-12-03, 2022-11-15, 2025-02-20).
+- **Not covered:** the long wick (W3 w03, w19; CP92 (4)); M998 (every family); triangles and rectangles (outside the
+  user's scope); the pages draw no line at the breakout level (a drawing change starts with a mockup).
+- **Status:** fixed in `1629773f` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
+- **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
+  claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
+
 ### M998 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP90)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).
