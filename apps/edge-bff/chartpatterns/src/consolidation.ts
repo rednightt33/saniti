@@ -354,5 +354,9 @@ export const consolidation: Detector = {
     };
   },
   group: c => String(c.pts[c.pts.length - 1].x),
-  order: c => [c.data.skip, c.data.layout, c.firstSeen],
+  /* five points before four, then the first seen (as before CP96); the count of points passed over only breaks a tie: the
+     same anchors reached by a line that passes over points at one scale and by consecutive swings at another are one
+     drawing, and that count must not put it behind another shape of its group (11 wedges of the training set lost to a
+     triangle when it came first) */
+  order: c => [c.data.layout, c.firstSeen, c.data.skip],
 };
