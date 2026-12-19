@@ -261,6 +261,9 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                 (('PUT', f'/api/v1/terminal/presets/{PRESET}'), BODIES[('PUT', '/api/v1/terminal/presets/{preset_id}')]),
                 (('PUT', '/api/v1/terminal/drawings/BBRI/chart'),
                  BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]),
+                # RF36 (UD500 A): a set of A's layout (edge_bff.terminal_layout_drawings)
+                (('PUT', f'/api/v1/terminal/drawings/BBRI/flow?layout={LAYOUT}'),
+                 BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]),
                 (('PUT', f'/api/v1/screener/items/{ITEM}'), BODIES[('PUT', '/api/v1/screener/items/{item_id}')]),
                 (('PUT', '/api/v1/screener/watchlist/BBCA'), None),
                 (('PUT', '/api/v1/preferences/ml.my'), BODIES[('PUT', '/api/v1/preferences/{key}')])):
@@ -370,6 +373,14 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                     orc_before = orc.state_of(alice['owner_key'])
         assert problems == [], '\n'.join(problems)
         assert walked > 60, walked                                      # the walk really covers the table
+        # RF36: A's layout named by B in the drawings routes' `layout` answers as a layout nobody made, and changes nothing
+        for method, path in (('GET', '/api/v1/terminal/drawings'), ('PUT', '/api/v1/terminal/drawings/BBRI/flow'),
+                             ('DELETE', '/api/v1/terminal/drawings/BBRI/flow')):
+            got = [b.request(method, path, headers=hb if method != 'GET' else None, params={'ticker': 'BBRI', 'layout': lid},
+                             json=as_bob(BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]) if method == 'PUT' else None)
+                   for lid in (LAYOUT, twin(LAYOUT))]
+            assert [(r.status_code, code_of(r), r.json()['error'].get('field')) for r in got] == [(404, 'NOT_FOUND', 'layout')] * 2, (method, [r.text for r in got])
+        assert rows_of(store, alice['owner_key'], tables) == before
 
         # ---- B's own backtest on A's strategy line gets B's trials only ---------------------------------------------
         b_jobs = db(store, "SELECT request_id FROM edge_bff.backtest_jobs WHERE owner_key = %s AND state = 'QUEUED'",
