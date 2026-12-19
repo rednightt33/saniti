@@ -25203,6 +25203,11 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   sebelumnya (bagian tinggi pola) -0,43 / -0,28 / -0,16 / 0,07 / 0,17; menyempit 0,25 / 0,35 / 0,64 / 1,02 / 1,33;
   rentang titik garis atas 0,18 / 0,27 / 0,38 / 0,58 / 0,69; panjang 29 / 37 / 68 / 105 / 152 candle; titik terakhir
   berjalan sesudah keluar garis 0 / 0 / 0 / 12 / 23 candle.
+- **Galeri U1 (user 2026-12-19: "Buat galeri U7"; `wedge_gallery.ts --tag U1 --seed 9 --before out/before_cp95/...loose...`,
+  `out/gallery_U1.html`, kunci `out/wedge_gallery/key-U1.json`; tidak masuk Git):** 16 wedge Loose (10 falling, 6
+  rising) yang dikonfirmasi sebelum U7 dan sekarang diakhiri mesin dengan alasan U7, digambar seperti dulu dilaporkan
+  (dipotong di candle breakout, garis merah = level breakout). Kolam data latihan: 151 falling, 58 rising. Jawaban "Ya"
+  berarti batas 24 candle salah membuangnya. Jawaban ditunggu.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.
