@@ -303,6 +303,9 @@ names what to measure.
   rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
+  A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
+  slower processor (`corp_actions/tests/look/check.mjs` M972); a handler that sets a width and reads layout per move, or refits
+  every row on each, is this class: gather the moves into one update per frame, measure the still parts at the start, fit at the end.
 - **Examples.** M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 

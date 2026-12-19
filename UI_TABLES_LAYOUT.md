@@ -243,6 +243,12 @@ table kolomnya applicable tuk di resize)"):
   column's right edge as the header cell is drawn.
 - Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
   the pointer; the double-click).
+- The drag never lags (ERRORS M972, the user 2026-12-19: "geser besarin/ kecilin kolom bit laggy", then "masukan ini ke page
+  interaction dan slop, untuk pastikan tidak terjadi lagi"): `shared/col-borders.ts` applies the pointer's last move once per
+  animation frame (never on every move, never losing the last one at the release); the page reads the other columns' widths
+  once at `onStart` and refits its rows at `onEnd`, not on every move (PAGE_PERFORMANCE.md rule 3). Check:
+  `corp_actions/tests/look/check.mjs` M972 (60 moves at a 4x slower processor: at most one long task in two moves, at most
+  25 ms of layout and style per move).
 
 ## 3. How a page uses the helpers
 
