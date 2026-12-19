@@ -40,12 +40,13 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
 
-- **What:** an alert on a line drawn into the future places a point after the last bar by counting the weekdays between
-  (`apps/edge-bff/shared/alert-geometry.ts barIndexOf`, decision 2A "per bar"); a future exchange holiday counts as a bar,
-  so until the holiday passes the alert reads the line one bar off. Whether the Terminal draws such a point the same way
-  was not measured.
-- **To do:** measure the Terminal's position of a future point across a weekday holiday; if they differ, read the
-  exchange's holiday list where the files hold one, and say the rule in ALERTS_RULES.md.
+- **What:** only a sloped line with a point drawn after the last candle (a trend line into the future): its price on a
+  later day depends on how many candles come before it (decision 2A "per bar"). The worker counts every weekday as a
+  candle (`apps/edge-bff/shared/alert-geometry.ts barIndexOf`). A horizontal line, and a line whose points are both on
+  real candles, never depend on it. The user 2026-12-19: "Garis adalah suatu fakta ... kenapa mesti dihitung dan take into
+  account daftar libur bursa?": the fact is the line as the chart draws it, so the alert must read that same line.
+- **To do:** measure where the Terminal draws a future point across a weekday holiday; if it counts weekdays as the
+  worker does, nothing changes and the item closes; a holiday list only if the chart and the worker differ.
 - **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the next change of `alert-geometry.ts`, or before drawing
   alerts reach the live site.
 

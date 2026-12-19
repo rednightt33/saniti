@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=18f5cd516d80ab6e9de08f709cea64ec1d72fe18fb3f42fb600ea66f4000df33 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=e4fee66d99738d6e4a87f8709c46aa6f83842cd8b34ea6b7476ac9507f2db11b by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -72,6 +72,8 @@ var EdgeSession = (() => {
     { key: "edge-pins-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "pinned answers panel open" },
     { key: "edge-flow-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "flow panel open" },
     { key: "edge-sources-open:", match: "prefix", area: "local", kind: "browser", where: "shell", what: "a Sources part opened (by its title)" },
+    { key: "edge-terminal-pins", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu and the tab strip pinned on the Terminal ({menu, tabs}; EXEC-REFINE-17DEC RF30, UD486): pinned, a part stays; else it hides on the Terminal and shows at the window's left or top edge. Per browser: a laptop and a large screen may differ" },
+    { key: "edge-menu-width", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu's width on the Terminal in px (EXEC-REFINE-17DEC RF33, UD499 A): dragged from its right edge, 56 icons only up to 240 with the pages' names; a double-click on the edge gives 56 back. Per browser: it is about the screen" },
     { key: "edge-last-login", match: "exact", area: "local", kind: "browser", where: "shared/edge-session.ts", what: "the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out" },
     { key: "edge-side-attach:", match: "prefix", area: "session", kind: "user", cache: true, where: "shell", what: "a passage quoted into a side chat (by conversation id)" },
     // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
@@ -108,10 +110,11 @@ var EdgeSession = (() => {
     { key: "ml.flow.filters", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline filters" },
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
-    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
+    { key: "ml.flow.pin", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen's height, not the chart, so no layout holds it` },
+    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
     { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
-    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M993)` },
     // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
     { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },

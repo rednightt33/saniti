@@ -58,14 +58,17 @@ test('the exchange: resend without a feed, an unreadable alert held, firings kep
   assert.equal(sites.exchange('live', 'v1', null, []).resend, true, 'each site apart');
 });
 
-test('a price alert: the first reading fires nothing closed; the live D bar joined by its link fires once per bar', async () => {
+test('a price alert: after hours the first reading fires the newest closed candle that holds (UD470 B), once; the live D bar joined by its link fires once per bar', async () => {
   const { hist, live, sites, ev } = setup();
   const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
   sites.exchange('beta', 'v1', [priceAlert(3, close * 0.5)], []);
   await ev.cycle();
   let out = sites.exchange('beta', 'v1', null, []);
-  assert.equal(out.firings.length, 0);
+  assert.deepEqual(out.firings.map(f => [f.bar_time, f.at_creation]), [[last, true]], 'the condition already met: it fires at once');
   assert.equal((out.states[ID(3)] as { seen?: string }).seen, last);
+  sites.exchange('beta', 'v1', null, out.firings.map(f => f.firing_id));
+  await ev.cycle();
+  assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0, 'once, not at every reading');
   // a live bar whose link is unknown is not joined: nothing read
   live.bars = [liveBar(nextDay(last), last, close * 2, false)];
   await ev.cycle();
@@ -87,7 +90,11 @@ test('a Flow alert: three data dates published at once fire day by day, each wit
   assert.equal(sites.alerts('beta')[0].error, undefined, JSON.stringify(sites.alerts('beta')[0].error));
   assert.equal(sites.alerts('beta')[0].reads_flow, true);
   await ev.cycle();
-  assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0, 'the first reading reads nothing published before');
+  // UD470 B: the first reading fires the newest data date when it already holds (this condition always holds), once
+  const first = sites.exchange('beta', 'v1', null, []);
+  const rows0 = new Set(M.rows[A.ticker].map(r => r.d)), newest = A.dates.slice(0, 500).filter(d => rows0.has(d)).pop();
+  assert.deepEqual(first.firings.map(f => [f.data_date, f.at_creation]), [[newest, true]]);
+  sites.exchange('beta', 'v1', null, first.firings.map(f => f.firing_id));
   hist.through = 503;
   at(Date.parse(A.dates[502] + 'T19:00:00+07:00'));
   await ev.cycle();
@@ -216,6 +223,8 @@ test('r2 E-04: an alert whose definition changed is not given, nor hands, the ol
   const last = A.dates[hist.through - 1], close = A.bars.C[hist.through - 1] as number;
   sites.exchange('beta', 'v1', [priceAlert(7, close * 0.5)], []);
   await ev.cycle();
+  const made = sites.exchange('beta', 'v1', null, []);                // UD470 B: the condition already met fires at once
+  sites.exchange('beta', 'v1', null, made.firings.map(f => f.firing_id));
   live.bars = [liveBar(nextDay(last), last, close * 2)];
   await ev.cycle();                                              // the old definition fires on the live bar: a state and a firing wait
   // the person edits the conditions; the feed brings them with the state edge-bff reset ({})
@@ -230,4 +239,25 @@ test('r2 E-04: an alert whose definition changed is not given, nor hands, the ol
   assert.equal(sites.alerts('beta')[0].state, null);
   sites.record('beta', ID(7), [], { v: 1, seen: 'y' } as never, held.def);
   assert.equal((sites.alerts('beta')[0].state as { seen?: string }).seen, 'y', 'a reading of the current definition is recorded');
+});
+
+/* EXEC-ALERT-LAYOUTS L3 (ERRORS M996): each state goes with the revision it was read under, and an edit that keeps the
+   definition (a name, the notices: a new revision) hands the state again, so edge-bff, which saves a state only onto its
+   revision, never loses it. */
+test('L3: a state is handed with its revision, and again after an edit of the same definition', async () => {
+  const { sites, ev, hist } = setup();
+  const close = A.bars.C[hist.through - 1] as number;
+  const at = (revision: number) => ({ ...priceAlert(8, close * 3), revision });       // does not hold: no firing
+  sites.exchange('beta', 'v1', [at(1)], []);
+  await ev.cycle();
+  const first = sites.exchange('beta', 'v1', null, []);
+  assert.ok(first.states[ID(8)], 'the first reading\'s state');
+  assert.deepEqual(first.revs, { [ID(8)]: 1 });
+  // edge-bff dropped it (an edit overlapped the exchange); the edit kept the definition: revision 2 brings it back
+  const again = sites.exchange('beta', 'v2', [{ ...at(2), state: {} }], []);
+  assert.deepEqual(again.states[ID(8)], first.states[ID(8)]);
+  assert.deepEqual(again.revs, { [ID(8)]: 2 });
+  assert.equal(Object.keys(sites.exchange('beta', 'v2', null, []).states).length, 0, 'handed once per revision');
+  // a feed that only resends the same revision hands nothing
+  assert.equal(Object.keys(sites.exchange('beta', 'v3', [{ ...at(2), state: {} }], []).states).length, 0);
 });

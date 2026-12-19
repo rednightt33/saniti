@@ -203,7 +203,7 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
     const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as { id: string; compute?: string; requires?: string } | undefined : undefined;
     if (e && (e.requires || e.compute !== 'terminal')) bad(`${r.field}.metric`, `${r.field}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
   }
-  try { return resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }).ref as unknown as Record<string, unknown> }
+  try { return resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG, oneStock: true }).ref as unknown as Record<string, unknown> }
   catch (e) { throw asAlert(e) }
 }
 
@@ -329,7 +329,8 @@ const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLi
 const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
 const SERIES_OF = new WeakMap<Calc, Map<string, ArrayLike<number | null | undefined>>>();
 export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx: ReadContext): ConditionRead {
-  const limits = ctx.limits ?? GRAMMAR_DEFAULTS, n = c.n, dates = c.meta.dates ?? [];
+  // L7 (ERRORS M908 A-01): an alert reads one stock, so an indicator takes every parameter the chart computes
+  const limits = { ...(ctx.limits ?? GRAMMAR_DEFAULTS), oneStock: true }, n = c.n, dates = c.meta.dates ?? [];
   let days: Uint8Array | null = null;
   // a series is read once per Calc, whichever of the frame's alerts asks first (SERIES_OF: its key is the grammar's own,
   // the resolved series'); a current-only Flow value is each alert's own (its stored `prev`)

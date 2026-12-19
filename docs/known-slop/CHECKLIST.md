@@ -83,7 +83,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
 - [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
-  nodes that show it; no file read that the loading rule does not list.
+  nodes that show it; no file read that the loading rule does not list; a drag (column border, splitter, edge) applied once
+  per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
+  rule 3).
 
 ## 3. Figures and data
 

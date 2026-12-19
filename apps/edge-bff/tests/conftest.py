@@ -172,6 +172,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
             # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_010_edge_bff_alert_deliver_at.sql').read_text())
+            # EXEC-REFINE-17DEC RF36 (UD500 A): the drawings per layout, the layouts' drawings_inherit
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

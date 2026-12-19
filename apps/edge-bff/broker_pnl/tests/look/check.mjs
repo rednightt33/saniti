@@ -1114,7 +1114,7 @@ await step('SW3 type-to-search over a window switches the window alone; the page
 /* ---------- PP: the floating pickers open in the centre of the window, at every scroll position and width, after a drag too
    (the user 2026-12-06: "setiap kali kita klik itu, pop-up box-nya selalu appear di tengah layar") ---------- */
 const centred = () => page.evaluate(() => {
-  const p = document.querySelector('.pk.pkf')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const p = document.querySelector('.pk.pkf,.ugf')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;   // the Universe dialog: the shared frame (UD497 B)
   if (!p) return { ok: false, why: 'no panel' };
   const inView = p.left >= 7 && p.top >= 7 && p.right <= W - 7 && p.bottom <= H - 7;
   const mid = Math.abs(p.left - (W - p.width) / 2) <= 1 && (Math.abs(p.top - (H - p.height) / 2) <= 1 || (p.height > H - 16 && Math.abs(p.top - 8) <= 1));
@@ -1134,7 +1134,7 @@ for (const [w, name, q] of [[1440, 'both rows', ''], [1440, 'the Charts row shut
       must(r.ok, `${ctrl} at ${f * 100}%${dragged ? ' after a drag' : ''}: ${r.why}`);
       if (f === 0.5 && ctrl === '#stk .tkq' && !q && w === 1440) await shot('pp1-ticker-centred');
       // drag it away once: the next open is centred again
-      if (!dragged) { const hd = await page.locator('.pk-hd').boundingBox(); await page.mouse.move(hd.x + 40, hd.y + 15); await page.mouse.down(); await page.mouse.move(hd.x - 300, hd.y + 200, { steps: 4 }); await page.mouse.up(); dragged = true }
+      if (!dragged) { const hd = await page.locator('.pk-hd,.ugf-hd').first().boundingBox(); await page.mouse.move(hd.x + 40, hd.y + 15); await page.mouse.down(); await page.mouse.move(hd.x - 300, hd.y + 200, { steps: 4 }); await page.mouse.up(); dragged = true }
       await page.keyboard.press('Escape'); await settle(100);
     }
   }
@@ -1146,17 +1146,17 @@ await step('UF1 the Universe filter: three groups from the data with counts and 
   await open(1440);
   const all = (await rows()).length, c0 = await calls();
   await page.click('.tb .unb'); await settle(200);
-  must(await page.locator('.pku .un-s').count() === 3 && /Members as of 28 Nov 2026/.test(await text('.pku .un-s[data-g="index"]')), 'no three groups or no index date');
-  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9 && /Financials\s*2/.test(await text('.pku .un-s[data-g="sector"]')), 'the sectors or their counts: ' + await text('.pku .un-s[data-g="sector"]'));
-  await page.fill('.pku .pk-q input', 'ener'); await settle(100);
-  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 1, 'the search does not narrow the choices');
-  await page.fill('.pku .pk-q input', '');  await settle(100);
+  must(await page.locator('.pku .ugp-s').count() === 3 && /Members as of 28 Nov 2026/.test(await text('.pku .ugp-s[data-g="index"]')), 'no three groups or no index date');
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 9 && /Financials\s*2/.test(await text('.pku .ugp-s[data-g="sector"]')), 'the sectors or their counts: ' + await text('.pku .ugp-s[data-g="sector"]'));
+  await page.fill('.pku .ugf-q input', 'ener'); await settle(100);
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 1, 'the search does not narrow the choices');
+  await page.fill('.pku .ugf-q input', '');  await settle(100);
   await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="sector:Healthcare"]').check(); await settle(100);
-  must(/^3 of 12 stocks match/.test(await text('.pku .un-n')), 'two sectors are not either: ' + await text('.pku .un-n'));
+  must(/^3 of 12 stocks match/.test(await text('.pku .ugf-m')), 'two sectors are not either: ' + await text('.pku .ugf-m'));
   await page.locator('.pku input[value="index:IDX30"]').check(); await settle(100);
-  must(/^2 of 12 stocks match/.test(await text('.pku .un-n')), 'a sector and an index are not both: ' + await text('.pku .un-n'));
+  must(/^2 of 12 stocks match/.test(await text('.pku .ugf-m')), 'a sector and an index are not both: ' + await text('.pku .ugf-m'));
   await shot('uf1-picker');
-  await page.click('.pku .pk-ok'); await settle(600);
+  await page.click('.pku [data-ugf="apply"]'); await settle(600);
   const r = await rows();
   must(JSON.stringify([...r].sort()) === '["AAAA","BBBB"]', 'the table: ' + r.join(' '));
   must(/^2 sectors · IDX30/.test(await text('.tb .unc')), 'no chip: ' + await text('.tb .unq'));
@@ -1173,7 +1173,7 @@ await step('UF2 the Universe filter on a phone, in the stock window\'s strip, an
   const p = await page.evaluate(() => { const r = document.querySelector('.pk.pku').getBoundingClientRect(); return r.left >= 7 && r.right <= innerWidth - 7 && r.top >= 7 && r.bottom <= innerHeight - 7 });
   must(p, 'the picker is not inside a phone\'s window');
   await shot('uf2-phone');
-  await page.locator('.pku input[value="index:LQ45"]').check(); await page.click('.pku .pk-ok'); await settle(600);
+  await page.locator('.pku input[value="index:LQ45"]').check(); await page.click('.pku [data-ugf="apply"]'); await settle(600);
   must(/LQ45/.test(await text('.tb .unc')) && (await rows()).length > 0, 'no chip on a phone');
   const more = await layout(); must(!more.length, more.join('; '));
   // the stock window's strip holds the same filter, as a page filter
@@ -1181,7 +1181,183 @@ await step('UF2 the Universe filter on a phone, in the stock window\'s strip, an
   must(/LQ45/.test(await text('.fw .fw-tf .unc')), 'the window\'s strip does not show the page\'s Universe filter');
   await open(1440, 'light', { query: 'nolists=1' });
   await page.click('.tb .unb'); await settle(200);
-  must(/not in this publication yet/.test(await text('.pku .un-s[data-g="index"]')) && await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9, 'without lists: no note, or no sector');
+  must(/not in this publication yet/.test(await text('.pku .ugp-s[data-g="index"]')) && await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 9, 'without lists: no note, or no sector');
+});
+
+/* ---------- UNI: the Universe picker (round4-u; the user 2026-12-18 on the Leaderboard's, drawn there another way: "kamu liat
+   scrollbar sampingnya ada 3", "terlalu dempet"; this page's cut its long names and its phone lists 12 px into a row). The same
+   picker as the Leaderboard's (shared/uni-picker.ts; its check has the same steps and the same rule, UNI_RULE), measured on the
+   meta at the published size (?uni=big: 12 sectors, 58 industries, 33 index lists of long made-up names), scrollbars shown
+   ---------- */
+const UNI_RULE = { w: 760, cols: 3, divider: 1, gap: 4, countGap: 8, gutter: 'stable' };
+const UNI_Q = 'many=60&uni=big';
+const uniBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const dr = d.getBoundingClientRect(), want = Math.min(R.w, innerWidth - 16), phone = innerWidth <= 600;
+  if (Math.abs(dr.width - want) > 0.5) out.push(`the dialog is ${dr.width.toFixed(1)} px wide, not ${want}`);
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push(`the dialog is not inside the window: ${[dr.left, dr.top, dr.right, dr.bottom].map(Math.round)} in ${innerWidth} x ${innerHeight}`);
+  const g = d.querySelector('.ugp'), secs = [...g.querySelectorAll(':scope > .ugp-s')];
+  const cols = getComputedStyle(g).gridTemplateColumns.trim().split(/\s+/).length;
+  if (secs.length !== 3 || cols !== (phone ? 1 : R.cols)) out.push(`${secs.length} groups in ${cols} columns`);
+  if (!phone) { const ws = secs.map(x => x.getBoundingClientRect().width); if (Math.max(...ws) - Math.min(...ws) > 1) out.push(`columns of ${ws.map(Math.round)} px`) }
+  secs.forEach((x, i) => {
+    const k = x.dataset.g, xr = x.getBoundingClientRect(), div = parseFloat(getComputedStyle(x).borderRightWidth) || 0;
+    if (!phone && i < secs.length - 1 && div !== R.divider) out.push(`${k}: no ${R.divider} px divider (${div})`);
+    const l = x.querySelector('.ugp-list'), lr = l.getBoundingClientRect(), lc = getComputedStyle(l);
+    if (lc.scrollbarGutter !== R.gutter) out.push(`${k}: scrollbar-gutter ${lc.scrollbarGutter}`);
+    // the scrollbar inside its own column: its room kept (the gutter) and the list's right edge (the bar's) clear of the divider
+    const bar = l.offsetWidth - l.clientWidth - l.clientLeft * 2, room = xr.right - div - lr.right;
+    if (bar < 2) out.push(`${k}: no room for the scrollbar (${bar} px)`);
+    if (room < R.gap - 0.5) out.push(`${k}: the scrollbar ${room.toFixed(1)} px from the divider (at least ${R.gap})`);
+    for (const r of l.querySelectorAll('.ugp-r')) {
+      const n = r.querySelector('.ugp-l'), c = r.querySelector('.ugp-c'), rg = document.createRange(); rg.selectNodeContents(n);
+      const tr = rg.getBoundingClientRect(), nr = n.getBoundingClientRect(), cr = c.getBoundingClientRect(), nc = getComputedStyle(n);
+      if (nc.textOverflow === 'ellipsis' || n.scrollWidth > n.clientWidth + 0.5 || tr.right > nr.right + 0.5 || tr.left < nr.left - 0.5 || nr.right > cr.left + 0.5) out.push(`${k}: "${n.textContent}" cut`);
+      if (cr.right > lr.left + l.clientLeft + l.clientWidth - R.countGap + 0.5) out.push(`${k}: the count of "${n.textContent}" ${(lr.left + l.clientWidth - cr.right).toFixed(1)} px from the scrollbar`);
+    }
+    // at rest the list ends on its last whole row (UI_TABLES_LAYOUT T2)
+    if (l.scrollHeight > l.clientHeight + 1 && l.scrollTop === 0) {
+      const foot = lr.top + l.clientTop + l.clientHeight, rows = [...l.querySelectorAll('.ugp-r')].map(y => y.getBoundingClientRect()).filter(y => y.top < foot - 0.5);
+      const end = rows[rows.length - 1].bottom; if (Math.abs(end - foot) > 0.5) out.push(`${k}: the list ends ${(end - foot).toFixed(1)} px off its last row's foot`);
+    }
+  });
+  // side by side the three lists end on one line (no blank band above the foot line)
+  if (!phone) { const ends = secs.map(x => x.querySelector('.ugp-list').getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) out.push(`the lists end at ${ends.map(v => v.toFixed(1))}`) }
+  // nothing between the dialog and the groups scrolls (every group in view)
+  for (let e = g.parentElement; e && e !== d.parentElement; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) out.push(`${e.className} scrolls ${e.scrollHeight - e.clientHeight} px`);
+  return out;
+}, [sel, UNI_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI1 the Universe picker at ${w} x ${h} ${theme}: 760 px (the window's width on a phone), three equal columns with dividers (one on a phone), every name whole, every list on a whole row, its scrollbar ${UNI_RULE.gap} px or more from the divider, the lists ending on one line, the dialog inside the window`, async () => {
+  await open(w, theme, { bars: true, h, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  const bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  must(/Members as of 28 Nov 2026/.test(await text('.pku .ugp-s[data-g="index"]')), 'the Index group does not say the date of its members');
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 12 && await page.locator('.pku .ugp-s[data-g="industry"] .ugp-r').count() === 58 && await page.locator('.pku .ugp-s[data-g="index"] .ugp-r').count() === 33, 'not 12 sectors, 58 industries and 33 indexes');
+  if (w === 1440 && theme === 'light') await shot('uni1-picker');
+});
+await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled down the Industry list keeps its scroll, its node and the focus; a search draws the rows anew without moving the dialog; "No match"; a resize and a short window fit it again; a press on a list\'s scrollbar does not drag it', async () => {
+  await open(1440, 'light', { bars: true, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  const box0 = await page.evaluate(() => { const r = document.querySelector('.pku').getBoundingClientRect(); return { h: r.height, x: r.left, y: r.top } });
+  await page.evaluate(() => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'); l.scrollTop = Math.round((l.scrollHeight - l.clientHeight) * 0.4) }); await settle(100);
+  const at = await page.evaluate(() => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'), r = l.getBoundingClientRect(), row = [...l.querySelectorAll('.ugp-r')].find(x => x.getBoundingClientRect().top > r.top + 40); window.__row = row; return { top: l.scrollTop, v: row.querySelector('input').value } });
+  await page.locator(`.pku input[value="${at.v}"]`).click(); await settle(150);
+  const after = await page.evaluate(v => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'), c = l.querySelector(`input[value="${v}"]`); return { top: l.scrollTop, same: window.__row.isConnected && window.__row.contains(c), focus: document.activeElement === c, on: c.checked, head: document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-on').textContent } }, at.v);
+  must(after.top === at.top && after.same && after.focus && after.on && after.head === '1 picked', `after a tick: ${JSON.stringify({ ...after, before: at.top })}`);
+  must(/Apply · 1/.test(await text('.pku [data-ugf="apply"]')), 'Apply does not count the tick');
+  // a press on a list's scrollbar (its right 4 px) or on its free room under its rows scrolls or does nothing: it never drags
+  // the picker (the old .pk-list was kept out of the drag; the shared list is too, view.ts PK_NO_DRAG)
+  const press = async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y + 60, { steps: 4 }); await page.mouse.up(); await settle(100);
+    return page.evaluate(b => { const r = document.querySelector('.pku').getBoundingClientRect(); return Math.abs(r.left - b.x) + Math.abs(r.top - b.y) }, box0) };
+  const lb = await page.locator('.pku .ugp-s[data-g="sector"] .ugp-list').boundingBox();
+  let moved = await press(lb.x + lb.width - 2, lb.y + 30); must(moved < 1, `a press on the scrollbar dragged the picker by ${moved.toFixed(0)} px`);
+  await page.fill('.pku .ugf-q input', 'energy'); await settle(150);
+  const li = await page.locator('.pku .ugp-s[data-g="sector"] .ugp-list').boundingBox();
+  moved = await press(li.x + li.width / 2, li.y + li.height - 20); must(moved < 1, `a press under a list's rows dragged the picker by ${moved.toFixed(0)} px`);
+  await page.fill('.pku .ugf-q input', 'zzzz'); await settle(150);
+  must(JSON.stringify(await page.locator('.pku .ugp-e').allInnerTexts()) === JSON.stringify(['No match', 'No match', 'No match']), 'a search that hides every choice does not say "No match" in each group: ' + await page.locator('.pku .ugp-e').allInnerTexts());
+  await page.fill('.pku .ugf-q input', 'agricultural'); await settle(150);
+  const q = await page.evaluate(() => ({ h: document.querySelector('.pku').getBoundingClientRect().height, n: document.querySelectorAll('.pku .ugp-s[data-g="industry"] .ugp-r').length, top: document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list').scrollTop }));
+  must(Math.abs(q.h - box0.h) <= 1 && q.n === 3 && q.top === 0, `a search moved the dialog or kept the old scroll: ${JSON.stringify({ ...q, h0: box0.h })}`);
+  await page.fill('.pku .ugf-q input', ''); await settle(150);
+  must(await page.locator(`.pku input[value="${at.v}"]`).isChecked() && await page.locator('.pku .ugp-s[data-g="industry"] .ugp-r').count() === 58, 'the search lost the tick or the rows');
+  let bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, 'after the search: ' + bad.slice(0, 4).join(' | '));
+  const secH = () => page.evaluate(() => document.querySelector('.pku .ugp-s[data-g="sector"] .ugp-list').getBoundingClientRect().height);
+  for (const [vw, vh] of [[1096, 650], [390, 844], [1384, 440], [1384, 900]]) {
+    await page.setViewportSize({ width: vw, height: vh }); await settle(300);
+    bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, `resized to ${vw} x ${vh}: ` + bad.slice(0, 4).join(' | '));
+    const lh = await secH();
+    if (vh === 440) must(lh < 255, `a 440 px window: the lists keep ${lh.toFixed(0)} px (the dialog must give way)`);
+    if (vh === 900) must(lh > 255, `back at 900 px the lists do not take their room back (${lh.toFixed(0)} px)`);
+  }
+});
+
+/* ---------- UNI3: the Universe dialog's one frame (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"), the same as
+   the Leaderboard's (shared/uni-frame.ts; its check has the same steps and the same rule, FRAME_RULE): the head (a grip, the title
+   "Universe", "Drag to move" on a desktop, a close button at its right, 40 px) moves the dialog and keeps it inside the window;
+   the search at the input height (32 px) on the body's 12 px edges; the rule sentence under the groups, whole; the match line,
+   then Clear, Cancel and Apply as one set on one line at the right; Escape, × and Cancel close it and give the focus back to
+   the opener ---------- */
+const FRAME_RULE = { title: 'Universe', head: 40, search: 32, edge: 12, hint: 'Drag to move', rule: 'Picks in one group: any of them. Picks in two groups: both.', buttons: ['Clear', 'Cancel', 'Apply'] };
+const frameBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const q = s => d.querySelector(s), r = e => e.getBoundingClientRect(), dr = r(d), phone = innerWidth <= 640;
+  if (d.getAttribute('aria-label') !== R.title || d.getAttribute('role') !== 'dialog' || d.getAttribute('aria-modal') !== 'true') out.push('the dialog is not labelled ' + R.title);
+  const hd = q('.ugf-hd'), hr = r(hd), title = q('.ugf-hd b'), x = q('.ugf-hd .ugf-x'), grip = q('.ugf-hd .ugf-grip'), hint = q('.ugf-hd .ugf-hint');
+  if (Math.abs(hr.height - R.head) > 0.5) out.push(`the head is ${hr.height} px`);
+  if (title?.textContent !== R.title) out.push(`the title "${title?.textContent}"`);
+  if (!grip || r(grip).width < 4) out.push('no grip');
+  if (!x || x.getAttribute('aria-label') !== 'Close' || Math.abs(r(x).right - (hr.right - 6)) > 1.5) out.push('no close button at the head\'s right');
+  const hv = hint && getComputedStyle(hint).display !== 'none';
+  if (phone ? hv : !(hv && hint.textContent === R.hint)) out.push(`the hint ${hv ? 'shows' : 'is hidden'} at ${innerWidth} px`);
+  if (getComputedStyle(hd).cursor !== 'move') out.push('the head does not show it moves');
+  const sb = q('.ugf-q'), sr = r(sb), inp = q('.ugf-q input');
+  if (Math.abs(sr.height - R.search) > 0.5) out.push(`the search is ${sr.height} px tall, not ${R.search}`);
+  if (Math.abs(sr.left - dr.left - 1 - R.edge) > 0.6 || Math.abs(dr.right - 1 - sr.right - R.edge) > 0.6) out.push(`the search is not on the ${R.edge} px edges`);
+  if (!inp.placeholder || inp.getAttribute('aria-label') !== inp.placeholder) out.push('the search has no words');
+  const g = r(q('.ugp')), rule = q('.ugf-rule'), rr = r(rule);
+  if (rule?.textContent !== R.rule) out.push(`the rule sentence "${rule?.textContent}"`);
+  if (!(rr.top >= g.bottom - 0.5) || getComputedStyle(rule).display === 'none') out.push('the rule sentence is not under the groups');
+  if (rule.scrollWidth > rule.clientWidth + 0.5 || rr.right > dr.right - R.edge + 0.5) out.push('the rule sentence is cut');
+  const m = q('.ugf-m'), set = q('.ugf-b'), bs = [...set.querySelectorAll('button')], mr = r(m), br = r(set);
+  if (bs.map(b => b.textContent.replace(/ · .*$/, '')).join() !== R.buttons.join()) out.push(`the buttons ${bs.map(b => b.textContent)}`);
+  if (new Set(bs.map(b => Math.round(r(b).top))).size !== 1) out.push('the buttons are not on one line');
+  if (!bs.every(b => b.classList.contains('btn') && b.classList.contains('sm'))) out.push('a button of the set is not a small button (Clear a link?)');
+  if (Math.abs(dr.right - 1 - br.right - R.edge) > 0.6) out.push('the set does not end on the right edge');
+  if (!(br.top >= rr.bottom - 0.5)) out.push('the foot is not under the rule sentence');
+  if (mr.right > br.left + 0.5 && Math.abs(mr.top - br.top) < 4) out.push('the match line runs into the buttons');
+  // KS-36: a foot on two lines starts both at the dialog's edge (a phone: the buttons edge to edge on the second)
+  if (br.top > mr.bottom - 0.5 && (Math.abs(br.left - mr.left) > 0.6 || Math.abs(dr.left + 1 + R.edge - br.left) > 0.6)) out.push(`the foot's second line starts ${(br.left - mr.left).toFixed(1)} px from its first`);
+  if (m.scrollWidth > m.clientWidth + 0.5) out.push('the match line is cut');
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push('the dialog is not inside the window');
+  if (getComputedStyle(d).fontFamily.split(',')[0].replace(/"/g, '').trim() !== 'Inter') out.push('not in Inter');
+  return out;
+}, [sel, FRAME_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI3 the Universe dialog's frame at ${w} x ${h} ${theme}: the head (grip, Universe, ${FRAME_RULE.hint} on a desktop, × at its right, ${FRAME_RULE.head} px), the ${FRAME_RULE.search} px search, the rule sentence under the groups, the match line then Clear, Cancel and Apply on one line`, async () => {
+  await open(w, theme, { bars: true, h, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  let bad = await frameBad('.pk.pku.ugf'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  if (SHOTS && w >= 1000) { await page.mouse.move(2, 2); await page.locator('.ugf .ugf-q input').evaluate(e => e.blur()); await settle(100); await page.locator('.ugf').screenshot({ path: join(SHOTS, `uni3-broker_pnl-${w}-${theme}.png`) }) }
+  // a tick: Apply counts it, the match line follows
+  await page.locator('.ugf .ugp-s[data-g="sector"] .ugp-r input').first().check(); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · 1' && /\d+ of \d+ stocks match/.test(await text('.ugf .ugf-m')), 'after a tick: ' + await text('.ugf .ugf-f'));
+  bad = await frameBad('.pk.pku.ugf'); must(!bad.length, 'after a tick: ' + bad.slice(0, 4).join(' | '));
+  await page.click('.ugf [data-ugf="clear"]'); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · all' && !(await page.locator('.ugf .ugp-r input:checked').count()), 'Clear did not clear the picks');
+});
+await step('UNI3 the Universe dialog moves by its head only, inside the window; Escape, × and Cancel close it and give the focus back to the Universe button; a press outside closes it (this page\'s floating pickers); the button toggles it', async () => {
+  await open(1440, 'light', { query: UNI_Q, wait: 900 });
+  const box = () => page.evaluate(() => { const r = document.querySelector('.ugf').getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, W: innerWidth, H: innerHeight } });
+  await page.click('.tb .unb'); await settle(400);
+  const b0 = await box(), hd = await page.locator('.ugf .ugf-hd').boundingBox();
+  must(Math.abs(b0.x - (b0.W - (b0.r - b0.x)) / 2) <= 1 && Math.abs(b0.y - (b0.H - (b0.b - b0.y)) / 2) <= 1, 'not centred: ' + JSON.stringify(b0));
+  await page.mouse.move(hd.x + 160, hd.y + 20); await page.mouse.down(); await page.mouse.move(hd.x - 40, hd.y - 60, { steps: 5 }); await page.mouse.up(); await settle(100);
+  const b1 = await box(); must(Math.abs(b1.x - (b0.x - 200)) <= 1 && Math.abs(b1.y - Math.max(8, b0.y - 80)) <= 1, `the head did not move it: ${JSON.stringify([b0, b1])}`);
+  const hd2 = await page.locator('.ugf .ugf-hd').boundingBox();
+  await page.mouse.move(hd2.x + 160, hd2.y + 20); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 4 }); await page.mouse.up(); await settle(100);
+  const b2 = await box(); must(b2.r <= b2.W - 8 + 1 && b2.b <= b2.H - 8 + 1, 'dragged out of the window: ' + JSON.stringify(b2));
+  // a press in the search, on the rule sentence or on a list never moves it (the floating pickers' free-area drag is not this dialog's)
+  for (const sel of ['.ugf .ugf-q input', '.ugf .ugf-rule', '.ugf .ugp-s[data-g="industry"] .ugp-list']) {
+    const a = await box(), e = await page.locator(sel).boundingBox();
+    await page.mouse.move(e.x + 20, e.y + 8); await page.mouse.down(); await page.mouse.move(e.x + 140, e.y + 20, { steps: 4 }); await page.mouse.up(); await settle(80);   // inside the dialog (a release outside is a click outside)
+    const z = await box(); must(Math.abs(z.x - a.x) + Math.abs(z.y - a.y) < 1, `a press on ${sel} moved the dialog`);
+  }
+  for (const how of ['Escape', '×', 'Cancel']) {
+    if (how !== 'Escape') { await page.click('.tb .unb'); await settle(300) }
+    if (how === 'Escape') await page.keyboard.press('Escape'); else await page.click(how === '×' ? '.ugf [data-ugf="close"]' : '.ugf [data-ugf="cancel"]');
+    await settle(150);
+    must(!(await page.locator('.ugf').count()) && await page.evaluate(() => !!document.activeElement?.classList.contains('unb')) && await page.locator('.tb .unb[aria-expanded="false"]').count() === 1, `${how} did not close and give the focus back`);
+  }
+  // a press outside closes it; the button opens and closes it
+  await page.click('.tb .unb'); await settle(300); await page.mouse.click(5, 300); await settle(150);
+  must(!(await page.locator('.ugf').count()), 'a press outside did not close it');
+  await page.click('.tb .unb'); await settle(300); must(await page.locator('.ugf').count() === 1 && await page.locator('.tb .unb[aria-expanded="true"]').count() === 1, 'the button did not open it');
+  await page.click('.tb .unb'); await settle(200); must(!(await page.locator('.ugf').count()), 'the button did not close it');
+  // Tab goes round inside the dialog
+  await page.click('.tb .unb'); await settle(300);
+  for (let i = 0; i < 80; i++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.ugf')), 'Tab left the dialog');
+  await page.keyboard.press('Escape'); await settle(100);
 });
 
 /* ---------- ST: a stock opened (the user 2026-12-06: "klik ticker ... lama munculnya chart") ---------- */
@@ -1200,6 +1376,58 @@ await step('ST1 a stock opened: its cards are drawn within 200 ms of its answer 
   console.log('     ST1 ms', Math.round(ms));
   must(ms < 400 + 200, `the cards took ${Math.round(ms)} ms of which 400 the answer`);
   must((await calls()).stock >= 1, 'no read');
+});
+
+/* ---------- RF34 (round 5 U3; the user 2026-12-19 on the Terminal's Broker inventory window, UD487 C: "mulai dari 2018 saja agar
+   tidak ada blank space merah spt terlampir"): the inventory card opens where its stock's close starts when its period starts
+   before it, never on a stretch with no close; the sessions before stay reachable by a zoom out; Reset comes back to the first
+   close; lots held before the first close are named on the date axis while out of view. Red on the base build (the close
+   began right of the plot's left edge). ---------- */
+const invState = host => page.evaluate(h => {
+  const c = document.querySelector(h), sv = c?.querySelector(':scope > svg'); if (!sv) return null;
+  const close = [...sv.querySelectorAll('path')].find(p => p.getAttribute('stroke') === 'var(--text)' && p.getAttribute('stroke-width') === '1.6');
+  const m = close?.getAttribute('d')?.match(/^M([\d.]+),/), t = sv.querySelector('[data-inv-x]'), tb = t?.getBoundingClientRect(), b = sv.getBoundingClientRect();
+  const rs = c.querySelector(':scope > .zrs');
+  const lw = document.querySelector('#trap .tr-c')?._frame?.();
+  return { closeX: m ? +m[1] : null, title: t?.textContent ?? '', titleIn: !!tb && tb.left >= b.left + 60 - 0.5 && tb.right <= b.right - 60 + 0.5, x0: sv.querySelector('[data-ax="x"]')?.textContent ?? '', reset: !!rs && !rs.hidden, home: +(c.dataset.home ?? -1), lwFrom: lw ? lw.from : null, n: lw ? lw.n : null };
+}, host);
+/** the Close and avg cost card opens at the same session (lw.ts closeStart): its view's first bar is the inventory chart's home */
+const lwSame = (t, s) => { const want = s ? Math.max(0, s.n - 63, s.home) - 0.5 : NaN;   // the library keeps a view from the first bar at 0
+  return s && s.lwFrom != null && (Math.abs(s.lwFrom - want) < 0.01 || (want < 0 && s.lwFrom >= want && s.lwFrom <= 0.01)) ? null : `${t}: the Close and avg cost card opens at ${s?.lwFrom}, its home ${s?.home} of ${s?.n}` };
+const pickStock = async t => { await page.locator(`#mt tbody tr[data-t="${t}"] td:nth-child(3)`).click(); await settle(700); await page.evaluate(() => document.querySelector('#invc').scrollIntoView({ block: 'center' })); await settle(300) };
+await step('RF34 the inventory card and the Close and avg cost card open where the close starts (a close later than the broker data, a stock listed inside the period), the older sessions a zoom out away, Reset back to the first close; a stock with its close from the start unchanged', async () => {
+  await open(1440, 'light', { query: 'latep=AAAA:20&ipo=BBBB:15', wait: 1200 });
+  const bad = [];
+  // AAAA: closes from 20 sessions before its last, its broker rows from the period's start
+  await pickStock('AAAA'); let s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1) bad.push(`AAAA: the close starts at x ${s?.closeX}, not the plot's left edge (60)`);
+  if (!/^Lots held before the first close \(/.test(s?.title) || !s.titleIn) bad.push(`AAAA: the date axis says "${s?.title}" (in its plot: ${s?.titleIn})`);
+  if (s?.reset) bad.push('AAAA: Reset shows at the default view');
+  if (!(s?.home > 0)) bad.push(`AAAA: no later home (${s?.home})`);
+  const l1 = lwSame('AAAA', s); if (l1) bad.push(l1);
+  await shot('rf34-latep-home');
+  const p = await plotOf('#invc .icv');
+  for (let i = 0; i < 12; i++) { await page.mouse.move(p.b.x + (p.L + p.R) / 2, p.b.y + (p.T + p.B) / 2); await page.mouse.wheel(0, 600); await page.waitForTimeout(60) }
+  await settle(600); s = await invState('#invc .icv');
+  if (!(s.closeX > 61)) bad.push(`AAAA zoomed out: the sessions before the first close did not come into view (close at x ${s.closeX})`);
+  if (s.title !== 'Session date') bad.push(`AAAA zoomed out: the date axis says "${s.title}"`);
+  if (!s.reset) bad.push('AAAA zoomed out: no Reset');
+  if (s.reset) { await page.locator('#invc .icv > .zrs').click(); await settle(700); s = await invState('#invc .icv');
+    if (Math.abs(s.closeX - 60) > 1 || s.reset) bad.push(`AAAA after Reset: the close at x ${s.closeX}, Reset ${s.reset ? 'shown' : 'hidden'}`) }
+  // BBBB: listed 15 sessions before its last (no close and no lots before): from the first close, nothing to name
+  await pickStock('BBBB'); s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || !(s.home > 0)) bad.push(`BBBB: ${JSON.stringify(s)}`);
+  { const l = lwSame('BBBB', s); if (l) bad.push(l) }
+  await shot('rf34-ipo-home');
+  // CCCC: its close from the period's first session: the whole period as before
+  await pickStock('CCCC'); s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || s.home !== 0) bad.push(`CCCC: ${JSON.stringify(s)}`);
+  { const l = lwSame('CCCC', s); if (l) bad.push(l) }
+  // the window opened from the card follows the same rule
+  await pickStock('AAAA'); await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  s = await invState('.fw .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || !/^Lots held before the first close/.test(s.title)) bad.push(`the window: ${JSON.stringify(s)}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 
 /* ---------- IV: who holds the inventory (UD142, the user 2026-12-06): ten layers, the Corr. column, the legend's place ---------- */
@@ -1649,7 +1877,7 @@ await step('CK2 C1207-H02: a filter that leaves no row keeps the selection, whic
   // at the default filters)
   await page.click('.tb .unb'); await settle(200);
   await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="industry:Coal"]').check(); await settle(100);
-  await page.click('.pku .pk-ok'); await settle(600);
+  await page.click('.pku [data-ugf="apply"]'); await settle(600);
   must(!(await rows()).length, 'the filter left rows');
   await page.click('.tb .unx'); await settle(600);
   must((await rows()).length > 0 && (await sel()) === t, `after a filter with no row and its clear the selection is ${await sel()}, not ${t}`);

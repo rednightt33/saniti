@@ -735,3 +735,17 @@ def test_ud467_a_held_firing_whose_alert_stopped_or_whose_custom_window_moved(ap
     assert s.deliver_due(_star, now=wib(18, 13, 0)) == 1
     with store.connect() as c:
         assert c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['sent'] == {'toast': 'stopped', 'browser': 'stopped'}
+
+
+def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
+    # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the worker hands each state with the alert's revision it read under; edge-bff saves
+    # it only onto that revision, so an edit made meanwhile keeps its own state, and the worker's next hand-over (the new
+    # revision) is saved; the feed carries each alert's revision
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    assert [r['revision'] for r in s.feed() if r['alert_id'] == a['alert_id']] == [a['revision']]
+    renamed = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'revision': a['revision']}).json()
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-17'}}, revs={a['alert_id']: a['revision']}) == 0     # an older revision
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, revs={a['alert_id']: renamed['revision']}) == 1
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'seen': '2026-12-18'}

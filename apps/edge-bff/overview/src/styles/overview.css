@@ -490,7 +490,7 @@ svg{display:block;flex:none}
    (tests/test_seg_selected_dark.py compares it with the system's) ===== */
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
 :root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
-  background:var(--text);color:var(--surface);box-shadow:none}
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 .tbl tbody tr.on td{background:var(--pick)}
 .tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 /* Hover */

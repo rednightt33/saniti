@@ -178,7 +178,13 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     the I68 row).
   - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
     pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
-    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %, the others faded without their labels);
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %); every other pattern is then muted (the user
+    2026-12-19: "bukan hanya warnanya tambah contrast, tapi warna lain harus termute"): grey `#a3a3a3`, area 5 %, lines at 35 %,
+    no labels, no target (`terminal/src/app/cpArea.ts` `cpMuted`), while a pattern only under the pointer fades the others in
+    their colours (CP80, area at least 8 %);
+    the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
+    broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
+    (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
     only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
     keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
     and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
@@ -240,7 +246,7 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `symmetrical_triangle_down` | consolidation (`consolidation.ts`) | mirror, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
 | `rectangle_up` | consolidation (`consolidation.ts`) | level highs and level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
 | `rectangle_down` | consolidation (`consolidation.ts`) | level highs and lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
-| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging (the lower one falling by more than `levelTol` of the width: a level one is a descending triangle's); every leg between two points at least 4 bars, the last leg (last high to last low) at least 5; the last low at most 10% of the height above the low before it; the last low follows the price until the breakout (`consolidation.wedge`, CP89) | close above the **last high**, a level (not above the falling line) | last high + width | the lower of the last low and the lower line at the bar the close left the wedge through its upper line | — |
+| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging (the lower one falling by more than `levelTol` of the width: a level one is a descending triangle's); every leg between two points at least 4 bars, the last leg (last high to last low) at least 5; the last low at most 10% of the height above the low before it; the last low follows the price until the breakout (`consolidation.wedge`, CP93) | close above the **last high**, a level (not above the falling line) | last high + width | the lower of the last low and the lower line at the bar the close left the wedge through its upper line | — |
 | `rising_wedge` | consolidation (`consolidation.ts`) | the mirror of `falling_wedge` (both lines rising and converging, the same rules mirrored: the last high at most 10% of the height below the high before it), breaking down | close below the **last low**, a level | last low − width | the higher of the last high and the upper line at the bar the close left the wedge through its lower line | — |
 | `cup_and_handle` | cup (`cup.ts`) | left lip A, round bottom B, right lip C, handle of at least 10 bars | close above the right lip's high | lip + depth | the handle's low | — |
 | `inverted_cup_and_handle` | cup (`cup.ts`) | mirror of `cup_and_handle` | close below the right lip's low | lip − depth | the handle's high | — |
@@ -268,7 +274,7 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   neutral fact and is never shown as quality (CP49, after it failed the final test).
 - **Profiles:** Strict (`FLAG_V0`) by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose; the scheduled scans scan
   both (CP72 (b)).
-- **The wedge's rules are the same in both profiles** (`WEDGE_V1`, `consolidation.wedge`; the user 2026-12-19, CP89 "Go,
+- **The wedge's rules are the same in both profiles** (`WEDGE_V1`, `consolidation.wedge`; the user 2026-12-19, CP93 "Go,
   toleransi 10%"): they come from the user's eye on six galleries of the daily training set (W1 to W5, V1: 155 pictures;
   `verification/chart_patterns/wedge_gallery.ts`, the labels against every fingerprint figure in `wedge_labels.py`, the
   accepted wedges the engine still reports in `wedge_retention.ts`). The distance between the points decided nearly every
@@ -341,7 +347,9 @@ before step 9.
 
 ## 7. Changing an existing pattern
 
-The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
+The handoff for a refinement the user asks for is `verification/chart_patterns/REFINE_HANDOFF.md` (the user 2026-12-19:
+what to read, which data to download and what to do with it, the rounds with the user and the gallery's format, with the
+example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
 compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
 step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 
@@ -359,4 +367,5 @@ step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
 | Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
+| A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

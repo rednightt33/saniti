@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS, Refine: Falling Wedge (the user 2026-12-19, CP86: "Tarik data dan galeri"): gallery W1.
+/* EXEC-CHART-PATTERNS, Refine: Falling Wedge (the user 2026-12-19, CP90: "Tarik data dan galeri"): gallery W1.
    Training set of the dataset named by CP_DATASET (the breakout and every bar its result reads before test_from),
    pictures cut at the breakout bar, no ticker, date or price. Consolidation family only, strict profile, and the strict
    profile with ONE limit of the falling wedge opened (the pattern cup3 and longbase used: what a limit refuses, alone):
@@ -120,7 +120,7 @@ for(const { ticker } of manifest.tickers){
       }
     }
   }
-  /* ERRORS M962: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
+  /* ERRORS M998: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
   for(const p of base) if(p.times.confirmed === null && !p.duplicateOf && (p.stage === 'expired' || p.stage === 'failed') && p.checks.some(c => !c.pass)){
     tally.expired_while_a_rule_fails++;
     if(base.some(q => q.duplicateOf === p.id && q.checks.every(c => c.pass))) tally.of_those_hiding_a_twin_whose_rules_pass++;

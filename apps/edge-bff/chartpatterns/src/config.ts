@@ -26,7 +26,7 @@ export interface ReversalConfig {
       the highest high of the leadInSpan x (first rise) bars before it, at least leadInMinBars */
   leadInSpan: number; leadInMinBars: number;
 }
-/** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP89, from galleries W1 to W5 and V1 of the training
+/** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
 export interface WedgeConfig {
   /** the wedge's values of the family's minAnchorSpan, minConverge and maxDrift (U3). The span is measured over the

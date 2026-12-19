@@ -5,7 +5,7 @@
 
    A layout is the chart's own settings: the stored values of LAYOUT_KEYS (indicators with their settings, visibility and
    fold, timeframe, chart type, Price/Return, Volume, Events, the bond price/yield choice, the Flow Timeline's filters,
-   Cumulative, open/closed and height, and whether the indicators' filters show). Drawings stay per ticker and the right panel is not part of it. Opening a layout
+   Cumulative, open/closed and height, and whether the indicators' filters show). The right panel is not part of it. Opening a layout
    writes those values (a value the layout does not hold goes back to its default) and reloads the page on the same ticker,
    so every part restores itself the way it does after any reload.
 
@@ -17,10 +17,19 @@
    arrangement, Maximise, Sync across charts, the ticker of every chart and the settings of charts 2-4), given and taken
    by gridHooks.layoutGrid (app/grid/layoutGrid.ts). The settings above stay chart 1's, so a layout of one chart is what it
    was: its grid is null and the ticker on screen stays. Opening a multi-chart layout brings back every chart with its
-   ticker, the main chart's too. The public build has no grid: it sends none, so the server keeps a layout's grid as it is. */
+   ticker, the main chart's too. The public build has no grid: it sends none, so the server keeps a layout's grid as it is.
+
+   EXEC-REFINE-17DEC RF36 (ERRORS M990; the user 2026-12-19, register UD500: "A Gambar per layout"): each layout keeps its own
+   drawings per ticker on the account (apps/edge-bff/app/drawing_sets.py; not a setting of the page, so NOT_LAYOUT keeps
+   ml.drawings: the server stores them by layout). Create new layout starts empty; Save layout and Make a copy copy the
+   drawings shown (drawings_from: the open layout, or none) after the changes still waiting are written; the drawings follow
+   the layout the page holds (data/drawingsApi.ts drawingScope), also when the open layout is deleted (none then: the
+   drawings kept without a layout show). Deleting a layout whose drawings an alert reads asks first (the server's 409
+   LAYOUT_ALERTS: the delete button asks again, naming the alerts). */
 import type { Ctx } from './context';
 import { $, store, storeWatch } from './context';
 import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGrid, type LayoutMeta } from '../data/layoutsApi';
+import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
 import { onDispose } from './life';
 import { askLocked } from './locked';
@@ -38,9 +47,16 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
   'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
   'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
+  'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
   'ml.wl.'] as const;                        // EXEC-TERMINAL-ALERTS A6: the list the Watchlist panel shows, the account's lists, not the chart's
 
-const ACTIVE_KEY = 'ml.layout.active', AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
+export const ACTIVE_KEY = 'ml.layout.active';
+const AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
+/** RF36: the open layout's id in its mark (the stored text of ACTIVE_KEY, written when a layout is opened or saved), or null */
+export function activeLayoutId(mark: string | null): string | null {
+  try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
+  catch { return null }
+}
 const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;
 const TF_LABEL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
@@ -73,6 +89,7 @@ export function applyState(s: Record<string, string>, set: (k: string, v: string
 }
 
 interface Active { id: string; name: string; revision: number }
+const alertWords = (n: number) => n === 1 ? 'an alert' : `${n} alerts`;
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
 const ICON = {
   chev:'<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>',
@@ -180,16 +197,20 @@ export function initLayouts(ctx: Ctx) {
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       if (loud) say(`Saved “${r.name}”`);
     } catch (e: any) {
-      if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
+      if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); drawingScope.set(null, true); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
       else fail(e, 'The layout could not be saved. Try again in a minute; your chart is unchanged.');
     }
   }).catch(() => {});
   const saveAs = async (title: string, suggest: string) => {
     await fetchList();
     const name = await askName(title, freeName(suggest), async n => {
-      const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null) });
+      // RF36 (UD500 A): the new layout holds a copy of the drawings shown, once every change waiting is on the account
+      await drawingScope.flush();
+      const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null),
+        drawings_from:drawingScope.layout() ?? 'no_layout' });
       setGridBase(sent ? grid : null);                         // a new layout holds what was sent: no grid when none was
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
+      drawingScope.set(r.layout_id);                           // its drawings from now on (the same, copied)
     });
     if (name) say(`Saved “${active!.name}”`);
   };
@@ -411,7 +432,7 @@ export function initLayouts(ctx: Ctx) {
       <div class="lay-btns"><button type="button" class="lay-b2" data-x>Close</button></div>`, 'Open layout', () => { redrawOpen = () => {} });
     dlg.classList.add('wide');
     const q = dlg.querySelector('input') as HTMLInputElement, box = dlg.querySelector('.lay-list') as HTMLElement;
-    let armed = '';
+    let armed = '', armedAlerts = 0;                // RF36: the second ask, naming the alerts that read the layout's drawings
     const day = (t: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric' }).format(new Date(t)).replace('Sept', 'Sep');
     const draw = (focus?: string) => {
       if (listError) { box.innerHTML = `<div class="lay-msg">${esc(listError)}</div>`; return }
@@ -420,12 +441,14 @@ export function initLayouts(ctx: Ctx) {
         return `<div class="lay-orow${on ? ' on' : ''}" role="option" tabindex="0" data-open="${l.layout_id}" aria-selected="${on}">
           ${starBtn(l)}
           <span class="lay-iname"><b title="${esc(l.name)}">${esc(l.name)}</b><small>${esc(l.summary || '')} · saved ${day(l.updated_at)}</small></span>
-          <button type="button" class="lay-del${armed === l.layout_id ? ' armed' : ''}" data-del="${l.layout_id}" aria-label="${esc(armed === l.layout_id ? `Click again to delete “${l.name}”` : `Delete “${l.name}”`)}">${armed === l.layout_id ? 'Delete?' : ICON.trash}</button></div>` }).join('')
+          <button type="button" class="lay-del${armed === l.layout_id ? ' armed' : ''}" data-del="${l.layout_id}" aria-label="${esc(armed !== l.layout_id ? `Delete “${l.name}”`
+            : armedAlerts ? `Click again to delete “${l.name}” and ${armedAlerts === 1 ? 'the alert that uses' : `the ${armedAlerts} alerts that use`} its drawings` : `Click again to delete “${l.name}”`)}">${armed !== l.layout_id ? ICON.trash
+            : armedAlerts ? `Delete with ${alertWords(armedAlerts)}?` : 'Delete?'}</button></div>` }).join('')
         : `<div class="lay-msg">${list.length ? 'No layout matches.' : 'No saved layouts yet. Use Save layout to keep this chart.'}</div>`;
       if (focus) (box.querySelector(focus) as HTMLElement | null)?.focus();
     };
     redrawOpen = () => draw();
-    q.addEventListener('input', () => { armed = ''; draw() });
+    q.addEventListener('input', () => { armed = ''; armedAlerts = 0; draw() });
     (dlg.querySelector('[data-x]') as HTMLElement).onclick = close;
     dlg.addEventListener('keydown', e => {
       const t = e.target as HTMLElement;
@@ -440,11 +463,21 @@ export function initLayouts(ctx: Ctx) {
       if (star) { const id = star.dataset.star!; toggleStar(id, () => draw(), `.lay-list [data-star="${id}"]`); return }
       if (del) {
         const id = del.dataset.del!;
-        if (armed !== id) { armed = id; draw(`[data-del="${id}"]`); return }
+        if (armed !== id) { armed = id; armedAlerts = 0; draw(`[data-del="${id}"]`); return }
         try {
           const at = [...box.querySelectorAll('.lay-orow')].findIndex(r => (r as HTMLElement).dataset.open === id);
-          await layoutsApi.remove(id); list = list.filter(l => l.layout_id !== id); armed = '';
-          if (active && active.id === id) { setActive(null); forgetBase() }
+          try { await layoutsApi.remove(id, armedAlerts > 0) }
+          catch (er) {
+            /* RF36 (EXEC-TERMINAL-ALERTS A6, every removal of a drawing an alert reads asks first): the layout's drawings
+               go with it, so the server names the alerts that read them; the button asks once more with their number */
+            if (!(er instanceof LayoutApiError && er.code === 'LAYOUT_ALERTS') || armedAlerts) throw er;
+            armedAlerts = Math.max(1, Number(er.details?.alerts) || 1);
+            const l = list.find(x => x.layout_id === id);
+            say(`The drawings of “${l?.name ?? 'this layout'}” are used in ${alertWords(armedAlerts)}: deleting the layout deletes ${armedAlerts === 1 ? 'it' : 'them'} too. Click Delete again to delete both.`);
+            draw(`[data-del="${id}"]`); return;
+          }
+          list = list.filter(l => l.layout_id !== id); armed = ''; armedAlerts = 0;
+          if (active && active.id === id) { setActive(null); forgetBase(); drawingScope.set(null, true) }
           draw(); say('Layout deleted');
           const rows = box.querySelectorAll<HTMLElement>('.lay-orow'); (rows[Math.min(at, rows.length - 1)] || q).focus();
         } catch (er: any) { if (er instanceof LayoutApiError && er.status === 404) { await fetchList(); draw() } fail(er, 'The layout could not be deleted. Try again in a minute.') }

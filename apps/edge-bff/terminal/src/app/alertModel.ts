@@ -45,7 +45,20 @@ export function outputLabel(label: string, title: string, base: string): string 
     const extra = title.slice(open.length, -1).replace(/^[,\s]+/, '');
     if (extra) return `${label} (${extra})`;
   }
+  /* ERRORS M977 (M845's check failing since UD457): the indicator's title may name a setting of another of its outputs (FL34's
+     "change vs 1D ago" while its Change line is drawn), so an output's own title holds fewer settings than the indicator's:
+     what it adds is its settings the indicator's title lacks (none: its name alone, "Level") */
+  const t = settingsOf(title), b = settingsOf(base);
+  if (t && b && t.name === b.name) {
+    const left = [...b.args], extra = t.args.filter(a => { const k = left.indexOf(a); if (k < 0) return true; left.splice(k, 1); return false });
+    return extra.length ? `${label} (${extra.join(', ')})` : label;
+  }
   return `${label} · ${title}`;
+}
+/** a title "Name (a, b, c)": its name and its settings in order; null for a title without them */
+function settingsOf(s: string): { name: string; args: string[] } | null {
+  const i = s.indexOf(' (');
+  return i > 0 && s.endsWith(')') ? { name:s.slice(0, i), args:s.slice(i + 2, -1).split(',').map(x => x.trim()).filter(Boolean) } : null;
 }
 /** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M843): a price rounded with thousands
     commas, a percent with at most two decimals and its % sign, any other at most two decimals (four below 1). */

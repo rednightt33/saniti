@@ -29,7 +29,7 @@
    and the lower line at that bar (the last low alone where the line has left the price range).
    One signal per last high: the four-point reading of a five-point pattern is its duplicate.
 
-   The wedge's own rules (the user 2026-12-19, CP89 "Go, toleransi 10%", galleries W1 to W5 and V1; config.wedge; Falling
+   The wedge's own rules (the user 2026-12-19, CP93 "Go, toleransi 10%", galleries W1 to W5 and V1; config.wedge; Falling
    Wedge and, mirrored, Rising Wedge only):
    - its breakout is a close above the LAST HIGH, a level line (the user: "Merah level breakout"), not above the falling
      upper line: the price has to take back the pattern's last high. Until then the last low goes on following the price

@@ -38,7 +38,7 @@ import { joinParts, pickAt, type AlgoData, type AlgoPart } from './algo/model';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { lineLocked, lockClear, lockKeep, lockKeys, lockToggle, nearestLine, onLock, setEscHook } from './invSpot';
 import { SIDE_WORD, badgeInk, cleanLines, dailyCloses, escStep, keyCode, lightShade, lineData, lineKey, lineTag, fitLabels, nextMembers, nextRulePicks, niceDomain,
-  pickView, rangeRow, rightRoom, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type Side } from '../data/invWindow';
+  pickView, rangeRow, homeSpan, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type Side } from '../data/invWindow';
 import '../styles/invWindow.css';
 
 /** the window's choices, kept with the other windows' (ml.winst.inv) */
@@ -145,13 +145,15 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   /* the panes start LEFT px into the chart (their plot at their own left edge): the "0" of the lines' pane stands in that
      margin, outside them, so no pixel left of a plot is a value-axis zone of the module (its 'y'): the value axis is the
      right one alone ('r'), the one the user drags (mockup v2) */
-  const home = (): DWin => { const n = N(), ro = rightRoom(n, Math.max(0, ...st.lines.map(badgeW)), plotW()); return { x0:0, x1:Math.max(n - 1, 1) + ro, y0:-1, y1:1, r0:-1, r1:1 } };
+  /* RF34 (UD487 C): the default view starts where the daily close starts (data/invWindow.ts homeSpan); the older broker
+     sessions are reached by a zoom out or a move left (limits below keep 0 reachable) */
+  const home = (): DWin => { const [x0, x1] = homeSpan(N(), prices.first, Math.max(0, ...st.lines.map(badgeW)), plotW()); return { x0, x1, y0:-1, y1:1, r0:-1, r1:1 } };
   const span = (z: DWin) => z.x1 - z.x0;
   /* the limits the module keeps a gesture in (CHART_INTERACTIONS.md C2, C3): a move may go right until the last 10 sessions
      are left (mockup v7); a zoom out stops at the default view's span (or what a move already showed) */
   const limits = (z: DWin): DWin => {
     const n = N(), h = home(), sm = span(h);
-    const x = R.mode === 'pan' ? [0, Math.max(n - 10, 1) + span(z)] : [0, Math.max(sm, z.x1)];
+    const x = R.mode === 'pan' ? [0, Math.max(n - 10, 1) + span(z)] : [0, Math.max(sm, h.x1, z.x1)];   // RF34: a zoom out reaches the first broker session
     return { x0:x[0], x1:x[1], r0:-7, r1:7 } as DWin;            // no 'y': the value axis is the right one alone
   };
   const atHome = () => { const h = home(); return !!R.z && R.z.every(q => Math.abs(q.x0 - h.x0) < 1e-6 && Math.abs(q.x1 - h.x1) < 1e-6 && Math.abs(q.r0! + 1) < 1e-9 && Math.abs(q.r1! - 1) < 1e-9) };
@@ -278,12 +280,16 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   }
   const note = (v0: number, v1: number) => {
     const z = R.z![0], parts: string[] = [];
+    /* RF34: the default view starts at the first close; the older broker sessions are named only while they exist and are out
+       of view, the close's start only while it is in view after older sessions */
+    const fromClose = prices.first > 0;
     if (R.picking) parts.push('Drag over the chart to pick a period · Esc cancels');
-    else if (!atHome()) parts.push(`Zoomed: ${numberFormat('en-US').format(Math.max(0, v1 - v0 + 1))} sessions · Reset zoom shows all`);
+    else if (!atHome()) parts.push(`Zoomed: ${numberFormat('en-US').format(Math.max(0, v1 - v0 + 1))} sessions · Reset zoom shows ${fromClose ? `every session from the first close (${day(B().dates[prices.first])})` : 'all'}`);
     if (v0 > v1) parts.push('No session in view: move left or Reset zoom');
     if (R.leftOut) parts.push(`${R.leftOut} line label${R.leftOut > 1 ? 's' : ''} left out: point at a line to read it`);
     else if (prices.first > v0 && prices.first <= v1 + 1) parts.push(`The close starts ${day(B().dates[prices.first])}: no daily price before it`);
     else if (prices.first < 0) parts.push('No daily price for these sessions');
+    else if (fromClose && v0 > 0 && v0 >= prices.first) parts.push(`Broker data from ${day(B().dates[0])}, before the first close: zoom out or move left to see it`);
     const t = parts.join(' · '); if (znote.textContent !== t) { znote.textContent = t; znote.title = t }
   };
 

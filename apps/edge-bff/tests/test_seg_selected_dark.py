@@ -17,7 +17,7 @@ COPIES = sorted(p for p in EDGE.glob('*/src/styles/edge-canonical.css'))
 
 def dark_rule(css):
     i = css.index(':root:is(.dark,[data-theme="dark"]) .seg button:is(')
-    return css[i:css.index('box-shadow:none}', i) + len('box-shadow:none}')]
+    return css[i:css.index('box-shadow:none !important}', i) + len('box-shadow:none !important}')]
 
 
 def depth_at(css, i):
@@ -28,7 +28,7 @@ def depth_at(css, i):
 
 def test_the_system_fills_the_selected_segment_with_ink_in_dark():
     rule = dark_rule(SYSTEM.read_text())
-    assert 'background:var(--text);color:var(--surface);box-shadow:none' in rule
+    assert 'background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important' in rule
     assert ':hover{' in rule, 'the pointer over a selected button would give it the light ink again'
     for k in ('.on', '[aria-pressed="true"]', '[aria-selected="true"]', '[aria-checked="true"]'):
         assert k in rule
@@ -61,3 +61,23 @@ def test_the_shell_mini_tabs():
     html = (EDGE / 'static/index.html').read_text()
     assert re.search(r'html\.dark \.app \.conversation-panel \.mini-tabs button\.active,html\.dark \.app \.monitor-layout \.conversation-panel '
                      r'\.mini-tabs button\.active\{background:var\(--text\);color:var\(--surface\);box-shadow:none;\}', html)
+
+
+def test_no_page_rule_outranks_the_dark_rule():
+    """ERRORS M980 (2026-12-18, the overdue RF4 check): the Backtest condition window's own rules for its selected segments
+    (`#cw .seg button.on`, `#cw #cwSide button.on`: an id outranks the rule's classes) kept the light raised white in the
+    dark theme, #111 on a #232323 track; and a page that reads the layer from a cascade layer loses to any of its own
+    unlayered rules, whatever their weight. The rule's declarations are !important, so no page rule for a selected segment,
+    in a window or a dialog included, outranks it; and no page answers with !important of its own on a selected button's
+    fill (it would contest the rule)"""
+    assert dark_rule(SYSTEM.read_text()).count('!important') == 3
+    contest = []
+    for css_path in sorted(EDGE.glob('*/src/styles/*.css')):
+        if css_path.parts[-4] == 'terminal' or css_path.name == 'edge-canonical.css':
+            continue
+        css = re.sub(r'/\*.*?\*/', '', css_path.read_text(), flags=re.S)
+        for sel, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+            if re.search(r'(\.on\b|aria-(pressed|selected|checked)="true")', sel) and re.search(r'background[^;]*!important', body) \
+                    and ':root:is(.dark,[data-theme="dark"]) .seg button:is(' not in sel:
+                contest.append(f'{css_path.relative_to(EDGE)}: {sel.strip()[:80]}')
+    assert contest == [], contest

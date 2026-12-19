@@ -3,26 +3,43 @@
    pane, Apply · n) and Universe (Sector, Industry, Index; picks in one group are any of them, in two groups both; Apply
    is off when nothing would match, R-26). A dialog keeps the focus inside (Tab cycles), Escape and Cancel close it and
    give the focus back to the control that opened it, and its header drags it. A tick or a removed chip redraws the list;
-   the focus stays on that tick, or moves to the next chip (check C1207-D05's mechanism). */
+   the focus stays on that tick, or moves to the next chip (check C1207-D05's mechanism). The Universe dialog's body and frame
+   are shared with Broker P&L (shared/uni-picker.ts, shared/uni-frame.ts: round4-u, UD497 B); the Brokers dialog keeps frame()
+   below. */
 import { S } from './state.ts';
 import * as C from './ctx.ts';
-import { esc } from './fmt.ts';
+import { dLong, esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
 import { keepFocus } from './focus.ts';
 import { CLASSES, anyClass, brokerRow, brokerTitle, classPick, classWord, openBrokerPicker, pickList, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
 import type { Who } from './state.ts';
+import { UNI_WORDS, drawUni, type UniGroupView } from '../../shared/uni-picker.ts';
+import { UNI_FRAME_WORDS, openUniFrame } from '../../shared/uni-frame.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
 let back: HTMLElement | null = null;
 export function closePicker() { document.querySelector('.pk')?.remove(); if (back?.isConnected) back.focus({ preventScroll: true }); back = null }
+/** a dialog in the middle of the window */
+function centre(pk: HTMLElement) {
+  const r = pk.getBoundingClientRect();
+  pk.style.left = Math.max(8, (innerWidth - r.width) / 2) + 'px'; pk.style.top = Math.max(8, (innerHeight - r.height) / 2) + 'px';
+}
+/* round4-u (KNOWN SLOP KS-04): a dialog moved inside the window, and kept there when the window changes size (the Universe
+   dialog was centred on its empty body and then grew: 63 px past the foot of a 1152 x 650 window, 180 px past a phone's) */
+const keepIn = (pk: HTMLElement) => {
+  const r = pk.getBoundingClientRect();
+  pk.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, r.left)) + 'px'; pk.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, r.top)) + 'px';
+};
 function frame(title: string, body: string, foot: string, wide = false): HTMLElement {
   closePicker();
   back = document.activeElement as HTMLElement | null;
   document.body.insertAdjacentHTML('beforeend', `<div class="pk${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="pk-h"><b>${esc(title)}</b><button type="button" class="iconbtn sm" data-pkx aria-label="${esc(W.close)}"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="pk-b">${body}</div><div class="pk-f">${foot}</div></div>`);
   const pk = document.querySelector('.pk') as HTMLElement;
-  const r = pk.getBoundingClientRect();
-  pk.style.left = Math.max(8, (innerWidth - r.width) / 2) + 'px'; pk.style.top = Math.max(8, (innerHeight - r.height) / 2) + 'px';
+  centre(pk);
+  // after the resize's other work, so the dialog is kept in at its new height (the Universe dialog: shared/uni-frame.ts)
+  const keep = () => { if (!pk.isConnected) { removeEventListener('resize', keep); return } requestAnimationFrame(() => { if (pk.isConnected) keepIn(pk) }) };
+  addEventListener('resize', keep);
   // the header drags it, kept inside the window (LB-I21)
   const h = pk.querySelector('.pk-h') as HTMLElement;
   h.onpointerdown = e => {
@@ -82,37 +99,44 @@ export function brokersPicker(start: string[], apply: (codes: string[]) => void)
   if (matchMedia('(pointer: fine)').matches) inp.focus();
 }
 
-/** the Universe picker: Sector, Industry, Index */
+/** the Universe picker: Sector, Industry, Index. Its three groups are the shared body (shared/uni-picker.ts, the same picker
+    as Broker P&L's: round4-u, the user 2026-12-18 "terlalu dempet") and its frame the shared frame (shared/uni-frame.ts,
+    UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"); this page gives its choices, their counts (the stocks past
+    the liquidity gate) and its Apply rule (off when no stock would match, R-26) */
 export function universePicker(apply: (u: Uni) => void) {
   const b = C.base(), liq = b.stocks.filter(s => liquid(s, S.gate)), m = C.members();
   const D: Uni = { sec: [...S.uni.sec], ind: [...S.uni.ind], idx: [...S.uni.idx] };
   const inds = [...new Set(b.stocks.map(s => s.industry).filter(Boolean) as string[])].sort();
-  const pk = frame(W.pick.uniTitle, `<label class="q">${'<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>'}<input type="search" placeholder="Search" aria-label="Search sectors, industries and indexes"></label><div class="uni-g"></div><p class="mut">${esc(W.pick.rule)}</p>`,
-    `<span class="pk-m mut"></span><span class="grow"></span><button type="button" class="btn sm ghost" data-uclear>${esc(W.pick.clear)}</button><button type="button" class="btn sm" data-cancel>${esc(W.pick.cancel)}</button><button type="button" class="btn sm primary" data-apply>Apply</button>`, true);
-  const inp = pk.querySelector('input') as HTMLInputElement, g = pk.querySelector('.uni-g') as HTMLElement;
+  closePicker();
+  back = document.activeElement as HTMLElement | null;
+  let q = '';
   const count = (u: Uni) => liq.filter(s => picked(s, u, m)).length;
-  const grp = (k: keyof Uni, title: string, items: [string, string, number][], none: string) => `<div class="ug"><b>${esc(title)} <span class="mut">${items.length}</span></b>${items.length ? items.map(([v, lb, n]) => `<label class="ur${n ? '' : ' zero'}"><input type="checkbox" data-g="${k}" value="${esc(v)}"${D[k].includes(v) ? ' checked' : ''}><span>${esc(lb)}</span><span class="mut">${n}</span></label>`).join('') : `<p class="mut">${esc(none)}</p>`}</div>`;
-  const draw = () => keepFocus(pk, drawGroups, () => inp);
-  const drawGroups = () => {
-    const q = inp.value.trim().toLowerCase(), f = (x: string) => !q || x.toLowerCase().includes(q);
-    const sec = b.sectors.filter(f).map(s => [s, s, liq.filter(x => x.sector === s).length] as [string, string, number]);
-    const ind = inds.filter(f).map(s => [s, s, liq.filter(x => x.industry === s).length] as [string, string, number]).sort((x, y) => y[2] - x[2]);
-    const idx = b.lists.filter(l => f(l.code) || f(l.name)).map(l => [l.code, l.name === l.code ? l.code : `${l.code} · ${l.name}`, liq.filter(x => m.get(l.code)?.has(x.t)).length] as [string, string, number]);
-    g.innerHTML = grp('sec', W.pick.sector, sec, '') + grp('ind', W.pick.industry, ind, W.pick.noIndustry) + grp('idx', W.pick.index, idx, W.pick.noIndex);
-    const n = count(D);
-    (pk.querySelector('.pk-m') as HTMLElement).textContent = n ? W.pick.match(n, liq.length) : W.pick.zero;
-    (pk.querySelector('[data-apply]') as HTMLButtonElement).disabled = n === 0;
-  };
-  inp.oninput = draw;
-  g.onchange = e => { const c = e.target as HTMLInputElement, k = c.dataset.g as keyof Uni; if (c.checked) D[k].push(c.value); else D[k] = D[k].filter(x => x !== c.value); draw() };
-  pk.addEventListener('click', e => {
-    const t = e.target as HTMLElement;
-    if (t.closest('[data-uclear]')) { D.sec = []; D.ind = []; D.idx = []; draw() }
-    if (t.closest('[data-apply]') && count(D) > 0) { closePicker(); apply(D) }
+  const fr = openUniFrame({
+    cls: 'pk', close: closePicker, search: v => { q = v.toLowerCase(); draw() },
+    clear: () => { D.sec = []; D.ind = []; D.idx = []; draw() },
+    apply: () => { if (count(D) > 0) { closePicker(); apply(D) } },
   });
+  const pk = fr.root, g = fr.grid;
+  // every choice of a group in its order: [value, name, code (an index whose name is not its code), stocks]
+  const sec = b.sectors.map(s => [s, s, '', liq.filter(x => x.sector === s).length] as Choice);
+  const ind = inds.map(s => [s, s, '', liq.filter(x => x.industry === s).length] as Choice).sort((x, y) => y[3] - x[3]);
+  const idx = b.lists.map(l => [l.code, l.name || l.code, l.name && l.name !== l.code ? l.code : '', liq.filter(x => m.get(l.code)?.has(x.t)).length] as Choice);
+  const view = (k: keyof Uni, title: string, all: Choice[], empty: string, note?: string): UniGroupView => ({
+    key: k, title, total: all.length, picked: D[k].length, note, empty,
+    rows: all.filter(([v, lb]) => !q || v.toLowerCase().includes(q) || lb.toLowerCase().includes(q)).map(([v, lb, code, n]) => ({ value: v, label: lb, code: code || undefined, n, on: D[k].includes(v), zero: !n })),
+  });
+  const draw = () => keepFocus(pk, drawGroups, () => fr.input);
+  const drawGroups = () => {
+    drawUni(g, [view('sec', W.pick.sector, sec, ''), view('ind', W.pick.industry, ind, W.pick.noIndustry),
+      view('idx', W.pick.index, idx, W.pick.noIndex, b.lists.length && b.listsAsOf ? UNI_WORDS.asOf(dLong(b.listsAsOf)) : undefined)], { frame: pk });
+    const n = count(D);
+    fr.foot(n ? UNI_FRAME_WORDS.match(n, liq.length) : W.pick.zero, D.sec.length + D.ind.length + D.idx.length, n > 0);
+  };
+  g.onchange = e => { const c = e.target as HTMLInputElement, k = c.dataset.g as keyof Uni; if (c.checked) D[k].push(c.value); else D[k] = D[k].filter(x => x !== c.value); draw() };
   draw();
-  if (matchMedia('(pointer: fine)').matches) inp.focus();
+  fr.place();                                   // in the middle of the window as drawn, not as its empty body was
 }
+type Choice = [value: string, label: string, code: string, n: number];
 /** the Universe button's words */
 export function uniLabel(u: Uni = S.uni): string {
   const all = [...u.sec, ...u.ind, ...u.idx];

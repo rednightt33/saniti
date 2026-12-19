@@ -20,7 +20,9 @@ from conftest import FakeOrc
 ORIGIN = {'Origin': 'http://testserver'}
 MIGRATION = Path(__file__).resolve().parents[3] / 'database/migrations/20261106_001_edge_bff_terminal_layouts.sql'
 GRID_MIGRATION = MIGRATION.parent / '20261214_003_edge_bff_terminal_layouts_grid.sql'
-DROP = 'DROP TABLE IF EXISTS edge_bff.terminal_layouts'
+# RF36 (UD500 A): a layout's own drawings, whose foreign key names the layouts (tests/test_layout_drawings.py)
+DRAW_MIGRATION = MIGRATION.parent / '20261219_020_edge_bff_terminal_layout_drawings.sql'
+DROP = 'DROP TABLE IF EXISTS edge_bff.terminal_layout_drawings, edge_bff.terminal_layouts'
 A, B = 'lay_' + 'a' * 32, 'lay_' + 'b' * 32
 STATE = {'ml.ind.v1': '[{"def":"RSI","params":{"len":14},"on":true}]', 'ml.tf': 'D', 'ml.vol.on': '1'}
 # a layout of four charts as the page sends it (terminal src/app/grid/layoutGrid.ts)
@@ -260,7 +262,7 @@ def test_before_the_grid_migration_a_layout_of_one_chart_works_and_a_grid_is_503
             assert r.status_code == 503 and r.json()['error']['code'] == 'LAYOUTS_NOT_READY' and r.headers['retry-after'] == '30'
     finally:
         with app.app.state.store.connect() as c:
-            c.execute('TRUNCATE edge_bff.terminal_layouts')
+            c.execute('TRUNCATE edge_bff.terminal_layouts CASCADE')
         with psycopg.connect(database, autocommit=True) as conn:
             conn.execute(GRID_MIGRATION.read_text())
 
@@ -364,6 +366,7 @@ def test_the_migration_refuses_a_runtime_role_with_more_than_the_code_does(datab
             conn.execute(DROP)
             conn.execute(MIGRATION.read_text())
             conn.execute(GRID_MIGRATION.read_text())
+            conn.execute(DRAW_MIGRATION.read_text())
 
 
 def test_the_migration_refuses_public_with_any_privilege(database):
@@ -392,6 +395,7 @@ def test_the_migration_refuses_public_with_any_privilege(database):
             conn.execute(DROP)
             conn.execute(MIGRATION.read_text())
             conn.execute(GRID_MIGRATION.read_text())
+            conn.execute(DRAW_MIGRATION.read_text())
 
 
 def test_the_table_holds_its_rules(database):
