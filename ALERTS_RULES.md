@@ -207,6 +207,8 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   (dulu `EDGE_ALERT_EMAIL_BUDGET`, 60 sehari) dihapus. Kuota Resend untuk kode masuk dan MFA ditinjau bersama paket Resend
   EDGE (register UD337).
 - **Log** disimpan **90 hari** (keputusan 8A); panel Alerts di Terminal menampilkan 30 hari terakhir.
+- **Sudah dibaca** (user 2026-12-19): bunyi yang belum dibaca bertitik biru dan dihitung di "N new". Klik barisnya di Log
+  (halaman Alerts atau panel Alerts Terminal) menandai bunyi itu sudah dibaca; tombol **Mark all read** menandai semuanya.
 - **Siapa melihat apa**: Paid membuat alert dan membuka halaman Alerts; tidak login dan Free melihat tab Alerts dengan
   kotak Sign in / upgrade (keputusan 3A); `ACCESS_MATRIX.md`.
 

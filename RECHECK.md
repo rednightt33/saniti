@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 194 item
+## Fitur baru menunggu cek pertama: 195 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -217,10 +217,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
 | Alert: dialog | `feature/alert-layouts-l1` | An indicator alert follows its indicator's later settings (iid, src) | `4efefa6c` | branch |
 | Alert: halaman, panel, Screener/Backtest | `feature/alert-layouts-l4` | A click on an alert in the Terminal's Alerts panel shows its line | `4efefa6c` | branch |
+| Alert: halaman, panel, Screener/Backtest | `feature/alert-log-row-read` | A click on an unread firing in the Log marks it read | `413070e4` | branch |
 | Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | branch |
 | Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | branch |
 
-## Menunggu uji ulang: 851 item
+## Menunggu uji ulang: 852 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -461,7 +462,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
-| Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 6 | 0 | 4 | 2 | 0 | 0 |
+| Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 7 | 0 | 4 | 3 | 0 | 0 |
 | Alert: CI | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 5 | 0 | 3 | 1 | 1 | 0 |
 | Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Corporate Actions: geser lebar kolom tidak patah-patah | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2479,7 +2480,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/I-02` | Auto name of a gap alert carries an extra ' · <output>' suffix, not the agreed 'Low Below By 3% SMA (20, close)' | `afcf6a90` | beta | M955 | 0 |
 | `errors/M995` | A drawing with an alert offers Add alert again on right-click and Alt+A | `9d359818` | beta | M995 | 0 |
 
-### Alert: halaman, panel, Screener/Backtest (6)
+### Alert: halaman, panel, Screener/Backtest (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2489,6 +2490,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | beta | M954 | 0 |
 | `errors/M1002` | The Terminal's Alerts panel stale after the page's own alert changes | `4efefa6c` | branch | M1002 | 0 |
 | `errors/M1003` | A drawing's alarm mark left at the old height after the price scale settled | `4efefa6c` | branch | M1003 | 0 |
+| `errors/M1004` | The Alerts page's Mark all read read as plain text | `413070e4` | branch | M1004 | 0 |
 
 ### Alert: CI (5)
 
@@ -2648,7 +2650,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 851 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 852 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2656,9 +2658,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 194 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 195 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1605** |
+| **Total** | | **1607** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

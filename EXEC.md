@@ -27796,6 +27796,11 @@ Gelombang 3 (L5) menunggu go.
 - Tes: `terminal/tests/alertFollow.test.ts` (7), vitest Terminal 1.998, edge-bff `test_alerts.py` L1, `test_layout_drawings.py`,
   `test_storage_registry.py`; cek browser baru `verification/terminal_api/alerts/layouts_check.mjs` (11 PASS) dan
   `rail_check.mjs` (semua PASS).
+- **Tambahan user 2026-12-19 (dibangun bersama gelombang 2, `413070e4`):** "1. tulisan mark all read shud be somehow highlight
+  that its a button 2. opsi juga untuk klik row alert ya maka otomatis akan mark alert as read. buat itu then deploy gel 2."
+  Mark all read di halaman Alerts kini tombol berbingkai dengan ikon centang seperti Export CSV (ERRORS M1004); klik baris
+  Log yang belum dibaca menandai bunyi itu sudah dibaca (halaman Alerts dan panel Alerts Terminal; `POST /log/read {ids}`
+  yang sudah ada). Baris di tab Alerts (daftar alert) tidak berubah: kliknya tetap membuka chart.
 - **Temuan di luar lingkup:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators pada `main` `fd772493` (juga tanpa
   perubahan ini). Pemilik: sesi yang berikutnya mengubah tampilan Terminal (EXEC-REFINE-17DEC); pemicu: perubahan tampilan
   Terminal berikutnya.

@@ -10040,6 +10040,19 @@ in its staleness check.
   middle on the line's pixels).
 - **Lesson:** an overlay on a chart is placed again once the chart's scales settle.
 
+### M1004 — The Alerts page's "Mark all read" read as plain text, not a button (found 2026-12-19 by the user, a picture of the Log tab's "1 new": "tulisan mark all read shud be somehow highlight that its a button"; fixed in `413070e4`, on the branch; tested by its author only)
+
+- **Symptom:** in the Log tab's filter row, "Mark all read" had no border or fill, beside "Export CSV" drawn as a button, so it
+  looked like a label; the user asked how to clear "1 new" and did not see it as the way.
+- **Root cause (verified in the code):** `apps/edge-bff/alerts/src/app.ts` drew it as `btn sm ghost` (the design system's text
+  button, for a quiet action in a toolbar), while the row's other action took the bordered `btn sm`.
+- **General class:** an action drawn in a style of its own beside the shared one, so it reads as something else (KS-07).
+- **Solution:** `btn sm` with its check icon, as Export CSV (the same border and fill, measured in `test_alerts_page.py`); the
+  Terminal panel's own (already bordered) takes the icon too. With it, the user's request of the same day: a click on an
+  unread firing marks it read (both pages).
+- **Status:** fixed in `413070e4`, on the branch; tested by its author only.
+- **Lesson:** an action in a row of actions takes the row's button style; a quiet style is chosen only where no other action stands.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

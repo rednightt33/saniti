@@ -43094,6 +43094,58 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1004",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "M1004",
+   "title": "The Alerts page's Mark all read read as plain text",
+   "finding": "ERRORS M1004 symptom (found by the user): in the Log tab's filter row, Mark all read had no border or fill beside Export CSV drawn as a button, so it looked like a label.",
+   "errors": [
+    "M1004"
+   ],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "ERRORS M1004: btn sm with its check icon, as Export CSV",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_alerts_page.py (Chromium: border and background as Export CSV's, the icon)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Alerts page's Log at 1440, 1152, 390 and 360 px, light and dark: Mark all read reads as a button beside Export CSV, off when nothing is unread; look for other quiet buttons in rows of bordered ones.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-log-row-read",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Alert: halaman, panel, Screener/Backtest",
+   "run": "",
+   "finding_id": "log-row-read",
+   "title": "A click on an unread firing in the Log marks it read",
+   "finding": "The user 2026-12-19 (\"opsi juga untuk klik row alert ya maka otomatis akan mark alert as read\"): on the Alerts page's Log and the Terminal panel's Log, a click (or Enter) on an unread firing marks that firing read (POST /log/read {ids}); its dot and the N new count follow at once; a failure puts it back and says so; the Alerts tab's rows still open the chart.",
+   "errors": [],
+   "fix_commits": [
+    "413070e4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_alerts_page.py (the clicked firing only read in the database, then Mark all read); layouts_check.mjs (the panel's Log)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with two unread firings: click one in the Alerts page's Log and one in the Terminal panel's Log; read the dot, the N new count, the rail's red dot and the shell's Alerts tab mark, and the other page after a reload; keyboard Enter on a row; a failure (offline) puts the row back.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-ALERT-LAYOUTS gelombang 2 (tambahan user)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M998",
    "execution": "EXEC-REFINE-17DEC",
    "area": "Label sumbu harga utuh dan jarak di bawah toolbar",
