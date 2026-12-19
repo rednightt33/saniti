@@ -25060,6 +25060,21 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   W3 w03 0,54 (R), W2 w19 0,79 (N), tetapi W3 w19 0,28 (R) berada di antara gambar Y (0,33: W3 w02, w16; 0,30: W2 w20),
   jadi dari 59 gambar hanya batas kasar yang terbaca (>= 0,5: 0 Y dari 2); batas sumbu belum bisa ditentukan dan
   ditanyakan (CP88). Belum ada perubahan mesin; belum ada go.
+- **Koreksi user (2026-12-19) dan bacaan seluruh fingerprint:** "Ini tuh bukan hanya masalah jarak candle loh. Yes
+  candle its a 1 thing, tapi fingerprint bukan hanya jarak antar candle. Coba kau baca MD lagi." (handoff bagian 6 langkah
+  4: setiap angka fingerprint dibandingkan antara Ya dan bukan-Ya). `wedge_labels.py`, 83 gambar berlabel (W1+W2+W3: 44 Y,
+  39 bukan-Y). Pemisah terkuat (AUC; potongan terbaik: Y dipertahankan, bukan-Y dibuang): kaki terpendek >= 4 candle (0,82;
+  42/44, 20/39); D-E >= 6 (0,81; 33/44, 29/39); D-E dibagi panjang pola >= 11% (0,76; 41/44, 20/39); low terakhir dekat
+  garis bawah, `last_low_to_lower_line` <= 0,19 lebar (0,75; 31/44, 29/39); bentang dua titik garis bawah <= 60% panjang
+  (0,73; 36/44, 25/39); dorongan candle breakout >= 0,52 ATR (0,73; 30/44, 28/39); keseimbangan kaki (terpendek/terpanjang)
+  >= 0,3 (0,72; 28/44, 29/39); volume relatif breakout >= 0,9 (0,71; 32/44, 28/39); panjang pola >= 45 candle (0,71; 25/44,
+  31/39). Tidak memisahkan (AUC dekat 0,5): penyempitan, kemiringan dua garis, lebar pola, gerak sebelumnya, EMA50, ADX,
+  posisi 52 minggu. Sesudah D-E >= 5 (55 gambar, 39 Y): 16 bukan-Y tersisa, tidak ada angka yang memisahkan dengan jelas
+  (terbaik: volume relatif breakout >= 1,06: 24/39, 13/16; rentang candle titik atas <= 30% tinggi pola: 25/39, 12/16),
+  jadi sisanya kelas kesalahan yang belum punya angka (sumbu w03/w19 salah satunya): alasannya ditanyakan ke user.
+  Batas bacaan: W2 dan W3 disampel menurut jarak, jadi jarak lebih terwakili; nilai "di breakout" milik breakout versi
+  mesin, sedangkan gambar W2/W3 dipotong di breakout versi user. Di seluruh data latihan: dari 986 wedge Loose yang
+  menembus puncak terakhir, kaki terpendek 1 candle 312, 2-3 candle 340, >= 4 candle 334.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.
