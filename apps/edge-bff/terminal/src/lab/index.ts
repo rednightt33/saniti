@@ -769,6 +769,10 @@ function cpShape(x: any, last: number) {
   const role = (r: string) => x.lines.find((l: any) => l.role === r);
   const upper = role('upper'), lower = role('lower'), neck = role('neckline'), pole = role('pole');
   const conf: number | null = x.times.confirmed, brk: number = x.levels.breakout, fe = own[own.length - 1].index;
+  /* CP89 (the user 2026-12-19, a sketch: "Opsi D tapi yang di draw hanya garis merah saja") and CP90 (1): a continuation wave
+     and a tight flag are measured moves: the pole, the breakout line from the pole's end, and a dotted leg from the breakout
+     to the target, as long as 0.8 of the pole (the target's own factor); their correction is not drawn */
+  const measured = /^continuation_|_tight_flag$/.test(x.type);
   const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
   const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
   const fill: CpPt[] = [], lines: CpLine[] = [], seg = (i0: number, v0: number, i1: number, v1: number, dash: boolean, r: string) => lines.push({ i0, v0, i1, v1, dash, role: r });
@@ -781,7 +785,10 @@ function cpShape(x: any, last: number) {
     let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
     if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
     xe = Math.max(xe, ux, lx);
-    fill.push([ux, cpLineAt(upper, ux)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [lx, cpLineAt(lower, lx)]);
+    /* CP90 (2): the area from the later first touch of the two lines, so the move into the pattern is not shaded (a
+       diagonal left edge from one line's first touch to the other's shaded it); each line still from its own touch */
+    const fx = Math.max(ux, lx);
+    fill.push([fx, cpLineAt(upper, fx)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [fx, cpLineAt(lower, fx)]);
     seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
     if (!pole) nameAt = Math.min(ux, lx);
     zw = 1.6;
@@ -800,8 +807,11 @@ function cpShape(x: any, last: number) {
       nameAt = lead.index;
     }
     const lastA = own[own.length - 1];
-    if (conf !== null && lastA.index < bi) seg(lastA.index, lastA.price, bi, brk, true, 'breakout_leg');
-    if (pts.length) fill.push(...pts, conf !== null ? [bi, brk] : [lastA.index, P(lastA.index)], [pts[0][0], P(pts[0][0])]);
+    if (measured) zig = [];      // CP89, CP90 (1): no correction line, no area (the user's sketch: the pole, the breakout line, the leg)
+    else {
+      if (conf !== null && lastA.index < bi) seg(lastA.index, lastA.price, bi, brk, true, 'breakout_leg');
+      if (pts.length) fill.push(...pts, conf !== null ? [bi, brk] : [lastA.index, P(lastA.index)], [pts[0][0], P(pts[0][0])]);
+    }
     const nx0 = Math.min(pts.length ? pts[0][0] : bi, br ? br.a.index : bi);
     seg(nx0, P(nx0), bi, P(bi), true, br ? br.role : 'neckline');
   }
@@ -810,7 +820,9 @@ function cpShape(x: any, last: number) {
   const word = /double|triple/.test(x.type) ? (/bottom/.test(x.type) ? 'Bottom' : 'Top') : '', hs = /head_and_shoulders/.test(x.type);
   const named = hs ? own.filter((a: any) => /^(shoulder_left|head|shoulder_right)$/.test(a.role)) : word ? own.filter((a: any) => /^extreme_\d+$/.test(a.role)) : [];
   const labels = named.map((a: any, j: number) => ({ i: a.index, v: a.price, label: word ? `${word} ${j + 1}` : ['Left shoulder', 'Head', 'Right shoulder'][j] ?? '', below: a.kind === 'L' }));
-  return { fill, lines, zig, zw, nameAt, bi, labels };
+  /* the leg's run: half of the breakout line's (the user's sketch: a short dotted leg down to the label), at least 3 bars */
+  const leg = measured && pole ? Math.max(3, Math.round(0.5 * Math.max(0, bi - pole.b.index))) : 0;
+  return { fill, lines, zig, zw, nameAt, bi, labels, leg };
 }
 DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, n = B.C.length;
@@ -851,10 +863,10 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
       why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
       nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
-      target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
+      target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target, ...(g.leg ? { i1: bx + g.leg } : {}) } : null,
       /* CP88 B (the user 2026-12-19: "Pakai opsi B"): a pattern that never broke out has no target (CP83) unless it is
          selected: then the target it would have had, marked "if broken" (the engine's conditional level, M959) */
-      ifTarget: L.target !== null && noBreak ? { i: bx, v0: L.breakout, v1: L.target } : null,
+      ifTarget: L.target !== null && noBreak ? { i: bx, v0: L.breakout, v1: L.target, ...(g.leg ? { i1: bx + g.leg } : {}) } : null,
       info: { breakout: L.breakout, target: noBreak ? null : L.target, inval: noBreak ? null : L.invalidation, close: bars.C[last] } });
   });
   return d;
