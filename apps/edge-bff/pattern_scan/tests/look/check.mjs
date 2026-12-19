@@ -646,6 +646,19 @@ await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): t
   must(/Stage\s+In play/.test(await page.locator('#lv').innerText()), 'the chart\'s line does not say In play');
   must(!(await page.locator('#t').innerText()).includes('Confirmed'), '"Confirmed" in the table');
 });
+await step('PM1 the Pattern menu shows whole, past the filter bar\'s edge, at every width (ERRORS M961: the panel clipped it)', async () => {
+  for (const w of [1440, 1152, 390]) {
+    await open(w);
+    await page.evaluate(() => { const r = document.querySelector('.fbar').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
+    await page.locator('#fPatB').click(); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const e = document.getElementById('fPat'), q = e.getBoundingClientRect();
+      const pts = [[q.left + 6, q.top + 6], [q.right - 6, q.top + 6], [q.left + 6, Math.min(q.bottom, innerHeight) - 6], [q.right - 6, Math.min(q.bottom, innerHeight) - 6]];
+      return { box: [q.left, q.top, q.right, q.bottom].map(Math.round), seen: pts.map(([x, y]) => { const h = document.elementFromPoint(x, y); return !!h && e.contains(h) }) } });
+    must(r.seen.every(Boolean), `${w}: the Pattern menu is cut ${JSON.stringify(r)}`);
+    await page.keyboard.press('Escape');
+    await noSideways();
+  }
+});
 await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {
   await open(1440); await chartReady();
   await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250);
