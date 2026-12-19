@@ -27325,6 +27325,12 @@ lalu push `main`, hanya edge-bff/beta; live tidak berubah) dan jawaban UD502 B: 
 ada yang perlu saya confirm, sync to main and deploy." Syaratnya: perubahan UD502 B selesai, dicek agen utama sendiri, dan tidak
 ada hal baru yang perlu konfirmasi user; lalu sinkron dengan `main`, terapkan migrasi, push `main`.
 
+**Deploy beta 2026-12-19 (ronde 4 dan 5):** cek sendiri lulus, tidak ada yang perlu dikonfirmasi; sinkron dengan `main`
+`870fa082` (nomor cabang M960, M961, M962 diganti M980, M981, M993); migrasi `20261219_020` diterapkan (DRYRUN `83f744fa`, APPLY
+`4d2b4675`, dibaca ulang: 11 layout mewarisi, 34 set per ticker); `main` `870fa082` → `8ee3a90f`, edge-bff `df919684` SUCCESS,
+layanan lain SKIPPED; live tetap `6c739f7f` (RAILWAY_CHANGELOG dan DATABASE_CHANGELOG tanggal ini). Belum diuji agen lain: re-check
+aturan 8 menunggu persetujuan user (model dan tingkat berpikir pilihan user).
+
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
