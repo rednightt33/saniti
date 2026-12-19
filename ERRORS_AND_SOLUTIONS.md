@@ -10110,7 +10110,7 @@ in its staleness check.
 - **Lesson:** an input that fires faster than the screen draws is applied once per frame; a fit that depends on the end state
   runs at the end of the gesture, not on every step.
 
-### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; answered UD500 A 2026-12-19; fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` on the branch, not deployed; tested by its author only; migration `20261219_020` not applied)
+### M990 — Terminal: a new layout shows the drawings of the layout before it (found 2026-12-19 by the user: "Ketika create another layout, maka drawing from previous layout masih terbawa."; answered UD500 A 2026-12-19; fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86`, `b6ed1ca7d`, `89f756d93` on the branch, not deployed; tested by its author only; migration `20261219_020` not applied)
 
 - **Symptom:** after creating another layout in the Terminal, the drawings made in the previous layout are still on the chart.
 - **Verified cause:** a design gap, not a fault of the code as written: the drawings are kept per ticker on the EDGE account
@@ -10131,6 +10131,12 @@ in its staleness check.
   as before; the account's export and deletion include the new table. Tests: `tests/test_layout_drawings.py` 27, terminal
   `layout_drawings.test.ts` 11, a browser run against the real edge-bff (21 steps). **Status:** fixed in `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86` on the branch, not deployed; tested by its author only; migration
   `20261219_020` not applied (the user's go at the deploy). Questions UD501 (the plan's cap) and UD502 (alerts made before).
+  **UD502 B (the user 2026-12-19: "B: alert tetap pada gambar lama yang tidak terikat layout, dan tandanya hilang dari layout yang
+  sudah mengubah gambar itu."):** an alert made before RF36 (no layout in its reference) is never moved into a layout and keeps
+  reading the per-ticker set; a layout's save never deletes or changes it; its mark shows in a layout only while that layout
+  inherits the set, and a toast says so when the layout takes the set; removing that drawing in the layout asks nothing
+  (`drawingScope.removes`). Fixed in `b6ed1ca7d`, `89f756d93` on the branch; tested by its author only (test_layout_drawings 28,
+  layout_drawings.test.ts 13, a browser run).
 - **Lesson:** when a store is added, say which owner it follows (ticker, layout, browser, account) in the code and the docs.
 
 ### M976 — Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart (found 2026-12-19 by the user: "Terminal > top broker > expandable table, ketika klik periode custom, maka pop up box tidak auto hide untuk bisa select period ... Terutama point 1 takutnya ini masalah struktural."; fixed in `4328dbc3c`, `ff8485348` on the branch, not deployed; tested by its author only)
