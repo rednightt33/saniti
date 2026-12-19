@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-19 — EXEC-REFINE-17DEC RF39-RF42: the beta (`edge-bff`) on `fd772493` (axis labels, Indicators icon C, logo A/B, dark theme C)
+
+- **The user's words (2026-12-19):** "Deploy ke beta", answering the question that named the push of `main` (RF39 the price
+  axis labels whole and the 8 px gap under the Terminal's toolbar, RF40 the Indicators icon C, RF41 the logo A and B with
+  the favicon, RF42 the dark theme C on every page), that only `edge-bff` (the beta) deploys, with no migration, and that
+  the live site stays as it is.
+- **Sync:** `origin/main` `046b3236` contained in the session branch (merged in `fd772493`; no other push since); the beta
+  `/version` `3920f48d` (as recorded), the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged head:
+  Terminal vitest 1991, build, look_check11 PASS, edge-bff targeted 261, records 22, build-shell check.
+- **Order:** `main` `046b3236` → `fd772493` (fast-forward, 12:01 UTC): **`edge-bff` (the beta) `3e868389`** SUCCESS
+  (12:02:27); every other service SKIPPED (watch paths).
+- **Checks (after):** the beta `/version` `fd772493`; `/ready`, `/terminal-app/`, `/overview-app/`, `/sector-app/` 200;
+  `/favicon.svg`, `/brand-dark.svg`, `/favicon-32.png`, `/apple-touch-icon.png` (`?v=20261219`) 200 with their types, the
+  favicon the three-bar A; the live site stays `6c739f7f`. The design system's claude.ai copy rebuilt from the source
+  (artifact `SQwji2RLWXAf8ZKEcfcNww`, version `1797681760-6d38`: README, design-system.json, tokens.json, bundle.css and
+  the two standards).
+- **Rollback:** redeploy `c61c5b1b` on `edge-bff` (the beta on `3920f48d`).
+
 ## 2026-12-19 — EXEC-ALERT-LAYOUTS gelombang 1: the beta (`edge-bff`), screener-worker and pattern-worker on `3920f48d`; `alert-worker` and `backtest-worker` uploaded from it
 
 - **The user's words (2026-12-19):** "Go gelombang 1" (L2, L3, L7, L6), then "Deploy wave 1 to beta", answering the question

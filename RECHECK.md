@@ -215,8 +215,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Menu dipin untuk pengunjung | `feature/refine17-ud489` | A visitor's menu starts pinned on the Terminal | `78140ccb5` | beta |
 | Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
-| Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | branch |
-| Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | branch |
+| Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | beta |
+| Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | beta |
 
 ## Menunggu uji ulang: 848 item
 
@@ -483,8 +483,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: gambar per layout | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector: tampilan kuadran jendela sama dengan kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Label sumbu harga utuh dan jarak di bawah toolbar | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tema gelap: kartu lebih jelas | EXEC-REFINE-17DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Label sumbu harga utuh dan jarak di bawah toolbar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tema gelap: kartu lebih jelas | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2631,13 +2631,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M998` | Terminal: the top price label cut by or touching the toolbar's border | `168784ca7` | branch | M998 | 0 |
+| `errors/M998` | Terminal: the top price label cut by or touching the toolbar's border | `168784ca7` | beta | M998 | 0 |
 
 ### Tema gelap: kartu lebih jelas (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M999` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | branch | M999 | 0 |
+| `errors/M999` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | beta | M999 | 0 |
 
 ## Hitungan per status
 

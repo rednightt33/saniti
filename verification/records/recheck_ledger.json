@@ -42977,7 +42977,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "terminal vitest (priceAxis.test.ts), Backtest vitest 152, Screener vitest 2093, builds, look_check11, tests/test_chart_whole_labels.py 3",
    "status": "waiting",
    "open_row": "",
@@ -43002,7 +43002,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11, the shell screenshots",
    "status": "to_check",
    "open_row": "",
@@ -43027,7 +43027,7 @@
     "168784ca7"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_ui_1015c.py, test_ui_1019b.py, the shell screenshots light and dark",
    "status": "to_check",
    "open_row": "",
@@ -43054,7 +43054,7 @@
     "4ef766a30"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_dark_theme_tokens.py, test_sector_colors.py, test_focus_ring.py, test_seg_selected_dark.py, every page's vitest and build, the look checks with dark steps",
    "status": "waiting",
    "open_row": "",
