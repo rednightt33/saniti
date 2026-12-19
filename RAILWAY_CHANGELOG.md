@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-19 — ERRORS M1011 (the bundle tests' icon version): the beta (`edge-bff`) on `242f6fab`
+
+- **The user's words (2026-12-19):** to the question (a push of `main` rebuilding the beta's edge-bff with tests only, no change
+  a person sees, the live site unchanged): "Ok push".
+- **What moved:** the Screener's and the Backtest's bundle tests read the icon links from `static/index.html` (M1011); records.
+  No migration, no variable.
+- **Sync:** `origin/main` `5956092f`, contained in the session branch; the beta `/version` `c921a35b` (recorded); the three
+  services SKIPPED on `5956092f`, nothing WAITING or BUILDING. Screener bundle 35/35, Backtest bundle 6/6 on fresh builds.
+- **Push:** `main` `5956092f` → `242f6fab` (fast-forward, 18:22 UTC): **`edge-bff` (the beta) `ee77d40b`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED.
+- **Checks (after):** the beta `/version` `242f6fab`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `07d8ac87` (`c921a35b`).
+
 ## 2026-12-19 — EXEC-CHART-PATTERNS CP89, CP90 (ERRORS M1009, M1010): the beta (`edge-bff`), pattern-worker and screener-worker on `c921a35b`; another session's beta deploy of `65ae72fa` recorded
 
 - **The user's words (2026-12-19):** on the before/after page, "ganti dengan your proposed kecuali yang diatas" (the wedges,

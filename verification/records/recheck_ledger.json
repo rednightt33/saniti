@@ -43504,7 +43504,7 @@
     "1c957fe4"
    ],
    "fix_note": "screener/tests/bundle/bundle.test.mjs and backtest/tests/bundle.test.mjs read the icon links from static/index.html and require the built page to carry them",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Screener bundle 35 of 35, Backtest bundle 6 of 6 on fresh builds",
    "status": "waiting",
    "open_row": "",
