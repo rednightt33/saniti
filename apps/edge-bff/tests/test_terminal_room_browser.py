@@ -527,6 +527,9 @@ def test_the_menu_widens_on_the_terminal(beta):
             # while dragged the shown menu stays (the pointer is over the Terminal's frame now), over the page
             assert state(page) == ['shown', 'hidden'] and rect(page, '.ws-frame.on') == [0, 0, W, H]
             assert mid['w'] == round(MENU_MIN + names_at - 20 - x0) < names_at and mid['names'] is None and mid['shown'] == 1, mid
+            # wider without the names: the icons stay in their column, the selected ribbon at the menu's edge
+            assert abs(mid['icon'] - narrow['icon']) <= 0.5, (narrow, mid)
+            check_ribbon(page, 'terminal, wider without names')
             page.mouse.move(MENU_MAX + 60, 330, steps=6)                 # past the widest: it stops there
             page.wait_for_timeout(120)
             wide = menu(page)
@@ -613,6 +616,8 @@ def test_the_menu_widens_on_the_terminal(beta):
             page.wait_for_timeout(120)
             assert menu(page)['w'] == 200 and rect(page, '.ws-frame.on') == [200, 0, W, H], menu(page)
             assert rect(page, '.side-nav .side-edge')[2] == 120 and menu(page)['valuenow'] == '120'
+            assert abs(menu(page)['icon'] - narrow['icon']) <= 0.5      # the edge's line passes no icon
+            check_ribbon(page, 'terminal, pinned, narrowed while dragged')
             page.mouse.up()
             page.wait_for_timeout(200)
             assert menu(page)['w'] == 120 and rect(page, '.ws-frame.on') == [120, 0, W, H]

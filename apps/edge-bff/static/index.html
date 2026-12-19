@@ -11477,11 +11477,18 @@ html[data-room-tabs] .ws-room-pin{display:grid}
    beside its icon. Wide, every button is a row from 7.5 px to 8.5 px before the menu's edge (the 40 px buttons' own
    insets, the 1 px line), its icon in a 40 px box where it stood at 56 px (no icon moves), its name after it.
    ===================================================================================================================== */
-html[data-room-menu] .side-nav{width:var(--side-w,56px);--side-name-font:var(--fs-base,13px) var(--sans)}
-/* a pinned menu dragged: the page keeps its room until the drag ends (PAGE_PERFORMANCE.md rule 3: the Terminal's frame
-   resized on every frame cost 24-29 ms of layout per move and a long task on most moves at a 4x slower processor), so the
-   menu is never drawn narrower than that room meanwhile (no blank strip): its edge's line marks the new width */
-html.side-resizing[data-room-menu="pinned"] .side-nav{width:max(var(--side-w,56px),var(--side-room,56px))}
+/* --side-drawn: the width the menu is drawn at. A pinned menu dragged: the page keeps its room until the drag ends
+   (PAGE_PERFORMANCE.md rule 3: the Terminal's frame resized on every frame cost 24-29 ms of layout per move and a long
+   task on most moves at a 4x slower processor), so the menu is never drawn narrower than that room meanwhile (no blank
+   strip): its edge's line marks the new width */
+html[data-room-menu]{--side-drawn:var(--side-w,56px)}
+html.side-resizing[data-room-menu="pinned"]{--side-drawn:max(var(--side-w,56px),var(--side-room,56px))}
+html[data-room-menu] .side-nav{width:var(--side-drawn);--side-name-font:var(--fs-base,13px) var(--sans)}
+/* wider than 56 px without the names (they do not all fit yet): the icons stay in the 55 px column where they stood (the
+   content box held at 55 px by the padding at the right; no icon follows the edge) and the selected ribbon stays at the
+   menu's edge */
+html[data-room-menu]:not([data-room-names]) .side-nav{padding-right:calc(var(--side-drawn) - 55px)}
+html[data-room-menu]:not([data-room-names]) .side-nav>button.active::before{right:calc(-8.5px - (var(--side-drawn) - 56px))}
 .side-nav .side-label:not(.side-stats-label){display:none}
 .side-nav .side-av{display:contents}
 .side-nav>.side-edge{position:fixed;z-index:3;top:0;bottom:0;left:calc(var(--side-w,56px) - 7px);width:7px;cursor:col-resize;touch-action:none;outline:none}
