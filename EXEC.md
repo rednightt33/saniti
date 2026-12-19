@@ -25032,6 +25032,19 @@ dulu", "ANTM daily", tiga screenshot Terminal dengan garis wedge yang ia gambar 
   ditampilkan): S 1: 312, 2 | S 2-3: X <= 14 127, 3; X 15-20 89, 3; X 21-30 80, 3; X >= 31 44, 2 | S 4-5: 26, 3; 42, 3;
   38, 3; 47, 2 | S 6-8: X <= 20 27, 3; X 21-30 30, 2; X >= 31 44, 1 | S 9-12: X <= 30 16, 2; X >= 31 38, 1 | S >= 13:
   20, 2. Batas galeri ini: low terakhir digambar seperti saat breakout versi mesin; garis pola berhenti di sana.
+- **Jawaban W2 (user 2026-12-19):** "W2 w01=R w02=R w03=N w04=R w05=N w06=R w07=R w08=R w09=N w10=Y w11=Y w12=Y w13=R
+  w14=R w15=N w16=R w17=Y w18=R w19=N w20=Y w21=N w22=Y w23=Y w24=Y w25=N w26=Y w27=N w28=R w29=Y w30=Y w31=R w32=Y
+  w33=Y w34=R w35=Y"; catatan w12, w16, w23: "sangat falling wedge" (w16 dijawab R tetapi dicatat "sangat falling wedge":
+  ditanyakan); "jarak D dan E jgua perlu di take into account untuk setiap conclusion" (sketsa: A low, B high, C low,
+  D high, E low terakhir; X melingkari bentang D-E sampai tembus garis merah); "fingerprint you save it saja yourself untuk
+  hemat token, tidak perlu tulis di html nanti" (kotak fingerprint dicabut dari halaman galeri; tetap di file kunci).
+  Hitungan: 14 Y, 13 R, 8 N. Menurut jarak D-E (puncak terakhir ke low terakhir, candle): 1: 0 Y dari 2 (2 N); 2-3: 0 Y
+  dari 9 (5 R, 4 N); 4-5: 3 Y dari 7; 6-8: 2 Y dari 5; >= 9: 9 Y dari 12 (R: w04, w08, w16), tanpa N. Menurut X (dua titik
+  garis atas): <= 14: 2 Y dari 8 (5 N); 15-20: 3 dari 9; 21-30: 5 dari 10; >= 31: 4 dari 8. Menurut kaki terpendek di
+  luar D-E: 2-3: 1 dari 5; 4-5: 6 dari 11; 6-8: 2 dari 8; >= 9: 5 dari 9. Menurut tunggu dari low terakhir ke breakout:
+  <= 8 candle 0 Y dari 8; 9-20: 7 dari 12; >= 21: 7 dari 15. Bacaan (dalam-sampel, 35 gambar): D-E yang paling
+  memisahkan; D-E <= 3 tidak pernah Y; batasnya di antara 4 dan 9 candle belum bisa ditentukan dari 12 gambar di zona
+  itu; X sendiri tidak memisahkan selain X <= 14 yang kebanyakan N. Belum ada perubahan mesin; belum ada go.
 - **Sesudah jawaban W1:** apa yang diputuskan jawaban per kelas; usulan perubahan dengan hitungannya; go; tes sintetis yang
   gagal di kode lama, cermin (`rising_wedge`), probe kausalitas; hitungan sebelum dan sesudah; ukur tanpa menyetel; lalu
   langkah 8-10 bagian 6 `CHART_PATTERNS.md`.

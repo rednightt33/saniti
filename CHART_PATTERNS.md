@@ -298,7 +298,7 @@ before step 9.
    `idx_4h_200`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
    (ignored by Git: market data never goes into Git).
 6. **Look with the user.** Pictures cut at the breakout (`render.ts`, `sample.ts`, `gallery.ts`, `gallery3.ts`;
-   `wedge_gallery.ts` for the falling wedge, with each picture's fingerprint in a closed box, never its outcome): two to
+   `wedge_gallery.ts` for the falling wedge, with each picture's fingerprint kept in the key file, not in the page (the user 2026-12-19)): two to
    three verifier sub-agents judge blind to the engine's scores, the jury is code (`judge.ts`, `judge2.py`), and the user
    answers a gallery (Y / N / R, one line, e.g. `R1b v029=Y/Y …`). Thresholds move only from these answers, on the training
    set, and each move is recorded with the answers it came from.
