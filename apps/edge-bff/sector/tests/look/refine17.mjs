@@ -445,7 +445,7 @@ for (const theme of ['light', 'dark']) await step(`UD450 B f ${theme}: the Rotat
    each corner name's colour (the commonest of its opaque pixels) are the same on the card and in the window, the tint its
    hue at 7/8/6/6 %, the name its quadrant's tag ink at 4.5:1 or more on its tint over the surface (design system rule 12), in
    one type; the window's Quadrant tags write their word in the tag ink. The stock momentum quadrant window, drawn by the same
-   scatter, names its corners in the same inks. Red on the old code (the window's names in the hue, WEAKENING 2.6:1; its
+   scatter, names its corners in the same inks; the Direction and speed window writes its angles in them, as its card. Red on the old code (the window's names in the hue, WEAKENING 2.6:1; its
    tints 6/6/5/5 %). ---------- */
 const QUADS = ['Leading', 'Weakening', 'Lagging', 'Improving'];
 const QTEXT = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
@@ -491,7 +491,7 @@ async function quadCheck(bad, where, look, want) {
     want.ratios.push(`${where} ${n.t} ${ratio.toFixed(2)}`);
   }
 }
-for (const theme of ['light', 'dark']) await step(`UD462 B ${theme}: the Rotation map card and its window draw the corner names in the tag inks and the tints at 7/8/6/6 %, one type, 4.5:1 or more; the window's Quadrant tags and the stock quadrant window's corners take the same inks`, async () => {
+for (const theme of ['light', 'dark']) await step(`UD462 B ${theme}: the Rotation map card and its window draw the corner names in the tag inks and the tints at 7/8/6/6 %, one type, 4.5:1 or more; the window's Quadrant tags, the stock quadrant window's corners and the Direction window's angles take the same inks`, async () => {
   await open(1440, theme, { dsf: 2 }); await tab('rot'); const bad = [];
   const want = { tint: {}, ink: {}, ratios: [] };
   for (const q of QUADS) { want.tint[q] = [...nums(await resolve(QHUE[q])), QPCT[q] / 100 * 255]; want.ink[q] = nums(await resolve(QTEXT[q])) }
@@ -520,6 +520,14 @@ for (const theme of ['light', 'dark']) await step(`UD462 B ${theme}: the Rotatio
   await win('rotC');
   const s = await quadLook('.xvw .xv-cv', { L: 70, T: 30, R: -16, B: -44 }, 'xv-ql');
   await quadCheck(bad, 'stock quadrant window', s, want);
+  await closeWin();
+  // the Direction and speed window: each tile's angle in its quadrant's tag ink, 4.5:1 on its tile (the card's rule)
+  await win('rotD');
+  const ang = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-cmp .cpi > span')].map(e => ({ t: e.textContent, c: getComputedStyle(e).color, bg: (x => { for (; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b } return 'rgb(255, 255, 255)' })(e) })));
+  const inks = Object.values(want.ink).map(v => v.join());
+  if (!ang.length) bad.push('no angle on the Direction and speed window');
+  for (const a of ang) { if (!inks.includes(nums(a.c).join())) bad.push(`the angle ${a.t} written ${a.c}, not a tag ink`); const ratio = cr(nums(a.c), nums(a.bg)); if (ratio < 4.5) bad.push(`the angle ${a.t} reads ${ratio.toFixed(2)}:1`) }
+  want.ratios.push(`angles min ${Math.min(...ang.map(a => cr(nums(a.c), nums(a.bg)))).toFixed(2)}`);
   await closeWin();
   console.log(`     UD462 ${theme} contrast: ${want.ratios.join(', ')}`);
   must(!bad.length, bad.slice(0, 6).join(' | '));
