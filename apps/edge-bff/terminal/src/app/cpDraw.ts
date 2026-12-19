@@ -19,7 +19,7 @@
    CP85 (the user 2026-12-19, (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah"):
    a pattern hidden from the chart (`P.hidden`, the keys of app/cpHide.ts) is neither drawn nor found by the pointer; the
    name label of each pattern drawn is kept (`prim.names`) so its Hide button can sit at the label's end. */
-import { cpAreaAlpha } from './cpArea';
+import { cpAreaAlpha, cpMuted, CP_AREA_MUTED, CP_LINE_MUTED, CP_MUTED } from './cpArea';
 
 /** CP82: every label of a pattern (its name, its points, its target) */
 export const CP_LABEL = { h: 26, px: 13, padX: 10, r: 4, font: '600 13px Inter, system-ui, sans-serif' } as const;
@@ -79,17 +79,20 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
     if(P.hidden && P.hidden.has(pt.key)) continue;      // CP85: hidden from the chart, its outputs and alerts untouched
     const sp = cpSpan(pt), sx0 = X(sp[0]), sx1 = X(sp[1]);
     if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
-    const on = focus === null || focus === pt.g, a = on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = pt.color;
+    /* a pattern selected by a click mutes the others (grey, faint, no labels, no target); a pattern under the pointer
+       only fades them (CP80) */
+    const muted = cpMuted(prim.sel, pt.g);
+    const on = focus === null || focus === pt.g, a = muted ? CP_LINE_MUTED : on ? 1 : .22, quiet = pt.closed && pt.quietAll && focus !== pt.g, past = pt.closed && focus !== pt.g, col = muted ? CP_MUTED : pt.color;
     const xy = (q: number[]) => [X(q[0]), Y(q[1])] as [number, number], poly = (pt.fill.length ? pt.fill : pt.zig).map(xy); if(!poly.length || poly.some(q => q[0] === null || q[1] === null)) continue;
-    if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
+    if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, muted ? CP_AREA_MUTED : cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
     if(layer === 'mid') {
-      c.globalAlpha = a * (quiet ? .5 : past ? .8 : 1); c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.globalAlpha = muted ? a : a * (quiet ? .5 : past ? .8 : 1); c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
       if(P.on.lines) {
         if(pt.zig.length > 1) { c.lineWidth = pt.zw ?? CP_LINE_W; c.setLineDash([]); c.beginPath(); pt.zig.forEach((q: number[], k: number) => { const [x, y] = xy(q); if(x === null || y === null) return; k ? c.lineTo(x, y) : c.moveTo(x, y) }); c.stroke() }
         for(const l of pt.lines) { const x0 = X(l.i0), x1 = X(l.i1), y0 = Y(l.v0), y1 = Y(l.v1); if(x0 === null || x1 === null || y0 === null || y1 === null) continue;
           c.setLineDash(l.dash ? CP_DOT : []); c.lineWidth = CP_LINE_W; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke() }
       }
-      if(P.on.levels && !pt.closed && pt.target) {
+      if(P.on.levels && !pt.closed && pt.target && !muted) {
         const x = X(pt.target.i), yb = Y(pt.target.v0), yt = Y(pt.target.v1);
         if(x !== null && yb !== null && yt !== null) { c.lineWidth = CP_LINE_W; c.setLineDash(CP_DOT); c.beginPath(); c.moveTo(x, yb);
           /* CP84 (1): a target beyond the plot: the dotted line runs to the edge, where its label waits (top layer) */

@@ -37,10 +37,10 @@ function frame(type: string) {
   return { X, Y, ts, drawing, drawn, B, A, last };
 }
 /** the instance alone painted (the walk's other patterns of its type left out), unless a drawing is given */
-function paint(type: string, o: { hot?: number | null; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
+function paint(type: string, o: { hot?: number | null; sel?: number | null; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
   const fr = o.fr ?? frame(type), d = o.drawing ?? { ...fr.drawing, patterns: [fr.drawn] }, { c, ops } = recorder();
   const prim: any = { d: { patterns: { list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
-    chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: null, hot: o.hot ?? null, hits: [] };
+    chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: o.sel ?? null, hot: o.hot ?? null, hits: [] };
   for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
   return { ops, prim, fr };
 }
@@ -173,5 +173,31 @@ describe('CP83: the name stays whole inside the plot', () => {
         expect(b!.x0, `${t} at ${at}`).toBeGreaterThanOrEqual(0); expect(b!.x1, `${t} at ${at}`).toBeLessThanOrEqual(W);
       }
     }
+  });
+});
+
+describe('the user 2026-12-19: a selected pattern mutes the others; one under the pointer only fades them (CP80)', () => {
+  /* two patterns on the same bars: the instance and a copy of it (another g), so the copy's ops can be told by colour */
+  const two = (t: string) => { const fr = frame(t), other = { ...fr.drawn, g: fr.drawn.g + 100, color: '#e91e63', name: 'Potential Other' };
+    return { fr, drawing: { ...fr.drawing, patterns: [fr.drawn, other] }, other } };
+  it('selected: the other pattern is grey, its area faint, no label, no target; the selected one keeps its colour, its labels and its target', () => {
+    for (const t of ['double_bottom', 'bullish_flag', 'symmetrical_triangle_down']) {
+      const { fr, drawing, other } = two(t), { ops } = paint(t, { fr, drawing, sel: fr.drawn.g });
+      expect(areas(ops).some(q => q.fillStyle === 'rgba(163,163,163,0.05)'), t).toBe(true);
+      expect(areas(ops).some(q => String(q.fillStyle).startsWith('rgba(233,30,99')), t).toBe(false);          // no area of its colour left
+      expect(ops.filter(q => q.op === 'stroke' && q.strokeStyle === '#e91e63'), t).toEqual([]);                // no line of its colour
+      const grey = ops.filter(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3');
+      expect(grey.length, t).toBeGreaterThan(0); expect(grey.every(q => q.globalAlpha === 0.35 && q.dash.length === 0 || q.dash.length > 0), t).toBe(true);
+      expect(texts(ops).map(q => q.t), t).not.toContain(other.name);
+      expect(texts(ops).map(q => q.t), t).toContain(fr.drawn.name);
+      /* one target only: the selected pattern's (its vertical dotted run) */
+      expect(ops.filter(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3' && q.dash.length > 0 && q.path.length >= 3), t).toEqual([]);
+    }
+  });
+  it('under the pointer only: the other keeps its colour (faded, at least 8% of area: CP80)', () => {
+    const { fr, drawing } = two('double_bottom'), { ops } = paint('double_bottom', { fr, drawing, hot: fr.drawn.g });
+    expect(areas(ops).some(q => q.fillStyle === 'rgba(233,30,99,0.08)')).toBe(true);
+    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#e91e63')).toBe(true);
+    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3')).toBe(false);
   });
 });

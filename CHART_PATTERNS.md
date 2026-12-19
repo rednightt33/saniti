@@ -178,7 +178,10 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     the I68 row).
   - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
     pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
-    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %, the others faded without their labels);
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %); every other pattern is then muted (the user
+    2026-12-19: "bukan hanya warnanya tambah contrast, tapi warna lain harus termute"): grey `#a3a3a3`, area 5 %, lines at 35 %,
+    no labels, no target (`terminal/src/app/cpArea.ts` `cpMuted`), while a pattern only under the pointer fades the others in
+    their colours (CP80, area at least 8 %);
     only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
     keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
     and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).

@@ -10,3 +10,10 @@ export function cpAreaAlpha(focus: number | null, g: number, closed: boolean, qu
   const own = closed ? (quietAll ? 0.05 : CP_AREA_CLOSED) : CP_AREA_ACTIVE;
   return Math.max(CP_AREA_MIN, own * (focus === null ? 1 : 0.22));
 }
+/* the user 2026-12-19 (a selected Continuation Down beside other patterns still in colour): "ketika select pattern, bukan
+   hanya warnanya tambah contrast, tapi warna lain harus termute". A pattern SELECTED by a click mutes every other one:
+   grey, its area faint, its lines thin in ink, no labels, no target. A pattern only under the pointer keeps the others in
+   their colours (CP80, at least CP_AREA_MIN). */
+export const CP_MUTED = '#a3a3a3', CP_AREA_MUTED = 0.05, CP_LINE_MUTED = 0.35;
+/** whether pattern `g` is muted: another pattern is selected */
+export const cpMuted = (sel: number | null | undefined, g: number) => sel !== null && sel !== undefined && sel !== g;
