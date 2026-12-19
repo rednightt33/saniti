@@ -353,7 +353,12 @@ export const consolidation: Detector = {
       adx_at_ref: num(f.adx[ref]), rsi_at_ref: viewRsi(f, d, ref), position_52w: position52w(f, d, v.cl[ref], ref),
     };
   },
-  group: c => String(c.pts[c.pts.length - 1].x),
+  /* one pattern per structure, and a structure ends at its last point (CP98, the user 2026-12-19: "Pilih B"): a wedge line
+     may pass over swing points, so two drawings of one structure can end at different highs while they share the last
+     low and break out together (with the last high as the group, 476 of 2,459 Loose wedges of the training set were
+     reported twice); a triangle and a wedge on one last point are one structure too, and the group's rank (core.ts)
+     keeps one of them */
+  group: c => 'p' + c.x4,
   /* five points before four, then the first seen (as before CP96); the count of points passed over only breaks a tie: the
      same anchors reached by a line that passes over points at one scale and by consecutive swings at another are one
      drawing, and that count must not put it behind another shape of its group (11 wedges of the training set lost to a

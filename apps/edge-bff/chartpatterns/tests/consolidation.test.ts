@@ -19,6 +19,8 @@ function path(from: number, legs: [number, number][]): number[] {
   return c;
 }
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'] };
+/* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
+const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags]));
 /* five points each: a low, a high, a low, a high, a last low, then the breakout */
@@ -187,9 +189,13 @@ test('the last low goes on following the price until the breakout (U5)', () => {
 test('a wedge needs room between its points: a leg of fewer than 4 bars, or a last leg of fewer than 5, is none (U2)', () => {
   const ok = scanPatterns(fromCloses(WEDGE), ONLY);
   assert.equal(wedges(ok).length, 1, show(ok)); assert.equal(wedges(ok)[0].fingerprint.shortest_leg_bars, 4); assert.equal(wedges(ok)[0].fingerprint.last_leg_bars, 5);
-  /* the same prices with the third leg in 3 bars */
-  const leg = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 3], [91, 5], [120, 9]])), { ...ONLY, diagnostics: true });
+  /* the same prices with the third leg in 3 bars: drawn through consecutive swings (maxSkip 0) it is none */
+  const short = path(130, [[100, 10], [112, 5], [94, 7], [102, 3], [91, 5], [120, 9]]);
+  const leg = scanPatterns(fromCloses(short), { ...skipAt(0), diagnostics: true });
   assert.equal(wedges(leg).length, 0, show(leg)); assert.ok(leg.rejections.some(x => /wedge: shortest_leg_bars/.test(x.reason)));
+  /* a lower line that passes over the low of the short leg draws no short leg: its points are 5, 10 and 5 bars apart (CP96) */
+  const over = wedges(scanPatterns(fromCloses(short), ONLY));
+  assert.equal(over.length, 1); assert.ok((over[0].fingerprint.shortest_leg_bars as number) >= 4); assert.ok((over[0].fingerprint.skipped_points as number) >= 1);
   /* the same prices with the last leg in 3 bars: the breakout comes while the rule fails */
   const last = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 3], [120, 9]])), ONLY);
   assert.equal(wedges(last).length, 0, show(last));
@@ -197,6 +203,33 @@ test('a wedge needs room between its points: a leg of fewer than 4 bars, or a la
   const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, minLegBars: 1, minLastLegBars: 1 } } };
   assert.equal(wedges(scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 3], [91, 5], [120, 9]])), open)).length, 1);
   assert.equal(wedges(scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [91, 3], [120, 9]])), open)).length, 1);
+});
+
+test('a wedge line passes over a swing that stays inside it, never over one outside it (CP96, maxSkip)', () => {
+  /* highs 120, 113 and 110: the upper line through 120 and 110 runs over 113 (115 there); the lows 104 and 99 lie above the
+     lower line through the first low and the last one */
+  const inside = path(130, [[100, 10], [120, 5], [104, 6], [113, 5], [99, 6], [110, 5], [95, 6], [125, 9]]);
+  for(const [B, type, d] of [[fromCloses(inside), 'falling_wedge', 1], [mirror(fromCloses(inside), 260), 'rising_wedge', -1]] as const){
+    assert.equal(wedges(scanPatterns(B, skipAt(0))).length, 0, 'drawn through consecutive swings only, no wedge');
+    const r = scanPatterns(B, ONLY), f = wedges(r);
+    assert.deepEqual(f.map(p => p.type), [type], show(r));
+    const hs = f[0].anchors.filter(a => a.kind === (d === 1 ? 'H' : 'L')).map(a => d === 1 ? a.price : 260 - a.price);   // the prices of the falling picture
+    assert.ok(Math.abs(hs[0] - 120.2) < 1e-6 && Math.abs(hs[hs.length - 1] - 110.2) < 1e-6, `the line runs from the first high to the last: ${hs}`);
+    assert.ok(!hs.some(h => Math.abs(h - 113.2) < 1e-6), 'the high passed over is no anchor');
+    assert.ok((f[0].fingerprint.skipped_points as number) >= 1);
+  }
+  /* the middle high at 118 is above the line through 120 and 110 (115 there): it is not passed over */
+  const outside = wedges(scanPatterns(fromCloses(path(130, [[100, 10], [120, 5], [104, 6], [118, 5], [99, 6], [110, 5], [95, 6], [125, 9]])), ONLY));
+  assert.ok(outside.every(p => !(p.anchors.some(a => Math.abs(a.price - 120.2) < 1e-6) && p.anchors.some(a => Math.abs(a.price - 110.2) < 1e-6))), show({ patterns: outside } as ScanResult));
+});
+
+test('one structure is one pattern: drawings that share the last point are one group (CP98)', () => {
+  /* the wedge of U5 is drawn through its last high 102 and, passing over it, through the later bounce 99: both end on
+     the last low 91, one is reported */
+  const r = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [94, 7], [102, 4], [93, 5], [99, 4], [91, 5], [120, 9]])), ONLY);
+  const f = wedges(r), all = r.patterns.filter(p => p.times.confirmed !== null);
+  assert.equal(f.length, 1, show(r));
+  assert.ok(all.length > 1 && all.filter(p => !p.duplicateOf).length === 1, 'the other drawings carry duplicateOf');
 });
 
 test('the last low is level with the low before it, or short of it by at most a fifth of the height (U6)', () => {

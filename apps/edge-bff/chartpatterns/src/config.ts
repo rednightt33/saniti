@@ -45,7 +45,8 @@ export interface WedgeConfig {
   maxWaitBars: number;
   /** how many swing points a line may pass over (CP96, the user 2026-12-19: "A", after AALI 1H, a rising wedge whose
       lines the eye draws through the first and a later swing, the swings between staying inside): 0 draws every line
-      through consecutive swings only. The points passed over stay inside the lines (within containTol) */
+      through consecutive swings only. The points passed over stay inside the lines (within containTol). 2: gallery S1,
+      22 of 24 wedges, no "no"; S2, a wedge drawn both ways, both wedges ("Keduanya", CP97) */
   maxSkip: number;
 }
 /** The consolidation family's rules (consolidation.ts): Triangle, Rectangle, Falling and Rising Wedge. */
@@ -217,7 +218,7 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
-export const WEDGE_V1: WedgeConfig = { minAnchorSpan: 0.3, minConverge: 0.2, maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxSkip: 0 };
+export const WEDGE_V1: WedgeConfig = { minAnchorSpan: 0.3, minConverge: 0.2, maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxSkip: 2 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
 export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 4, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.45, minBowlR2: 0.4, minPriorAdvance: 0.3, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.6, maxHandleRatio: 0.6, namedHandleBars: 6, namedHandleRatio: 0.1, longHandleBars: 10 };
