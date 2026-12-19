@@ -402,7 +402,7 @@ export function initIndicators(ctx: Ctx) {
       if(old) { this.sel = find(sk); const h = find(hk); if(h === null) this.hover?.drop(); else if(this.hover) this.hover.hot = this.hot = h }
       /* the I68 check (verification/terminal_api/terminal_look/i68_hide_check.mjs) reads the patterns in view, their name
          labels, the hit test and the axis rule from here; nothing on the page reads it */
-      if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t) };
+      if(now) (window as any).__i68 = { prim:this, hit:(x: number, y: number) => cpHit(this, x, y), axis:(f: number, t: number) => cpAxis(this.d?.patterns, f, t, this.sel) };
       if(now && !this.ui && this.el) { this.ui = new CpHideUi(this.el, { hide:() => this.hidePick(), enter:() => { this.hover?.onButton(); cpTip(this, null, 0, 0) }, leave:() => this.hover?.away() });
         this.sizeRO = new ResizeObserver(() => { this.measureAvoid(); this.req && this.req() }); this.sizeRO.observe(this.el) }
       if(now) this.measureAvoid();
@@ -432,7 +432,7 @@ export function initIndicators(ctx: Ctx) {
     /* CP84 (1): the targets in view widen the auto-fitted price axis by at most 1.3 times (app/cpDraw.ts cpAxis); the library
        merges this range with the candles' inside the series' own fit, which then takes its room and glides (C15) */
     autoscaleInfo(from, to) {
-      const lab = this.d ? labelScale(this.d.labels, from, to, this.h) : null, ax = this.d?.patterns ? cpAxis(this.d.patterns, from, to) : null;
+      const lab = this.d ? labelScale(this.d.labels, from, to, this.h) : null, ax = this.d?.patterns ? cpAxis(this.d.patterns, from, to, this.sel) : null;
       if(!ax?.range) return lab;
       return { priceRange:{ minValue:Math.min(ax.range[0], lab?.priceRange.minValue ?? Infinity), maxValue:Math.max(ax.range[1], lab?.priceRange.maxValue ?? -Infinity) }, ...(lab?.margins ? { margins:lab.margins } : {}) };
     }

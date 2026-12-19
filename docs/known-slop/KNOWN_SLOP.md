@@ -981,6 +981,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M958 | I68: the reversing base patterns' box drawn from the wrong anchor, a strip apart from its breakout line | KS-24 |
 | M959 | Chart patterns: a pattern that never broke out shows a target and invalidation measured on the bar that ended it (found by the user) | KS-21 |
 | M961 | Pattern Scan: the Pattern menu cut at the filter bar's edge, a popover inside a panel that clips its content (found by the user) | KS-04 |
+| M962 | Pattern Scan: the scheduled scan checked for a stored result, then claimed outside that check; two instances scanned one version twice (CI) | KS-22 |
 | M963 | Terminal: the chart's menus under the chart library's pane-border handles | KS-08, KS-24 |
 | M964 | Terminal: Search markets' icon off its box's middle when the box shrinks | KS-34 |
 | M965 | Two fixed Terminal entries whose checks fail on a later commit (M761, M845) | KS-29 |

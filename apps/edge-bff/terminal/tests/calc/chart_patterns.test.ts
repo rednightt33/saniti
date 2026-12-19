@@ -206,6 +206,8 @@ describe('Chart Patterns (I68): Status (T-R2) chooses the drawing by stage, neve
       expect(p.suffix).toBe(' · not broken out');
       expect(p.why).toMatch(/^(broke the other way|ran out of time): /);
     }
+    /* CP88 B: the target it would have had travels with it, drawn only when it is selected */
+    expect(d.patterns.filter((p: any) => p.ifTarget && Number.isFinite(p.ifTarget.v1) && p.ifTarget.v1 !== p.ifTarget.v0).length).toBeGreaterThan(0);
     const f: any = DRAWINGS.chart_patterns(WALK as any, { show: 'Every pattern', status: 'Failed' });
     for(const p of f.patterns) { expect(p.info.inval).not.toBeNull(); expect(p.why).toMatch(/invalidation/) }
   });

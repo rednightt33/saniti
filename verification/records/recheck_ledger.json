@@ -39680,6 +39680,56 @@
    "step8_key": null
   },
   {
+   "key": "feature/i68-selected-mutes-others",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: pola terpilih",
+   "run": "",
+   "finding_id": "CP87",
+   "title": "A selected pattern mutes every other pattern of I68",
+   "finding": "Check (the user 2026-12-19: \"ketika select pattern, bukan hanya warnanya tambah contrast, tapi warna lain harus termute\"): on the Terminal with I68, a click on a pattern leaves it in its colour and turns every other pattern grey and faint (area about 5 %, lines about 35 %), without labels or target; a pattern only under the pointer still fades the others in their colours (CP80, area at least 8 %); a second click on the selected pattern gives every colour back.",
+   "errors": [],
+   "fix_commits": [
+    "4f6f7bf3"
+   ],
+   "fix_note": "terminal/src/app/cpArea.ts cpMuted, cpDraw.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_paint.test.ts (the muting test fails on the old painter), Terminal vitest 1,931, i68_hide_check 60/60 (its selected picture)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on a busy chart: click a pattern: every other one grey and faint; click it again: colours back; hover without a click: the others in colour.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP87)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/i68-selected-target",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: target pola terpilih",
+   "run": "",
+   "finding_id": "CP88",
+   "title": "A selected pattern draws its target even when it ended; \"Target if broken\" when it never broke out",
+   "finding": "Check (the user 2026-12-19: \"lalu blm ada targetnya juga\", then \"Pakai opsi B\"): on the Terminal with I68, a selected pattern that ended after its breakout (reached, failed, expired) draws its target with \"Target\"; a selected pattern that never broke out draws the target it would have had, worded \"Target if broken\"; not selected, neither draws one (CP83); while a pattern is selected only its target widens the price axis (at most 1.3 times, else the label at the edge).",
+   "errors": [],
+   "fix_commits": [
+    "d1ef73d1"
+   ],
+   "fix_note": "terminal/src/app/cpDraw.ts cpShownTarget and cpAxis(sel), src/lab/index.ts ifTarget, app/indicators.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_paint.test.ts CP88 (3 tests fail on the old code), chart_patterns.test.ts, Terminal vitest 1,934, i68_hide_check 60/60, the rendered selection of a not-broken-out and an expired pattern",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 Status Not broken out and Expired: click a pattern: its target drawn (\"Target if broken\" for not broken out), the axis widened to it; click it again: gone.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP88)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M959",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart pattern: perbaikan",
@@ -39756,6 +39806,33 @@
    "recheck_action": "On the beta, the Pattern Scan page at 1440, 1152 and 390 px: open Pattern \"All 36\": the whole list shows over the table.",
    "tested_out_by": "none",
    "evidence": "ERRORS M961",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M962",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "run": "",
+   "finding_id": "M962",
+   "title": "Pattern Scan: two instances could scan the same data version twice",
+   "finding": "ERRORS M962 symptom: CI run 50462112904, test_a_scheduled_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim line 845: the two instances' scanned lists held three entries, one profile scanned twice; the same commit passed in run 50462115245.",
+   "errors": [
+    "M962"
+   ],
+   "fix_commits": [
+    "0a2bf3da"
+   ],
+   "fix_note": "app/pattern_scan.py claim: under the save lock, refused when the version of the engine is stored",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_a_claim_after_another_instance_stored_the_version_is_refused (the old claim inserts a second running row), test_pattern_scan.py 32, the scheduled test 5 of 5",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Backend tests on CI green on several runs; read the beta log at an 11:00 or 15:00 WIB slot: one scan per timeframe and profile.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M962",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
