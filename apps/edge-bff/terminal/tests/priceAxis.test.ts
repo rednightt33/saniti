@@ -16,9 +16,10 @@ describe('densePriceAxes', () => {
     expect(calls).toEqual([{ rightPriceScale: axis, leftPriceScale: axis, overlayPriceScales: axis }]);
     expect((W as any).other).toBe(1);
   });
-  it('is closer than the library default (2.5) and still at least one and a half label heights', () => {
-    expect(PRICE_TICK_DENSITY).toBeLessThan(2.5);
-    expect(PRICE_TICK_DENSITY).toBeGreaterThanOrEqual(1.5);
+  it('keeps TradingView\'s least gap between two price labels (RF46, UD509): 2.5 x the font, 30 px', () => {
+    // RF46 (UD509): TradingView's least gap, read from the user's pictures (a 10 step kept at 31 px, merged at 29.9 px): 30 px at 12 px
+    expect(PRICE_TICK_DENSITY).toBe(2.5);
+    expect(Math.ceil(12 * PRICE_TICK_DENSITY)).toBe(30);
   });
   it('every chart of the Terminal is made through it (main.ts wraps the module every part creates its charts from)', () => {
     expect(MAIN).toMatch(/L:ownCharts\(safeCharts\(densePriceAxes\(/);
