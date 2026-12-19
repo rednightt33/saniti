@@ -62,7 +62,7 @@ this folder is the source, the artifact follows it.
     reach it; decision 13 (the keyboard's grey ring) does since 2026-12-16 (the user, UD292: "yes, ini penting for
     consistency"; EXEC-TERMINAL-REFINE R25): one rule in its `terminal.css` owns the ring, its fields keep their own state.
 12. **Contrast** (the user 2026-11-27, UD73 "4A"): text reads at least 4.5:1. `--text-3` is `#6b6b6b` light (`--gray-600`)
-    and `#8a8a8a` dark, 4.5:1 or more on every surface token; a tag's text on its tint takes the tag ink (`--green-tag`,
+    and `#a0a0a0` dark, 4.5:1 or more on every surface token; a tag's text on its tint takes the tag ink (`--green-tag`,
     `--red-tag`, `--blue-tag`, `--amber-tag`), never `--green`/`--red`, which stay the colours of up and down figures.
 13. **Focus ring** (the user 2026-11-27, UD75 "1a", scope "1A"): a focus reached with a mouse, a pen or a finger shows no
     ring; a focus reached with the keyboard shows one neutral grey ring, 2 px `--focus-ring` (`--text-3`), never blue. The
@@ -72,6 +72,11 @@ this folder is the source, the artifact follows it.
     Fields never take the ring (rule 8). A focusable SVG chart item takes no browser outline when clicked (the canonical
     `svg :is([tabindex],[role="button"]):focus` rule; ERRORS M658). The Terminal takes this rule too (rule 11, UD292): its
     entry imports the same module, its `--focus-ring` is its own `--text-3`, and one `:focus-visible` rule draws the ring.
+15. **Dark theme elevation** (the user 2026-12-19, UD507 "C aight", RF42): in the dark theme a card stands out from the page by
+    its own tone and line, not by text alone: page `--bg` #141414, card `--surface` #212121, `--surface-2` #282828, `--hover`
+    #2f2f2f, `--sel` #363636, line `--border` #3f3f3f (1.75:1 on the page), `--text` #f0f0f0, `--text-2` #c8c8c8; a colour that
+    sits on these (a sector, a line, a dot) reads 3:1 on every one of them, text 4.5:1. A page that carries the tokens in its
+    own CSS carries these values (`apps/edge-bff/tests/test_dark_theme_tokens.py`).
 14. **Touch** (the user 2026-11-27, UD72 "3A"): on a touch screen (`pointer: coarse`) the small shared controls (`.seg`
     buttons, `.tog`, `.iconbtn`, `.btn.sm`/`.xs`, a pill that is a button, `.switch`) take a 44 × 44 px hit area, an
     invisible box around them, with no change of look or layout; where controls stand closer than 44 px the row sets

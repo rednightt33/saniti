@@ -10595,9 +10595,9 @@ html.dark .composer:focus-within,html.dark .composer.has-text{box-shadow:0 6px 2
   font-family:var(--sans);color:var(--text);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
 }
 html.dark .app{
-  --bg:#0a0a0a;--surface:#111111;--surface-2:#161616;--hover:#1c1c1c;--sel:#232323;--border:#262626;--border-2:#333333;
-  --text:#ededed;--text-2:#b4b4b4;--text-3:#8a8a8a;
-  --green:#3ecf8e;--green-bg:rgba(62,207,142,.12);--red:#ff6369;--red-bg:rgba(255,99,105,.12);
+  --bg:#141414;--surface:#212121;--surface-2:#282828;--hover:#2f2f2f;--sel:#363636;--border:#3f3f3f;--border-2:#4b4b4b;
+  --text:#f0f0f0;--text-2:#c8c8c8;--text-3:#a0a0a0;
+  --green:#45d497;--green-bg:rgba(69,212,151,.12);--red:#ff6b70;--red-bg:rgba(255,107,112,.12);
   --blue:#52a8ff;--blue-bg:rgba(82,168,255,.12);--amber:#f5b041;--amber-bg:rgba(245,176,65,.14);--navy:#7d9bff;
   --b-green:#087f5b;--b-red:#d62839;--b-amber:#f5b041;--b-blue:#17348c;--b-neutral:#4d4d4d;
   --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -8px rgba(0,0,0,.7);
@@ -10733,7 +10733,7 @@ html .app .monitor-layout .user-message-footer .result-action:hover{color:var(--
 html .app .monitor-layout .user-message-footer .result-action .icon{width:13px;height:13px;}
 html .app .monitor-layout .result{padding:var(--s-7) 0 0;border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px -4px rgba(0,0,0,.16);color:var(--text);font-size:var(--t-body);--edge-result-bg:var(--surface);}
 /* the older dark answer palette (".result" in "html.dark") gives way to the Design Spec's dark tokens */
-html.dark .app .monitor-layout .result{--text:#ededed;--text-2:#b4b4b4;--foreground:#ededed;--muted-foreground:#b4b4b4;--card:#111111;--card-foreground:#ededed;--secondary:#1c1c1c;--secondary-foreground:#ededed;--accent:#1c1c1c;--accent-foreground:#ededed;--border:#262626;--border-soft:#262626;--control-background:#111111;--control-border:#262626;
+html.dark .app .monitor-layout .result{--text:#f0f0f0;--text-2:#c8c8c8;--foreground:#f0f0f0;--muted-foreground:#c8c8c8;--card:#212121;--card-foreground:#f0f0f0;--secondary:#2f2f2f;--secondary-foreground:#f0f0f0;--accent:#2f2f2f;--accent-foreground:#f0f0f0;--border:#3f3f3f;--border-soft:#3f3f3f;--control-background:#212121;--control-border:#3f3f3f;
   background:var(--surface);color:var(--text);--edge-result-bg:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(0,0,0,.5),0 6px 18px -6px rgba(0,0,0,.65);}
 html .app .monitor-layout .result>*{margin-left:var(--s-8);margin-right:var(--s-8);}
 html .app .monitor-layout .result>.result-kicker{gap:var(--s-4);flex-wrap:wrap;color:var(--text-3);font-size:var(--t-meta);font-weight:500;letter-spacing:normal;line-height:normal;}
@@ -11106,10 +11106,10 @@ html .app .monitor-layout .edge-share-menu button:hover,html .app .monitor-layou
 html .app .monitor-layout .edge-share-menu button .icon{width:16px;height:16px;}
 html .app .conversation-panel .edge-share-anchor>.clipboard-status{position:absolute;top:calc(100% + 6px);left:0;z-index:60;white-space:nowrap;}
 .edge-selection-menu{min-width:220px;padding:6px;border:1px solid #eaeaea;border-radius:10px;background:#fff;box-shadow:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);font:400 12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;color:#171717;}
-html.dark .edge-selection-menu{border-color:#262626;background:#111;color:#ededed;box-shadow:0 16px 48px -12px rgba(0,0,0,.8),0 0 0 1px #2a2a2a;}
+html.dark .edge-selection-menu{border-color:#3f3f3f;background:#212121;color:#f0f0f0;box-shadow:0 16px 48px -12px rgba(0,0,0,.8),0 0 0 1px #3f3f3f;}
 .edge-selection-menu button{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;color:inherit;font:inherit;}
 .edge-selection-menu button:hover,.edge-selection-menu button:focus-visible{background:#f3f3f3;}
-html.dark .edge-selection-menu button:hover,html.dark .edge-selection-menu button:focus-visible{background:#1c1c1c;}
+html.dark .edge-selection-menu button:hover,html.dark .edge-selection-menu button:focus-visible{background:#2f2f2f;}
 .edge-selection-menu button .icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 html .app .dialog-backdrop{background:rgba(0,0,0,.32);}
 html .app .dialog{border:0;border-radius:var(--r-2xl);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);font-family:var(--sans);}
@@ -11297,7 +11297,7 @@ html .app .monitor-layout .research-scroll{-webkit-mask-image:linear-gradient(to
    transparent while the last input was a pointer (data-modality="pointer" on <html>, written by static/edge-boot.js);
    every focus mark of a button, a link or a toggle above draws with it. A field keeps its own focus state. */
 :root{--focus-ring:#6b6b6b}
-html.dark{--focus-ring:#8a8a8a}
+html.dark{--focus-ring:#a0a0a0}
 .app{--focus-ring:var(--text-3)}
 html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:transparent}
 /* =====================================================================================================================

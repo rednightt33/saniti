@@ -37,7 +37,7 @@
   --sec-consumer-cyclicals:#d6409f;--sec-basic-materials:#a16207;--sec-consumer-non-cyclicals:#65a30d;--sec-healthcare:#0891b2;
   --sec-industrials:#475569;--sec-technology:#4f46e5;--sec-transportation-logistic:#e8590c}
 :root.dark,:root[data-theme="dark"]{--sec-infrastructures:#7d9bff;--sec-properties-real-estate:#bf7af0;--sec-industrials:#94a3b8;
-  --sec-technology:#818cf8}
+  --sec-technology:#818cf8;--sec-financials:#4c95ff;--sec-consumer-cyclicals:#e46ab5;--sec-basic-materials:#ca8a04}
 
 /* ---- decision 12 (the user 2026-11-27, UD73 "4A": every EDGE page): text reads at least 4.5:1 ----
    --text-3, the grey of labels, table heads and notes, reads 4.5:1 or more on every surface token it sits on (--surface,
@@ -47,7 +47,7 @@
    --surface, --bg and --surface-2; --green and --red stay the colours of every up and down figure. Dark tags already
    read 4.6:1 or more, so their ink is the hue itself. */
 :root{--text-3:#6b6b6b;--green-tag:#087855;--red-tag:#c92535;--blue-tag:#0064d8;--amber-tag:#ad5009}
-:root.dark,:root[data-theme="dark"]{--text-3:#8a8a8a;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
+:root.dark,:root[data-theme="dark"]{--text-3:#a0a0a0;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
 :root[data-market]{--green-tag:var(--green);--red-tag:var(--red)}   /* an opt-in up/down pair keeps its own hue */
 .pill.pos{color:var(--green-tag)} .pill.neg{color:var(--red-tag)} .pill.warn{color:var(--amber-tag)} .pill.info{color:var(--blue-tag)}
 

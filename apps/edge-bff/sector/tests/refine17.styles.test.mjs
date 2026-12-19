@@ -15,9 +15,11 @@ describe('RF8 sector tokens', () => {
   it('the copy of the canonical layer holds the eleven approved colours', () => {
     expect(toks(':root{--sec-financials:')).toEqual(UD419);
   });
-  it('UD421 B, UD434 B: the dark theme overrides Infrastructures, Properties, Industrials and Technology only, after the light block', () => {
-    expect(toks(':root.dark,:root[data-theme="dark"]{--sec-')).toEqual({ ...UD421, ...UD434 });
+  it('UD421 B, UD434 B, UD507 C: the dark theme overrides Infrastructures, Properties, Industrials, Technology, Financials, Consumer Cyclicals and Basic Materials only, after the light block', () => {
+    // UD507 C (the user 2026-12-19, the lighter dark surfaces): three more read under 3:1 on a hovered or selected row
+    const UD507 = { financials: '#4c95ff', 'consumer-cyclicals': '#e46ab5', 'basic-materials': '#ca8a04' };
+    expect(toks(':root.dark,:root[data-theme="dark"]{--sec-')).toEqual({ ...UD421, ...UD434, ...UD507 });
     expect(css.indexOf(':root.dark,:root[data-theme="dark"]{--sec-')).toBeGreaterThan(css.indexOf(':root{--sec-financials:'));
-    expect([...css.matchAll(/--sec-[a-z-]+:#/g)].length).toBe(11 + 4);
+    expect([...css.matchAll(/--sec-[a-z-]+:#/g)].length).toBe(11 + 7);
   });
 });
