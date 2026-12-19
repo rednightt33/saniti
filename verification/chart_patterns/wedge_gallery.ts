@@ -35,6 +35,14 @@
    bar count, every other leg at least 4 bars and the upper line's points at least 15 bars apart (so the last leg is the
    only short distance in the picture).
 
+   Gallery W4 (--tag W4; the user 2026-12-19: "Ini tuh bukan hanya masalah jarak candle loh ... fingerprint bukan hanya
+   jarak antar candle", then "Buat galeri W4"): after the distances, 16 of the 55 labelled pictures with a last leg of 5
+   bars or more were not a yes and no figure of the fingerprint says why (wedge_labels.py). W4 is 24 wedges of W2's pool
+   drawn at random among those whose distances are sound (shortest leg at least 4 bars, last leg at least 5), none shown
+   in W2 or W3, so the other figures vary freely; a refusal names its reason (W the wick of a point is too long, G the
+   lines do not fit the points or the price cuts through them, S the lines do not converge, E the last low is odd, N no
+   pattern for another reason, R unsure), so an error class without a figure gets a name.
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/wedge_gallery.ts --out verification/chart_patterns/out/gallery_W1.html [--seed 5] [--stats] */
 import fs from 'node:fs';
@@ -49,7 +57,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), statsOnly = process.argv.includes('--stats'), TAG = opt('--tag', 'W1');
-if(!['W1', 'W2', 'W3'].includes(TAG)) throw new Error('wedge_gallery: --tag W1, W2 or W3');
+if(!['W1', 'W2', 'W3', 'W4'].includes(TAG)) throw new Error('wedge_gallery: --tag W1, W2, W3 or W4');
 if(!target && !statsOnly) throw new Error('wedge_gallery: --out <file.html> (or --stats)');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const K = FLAG_V0.consolidation, strict = { ...FLAG_V0, families: ['consolidation'] };
@@ -58,8 +66,10 @@ const VARIANTS = { span: open({ minAnchorSpan: 0.2 }), converge: open({ minConve
 type Item = Pattern & { ticker: string; cls: string; sub: number; engine: string; why: string; cut?: number; level?: { from: number; price: number }; dist?: Record<string, number> };
 const pools: Record<string, Item[]> = TAG === 'W1' ? { name: [], span: [], converge: [], steep: [], now: [] } : {};
 /* W2: the cells, S (shortest leg) x X (bars between the upper line's two points); [S from, S to, X from, X to, pictures] */
-const W3 = TAG === 'W3', OTHER_LEGS = 4, UPPER_APART = 15;
-const CELLS: [number, number, number, number, number][] = W3 ? [4, 5, 6, 7, 8, 9, 10].map(d => [d, d, UPPER_APART, 999, d <= 8 ? 4 : 2]) : [
+const W3 = TAG === 'W3', W4 = TAG === 'W4', OTHER_LEGS = 4, UPPER_APART = 15, SOUND_LEG = 4, SOUND_LAST_LEG = 5;
+const seen = new Set<string>();                    // W4: the patterns the user already answered
+if(W4) for(const t of ['W2', 'W3']){ const f = path.join(OUT, 'wedge_gallery', `key-${t}.json`); if(fs.existsSync(f)) for(const x of JSON.parse(fs.readFileSync(f, 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId) }
+const CELLS: [number, number, number, number, number][] = W4 ? [[SOUND_LEG, 999, 0, 999, 24]] : W3 ? [4, 5, 6, 7, 8, 9, 10].map(d => [d, d, UPPER_APART, 999, d <= 8 ? 4 : 2]) : [
   [1, 1, 0, 999, 2], [2, 3, 0, 14, 3], [2, 3, 15, 20, 3], [2, 3, 21, 30, 3], [2, 3, 31, 999, 2],
   [4, 5, 0, 14, 3], [4, 5, 15, 20, 3], [4, 5, 21, 30, 3], [4, 5, 31, 999, 2],
   [6, 8, 0, 20, 3], [6, 8, 21, 30, 2], [6, 8, 31, 999, 1],
@@ -83,7 +93,7 @@ for(const { ticker } of manifest.tickers){
       if(cut < 0) { reach.never++; continue } reach[cut === at ? 'same_bar' : 'later']++;
       const legs = p.anchors.slice(1).map((a, i) => a.index - p.anchors[i].index), S = Math.min(...legs), X = hi2.index - hi1.index;
       const DE = legs[legs.length - 1], rest = Math.min(...legs.slice(0, -1));
-      const sub = W3 ? (rest >= OTHER_LEGS ? CELLS.findIndex(([d, , x0]) => DE === d && X >= x0) : -1) : CELLS.findIndex(([s0, s1, x0, x1]) => S >= s0 && S <= s1 && X >= x0 && X <= x1);
+      const sub = W4 ? (S >= SOUND_LEG && DE >= SOUND_LAST_LEG && !seen.has(ticker + ' ' + p.id) ? 0 : -1) : W3 ? (rest >= OTHER_LEGS ? CELLS.findIndex(([d, , x0]) => DE === d && X >= x0) : -1) : CELLS.findIndex(([s0, s1, x0, x1]) => S >= s0 && S <= s1 && X >= x0 && X <= x1);
       const dist: Record<string, number> = { last_leg: DE, shortest_leg: S, upper_points: X, lower_points: ls[ls.length - 1].index - ls[0].index, last_point_to_breakout: cut - p.anchors[p.anchors.length - 1].index, length_to_breakout: cut - p.anchors[0].index };
       legs.forEach((v, i) => { dist[`leg_${i + 1}`] = v });
       (pools[`c${sub}`] ??= []).push({ ...p, ticker, cls: 'dist', sub, engine: 'Falling Wedge (profil Loose)', why: 'Garis merah = puncak terakhir; gambar dipotong di candle pertama yang ditutup di atasnya.', cut, level: { from: hi2.index, price: hi2.price }, dist });
@@ -178,7 +188,8 @@ for(let k = 0; k < shots.length; k += 12){
   for(let i = 0; i < part.length; i++) imgs.push((await page.locator(`#g${i}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
 }
 await browser.close();
-const BTN = [['Y', 'Ya, falling wedge'], ['T', 'Bukan: triangle'], ['S', 'Bukan: saluran turun'], ['N', 'Bukan pola'], ['R', 'Ragu']];
+const BTN = W4 ? [['Y', 'Ya, falling wedge'], ['W', 'Bukan: sumbu titik terlalu panjang'], ['G', 'Bukan: garis tidak pas'], ['S', 'Bukan: tidak menyempit'], ['E', 'Bukan: low terakhir janggal'], ['N', 'Bukan: alasan lain'], ['R', 'Ragu']]
+  : [['Y', 'Ya, falling wedge'], ['T', 'Bukan: triangle'], ['S', 'Bukan: saluran turun'], ['N', 'Bukan pola'], ['R', 'Ragu']];
 const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri falling wedge (${TAG})</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
@@ -187,7 +198,7 @@ button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opa
 .done{background:#eefaf3;border-color:#9ad3b0}kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}
 details{margin-top:10px;border:1px solid #e6e6e6;border-radius:8px;padding:8px 10px}summary{cursor:pointer;font-weight:600;min-height:28px}
 table{border-collapse:collapse;width:100%;margin-top:6px}td{padding:4px 0;border-top:1px solid #f0f0f0}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px;white-space:nowrap}#why{color:#6b6b6b;margin:6px 0 0}</style></head><body><main>
-<h1>Galeri falling wedge (${TAG})</h1><p>${TAG === 'W1' ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dari bentuknya.` : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Semuanya falling wedge menurut mesin (profil Loose), dipilih supaya jarak antar titiknya beragam: dari titik yang sangat berdekatan sampai yang berjauhan. Dua garis hitam = garis pola; titik biru = titik pembentuknya; garis merah = puncak terakhir (level breakout); segitiga ungu = candle pertama yang ditutup di atas garis merah. Chart berhenti di candle itu. ${W3 ? 'Di galeri ini yang beragam adalah jarak dari puncak terakhir ke low terakhir (4 sampai 10 candle); titik lain berjarak wajar.' : ''} Yang dicari: seberapa dekat titik-titiknya boleh berada supaya masih layak disebut falling wedge. Nilai dari bentuknya.`}</p>
+<h1>Galeri falling wedge (${TAG})</h1><p>${TAG === 'W1' ? `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Falling wedge = dua garis yang sama-sama turun dan makin menyempit, lalu harga ditutup di atas garis atas. Dua garis hitam = garis pola menurut mesin; titik biru = titik pembentuknya; segitiga ungu = candle breakout. Chart berhenti di candle breakout. Isinya: pola yang sekarang dinamai Descending Triangle padahal garis bawahnya agak turun, pola yang sekarang ditolak oleh satu aturan saja, dan beberapa falling wedge yang sudah dilaporkan. Nilai dari bentuknya.` : `${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025. Semuanya falling wedge menurut mesin (profil Loose), ${W4 ? 'diambil acak di antara yang jarak antar titiknya sudah wajar.' : 'dipilih supaya jarak antar titiknya beragam: dari titik yang sangat berdekatan sampai yang berjauhan.'} Dua garis hitam = garis pola; titik biru = titik pembentuknya; garis merah = puncak terakhir (level breakout); segitiga ungu = candle pertama yang ditutup di atas garis merah. Chart berhenti di candle itu. ${W4 ? 'Kalau bukan falling wedge, pilih alasannya (alasan lain atau ragu: tulis di kotak catatan).' : ''}${W3 ? 'Di galeri ini yang beragam adalah jarak dari puncak terakhir ke low terakhir (4 sampai 10 candle); titik lain berjarak wajar.' : ''} ${W4 ? 'Yang dicari: apa lagi, selain jarak, yang membuat sebuah wedge tidak layak.' : 'Yang dicari: seberapa dekat titik-titiknya boleh berada supaya masih layak disebut falling wedge.'} Nilai dari bentuknya.`}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini falling wedge yang layak dilaporkan?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
