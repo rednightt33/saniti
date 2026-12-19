@@ -42991,6 +42991,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1011",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "M1011",
+   "title": "Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand",
+   "finding": "ERRORS M1011 symptom: the user's double tops of 13 Nov-4 Dec and 30 Sep-6 Oct 2026 and double bottom of 27 Mar-7 Apr 2026 on ANTM hourly were found in neither profile; galleries R1-R3 refused doubles under 12 bars apart or whose last bottom passed the first by more than about a fifth, and an engine triple the user read as one double; every limit was a hand-typed constant (the user: limits must follow the distribution of the answers).",
+   "errors": [
+    "M1011"
+   ],
+   "fix_commits": [
+    "37b47c8"
+   ],
+   "fix_note": "ERRORS M1011",
+   "runs_on": "branch",
+   "author_test": "By its author only: reversal tests 12 pass (each new rule checked to fail when removed), engine suite 106 pass, scripts/tests/test_chart_pattern_limits.py; the three ANTM cases found in both profiles; answers: Loose reports 38 of 41 Y and 3 of 26 refusals, Strict 18 and 2; gallery R4 sent.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan ANTM 1H (Mar-Apr, Sep-Oct, Nov-Dec 2026) in both profiles and read the three doubles and their names; rebuild labels (reversal_labels.ts) and run chart_pattern_limits.py --check; check that a case answered O stays refused and every Y case passes; check head and shoulders keep their own limits",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1011; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

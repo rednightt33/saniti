@@ -9428,6 +9428,42 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1011 — Chart patterns: double and triple tops and bottoms miss the user's own patterns, name a double a triple, and hold limits typed in by hand (found 2026-12-19 by the user, three ANTM 1H screenshots and galleries R1 to R3; fixed in `37b47c8` on the session branch, not deployed)
+
+- **Symptom:** on ANTM hourly the user's double top of 13 Nov to 4 Dec 2026, double top of 30 Sep to 6 Oct 2026 and
+  double bottom of 27 Mar to 7 Apr 2026 were found in neither profile ("ANTH 1 H, kedetect? jika belum berarti kita tidak
+  lanjut"; "Jangan terlalu buru-buru mau lanjut, kamu masih banyak yang salah"); in galleries R1 to R3 the user refused
+  doubles whose last two bottoms were under 12 bars apart or whose last bottom passed the first by more than about a
+  fifth, and read an engine's triple as "huge double bottom" (R3 r23).
+- **Verified causes (code and runs, CP103):** (1) a double paired only the last two swings of a scale, so a first top
+  over a smaller bounce was never proposed; (2) the first top had to be the extreme of the 60 bars before it, so an older,
+  higher peak before the decline into the pattern refused it (Oct: 21 Sep 3,370); (3) of a double and a triple on one
+  structure the one with more points won, and a triple whose middle bottom stood apart from the last was accepted once
+  the spread rule was split; (4) one tolerance served both a last bottom short of and past the first (Strict 15% refused
+  the user's 22% short bottom); (5) Strict's prior trend 1.5, height 4 ATR and 150-bar limit refused the hourly cases;
+  (6) every limit was a constant typed in by hand.
+- **Solution (CP102, the user 2026-12-19: "aturan ini tidak bisa di hardcode ya.. harus terus di adjust berdasarkan
+  jawaban saya distribusinya dimana"; "terserah dari mana, pokoknya benerin semuanya"):** the limits of doubles and
+  triples are derived from the answers: `verification/chart_patterns/reversal_labels.ts` writes the answers and the
+  figures each limit judges (labels/reversal.json, no stock, date or price), `scripts/chart_pattern_limits.py` derives
+  Loose (the best split of Y against refusals, counted over the answers every other limit passes) and Strict (90% of the
+  accepted pictures per limit, never looser), the user's screenshot cases pass both and a reading they rejected is
+  refused at the least cost, into the generated `apps/edge-bff/chartpatterns/src/calibration.ts` (checked by
+  `scripts/tests/test_chart_pattern_limits.py`). The engine: a leg may pass over up to 2 smaller swings inside it; the
+  decline into a double or triple is read since the price was last beyond its first bottom; the last bottom's past and
+  short limits apart; a triple's middle bottom alike to the first and the last; a breakout within a derived wait of the
+  last bottom; the head and shoulders keeps its own limits.
+- **Result:** the three ANTM cases are found in both profiles under the user's names (Dec awaiting its breakout, Oct
+  confirmed 12 Oct 16:00, Apr confirmed 14 Apr 10:00). Of the gallery answers, Loose reports 38 of the 41 accepted and
+  3 of the 26 refused (R1 r05, R1 r21, R2 r11: no figure separates them yet); Strict 18 and 2. Training set, confirmed:
+  Strict double bottom 84 to 242, double top 64 to 220, triple bottom 8 to 78, triple top 5 to 55; Loose 423 to 479, 496
+  to 464, 175 to 174, 143 to 148; head and shoulders Strict unchanged, Loose 579 to 585 and 501 to 503 (groups a double no
+  longer takes). Gallery R4 (Strict, what the build adds and removes) sent for the user's eye.
+- **Status:** fixed in `37b47c8` on the session branch, not deployed. Tested by its author only (ledger `errors/M1011`).
+- **Lesson:** a limit set from the user's answers lives with the answers and is derived from them, with the user's own
+  screenshots as cases that must pass; a rule split in two keeps every part the old one guarded (the triple's middle
+  bottom).
+
 ### M999 — Chart patterns: a falling or rising wedge breaks out on its sloping line, has no minimum distance between its points, freezes its last point early, and is named a triangle or refused by Strict limits the user's eye does not use (found 2026-12-19 by the user, ANTM daily, three screenshots and six galleries; fixed in `1629773f` and `8ce30c60` on the session branch, not deployed)
 
 - **Symptom:** the user's three falling wedges on ANTM daily (2018, 2022, 2024-2025): the engine named one a descending
