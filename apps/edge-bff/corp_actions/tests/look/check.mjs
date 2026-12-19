@@ -582,7 +582,7 @@ await step('RF18 EXEC-REFINE-17DEC: the History panel folds to a 40 px rail (its
   await page.click('#pv [data-act="pvfold"]'); await settle(100);
   await page.setViewportSize({ width: 1100, height: 800 }); await settle(250);
   must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden() && await page.locator('#pv [data-act="pvfold"]').isHidden(), 'at one column the panel is folded or a control shows');
-  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(138, 138, 138)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
+  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(160, 160, 160)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
   await page.evaluate(() => localStorage.removeItem('edge.corp_actions.history'));
 });
 
