@@ -695,7 +695,7 @@ kbd{font:11px Inter,system-ui;border:1px solid var(--border-2);border-radius:4px
 <div class="rules">
 <div><b>1. Hover dan klik</b>Label nama pola (dan sekitar 6 px di luarnya), garisnya, atau di mana saja di dalam kotak pola, dari titik pertama sampai bar breakout, termasuk labelnya. Kalau bertumpuk: label dulu, lalu garis, lalu kotak terkecil.</div>
 <div><b>2. Target (opsi B)</b>Pola aktif: target penuh dengan label. Pola yang sudah selesai: kaki target tipis abu tanpa label. Pola yang belum breakout: tanpa target. Saat dipilih, target tampil penuh ("Target if broken" untuk yang belum breakout).</div>
-<div><b>3. Kembali ke tampilan awal</b>Klik di mana saja di luar pola (area kosong chart), klik lagi pola yang dipilih, atau tekan <kbd>Esc</kbd>. Klik pola lain langsung memindahkan pilihan ke pola itu.</div>
+<div><b>3. Pilih beberapa, kunci, kembali</b><kbd>Ctrl</kbd>+klik (<kbd>⌘</kbd> di Mac) pola lain menambah pilihan; Ctrl+klik pola yang sudah dipilih melepasnya. Tombol <b style="display:inline">Lock</b> di sebelah Hide mengunci pilihan pola itu (ikon gembok di labelnya). Klik di luar pola, klik ulang, atau <kbd>Esc</kbd> melepas semua pilihan yang tidak terkunci; yang terkunci lepas hanya lewat Unlock.</div>
 </div></main><script>
 const W = 960, H = 460, L = 8, RX = 60, T = 14, B = 28, N = 190, PW = W - L - RX, PH = H - T - B;
 let a = 7; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
@@ -710,11 +710,11 @@ const PATS = [
 ];
 const lo = 40, hi = 104, X = i => L + (i + .5) / N * PW, Y = v => T + (hi - v) / (hi - lo) * PH, COL = '#7928ca', MUTE = '#a3a3a3';
 const svg = document.getElementById('ch'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-let hot = null, sel = null; const opt = { boxes: false };
+let hot = null; const sel = new Set(), locked = new Set(), hidden = new Set(); const opt = { boxes: false }; let btns = [];
 const ns = (t, at, txt) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in at) e.setAttribute(k, at[k]); if (txt) e.textContent = txt; return e };
 const textW = s => s.length * 7.1 + 20;
 function geo(p) {   // label box, strokes, the pattern's box
-  const [i0, v0, i1, v1] = p.pole, [bi, bv, be] = p.brk, label = p.name + (p.end ? ' · ' + p.end : ''), lw = textW(label);
+  const [i0, v0, i1, v1] = p.pole, [bi, bv, be] = p.brk, label = p.name + (p.end ? ' · ' + p.end : ''), lw = textW(label) + (locked.has(p.g) ? 18 : 0);
   const lx = Math.min(X(i0), W - RX - 4 - lw), ly = Math.max(4, Y(v0) - 44), lab = [lx, ly, lx + lw, ly + 26];
   const segs = [[[X(i0), Y(v0)], [X(i1), Y(v1)]], [[X(bi), Y(bv)], [X(be), Y(bv)]]];
   const box = [Math.min(X(i0), lab[0]), lab[1], Math.max(X(be), lab[2]), Y(Math.min(v1, bv))];
@@ -723,13 +723,14 @@ function geo(p) {   // label box, strokes, the pattern's box
 const inR = (r, x, y, pad = 0) => x >= r[0] - pad && x <= r[2] + pad && y >= r[1] - pad && y <= r[3] + pad;
 const nearSeg = (s, x, y) => { const [[x0, y0], [x1, y1]] = s, L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / L2)); return Math.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)) < 6 };
 function hit(x, y) {   // a label first, then a line, then the smallest box
-  const G = PATS.map(p => ({ p, ...geo(p) }));
+  const G = PATS.filter(p => !hidden.has(p.g)).map(p => ({ p, ...geo(p) }));
   const lab = G.find(q => inR(q.lab, x, y, 6)); if (lab) return [lab.p.g, 'label'];
   const line = G.find(q => q.segs.some(s => nearSeg(s, x, y))); if (line) return [line.p.g, 'line'];
   const boxes = G.filter(q => inR(q.box, x, y)).sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]));
   return boxes.length ? [boxes[0].p.g, 'box'] : [null, null];
 }
-function badge(g, x, y, txt, col) { g.appendChild(ns('rect', { x, y, width: textW(txt), height: 26, rx: 4, fill: col })); g.appendChild(ns('text', { x: x + 10, y: y + 17.5, fill: '#fff', 'font-size': 13, 'font-weight': 600, 'font-family': 'Inter,system-ui,sans-serif' }, txt)) }
+function badge(g, x, y, txt, col, lock) { g.appendChild(ns('rect', { x, y, width: textW(txt) + (lock ? 18 : 0), height: 26, rx: 4, fill: col }));
+  if (lock) g.appendChild(ns('path', { d: `M${x + textW(txt) - 4} ${y + 12}h10v8h-10zM${x + textW(txt) - 1.5} ${y + 12}v-2.5a2.5 2.5 0 0 1 5 0V${y + 12}`, fill: 'none', stroke: '#fff', 'stroke-width': 1.4 })); g.appendChild(ns('text', { x: x + 10, y: y + 17.5, fill: '#fff', 'font-size': 13, 'font-weight': 600, 'font-family': 'Inter,system-ui,sans-serif' }, txt)) }
 function draw() {
   svg.innerHTML = '';
   for (let k = 0; k <= 6; k++) { const v = lo + (hi - lo) * k / 6; svg.appendChild(ns('line', { x1: L, x2: W - RX, y1: Y(v), y2: Y(v), stroke: 'var(--border)' })); svg.appendChild(ns('text', { x: W - RX + 8, y: Y(v) + 4, class: 'legend' }, Math.round(v * 50).toLocaleString('en-US'))) }
@@ -737,16 +738,16 @@ function draw() {
   bars.forEach((b, i) => { const up = b.c >= b.o, col = up ? '#089981' : '#f23645';
     svg.appendChild(ns('line', { x1: X(i), x2: X(i), y1: Y(b.h), y2: Y(b.l), stroke: col, 'stroke-width': 1 }));
     svg.appendChild(ns('rect', { x: X(i) - cw / 2, y: Y(Math.max(b.o, b.c)), width: cw, height: Math.max(1, Math.abs(Y(b.o) - Y(b.c))), fill: col })) });
-  const focus = sel ?? hot;
-  for (const p of PATS) {
-    const g = ns('g', {}), q = geo(p), muted = sel !== null && sel !== p.g, on = focus === null || focus === p.g, col = muted ? MUTE : COL;
+  const focus = hot !== null ? hot : sel.size ? -1 : null;
+  for (const p of PATS) { if (hidden.has(p.g)) continue;
+    const g = ns('g', {}), q = geo(p), muted = sel.size > 0 && !sel.has(p.g) && hot !== p.g, on = focus === null || focus === p.g || sel.has(p.g), col = muted ? MUTE : COL;
     g.setAttribute('opacity', muted ? .35 : on ? 1 : .55);
     const [i0, v0, i1, v1] = p.pole, [bi, bv, be] = p.brk;
     g.appendChild(ns('line', { x1: X(i0), y1: Y(v0), x2: X(i1), y2: Y(v1), stroke: col, 'stroke-width': focus === p.g ? 2.6 : 2, 'stroke-linecap': 'round' }));
     g.appendChild(ns('line', { x1: X(bi), y1: Y(bv), x2: X(be), y2: Y(bv), stroke: col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' }));
     /* the target: an active pattern's full with its label; an ended one's thin and grey, no label (option B); the selected one's
        full, "Target if broken" for one that never broke out */
-    const chosen = sel === p.g, active = !p.end, t = p.target ?? (chosen ? p.ifT : null);
+    const chosen = sel.has(p.g), active = !p.end, t = p.target ?? (chosen ? p.ifT : null);
     if (t && !muted) {
       const leg = Math.max(3, Math.round(.5 * (be - i1))), x0 = X(be), x1 = X(be + leg), y0 = Y(t[0]), y1 = Y(t[1]);
       const full = active || chosen, word = p.target ? 'Target' : 'Target if broken';
@@ -754,21 +755,48 @@ function draw() {
       if (!full) g.appendChild(ns('line', { x1: x1 - 5, y1, x2: x1 + 5, y2: y1, stroke: MUTE, 'stroke-width': 1.2 }));
       if (full) badge(g, x1 - 4 - textW(word), y1 + 5, word, col);
     }
-    if (!muted && (on || !p.end)) badge(g, q.lab[0], q.lab[1], q.label, p.end ? '#9a55dc' : COL);
-    else if (!muted) badge(g, q.lab[0], q.lab[1], q.label, '#b98ee6');
+    if (!muted && (on || !p.end)) badge(g, q.lab[0], q.lab[1], q.label, p.end ? '#9a55dc' : COL, locked.has(p.g));
+    else if (!muted) badge(g, q.lab[0], q.lab[1], q.label, '#b98ee6', locked.has(p.g));
     if (opt.boxes) { g.appendChild(ns('rect', { x: q.box[0], y: q.box[1], width: q.box[2] - q.box[0], height: q.box[3] - q.box[1], fill: 'none', stroke: COL, 'stroke-dasharray': '4 3', opacity: .7 }));
       g.appendChild(ns('rect', { x: q.lab[0] - 6, y: q.lab[1] - 6, width: q.lab[2] - q.lab[0] + 12, height: 38, fill: 'none', stroke: '#e8890c', 'stroke-dasharray': '3 3' })) }
     svg.appendChild(g);
   }
-  document.getElementById('st').innerHTML = sel !== null ? `Dipilih: pola ${sel + 1} (${PATS[sel].end || 'aktif'}). Klik di luar pola, klik lagi pola itu, atau tekan <kbd>Esc</kbd> untuk kembali.`
-    : hot !== null ? `Hover: pola ${hot + 1} (${PATS[hot].end || 'aktif'}) via ${hotVia}. Klik untuk memilih.` : 'Arahkan mouse ke label, garis, atau ke mana saja di dalam kotak sebuah pola.';
+  /* Hide and Lock at the end of the name of the hovered pattern, else of the last one selected */
+  btns = []; const bg = btnFor();
+  if (bg !== null) { const q = geo(PATS[bg]), tw = 72 + 6 + (locked.has(bg) ? 92 : 74), fit = q.lab[2] + 6 + tw <= W - RX;   // under the label where the plot ends
+    let x = fit ? q.lab[2] + 6 : q.lab[2] - tw; const y = fit ? q.lab[1] : q.lab[1] + 32;
+    for (const [k, w, txt] of [['hide', 72, 'Hide'], ['lock', locked.has(bg) ? 92 : 74, locked.has(bg) ? 'Unlock' : 'Lock']]) {
+      const gg = ns('g', {}); gg.appendChild(ns('rect', { x, y, width: w, height: 26, rx: 6, fill: k === 'lock' && locked.has(bg) ? 'var(--text)' : 'var(--surface)', stroke: 'var(--border-2)' }));
+      const ic = k === 'hide' ? `M${x + 10} ${y + 13}s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5zM${x + 10} ${y + 7}l14 12` : `M${x + 11} ${y + 12}h10v8h-10zM${x + 13.5} ${y + 12}v-2.5a2.5 2.5 0 0 1 5 0V${y + 12}`;
+      const fg = k === 'lock' && locked.has(bg) ? 'var(--surface)' : 'var(--text)';
+      gg.appendChild(ns('path', { d: ic, fill: 'none', stroke: fg, 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+      gg.appendChild(ns('text', { x: x + 30, y: y + 17.5, fill: fg, 'font-size': 13, 'font-family': 'Inter,system-ui,sans-serif' }, txt));
+      svg.appendChild(gg); btns.push([k, bg, [x, y, x + w, y + 26]]); x += w + 6 } }
+  const list = [...sel].map(g => `pola ${g + 1}${locked.has(g) ? ' (terkunci)' : ''}`).join(', ');
+  document.getElementById('st').innerHTML = (sel.size ? `Dipilih: ${list}. Klik di luar pola atau <kbd>Esc</kbd>: yang tidak terkunci lepas. <kbd>Ctrl</kbd>+klik pola lain: menambah pilihan.`
+    : hot !== null ? `Hover: pola ${hot + 1} (${PATS[hot].end || 'aktif'}) via ${hotVia}. Klik untuk memilih, <kbd>Ctrl</kbd>+klik untuk menambah.` : 'Arahkan mouse ke label, garis, atau ke mana saja di dalam kotak sebuah pola.')
+    + (hidden.size ? ` · ${hidden.size} disembunyikan <a href="#" id="sa">Show all</a>` : '');
+  const sa = document.getElementById('sa'); if (sa) sa.onclick = ev => { ev.preventDefault(); hidden.clear(); draw() };
 }
-let hotVia = '';
+let hotVia = '', lastSel = null;
+const btnFor = () => hot !== null ? hot : lastSel !== null && sel.has(lastSel) ? lastSel : sel.size ? [...sel].at(-1) : null;
+const onBtn = (x, y) => btns.find(b => inR(b[2], x, y));
 const pt = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height] };
-svg.addEventListener('pointermove', e => { const [g, via] = hit(...pt(e)); svg.style.cursor = g === null ? 'crosshair' : 'pointer'; if (g !== hot || via !== hotVia) { hot = g; hotVia = via === 'label' ? 'label' : via === 'line' ? 'garis' : 'kotak'; draw() } });
+svg.addEventListener('pointermove', e => { const [mx, my] = pt(e); const ob = onBtn(mx, my); if (ob) { svg.style.cursor = 'pointer'; return } const [g, via] = hit(mx, my); svg.style.cursor = g === null ? 'crosshair' : 'pointer'; if (g !== hot || via !== hotVia) { hot = g; hotVia = via === 'label' ? 'label' : via === 'line' ? 'garis' : 'kotak'; draw() } });
 svg.addEventListener('pointerleave', () => { hot = null; draw() });
-svg.addEventListener('click', e => { const [g] = hit(...pt(e)); sel = g === null ? null : g === sel ? null : g; draw() });   // a click elsewhere clears (the user 2026-12-20)
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel !== null) { sel = null; draw() } });
+const keepLocked = () => { for (const g of [...sel]) if (!locked.has(g)) sel.delete(g) };
+svg.addEventListener('click', e => { const [mx, my] = pt(e), ob = onBtn(mx, my);
+  if (ob) { const [k, g] = ob;
+    if (k === 'hide') { hidden.add(g); sel.delete(g); locked.delete(g); if (hot === g) hot = null }
+    else if (locked.has(g)) locked.delete(g); else { locked.add(g); sel.add(g); lastSel = g }
+    draw(); return }
+  const [g] = hit(mx, my), add = e.ctrlKey || e.metaKey;
+  if (g === null) { if (!add) keepLocked() }                     // a click elsewhere: the unlocked ones go (the user 2026-12-20)
+  else if (add) { if (sel.has(g) && !locked.has(g)) sel.delete(g); else { sel.add(g); lastSel = g } }   // Ctrl+click adds (removes)
+  else if (sel.has(g) && !locked.has(g) && [...sel].filter(q => !locked.has(q)).length === 1) sel.delete(g);   // a second click clears
+  else if (!locked.has(g)) { keepLocked(); sel.add(g); lastSel = g }
+  draw() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel.size) { keepLocked(); draw() } });
 document.getElementById('bx').addEventListener('change', e => { opt.boxes = e.target.checked; draw() });
 draw();
 </script></body></html>
