@@ -43708,7 +43708,7 @@
     "e5476cab"
    ],
    "fix_note": "pattern_scan app.ts setProfile, model.ts PROFS, index.html; terminal indRegistry.json, lab/index.ts, indicators.ts card; registries rebuilt",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Pattern Scan look check 43/43, vitest 73; Terminal 2,087; i68 checks 69/69 and 67/67; tripwire",
    "status": "to_check",
    "open_row": "",

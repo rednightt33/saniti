@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-CHART-PATTERNS CP95 (Strict | Loose over the Pattern Scan matrix, I68 without Textbook only): the beta (`edge-bff`), pattern-worker and screener-worker on `2d674bc5`
+
+- **The user's words (2026-12-20):** "A" (Textbook a tag on the Pattern Scan page), "Bagian terminal fully remove di bagian
+  settingsnya", the profile segment "A", "Bangun dan deploy", then, to the question naming the two shared workers (rebuilt with
+  the registries; the live site's look unchanged, its saved Screener items checked again once): "Oke, deploy deh."
+- **What moved:** the Pattern Scan page's segment over the matrix is the detection profile (the stored screen of that profile at
+  once), the Detection settings dialog without a profile, Textbook a tag only; I68 without Textbook only (lab); the Backtest and
+  Screener registries without that parameter (registry_version 0e67f32a37c230e6), the tripwire's records re-recorded. No
+  migration, no variable.
+- **Sync:** `origin/main` `2da5d93d`, contained in the session branch; the beta `/version` `0a06506b` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `2da5d93d`, nothing WAITING or BUILDING. Checks: the Pattern Scan look check 43/43,
+  vitest 73; Terminal 2,087 and build; `i68_settings_check` 69/69, `i68_hide_check` 67/67; the Backtest tripwire; the Screener
+  pointer test. The full generated-files suite left to CI (it outran the local time limit).
+- **Push:** `main` `2da5d93d` → `2d674bc5` (fast-forward, 08:58 UTC): **`edge-bff` (the beta) `ffa460e3`**, **pattern-worker
+  `ed071366`**, **screener-worker `6e786e36`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `2d674bc5`, `/ready` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `7688231b` (`0a06506b`), pattern-worker `25042e21` and screener-worker `1211b45c` (`c921a35b`).
+
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP93 B (I68's hover) and CP94 (the matrix's head line): the beta (`edge-bff`) on `0a06506b`
 
 - **The user's words (2026-12-20):** "B" (the hover shows the card only), "Bangun dan deploy", then, before the build: "tolong
