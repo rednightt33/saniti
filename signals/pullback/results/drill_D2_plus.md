@@ -158,6 +158,40 @@ pantulan berbentuk V (Maret–April 2020 dan April 2025). Di bulan curam lainnya
 crash, yang hasilnya bergantung pada apakah dasarnya sudah terbentuk. Belum andal sebagai saringan. Sebagai saringan "hanya ambil saat
 curam", D2+ 2020–2025 akan membuang 81 dari 112 trade, padahal trade itu masih untung (+2,02%).
 
+### D2+ ditambah syarat EMA 10 mingguan IHSG (user 2026-12-20)
+
+User 2026-12-20: "D2+ punya empat syarat, kalau ditambah yang saya remark, gimana resultnya? Dan specifically yang saya remark angka
+spesifiknya berapa. Perlu di-create dulu nggak supaya enhance the return."
+
+**Syarat kelima:** kemiringan EMA 10 IHSG mingguan ≤ −1,04.
+- Kemiringan = EMA 10 sekarang dikurangi EMA 10 lima minggu sebelumnya, dibagi ATR(14) mingguan IHSG.
+- Yang dibaca adalah minggu lengkap terakhir sebelum minggu sinyal.
+- Batas −1,0428 adalah batas yang ditemukan di 2026, lalu dibekukan.
+- Contoh minggu 6 November 2026: EMA 10 di 5.667, turun 665 poin dalam 5 minggu, ATR mingguan 359, jadi −1,85 (memenuhi).
+
+| | D2+ | D2+ + syarat kelima |
+|---|---|---|
+| Sinyal (2020–2026) | 141 di 102 tanggal | 40 di 21 tanggal |
+| Win, RR | 48,2%, 2,02 | 65,0%, 2,38 |
+| Expectancy (rentang 95%) | +4,34% (+0,55 s/d +8,01) | +15,26% (+6,95 s/d +21,81) |
+| Per tahun | 2020 +17,8 / 2021 +3,8 / 2022 +5,0 / 2023 +0,3 / 2024 +3,5 / 2025 +2,2 / 2026 −1,9% | 2020 +18,4% (24) / 2025 +8,9% (7) / 2026 +11,9% (9); tahun lain tidak ada sinyal |
+| Tanpa 2020 | 116 sinyal, +1,43% | 16 sinyal, +10,58% |
+| Modal 10 juta | 14,14 jt (5,3% per tahun, turun terdalam 14,8%, 129 trade) | 14,19 jt (5,4% per tahun, turun terdalam 5,9%, 32 trade) |
+
+**Kepekaan batas:**
+- Di 2020–2025 hasilnya stabil untuk batas −0,5 sampai −1,5 (+11,6 s/d +18,4%), tetapi sebagian besar sinyalnya dari 2020.
+- Di 2026, batas berada tepat di tepi:
+  - pada ≤ −1,00 ada 24 sinyal 2026 dengan rata-rata −1,83%;
+  - pada ≤ −1,04 tinggal 9 sinyal dengan rata-rata +11,86%.
+- Minggu sebelum 15 sinyal 20–22 Oktober nilainya −1,01. Batas −1,04 hanya memisahkan kejadian Oktober dengan selisih 0,03.
+
+**Bacaan:**
+- Syarat ini menaikkan hasil per trade dan menurunkan turun terdalam. Tapi modal akhirnya hampir sama, karena trade-nya hanya 32 dalam
+  hampir 7 tahun.
+- Batasnya dipilih dari 2026, dan hanya beda 0,03 dari kejadian yang ingin dihindari.
+- Bukti dari 2020–2025 sebagian besar dari crash COVID.
+- Nilainya sudah ada di data (EMA 10 dan ATR IHSG mingguan), jadi tidak perlu membuat indikator baru untuk menghitungnya.
+
 ## Berkas
 
 - Kode: `pipeline.py population … 1D` (populasi untuk timeframe mana pun) dan `run_pipeline.sh` (awal bagian cari mengikuti

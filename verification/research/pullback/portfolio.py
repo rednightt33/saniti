@@ -18,24 +18,20 @@ from dictionary import details_of
 
 START_CAPITAL, SHARE, SLOTS, LOT = 10_000_000, 0.10, 10, 100
 
-out, ind, specs = sys.argv[1], sys.argv[2], sys.argv[3].split(',')
-S = pd.read_pickle(f'{out}/signals_full.pkl'); S = S[S['_ret3'].notna()].reset_index(drop=True)
-masks = {}
-for k, spec in enumerate(specs, 1):
-    dj, _, mj = spec.partition(':')
-    for sid, kind, desc, m in details_of(S, dj, mj or None, f'drill{k}'): masks[sid] = m
-masks['H1a'] = np.ones(len(S), bool)
-d = json.load(open(f'{out}/dictionary.json')); R = {r['id']: r for r in d['details']}
-f = json.load(open(f'{out}/filter.json'))
-# entry and exit of every signal: the bar after the signal (its open) and the deciding bar (label_v3.py w3_bars)
-ent_k, ext_k, ent_px = [], [], []
-cache = {}
-for tk, key, bars in zip(S['_ticker'], S['_key'], S['_w3_bars']):
-    if tk not in cache:
-        x = pd.read_csv(f'{ind}/{tk}_1h.csv.gz', usecols=['key', 'open']); cache[tk] = (x['key'].to_numpy(), x['open'].to_numpy(float))
-    keys, opens = cache[tk]; t = int(np.searchsorted(keys, key))
-    ent_k.append(keys[t + 1]); ext_k.append(keys[t + int(bars)]); ent_px.append(opens[t + 1])
-S['_ent'], S['_ext'], S['_px'] = ent_k, ext_k, ent_px
+
+def entries(S, ind):
+    """the entry key, exit key and entry price of every signal: the bar after the signal (its open) and the deciding bar
+    (label_v3.py w3_bars), on the signal's own timeframe (found 2026-12-20: a daily setup was read on its 1h bars)"""
+    ent_k, ext_k, ent_px = [], [], []
+    cache = {}
+    for tk, tf, key, bars in zip(S['_ticker'], S['_tf'], S['_key'], S['_w3_bars']):
+        if (tk, tf) not in cache:
+            x = pd.read_csv(f'{ind}/{tk}_{tf}.csv.gz', usecols=['key', 'open']); cache[(tk, tf)] = (x['key'].to_numpy(), x['open'].to_numpy(float))
+        keys, opens = cache[(tk, tf)]; t = int(np.searchsorted(keys, key))
+        assert keys[t] == key, f'{tk} {tf} {key}: the signal bar is not in the price file'
+        ent_k.append(keys[t + 1]); ext_k.append(keys[t + int(bars)]); ent_px.append(opens[t + 1])
+    S = S.copy(); S['_ent'], S['_ext'], S['_px'] = ent_k, ext_k, ent_px
+    return S
 
 
 def simulate(X):
@@ -72,18 +68,29 @@ def simulate(X):
             'first': curve[0][0][:10], 'last': curve[-1][0][:10]}
 
 
-def mask_of(sid):
-    return masks[sid] if sid in masks else next(masks[a] for a in R[sid]['aliases'] if a in masks)
+if __name__ == '__main__':
+    out, ind, specs = sys.argv[1], sys.argv[2], sys.argv[3].split(',')
+    S = pd.read_pickle(f'{out}/signals_full.pkl'); S = S[S['_ret3'].notna()].reset_index(drop=True)
+    masks = {}
+    for k, spec in enumerate(specs, 1):
+        dj, _, mj = spec.partition(':')
+        for sid, kind, desc, m in details_of(S, dj, mj or None, f'drill{k}'): masks[sid] = m
+    masks['H1a'] = np.ones(len(S), bool)
+    d = json.load(open(f'{out}/dictionary.json')); R = {r['id']: r for r in d['details']}
+    f = json.load(open(f'{out}/filter.json'))
+    S = entries(S, ind)
 
+    def mask_of(sid):
+        return masks[sid] if sid in masks else next(masks[a] for a in R[sid]['aliases'] if a in masks)
 
-res = []
-base = simulate(S)
-for r in f['rows']:
-    sim = simulate(S[mask_of(r['id'])])
-    res.append({'id': r['id'], 'family': r['family'], 'kind': r['kind'], 'desc': r['desc'], 'n': r['n'], 'win%': r['m'].get('win%'), 'payoff': r['m'].get('payoff'),
-                'exp%': r['m'].get('exp%'), 'pf': r['m'].get('pf'), 'hold': r['m'].get('hold_days'), **sim})
-json.dump({'base': base, 'rows': res, 'rule': {'start': START_CAPITAL, 'share': SHARE, 'slots': SLOTS, 'lot': LOT}}, open(f'{out}/portfolio.json', 'w'), ensure_ascii=False)
-D = pd.DataFrame(res)
-print(os.environ.get('SETUP', 'H1a'), 'itself:', base)
-print(D['final'].describe(percentiles=[.05, .1, .25, .5, .75, .9, .95]).round(0).to_string())
-print('below 10 million:', int((D['final'] < START_CAPITAL).sum()), 'of', len(D))
+    res = []
+    base = simulate(S)
+    for r in f['rows']:
+        sim = simulate(S[mask_of(r['id'])])
+        res.append({'id': r['id'], 'family': r['family'], 'kind': r['kind'], 'desc': r['desc'], 'n': r['n'], 'win%': r['m'].get('win%'), 'payoff': r['m'].get('payoff'),
+                    'exp%': r['m'].get('exp%'), 'pf': r['m'].get('pf'), 'hold': r['m'].get('hold_days'), **sim})
+    json.dump({'base': base, 'rows': res, 'rule': {'start': START_CAPITAL, 'share': SHARE, 'slots': SLOTS, 'lot': LOT}}, open(f'{out}/portfolio.json', 'w'), ensure_ascii=False)
+    D = pd.DataFrame(res)
+    print(os.environ.get('SETUP', 'H1a'), 'itself:', base)
+    print(D['final'].describe(percentiles=[.05, .1, .25, .5, .75, .9, .95]).round(0).to_string())
+    print('below 10 million:', int((D['final'] < START_CAPITAL).sum()), 'of', len(D))
