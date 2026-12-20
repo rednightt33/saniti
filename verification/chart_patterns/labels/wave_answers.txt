@@ -9,3 +9,6 @@ C2 c01=Y c02=Y c03=O c04=N c05=N c06=Y c07=Y c08=K c09=K c10=K c11=K c12=K c13=K
 # pendek panjangnya"). c07: "ya, sangat continuation".
 C3 c01=Y c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=Y c10=Y c11=Y c12=Y c13=Y c14=Y c15=Y c16=Y c17=Y c18=Y c19=Y c20=Y c21=Y c22=Y c23=Y c24=Y
 # C3: the engine's own type A output with the derived limits, all 24 accepted
+C4 c01=N c02=Y c03=Y c04=R c05=Y c06=Y c07=Y c08=Y c09=Y c10=N c11=N c12=N c13=R c14=Y c15=Y c16=Y c17=Y c18=Y c19=N c20=Y c21=Y c22=Y c23=Y c24=Y
+# C4: the engine's own type A output with type A on (CP116). c04: "salah kotak" (a screenshot: the box from the first top
+# after the rise, where the sideways starts, to the breakout; the engine's pole ran to a later high inside it)
