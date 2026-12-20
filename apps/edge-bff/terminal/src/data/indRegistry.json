@@ -7006,13 +7006,6 @@
 ]
 },
 {
-"k": "textbook_only",
-"label": "Textbook only",
-"type": "boolean",
-"def": false,
-"ev": "PROPOSED_DEFAULT"
-},
-{
 "k": "hidden_types",
 "label": "Patterns",
 "type": "types",

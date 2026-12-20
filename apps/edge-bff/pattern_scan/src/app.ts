@@ -26,7 +26,7 @@ import { makeHeat } from './heatmap.ts';
 import { headRow, watchHeadRow } from './headrow.ts';
 import { logosArrived, wireLogos } from './logos.ts';
 import { poleStore } from './poles.ts';
-import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, QUAL, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
+import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
 import type { PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
 
@@ -88,7 +88,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const F = S.F;
     seg('fTf', [['all', 'All'], ...TFS.map(t => [t.k, t.n] as [string, string])], F.tf, v => (v === 'all' || S.scanned.has(v as Tf) ? null
       : S.unserved.has(v as Tf) ? naWords(v as Tf) : `${v} was not in the last screen: turn it on beside Screen and screen again`));
-    seg('fQ', QUAL, F.q_); seg('fDir', DIRS, F.dir); opts('fSt', STG, F.st, 'Stage');
+    seg('fProf', PROFS, S.profile); seg('fDir', DIRS, F.dir); opts('fSt', STG, F.st, 'Stage');
     opts('fLiq', LIQ, F.liq, 'Liquidity'); opts('fVol', VOL, F.vol, 'Volume'); opts('fNear', NEAR, F.near, 'To breakout'); opts('fTgt', TGT, F.tgt, 'To target');
     const secs = sectorsOf(S.rows); if (F.sec !== 'all' && !secs.includes(F.sec)) F.sec = 'all';
     opts('fSec', [['all', 'All'], ...secs.map(s => [s, s] as [string, string])], F.sec, 'Sector');
@@ -244,11 +244,22 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     S.chartFor = ''; pill(); all();
   }
 
-  /* ---------- the settings dialog ---------- */
-  let dlgProfile: Profile = 'strict';
+  /* ---------- CP95 A (the user 2026-12-20): Strict | Loose over the matrix shows at once the stored screen of that profile (the
+     matrix and the table); none stored, the page says to press Screen. The settings dialog keeps the fixed rules only ---------- */
+  async function setProfile(v: Profile) {
+    if (v === S.profile) return;
+    S.profile = v; controls();
+    if (S.busy) return;                                   // a screen running: its answer comes, the Screen button says the rest
+    const my = ++S.seq, tfs = tfOrder(S.scope);
+    try {
+      const kept = await api.stored(tfs, v);
+      if (my !== S.seq) return;
+      if (kept) show(kept.result, tfs, v, kept.stale);
+      else { S.result = null; S.rows = []; S.none = true; S.chartFor = ''; all(); toast(`No ${v === 'loose' ? 'Loose' : 'Strict'} screen is stored yet: press Screen`) }
+    } catch (e) { if (my === S.seq) toast(e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.') }
+  }
   const dlg = $('dlg');
-  const profSeg = () => $('pProf').querySelectorAll<HTMLButtonElement>('button').forEach(b => { const on = b.dataset.v === dlgProfile; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)) });
-  const dlgOpen = () => { dlgProfile = S.profile; profSeg(); dlg.hidden = false; $('dlgS').focus() };
+  const dlgOpen = () => { dlg.hidden = false; $('dlgC').focus() };
   const dlgClose = () => { dlg.hidden = true; $('bSet').focus() };
   dlg.addEventListener('click', e => { if (e.target === dlg) dlgClose() });
   dlg.addEventListener('keydown', e => {
@@ -264,16 +275,15 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (b.dataset.ctf) { candlesOf(b.dataset.ctf as Tf); return }
     const sp = b.parentElement?.classList.contains('seg') ? b.parentElement.id : '';
     if (b.dataset.sc) { const k = b.dataset.sc as Tf; if (S.scope.has(k)) S.scope.delete(k); else S.scope.add(k); controls(); return }
-    if (sp === 'pProf') { dlgProfile = b.dataset.v as Profile; profSeg(); return }
+    if (sp === 'fProf') { void setProfile(b.dataset.v as Profile); return }
     if (sp && b.dataset.v) {
-      const key = ({ fTf: 'tf', fDir: 'dir', fQ: 'q_' } as Record<string, keyof Filters>)[sp]; if (!key) return;
+      const key = ({ fTf: 'tf', fDir: 'dir' } as Record<string, keyof Filters>)[sp]; if (!key) return;
       (S.F as any)[key] = b.dataset.v; if (key === 'tf' || key === 'dir') heat.clearCell(); all(); return;
     }
     switch (b.id) {
       case 'bScr': void screen(); return;
       case 'bSet': dlgOpen(); return;
       case 'dlgX': case 'dlgC': dlgClose(); return;
-      case 'dlgS': { const was = S.profile; S.profile = dlgProfile; dlgClose(); dirtyMark(); if (was !== S.profile) toast('Settings saved. Press Screen to apply them'); return }
       case 'fReset': case 'emptyR': S.F = defaultFilters(); heat.clearCell(); ($('q') as HTMLInputElement).value = ''; all(); return;
       case 'fPatB': popOpen($('fPat').hidden); return;
       case 'bOpen': { const r = chart.current(); if (r) api.nav('terminal', r.ticker); return }

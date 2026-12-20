@@ -254,7 +254,7 @@ describe('Chart Patterns (I68): an old saved Direction and Show "Active only" ke
     return one.sort((a, b) => a.times.start - b.times.start).map(x => [x.dir, x.levels.breakout]);
   }
   it('Direction Bullish: the outputs and the drawing of the bullish types only', () => {
-    const p = migrateParams({ show: 'Every pattern', direction: 'Bullish', textbook_only: false, profile: 'Strict' }, params);
+    const p = migrateParams({ show: 'Every pattern', direction: 'Bullish', profile: 'Strict' }, params);
     expect('direction' in p).toBe(false);
     const o = run(WALK, p), d: any = DRAWINGS.chart_patterns(WALK as any, p);
     expect(events(o.breakout_down)).toEqual([]);
@@ -270,7 +270,7 @@ describe('Chart Patterns (I68): an old saved Direction and Show "Active only" ke
   it('Show "Active only" draws what it drew, with any Direction, on several walks', () => {
     let drawn = 0;
     for(const seed of [3, 5, 8, 13, 21, 34]) for(const dir of ['All', 'Bullish', 'Bearish']) {
-      const B = walk(seed, 700), p = migrateParams({ show: 'Active only', direction: dir, textbook_only: false, profile: 'Strict' }, params);
+      const B = walk(seed, 700), p = migrateParams({ show: 'Active only', direction: dir, profile: 'Strict' }, params);
       expect([p.show, p.status]).toEqual(['Recent, one per move', 'Active']);   // choices today's dialog offers
       const d: any = DRAWINGS.chart_patterns(B as any, p);
       expect(d.patterns.map((x: any) => [x.dir, x.info.breakout])).toEqual(oldActiveOnly(B, dir));
@@ -343,5 +343,20 @@ describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
     expect(cpAreaAlpha(null, 1, true, true)).toBe(CP_AREA_MIN);
     for(const closed of [false, true]) for(const quiet of [false, true]) expect(cpAreaAlpha(0, 1, closed, quiet)).toBe(CP_AREA_MIN);
     expect(CP_AREA_MIN).toBe(0.08);
+  });
+});
+
+/* CP95 (the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): no Textbook filter in I68; a chart saved with it
+   on shows every pattern and fires every breakout */
+import REG95 from '../../src/data/indRegistry.json';
+describe('CP95: I68 has no Textbook filter', () => {
+  it('no Textbook setting; a saved textbook_only: true changes neither the drawing nor the outputs', () => {
+    const I68 = (REG95 as any[]).find(r => r.id === 'I68' || r.def === 'chart_patterns' || r.key === 'chart_patterns');
+    expect(JSON.stringify(I68 ?? REG95).includes('textbook_only')).toBe(false);
+    const B = walk(14, 700) as any;
+    const a: any = DRAWINGS.chart_patterns(B, { show: 'Every pattern' }), b: any = DRAWINGS.chart_patterns(B, { show: 'Every pattern', textbook_only: true } as any);
+    expect(b.patterns.length).toBe(a.patterns.length); expect(a.patterns.length).toBeGreaterThan(0);
+    const fa = F.chart_patterns(B, {} as any), fb = F.chart_patterns(B, { textbook_only: true } as any);
+    expect(JSON.stringify(fb)).toBe(JSON.stringify(fa));
   });
 });

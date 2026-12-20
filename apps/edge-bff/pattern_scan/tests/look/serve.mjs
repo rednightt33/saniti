@@ -28,7 +28,7 @@ export function serve(o = {}) {
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const M = build({ stocks: o.stocks ?? 900 });
   const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '' };
-  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [] };
+  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [], storedProf: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's
      open in UTC seconds), gzip JSON, by their sha256 */
   const files = new Map(), OFFSET = 7 * 3600;
@@ -92,7 +92,7 @@ export function serve(o = {}) {
       }
       // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
       if (p === '/api/pattern-scan/v1/stored') {
-        const tfs = (u.searchParams.get('timeframes') || '').split(',').filter(Boolean), prof = u.searchParams.get('profile') || 'strict'; asks.stored.push(tfs);
+        const tfs = (u.searchParams.get('timeframes') || '').split(',').filter(Boolean), prof = u.searchParams.get('profile') || 'strict'; asks.stored.push(tfs); asks.storedProf.push(prof);
         if (cfg.stored) return json(200, { state: 'done', key: keyOf(tfs, prof), result: M.result(tfs, prof), stored: Object.fromEntries(tfs.map(t => [t, { fresh: t !== cfg.stale }])) });
         return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
       }

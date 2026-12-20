@@ -136,6 +136,9 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     unticked ones). Duplicates are left out first, as the worker does.
   - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
     Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
+  - **No Textbook filter** (CP95, the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): every pattern shows;
+    the Detection profile (Strict, Loose) stays. A chart saved with `textbook_only` on reads it as nothing (every pattern drawn
+    and every breakout an output); the card no longer names the Textbook mark.
   - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
   - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
     bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every

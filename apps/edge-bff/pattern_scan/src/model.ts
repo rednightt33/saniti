@@ -103,11 +103,12 @@ export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['
     closed one and each way of closing */
 export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n],
   ['closed', 'Every closed'], ...(Object.keys(END) as EndKind[]).map(k => [k, END[k].n] as [string, string])];
-export const QUAL: [string, string][] = [['all', 'All'], ['tb', 'Textbook']];
+/* CP95 (the user 2026-12-20: "A"): the detection profile over the matrix, in place of All | Textbook (the Textbook mark stays a tag) */
+export const PROFS: [string, string][] = [['strict', 'Strict'], ['loose', 'Loose']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
-export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; q_: string; near: string; tgt: string; q: string }
-export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', q_: 'all', near: 'all', tgt: '0', q: '' });
+export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; near: string; tgt: string; q: string }
+export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
 const thr = (list: [string, string, number][], k: string) => (list.find(x => x[0] === k) || list[0])[2];
 /** whether a row passes the filters; `o` leaves some out (the heatmap counts every timeframe, pattern and direction) */
 export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; noDir?: boolean } = {}): boolean {
@@ -119,7 +120,6 @@ export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; 
   if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
   if (!o.noPat && !F.pats.has(r.type)) return false;
   if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;
-  if (F.q_ === 'tb' && !r.textbook) return false;
   const lv = thr(LIQ, F.liq); if (lv > 0 && !((r.value20 ?? -1) >= lv)) return false;
   const vv = thr(VOL, F.vol); if (vv > 0 && !((r.rvol ?? -1) >= vv)) return false;
   if (F.sec !== 'all' && r.sector !== F.sec) return false;
