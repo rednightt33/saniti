@@ -42,16 +42,19 @@ function boxPole(env: Env, v: View, h1: Pivot): { l0: { index: number; price: nu
   return { l0: { index: at, price: v.lo[at] }, P, checks: [
     check('pole_atr', P / a, '>=', k.minPoleAtr),
     check('prior_move', priorMove(v, at, v.lo[at], poleBars, P, env.config.priorMoveBars), '<=', k.maxPriorMove),
+    check('pole_bars', poleBars, '<=', k.maxPoleBars),
   ] };
 }
 /** the box's highest high, the pole's top included, over the bars before u */
 const boxTop = (c: Cand, v: View, u: number) => { let t = c.pts[1].p; for(let x = c.pts[1].x + 1; x < u; x++) t = Math.max(t, v.hi[x]); return t };
-/** the slope of the box's closes (least squares) over its span, in poles: + rises in the view */
+/** the slope of the box's closes (least squares) in poles over its span, + rising in the view. When the box's low comes
+    in its second half the closes are read only up to that low: the climb from it to the breakout is the breakout's, and
+    would flatten a correction that leans against the pole (type B) into a sideways box */
 function boxSlope(c: Cand, v: View, u: number): number {
-  const a = c.pts[1].x + 1, n = u - a;
+  const a = c.pts[1].x + 1, half = a + (u - a) / 2, end = c.x4 >= a && c.x4 < u && c.x4 >= half ? c.x4 + 1 : u, n = end - a;
   if(n < 3) return 0;
   let sx = 0, sy = 0, sxx = 0, sxy = 0;
-  for(let x = a; x < u; x++){ const t = x - a; sx += t; sy += v.cl[x]; sxx += t * t; sxy += t * v.cl[x] }
+  for(let x = a; x < end; x++){ const t = x - a; sx += t; sy += v.cl[x]; sxx += t * t; sxy += t * v.cl[x] }
   const m = (n * sxy - sx * sy) / (n * sxx - sx * sx);
   return m * n / c.data.P;
 }
@@ -91,6 +94,8 @@ export const wave: Detector = {
       let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
       return [
         check('box_bars', u - 1 - h1.x, '>=', k.box.minBoxBars),
+        /* the box against the pole (C2: "X terlalu pendek" also on a 30-bar box after a 221-bar pole) */
+        check('box_to_pole', (u - 1 - h1.x) / Math.max(1, h1.x - l0.x), '>=', k.box.minBoxPole),
         check('box_depth', (boxTop(c, v, u) - c.p4) / c.data.P, '<=', k.box.maxBoxDepth),
         check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
         check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
@@ -127,7 +132,7 @@ export const wave: Detector = {
   fingerprint(_env, c, v, f, ref) {
     const l0 = c.pts[0], h1 = c.pts[1], confirmed = c.confirmedAt !== null, last = confirmed ? ref - 1 : ref;
     if(c.data.box === 1) return {
-      pole_bars: h1.x - l0.x, pole_atr: c.data.atrRef > 0 ? c.data.P / c.data.atrRef : null, box_bars: last - h1.x,
+      pole_bars: h1.x - l0.x, pole_atr: c.data.atrRef > 0 ? c.data.P / c.data.atrRef : null, box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
       box_depth: c.x4 >= 0 ? (boxTop(c, v, last + 1) - c.p4) / c.data.P : null, box_slope: boxSlope(c, v, last + 1),
       box_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
       prior_move: priorMove(v, l0.x, l0.p, h1.x - l0.x, c.data.P, _env.config.priorMoveBars),

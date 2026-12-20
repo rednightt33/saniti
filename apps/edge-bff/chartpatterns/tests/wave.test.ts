@@ -57,3 +57,28 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
     for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ALL), t), knownBy(full, t), `cut ${t}`);
   }
 });
+
+/* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
+const BOXA = { on: 1, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
+const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
+const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
+test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {
+  /* a flat base at 100, a rise to 130 in 12 bars with a pause, a box between 122 and 129 for 32 bars, then up */
+  const B = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4), [140, 6]])), f = confirmed(scanPatterns(B, A_ON)).filter(p => p.type === 'continuation_up');
+  assert.equal(f.length, 1, show(scanPatterns(B, A_ON)));
+  const start = f[0].anchors.find(a => a.role === 'pole_start')!, end = f[0].anchors.find(a => a.role === 'pole_end')!;
+  assert.ok(start.index <= 31 && start.price < 101, `the pole starts where the rise starts, over its pause: ${start.index} ${start.price}`);
+  assert.ok(Math.abs(end.price - 130.2) < 1e-6);
+  assert.ok((f[0].fingerprint.box_bars as number) >= BOXA.minBoxBars && Math.abs(f[0].fingerprint.box_slope as number) <= BOXA.maxBoxSlope);
+  /* the same rise with a box of 12 bars is too short (X); a box leaning down is type B, no continuation */
+  assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 3, 4), [140, 6]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
+  assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
+});
+
+test('type A: off in the profiles until switched on; the profiles take its limits from the derived file (CP113)', async () => {
+  const { WAVE_BOX_LIMITS } = await import('../src/calibration.ts');
+  const { FLAG_V0_LOOSE } = await import('../src/index.ts');
+  assert.equal(FLAG_V0.wave.box.on, 0); assert.equal(FLAG_V0_LOOSE.wave.box.on, 0);
+  for(const [cfg, d] of [[FLAG_V0, WAVE_BOX_LIMITS.strict], [FLAG_V0_LOOSE, WAVE_BOX_LIMITS.loose]] as const)
+    for(const [k, v] of Object.entries(d)) assert.equal((cfg.wave.box as unknown as Record<string, number>)[k], v, k);
+});

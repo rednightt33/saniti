@@ -23,7 +23,13 @@ if(!target) throw new Error('wave_box_gallery: --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const cfg = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...FLAG_V0.wave.box, on: 1 } } };
 type Item = Pattern & { ticker: string; cls?: string };
-const CELLS: [string, (f: Record<string, number>) => boolean, number][] = [
+/* C3 and later: the engine's own type A output with the derived limits (WAVE_BOX_LIMITS), 12 up and 12 down at random,
+   none shown before (as G1 for the wedges) */
+const FRESH = TAG !== 'C2';
+const seen = new Set<string>();
+for(const f of fs.existsSync(path.join(OUT, 'wave_gallery')) ? fs.readdirSync(path.join(OUT, 'wave_gallery')) : []) if(/^key-C\d\.json$/.test(f) && f !== `key-${TAG}.json`)
+  for(const x of JSON.parse(fs.readFileSync(path.join(OUT, 'wave_gallery', f), 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId);
+const CELLS: [string, (f: Record<string, number>, type?: string) => boolean, number][] = FRESH ? [['up', (_f, t) => t === 'continuation_up', 12], ['down', (_f, t) => t === 'continuation_down', 12]] : [
   ['x08_12', f => f.box_bars <= 12 && Math.abs(f.box_slope) < 0.3, 4], ['x13_20', f => f.box_bars >= 13 && f.box_bars <= 20 && Math.abs(f.box_slope) < 0.3, 4],
   ['x21_40', f => f.box_bars >= 21 && f.box_bars <= 40 && Math.abs(f.box_slope) < 0.3, 4], ['x41', f => f.box_bars >= 41 && Math.abs(f.box_slope) < 0.3, 4],
   ['lean', f => Math.abs(f.box_slope) >= 0.3, 8]];
@@ -32,7 +38,8 @@ for(const { ticker } of manifest.tickers){
   const st = load(ticker); if(st.dropped) continue; stocks.set(ticker, st);
   for(const p of scanPatterns(st, cfg).patterns as Pattern[])
     if(p.type.startsWith('continuation') && p.times.confirmed !== null && !p.duplicateOf && setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set === 'train'){
-      const cell = CELLS.find(c => c[1](p.fingerprint as Record<string, number>)); if(cell) pools[cell[0]].push({ ...p, ticker, cls: cell[0] } as Item);
+      if(seen.has(ticker + ' ' + p.id)) continue;
+      const cell = CELLS.find(c => c[1](p.fingerprint as Record<string, number>, p.type)); if(cell) pools[cell[0]].push({ ...p, ticker, cls: cell[0] } as Item);
     }
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: 'train', profile: 'strict+box', pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
@@ -70,7 +77,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri continuation tipe A (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025, profil Strict, dibaca dengan cara baru tipe A: tiang dari awal gerak besar, lalu kotak mendatar, lalu harga tutup di atas atap kotak. Isinya kotak dengan panjang X yang berbeda-beda (pendek sampai panjang) dan beberapa kotak yang agak condong (perbatasan tipe A dan tipe B). Garis biru putus-putus = tiang; garis hitam atas = atap kotak (level breakout); garis hitam bawah = dasar kotak; segitiga ungu = candle breakout; chart berhenti di candle itu. Pilih: Ya continuation A; tipe B (condong, harusnya flag/pennant); tiang salah; kotak belum terbentuk/terlalu pendek; bukan pola. Catatan boleh ditulis.</p>
+<h1>Galeri continuation tipe A (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025, profil Strict, dibaca dengan cara baru tipe A: tiang dari awal gerak besar, lalu kotak mendatar, lalu harga tutup di atas atap kotak. ${FRESH ? 'Ini HASIL MESIN dengan batas yang sudah dihitung dari jawaban C2 (kotak minimal 21 candle, minimal 0,31 kali panjang tiang, kemiringan kecil): 12 naik dan 12 turun, acak, tidak ada yang pernah Anda lihat.' : 'Isinya kotak dengan panjang X yang berbeda-beda (pendek sampai panjang) dan beberapa kotak yang agak condong (perbatasan tipe A dan tipe B).'} Garis biru putus-putus = tiang; garis hitam atas = atap kotak (level breakout); garis hitam bawah = dasar kotak; segitiga ungu = candle breakout; chart berhenti di candle itu. Pilih: Ya continuation A; tipe B (condong, harusnya flag/pennant); tiang salah; kotak belum terbentuk/terlalu pendek; bukan pola. Catatan boleh ditulis.</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini continuation tipe A yang benar?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

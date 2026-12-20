@@ -3,3 +3,7 @@ C1 c01=Y c02=R c03=Y c04=P c05=R c06=R c07=Y c08=Y c09=R c10=N c11=R c12=R c13=Y
 # c02: liat ss (the pole starts at the low of the whole move) / c03: sangat tepat / c04: X terlalu pendek / c05: pole salah,
 # yang benar liat SS (a bounce inside a fall) / c07: sannga tepat / c09: pole salah mirip case 5/24 / c11: seharusnya liat
 # SS (a long pole and a long box) / c12, c16, c21: X belum formed
+C2 c01=Y c02=Y c03=O c04=N c05=N c06=Y c07=Y c08=K c09=K c10=K c11=K c12=K c13=K c14=B c15=Y c16=N c17=N c18=Y c19=N c20=Y c21=O c22=Y c23=N c24=N
+# C2 as pasted: c03=R c05=R c08..c13=R c21=R with the notes below; recorded by the notes: c03 and c21 O (another pattern,
+# "salah, ini continuation turun" / "continuation turun"), c05 N ("bukan continuation"), c08..c13 K ("bukan, X terlalu
+# pendek panjangnya"). c07: "ya, sangat continuation".
