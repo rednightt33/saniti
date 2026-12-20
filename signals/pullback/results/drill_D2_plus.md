@@ -192,6 +192,9 @@ spesifiknya berapa. Perlu di-create dulu nggak supaya enhance the return."
 - Bukti dari 2020–2025 sebagian besar dari crash COVID.
 - Nilainya sudah ada di data (EMA 10 dan ATR IHSG mingguan), jadi tidak perlu membuat indikator baru untuk menghitungnya.
 
+**Keputusan user 2026-12-20: "Oke lah, kita abaikan untuk D2++."** Syarat kelima tidak dijadikan setup. Di tiga bank besar, D2+ dengan
+syarat kelima hanya muncul sekali per saham (semuanya Maret 2020) dan ketiganya gagal.
+
 ## Berkas
 
 - Kode: `pipeline.py population … 1D` (populasi untuk timeframe mana pun) dan `run_pipeline.sh` (awal bagian cari mengikuti
