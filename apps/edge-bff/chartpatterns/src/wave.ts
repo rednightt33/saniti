@@ -12,7 +12,7 @@
 import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
 import { num } from './features.ts';
 import { findPole, poleFingerprint, priorMove } from './pole.ts';
-import { highPivotAt, type Pivot } from './pivots.ts';
+import { highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
 
 /* TYPE A (config.wave.box.on, CP112; the user 2026-12-20 with two sketches: "Continuation pattern itu ada 2 basically.
    Ada yang A dan ada yang B. Tipe A kuncinya ada dalam menentukan panjang poll dan menentukan titik konsolidasi di kotak
@@ -105,6 +105,51 @@ function touches(env: Env, c: Cand, v: View, u: number) {
   }
   return { up, down };
 }
+/** the box as a double or triple top or bottom (CP124, the user 2026-12-20: "jarak antara titik zigzag atas bawahnya juga
+    perlu dipertimbangkan. kita ambil saja logik penentuan double top double bottom, triple top, dan triple bottom. Dan
+    kita aplikasikan logic tersebut untuk BOX konsolidasinya. Tinggal dicari polnya saja"). reversal.ts's rules and its
+    derived limits (config.reversal), read on the swing points of the candidate's scale inside the box, known by u: two
+    tops (the pole's top the first of them) or two bottoms at least minSeparation bars apart, the later one short of the
+    earlier by at most maxLastShort of the height and past it by at most maxLastPast, the height (a top to the trough
+    between, a bottom to the high between) at least minH ATR (the box's own, wave.box.minShapeHeightAtr, derived from
+    the continuation answers: a reversal's 3 ATR refused 24 of the 68 boxes the user took), the first leg at least
+    dtMinLegAB bars and the last dtMinLegBC; a third alike to them (extremumTol) and apart again makes a triple. n 0:
+    none, 2: a double, 3: a triple, the more of the two sides; h: the largest height of those found (ATR) */
+function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): { n: number; h: number } {
+  const r = env.config.reversal, sc = c.scale, a = c.pts[1].x, atr = num(env.atr[a]);
+  if(atr === null || !(atr > 0)) return { n: 0, h: 0 };
+  const tops: { x: number; p: number }[] = [{ x: a, p: c.pts[1].p }], bots: { x: number; p: number }[] = [];
+  for(let x = a + 1; x + sc <= u - 1; x++){
+    const h = highPivotAt(v.hi, x + sc, sc); if(h) tops.push({ x, p: h.price });
+    const l = lowPivotAt(v.lo, x + sc, sc); if(l) bots.push({ x, p: l.price });
+  }
+  /* one side: dir 1 the tops (a trough between), -1 the bottoms (a high between); in "depth" terms a top is high */
+  let hBest = 0;
+  const side = (pts: { x: number; p: number }[], dir: 1 | -1) => {
+    let best = 0;
+    for(let i = 0; i < pts.length; i++){
+      let n = 1, first = pts[i], prev = pts[i];
+      for(let j = i + 1; j < pts.length; j++){
+        const q = pts[j];
+        if(q.x - prev.x < r.minSeparation) continue;
+        let mid = dir === 1 ? Infinity : -Infinity, mx = prev.x;
+        for(let x = prev.x + 1; x < q.x; x++){ const w = dir === 1 ? v.lo[x] : v.hi[x]; if(dir === 1 ? w < mid : w > mid){ mid = w; mx = x } }
+        const ext = dir === 1 ? Math.max(first.p, q.p) : Math.min(first.p, q.p), M = dir * (ext - mid);
+        if(!(M > 0) || M / atr < minH) continue;
+        const short = dir * (first.p - q.p) / M, past = dir * (q.p - first.p) / M;
+        if(short > r.maxLastShort || past > r.maxLastPast) continue;
+        if(n >= 2 && Math.abs(prev.p - q.p) / M > r.extremumTol) continue;
+        if(mx - prev.x < r.dtMinLegAB || q.x - mx < r.dtMinLegBC) continue;
+        n++; prev = q; hBest = Math.max(hBest, M / atr);
+        if(n >= 3) break;
+      }
+      best = Math.max(best, n >= 2 ? n : 0);
+    }
+    return best;
+  };
+  const n = Math.max(side(tops, 1), side(bots, -1));
+  return { n, h: hBest };
+}
 /** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1 */
 function boxGates(env: Env, c: Cand, v: View, u: number) {
   const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
@@ -117,6 +162,8 @@ function boxGates(env: Env, c: Cand, v: View, u: number) {
     check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
     check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
   ];
+  /* the box as a double or triple (CP124): a limit of 0 reads nothing */
+  if(k.box.minBoxShape > 0) g.push(check('box_double_or_triple', boxShape(env, c, v, u, k.box.minShapeHeightAtr).n, '>=', k.box.minBoxShape));
   /* the zigzag on both sides (CP120, CP122): the touches of the box's breakout line and of its far line; a limit of 0
      reads nothing */
   if(k.box.minTouchTop > 0 || k.box.minTouchBottom > 0){
@@ -238,6 +285,8 @@ export const wave: Detector = {
       box_continued: c.data.cont === 1 ? 1 : 0,
       /* the zigzag (CP120): the touches of the box's top, of its bottom, and the more touched */
       ...(() => { const t = touches(_env, c, v, last + 1); return { box_touches_top: t.up, box_touches_bottom: t.down, box_touches: Math.max(t.up, t.down) } })(),
+      /* the box as a double (2) or triple (3) top or bottom by reversal.ts's rules, 0 none (CP124) */
+      ...(() => { const b = boxShape(_env, c, v, last + 1, 0); return { box_shape: b.n, box_shape_height: b.h } })(),
     };
     let path = 0; for(let x = h1.x + 1; x <= last; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
     return {

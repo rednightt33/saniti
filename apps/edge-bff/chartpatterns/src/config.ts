@@ -177,6 +177,10 @@ export interface FlagConfig {
         far line are each touched at least this many times (a touch: a bar within sideways.touchZone of the box's height
         of the line, touches more than sideways.touchGap bars apart count apart; the pole's top is not one), derived from
         the answers (calibration.ts WAVE_BOX_LIMITS).
+        minBoxShape (CP124, the user 2026-12-20: "kita ambil saja logik penentuan double top double bottom, triple top, dan
+        triple bottom. Dan kita aplikasikan logic tersebut untuk BOX konsolidasinya"): the box holds a double (2) or a
+        triple (3) top or bottom by reversal.ts's rules and the reversal limits (wave.ts boxShape), its height (a top to
+        the trough between) at least minShapeHeightAtr ATR, the box's own; 0 reads nothing; both derived from the answers.
         closeTop (CP117, Opsi A, the user 2026-12-20 on C4 c04): 1, the box's top is the pole's top or the highest close
         of the bars after it (not their wicks), and a breakout that falls back into the box lets the box go on from its
         start (a continued box) while a new pole on that breakout's peak is refused; 0, the top is the box's highest high
@@ -186,7 +190,7 @@ export interface FlagConfig {
         August 2024, a breakout the price came back from), asked as CP118.
         Off (0): the wave as before. On in both profiles since the user's go 2026-12-20 ("Nyalakan tipe A", after gallery C3:
         24 of 24). Type B (a correction leaning against the pole) is the flag, tight flag and pennant */
-    box: { on: number; closeTop: number; minTouchTop: number; minTouchBottom: number; lookback: number; eqTol: number; minPoleAtr: number; maxPriorMove: number; maxPoleBars: number; minBoxBars: number; minBoxPole: number; maxBoxBars: number; maxBoxDepth: number; maxBoxSlope: number } };
+    box: { on: number; closeTop: number; minTouchTop: number; minTouchBottom: number; minBoxShape: number; minShapeHeightAtr: number; lookback: number; eqTol: number; minPoleAtr: number; maxPriorMove: number; maxPoleBars: number; minBoxBars: number; minBoxPole: number; maxBoxBars: number; maxBoxDepth: number; maxBoxSlope: number } };
   /** the sideways channel (sideways.ts): the box lasts minBars to maxBars, its Choppiness Index is at least minChop,
       its closes drift at most maxDrift of its height, each line is touched at least minTouches times (a touch: a bar
       within touchZone of the height of the line; touches more than touchGap bars apart count apart); the mark
@@ -418,7 +422,7 @@ export function configProblems(c: FlagConfig): string[] {
     ...Object.entries(c?.base?.textbookMinBars && typeof c.base.textbookMinBars === 'object' ? c.base.textbookMinBars : {}).map(([t, v]) => [`base.textbookMinBars.${t} <= the longest base`, v, baseMax])] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
-  for(const [k, lo, hi, int] of [['on', 0, 1, true], ['closeTop', 0, 1, true], ['minTouchTop', 0, 100, true], ['minTouchBottom', 0, 100, true], ['lookback', 5, 5000, true], ['eqTol', 0, 1, false], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 50, false], ['maxPoleBars', 1, 5000, true], ['minBoxBars', 1, 5000, true], ['minBoxPole', 0, 50, false], ['maxBoxBars', 1, 5000, true], ['maxBoxDepth', 0, 5, false], ['maxBoxSlope', 0, 20, false]] as [string, number, number, boolean][]){
+  for(const [k, lo, hi, int] of [['on', 0, 1, true], ['closeTop', 0, 1, true], ['minTouchTop', 0, 100, true], ['minTouchBottom', 0, 100, true], ['minBoxShape', 0, 3, true], ['minShapeHeightAtr', 0, 100, false], ['lookback', 5, 5000, true], ['eqTol', 0, 1, false], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 50, false], ['maxPoleBars', 1, 5000, true], ['minBoxBars', 1, 5000, true], ['minBoxPole', 0, 50, false], ['maxBoxBars', 1, 5000, true], ['maxBoxDepth', 0, 5, false], ['maxBoxSlope', 0, 20, false]] as [string, number, number, boolean][]){
     const v = (c?.wave?.box as Record<string, unknown> | undefined)?.[k];
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`wave.box.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }

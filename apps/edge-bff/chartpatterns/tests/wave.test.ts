@@ -63,7 +63,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 /* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
-const BOXA = { on: 1, closeTop: 1, minTouchTop: 0, minTouchBottom: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
+const BOXA = { on: 1, closeTop: 1, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
 const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
 const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
 test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {

@@ -14,7 +14,7 @@ import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/e
 import { loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
-const OPEN_A = { on: 1, minTouchTop: 0, minTouchBottom: 0, minPoleAtr: 0, maxPriorMove: 50, maxPoleBars: 5000, minBoxBars: 1, minBoxPole: 0, maxBoxBars: 5000, maxBoxDepth: 5, maxBoxSlope: 20 };
+const OPEN_A = { on: 1, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, minPoleAtr: 0, maxPriorMove: 50, maxPoleBars: 5000, minBoxBars: 1, minBoxPole: 0, maxBoxBars: 5000, maxBoxDepth: 5, maxBoxSlope: 20 };
 const opened = (P: typeof FLAG_V0, closeTop: number) => ({ ...P, families: ['wave'], wave: { ...P.wave, box: { ...P.wave.box, ...OPEN_A, closeTop } } });
 /* a picture is read as the engine that drew it read the box (CP117): galleries C2 to C4 with the top at the box's
    highest high (wave.box.closeTop 0); later keys say their closeTop; the cases as the profiles read them */
@@ -50,7 +50,7 @@ const r6 = (x: number | null) => x === null || !Number.isFinite(x) ? null : Math
 function figures(p: Pattern) {
   const f = p.fingerprint as Record<string, number | null>, r6 = (x: number | null | undefined) => x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 1e6) / 1e6;
   return { box_bars: r6(f.box_bars), box_pole: r6(f.box_to_pole), slope: r6(f.box_slope === null || f.box_slope === undefined ? null : Math.abs(f.box_slope)), depth: r6(f.box_depth),
-    prior: r6(f.prior_move), pole_atr: r6(f.pole_atr), pole_bars: r6(f.pole_bars), touches_top: r6(f.box_touches_top), touches_bottom: r6(f.box_touches_bottom), confirmed: p.times.confirmed !== null };
+    prior: r6(f.prior_move), pole_atr: r6(f.pole_atr), pole_bars: r6(f.pole_bars), touches_top: r6(f.box_touches_top), touches_bottom: r6(f.box_touches_bottom), box_shape: r6(f.box_shape), box_shape_height: r6(f.box_shape_height), confirmed: p.times.confirmed !== null };
 }
 const items: unknown[] = [], missing: string[] = [];
 for(const line of fs.readFileSync(path.join(LABELS, 'wave_answers.txt'), 'utf8').split('\n').filter(l => /^[A-Z]\d+ /.test(l))){

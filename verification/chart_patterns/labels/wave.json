@@ -16,6 +16,8 @@
    "pole_bars": 32,
    "touches_top": 5,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 4.166504,
    "confirmed": true
   },
   {
@@ -32,6 +34,8 @@
    "pole_bars": 57,
    "touches_top": 1,
    "touches_bottom": 3,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -48,6 +52,8 @@
    "pole_bars": 48,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.631556,
    "confirmed": true
   },
   {
@@ -64,6 +70,8 @@
    "pole_bars": 136,
    "touches_top": 5,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 5.091476,
    "confirmed": true
   },
   {
@@ -80,6 +88,8 @@
    "pole_bars": 17,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -96,6 +106,8 @@
    "pole_bars": 184,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 7.693521,
    "confirmed": true
   },
   {
@@ -112,6 +124,8 @@
    "pole_bars": 94,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 4.094975,
    "confirmed": true
   },
   {
@@ -128,6 +142,8 @@
    "pole_bars": 32,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -144,6 +160,8 @@
    "pole_bars": 51,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -160,6 +178,8 @@
    "pole_bars": 32,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 2.778883,
    "confirmed": true
   },
   {
@@ -176,6 +196,8 @@
    "pole_bars": 221,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 4.714759,
    "confirmed": true
   },
   {
@@ -192,6 +214,8 @@
    "pole_bars": 3,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -208,6 +232,8 @@
    "pole_bars": 117,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -224,6 +250,8 @@
    "pole_bars": 82,
    "touches_top": 1,
    "touches_bottom": 2,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -240,6 +268,8 @@
    "pole_bars": 145,
    "touches_top": 1,
    "touches_bottom": 4,
+   "box_shape": 2,
+   "box_shape_height": 2.994703,
    "confirmed": true
   },
   {
@@ -256,6 +286,8 @@
    "pole_bars": 18,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.430799,
    "confirmed": true
   },
   {
@@ -272,6 +304,8 @@
    "pole_bars": 237,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -288,6 +322,8 @@
    "pole_bars": 12,
    "touches_top": 4,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 2.209422,
    "confirmed": true
   },
   {
@@ -304,6 +340,8 @@
    "pole_bars": 92,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -320,6 +358,8 @@
    "pole_bars": 11,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -336,6 +376,8 @@
    "pole_bars": 43,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.655331,
    "confirmed": true
   },
   {
@@ -352,6 +394,8 @@
    "pole_bars": 39,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.903724,
    "confirmed": true
   },
   {
@@ -368,6 +412,8 @@
    "pole_bars": 6,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -384,6 +430,8 @@
    "pole_bars": 27,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -400,6 +448,8 @@
    "pole_bars": 59,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 1.684096,
    "confirmed": true
   },
   {
@@ -416,6 +466,8 @@
    "pole_bars": 25,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 2.881355,
    "confirmed": true
   },
   {
@@ -432,6 +484,8 @@
    "pole_bars": 52,
    "touches_top": 3,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.092138,
    "confirmed": true
   },
   {
@@ -448,6 +502,8 @@
    "pole_bars": 8,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.537117,
    "confirmed": true
   },
   {
@@ -464,6 +520,8 @@
    "pole_bars": 10,
    "touches_top": 1,
    "touches_bottom": 4,
+   "box_shape": 3,
+   "box_shape_height": 3.649858,
    "confirmed": true
   },
   {
@@ -480,6 +538,8 @@
    "pole_bars": 110,
    "touches_top": 1,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 5.424872,
    "confirmed": true
   },
   {
@@ -496,6 +556,8 @@
    "pole_bars": 57,
    "touches_top": 5,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 4.642263,
    "confirmed": true
   },
   {
@@ -512,6 +574,8 @@
    "pole_bars": 17,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 2.050524,
    "confirmed": true
   },
   {
@@ -528,6 +592,8 @@
    "pole_bars": 23,
    "touches_top": 3,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.376474,
    "confirmed": true
   },
   {
@@ -544,6 +610,8 @@
    "pole_bars": 24,
    "touches_top": 1,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.547877,
    "confirmed": true
   },
   {
@@ -560,6 +628,8 @@
    "pole_bars": 92,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 4.615106,
    "confirmed": true
   },
   {
@@ -576,6 +646,8 @@
    "pole_bars": 56,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.874238,
    "confirmed": true
   },
   {
@@ -592,6 +664,8 @@
    "pole_bars": 88,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.821754,
    "confirmed": true
   },
   {
@@ -608,6 +682,8 @@
    "pole_bars": 8,
    "touches_top": 1,
    "touches_bottom": 3,
+   "box_shape": 2,
+   "box_shape_height": 2.540966,
    "confirmed": true
   },
   {
@@ -624,6 +700,8 @@
    "pole_bars": 22,
    "touches_top": 5,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 4.394241,
    "confirmed": true
   },
   {
@@ -640,6 +718,8 @@
    "pole_bars": 82,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 4.764671,
    "confirmed": true
   },
   {
@@ -656,6 +736,8 @@
    "pole_bars": 14,
    "touches_top": 4,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 2.146742,
    "confirmed": true
   },
   {
@@ -672,6 +754,8 @@
    "pole_bars": 24,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.12255,
    "confirmed": true
   },
   {
@@ -688,6 +772,8 @@
    "pole_bars": 40,
    "touches_top": 5,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.088032,
    "confirmed": true
   },
   {
@@ -704,6 +790,8 @@
    "pole_bars": 8,
    "touches_top": 3,
    "touches_bottom": 2,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -720,6 +808,8 @@
    "pole_bars": 25,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 3.273465,
    "confirmed": true
   },
   {
@@ -736,6 +826,8 @@
    "pole_bars": 62,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.113219,
    "confirmed": true
   },
   {
@@ -752,6 +844,8 @@
    "pole_bars": 26,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.947714,
    "confirmed": true
   },
   {
@@ -768,6 +862,8 @@
    "pole_bars": 43,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -784,6 +880,8 @@
    "pole_bars": 40,
    "touches_top": 0,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 1.231109,
    "confirmed": true
   },
   {
@@ -800,6 +898,8 @@
    "pole_bars": 17,
    "touches_top": 1,
    "touches_bottom": 4,
+   "box_shape": 2,
+   "box_shape_height": 3.22873,
    "confirmed": true
   },
   {
@@ -816,6 +916,8 @@
    "pole_bars": 51,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 3.062017,
    "confirmed": true
   },
   {
@@ -832,6 +934,8 @@
    "pole_bars": 6,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 1.64416,
    "confirmed": true
   },
   {
@@ -848,6 +952,8 @@
    "pole_bars": 5,
    "touches_top": 3,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 2.624465,
    "confirmed": true
   },
   {
@@ -864,6 +970,8 @@
    "pole_bars": 25,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.262662,
    "confirmed": true
   },
   {
@@ -880,6 +988,8 @@
    "pole_bars": 32,
    "touches_top": 3,
    "touches_bottom": 5,
+   "box_shape": 3,
+   "box_shape_height": 2.439389,
    "confirmed": true
   },
   {
@@ -896,6 +1006,8 @@
    "pole_bars": 189,
    "touches_top": 5,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 8.481886,
    "confirmed": true
   },
   {
@@ -912,6 +1024,8 @@
    "pole_bars": 140,
    "touches_top": 3,
    "touches_bottom": 5,
+   "box_shape": 3,
+   "box_shape_height": 3.21327,
    "confirmed": true
   },
   {
@@ -928,6 +1042,8 @@
    "pole_bars": 204,
    "touches_top": 4,
    "touches_bottom": 4,
+   "box_shape": 3,
+   "box_shape_height": 5.325541,
    "confirmed": true
   },
   {
@@ -944,6 +1060,8 @@
    "pole_bars": 48,
    "touches_top": 1,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.60138,
    "confirmed": true
   },
   {
@@ -960,6 +1078,8 @@
    "pole_bars": 61,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 2.983104,
    "confirmed": true
   },
   {
@@ -976,6 +1096,8 @@
    "pole_bars": 7,
    "touches_top": 4,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.203727,
    "confirmed": true
   },
   {
@@ -992,6 +1114,8 @@
    "pole_bars": 26,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.706281,
    "confirmed": true
   },
   {
@@ -1008,6 +1132,8 @@
    "pole_bars": 69,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 8.00806,
    "confirmed": true
   },
   {
@@ -1024,6 +1150,8 @@
    "pole_bars": 77,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 6.230998,
    "confirmed": true
   },
   {
@@ -1040,6 +1168,8 @@
    "pole_bars": 51,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.561721,
    "confirmed": true
   },
   {
@@ -1056,6 +1186,8 @@
    "pole_bars": 61,
    "touches_top": 5,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 4.690596,
    "confirmed": true
   },
   {
@@ -1072,6 +1204,8 @@
    "pole_bars": 104,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 9.477266,
    "confirmed": true
   },
   {
@@ -1088,6 +1222,8 @@
    "pole_bars": 54,
    "touches_top": 2,
    "touches_bottom": 3,
+   "box_shape": 2,
+   "box_shape_height": 3.867835,
    "confirmed": true
   },
   {
@@ -1104,6 +1240,8 @@
    "pole_bars": 58,
    "touches_top": 1,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 5.015416,
    "confirmed": true
   },
   {
@@ -1120,6 +1258,8 @@
    "pole_bars": 12,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.212134,
    "confirmed": true
   },
   {
@@ -1136,6 +1276,8 @@
    "pole_bars": 13,
    "touches_top": 4,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.990636,
    "confirmed": true
   },
   {
@@ -1152,6 +1294,8 @@
    "pole_bars": 74,
    "touches_top": 6,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 3.468072,
    "confirmed": true
   },
   {
@@ -1168,6 +1312,8 @@
    "pole_bars": 12,
    "touches_top": 3,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.192941,
    "confirmed": true
   },
   {
@@ -1184,6 +1330,8 @@
    "pole_bars": 17,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 1.938648,
    "confirmed": true
   },
   {
@@ -1200,6 +1348,8 @@
    "pole_bars": 61,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 5.073419,
    "confirmed": true
   },
   {
@@ -1216,6 +1366,8 @@
    "pole_bars": 47,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 4.249986,
    "confirmed": true
   },
   {
@@ -1232,6 +1384,8 @@
    "pole_bars": 86,
    "touches_top": 5,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 4.965358,
    "confirmed": true
   },
   {
@@ -1248,6 +1402,8 @@
    "pole_bars": 143,
    "touches_top": 3,
    "touches_bottom": 5,
+   "box_shape": 3,
+   "box_shape_height": 7.116215,
    "confirmed": true
   },
   {
@@ -1264,6 +1420,8 @@
    "pole_bars": 147,
    "touches_top": 4,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 5.953783,
    "confirmed": true
   },
   {
@@ -1280,6 +1438,8 @@
    "pole_bars": 115,
    "touches_top": 1,
    "touches_bottom": 5,
+   "box_shape": 3,
+   "box_shape_height": 2.906053,
    "confirmed": true
   },
   {
@@ -1296,6 +1456,8 @@
    "pole_bars": 96,
    "touches_top": 3,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 4.639129,
    "confirmed": true
   },
   {
@@ -1312,6 +1474,8 @@
    "pole_bars": 141,
    "touches_top": 4,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 5.594862,
    "confirmed": true
   },
   {
@@ -1328,6 +1492,8 @@
    "pole_bars": 56,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 0,
+   "box_shape_height": 0,
    "confirmed": true
   },
   {
@@ -1344,6 +1510,8 @@
    "pole_bars": 18,
    "touches_top": 3,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.69931,
    "confirmed": true
   },
   {
@@ -1360,6 +1528,8 @@
    "pole_bars": 77,
    "touches_top": 6,
    "touches_bottom": 2,
+   "box_shape": 3,
+   "box_shape_height": 3.104175,
    "confirmed": true
   },
   {
@@ -1376,6 +1546,8 @@
    "pole_bars": 119,
    "touches_top": 4,
    "touches_bottom": 3,
+   "box_shape": 3,
+   "box_shape_height": 9.659454,
    "confirmed": true
   },
   {
@@ -1392,6 +1564,8 @@
    "pole_bars": 10,
    "touches_top": 0,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 1.321363,
    "confirmed": true
   },
   {
@@ -1408,6 +1582,8 @@
    "pole_bars": 20,
    "touches_top": 5,
    "touches_bottom": 1,
+   "box_shape": 3,
+   "box_shape_height": 4.093181,
    "confirmed": true
   },
   {
@@ -1424,6 +1600,8 @@
    "pole_bars": 128,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 4.592057,
    "confirmed": true
   },
   {
@@ -1440,6 +1618,8 @@
    "pole_bars": 57,
    "touches_top": 3,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 3.729191,
    "confirmed": true
   },
   {
@@ -1456,6 +1636,8 @@
    "pole_bars": 122,
    "touches_top": 1,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.477964,
    "confirmed": true
   },
   {
@@ -1472,6 +1654,8 @@
    "pole_bars": 35,
    "touches_top": 4,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 3.337124,
    "confirmed": true
   },
   {
@@ -1488,6 +1672,8 @@
    "pole_bars": 40,
    "touches_top": 1,
    "touches_bottom": 3,
+   "box_shape": 2,
+   "box_shape_height": 4.031376,
    "confirmed": true
   },
   {
@@ -1504,6 +1690,8 @@
    "pole_bars": 11,
    "touches_top": 1,
    "touches_bottom": 4,
+   "box_shape": 2,
+   "box_shape_height": 1.946773,
    "confirmed": true
   },
   {
@@ -1520,6 +1708,8 @@
    "pole_bars": 33,
    "touches_top": 2,
    "touches_bottom": 1,
+   "box_shape": 2,
+   "box_shape_height": 2.466845,
    "confirmed": true
   },
   {
@@ -1536,6 +1726,8 @@
    "pole_bars": 31,
    "touches_top": 2,
    "touches_bottom": 3,
+   "box_shape": 2,
+   "box_shape_height": 3.742035,
    "confirmed": true
   },
   {
@@ -1552,6 +1744,8 @@
    "pole_bars": 13,
    "touches_top": 2,
    "touches_bottom": 2,
+   "box_shape": 2,
+   "box_shape_height": 2.483666,
    "confirmed": true
   }
  ]

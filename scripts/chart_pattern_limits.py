@@ -227,8 +227,11 @@ LIMITS_A = [
     # CP120, CP122: the zigzag on both sides, the touches of the box's breakout line and of its far line
     ('minTouchTop', 'touches_top', 'min', True, None, "the touches of the box's breakout line"),
     ('minTouchBottom', 'touches_bottom', 'min', True, None, "the touches of the box's far line"),
+    # CP124: the box as a double (2) or triple (3) top or bottom by the reversal rules, 0 none
+    ('minBoxShape', 'box_shape', 'min', True, None, 'the box as a double (2) or triple (3) top or bottom'),
+    ('minShapeHeightAtr', 'box_shape_height', 'min', False, None, 'the height of that double or triple (ATR)'),
 ]
-BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0} for p in ('strict', 'loose')}
+BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0, 'minBoxShape': 0, 'minShapeHeightAtr': 0} for p in ('strict', 'loose')}
 
 
 def family(limits, refuse, base):

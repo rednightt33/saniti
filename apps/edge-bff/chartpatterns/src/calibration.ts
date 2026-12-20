@@ -45,8 +45,10 @@ export const WEDGE_LIMITS = {
    minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 67, kept 67; refusals 9, refused here 0.
    maxPoleBars (the pole (bars)): Strict 189, Loose 196; Y 67, kept 67; refusals 10, refused here 1.
    minTouchTop (the touches of the box's breakout line): Strict 1, Loose 1; Y 67, kept 67; refusals 11, refused here 2.
-   minTouchBottom (the touches of the box's far line): Strict 0, Loose 0; Y 67, kept 67; refusals 9, refused here 0. */
+   minTouchBottom (the touches of the box's far line): Strict 0, Loose 0; Y 67, kept 67; refusals 9, refused here 0.
+   minBoxShape (the box as a double (2) or triple (3) top or bottom): Strict 0, Loose 0; Y 67, kept 67; refusals 9, refused here 0.
+   minShapeHeightAtr (the height of that double or triple (ATR)): Strict 0.0, Loose 0.0; Y 67, kept 67; refusals 9, refused here 0. */
 export const WAVE_BOX_LIMITS = {
-  strict: { minBoxBars: 18, minBoxPole: 0.31, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 189, minTouchTop: 1, minTouchBottom: 0 },
-  loose: { minBoxBars: 17, minBoxPole: 0.28, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 196, minTouchTop: 1, minTouchBottom: 0 },
+  strict: { minBoxBars: 18, minBoxPole: 0.31, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 189, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
+  loose: { minBoxBars: 17, minBoxPole: 0.28, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 196, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
 } as const;
