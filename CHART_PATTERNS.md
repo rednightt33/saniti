@@ -211,7 +211,7 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     first point to its breakout bar, between its highest and lowest point, its labels with it), the smallest box where boxes
     overlap ("Bisa dilakukan dengan mengklik label. Atau simply just hover ke area"; `cpDraw.ts` `cpHit`). An ended pattern
     that broke out draws its target thin and grey without a label when it is not selected ("B — Tengah-tengah"; it widens no
-    axis); one that never broke out draws none. The selected, the locked and the hovered patterns are found again by their key
+    axis); one that never broke out draws none. CP93 B (the user 2026-12-20: "B"): the pointer on a pattern shows its card only: it lifts nothing, fades no other pattern and brings no button; the highlight, the labels of an ended pattern and Hide/Lock come with a click (before: the hover lifted it, CP80, and brought Hide, CP85). The selected, the locked and the hovered patterns are found again by their key
     when the drawing is computed again (new bars, a setting).
   - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
     (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1

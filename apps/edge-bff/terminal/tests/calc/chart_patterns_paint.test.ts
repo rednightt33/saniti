@@ -49,6 +49,7 @@ const boxes = (ops: any[]) => ops.filter(q => q.op === 'fill' && q.path[1]?.[0] 
 const texts = (ops: any[]) => ops.filter(q => q.op === 'text');
 const areas = (ops: any[]) => ops.filter(q => q.op === 'fill' && String(q.fillStyle).startsWith('rgba('));
 const TYPES = Object.keys(INSTANCES);
+const ops0 = (ops: any[]) => ops;
 /* CP89, CP90 (1): the measured moves (continuation waves, tight flags): lines only, the target a leg to its level */
 const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 
@@ -162,22 +163,20 @@ describe('CP82: the Style switches and an ended pattern', () => {
     expect(lv.filter(q => q.op === 'stroke').length).toBe(all.filter(q => q.op === 'stroke').length - 1);
   });
   /* CP92 B (the user 2026-12-20: "B — Tengah-tengah"): its target thin and grey with no label (before: none, CP83) */
-  it('an ended pattern: faded with no label until the pointer is on it, then its name with its stage; its target thin, grey, never labelled', () => {
+  it('an ended pattern: faded with no label until it is selected (CP93 B: the pointer lifts nothing), then its name with its stage; its target thin and grey unselected', () => {
     const B = walk(92, 284), d: any = DRAWINGS.chart_patterns(B as any, { hidden_types: TYPES.filter(t => t !== 'double_bottom') });
     const db = d.patterns.find((x: any) => x.breakout?.i === 243);
     expect(db.closed).toBe(true); expect(db.stage).toBe('Target reached');
-    const fr = { ...frame('double_bottom') }, quiet = paint('double_bottom', { drawing: d, fr }), lit = paint('double_bottom', { drawing: d, fr, hot: db.g });
+    const fr = { ...frame('double_bottom') }, quiet = paint('double_bottom', { drawing: d, fr }), lit = paint('double_bottom', { drawing: d, fr, sel: db.g });
+    expect(texts(paint('double_bottom', { drawing: d, fr, hot: db.g }).ops).length).toBe(0);         // the pointer alone: no label
     expect(texts(quiet.ops).length).toBe(0);
     const faint = (q: any) => q.op === 'stroke' && q.strokeStyle === '#a3a3a3' && q.lineWidth === 1.2 && JSON.stringify(q.dash) === '[2,3]';
     expect(quiet.ops.filter(q => q.op === 'stroke' && !faint(q)).every(q => q.globalAlpha === 0.5)).toBe(true);
-    expect(texts(lit.ops).map(q => q.t).sort()).toEqual(['Bottom 1', 'Bottom 2', 'Potential Double Bottom · target reached']);
-    for(const o of [quiet, lit]) {
-      const run = o.ops.filter(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] - q.path[1][1] === 28);
-      expect(run.length).toBe(1); expect(faint(run[0])).toBe(true);                       // the target: thin and grey
-      expect(texts(o.ops).some(q => /^Target/.test(q.t))).toBe(false);                     // no label
-    }
-    const sel = paint('double_bottom', { drawing: d, fr, sel: db.g });                    // selected: its target full, labelled
-    expect(texts(sel.ops).map(q => q.t)).toContain('Target');
+    expect(texts(lit.ops).map(q => q.t).filter(t => t !== 'Target').sort()).toEqual(['Bottom 1', 'Bottom 2', 'Potential Double Bottom · target reached']);
+    const run = quiet.ops.filter(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] - q.path[1][1] === 28);
+    expect(run.length).toBe(1); expect(faint(run[0])).toBe(true);                         // the target: thin and grey
+    expect(texts(quiet.ops).some(q => /^Target/.test(q.t))).toBe(false);                   // no label
+    expect(texts(lit.ops).map(q => q.t)).toContain('Target');                              // selected: its target full, labelled (CP88)
   });
   it('the pointer finds a pattern on its area, its zigzag or one of its lines (the dotted breakout leg too)', () => {
     const { prim, fr } = paint('double_bottom'), { drawn } = instance('double_bottom');
@@ -251,11 +250,12 @@ describe('the user 2026-12-19: a selected pattern mutes the others; one under th
       expect(ops.filter(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3' && q.dash.length > 0 && q.path.length >= 3), t).toEqual([]);
     }
   });
-  it('under the pointer only: the other keeps its colour (faded, at least 8% of area: CP80)', () => {
-    const { fr, drawing } = two('double_bottom'), { ops } = paint('double_bottom', { fr, drawing, hot: fr.drawn.g });
-    expect(areas(ops).some(q => q.fillStyle === 'rgba(233,30,99,0.08)')).toBe(true);
-    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#e91e63')).toBe(true);
-    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3')).toBe(false);
+  /* CP93 B (the user 2026-12-20: "B"): the pointer shows the card only; the drawing is the same as with no pointer */
+  it('under the pointer only: nothing changes in the drawing (the card is the hover\'s, CP93 B)', () => {
+    const { fr, drawing } = two('double_bottom'), still = paint('double_bottom', { fr, drawing }), hov = paint('double_bottom', { fr, drawing, hot: fr.drawn.g });
+    const sig = (ops: any[]) => JSON.stringify(ops.map(q => [q.op, q.t ?? '', q.fillStyle, q.strokeStyle, q.globalAlpha]));
+    expect(sig(hov.ops)).toBe(sig(still.ops));
+    expect(ops0(hov.ops).some(q => q.op === 'stroke' && q.strokeStyle === '#a3a3a3')).toBe(false);
   });
 });
 

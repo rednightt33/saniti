@@ -105,8 +105,9 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
     /* a pattern selected by a click mutes the others (grey, faint, no labels, no target); a pattern under the pointer
        only fades them (CP80) */
     const muted = cpMuted(SEL, pt.g);
-    /* in focus: a selected pattern (CP92: several may be), else the one under the pointer when none is selected */
-    const isF = cpHas(SEL, pt.g) || (!anySel && prim.hot === pt.g), focus = isF ? pt.g : anySel ? -1 : prim.hot ?? null;
+    /* in focus: a selected pattern (CP92: several may be). CP93 B (the user 2026-12-20: "B"): the pointer on a pattern shows its
+       card only, it lifts nothing (before: it lifted the pattern and faded the others, CP80) */
+    const isF = cpHas(SEL, pt.g), focus = isF ? pt.g : anySel ? -1 : null;
     const on = focus === null || isF, a = muted ? CP_LINE_MUTED : on ? 1 : .22, quiet = pt.closed && pt.quietAll && !isF, past = pt.closed && !isF, col = muted ? CP_MUTED : pt.color;
     const xy = (q: number[]) => [X(q[0]), Y(q[1])] as [number, number], shaped = pt.fill.length > 0 || pt.zig.length > 0,
       poly = (pt.fill.length ? pt.fill : pt.zig.length ? pt.zig : pt.lines.flatMap((l: any) => [[l.i0, l.v0], [l.i1, l.v1]])).map(xy);   // a measured move has lines only (CP89)

@@ -143,12 +143,16 @@ const T = await p.evaluate(() => { const P = window.__i68.prim, ts = window.__mc
 R.found = { A:await pattern(p, A), B:await pattern(p, B), T:await pattern(p, T), patterns:s0.hits.length };
 check('the default view holds patterns to work with (two apart, one active with its target in view)', A != null && B != null && T != null && A !== B, R.found);
 
-/* ---- 1. hover: the Hide button at the end of the name ---- */
+/* ---- 1. CP93 B (the user 2026-12-20: "B"): the hover shows the card only; a click selects, its Hide button at the end of the
+   name ---- */
 const pA = await inside(p, A);
 await hover(p, pA);
 let s = await S(p);
+const faded = await p.evaluate(() => window.__i68.prim.sels.size);
+check('hover: the card only (no button, nothing selected or lifted)', s.hot === A && !!s.card && !s.btn && faded === 0 && s.sel === null, { hot:s.hot, card:!!s.card, btn:s.btn, sels:faded });
+await p.mouse.click(pA[0], pA[1]); await p.waitForTimeout(250); s = await S(p);
 const nb = s.names[A], bx = nb && [s.el[0] + s.lw + nb[2] + 6, s.el[1] + nb[1]];
-check('hover lifts the pattern', s.hot === A, { hot:s.hot, A });
+check('a click selects the pattern and brings its buttons', s.sel === A && !!s.btn, { sel:s.sel, btn:s.btn });
 check('the Hide button at the end of its name label (1.5 px), 26 px tall', !!s.btn && !!nb && near(s.btn[0], bx[0]) && near(s.btn[1], bx[1]) && near(s.btn[3] - s.btn[1], 26, 0.6), { btn:s.btn, want:bx, name:nb });
 check('the Hide button inside the plot', !!s.btn && s.btn[0] >= s.el[0] + s.lw && s.btn[2] <= s.el[0] + s.lw + s.w && s.btn[1] >= s.el[1] && s.btn[3] <= s.el[1] + s.h, { btn:s.btn, el:s.el, lw:s.lw, w:s.w });
 const look = await p.evaluate(() => { const b = window.__i68.prim.ui.btn, c = getComputedStyle(b); return { text:b.textContent, h:b.getBoundingClientRect().height, bg:c.backgroundColor, border:c.borderTopWidth + ' ' + c.borderTopStyle, radius:c.borderTopLeftRadius, shadow:c.boxShadow, fs:c.fontSize, fw:c.fontWeight, svg:b.querySelector('svg').getBoundingClientRect().width } });
@@ -164,18 +168,18 @@ for (let k = 1; k <= 10; k++) path.push([pB[0] + (bc[0] - pB[0]) * k / 10, pB[1]
 const trail = [];
 for (const [k, q] of path.entries()) { await p.mouse.move(q[0], q[1]); await p.waitForTimeout(k === 5 ? 120 : 12); const t = await S(p); trail.push({ hot:t.hot, btn:t.btn, card:t.card }) }
 const moved = trail.filter(t => !t.btn || Math.abs(t.btn[0] - btn0[0]) > 0.5 || Math.abs(t.btn[1] - btn0[1]) > 0.5).length;
-check('crossing another pattern on the way: the hover stays and the button does not move', trail.every(t => t.hot === A) && moved === 0, { hots:[...new Set(trail.map(t => t.hot))], moved });
+check('crossing another pattern on the way: the selected pattern\'s button does not move', moved === 0, { hots:[...new Set(trail.map(t => t.hot))], moved });
 check('the card never covers the Hide button on the way', trail.every(t => !overlap(t.card, t.btn)), trail.filter(t => overlap(t.card, t.btn)));
 await p.waitForTimeout(250);
 const tip = await p.evaluate(() => { const b = window.__i68.prim.ui.btn, a = getComputedStyle(b, '::after'); return { opacity:a.opacity, content:a.content, bg:a.backgroundColor } });
 s = await S(p);
-check('on the button: its tooltip shows, the card is away, the hover stays', tip.opacity === '1' && tip.content === '"Hide this pattern from the chart · signals and alerts stay on"' && !s.card && s.hot === A, { tip, card:s.card, hot:s.hot });
+check('on the button: its tooltip shows, the card is away', tip.opacity === '1' && tip.content === '"Hide this pattern from the chart · signals and alerts stay on"' && !s.card, { tip, card:s.card, hot:s.hot });
 const tipShot = await shot(p, 'build_2_tooltip.png', chartClip(s));
 
-/* ---- 3. resting on another pattern 250 ms hands it the hover ---- */
+/* ---- 3. resting on another pattern 250 ms hands it the hover (its card); the button stays with the selected one ---- */
 await hover(p, pB); await p.waitForTimeout(400);
 s = await S(p);
-check('resting on another pattern 250 ms hands it the hover, its button with it', s.hot === B && !!s.btn && !!s.names[B] && near(s.btn[1], s.el[1] + s.names[B][1]), { hot:s.hot, btn:s.btn, name:s.names[B] });
+check('resting on another pattern 250 ms shows its card; the button stays with the selected pattern', s.hot === B && !!s.card && s.sel === A && !!s.btn && near(s.btn[0], btn0[0]) && near(s.btn[1], btn0[1]), { hot:s.hot, sel:s.sel, btn:s.btn, btn0 });
 
 /* ---- 4. Hide, the note, the chip, saved; Undo ---- */
 await hover(p, pA); await p.waitForTimeout(300); s = await S(p);
@@ -192,7 +196,7 @@ const hiddenShot = await shot(p, 'build_3_hidden.png', chartClip(s));
 Object.assign(BUILT, await styles(p, { 'Chip "N hidden"':'.ind-row .ind-cphid', 'Note':'.cp-note', 'Note Undo':'.cp-note button' }));
 await p.click('.cp-note button'); await p.waitForTimeout(200); s = await S(p);
 check('Undo brings it back (drawn, the chip gone, the note gone)', !s.hidden.length && s.hits.includes(A) && s.chip === null && s.note === null && !(await saved(p)).style?.cpHidden, s);
-await hover(p, pA); await p.waitForTimeout(300); await p.click('.cp-hide'); await p.waitForTimeout(5300); s = await S(p);
+await p.mouse.click(pA[0], pA[1]); await p.waitForTimeout(300); await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(5300); s = await S(p);
 check('the note goes after 5 s, the pattern stays hidden', s.note === null && s.hidden.includes(kA) && s.chip === '1 hidden', { note:s.note, hidden:s.hidden });
 
 /* ---- 5. the list ---- */
@@ -221,7 +225,7 @@ await p.click('.cp-hidlist .cp-hl-it button'); await p.waitForTimeout(250); s = 
 check('Show brings the pattern back and closes the emptied list; the chip goes', !s.hidden.length && s.hits.includes(A) && s.chip === null && (await list()) === null, { hidden:s.hidden, chip:s.chip });
 
 /* ---- 6. saved with the chart: two hidden, a reload, Show all ---- */
-for (const [g, pt] of [[A, pA], [B, pB]]) { await hover(p, pt); await p.waitForTimeout(400); const t = await S(p); if (t.hot === g && t.btn) await p.click('.cp-hide'); await p.waitForTimeout(200) }
+for (const [g, pt] of [[A, pA], [B, pB]]) { await p.mouse.click(pt[0], pt[1]); await p.waitForTimeout(400); const t = await S(p); if (t.sel === g && t.btn) await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(200) }
 s = await S(p);
 check('two patterns hidden: "2 hidden"', s.chip === '2 hidden' && s.hidden.length === 2, { chip:s.chip, hidden:s.hidden });
 await p.reload(); await ready(p); s = await S(p);
@@ -360,9 +364,10 @@ for (const width of [1152, 390]) {
   const cs = await q.evaluate(() => { const P = window.__i68.prim; return P.hits.filter(h => h.box[0] > 20 && h.box[2] < P.w - 20).sort((a, b) => (b.box[2] - b.box[0]) - (a.box[2] - a.box[0])).map(h => h.g) });
   let pt = null, c = null; for (const g of cs) { pt = await inside(q, g); if (pt) { c = g; break } }
   if (!pt) { check(`${width}: a pattern to hover`, false, c); await o.ctx.close(); continue }
-  await hover(q, pt); await q.waitForTimeout(300); let t = await S(q);
-  check(`${width}: the Hide button inside the plot`, !!t.btn && t.btn[0] >= t.el[0] + t.lw - 0.5 && t.btn[2] <= t.el[0] + t.lw + t.w + 0.5 && t.btn[1] >= t.el[1] - 0.5, { btn:t.btn, el:t.el, lw:t.lw, w:t.w });
-  await q.click('.cp-hide'); await q.waitForTimeout(200);
+  await q.mouse.click(pt[0], pt[1]); await q.waitForTimeout(300); let t = await S(q);   // CP93 B: the buttons come with a click
+  const kb = await q.evaluate(() => { const r = document.querySelector('.cp-lock:not([hidden])')?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom] : null });
+  check(`${width}: the Hide and Lock buttons inside the plot`, !!t.btn && !!kb && [t.btn, kb].every(b => b[0] >= t.el[0] + t.lw - 0.5 && b[2] <= t.el[0] + t.lw + t.w + 0.5 && b[1] >= t.el[1] - 0.5), { btn:t.btn, lock:kb, el:t.el, lw:t.lw, w:t.w });
+  await q.click('.cp-hide:not(.cp-lock)'); await q.waitForTimeout(200);
   await q.click('.ind-row[data-def="chart_patterns"] .ind-cphid'); await q.waitForTimeout(200);
   const m = await q.evaluate(() => { const r = document.querySelector('.cp-hidlist').getBoundingClientRect(); return { l:r.left, r:r.right, t:r.top, b:r.bottom, vw:innerWidth, vh:innerHeight, sw:document.documentElement.scrollWidth } });
   check(`${width}: the list inside the screen, no sideways scroll`, m.l >= 0 && m.r <= m.vw && m.t >= 0 && m.b <= m.vh && m.sw <= m.vw, m);

@@ -154,10 +154,10 @@ table.pmx col.nm{width:38%}
 @media (max-width:1300px){table.pmx col.nm{width:42%}}   /* the families' names whole in a narrower panel (KS-01) */
 table.pmx th{height:24px;padding:0 4px;font-weight:500;color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;user-select:none}
 table.pmx thead th{position:sticky;background:var(--surface);z-index:2}
-table.pmx thead tr.tf th{top:0;height:24px;box-shadow:inset 0 1px 0 var(--border-2)}
+table.pmx thead tr.tf th{top:0;height:24px}   /* CP94 (the user 2026-12-20, "Grid-nya dihapus saja"): no line over the head */
 table.pmx thead tr.tf th[colspan]{color:var(--text-2);font-weight:var(--fw-medium)}
 table.pmx thead tr.tf th[colspan]::after{content:"";position:absolute;left:6px;right:6px;bottom:0;border-bottom:1px solid var(--border-2)}
-table.pmx thead tr.tf th.l{box-shadow:inset 0 1px 0 var(--border-2),inset 0 -1px 0 var(--border-2)}
+table.pmx thead tr.tf th.l{box-shadow:inset 0 -1px 0 var(--border-2)}
 table.pmx thead tr.ud th{top:24px;height:22px;font-size:10px;box-shadow:inset 0 -1px 0 var(--border-2)}
 table.pmx thead tr.ud th.u{color:var(--green-tag)}table.pmx thead tr.ud th.d{color:var(--red-tag)}
 table.pmx thead th[data-sk]{cursor:pointer}table.pmx thead th[data-sk]:hover{color:var(--text)}

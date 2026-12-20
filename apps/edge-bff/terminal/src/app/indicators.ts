@@ -433,7 +433,7 @@ export function initIndicators(ctx: Ctx) {
         pattern is out of view); a pattern drawn without its name (the Style switch Names off) has it over its first point */
     placeHide() {
       if(!this.ui) return;
-      const g = this.sel ?? this.hot; let box = g === null ? null : this.names.get(g) ?? null;
+      const g = this.sel; let box = g === null ? null : this.names.get(g) ?? null;   // CP93 B: the buttons come with a click, not the hover
       if(g !== null && !box) { const hb = this.hits.find(q => q.g === g)?.box; if(hb && hb[2] > 0 && hb[0] < this.w) { const y = Math.max(3, hb[1] - 30); box = [Math.max(2, hb[0]), y, Math.max(2, hb[0]), y + 26] } }
       if(box && (box[2] <= 0 || box[0] >= this.w)) box = null;   // ERRORS M1013: a name outside the plot takes no button with it
       if(box && !this.lw) this.lw = this.leftW();
@@ -443,14 +443,14 @@ export function initIndicators(ctx: Ctx) {
     /** CP92: the Lock button pressed: the pattern (the selected one, else the one under the pointer) locked selected, kept with
         the chart; Unlock lets it go (it stays selected until the next click elsewhere) */
     lockPick() {
-      const g = this.sel ?? this.hot, pt = g === null ? null : this.d?.patterns?.list.find(q => q.g === g);
+      const g = this.sel, pt = g === null ? null : this.d?.patterns?.list.find(q => q.g === g);
       if(!pt || !this.cp?.lock) return;
       const on = !this.lockedG.has(g);
       this.cp.lock(pt, on); this.picked.add(g); this.sel = g; this.req && this.req();
     }
     /** the Hide button pressed: the pattern leaves the chart (its outputs and alerts stay), the marking with it */
     hidePick() {
-      const g = this.sel ?? this.hot, pt = g === null ? null : this.d?.patterns?.list.find(q => q.g === g);
+      const g = this.sel, pt = g === null ? null : this.d?.patterns?.list.find(q => q.g === g);
       if(!pt || !this.cp) return;
       const focus = document.activeElement === this.ui?.btn;
       if(this.sel === g) this.sel = null;
