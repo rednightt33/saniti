@@ -74,8 +74,33 @@ dari populasinya, walaupun tetap rugi. Setup harian lain di 2026: D1 −5,57%, D
 - **Sinyal cek sedikit:** 29 untuk D2+, dan 0–22 per aturan. 2026 adalah satu tahun pasar turun tajam, jadi tidak bisa menilai
   setup sendirian.
 
+## Menang vs kalah di 2026 (user 2026-12-20)
+
+User 2026-12-20: "coba identify di trade 2026 ini, mana yang berhasil dan mana yang gagal, bisa pisahkan apakah yang berhasil exhibit
+fingerprint tertentu yang gagal tidak punya?". Alatnya `winners_losers.py`. Ia memindai setiap ciri, lalu mengukur seberapa
+kuat ciri terkuat bisa muncul hanya karena kebetulan (hasil trade diacak 2.000 kali). Ciri terkuat kemudian dibaca di sinyal D2+
+2020–2025.
+
+- **29 trade, 11 berhasil.** 16 di antaranya muncul pada 20–22 Oktober 2026, dan hanya 2 yang berhasil (rata-rata −9,42%). Itu
+  adalah pantulan sesudah IHSG jatuh 16% dalam tiga sesi (5.943 → 4.997), lalu IHSG membuat titik terendah baru di awal November.
+  13 trade lainnya: 9 berhasil, rata-rata +7,29%.
+- **Tidak ada fingerprint saham yang andal.**
+  - Dari 2.796 ciri, yang terkuat (BOP tertinggi selama kaki pullback) memisahkan sedikit di atas batas kebetulan: p 0,039 untuk ciri
+    terbaik dari semuanya. Di 2020–2025 batasnya tidak membantu: sinyal di sisi "menang" +4,72%, di sisi lain +8,48%.
+  - Dari 25 ciri terkuat, 15 searah di 2020–2025. Kalau hanya kebetulan, jumlahnya sekitar 12–13.
+  - Banyak ciri teratas sebenarnya hanya membedakan tanggal: ciri IHSG nilainya sama untuk semua sinyal di hari yang sama, dan
+    volatilitas tinggi saat crash.
+- **"Masuk sesudah IHSG crash" juga bukan pembeda.** Sinyal D2+ sesudah IHSG turun ≥ 8% dalam 5 sesi:
+  - 2020 (COVID): 11 sinyal, win 72,7%, rata-rata +21,3%;
+  - 2026 (Oktober): 16 sinyal, win 12,5%, rata-rata −10,7%.
+  Hanya ada dua kejadian seperti ini, dengan hasil berlawanan. Semua sinyal harian sesudah crash menunjukkan pola yang sama: 2020
+  +23,3%, 2026 −8,7%.
+- **Bacaan:** kerugian D2+ di 2026 pada dasarnya satu taruhan, yaitu 16 sinyal di satu minggu saat pasar crash. Itu soal risiko
+  portofolio (banyak posisi di satu kejadian), bukan ciri saham yang bisa disaring dari data ini.
+
 ## Berkas
 
 - Kode: `pipeline.py population … 1D` (populasi untuk timeframe mana pun) dan `run_pipeline.sh` (awal bagian cari mengikuti
-  timeframe: 1 jam 2023, 4 jam 2020, harian 2018).
+  timeframe: 1 jam 2023, 4 jam 2020, harian 2018); `winners_losers.py WORK_DIR DARI SEBELUM OUT_JSON` (menang vs kalah di satu
+  periode, dengan batas kebetulan dan pembacaan di sinyal lain).
 - Halaman drill dua versi ada di bundel (di luar Git, karena memuat saham dan tanggal).
