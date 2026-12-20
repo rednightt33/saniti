@@ -127,6 +127,37 @@ EMA lambat. Totalnya 100 ciri, 57 di antaranya bisa dibelah dengan minimal 5 tra
 - **Bacaan:** di 2026, D2+ lebih sering gagal ketika sinyal muncul di hari crash IHSG, dan ketika tren turun mingguan IHSG belum curam
   (penurunan mendadak sesudah periode datar). Ini hasil satu tahun dengan 15 tanggal. Belum diperiksa di 2020–2025.
 
+### Diperiksa di 2018–2025 (user 2026-12-20: "Cek tahun sebelumnya")
+
+Batas dari 2026 dibekukan, lalu dibaca di D2+ 2020–2025 (112 sinyal) dan 4.334 sinyal harian lain 2018–2025
+(`index_grid.py apply`).
+
+| Belahan dari 2026 | D2+ 2020–2025 | Sinyal harian lain 2018–2025 | Bertahan? |
+|---|---|---|---|
+| EMA 10 mingguan IHSG turun ≥ 1,04 ATR dalam 5 minggu | curam: 31 sinyal, win 64,5%, +16,25%; tidak: 81, win 45,7%, +2,02% | curam: 293, win 39,9%, +6,87%; tidak: 4.041, win 36,9%, +0,88% | searah, tetapi lihat per bulan |
+| Hari crash (EMA 9 harian turun > 2,46 ATR dalam 5 hari) | crash: 12 sinyal, win 66,7%, +18,48% (2020); lainnya +4,46% | 2020 crash +4,68%, 2025 crash −6,88% | **tidak**: 2020 kebalikan 2026 |
+| Jarak close IHSG 1 jam ke EMA 9 ≤ 0,28 ATR | sisi itu win 38,5% vs 45,0% | 38,1% vs 36,8% | **tidak** |
+
+**Kemiringan mingguan per bulan.** Kondisi "EMA 10 mingguan turun curam" hanya muncul di beberapa episode. Semua sinyal harian per
+episode:
+
+| Episode | Hasil |
+|---|---|
+| Mei–Juni 2019 | +2,5% dan +11,9% |
+| Februari 2020 | −16,8% |
+| **Maret–April 2020** (dasar COVID) | **+15,0% dan +20,8%** |
+| Desember 2024 | −6,5% |
+| Maret 2025 | −0,4% |
+| **April 2025** (pantulan) | **+23,5%** |
+| Maret–Juni 2026 | −3,8 s/d −9,8% |
+| Juli 2026 | +8,3% |
+| Oktober–Desember 2026 | −3,5 s/d −11,4% |
+
+**Bacaan:** arah "tren turun mingguan curam lebih baik" terlihat di seluruh data. Tapi hampir semua keuntungannya datang dari dua
+pantulan berbentuk V (Maret–April 2020 dan April 2025). Di bulan curam lainnya sinyal kebanyakan rugi. Ini menandai fase dekat dasar
+crash, yang hasilnya bergantung pada apakah dasarnya sudah terbentuk. Belum andal sebagai saringan. Sebagai saringan "hanya ambil saat
+curam", D2+ 2020–2025 akan membuang 81 dari 112 trade, padahal trade itu masih untung (+2,02%).
+
 ## Berkas
 
 - Kode: `pipeline.py population … 1D` (populasi untuk timeframe mana pun) dan `run_pipeline.sh` (awal bagian cari mengikuti
