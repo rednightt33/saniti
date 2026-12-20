@@ -98,9 +98,39 @@ kuat ciri terkuat bisa muncul hanya karena kebetulan (hasil trade diacak 2.000 k
 - **Bacaan:** kerugian D2+ di 2026 pada dasarnya satu taruhan, yaitu 16 sinyal di satu minggu saat pasar crash. Itu soal risiko
   portofolio (banyak posisi di satu kejadian), bukan ciri saham yang bisa disaring dari data ini.
 
+## Grid EMA rendah IHSG di 2026 (user 2026-12-20)
+
+User 2026-12-20: "coba apply grid EMA rendah di IHSG (dibawah 26) dan lihat apakah ada fingerprint kapan gagal dan kapan berhasil,
+specific untuk 2026 saja". Alatnya `index_grid.py`.
+
+**Grid yang diuji:** EMA 9, 10, 13, 20, 21 di IHSG 1 jam, 4 jam, harian, dan mingguan (bar yang sudah selesai saat sinyal). Untuk
+setiap EMA diukur close di atas atau di bawahnya, jarak close ke EMA (ATR), kemiringan EMA dalam 5 candle (ATR), dan EMA cepat di atas
+EMA lambat. Totalnya 100 ciri, 57 di antaranya bisa dibelah dengan minimal 5 trade di setiap sisi.
+
+**Cara memeriksa:**
+- Nilai IHSG sama untuk semua sinyal di satu tanggal, jadi 29 trade D2+ sebenarnya 15 tanggal. Batas kebetulan diukur dengan memindahkan
+  hasil setiap tanggal ke tanggal lain (5.000 kali).
+- Setiap belahan juga dibaca di 639 sinyal B/O/A harian lain di 2026 (161 tanggal, win 19,6%, rata-rata −7,97%).
+
+**Hasil:**
+- **Belahan terkuat tidak bertahan.** "Jarak close IHSG 1 jam ke EMA 9 ≤ 0,28 ATR" memisahkan 6 trade D2+ (5 tanggal) yang semuanya
+  menang dari 23 trade dengan win 21,7%. Selisihnya tepat di batas kebetulan (p 0,023). Di sinyal lain 2026 belahan itu tidak berbeda:
+  win 19,2% vs 19,8%. Belahan 1 jam dan 4 jam lainnya sama.
+- **Dari 57 belahan, 30 searah di sinyal lain.** Itu sekitar separuh, seperti kebetulan.
+- **Satu keluarga searah di sinyal lain: kemiringan EMA pendek IHSG mingguan.** Saat EMA 9–21 mingguan sudah turun tajam (misalnya
+  EMA 10 turun ≥ 1,04 ATR mingguan dalam 5 minggu):
+  - D2+: 9 trade (8 tanggal), win 66,7%, +11,86%; sisanya 20 trade, win 25,0%, −8,13%;
+  - sinyal lain 2026: 297 sinyal, win 28,3%, −5,61%; sisanya 342 sinyal, win 12,0%, −10,02%.
+  Kedua sisi tetap rugi di sinyal lain. Jadi di 2026 belahan ini hanya mengurangi kerugian, belum membuat untung.
+- **Kemiringan EMA pendek IHSG harian yang sangat curam** (misalnya EMA 9 turun lebih dari 2,46 ATR dalam 5 hari) menandai hari crash.
+  D2+: 16 trade di 4 tanggal, win 12,5%. Sinyal lain: 25 sinyal, win 8,0%. Pada dasarnya ini kejadian Oktober yang sama.
+- **Bacaan:** di 2026, D2+ lebih sering gagal ketika sinyal muncul di hari crash IHSG, dan ketika tren turun mingguan IHSG belum curam
+  (penurunan mendadak sesudah periode datar). Ini hasil satu tahun dengan 15 tanggal. Belum diperiksa di 2020–2025.
+
 ## Berkas
 
 - Kode: `pipeline.py population … 1D` (populasi untuk timeframe mana pun) dan `run_pipeline.sh` (awal bagian cari mengikuti
   timeframe: 1 jam 2023, 4 jam 2020, harian 2018); `winners_losers.py WORK_DIR DARI SEBELUM OUT_JSON` (menang vs kalah di satu
-  periode, dengan batas kebetulan dan pembacaan di sinyal lain).
+  periode, dengan batas kebetulan dan pembacaan di sinyal lain); `index_grid.py WORK_DIR POP_PKL DARI SEBELUM OUT_JSON [INDEKS] [ema|sma]
+  [BATAS]` (grid moving average indeks, dengan batas kebetulan per tanggal dan pembacaan di sinyal lain di periode yang sama).
 - Halaman drill dua versi ada di bundel (di luar Git, karena memuat saham dan tanggal).
