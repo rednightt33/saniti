@@ -64,7 +64,7 @@ export function initChart(ctx: Ctx) {
   logo.place(0);
 
   /* Auto-fit with headroom: widen the series' own range instead of using scale margins, so the price axis draws labels over
-     the full pane height, like the right axis. EXEC-REFINE-17DEC RF28 (UD485 B): the visible candles fill 30 % of the pane
+     the full pane height, like the right axis. EXEC-REFINE-17DEC RF48 (UD512 A): the visible candles fill 70 % of the pane
      (data/priceRoom.ts, the one home of this fit); in Price the axis stops at 0 */
   const withRoom = priceRoom(() => ctx.displayMode === 'return' ? null : 0);
   ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };

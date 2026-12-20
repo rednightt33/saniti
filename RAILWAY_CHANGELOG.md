@@ -37,6 +37,25 @@
 - **Rollback:** redeploy edge-bff `272e6b0e` (`65ae72fa`), pattern-worker `7a9ac5fc` and screener-worker `a7e19586`
   (`3920f48d`, their last builds before this one).
 
+## 2026-12-19 — EXEC-REFINE-17DEC RF43-RF47: the beta (`edge-bff`) on `65ae72fa` (the 15M lag, the Terminal's first paint, the tabs pin on the rail, TradingView's axis gap, the favicon)
+
+- **The user's words (2026-12-19):** "Deploy ke beta", answering the question that named the push of `main`: RF44 (the 15M chart's
+  lag, ERRORS M1006), RF45 (the Terminal's first paint, M1007), M1008 (chart 1 of a grid over the chart below), RF43 (the Show
+  / Hide tabs button at the top of the Terminal's right rail), RF46 (the price axes' least gap, TradingView's 30 px) and RF47 (the
+  favicon's stripes 20% larger); only `edge-bff` (the beta), no migration, the live site unchanged.
+- **Sync:** `origin/main` `b2799165` contained in the session branch (merged in `1d0ee846`, nothing pushed since); the beta
+  `/version` `2649005c` (another session's, recorded by it), the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the
+  head: Terminal vitest 2001, the build, look_check11, multichart_check, view_work_check, the room, first-paint, storage and
+  workspace browser tests 24, the icon tests 16, records.
+- **Order:** `main` `b2799165` → `65ae72fa` (fast-forward, 15:30 UTC): **`edge-bff` (the beta) `272e6b0e`** SUCCESS (15:31:36);
+  every other service SKIPPED (watch paths).
+- **Checks (after):** the beta `/version` `65ae72fa`; `/ready`, `/terminal-app/` 200; `/favicon.svg?v=20261219b` (the larger
+  stripes), `/brand-light.svg`, `/brand-dark.svg`, the PNGs 200; on the beta itself (the admin, every write blocked in the test
+  browser): the Terminal's first paint holds the rail, the buttons, the folded Flow Timeline and the logo until the chart draws;
+  the user's two-chart layout at a 4x slower processor: the 15M drag 0 long tasks in two runs (before 8), its median 16.7-33 ms
+  (5-28 frames over 33 ms, before 63), the 1D drag 4-22 long tasks (before 42). The live site stays `6c739f7f`.
+- **Rollback:** redeploy `4c990f36` on `edge-bff` (the beta on `2649005c`).
+
 ## 2026-12-19 — EXEC-ALERT-LAYOUTS gelombang 2 and the Log's read: the beta (`edge-bff`) on `2649005c`; another session's beta deploy of `fd772493` recorded
 
 - **The user's words (2026-12-19):** "jalankan gelombang 2", then, after the deploy question (a push of `main` deploying the

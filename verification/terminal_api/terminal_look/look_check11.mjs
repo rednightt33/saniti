@@ -1129,8 +1129,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
       /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
       const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
       return uniq.filter(q => apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) });
-    /* EXEC-REFINE-17DEC RF28: the candles fill 30 % of the pane (70 % before), so more of Inside Bar's labels touch a candle
-       beside them (a box drawn over is not read): up to 12 are looked at (4 before, all of them touched at d1440) */
+    /* EXEC-REFINE-17DEC RF28: the candles filled 30 % of the pane from 2026-12-18 (RF48: 70 % again since 2026-12-19), so more of
+       Inside Bar's labels touched a candle beside them (a box drawn over is not read): up to 12 are looked at (4 before) */
     const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 12);
     U.tags = [];
     for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
@@ -2488,9 +2488,9 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
   await ctx.close();
 }
 
-/* RF28 (UD485 B, the user 2026-12-18: "B"): the visible candles fill about 30 % of the price pane (data/priceRoom.ts; in Price the
-   axis stops at 0, the fixture's BBRI reaches it: the fill a little above 30 %); a drag down the axis stretches it, a
-   double-click on it gives the 30 % back */
+/* RF28 (UD485 B, 2026-12-18), RF48 (UD512 A, the user 2026-12-19: "Go with 70%"): the visible candles fill 70 % of the price pane
+   (data/priceRoom.ts; in Price the axis stops at 0, which the fixture's BBRI does not reach at 70 %); a drag down the axis
+   stretches it, a double-click on it gives the 70 % back */
 for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width:1366, height:657 }]]) {
   const ctx = await b.newContext({ viewport:vp }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('rf28 ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('r28')) { sessionStorage.setItem('r28', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.flow.collapsed', '1'); localStorage.setItem('ml.ind.v1', '[]') } });
@@ -2509,8 +2509,8 @@ for (const [nm, vp] of [['d1440', { width:1440, height:900 }], ['l1366', { width
   await p.mouse.dblclick(ax, ay); await p.waitForTimeout(400); await glideDone(p); await p.waitForTimeout(300);
   M.back = await fill();
   /* the axis stops at 0: its foot within 2 px of 0 (the library keeps about a pixel of its own below the range) */
-  check(`RF28 price pane (${nm}): the visible candles fill 30 % of it (up to 36 % where the axis stops at 0), no price below 0 on the axis; a drag on the axis stretches it, a double-click gives the fill back`,
-    M.first.fill >= .29 && M.first.fill <= .36 && M.first.bottom >= -2 * (M.first.top - M.first.bottom) / M.first.H && Math.abs(M.stretched.fill - M.first.fill) > .02 && Math.abs(M.back.fill - M.first.fill) <= .01, M);
+  check(`RF28/RF48 price pane (${nm}): the visible candles fill 70 % of it (up to 75 % where the axis stops at 0), no price below 0 on the axis; a drag on the axis stretches it, a double-click gives the fill back`,
+    M.first.fill >= .69 && M.first.fill <= .75 && M.first.bottom >= -2 * (M.first.top - M.first.bottom) / M.first.H && Math.abs(M.stretched.fill - M.first.fill) > .02 && Math.abs(M.back.fill - M.first.fill) <= .01, M);
   await ctx.close();
 }
 

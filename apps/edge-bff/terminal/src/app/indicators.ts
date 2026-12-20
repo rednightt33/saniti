@@ -42,6 +42,7 @@ import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
 import { lifeId } from './life';
+import { measured, offThread, refuse, runOff } from './offCompute';
 import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
@@ -191,6 +192,15 @@ export function initIndicators(ctx: Ctx) {
       pane:r.zone === 'panel' ? 'sub' : r.zone,              // 'overlay' (candle pane, price axis) | 'volume' (volume axis) | 'sub' (own pane)
       format:u.fmt, minMove:u.minMove,
       compute:p => mtf ? F[r.key]({ ...BARS, mtf:mtfInput(mtfTfs(r, p)) } as any, p) : calc(onDays ? DAILY_BARS : BARS, p),
+      /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012): the same computation as a job for the Web Worker (calc/computeJob.ts),
+         and what the page does with its answer (a daily-only indicator's values put on the candles, a settle rule's runs kept),
+         for a computation that is expected to hold a frame (app/offCompute.ts) */
+      job:p => {
+        const daily = onDays && !mtf;
+        return { key:r.key, params:p, bars:daily ? DAILY_BARS : BARS, ...(daily ? { drawBars:BARS } : {}), ...(mtf ? { mtf:mtfInput(mtfTfs(r, p)) } : {}),
+          ...(settle && !mtf ? { settle:{ need:r.req || 'OHLC', cut:cutOf(settle, onDays ? 'D' : TF) } } : {}), drawing:!!DRAWINGS[r.key] };
+      },
+      answer:a => { const out = onDays && !mtf ? onTheCandles(a.out) : a.out; return settle && !mtf ? Object.assign(out, { _settle:a.runs }) : out },
       ...(mtf ? { mtf:true, note:(_i: number, _raw, p) => mtfNote(r, p), noteOuts:r.outs.map(o => o.k) } : {}),
       /* UD33 option B: why the outputs the rule names are empty on bar i (the display bar, its Offset taken back); shown
          beside the other outputs' values too (EMA X), only while one of those outputs is switched on (noteOuts) */
@@ -1633,12 +1643,49 @@ export function initIndicators(ctx: Ctx) {
      Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day), one step of the undo timeline */
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
-  const recompute = inst => {
+  /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
+     ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
+     indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
+     comes, so a timeframe switch, a page built again and a live change no longer hold the chart (I68: 0.3 s on 1D, 0.55 s on
+     15M, in one block). `then`: what the caller does once the values are in (at once here; at the answer there). */
+  const drawValues = inst => { refresh(inst); (inst.flt || []).forEach(f => f.sync && f.sync()) };
+  const recompute = (inst, then?: () => void) => {
     freezeTokens(inst);
     growStep(inst);
     if(inst.def.outsOf && inst.parts && plotKeyOf(inst.def.outsOf(inst.params)) !== inst.plotKey) rebuildParts(inst);
-    inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null; refresh(inst);
-    (inst.flt || []).forEach(f => f.sync && f.sync());
+    if(inst.def.job && offThread(inst.def.id, N)) { computeOff(inst, then); return }
+    const t0 = performance.now();
+    inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null;
+    measured(inst.def.id, N, performance.now() - t0);
+    if(inst.def.job) { try { performance.mark('terminal:calc-main') } catch { /* marks are optional */ } }   // counted by view_work_check.mjs W6
+    drawValues(inst);
+    then?.();
+  };
+  /** an indicator's values until its first answer: every output empty (drawn as nothing, the legend without a value) */
+  const emptyValues = inst => Object.fromEntries((inst.outs || inst.def.reg.outs).map(o => [o.k, new Array(N).fill(null)]));
+  const computeOff = (inst, then?: () => void) => {
+    if(then) (inst.offThen ||= []).push(then);
+    if(inst.raw === undefined) { inst.raw = emptyValues(inst); inst.drawingData = null; drawValues(inst) }
+    else paintRow(inst);                                   // the legend's title follows a choice at once, its values with the answer
+    if(inst.offBusy) { inst.offAgain = true; return }      // asked again while it runs: the newest is asked once this one answers
+    const def = inst.def, life = lifeId();
+    let job; try { job = def.job(inst.params) } catch(e) { refuse(def.id); recompute(inst); return }
+    inst.offBusy = true; inst.offAgain = false;
+    const done = () => { const t = inst.offThen || []; inst.offThen = null; t.forEach(f => f()) };
+    runOff(job, life).then(a => {
+      inst.offBusy = false;
+      if(life !== lifeId() || !list.includes(inst)) return;  // the chart was built again, or the indicator removed
+      if(typeof a.ms === 'number') measured(def.id, N, a.ms);
+      inst.raw = def.answer(a); inst.drawingData = a.drawing ?? null;
+      try { performance.mark('terminal:calc-off') } catch { /* marks are optional */ }                       // counted by view_work_check.mjs W6
+      drawValues(inst);
+      if(inst.offAgain) { inst.offAgain = false; recompute(inst) } else done();
+    }, err => {
+      inst.offBusy = false;
+      if(err?.dropped || life !== lifeId() || !list.includes(inst)) return;
+      console.warn('Terminal: an indicator is computed on the page again, the worker could not', def.id, err);
+      refuse(def.id); recompute(inst); done();             // the main thread, as before RF49
+    });
   };
   /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): a live change of the candles from `from` on
      (app/liveBar.ts, ohlc and volume changed in place) reaches the price indicators: their bars take the new values and
@@ -1954,7 +2001,7 @@ export function initIndicators(ctx: Ctx) {
     if(meanTog && meanBox) meanTog.onclick = () => { const open = meanTog.getAttribute('aria-expanded') !== 'true'; meanTog.setAttribute('aria-expanded', String(open)); meanBox.hidden = !open };
     /* a switch of the Style tab (a change line shown or hidden) redraws without live(): the sentences follow it too */
     back.onchange = () => { if(meanBox) queueMicrotask(paintMeaning) };
-    const live = needsRecompute => { if(!needsRecompute) { refresh(inst); paintMeaning(); return } if(check()) { recompute(inst); paintMeaning() } };
+    const live = needsRecompute => { if(!needsRecompute) { refresh(inst); paintMeaning(); return } if(check()) recompute(inst, paintMeaning) };   // RF49: the sentences once the values are in
     const row = (label, ctl, hint?, cls = '') => { const l = document.createElement('label'); l.className = 'idlg-row' + cls; const s = document.createElement('span'); s.textContent = label; if(hint) s.title = hint; l.append(s, ctl); return l };
     const numInput = (f, store_, recomputes, isInt) => {
       /* UD185 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
@@ -2359,7 +2406,7 @@ export function initIndicators(ctx: Ctx) {
         const kept = inst.style.cpHidden;
         inst.style = def.multi ? regStyle(def, inst.base) : { ...defaults(def.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:PALETTE[0] }) };
         if(kept) inst.style.cpHidden = kept;
-        recompute(inst); paint(); paintMeaning();
+        recompute(inst, paintMeaning); paint();
       }
     };
     document.addEventListener('keydown', onKey, true);

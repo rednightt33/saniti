@@ -307,7 +307,7 @@ names what to measure.
   A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
   slower processor (`corp_actions/tests/look/check.mjs` M972); a handler that sets a width and reads layout per move, or refits
   every row on each, is this class: gather the moves into one update per frame, measure the still parts at the start, fit at the end.
-- **Examples.** M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+- **Examples.** M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -1031,6 +1031,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1009 | I68 closed a continuation wave's two correction points into a triangle and shaded the move into two-line patterns: shapes the price did not draw (found by the user) | KS-21 |
 | M1010 | The I68 browser check kept the price pane's old 70 % fit by hand; RF28 made it 30 %, three axis checks red on `main` | KS-29 |
 | M1011 | Two bundle tests kept the icons' version as eight digits by hand; RF47 made it `20261219b`, the Screener's red on `main` | KS-29 |
+| M1012 | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history again on the main thread (found by the user) | KS-13 |
 
 ### Checker findings with no ERRORS entry
 

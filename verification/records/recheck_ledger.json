@@ -43515,6 +43515,58 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/refine17-rf48",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: price pane fit",
+   "run": "",
+   "finding_id": "RF48",
+   "title": "RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A)",
+   "finding": "Check the change (UD512 A, the user 2026-12-19: \"Go with 70%\" after \"chartnya jadi gepeng semua\" on FORE 1H after Reset chart view): on the beta, the first view, a reset (Alt+R or the menu) and a double click on the price axis fit the visible candles into about 70 % of the price pane (8 % above, 22 % below), in a grid cell too and for a compared asset on its own scale; a price axis never reads below 0; the labels keep RF46's spacing.",
+   "errors": [],
+   "fix_commits": [
+    "60c02d937"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: price_room.test.ts, Terminal vitest 2077, look_check11 (RF28/RF48 fill 70 %), q1_options.png from the beta's data",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FORE 1H and two other tickers on D and 15M on the beta, reset the view: the candles fill about 70 % of the pane; stretch the axis by hand, reset: 70 % again; a grid cell and an own-scale asset the same.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF48; scratchpad q1/q1_options.png",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1012",
+   "execution": "EXEC-REFINE-17DEC",
+   "area": "Terminal: indicator computations",
+   "run": "",
+   "finding_id": "M1012",
+   "title": "The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread",
+   "finding": "ERRORS M1012 symptom: the user 2026-12-19: \"ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding daily/ weekly\" (and \"1 jam juga jadi lama\"). Measured on the beta with the user's layout (AALI): a switch to 1H/15M/5M held the page 684-865 ms in one block (D 352-421, W 145-148); a live price change 408-596 ms on 1H/15M/5M (D 192-208); the Chart Patterns scan (I68) 550 ms of it on 6,065 15M candles.",
+   "errors": [
+    "M1012"
+   ],
+   "fix_commits": [
+    "caabeecca"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: compute_job.test.ts (every registry formula, worker answer equals the page's after a structured clone; the cost rule), Terminal vitest 2077, view_work_check.mjs W1-W7, i68_hide_check (60), i68_settings_check (69), multichart_check, look_check11; the whole-Terminal before/after on the beta (scratchpad assess/)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta with a layout holding Chart Patterns: switch D, W, 1H, 15M, 5M and back, and (in market hours, or ctx.liveIndicators in a test browser) a live price change: no block of 0.4 s or more, the patterns drawn the same as before; open the Terminal again: the first view not held by the scan; look for another indicator or step whose work grows with the candles on the main thread (the Flow indicators: FL34 58 ms on 5M).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1012; scratchpad assess/ (before1, final_before_2, final_after_1, final_after_2)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

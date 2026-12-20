@@ -10149,6 +10149,52 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
+### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
+  daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
+  Chart Patterns, Alpha Price Structure V2, Institutional vs Retail Net; every write to the account blocked in the test browser):
+  a switch to 1H, 15M or 5M holds the page in one block of 684-865 ms (CPU at normal speed), to D 352-421 ms, to W 145-148 ms;
+  without indicators the longest block is 124-182 ms on 15M and 5M.
+- **Root cause (verified):** a CPU profile of the switch D→15M: `switchTimeframe` 690 ms, of which the Chart Patterns scan
+  (`scanPatterns`, `terminal/src/lab/index.ts:703-709` `cpScan`) 550 ms over 6,065 candles; the switch to D 398 ms, the scan 304 ms
+  over 2,165 candles. The scan reads every candle, so its time grows with their number, and an intraday chart holds about three
+  times the candles of a daily one (1H 6,375, 15M 6,065, 5M 7,376). The same scan runs at every live price change: the live pass
+  recomputes each price indicator at most every `FOLLOW_MS` 3 s (`app/liveBar.ts:34`, `:138`; `app/indicators.ts:1650-1662`, one
+  indicator per task, each over the whole series), and `cpScan`'s cache is keyed on the newest close, so a new close scans again.
+  Simulated in the test browser (the newest close moved by 5, `ctx.liveIndicators` called as `liveBar.ts:138` does): one block per
+  change of 596 ms on 5M, 408-576 ms on 15M, 485 ms on 1H, 192-208 ms on D, 54-73 ms on W.
+- **Not the cause (verified):** the work of a drag, a wheel zoom and the crosshair is the same on every timeframe (CPU 4x slower:
+  frame medians alike; JavaScript per drag 714 ms on D, 759 ms on 15M in a Chrome trace).
+- **Suspected, not verified:** the size of the freeze on the user's own computer (this machine's speed); the live part was
+  simulated, not measured in market hours (check: the same measurement on a weekday between 09:00 and 16:00 WIB).
+- **General class:** a computation over the whole candle history run in one block on the page's main thread and run again on every
+  new piece of data (a timeframe switch, a page rebuild for a new intraday candle, a live price change): its freeze grows with the
+  number of candles. Same mechanism: every registry price indicator recomputed by the live pass (cheap today, each under 50 ms
+  except I68), the page rebuild for a new intraday candle (every 5 minutes on 5M), the Flow indicators' broker data placed on
+  intraday candles (`onTheCandles`, 123 ms on the 15M switch), and cross-asset or macro series added to intraday charts later.
+- **Solution (UD513 A, the user 2026-12-19: "Oke, jalankan 70% dan perbaikan 15 dan 5 menit ... 1 jam juga"; permanent, at the
+  layer that owns the mechanism, the indicator engine):** every computation is timed per definition and candle in the viewer's
+  browser (`app/offCompute.ts`, the browser key `ml.calc.cost`); a registry indicator expected to take a frame (16.7 ms) or more
+  on the chart's candles is computed in a Web Worker (`calc/computeWorker.ts`, the same computation as the page's: `calc/
+  computeJob.ts`) and drawn when its answer comes. Decided by the measure, never by a name: Alpha Price Structure V2 measured
+  19 ms on 5M goes too, a cheap one stays at once. The first computation a browser ever makes of a definition runs on the page
+  and measures it; a worker that fails or refuses an answer leaves the page computing as before. An answer for a rebuilt chart
+  or a removed indicator is dropped, one asked again while it runs is asked once more, and the legend's title follows a choice at
+  once. Same class, same switch: the broker data placed on intraday candles (`data/live.ts` `onTheCandles`, 134-142 ms) now a
+  plain loop, about a tenth. Guards: `terminal/tests/calc/compute_job.test.ts` (every registry formula: the worker's answer
+  after a structured clone equals the page's; the cost rule), `view_work_check.mjs` W6/W7.
+- **Measured after (the beta's data, the same harness, `assess/`; longest block, median of the runs):** switch to 1H 653 → 172 ms,
+  15M 571 → 140, 5M 594 → 116, D 253 → 78, W 224 → 72; a live price change 1H 396 → 0, 15M 378 → 0, 5M 434 → 0, D 199 → 0;
+  a ticker switch on 15M 764 → 212; the Terminal opened again in the same browser 422 → 90. Unchanged within this machine's
+  noise: the first opening in a new browser (406 → 376), the chart's hover, wheel and drag on every timeframe, the Flow
+  Timeline, the right panel, Statistics and the Indicators menu (no long task before or after). Not fixed here (open parts,
+  EXEC-REFINE-17DEC RF49): the Flow indicators are still computed on the page (FL34 about 0.007 ms a candle, 50 ms on 5M), and
+  the grid's daily chart with Chart Patterns still drags heavily (PAGE_PERFORMANCE.md section 5, the glide budget).
+- **Status:** fixed in `caabeecca` on the branch, not deployed; tested by its author only.
+- **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
+  not only on the daily chart it was built on.
+
 ### M1009 — I68 drew shapes the price did not draw: a continuation wave's and a tight flag's correction closed into a triangle, and two-line areas that shaded the move into the pattern (found 2026-12-19 by the user, a MAPA daily continuation down with the triangle marked: "Saya bingung kenapa bentuknya ada segitiga yang saya tanda merahin ya", then "banyak yang ngaco nih"; the main agent's audit of the 36 types the same day, CP90; fixed in `2a783a62`, on the beta since `c921a35b` (2026-12-19, edge-bff `07d8ac87`); tested by its author only)
 
 - **Symptom:** on the Terminal's chart a continuation wave showed a solid line from the pole's end to the correction's low,
@@ -10210,6 +10256,9 @@ in its staleness check.
   to carry the same links, version included. Screener bundle 35 of 35, Backtest bundle 6 of 6.
 - **Status:** fixed in `1c957fe4`, on the beta since `242f6fab` (2026-12-19, edge-bff `ee77d40b`; tests only, no change a person
   sees). Tested by its author only (ledger `errors/M1011`).
+- **The same red on another branch (merged 2026-12-19):** the session branch of RF48/RF49 had also fixed it, by an icon version of eight digits,
+  `20261220` (`8b9c0fdb5`, the Watchlist page's link in `ea5fa2c23`), recorded there as M1009 before this merge and folded into this entry
+  (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)

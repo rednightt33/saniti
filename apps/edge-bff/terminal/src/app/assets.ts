@@ -198,7 +198,7 @@ export function initAssets(ctx: Ctx) {
       const o = a.opts, base = { priceScaleId:scaleId(a), priceLineVisible:o.priceLine, priceLineColor:o.color,
         // an own scale has no axis: its last-value label would sit on the chart's axis as if it were that price
         lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a),
-        /* EXEC-REFINE-17DEC RF28 (UD485 B): on its own scale it is drawn over the candles to compare their shapes, so it
+        /* EXEC-REFINE-17DEC RF28 (UD485 B), RF48 (UD512 A): on its own scale it is drawn over the candles to compare their shapes, so it
            fills the pane as they do (data/priceRoom.ts); the right axis keeps its margins (Broker Inventory's lots share it) */
         ...(o.scale === 'own' ? { autoscaleInfoProvider:ownRoom } : {}) };
       a.series = o.style === 'area' ? chart.addSeries(L.AreaSeries, { ...base, lineColor:o.color, lineWidth:o.width as any, topColor:rgba(o.color, .22), bottomColor:rgba(o.color, 0) })
