@@ -9532,7 +9532,7 @@ in its staleness check.
   the gallery answers and the user's screenshot cases (`wedge_answer_labels.ts`, `labels/wedge.json`,
   `scripts/chart_pattern_limits.py`), never tighter than the starting values where no answer refuses; the triangles keep
   the family's. The BBRI 1H wedges of 2024 and 2026 are found in Strict as well.
-- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55`, `e5906ce` and the CP109 commit on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
+- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55`, `e5906ce` and `1f4f2d23` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 

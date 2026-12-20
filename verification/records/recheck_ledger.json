@@ -42977,7 +42977,8 @@
     "1629773f",
     "8ce30c60",
     "3811db55",
-    "e5906ce"
+    "e5906ce",
+    "1f4f2d23"
    ],
    "fix_note": "ERRORS M999",
    "runs_on": "branch",
@@ -42985,7 +42986,7 @@
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Scan ANTM daily in both profiles and read the three falling wedges and their breakout bars; run wedge_retention.ts on the gallery keys; check that no wedge has a leg under 4 bars or a last leg under 5, that the breakout bar is the first close beyond the last high/low, and that triangles, rectangles and every other family give the patterns of the commit before; run the chartpatterns, pattern-worker, Terminal I68 and Pattern Scan tests. After the rebuild: every rule passes at the bar the close leaves the wedge, the lines and the last low are fixed there, and the close beyond the last high or low comes within 60 bars; the last point at most 20% of the height short of the previous one.; scan AALI 1H (Sep 2026) for the rising wedge 4-18 Sep; check that no structure is reported twice (no two primaries share a last point) and that a line never passes over a swing outside it",
+   "recheck_action": "Scan ANTM daily in both profiles and read the three falling wedges and their breakout bars; run wedge_retention.ts on the gallery keys; check that no wedge has a leg under 4 bars or a last leg under 5, that the breakout bar is the first close beyond the last high/low, and that triangles, rectangles and every other family give the patterns of the commit before; run the chartpatterns, pattern-worker, Terminal I68 and Pattern Scan tests. After the rebuild: every rule passes at the bar the close leaves the wedge, the lines and the last low are fixed there, and the close beyond the last high or low comes within 60 bars; the last point at most 20% of the height short of the previous one.; scan AALI 1H (Sep 2026) for the rising wedge 4-18 Sep; check that no structure is reported twice (no two primaries share a last point) and that a line never passes over a swing outside it; check the wedge limits are the derived ones (calibration.ts WEDGE_LIMITS) and that the BBRI 1H wedges of 2024 and 2026 are found in Strict",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M999; EXEC.md EXEC-CHART-PATTERNS CP93; CP96, CP97, CP98",
    "from": "fix",
