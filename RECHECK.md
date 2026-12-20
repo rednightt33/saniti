@@ -216,7 +216,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
 
-## Menunggu uji ulang: 848 item
+## Menunggu uji ulang: 849 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -483,6 +483,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: continuation (type A) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2637,21 +2638,27 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1011` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | branch | M1011 | 0 |
 
+### Chart patterns: continuation (type A) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1012` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8`, `a96689f`, `111de8c`, `d0dbee5` | branch | M1012 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 848 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 849 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 117 |
+| `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 190 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
 | **Total** | | **1599** |
 
-Dari 117 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
