@@ -43619,6 +43619,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/cp92-i68-select",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: fitur",
+   "run": "",
+   "finding_id": "CP92",
+   "title": "I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint",
+   "finding": "Check on the beta (I68 on a daily chart): hover and click a pattern by its name label and anywhere in its box; Ctrl+click a second; a click outside and Esc clear both; Lock keeps one through a click outside, Esc and a reload (padlock in its name, Unlock lets it go); an ended pattern's target thin and grey with no label, a selected one's full; light and dark, 1440 and 1152 px.",
+   "errors": [],
+   "fix_commits": [
+    "26a1c7d5"
+   ],
+   "fix_note": "cpDraw.ts (cpHit order, zone, labs, faint target, padlock), cpHide.ts (cpNextSels, cpLock, Lock button), cpArea.ts (CpSel), indicators.ts (sets, lockPick, storage)",
+   "runs_on": "branch",
+   "author_test": "By its author only: chart_patterns_paint CP92 tests, Terminal 2,086, i68_hide_check 66/66, i68_settings_check 69/69",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP92",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
