@@ -36,15 +36,15 @@ export const WEDGE_LIMITS = {
   strict: { minHeightAtr: 2.52, minBars: 12, maxBars: 199, minOpenWidth: 0.102, minConverge: 0.022, maxOneSide: 0.633, containTol: 0.127, minLastLeg: 0.4, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 3, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60 },
   loose: { minHeightAtr: 2.5, minBars: 12, maxBars: 200, minOpenWidth: 0.1, minConverge: 0.022, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 3, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60 },
 } as const;
-/* The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2). Answers read: B 1, K 6, N 7, O 2, Y 13; Y kept by Loose: 12.
-   minBoxBars (the box's span X (bars)): Strict 21, Loose 19; Y 12, kept 12; refusals 4, refused here 3.
-   minBoxPole (the box against the pole (its bars over the pole's)): Strict 0.31, Loose 0.28; Y 12, kept 12; refusals 2, refused here 1.
-   maxBoxSlope (the slope of the box's closes (poles)): Strict 0.341, Loose 0.361; Y 12, kept 12; refusals 2, refused here 1.
-   maxBoxDepth (the box's low under its top (poles)): Strict 0.6, Loose 0.6; Y 12, kept 12; refusals 1, refused here 0.
-   maxPriorMove (the move against the pole before it (poles)): Strict 3.0, Loose 3.0; Y 12, kept 12; refusals 1, refused here 0.
-   minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 12, kept 12; refusals 1, refused here 0.
-   maxPoleBars (the pole (bars)): Strict 250, Loose 250; Y 12, kept 12; refusals 1, refused here 0. */
+/* The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2). Answers read: B 1, K 6, N 7, O 2, Y 37; Y kept by Loose: 37.
+   minBoxBars (the box's span X (bars)): Strict 18, Loose 17; Y 37, kept 37; refusals 6, refused here 5.
+   minBoxPole (the box against the pole (its bars over the pole's)): Strict 0.31, Loose 0.28; Y 37, kept 37; refusals 2, refused here 1.
+   maxBoxSlope (the slope of the box's closes (poles)): Strict 0.341, Loose 0.361; Y 37, kept 37; refusals 2, refused here 1.
+   maxBoxDepth (the box's low under its top (poles)): Strict 0.6, Loose 0.6; Y 37, kept 37; refusals 1, refused here 0.
+   maxPriorMove (the move against the pole before it (poles)): Strict 2.0, Loose 2.149; Y 37, kept 37; refusals 2, refused here 1.
+   minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 37, kept 37; refusals 1, refused here 0.
+   maxPoleBars (the pole (bars)): Strict 250, Loose 250; Y 37, kept 37; refusals 1, refused here 0. */
 export const WAVE_BOX_LIMITS = {
-  strict: { minBoxBars: 21, minBoxPole: 0.31, maxBoxSlope: 0.341, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250 },
-  loose: { minBoxBars: 19, minBoxPole: 0.28, maxBoxSlope: 0.361, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250 },
+  strict: { minBoxBars: 18, minBoxPole: 0.31, maxBoxSlope: 0.341, maxBoxDepth: 0.6, maxPriorMove: 2.0, minPoleAtr: 4.0, maxPoleBars: 250 },
+  loose: { minBoxBars: 17, minBoxPole: 0.28, maxBoxSlope: 0.361, maxBoxDepth: 0.6, maxPriorMove: 2.149, minPoleAtr: 4.0, maxPoleBars: 250 },
 } as const;
