@@ -9,14 +9,218 @@
    What happened inside the correction is not this detector's business: engine.ts names the patterns confirmed there
    (`flags.inside`). A close beyond the pole's end before minBars is the pole going on, not a wave. One signal per pole
    end. It is the LATEST signal of a pole: a flag or a tight flag on the same pole fires earlier. */
-import { check, type Detector, type Draft } from './core.ts';
-import { findPole, poleFingerprint } from './pole.ts';
+import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
+import { num } from './features.ts';
+import { findPole, poleFingerprint, priorMove } from './pole.ts';
+import { highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
 
-export const wave: Detector = {
-  family: 'wave', usesPole: true,
-  propose(env, v, sw, _t) {
-    const m = sw.length;
-    if(m < 2 || sw[m - 1].kind !== 'H') return [];
+/* TYPE A (config.wave.box.on, CP112; the user 2026-12-20 with two sketches: "Continuation pattern itu ada 2 basically.
+   Ada yang A dan ada yang B. Tipe A kuncinya ada dalam menentukan panjang poll dan menentukan titik konsolidasi di kotak
+   hitamnya"; type B, a correction leaning against the pole, is the flag, tight flag and pennant, "Opsi A"):
+   - the pole runs from the start of the whole move: the lowest low since the price was last above the pole's top (at
+     most box.lookback bars back), moved on to the latest low within box.eqTol of the pole of that lowest one (a flat base
+     before a rise ends where the rise starts; C1 c02, c11, c14: the engine took a late small swing). The pole is at least
+     box.minPoleAtr ATR, and the move against it before is at most maxPriorMove poles (C1 c05, c09: a bounce inside a fall
+     is no pole);
+   - the box: every bar after the pole's top up to the breakout; its span X from box.minBoxBars to box.maxBoxBars, its low
+     at most box.maxBoxDepth of the pole under the top, and sideways: the slope of its closes (least squares, over its
+     span) at most box.maxBoxSlope of the pole either way (leaning further it is type B);
+   - the breakout: a close above the box's top: the pole's top or the highest CLOSE of the bars after it, whichever is
+     higher: the user reads the box at the candles' bodies, not their wicks (CP117, C4 c04: "salah kotak", Opsi A);
+   - a breakout that falls back into its box does not start a new pole: the box goes on from its start (CP117, Opsi A,
+     the user 2026-12-20: "kalau breakout gagal dan harga kembali ke kotak, pole tetap ... dan kotak tetap mulai dari
+     ..."). On the swing high a box's breakout made, a continued box is proposed beside the new pole's: the same pole
+     and the same start, its top the highest close of the whole box (the failed breakout's closes included), its low the
+     lowest low since its start; it confirms only when every breakout of the box before its own fell back into it (a
+     close to or below that breakout's level; back_in_box). The breakout that held keeps the reading of a new pole after
+     it (C1 c02), and the new pole read on the peak of a breakout that fell back is refused (breakout_held). A close
+     above the top while a box rule fails (a box too young) ends the box as before: the next top is the pole's end. */
+function boxPole(env: Env, v: View, h1: Pivot): { l0: { index: number; price: number }; P: number; checks: ReturnType<typeof check>[] } | { refused: string } {
+  const k = env.config.wave.box, stop = Math.max(0, h1.index - k.lookback);
+  let from = stop;
+  for(let x = h1.index - 1; x >= stop; x--) if(v.hi[x] > h1.price) { from = x + 1; break }
+  if(h1.index - from < 2) return { refused: 'box: no move before the pole\'s top' };
+  let lo = Infinity;
+  for(let x = from; x < h1.index; x++) lo = Math.min(lo, v.lo[x]);
+  const tol = k.eqTol * (h1.price - lo);
+  let at = from;
+  for(let x = from; x < h1.index; x++) if(v.lo[x] <= lo + tol) at = x;
+  const P = h1.price - v.lo[at], a = num(env.atr[at]);
+  if(!(P > 0) || a === null || !(a > 0)) return { refused: 'box: no pole height or no ATR' };
+  const poleBars = h1.index - at;
+  return { l0: { index: at, price: v.lo[at] }, P, checks: [
+    check('pole_atr', P / a, '>=', k.minPoleAtr),
+    check('prior_move', priorMove(v, at, v.lo[at], poleBars, P, env.config.priorMoveBars), '<=', k.maxPriorMove),
+    check('pole_bars', poleBars, '<=', k.maxPoleBars),
+  ] };
+}
+/** the box's top over the bars before u (CP117): the pole's top (its high: the pole's end, not a bar of the box) or the
+    highest CLOSE of the bars after it, whichever is higher; a wick inside the box is not its top. Read from the closes
+    alone, the bar after almost every pole's top closed above that bar's close and broke the box after one or two bars
+    (the labels of C3 and C4 with the limits opened: accepted boxes of 1 and 2 bars) */
+const topOf = (v: View, a: number, pa: number, u: number) => { let t = pa; for(let x = a + 1; x < u; x++) t = Math.max(t, v.cl[x]); return t };
+const highTop = (v: View, a: number, pa: number, u: number) => { let t = pa; for(let x = a + 1; x < u; x++) t = Math.max(t, v.hi[x]); return t };
+/** the top as the candidate's profile reads it (data.ct, from wave.box.closeTop when it was proposed) */
+const boxTop = (c: Cand, v: View, u: number) => (c.data.ct === 0 ? highTop : topOf)(v, c.pts[1].x, c.pts[1].p, u);
+/** the box whose breakout made h1: of the earlier tops whose box broke out by h1 and passed the box rules at that
+    breakout, the latest breakout, of those on one bar the earliest top (the longest box): the start of a continued box
+    and the level a new pole on h1 needs to have held (CP117). The breakout is read as the life cycle reads it (a close above the box's top plus the buffer;
+    the box expired past maxBoxBars or undone at the pole's start before it is no box); its gates are wave's own */
+function brokenBox(env: Env, v: View, h1: Pivot) {
+  const k = env.config.wave.box, s = h1.scale;
+  /* every high pivot of h1's scale before it, the earliest first (the swing view keeps only the higher of two highs in a
+     row, and the box that broke out may have started on the one it dropped: HEAL 2020, 3 June) */
+  let best: { h0: Pivot; pole: { l0: { index: number; price: number }; P: number; checks: ReturnType<typeof check>[] }; b: number; Bb: number } | null = null;
+  for(let i = Math.max(s, h1.index - k.maxBoxBars - 1); i < h1.index; i++){
+    const h0 = highPivotAt(v.hi, i + s, s);
+    if(!h0) continue;
+    const pole = boxPole(env, v, h0);
+    if('refused' in pole || pole.checks.some(x => !x.pass)) continue;
+    let lo = Infinity, lx = -1;
+    for(let x = h0.index + 1; x <= h1.index; x++){
+      const top = topOf(v, h0.index, h0.price, x);
+      if(x - 1 - h0.index > k.maxBoxBars || lo <= pole.l0.price) break;
+      if(v.cl[x] > top + env.config.breakoutBufferAtr * (num(env.atr[x]) ?? 0)){
+        if(lx < 0) break;
+        const c = { pts: [{ x: pole.l0.index, p: pole.l0.price }, { x: h0.index, p: h0.price }], x4: lx, p4: lo, data: { P: pole.P, ct: 1 } } as unknown as Cand;
+        /* the box still stands at h1: its pole not undone since (a low under its start), as the life cycle ends it */
+        let under = false; for(let y = x; y <= h1.index && !under; y++) under = v.lo[y] <= pole.l0.price;
+        if(!under && boxGates(env, c, v, x).every(q => q.pass) && (!best || x > best.b)) best = { h0, pole, b: x, Bb: top };
+        break;
+      }
+      if(v.lo[x] < lo){ lo = v.lo[x]; lx = x }
+    }
+  }
+  return best;
+}
+/** the zigzag in the box (CP120): the touches of its top and of its bottom over the bars after the pole's top and before
+    u (a bar whose high, or low, comes within sideways.touchZone of the box's height of the line, "candle menyentuh";
+    touches more than sideways.touchGap bars apart count apart, as sideways.ts counts them) */
+function touches(env: Env, c: Cand, v: View, u: number) {
+  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.sideways.touchZone * (top - low), gap = env.config.sideways.touchGap;
+  let up = 0, down = 0, lu = -Infinity, ld = -Infinity;
+  for(let x = a + 1; x < u; x++){
+    if(v.hi[x] >= top - zone){ if(x - lu > gap) up++; lu = x }
+    if(v.lo[x] <= low + zone){ if(x - ld > gap) down++; ld = x }
+  }
+  return { up, down };
+}
+/** the box as a double or triple top or bottom (CP124, the user 2026-12-20: "jarak antara titik zigzag atas bawahnya juga
+    perlu dipertimbangkan. kita ambil saja logik penentuan double top double bottom, triple top, dan triple bottom. Dan
+    kita aplikasikan logic tersebut untuk BOX konsolidasinya. Tinggal dicari polnya saja"). reversal.ts's rules and its
+    derived limits (config.reversal), read on the swing points of the candidate's scale inside the box, known by u: two
+    tops (the pole's top the first of them) or two bottoms at least minSeparation bars apart, the later one short of the
+    earlier by at most maxLastShort of the height and past it by at most maxLastPast, the height (a top to the trough
+    between, a bottom to the high between) at least minH ATR (the box's own, wave.box.minShapeHeightAtr, derived from
+    the continuation answers: a reversal's 3 ATR refused 24 of the 68 boxes the user took), the first leg at least
+    dtMinLegAB bars and the last dtMinLegBC; a third alike to them (extremumTol) and apart again makes a triple. The
+    structure kept is the one with the most points, then the tallest: n 0 none, 2 a double, 3 a triple; h its height
+    (ATR); side 1 the tops, -1 the bottoms (view); xs its points' bars, mids the bars between them (the trough or the
+    high) */
+interface Shape { n: number; h: number; side: number; xs: number[]; mids: number[] }
+function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): Shape {
+  const r = env.config.reversal, sc = c.scale, a = c.pts[1].x, atr = num(env.atr[a]);
+  if(atr === null || !(atr > 0)) return { n: 0, h: 0, side: 0, xs: [], mids: [] };
+  const tops: { x: number; p: number }[] = [{ x: a, p: c.pts[1].p }], bots: { x: number; p: number }[] = [];
+  for(let x = a + 1; x + sc <= u - 1; x++){
+    const h = highPivotAt(v.hi, x + sc, sc); if(h) tops.push({ x, p: h.price });
+    const l = lowPivotAt(v.lo, x + sc, sc); if(l) bots.push({ x, p: l.price });
+  }
+  /* one side: dir 1 the tops (a trough between), -1 the bottoms (a high between); in "depth" terms a top is high */
+  let best: Shape = { n: 0, h: 0, side: 0, xs: [], mids: [] };
+  const side = (pts: { x: number; p: number }[], dir: 1 | -1) => {
+    for(let i = 0; i < pts.length; i++){
+      let n = 1, first = pts[i], prev = pts[i], h = 0;
+      const xs = [first.x], mids: number[] = [];
+      for(let j = i + 1; j < pts.length; j++){
+        const q = pts[j];
+        if(q.x - prev.x < r.minSeparation) continue;
+        let mid = dir === 1 ? Infinity : -Infinity, mx = prev.x;
+        for(let x = prev.x + 1; x < q.x; x++){ const w = dir === 1 ? v.lo[x] : v.hi[x]; if(dir === 1 ? w < mid : w > mid){ mid = w; mx = x } }
+        const ext = dir === 1 ? Math.max(first.p, q.p) : Math.min(first.p, q.p), M = dir * (ext - mid);
+        if(!(M > 0) || M / atr < minH) continue;
+        const short = dir * (first.p - q.p) / M, past = dir * (q.p - first.p) / M;
+        if(short > r.maxLastShort || past > r.maxLastPast) continue;
+        if(n >= 2 && Math.abs(prev.p - q.p) / M > r.extremumTol) continue;
+        if(mx - prev.x < r.dtMinLegAB || q.x - mx < r.dtMinLegBC) continue;
+        n++; prev = q; h = Math.max(h, M / atr); xs.push(q.x); mids.push(mx);
+        if(n >= 3) break;
+      }
+      /* the structure kept: the most points, then the tallest */
+      if(n >= 2 && (n > best.n || (n === best.n && h > best.h))) best = { n, h, side: dir, xs, mids };
+    }
+  };
+  side(tops, 1); side(bots, -1);
+  return best;
+}
+/** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1 */
+function boxGates(env: Env, c: Cand, v: View, u: number) {
+  const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
+  let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
+  const g = [
+    check('box_bars', u - 1 - h1.x, '>=', k.box.minBoxBars),
+    /* the box against the pole (C2: "X terlalu pendek" also on a 30-bar box after a 221-bar pole) */
+    check('box_to_pole', (u - 1 - h1.x) / Math.max(1, h1.x - l0.x), '>=', k.box.minBoxPole),
+    check('box_depth', (boxTop(c, v, u) - c.p4) / c.data.P, '<=', k.box.maxBoxDepth),
+    check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
+    check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
+  ];
+  /* the box as a double or triple (CP124): a limit of 0 reads nothing */
+  if(k.box.minBoxShape > 0) g.push(check('box_double_or_triple', boxShape(env, c, v, u, k.box.minShapeHeightAtr).n, '>=', k.box.minBoxShape));
+  /* the zigzag on both sides (CP120, CP122): the touches of the box's breakout line and of its far line; a limit of 0
+     reads nothing */
+  if(k.box.minTouchTop > 0 || k.box.minTouchBottom > 0){
+    const t = touches(env, c, v, u);
+    if(k.box.minTouchTop > 0) g.push(check('box_touches_top', t.up, '>=', k.box.minTouchTop));
+    if(k.box.minTouchBottom > 0) g.push(check('box_touches_bottom', t.down, '>=', k.box.minTouchBottom));
+  }
+  /* a box that a close passed before u (a breakout that fell back, or a poke while a rule failed, which the box goes on
+     from: goesOn): every such poke came back into the box. A poke starts when a close passes the box's top as it stood
+     (plus the buffer) and ends when a close comes back to or below that level; the last one must have ended (its lowest
+     close since, against its level, at or below 0): a poke that held is no box to go on from (the closes above it are
+     its run). A box no close passed has no such rule */
+  let top = c.pts[1].p, on = false, B = NaN, m = Infinity;
+  for(let x = c.pts[1].x + 1; x < u && c.data.ct !== 0; x++){
+    if(!on && v.cl[x] > top + env.config.breakoutBufferAtr * (num(env.atr[x]) ?? 0)){ on = true; B = top; m = Infinity }
+    else if(on){ m = Math.min(m, v.cl[x]); if(v.cl[x] <= B) on = false }
+    top = Math.max(top, v.cl[x]);
+  }
+  if(Number.isFinite(B)) g.push(check('back_in_box', (m - B) / c.data.P, '<=', 0));
+  /* a new pole on the peak of an earlier box's breakout: that breakout held (no close back to or below its level since) */
+  if(c.data.hb !== undefined){ let mh = Infinity; for(let x = c.data.hb + 1; x < u; x++) mh = Math.min(mh, v.cl[x]); g.push(check('breakout_held', (c.data.hB - mh) / c.data.P, '<', 0)) }
+  return g;
+}
+/** the slope of the box's closes (least squares) in poles over its span, + rising in the view. When the box's low comes
+    in its second half the closes are read only up to that low: the climb from it to the breakout is the breakout's, and
+    would flatten a correction that leans against the pole (type B) into a sideways box */
+function boxSlope(c: Cand, v: View, u: number): number {
+  const a = c.pts[1].x + 1, half = a + (u - a) / 2, end = c.x4 >= a && c.x4 < u && c.x4 >= half ? c.x4 + 1 : u, n = end - a;
+  if(n < 3) return 0;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for(let x = a; x < end; x++){ const t = x - a; sx += t; sy += v.cl[x]; sxx += t * t; sxy += t * v.cl[x] }
+  const m = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  return m * n / c.data.P;
+}
+
+/** the continued box on the swing high h1 a box's breakout made (CP117): the pole and the start of that box, a third
+    point at h1 (the failed breakout's high; the life cycle starts after it), its low the lowest since the box's start */
+function continued(env: Env, v: View, h1: Pivot, got: ReturnType<typeof brokenBox>): Draft[] {
+  if(!got || got.b > h1.index) return [];
+  const { h0, pole } = got;
+  let lo = Infinity, lx = -1;
+  for(let x = h0.index + 1; x <= h1.index; x++) if(v.lo[x] < lo){ lo = v.lo[x]; lx = x }
+  const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const;
+  return [{ id: `${type}:${name(pole.l0.index)}:${name(h0.index)}:${name(h1.index)}`, type, anchorsKey: `box|${pole.l0.index}|${h0.index}|${h1.index}`,
+    pts: [{ role: 'pole_start', x: pole.l0.index, p: pole.l0.price, kind: 'L', knownAt: h1.knownAt }, { role: 'pole_end', x: h0.index, p: h0.price, kind: 'H', knownAt: h1.knownAt },
+      { role: 'failed_breakout', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
+    runRole: 'correction_low', x4: lx, p4: lo,
+    data: { P: pole.P, box: 1, ct: 1, cont: 1, b: got.b, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h0.index - pole.l0.index }, staticChecks: pole.checks }];
+}
+
+/** main's reading (CP129: kept as it is): a pole of pole.ts, a correction of any shape above the pole's start, lasting
+    wave.minBars to wave.maxBars, a close beyond the pole's end. With type A on (wave.box.on 1) it is read only for a
+    correction shorter than the box's minimum (over() below) and carries the mark lowerTimeframe */
+function shortReading(env: Env, v: View, sw: Pivot[], m: number): ReturnType<Detector['propose']> {
     const h1 = sw[m - 1], pole = findPole(env, v, sw, m - 1), l0 = pole.l0, anchors = [l0.index, h1.index];
     if('refused' in pole) return [{ refused: pole.refused, anchors }];
     let top = -Infinity;
@@ -28,11 +232,35 @@ export const wave: Detector = {
     return [{ id: `${type}:${name(l0.index)}:${name(h1.index)}`, type, anchorsKey: anchors.join('|'),
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
       runRole: 'correction_low', data: { P: pole.P, poleBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, skips: pole.skips, prior: pole.prior, band: pole.band }, staticChecks } satisfies Draft];
+}
+
+export const wave: Detector = {
+  family: 'wave', usesPole: true,
+  propose(env, v, sw, _t) {
+    const m = sw.length;
+    if(m < 2 || sw[m - 1].kind !== 'H') return [];
+    if(env.config.wave.box.on === 1){
+      /* the main timeframe's reading (type A, a box of at least minBoxBars) and, beside it, the reading of main for a
+         correction shorter than that box: potentially a pattern of a lower timeframe (CP129, the user 2026-12-20:
+         "Existing machine in terms of how it defines continuation up and down kalau pendek sbg (potentially lower TF).
+         Sekaligus menambah atau mengupgrade mesin agar bisa mendetect pattern B di sebagai continunation main TF") */
+      const short = shortReading(env, v, sw, m).map(d => 'refused' in d ? d : { ...d, id: d.id + ':ltf', data: { ...d.data, ltf: 1 } });
+      const h1 = sw[m - 1], pole = boxPole(env, v, h1);
+      if('refused' in pole) return [{ refused: pole.refused, anchors: [h1.index] }, ...(env.config.wave.box.closeTop === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
+      const anchors = [pole.l0.index, h1.index], bad = pole.checks.find(x => !x.pass);
+      if(bad) return [{ refused: 'box: ' + bad.rule, anchors }, ...(env.config.wave.box.closeTop === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
+      const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const, ct = env.config.wave.box.closeTop, br = ct === 1 ? brokenBox(env, v, h1) : null;
+      return [{ id: `${type}:${name(pole.l0.index)}:${name(h1.index)}`, type, anchorsKey: `box|${anchors.join('|')}`,
+        pts: [{ role: 'pole_start', x: pole.l0.index, p: pole.l0.price, kind: 'L', knownAt: h1.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
+        runRole: 'correction_low', data: { P: pole.P, box: 1, ct, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h1.index - pole.l0.index, ...(br ? { hb: br.b, hB: br.Bb } : {}) }, staticChecks: pole.checks } satisfies Draft, ...continued(env, v, h1, br), ...short];
+    }
+    return shortReading(env, v, sw, m);
   },
-  line: c => c.pts[1].p,
+  line: (c, x, v) => c.data.box === 1 ? boxTop(c, v, x) : c.pts[1].p,
   gates(env, c, v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
     if(c.x4 < 0) return [check('correction', 0, '>=', 1)];
+    if(c.data.box === 1) return boxGates(env, c, v, u);
     let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     return [
       check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
@@ -42,17 +270,48 @@ export const wave: Detector = {
   },
   over(env, c, _v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
+    if(c.data.box === 1){
+      if(u - 1 - h1.x > k.box.maxBoxBars) return { how: 'expired', reason: 'correction too long' };
+      if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
+      return null;
+    }
     if(u - 1 - h1.x > k.maxBars) return { how: 'expired', reason: 'correction too long' };
+    /* with type A on, main's reading is the short one: a correction that reaches the box's minimum is the main
+       timeframe's to read (type A), and this reading ends there (CP129) */
+    if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) return { how: 'expired', reason: 'correction long enough for a box' };
     if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
     return null;
   },
+  /* the short reading under type A: potentially a pattern of a lower timeframe (CP129), as sideways.ts marks its short
+     boxes */
+  marks: (_env, c) => c.data.ltf === 1 ? { lowerTimeframe: true } : {},
   measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end) {
     const l0 = c.pts[0], h1 = c.pts[1];
+    if(c.data.box === 1){
+      /* the box: its top (the breakout level, frozen at the breakout) and its low, from the pole's top */
+      const top = Number.isFinite(c.B) ? c.B : h1.p, low = c.x4 >= 0 ? c.p4 : h1.p;
+      return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'neckline', a: [h1.x, top], b: [end, top] }, { role: 'box_low', a: [h1.x, low], b: [end, low] }];
+    }
     return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'neckline', a: [h1.x, h1.p], b: [end, h1.p] }];
   },
   fingerprint(_env, c, v, f, ref) {
     const l0 = c.pts[0], h1 = c.pts[1], confirmed = c.confirmedAt !== null, last = confirmed ? ref - 1 : ref;
+    if(c.data.box === 1) return {
+      pole_bars: h1.x - l0.x, pole_atr: c.data.atrRef > 0 ? c.data.P / c.data.atrRef : null, box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
+      box_depth: c.x4 >= 0 ? (boxTop(c, v, last + 1) - c.p4) / c.data.P : null, box_slope: boxSlope(c, v, last + 1),
+      box_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
+      prior_move: priorMove(v, l0.x, l0.p, h1.x - l0.x, c.data.P, _env.config.priorMoveBars),
+      /* 1: a continued box (the box went on after a breakout that fell back into it, CP117) */
+      box_continued: c.data.cont === 1 ? 1 : 0,
+      /* the zigzag (CP120): the touches of the box's top, of its bottom, and the more touched */
+      ...(() => { const t = touches(_env, c, v, last + 1); return { box_touches_top: t.up, box_touches_bottom: t.down, box_touches: Math.max(t.up, t.down) } })(),
+      /* the box as a double (2) or triple (3) top or bottom by reversal.ts's rules, 0 none (CP124) */
+      /* and its points, for a chart (galleries; CP124): the side (1 the breakout line's, -1 the far line's), the bars of
+         the alike points and of the troughs or highs between them, null where there is none */
+      ...(() => { const b = boxShape(_env, c, v, last + 1, 0); return { box_shape: b.n, box_shape_height: b.h, box_shape_side: b.side,
+        box_shape_x1: b.xs[0] ?? null, box_shape_x2: b.xs[1] ?? null, box_shape_x3: b.xs[2] ?? null, box_shape_m1: b.mids[0] ?? null, box_shape_m2: b.mids[1] ?? null } })(),
+    };
     let path = 0; for(let x = h1.x + 1; x <= last; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
     return {
       ...poleFingerprint(c, v, f, ref, l0, h1, c.x4 >= 0 ? c.p4 : null),
@@ -61,6 +320,12 @@ export const wave: Detector = {
       correction_efficiency: path > 0 ? Math.abs(v.cl[last] - v.cl[h1.x]) / path : null,
     };
   },
-  group: c => String(c.pts[1].x),
-  order: c => [c.firstSeen, -c.pts[0].x],
+  /* type A: one pattern per breakout: the boxes that break out on one bar are one structure, read from the earliest top
+     (the longest box; C1 c03 and c07: later highs inside one box proposed poles of their own, and a smaller box nested
+     in it broke out on the same bar); a box that broke out and the next one are two (C1 c02: a pause in the rise, then
+     the box); before a breakout, one per pole's start */
+  /* the short reading under type A (ltf) joins type A's group on its breakout bar, after it: one pattern per breakout,
+     the main timeframe's first (CP129) */
+  group: c => c.data.box === 1 || (c.data.ltf === 1 && c.confirmedAt !== null) ? (c.confirmedAt !== null ? `bc${c.confirmedAt}` : `bo${c.pts[0].x}`) : String(c.pts[1].x),
+  order: c => c.data.box === 1 ? [0, c.pts[1].x, c.pts.length > 2 ? c.pts[2].x : 0] : c.data.ltf === 1 ? [1, c.firstSeen, -c.pts[0].x] : [c.firstSeen, -c.pts[0].x],
 };

@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; the work of `7422968` to `3469fe3` taken back on the session branch the same day at the user's word, the engine reads continuation as on main; open)
+### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; taken back and rebuilt the same day: type A for the main timeframe and main's reading for the short ones marked lower timeframe, on the session branch, not deployed)
 
 - **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
   N or P: "X terlalu pendek" (c04), "pole salah, yang benar liat SS" (c05, c09), "X belum formed" (c12, c16, c21), and
@@ -9469,8 +9469,15 @@ in its staleness check.
   continuation limits left the derived file. Kept for the restart: the answers (labels/wave_answers.txt,
   wave_pair_answers.txt, wave_cases.json, wave.json) and the gallery scripts, which need the reworked engine (in Git
   history up to `3469fe3`).
-- **Status:** open; the continuation is read as on main (ledger `errors/M1012`, status open, its row in EXEC
-  EXEC-CHART-PATTERNS CP128).
+- **Rebuilt (2026-12-20, CP129, the user's sketches "current" A and "next" B and "Existing machine in terms of how it
+  defines continuation up and down kalau pendek sbg (potentially lower TF). Sekaligus menambah atau mengupgrade mesin
+  agar bisa mendetect pattern B di sebagai continunation main TF", option 1):** type A from `3469fe3` is the main
+  timeframe's reading (the box at least 21 bars, the pullback at most 60% of the pole, derived from C2 to C9; Opsi A,
+  touches and double or triple stay off); main's reading stays for a correction shorter than the box's minimum and is
+  marked `lowerTimeframe` (ended where a box could begin; on one breakout bar the main timeframe's first);
+  rally-base-rally and drop-base-drop stay as on main. Research: a flag's pullback at most half its pole, a measured
+  move's correction 38 to 62% most often; the user's accepted boxes median 46%.
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1012`).
 - **Lesson:** a pattern whose eye depends on the whole move (where a pole starts, how long its pause must be) reads it
   from the price since the move began, not from one scale's swings, and its minimum lengths come from the answers.
 

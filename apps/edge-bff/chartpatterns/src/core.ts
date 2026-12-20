@@ -57,7 +57,9 @@ export interface Cand {
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
   pctb?: ArrayLike<number | null> }
-export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string };
+/** a draft may bring its running last low (x4, p4) when its shape began before its last point: wave.ts's continued box
+    (CP117), whose low may stand before the failed breakout it is proposed on */
+export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string; x4?: number; p4?: number };
 export interface Detector {
   family: string;
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
@@ -240,7 +242,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
         const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
+        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, state: 'pending', reported: false,
           firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
           checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
         delete (c as unknown as { anchorsKey?: string }).anchorsKey;
