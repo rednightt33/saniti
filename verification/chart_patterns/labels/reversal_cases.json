@@ -49,6 +49,22 @@
    "said": "double top ANTM 1H.. tedetect di mesin terbaru di branch sesi?",
    "id": "double_top:2025-06-04T10:00:2025-06-12T15:00",
    "answer": "Y"
+  },
+  {
+   "case": "BBRI 1H Dec 2025",
+   "dataset": "bbri_1h",
+   "ticker": "BBRI",
+   "said": "BBRI 1H teredetect double bottom and double top?",
+   "id": "double_bottom:2025-12-11T14:00:2025-12-18T11:00",
+   "answer": "Y"
+  },
+  {
+   "case": "BBRI 1H Feb 2026",
+   "dataset": "bbri_1h",
+   "ticker": "BBRI",
+   "said": "BBRI 1H teredetect double bottom and double top?",
+   "id": "double_top:2026-02-05T10:00:2026-02-09T09:00",
+   "answer": "Y"
   }
  ]
 }
