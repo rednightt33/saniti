@@ -10149,7 +10149,7 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca` on the branch, not deployed; tested by its author only)
+### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`); tested by its author only)
 
 - **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
   daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
@@ -10191,7 +10191,8 @@ in its staleness check.
   Timeline, the right panel, Statistics and the Indicators menu (no long task before or after). Not fixed here (open parts,
   EXEC-REFINE-17DEC RF49): the Flow indicators are still computed on the page (FL34 about 0.007 ms a candle, 50 ms on 5M), and
   the grid's daily chart with Chart Patterns still drags heavily (PAGE_PERFORMANCE.md section 5, the glide budget).
-- **Status:** fixed in `caabeecca` on the branch, not deployed; tested by its author only.
+- **Status:** fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`; checked on the beta: the worker
+  loads, a 15M switch's longest block 139 ms, a live change 0); tested by its author only.
 - **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
   not only on the daily chart it was built on.
 

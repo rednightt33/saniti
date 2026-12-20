@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-REFINE-17DEC RF48, RF49 (ERRORS M1012): the beta (`edge-bff`), pattern-worker and screener-worker on `2698795f`
+
+- **The user's words:** "Deploy dulu" (2026-12-20), answering the question that named the push of `main` rebuilding the beta's
+  edge-bff, screener-worker and pattern-worker (they watch the Terminal's calc folder; their outputs unchanged), no migration, no
+  variable, the live site unchanged. Asked before whether the work had been checked: tested by its author only, no agent check
+  yet (rule 8, the user's approval and choice of model and effort).
+- **What moved:** RF48 (UD512 A): the price pane's auto-fit fills 70 % of the pane with the visible candles again. RF49 (UD513 A,
+  M1012): a registry indicator measured at a frame or more in the viewer's browser is computed in a Web Worker
+  (`terminal/src/app/offCompute.ts`, `calc/computeWorker.ts`, the browser key `ml.calc.cost`); the broker data placed on intraday
+  candles with a plain loop. With them, `main`'s own commits since `f057c459` (none: the branch held `main`).
+- **Sync:** `origin/main` `f057c459` merged into the session branch (`2698795f`; main's M1009-M1011 kept, this work's freeze entry
+  renumbered M1012); the beta `/version` `242f6fab` (recorded by its session), the live site `6c739f7f`; nothing WAITING or
+  BUILDING. Tests on the merged head: Terminal vitest 2,080 and tsc, `i68_hide_check` 60/60, `i68_settings_check` 69/69,
+  `view_work_check` W1-W7, `look_check11`, Screener bundle 35, Backtest bundle 6, the icon tests 16, records 22.
+- **Push:** `main` `f057c459` → `2698795f` (fast-forward, 04:55 UTC): **`edge-bff` (the beta) `618d8f8b`**, **pattern-worker
+  `accf6013`**, **screener-worker `bdbe563a`**, all SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `2698795f`; on the beta itself (the admin, every write blocked in the test browser, AALI
+  with the user's layout): the page loads `computeWorker-CJxE5KqZ.js` and draws its answers (marks `terminal:calc-off`); the
+  longest block of a switch to 1H 189 ms, 15M 139, 5M 132, D 75, W 104 (before: 653, 571, 594, 253, 224); a live price change 0
+  on D, 1H, 15M and 5M (before 199-434 ms). The live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `ee77d40b` (`242f6fab`); pattern-worker and screener-worker their builds before `accf6013` and
+  `bdbe563a` (`c921a35b`: pattern-worker `25042e21`, screener-worker `1211b45c`).
+
 ## 2026-12-19 — ERRORS M1011 (the bundle tests' icon version): the beta (`edge-bff`) on `242f6fab`
 
 - **The user's words (2026-12-19):** to the question (a push of `main` rebuilding the beta's edge-bff with tests only, no change

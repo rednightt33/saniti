@@ -43529,7 +43529,7 @@
     "60c02d937"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: price_room.test.ts, Terminal vitest 2077, look_check11 (RF28/RF48 fill 70 %), q1_options.png from the beta's data",
    "status": "to_check",
    "open_row": "",
@@ -43556,7 +43556,7 @@
     "caabeecca"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: compute_job.test.ts (every registry formula, worker answer equals the page's after a structured clone; the cost rule), Terminal vitest 2077, view_work_check.mjs W1-W7, i68_hide_check (60), i68_settings_check (69), multichart_check, look_check11; the whole-Terminal before/after on the beta (scratchpad assess/)",
    "status": "waiting",
    "open_row": "",

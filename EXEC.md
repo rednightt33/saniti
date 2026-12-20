@@ -27531,6 +27531,11 @@ switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding dai
   di grid dua grafik dengan Chart Patterns tetap berat (bagian terbuka PAGE_PERFORMANCE.md bagian 5, anggaran glide), sedikit
   lebih berat dengan candle 70% di mesin uji tanpa kartu grafis; pemicu sama.
 
+**RF48 dan RF49 di beta (2026-12-20):** user: "Deploy dulu" (sesudah ditanya apakah sudah dicek: baru oleh agen ini sendiri; cek agen
+lain menunggu persetujuan user, aturan 8). `main` `f057c459` → `2698795f`: edge-bff `618d8f8b`, pattern-worker `accf6013`,
+screener-worker `bdbe563a` SUCCESS, lainnya SKIPPED; live tetap `6c739f7f` (RAILWAY_CHANGELOG tanggal ini). Dicek di beta: worker
+hitungan termuat, ganti ke 15M blok terpanjang 139 ms, perubahan harga live 0.
+
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
