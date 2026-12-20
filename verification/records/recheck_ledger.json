@@ -43644,6 +43644,56 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/cp93-hover-card-only",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: fitur",
+   "run": "",
+   "finding_id": "CP93",
+   "title": "I68: the hover shows the card only (CP93 B)",
+   "finding": "Check on the beta: the pointer on an I68 pattern shows its card only (no fading, no Hide/Lock); a click highlights it and brings Hide and Lock; a click outside clears.",
+   "errors": [],
+   "fix_commits": [
+    "65736c87"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: see the commit's tests",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP93",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp94-matrix-head-line",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: fitur",
+   "run": "",
+   "finding_id": "CP94",
+   "title": "Pattern Scan matrix: no line over its head (CP94)",
+   "finding": "Check on the beta: the patterns x timeframe matrix has no line over its head, the line under the ▲▼ row stays, light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "65736c87"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: see the commit's tests",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP94",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
