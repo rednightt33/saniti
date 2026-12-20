@@ -14,6 +14,7 @@
    "prior": 1.494737,
    "pole_atr": 5.59626,
    "pole_bars": 32,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -28,6 +29,7 @@
    "prior": 1.195272,
    "pole_atr": 12.380688,
    "pole_bars": 57,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -42,6 +44,7 @@
    "prior": 2.45,
    "pole_atr": 4.961048,
    "pole_bars": 48,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -56,6 +59,7 @@
    "prior": 1.464286,
    "pole_atr": 5.422653,
    "pole_bars": 136,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -70,6 +74,7 @@
    "prior": 1.473684,
    "pole_atr": 4.660199,
    "pole_bars": 17,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -84,6 +89,7 @@
    "prior": 0.70073,
    "pole_atr": 22.722131,
    "pole_bars": 184,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -98,6 +104,7 @@
    "prior": 0.453782,
    "pole_atr": 11.423283,
    "pole_bars": 94,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -112,6 +119,7 @@
    "prior": 1.173684,
    "pole_atr": 5.592786,
    "pole_bars": 32,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -126,6 +134,7 @@
    "prior": 1.291667,
    "pole_atr": 6.009141,
    "pole_bars": 51,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -140,6 +149,7 @@
    "prior": 1.358491,
    "pole_atr": 7.645677,
    "pole_bars": 32,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -154,6 +164,7 @@
    "prior": 0.788889,
    "pole_atr": 7.786146,
    "pole_bars": 221,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -168,6 +179,7 @@
    "prior": 0.619048,
    "pole_atr": 5.917231,
    "pole_bars": 3,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -182,6 +194,7 @@
    "prior": 2.781609,
    "pole_atr": 10.740757,
    "pole_bars": 117,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -196,6 +209,7 @@
    "prior": 0.50641,
    "pole_atr": 36.296642,
    "pole_bars": 82,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -210,6 +224,7 @@
    "prior": 0.951807,
    "pole_atr": 25.869063,
    "pole_bars": 145,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -224,6 +239,7 @@
    "prior": 1.146667,
    "pole_atr": 6.224928,
    "pole_bars": 18,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -238,6 +254,7 @@
    "prior": 1.05306,
    "pole_atr": 11.997705,
    "pole_bars": 237,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -252,6 +269,7 @@
    "prior": 1.555556,
    "pole_atr": 6.043297,
    "pole_bars": 12,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -266,6 +284,7 @@
    "prior": 1.273109,
    "pole_atr": 10.082325,
    "pole_bars": 92,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -280,6 +299,7 @@
    "prior": 0.953846,
    "pole_atr": 5.388835,
    "pole_bars": 11,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -294,6 +314,7 @@
    "prior": 2.29697,
    "pole_atr": 5.177052,
    "pole_bars": 43,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -308,6 +329,7 @@
    "prior": 0.213158,
    "pole_atr": 38.428177,
    "pole_bars": 39,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -322,6 +344,7 @@
    "prior": 1.305882,
    "pole_atr": 4.649837,
    "pole_bars": 6,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -336,6 +359,7 @@
    "prior": 1.333333,
    "pole_atr": 7.497146,
    "pole_bars": 27,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -350,6 +374,7 @@
    "prior": 1.252427,
    "pole_atr": 6.241488,
    "pole_bars": 59,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -364,6 +389,7 @@
    "prior": 1.32,
    "pole_atr": 5.049116,
    "pole_bars": 25,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -378,6 +404,7 @@
    "prior": 1.149123,
    "pole_atr": 11.139227,
    "pole_bars": 52,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -392,6 +419,7 @@
    "prior": 0.96875,
    "pole_atr": 6.416509,
    "pole_bars": 8,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -406,6 +434,7 @@
    "prior": 0.326531,
    "pole_atr": 11.636409,
    "pole_bars": 10,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -420,6 +449,7 @@
    "prior": 1.244186,
    "pole_atr": 9.87886,
    "pole_bars": 110,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -434,6 +464,7 @@
    "prior": 0.432927,
    "pole_atr": 22.004301,
    "pole_bars": 57,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -448,6 +479,7 @@
    "prior": 1.164557,
    "pole_atr": 6.743933,
    "pole_bars": 17,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -462,6 +494,7 @@
    "prior": 1.833333,
    "pole_atr": 4.464033,
    "pole_bars": 23,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -476,6 +509,7 @@
    "prior": 1.408163,
    "pole_atr": 6.781484,
    "pole_bars": 24,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -490,6 +524,7 @@
    "prior": 0.894545,
    "pole_atr": 16.22323,
    "pole_bars": 92,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -504,6 +539,7 @@
    "prior": 1.578512,
    "pole_atr": 7.854895,
    "pole_bars": 56,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -518,6 +554,7 @@
    "prior": 1.121951,
    "pole_atr": 4.563059,
    "pole_bars": 88,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -532,6 +569,7 @@
    "prior": 0.48,
    "pole_atr": 10.913328,
    "pole_bars": 8,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -546,6 +584,7 @@
    "prior": 1.411917,
    "pole_atr": 7.822281,
    "pole_bars": 22,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -560,6 +599,7 @@
    "prior": 1.570605,
    "pole_atr": 5.590808,
    "pole_bars": 82,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -574,6 +614,7 @@
    "prior": 2,
    "pole_atr": 4.511276,
    "pole_bars": 14,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -588,6 +629,7 @@
    "prior": 1.537037,
    "pole_atr": 7.028633,
    "pole_bars": 24,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -602,6 +644,7 @@
    "prior": 1.107692,
    "pole_atr": 6.988963,
    "pole_bars": 40,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -616,6 +659,7 @@
    "prior": 0.32,
    "pole_atr": 14.000073,
    "pole_bars": 8,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -630,6 +674,7 @@
    "prior": 0.592105,
    "pole_atr": 9.493114,
    "pole_bars": 25,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -644,6 +689,7 @@
    "prior": 1.365079,
    "pole_atr": 14.770572,
    "pole_bars": 62,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -658,6 +704,7 @@
    "prior": 1.25,
    "pole_atr": 7.615027,
    "pole_bars": 26,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -672,6 +719,7 @@
    "prior": 0.714286,
    "pole_atr": 11.494418,
    "pole_bars": 43,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -686,6 +734,7 @@
    "prior": 1.041667,
    "pole_atr": 4.491248,
    "pole_bars": 40,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -700,6 +749,7 @@
    "prior": 1.686047,
    "pole_atr": 6.650578,
    "pole_bars": 17,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -714,6 +764,7 @@
    "prior": 0.867052,
    "pole_atr": 10.237913,
    "pole_bars": 51,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -728,6 +779,7 @@
    "prior": 1.301471,
    "pole_atr": 6.578954,
    "pole_bars": 6,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -742,6 +794,7 @@
    "prior": 0.706897,
    "pole_atr": 5.447273,
    "pole_bars": 5,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -756,6 +809,7 @@
    "prior": 1.263158,
    "pole_atr": 7.240967,
    "pole_bars": 25,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -770,6 +824,7 @@
    "prior": 1.431818,
    "pole_atr": 6.32296,
    "pole_bars": 32,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -784,6 +839,7 @@
    "prior": 0.673469,
    "pole_atr": 25.311166,
    "pole_bars": 189,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -798,6 +854,7 @@
    "prior": 1.819767,
    "pole_atr": 29.640515,
    "pole_bars": 140,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -812,6 +869,7 @@
    "prior": 0.834483,
    "pole_atr": 33.525038,
    "pole_bars": 204,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -826,6 +884,7 @@
    "prior": 0.75,
    "pole_atr": 12.626401,
    "pole_bars": 48,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -840,6 +899,7 @@
    "prior": 1.092784,
    "pole_atr": 7.177964,
    "pole_bars": 61,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -854,6 +914,7 @@
    "prior": 1.025641,
    "pole_atr": 5.181871,
    "pole_bars": 7,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -868,6 +929,7 @@
    "prior": 1.220779,
    "pole_atr": 5.976618,
    "pole_bars": 26,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -882,6 +944,7 @@
    "prior": 1.439732,
    "pole_atr": 10.478679,
    "pole_bars": 69,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -896,6 +959,7 @@
    "prior": 1.932203,
    "pole_atr": 6.369097,
    "pole_bars": 77,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -910,6 +974,7 @@
    "prior": 1.803922,
    "pole_atr": 4.81075,
    "pole_bars": 51,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -924,6 +989,7 @@
    "prior": 1.03125,
    "pole_atr": 10.815348,
    "pole_bars": 61,
+   "touches": 5,
    "confirmed": true
   },
   {
@@ -938,6 +1004,7 @@
    "prior": 1.395973,
    "pole_atr": 8.63035,
    "pole_bars": 104,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -952,6 +1019,7 @@
    "prior": 0.78125,
    "pole_atr": 7.572108,
    "pole_bars": 54,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -966,6 +1034,7 @@
    "prior": 1.175,
    "pole_atr": 7.126809,
    "pole_bars": 58,
+   "touches": 1,
    "confirmed": true
   },
   {
@@ -980,6 +1049,7 @@
    "prior": 1.411765,
    "pole_atr": 7.567667,
    "pole_bars": 12,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -994,6 +1064,7 @@
    "prior": 1.882353,
    "pole_atr": 7.359555,
    "pole_bars": 40,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -1008,6 +1079,7 @@
    "prior": 1.726872,
    "pole_atr": 6.127612,
    "pole_bars": 11,
+   "touches": 4,
    "confirmed": true
   },
   {
@@ -1022,6 +1094,7 @@
    "prior": 0.041237,
    "pole_atr": 40.529129,
    "pole_bars": 33,
+   "touches": 2,
    "confirmed": true
   },
   {
@@ -1036,6 +1109,7 @@
    "prior": 0.689655,
    "pole_atr": 12.555626,
    "pole_bars": 31,
+   "touches": 3,
    "confirmed": true
   },
   {
@@ -1050,6 +1124,7 @@
    "prior": 0.886792,
    "pole_atr": 4.92646,
    "pole_bars": 13,
+   "touches": 2,
    "confirmed": true
   }
  ]

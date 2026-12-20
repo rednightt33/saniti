@@ -63,7 +63,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 /* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
-const BOXA = { on: 1, closeTop: 1, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
+const BOXA = { on: 1, closeTop: 1, minBoxTouches: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
 const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
 const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
 test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {
@@ -74,6 +74,12 @@ test('type A: the pole from the start of the whole move, a sideways box, a close
   assert.ok(start.index <= 31 && start.price < 101, `the pole starts where the rise starts, over its pause: ${start.index} ${start.price}`);
   assert.ok(Math.abs(end.price - 130.2) < 1e-6);
   assert.ok((f[0].fingerprint.box_bars as number) >= BOXA.minBoxBars && Math.abs(f[0].fingerprint.box_slope as number) <= BOXA.maxBoxSlope);
+  /* the zigzag (CP120): the box's top is touched 5 times (the bar after the pole's top, which opens there, and the 4 peaks
+     at 129 of the 8 legs between 123 and 129), its bottom 4; a limit above the more touched refuses the box, one at it
+     keeps it */
+  const tb = f[0].fingerprint as Record<string, number>, need = (n: number) => confirmed(scanPatterns(B, { ...A_ON, wave: { ...A_ON.wave, box: { ...BOXA, minBoxTouches: n } } })).filter(p => p.type === 'continuation_up').length;
+  assert.deepEqual([tb.box_touches_top, tb.box_touches_bottom, tb.box_touches], [5, 4, 5], JSON.stringify(tb));
+  assert.equal(need(5), 1); assert.equal(need(6), 0);
   /* the same rise with a box of 12 bars is too short (X); a box leaning down is type B, no continuation */
   assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 3, 4), [140, 6]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
   assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);

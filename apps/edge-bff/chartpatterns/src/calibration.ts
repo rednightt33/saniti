@@ -43,8 +43,9 @@ export const WEDGE_LIMITS = {
    maxBoxDepth (the box's low under its top (poles)): Strict 0.6, Loose 0.6; Y 54, kept 54; refusals 5, refused here 0.
    maxPriorMove (the move against the pole before it (poles)): Strict 2.0, Loose 2.149; Y 54, kept 54; refusals 6, refused here 1.
    minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 54, kept 54; refusals 5, refused here 0.
-   maxPoleBars (the pole (bars)): Strict 189, Loose 196; Y 54, kept 54; refusals 6, refused here 1. */
+   maxPoleBars (the pole (bars)): Strict 189, Loose 196; Y 54, kept 54; refusals 6, refused here 1.
+   minBoxTouches (the touches of the box's top or bottom (the more touched)): Strict 0, Loose 0; Y 54, kept 54; refusals 5, refused here 0. */
 export const WAVE_BOX_LIMITS = {
-  strict: { minBoxBars: 18, minBoxPole: 0.31, maxBoxSlope: 0.341, maxBoxDepth: 0.6, maxPriorMove: 2.0, minPoleAtr: 4.0, maxPoleBars: 189 },
-  loose: { minBoxBars: 17, minBoxPole: 0.28, maxBoxSlope: 0.361, maxBoxDepth: 0.6, maxPriorMove: 2.149, minPoleAtr: 4.0, maxPoleBars: 196 },
+  strict: { minBoxBars: 18, minBoxPole: 0.31, maxBoxSlope: 0.341, maxBoxDepth: 0.6, maxPriorMove: 2.0, minPoleAtr: 4.0, maxPoleBars: 189, minBoxTouches: 0 },
+  loose: { minBoxBars: 17, minBoxPole: 0.28, maxBoxSlope: 0.361, maxBoxDepth: 0.6, maxPriorMove: 2.149, minPoleAtr: 4.0, maxPoleBars: 196, minBoxTouches: 0 },
 } as const;

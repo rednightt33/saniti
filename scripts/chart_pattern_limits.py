@@ -224,8 +224,10 @@ LIMITS_A = [
     ('maxPriorMove', 'prior', 'max', False, None, 'the move against the pole before it (poles)'),
     ('minPoleAtr', 'pole_atr', 'min', False, None, 'the pole (ATR)'),
     ('maxPoleBars', 'pole_bars', 'max', True, None, 'the pole (bars)'),
+    # CP120: the zigzag, the touches of the box's top or bottom (the more touched); 0 until answers judge it
+    ('minBoxTouches', 'touches', 'min', True, None, "the touches of the box's top or bottom (the more touched)"),
 ]
-BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250} for p in ('strict', 'loose')}
+BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minBoxTouches': 0} for p in ('strict', 'loose')}
 
 
 def family(limits, refuse, base):

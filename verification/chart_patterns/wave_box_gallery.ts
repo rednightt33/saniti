@@ -18,7 +18,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const TAG = opt('--tag', 'C2'), target = opt('--out'), seed = Number(opt('--seed', '5'));
+const TAG = opt('--tag', 'C2'), target = opt('--out'), seed = Number(opt('--seed', '5')), BY = opt('--by');
 if(!target) throw new Error('wave_box_gallery: --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const cfg = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...FLAG_V0.wave.box, on: 1 } } };
@@ -29,7 +29,9 @@ const FRESH = TAG !== 'C2';
 const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, 'wave_gallery')) ? fs.readdirSync(path.join(OUT, 'wave_gallery')) : []) if(/^key-C\d\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, 'wave_gallery', f), 'utf8')).items) seen.add(x.ticker + ' ' + x.patternId);
-const CELLS: [string, (f: Record<string, number>, type?: string) => boolean, number][] = FRESH ? [['up', (_f, t) => t === 'continuation_up', 12], ['down', (_f, t) => t === 'continuation_down', 12]] : [
+/* C6 and later with --by touches (CP120, the user's zigzag): 6 boxes per count of touches of the more touched line (2 or
+   fewer, 3, 4, 5 or more), up and down mixed */
+const CELLS: [string, (f: Record<string, number>, type?: string) => boolean, number][] = BY === 'touches' ? [['t2', f => f.box_touches <= 2, 6], ['t3', f => f.box_touches === 3, 6], ['t4', f => f.box_touches === 4, 6], ['t5', f => f.box_touches >= 5, 6]] : FRESH ? [['up', (_f, t) => t === 'continuation_up', 12], ['down', (_f, t) => t === 'continuation_down', 12]] : [
   ['x08_12', f => f.box_bars <= 12 && Math.abs(f.box_slope) < 0.3, 4], ['x13_20', f => f.box_bars >= 13 && f.box_bars <= 20 && Math.abs(f.box_slope) < 0.3, 4],
   ['x21_40', f => f.box_bars >= 21 && f.box_bars <= 40 && Math.abs(f.box_slope) < 0.3, 4], ['x41', f => f.box_bars >= 41 && Math.abs(f.box_slope) < 0.3, 4],
   ['lean', f => Math.abs(f.box_slope) >= 0.3, 8]];
@@ -69,7 +71,7 @@ for(let k = 0; k < svgs.length; k += 12){
   for(let j = 0; j < part.length; j++) imgs.push((await page.locator(`#g${j}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
 }
 await browser.close();
-const BTN = [['Y', 'Ya, continuation A'], ['B', 'Tipe B (condong: flag/pennant)'], ['P', 'Tiang salah'], ['K', 'Kotak belum terbentuk / terlalu pendek'], ['N', 'Bukan pola'], ['R', 'Ragu']];
+const BTN = [['Y', 'Ya, continuation A'], ['B', 'Tipe B (condong: flag/pennant)'], ['P', 'Tiang salah'], ['K', 'Kotak belum terbentuk / terlalu pendek'], ...(BY === 'touches' ? [['Z', 'Zigzag kurang jelas']] : []), ['N', 'Bukan pola'], ['R', 'Ragu']];
 const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri continuation (${TAG})</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
@@ -77,7 +79,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri continuation tipe A (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025, profil Strict, dibaca dengan cara baru tipe A: tiang dari awal gerak besar, lalu kotak mendatar, lalu harga tutup di atas atap kotak. ${FRESH ? 'Ini HASIL MESIN dengan batas yang sudah dihitung dari jawaban C2 (kotak minimal 21 candle, minimal 0,31 kali panjang tiang, kemiringan kecil): 12 naik dan 12 turun, acak, tidak ada yang pernah Anda lihat.' : 'Isinya kotak dengan panjang X yang berbeda-beda (pendek sampai panjang) dan beberapa kotak yang agak condong (perbatasan tipe A dan tipe B).'} Garis biru putus-putus = tiang; garis hitam atas = atap kotak (level breakout); garis hitam bawah = dasar kotak; segitiga ungu = candle breakout; chart berhenti di candle itu. Pilih: Ya continuation A; tipe B (condong, harusnya flag/pennant); tiang salah; kotak belum terbentuk/terlalu pendek; bukan pola. Catatan boleh ditulis.</p>
+<h1>Galeri continuation (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, sebelum 2025, profil Strict, dibaca dengan cara baru tipe A: tiang dari awal gerak besar, lalu kotak mendatar, lalu harga tutup di atas atap kotak. ${BY === 'touches' ? 'Ini HASIL MESIN dengan batas yang sudah dihitung dari jawaban Anda; yang diuji kali ini ZIGZAG di dalam kotak: berapa kali harga menyentuh garis atas atau garis bawah kotak. Isinya 6 kotak per jumlah sentuhan (2 atau kurang, 3, 4, 5 atau lebih), naik dan turun, acak, tidak ada yang pernah Anda lihat. Kalau zigzag-nya kurang jelas untuk disebut continuation, pilih Zigzag kurang jelas.' : FRESH ? 'Ini HASIL MESIN dengan batas yang sudah dihitung dari jawaban Anda: 12 naik dan 12 turun, acak, tidak ada yang pernah Anda lihat.' : 'Isinya kotak dengan panjang X yang berbeda-beda (pendek sampai panjang) dan beberapa kotak yang agak condong (perbatasan tipe A dan tipe B).'} Garis biru putus-putus = tiang; garis hitam atas = atap kotak (level breakout); garis hitam bawah = dasar kotak; segitiga ungu = candle breakout; chart berhenti di candle itu. Pilih: Ya continuation A; tipe B (condong, harusnya flag/pennant); tiang salah; kotak belum terbentuk/terlalu pendek; bukan pola. Catatan boleh ditulis.</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Apakah ini continuation tipe A yang benar?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

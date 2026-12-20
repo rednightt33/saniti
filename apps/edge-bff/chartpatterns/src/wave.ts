@@ -93,6 +93,18 @@ function brokenBox(env: Env, v: View, h1: Pivot) {
   }
   return best;
 }
+/** the zigzag in the box (CP120): the touches of its top and of its bottom over the bars after the pole's top and before
+    u (a bar whose high, or low, comes within sideways.touchZone of the box's height of the line, "candle menyentuh";
+    touches more than sideways.touchGap bars apart count apart, as sideways.ts counts them) */
+function touches(env: Env, c: Cand, v: View, u: number) {
+  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.sideways.touchZone * (top - low), gap = env.config.sideways.touchGap;
+  let up = 0, down = 0, lu = -Infinity, ld = -Infinity;
+  for(let x = a + 1; x < u; x++){
+    if(v.hi[x] >= top - zone){ if(x - lu > gap) up++; lu = x }
+    if(v.lo[x] <= low + zone){ if(x - ld > gap) down++; ld = x }
+  }
+  return { up, down };
+}
 /** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1 */
 function boxGates(env: Env, c: Cand, v: View, u: number) {
   const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
@@ -105,6 +117,8 @@ function boxGates(env: Env, c: Cand, v: View, u: number) {
     check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
     check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
   ];
+  /* the zigzag: the more touched of the box's top and bottom (CP120); a limit of 0 reads nothing */
+  if(k.box.minBoxTouches > 0){ const t = touches(env, c, v, u); g.push(check('box_touches', Math.max(t.up, t.down), '>=', k.box.minBoxTouches)) }
   /* a box that a close passed before u (a breakout that fell back, or a poke while a rule failed, which the box goes on
      from: goesOn): every such poke came back into the box. A poke starts when a close passes the box's top as it stood
      (plus the buffer) and ends when a close comes back to or below that level; the last one must have ended (its lowest
@@ -217,6 +231,8 @@ export const wave: Detector = {
       prior_move: priorMove(v, l0.x, l0.p, h1.x - l0.x, c.data.P, _env.config.priorMoveBars),
       /* 1: a continued box (the box went on after a breakout that fell back into it, CP117) */
       box_continued: c.data.cont === 1 ? 1 : 0,
+      /* the zigzag (CP120): the touches of the box's top, of its bottom, and the more touched */
+      ...(() => { const t = touches(_env, c, v, last + 1); return { box_touches_top: t.up, box_touches_bottom: t.down, box_touches: Math.max(t.up, t.down) } })(),
     };
     let path = 0; for(let x = h1.x + 1; x <= last; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
     return {
