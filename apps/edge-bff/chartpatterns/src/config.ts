@@ -3,7 +3,7 @@
    8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
    wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
 import { DAY_MINUTES } from './barlength.ts';
-import { REVERSAL_DT_LIMITS } from './calibration.ts';
+import { REVERSAL_DT_LIMITS, WEDGE_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
@@ -49,6 +49,10 @@ export interface ReversalConfig {
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
 export interface WedgeConfig {
+  /** the wedge's own values of the family's size, length, width, one-side, containment and last-leg limits (CP109, the
+      user 2026-12-20: gallery K1, 21 of 24 wedges Strict refused were wedges to the user's eye; derived from the
+      answers with the rest, calibration.ts), apart from the triangles' and rectangles' */
+  minHeightAtr: number; minBars: number; maxBars: number; minOpenWidth: number; maxOneSide: number; containTol: number; minLastLeg: number;
   /** the wedge's values of the family's minAnchorSpan, minConverge and maxDrift (U3). The span is measured over the
       structure, its first point to its last low, because the breakout is no longer read on the sloping line */
   minAnchorSpan: number; minConverge: number; maxDrift: number;
@@ -238,9 +242,10 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
-export const WEDGE_V1: WedgeConfig = { minAnchorSpan: 0.3, minConverge: 0.2, maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxSkip: 2 };
+export const WEDGE_V1: WedgeConfig = { ...WEDGE_LIMITS.strict, maxSkip: 2 };
+export const WEDGE_V1_LOOSE: WedgeConfig = { ...WEDGE_LIMITS.loose, maxSkip: 2 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
-export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
+export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { wedge: WEDGE_V1_LOOSE, minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
 export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 4, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.45, minBowlR2: 0.4, minPriorAdvance: 0.3, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.6, maxHandleRatio: 0.6, namedHandleBars: 6, namedHandleRatio: 0.1, longHandleBars: 10 };
 export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 3.5, lipTol: 0.25, minBottomPos: 0.15, minFill: 0.4, minBowlR2: 0.3, minPriorAdvance: 0.2, minHandleDepth: 0.05, maxHandleDepth: 0.7, maxHandleRatio: 0.7 };
 /* the mark (the user's galleries B2 and F1 of 2026-12-16, CP32 "Beri tanda kualitas"): a pause of 7 bars or more read as
@@ -315,6 +320,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
 ];
 const WEDGE_RULES: [keyof WedgeConfig, number, number, boolean][] = [
   ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxSkip', 0, 10, true],
+  ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['minOpenWidth', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['levelTol', 0, 5, false], ['maxDrift', 0, 20, false],

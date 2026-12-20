@@ -9527,7 +9527,12 @@ in its staleness check.
   family's group is now the last point, every shape (the user's "B"; about 146 triangles and rectangles that shared a
   last point with another pattern are no longer reported apart). Training set, Loose: confirmed wedges 504 to about 1,920.
   Scan time 20 to 45% longer (BBRI, ANTM, TLKM daily, 2,165 bars: 0.33-0.46 s to 0.42-0.62 s).
-- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55` and `e5906ce` on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
+- **Limits typed by hand (CP109, the user 2026-12-20: "Ok, wedge dulu.. galeri"; gallery K1, 21 of 24 wedges Strict
+  refused were wedges to the user, none refused):** the wedges' limits are now their own per profile and derived from
+  the gallery answers and the user's screenshot cases (`wedge_answer_labels.ts`, `labels/wedge.json`,
+  `scripts/chart_pattern_limits.py`), never tighter than the starting values where no answer refuses; the triangles keep
+  the family's. The BBRI 1H wedges of 2024 and 2026 are found in Strict as well.
+- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55`, `e5906ce` and the CP109 commit on the session branch, not deployed. Tested by its author only (ledger `errors/M999`).
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 

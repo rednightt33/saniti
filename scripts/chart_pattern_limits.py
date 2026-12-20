@@ -12,6 +12,8 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   counted over the answers that pass every other limit (so a refusal another limit explains does not move this one);
   the limit sits halfway between the last value it keeps and the next value it refuses. With no refusal beyond the Y,
   the answers give no reason to refuse: the limit is the loosest Y. Repeated until no limit moves.
+- Where the answers hold no refusal beyond a limit, it only loosens from the profile's starting value (BASE) to take in
+  the accepted pictures: a gallery shows only what the old limits let through, so no picture past a value says nothing.
 - Strict: keeps STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in Strict
   what the ninety-percent rule had dropped): it never refuses a picture the user accepted and refuses beyond the furthest
   one, never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
@@ -49,6 +51,23 @@ LIMITS = [
     ('dtMinLegAB', 'leg_ab', 'min', True, None, 'bars from the first bottom to the first neckline high (A to B)'),
     ('dtMinLegBC', 'leg_bc', 'min', True, None, 'bars from the last neckline high to the last bottom (B to C)'),
 ]
+
+
+# the values each profile held before any derivation: a limit the answers give no refusal beyond moves only to take in
+# the accepted pictures, never tighter than this (a gallery shows only what the old limits let through, so an absence of
+# pictures past a value is no answer against it)
+BASE = {'strict': {'minSeparation': 10, 'maxLastPast': 0.15, 'maxLastShort': 0.15, 'necklineTol': 0.25, 'extremumTol': 0.15, 'dtMinPriorTrend': 1.5,
+                   'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1},
+        'loose': {'minSeparation': 7, 'maxLastPast': 0.25, 'maxLastShort': 0.25, 'necklineTol': 0.4, 'extremumTol': 0.25, 'dtMinPriorTrend': 1.2,
+                  'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1}}
+
+
+def looser(lim, a, b):
+    return min(a, b) if lim[2] == 'min' else max(a, b)
+
+
+def tighter(lim, a, b):
+    return max(a, b) if lim[2] == 'min' else min(a, b)
 
 
 def applies(item, lim):
@@ -145,6 +164,9 @@ def derive(items):
                 loose[lim[0]], moved = t, True
         if not moved:
             break
+    for lim in LIMITS:                          # no refusal beyond: only loosen from the starting value
+        if evidence.get(lim[0], {}).get('refused_out', 0) == 0:
+            loose[lim[0]] = looser(lim, BASE['loose'][lim[0]], loose[lim[0]]) if math.isfinite(loose[lim[0]]) else BASE['loose'][lim[0]]
     loose = {k: rounded(next(l for l in LIMITS if l[0] == k), v) for k, v in loose.items()}
     refuse_cases(items, loose, evidence)
     kept = [i for i in items if i['answer'] == 'Y' and all(passes(i, l, loose[l[0]]) for l in LIMITS)]
@@ -154,7 +176,9 @@ def derive(items):
         t = loose[lim[0]]
         if len(ys) >= MIN_Y_STRICT:
             q = ys[int(math.floor((1 - STRICT_KEEP) * (len(ys) - 1)))] if lim[2] == 'min' else ys[int(math.ceil(STRICT_KEEP * (len(ys) - 1)))]
-            t = max(t, q) if lim[2] == 'min' else min(t, q)
+            if evidence.get(lim[0], {}).get('refused_out', 0) == 0:
+                q = looser(lim, BASE['strict'][lim[0]], q)
+            t = tighter(lim, t, q)
         for c in items:
             if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
                 t = min(t, c[lim[1]]) if lim[2] == 'min' else max(t, c[lim[1]])
@@ -162,7 +186,62 @@ def derive(items):
     return strict, loose, evidence, len(kept)
 
 
-def render(items):
+# the wedges (CP109, the user 2026-12-20: "Ok, wedge dulu.. galeri"; gallery K1): falling and rising wedge, from
+# verification/chart_patterns/labels/wedge.json (wedge_answer_labels.ts); every letter but Y and R refuses there
+LABELS_W = ROOT / 'verification/chart_patterns/labels/wedge.json'
+LIMITS_W = [
+    ('minHeightAtr', 'size', 'min', False, None, 'the width (ATR)'),
+    ('minBars', 'bars_min', 'min', True, None, 'bars from the first point to the last high'),
+    ('maxBars', 'length', 'max', True, None, 'bars from the first point to the breakout'),
+    ('minOpenWidth', 'open', 'min', False, None, 'the width left where the price leaves (share of the first width)'),
+    ('minConverge', 'converge', 'min', False, None, 'how much the lines narrow'),
+    ('maxOneSide', 'one_side', 'max', False, None, 'the price on one side of the middle (share of the length)'),
+    ('containTol', 'below', 'max', False, None, 'the last low under the lower line (share of the width)'),
+    ('minLastLeg', 'last_leg_share', 'min', False, None, 'the last leg of four points (share of the width)'),
+    ('minAnchorSpan', 'span', 'min', False, None, "the shorter line's two points apart (share of the length)"),
+    ('maxDrift', 'drift', 'max', False, None, 'the steeper line (widths)'),
+    ('minLegBars', 'shortest_leg', 'min', True, None, 'bars of the shortest leg'),
+    ('minLastLegBars', 'last_leg', 'min', True, None, 'bars from the last high to the last low'),
+    ('maxLastLowAbove', 'last_low_short', 'max', False, None, 'the last low short of the low before it (share of the height)'),
+    ('maxWaitBars', 'wait', 'max', True, None, 'bars from the close that left the wedge to the breakout'),
+]
+
+
+BASE_W = {'strict': {'minHeightAtr': 3, 'minBars': 15, 'maxBars': 120, 'minOpenWidth': 0.25, 'minConverge': 0.2, 'maxOneSide': 0.5, 'containTol': 0.1,
+                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60},
+          'loose': {'minHeightAtr': 2.5, 'minBars': 12, 'maxBars': 200, 'minOpenWidth': 0.1, 'minConverge': 0.2, 'maxOneSide': 0.65, 'containTol': 0.15,
+                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60}}
+
+
+def family(limits, refuse, base):
+    """derive with another family's limits, refusals and starting values (the functions above read the globals)"""
+    global LIMITS, REFUSE, BASE
+    LIMITS, REFUSE, BASE = limits, refuse, base
+
+
+def block(name, title, items, limits, refuse, base):
+    saved = (LIMITS, REFUSE, BASE)
+    family(limits, refuse, base)
+    try:
+        strict, loose, ev, kept = derive(items)
+    finally:
+        family(*saved)
+    n = {a: sum(1 for i in items if i['answer'] == a) for a in sorted({i['answer'] for i in items})}
+    lines = [f'/* {title} Answers read: ' + ', '.join(f'{k} {v}' for k, v in n.items()) + f'; Y kept by Loose: {kept}.']
+    for lim in limits:
+        e = ev.get(lim[0], {})
+        lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
+                     + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
+    lines[-1] += ' */'
+    fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
+    return lines + [f'export const {name} = {{', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
+
+
+def wedge_refuse(items):
+    return {i['answer'] for i in items} - {'Y', 'R'}
+
+
+def render(items, witems=None):
     strict, loose, ev, kept = derive(items)
     n = {a: sum(1 for i in items if i['answer'] == a) for a in sorted({i['answer'] for i in items})}
     lines = [
@@ -177,8 +256,11 @@ def render(items):
                      + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
-    lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;', '']
-    return '\n'.join(lines)
+    lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
+    if witems is not None:
+        lines += block('WEDGE_LIMITS', 'The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1).',
+                       witems, LIMITS_W, wedge_refuse(witems), BASE_W)
+    return '\n'.join(lines) + '\n'
 
 
 def main():
@@ -186,7 +268,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'])
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'])
     if a.write:
         OUT.write_text(text)
         print(text)

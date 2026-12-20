@@ -127,7 +127,7 @@ function skipDrafts(env: Parameters<Detector['propose']>[0], v: View, sw: Pivot[
     const j = m - 3 - 2 * s; if(j < 0) break;
     const hi1 = sw[j], inner = sw.slice(j + 1, m - 1), highsIn = inner.filter(p => p.kind === 'H'), lowsIn = inner.filter(p => p.kind === 'L');
     const mU = (hi2.price - hi1.price) / (hi2.index - hi1.index), lineU = (x: number) => hi1.price + mU * (x - hi1.index);
-    const Z = Math.max(...lowsIn.map(p => lineU(p.index) - p.price)), tol = k.containTol * Z;
+    const Z = Math.max(...lowsIn.map(p => lineU(p.index) - p.price)), tol = k.wedge.containTol * Z;
     if(!(Z > 0) || highsIn.some(p => p.price > lineU(p.index) + tol)) continue;
     const du = (hi2.price - hi1.price) / Z;
     if(!(du < -k.flatTol) || du < -k.wedge.maxDrift) continue;
@@ -149,10 +149,10 @@ function skipDrafts(env: Parameters<Detector['propose']>[0], v: View, sw: Pivot[
       let shortest = Infinity;
       for(let i = 1; i < idx.length; i++) shortest = Math.min(shortest, idx[i] - idx[i - 1]);
       const checks = [
-        check('size_atr', Z / a, '>=', k.minHeightAtr), check('formation_bars', span, '>=', k.minBars), check('closes_above_upper_line', above, '<=', 0),
+        check('size_atr', Z / a, '>=', k.wedge.minHeightAtr), check('formation_bars', span, '>=', k.wedge.minBars), check('closes_above_upper_line', above, '<=', 0),
         ...(five ? [check('shape_holds', shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift) === 'wedge' ? 1 : 0, '>=', 1),
           check('closes_below_lower_line', below, '<=', 0), check('passed_lows_above_lower_line', passed.filter(p => p.price < lineL(p.index) - tol).length, '<=', 0),
-          check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.minOpenWidth), check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : []),
+          check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.wedge.minOpenWidth), check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : []),
         check('shortest_leg_bars', shortest, '>=', k.wedge.minLegBars),
       ];
       const bad = checks.find(x => !x.pass);
@@ -189,12 +189,14 @@ export const consolidation: Detector = {
       if(!(Z > 0) || a === null || !(a > 0)) { out.push({ refused: `${tag}: no size or no ATR at the first point`, anchors }); continue }
       const du = (hi2.price - hi1.price) / Z, dl = layout === 0 ? (lo.price - first.price) / Z : NaN;
       const mL = layout === 0 ? (lo.price - first.price) / (lo.index - first.index) : NaN;
-      const lineL = (x: number) => first.price + mL * (x - first.index), tol = k.containTol * Z;
-      let above = 0, below = 0;
-      for(let x = first.index; x <= hi2.index; x++){
-        if(x !== hi1.index && x !== hi2.index && v.cl[x] > lineU(x) + tol) above++;
-        if(layout === 0 && v.cl[x] < lineL(x) - tol) below++;
-      }
+      const lineL = (x: number) => first.price + mL * (x - first.index);
+      /* the closes outside the lines, counted with the family's tolerance and with the wedge's own (CP109) */
+      const count = (tol: number) => { let above = 0, below = 0;
+        for(let x = first.index; x <= hi2.index; x++){
+          if(x !== hi1.index && x !== hi2.index && v.cl[x] > lineU(x) + tol) above++;
+          if(layout === 0 && v.cl[x] < lineL(x) - tol) below++;
+        }
+        return { above, below } };
       /* five points: the shape is fixed by four pivots. Four points: the lower line still moves with the last low, so
          every shape the upper line allows is a candidate of its own, and at most one of them fits at the breakout */
       const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift)].filter((s): s is Shape => s !== null)
@@ -202,21 +204,23 @@ export const consolidation: Detector = {
         : du < -k.flatTol ? [...(du >= -k.maxDrift ? ['descending', 'symmetrical'] as Shape[] : []), ...(du >= -k.wedge.maxDrift ? ['wedge'] as Shape[] : [])] : [];
       if(!shapes.length) { out.push({ refused: `${tag}: the highs rise, the lows fall under level highs, or a line moves too far`, anchors }); continue }
       const w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
-      const checks = [
-        check('size_atr', Z / a, '>=', k.minHeightAtr), check('formation_bars', span, '>=', k.minBars),
-        check('closes_above_upper_line', above, '<=', 0),
-        ...(layout === 0 ? [check('closes_below_lower_line', below, '<=', 0), check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.minOpenWidth),
-          ...(shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : [])] : []),
-      ];
-      const bad = checks.find(x => !x.pass);
-      if(bad) { out.push({ refused: `${tag}: ${bad.rule}`, anchors }); continue }
+      /* the family's limits, or the wedge's own (CP109: derived from the user's answers, apart from the triangles') */
+      const checksOf = (wedge: boolean) => { const q = wedge ? k.wedge : k, { above, below } = count(q.containTol * Z);
+        return [
+          check('size_atr', Z / a, '>=', q.minHeightAtr), check('formation_bars', span, '>=', q.minBars),
+          check('closes_above_upper_line', above, '<=', 0),
+          ...(layout === 0 ? [check('closes_below_lower_line', below, '<=', 0), check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', q.minOpenWidth),
+            ...(wedge && shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : [])] : []),
+        ] };
+      const familyChecks = checksOf(false), wedgeChecks = shapes.includes('wedge') ? checksOf(true) : familyChecks;
       /* a wedge: every leg between its confirmed points lasts at least wedge.minLegBars bars */
       let shortest = Infinity;
       for(let i = 1; i < anchors.length; i++) shortest = Math.min(shortest, anchors[i] - anchors[i - 1]);
       const legs = check('shortest_leg_bars', shortest, '>=', k.wedge.minLegBars);
       for(const shape of shapes){
+        const checks0 = shape === 'wedge' ? wedgeChecks : familyChecks, bad = checks0.find(x => !x.pass);
+        if(bad) { out.push({ refused: `${tag}: ${shape === 'wedge' ? 'wedge: ' : ''}${bad.rule}`, anchors }); continue }
         if(shape === 'wedge' && !legs.pass) { out.push({ refused: `${tag}: wedge: ${legs.rule}`, anchors }); continue }
-        const checks0 = checks;
         const type = NAMES[shape][v.d === 1 ? 0 : 1];
         out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
           pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
@@ -230,7 +234,7 @@ export const consolidation: Detector = {
   /* a wedge breaks out above its last high (a level); every other shape above its upper line */
   line: (c, x) => isWedge(c) ? c.pts[c.pts.length - 1].p : geom(c).lineU(x),
   gates(env, c, v, u) {
-    const k = env.config.consolidation, g = geom(c), tol = k.containTol * g.Z;
+    const k = env.config.consolidation, g = geom(c), tol = (isWedge(c) ? k.wedge.containTol : k.containTol) * g.Z;
     if(!g.lowB || c.x4 < 0) return [check('last_low', 0, '>=', 1)];
     let below = 0, still = 0;
     const upTo = isWedge(c) ? wedgeEnd(c, u) : u;                         // a wedge's lower line holds the closes while the price is inside it
@@ -242,16 +246,16 @@ export const consolidation: Detector = {
       const L = lastLow(c), prev = g.prev, height = Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, prev.p, c.p4);
       return [
         check('shape_holds', shape === 'wedge' ? 1 : 0, '>=', 1),
-        check('open_where_price_leaves', open, '>=', k.minOpenWidth),
-        check('price_fills_the_pattern', oneSide(g, v, e) / len, '<=', k.maxOneSide),
+        check('open_where_price_leaves', open, '>=', k.wedge.minOpenWidth),
+        check('price_fills_the_pattern', oneSide(g, v, e) / len, '<=', k.wedge.maxOneSide),
         check('converges', open, '<=', 1 - k.wedge.minConverge),
         check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.wedge.minAnchorSpan),
         check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.wedge.minAnchorSpan),
         check('closes_below_lower_line', below, '<=', 0),
-        check('last_low_above_lower_line', (g.lineL(L.x) - L.p) / g.Z, '<=', k.containTol),
+        check('last_low_above_lower_line', (g.lineL(L.x) - L.p) / g.Z, '<=', k.wedge.containTol),
         check('last_leg_bars', L.x - g.hi2.x, '>=', k.wedge.minLastLegBars),
         check('last_low_reaches_previous_low', height > 0 ? (c.p4 - prev.p) / height : Infinity, '<=', k.wedge.maxLastLowAbove),
-        ...(g.five ? [] : [check('last_low_stood', e - L.x, '>=', c.scale), check('last_leg', (g.hi2.p - L.p) / g.Z, '>=', k.minLastLeg)]),
+        ...(g.five ? [] : [check('last_low_stood', e - L.x, '>=', c.scale), check('last_leg', (g.hi2.p - L.p) / g.Z, '>=', k.wedge.minLastLeg)]),
         check('bars_without_range', still / (u - g.first.x + 1), '<=', env.config.maxStillShare),
         /* a lower line that passes over swing lows keeps them above it (within containTol) */
         ...(c.data.nk > 0 ? [check('passed_lows_above_lower_line', passedBelow(c, g, tol), '<=', 0)] : []),
@@ -275,7 +279,7 @@ export const consolidation: Detector = {
   },
   over(env, c, v, u) {
     const k = env.config.consolidation, g = geom(c);
-    if(u - g.first.x > k.maxBars) return { how: 'expired', reason: 'formation too long' };
+    if(u - g.first.x > (isWedge(c) ? k.wedge.maxBars : k.maxBars)) return { how: 'expired', reason: 'formation too long' };
     if(isWedge(c)){
       /* the bar the close leaves the wedge through its upper line; the bars it then waits under its last high do not
          wear the lines out, and a lower low made while it waits moves the last point (and what is measured from it:
@@ -299,7 +303,7 @@ export const consolidation: Detector = {
         return null;
       }
       if(u > g.first.x && (g.hi2.x - g.hi1.x) / (u - g.first.x) < k.wedge.minAnchorSpan) return { how: 'expired', reason: 'the upper line\'s points are too far back' };
-      if(g.five && v.cl[u] < g.lineL(u) - k.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
+      if(g.five && v.cl[u] < g.lineL(u) - k.wedge.containTol * g.Z) return { how: 'failed', reason: 'close below the lower line' };
       if(g.five && g.lineU(u) - g.lineL(u) <= 0) return { how: 'expired', reason: 'the lines met' };
       return null;
     }

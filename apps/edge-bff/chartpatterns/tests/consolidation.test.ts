@@ -2,7 +2,7 @@
    the rules and the timing, not evidence of accuracy on market data. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
 import { shapeOf } from '../src/consolidation.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
@@ -18,7 +18,11 @@ function path(from: number, legs: [number, number][]): number[] {
   let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'] };
+/* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
+   CP109) and move with each answer set; these are the values the fixtures were drawn for */
+const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxSkip: 2 };
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -268,4 +272,11 @@ test('causal: the wedge\'s level breakout and its moving last low, at every cut'
     const full = scanPatterns(B, ONLY), n = B.C.length;
     for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
   }
+});
+
+test('the profiles take the wedge limits from the derived file, the triangles keep the family\'s (CP109)', async () => {
+  const { WEDGE_LIMITS } = await import('../src/calibration.ts');
+  for(const [cfg, d] of [[FLAG_V0, WEDGE_LIMITS.strict], [FLAG_V0_LOOSE, WEDGE_LIMITS.loose]] as const)
+    for(const [k, v] of Object.entries(d)) assert.equal((cfg.consolidation.wedge as unknown as Record<string, number>)[k], v, k);
+  assert.equal(FLAG_V0.consolidation.maxBars, 120); assert.equal(FLAG_V0.consolidation.minHeightAtr, 3);
 });

@@ -8,12 +8,31 @@
    necklineTol (a triple's two neckline highs apart (share of the height)): Strict 0.334, Loose 0.348; Y 20, kept 20; refusals 3, refused here 0; moved to refuse ANTM 1H Apr 2026, read as a triple (costs 1 Y).
    extremumTol (a triple's middle bottom apart from the first or the last (share of the height)): Strict 0.228, Loose 0.239; Y 20, kept 20; refusals 4, refused here 1.
    dtMinPriorTrend (the move into the pattern (heights)): Strict 0.625, Loose 0.625; Y 65, kept 65; refusals 5, refused here 0.
-   dtMinHeightAtr (the height (ATR)): Strict 3.032, Loose 3.032; Y 65, kept 65; refusals 5, refused here 0.
+   dtMinHeightAtr (the height (ATR)): Strict 3.032, Loose 3.0; Y 65, kept 65; refusals 5, refused here 0.
    dtMaxFormationBars (bars from the first top or bottom to the breakout): Strict 172, Loose 199; Y 65, kept 65; refusals 6, refused here 1.
    dtMaxWaitBars (bars from the last top or bottom to the breakout): Strict 86, Loose 90; Y 65, kept 65; refusals 7, refused here 2.
    dtMinLegAB (bars from the first bottom to the first neckline high (A to B)): Strict 2, Loose 2; Y 65, kept 65; refusals 6, refused here 1.
    dtMinLegBC (bars from the last neckline high to the last bottom (B to C)): Strict 1, Loose 1; Y 65, kept 65; refusals 5, refused here 0. */
 export const REVERSAL_DT_LIMITS = {
   strict: { minSeparation: 12, maxLastPast: 0.215, maxLastShort: 0.226, necklineTol: 0.334, extremumTol: 0.228, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 172, dtMaxWaitBars: 86, dtMinLegAB: 2, dtMinLegBC: 1 },
-  loose: { minSeparation: 12, maxLastPast: 0.22, maxLastShort: 0.228, necklineTol: 0.348, extremumTol: 0.239, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 199, dtMaxWaitBars: 90, dtMinLegAB: 2, dtMinLegBC: 1 },
+  loose: { minSeparation: 12, maxLastPast: 0.22, maxLastShort: 0.228, necklineTol: 0.348, extremumTol: 0.239, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.0, dtMaxFormationBars: 199, dtMaxWaitBars: 90, dtMinLegAB: 2, dtMinLegBC: 1 },
+} as const;
+/* The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1). Answers read: E 2, N 8, Y 177; Y kept by Loose: 177.
+   minHeightAtr (the width (ATR)): Strict 2.52, Loose 2.5; Y 177, kept 177; refusals 4, refused here 0.
+   minBars (bars from the first point to the last high): Strict 12, Loose 12; Y 177, kept 177; refusals 4, refused here 0.
+   maxBars (bars from the first point to the breakout): Strict 199, Loose 200; Y 165, kept 165; refusals 4, refused here 0.
+   minOpenWidth (the width left where the price leaves (share of the first width)): Strict 0.102, Loose 0.1; Y 175, kept 175; refusals 4, refused here 0.
+   minConverge (how much the lines narrow): Strict 0.022, Loose 0.022; Y 175, kept 175; refusals 4, refused here 0.
+   maxOneSide (the price on one side of the middle (share of the length)): Strict 0.633, Loose 0.65; Y 177, kept 177; refusals 4, refused here 0.
+   containTol (the last low under the lower line (share of the width)): Strict 0.127, Loose 0.15; Y 177, kept 177; refusals 4, refused here 0.
+   minLastLeg (the last leg of four points (share of the width)): Strict 0.4, Loose 0.3; Y 88, kept 88; refusals 0, refused here 0.
+   minAnchorSpan (the shorter line's two points apart (share of the length)): Strict 0.25, Loose 0.25; Y 177, kept 177; refusals 4, refused here 0.
+   maxDrift (the steeper line (widths)): Strict 2.0, Loose 2.0; Y 177, kept 177; refusals 4, refused here 0.
+   minLegBars (bars of the shortest leg): Strict 3, Loose 3; Y 175, kept 175; refusals 4, refused here 0.
+   minLastLegBars (bars from the last high to the last low): Strict 4, Loose 4; Y 175, kept 175; refusals 6, refused here 2.
+   maxLastLowAbove (the last low short of the low before it (share of the height)): Strict 0.2, Loose 0.2; Y 175, kept 175; refusals 4, refused here 0.
+   maxWaitBars (bars from the close that left the wedge to the breakout): Strict 60, Loose 60; Y 165, kept 165; refusals 4, refused here 0. */
+export const WEDGE_LIMITS = {
+  strict: { minHeightAtr: 2.52, minBars: 12, maxBars: 199, minOpenWidth: 0.102, minConverge: 0.022, maxOneSide: 0.633, containTol: 0.127, minLastLeg: 0.4, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 3, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60 },
+  loose: { minHeightAtr: 2.5, minBars: 12, maxBars: 200, minOpenWidth: 0.1, minConverge: 0.022, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 3, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60 },
 } as const;

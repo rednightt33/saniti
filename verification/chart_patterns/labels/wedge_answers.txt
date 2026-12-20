@@ -1,0 +1,16 @@
+# The user's answers to the wedge galleries (EXEC-CHART-PATTERNS CP89 to CP109), one line per gallery, as given in the
+# chat (EXEC.md quotes each). Y a wedge; R unsure (counts for neither side); every other letter refuses (N no pattern, T
+# triangle, S does not narrow / descending channel, G line off, E last point odd, W wick too long, O another pattern).
+# W5 ("Sudah oke semua") and G1 ("G1 sudah benar") were accepted whole. U1 had no answers; S2 was a naming gallery
+# (old against new drawing). Keys: verification/chart_patterns/out/wedge_gallery/key-<tag>.json (out of Git).
+W1 w01=Y w02=Y w03=R w04=Y w05=Y w06=R w07=Y w08=R w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=R w17=Y w18=Y w19=Y w20=Y w21=R w22=R w23=R w24=Y
+W2 w01=R w02=R w03=N w04=R w05=N w06=R w07=R w08=R w09=N w10=Y w11=Y w12=Y w13=R w14=R w15=N w16=R w17=Y w18=R w19=N w20=Y w21=N w22=Y w23=Y w24=Y w25=N w26=Y w27=N w28=R w29=Y w30=Y w31=R w32=Y w33=Y w34=R w35=Y
+W3 w01=Y w02=Y w03=R w04=Y w05=R w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=Y w17=Y w18=Y w19=R w20=Y w21=Y w22=Y w23=R w24=R
+W4 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=R w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=R w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+W5 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+V1 w01=E w02=R w03=R w04=R w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=E w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+D1 w01=Y w02=Y w03=Y w04=E w05=Y w06=Y w07=Y w08=Y w09=Y w10=E w11=Y w12=Y w13=Y w14=E w15=Y w16=Y w17=Y w18=N w19=N w20=N w21=G w22=Y w23=Y w24=N
+G1 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+S1 w01=R w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=R w22=Y w23=Y w24=Y
+K1 k01=Y k02=Y k03=Y k04=Y k05=Y k06=Y k07=Y k08=Y k09=Y k10=Y k11=R k12=Y k13=Y k14=Y k15=R k16=Y k17=Y k18=Y k19=Y k20=Y k21=Y k22=Y k23=Y k24=R
+# D1 w18: trendlinenya salah, therefore titik break jadi salah / w20: trendline salah / w24: bukan pola
