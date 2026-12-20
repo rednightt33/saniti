@@ -425,6 +425,7 @@ export function initIndicators(ctx: Ctx) {
       if(!this.ui) return;
       const g = this.sel ?? this.hot; let box = g === null ? null : this.names.get(g) ?? null;
       if(g !== null && !box) { const hb = this.hits.find(q => q.g === g)?.box; if(hb && hb[2] > 0 && hb[0] < this.w) { const y = Math.max(3, hb[1] - 30); box = [Math.max(2, hb[0]), y, Math.max(2, hb[0]), y + 26] } }
+      if(box && (box[2] <= 0 || box[0] >= this.w)) box = null;   // ERRORS M1013: a name outside the plot takes no button with it
       if(box && !this.lw) this.lw = this.leftW();
       this.ui.place(box, this.lw, this.w);
     }

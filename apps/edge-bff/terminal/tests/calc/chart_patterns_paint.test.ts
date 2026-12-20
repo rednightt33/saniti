@@ -205,6 +205,24 @@ describe('CP83: the name stays whole inside the plot', () => {
   });
 });
 
+/* ERRORS M1013 (the user 2026-12-20, a screenshot scrolled back past the patterns: three names stuck at the plot's right edge, "ada
+   label yang stick terus, ini harusnya tidak terjadi"): a pattern wholly outside the view keeps no name inside the plot */
+import { cpSpan } from '../../src/app/cpDraw';
+describe('ERRORS M1013: a pattern wholly outside the view leaves no name in the plot', () => {
+  it('wholly right or left of the view (within the labels\' room), its name is not drawn inside the plot; in view it still slides in', () => {
+    for(const t of ['continuation_down', 'double_bottom', 'bullish_flag', 'rising_wedge']) {
+      const fr = frame(t), sp = cpSpan({ ...fr.drawn, _span: undefined }), name = fr.drawn.name;
+      for(const side of ['right', 'left'] as const) {
+        const d = side === 'right' ? W + 40 - fr.X(sp[0]) : -40 - fr.X(sp[1]), X = (i: number) => fr.X(i) + d;
+        const f2 = { ...fr, X, ts: { logicalToCoordinate: (i: number) => Number.isInteger(i) ? X(i) : 0, coordinateToLogical: (x: number) => fr.ts.coordinateToLogical(x - d) } };
+        const { ops } = paint(t, { fr: f2, drawing: { ...fr.drawing, patterns: [{ ...fr.drawn }] } });
+        const txt = texts(ops).find(q => q.t === name);
+        if(txt) expect(side === 'right' ? txt.x >= W : txt.x + name.length * CHAR <= 0, `${t} ${side}: the name at ${txt.x}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe('the user 2026-12-19: a selected pattern mutes the others; one under the pointer only fades them (CP80)', () => {
   /* two patterns on the same bars: the instance and a copy of it (another g), so the copy's ops can be told by colour */
   const two = (t: string) => { const fr = frame(t), other = { ...fr.drawn, g: fr.drawn.g + 100, color: '#e91e63', name: 'Potential Other' };

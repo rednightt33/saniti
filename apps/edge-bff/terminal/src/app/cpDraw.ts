@@ -88,6 +88,9 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
     if(P.hidden && P.hidden.has(pt.key)) continue;      // CP85: hidden from the chart, its outputs and alerts untouched
     const sp = cpSpan(pt), sx0 = X(sp[0]), sx1 = X(sp[1]);
     if(sx0 !== null && sx1 !== null && (Math.max(sx0, sx1) < -CP_EDGE || Math.min(sx0, sx1) > w + CP_EDGE)) continue;
+    /* ERRORS M1013: a pattern just outside the view (within CP_EDGE) is painted for its labels' room, but only a pattern in view
+       keeps its name inside the plot; one wholly outside leaves its name where its first point is (cut or off the plot) */
+    const inView = sx0 === null || sx1 === null || (Math.max(sx0, sx1) >= 0 && Math.min(sx0, sx1) <= w);
     /* a pattern selected by a click mutes the others (grey, faint, no labels, no target); a pattern under the pointer
        only fades them (CP80) */
     const muted = cpMuted(prim.sel, pt.g);
@@ -132,7 +135,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
       c.globalAlpha = a * (past ? .85 : 1);
       /* above its first point, kept whole inside the plot: a pattern near an edge (or a long name with how it ended, CP83)
          slides in from the edge rather than being cut by it */
-      const t = pt.name + (pt.suffix || ''), bw = cpBadgeW(c, t), xa = X(pt.nameAt), x0 = xa === null ? null : Math.max(2, Math.min(xa, w - 4 - bw));
+      const t = pt.name + (pt.suffix || ''), bw = cpBadgeW(c, t), xa = X(pt.nameAt), x0 = xa === null ? null : inView ? Math.max(2, Math.min(xa, w - 4 - bw)) : xa;
       if(x0 !== null) {
         /* above the highest of what lies under the label: the candles, the pattern's points and its lines (CP82) */
         let top = Infinity; const x1 = x0 + bw, under = (y: number | null) => { if(y !== null && Number.isFinite(y)) top = Math.min(top, y) };
