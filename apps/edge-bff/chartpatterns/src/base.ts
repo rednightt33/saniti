@@ -64,8 +64,6 @@ export const base: Detector = {
   propose(env, v, sw, _t) {
     const m = sw.length; if(m < 2) return [];
     const last = sw[m - 1], kind = last.kind === 'H' ? 0 : 1, name = (i: number) => env.key(i) ?? String(i);
-    /* the continuation bases are continuation type A's when base.continuation is 0 (CP120): one pattern, Continuation */
-    if(kind === 0 && env.config.base.continuation === 0) return [];
     /* a leg down is searched as a pole of the flipped view, over the last few swings flipped the same way */
     const from = Math.max(0, m - 8), pole = kind === 0 ? findPole(env, v, sw, m - 1)
       : findPole(env, flip(v), sw.slice(from).map((p): Pivot => ({ ...p, price: -p.price, kind: p.kind === 'H' ? 'L' : 'H' })), m - 1 - from);

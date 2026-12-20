@@ -2,7 +2,7 @@
    SYNTHETIC series: the rules and the timing, not evidence of accuracy on market data. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_V0, FLAG_V0_LOOSE, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
 function fromCloses(closes: number[], wick = 0.2): Raw {
@@ -19,7 +19,7 @@ function path(from: number, legs: [number, number][]): number[] {
 }
 /* the fixtures' bases are 8 bars long: the rules are tested with the base's least length at 3; the profile's own
    least length (11 bars, from the user's gallery) is tested on its own below */
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, continuation: 1, minBaseBars: 3 } };
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, minBaseBars: 3 } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags, p.checks.filter(c => !c.pass).map(c => c.rule)]));
 /* a rally of 30, a shallow base of eight bars under its top, a close above the top */
@@ -69,7 +69,7 @@ test('no base pattern: a base that gives back too much, a leg that goes on at on
 });
 
 test('the profile\'s base is at least 11 bars long: the 8-bar base of the fixtures is none under it, a 12-bar one is', () => {
-  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, continuation: 1 } };
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'] };
   assert.equal(confirmed(scanPatterns(fromCloses(RBR), V0)).filter(p => p.type === 'rally_base_rally').length, 0);
   const long = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [126, 3], [127.5, 3], [126, 3], [127.5, 3], [146, 6]]));
   const f = confirmed(scanPatterns(long, V0)).filter(p => p.type === 'rally_base_rally');
@@ -78,7 +78,7 @@ test('the profile\'s base is at least 11 bars long: the 8-bar base of the fixtur
 
 test('a base that touches one level twice may be longer: 36 bars with two tops at one level is a base, and none without the touch route', () => {
   /* on the limits of length before 2026-12-16 (30 bars, 2.5 legs): the touch route is what lets the longer base through */
-  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, continuation: 1, maxBaseBars: 30, maxBaseToLeg: 2.5 } };
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, maxBaseBars: 30, maxBaseToLeg: 2.5 } };
   /* a rally of 30 in 12 bars, then 35 bars under its top: down, back to the top's level, down, up and through */
   const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 12], [122, 9], [129.6, 9], [122, 9], [128, 8], [146, 6]]));
   const f = confirmed(scanPatterns(B, V0)).filter(p => p.type === 'rally_base_rally');
@@ -100,20 +100,11 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 test('the profile takes a base of up to 46 bars and 3.5 legs without the touch route (gallery L1); a longer one expires', () => {
-  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, continuation: 1, touch: { ...FLAG_V0.base.touch, minTouches: 99 } } };
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, touch: { ...FLAG_V0.base.touch, minTouches: 99 } } };
   const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 12], [122, 9], [129.6, 9], [122, 9], [128, 8], [146, 6]]));
   const f = confirmed(scanPatterns(B, V0)).filter(p => p.type === 'rally_base_rally');
   assert.equal(f.length, 1, show(scanPatterns(B, V0)));
   assert.ok((f[0].fingerprint.base_bars as number) > 30 && (f[0].fingerprint.base_bars as number) <= V0.base.maxBaseBars);
   assert.equal(confirmed(scanPatterns(B, { ...V0, base: { ...V0.base, maxBaseBars: 30 } })).filter(p => p.type === 'rally_base_rally').length, 0);
   assert.equal(confirmed(scanPatterns(B, { ...V0, base: { ...V0.base, maxBaseToLeg: 2.5 } })).filter(p => p.type === 'rally_base_rally').length, 0);
-});
-
-test('the profiles read the continuation bases as continuation type A (CP120, "Continuation saja"); the reversal bases stay', () => {
-  assert.equal(FLAG_V0.base.continuation, 0); assert.equal(FLAG_V0_LOOSE.base.continuation, 0);
-  /* a fixture the base family reads as rally-base-rally with the switch on gives no rally-base-rally with the profile's */
-  const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [126, 6], [128, 3], [125, 3], [150, 10]]));
-  const on = scanPatterns(B, { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, continuation: 1, minBaseBars: 3 } }).patterns.filter(p => p.type === 'rally_base_rally');
-  const off = scanPatterns(B, { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, minBaseBars: 3 } }).patterns.filter(p => p.type === 'rally_base_rally' || p.type === 'drop_base_drop');
-  assert.ok(on.length > 0, 'the fixture is a rally-base-rally with the switch on'); assert.equal(off.length, 0);
 });

@@ -213,26 +213,6 @@ BASE_W = {'strict': {'minHeightAtr': 3, 'minBars': 15, 'maxBars': 120, 'minOpenW
                     'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60}}
 
 
-# continuation type A (CP113, gallery C2): verification/chart_patterns/labels/wave.json (wave_answer_labels.ts); every
-# letter but Y and R refuses (K box too short, B type B, O another pattern, N no pattern)
-LABELS_A = ROOT / 'verification/chart_patterns/labels/wave.json'
-LIMITS_A = [
-    ('minBoxBars', 'box_bars', 'min', True, None, "the box's span X (bars)"),
-    ('minBoxPole', 'box_pole', 'min', False, None, 'the box against the pole (its bars over the pole\'s)'),
-    ('maxBoxSlope', 'slope', 'max', False, None, 'the slope of the box\'s closes (poles)'),
-    ('maxBoxDepth', 'depth', 'max', False, None, 'the box\'s low under its top (poles)'),
-    ('maxPriorMove', 'prior', 'max', False, None, 'the move against the pole before it (poles)'),
-    ('minPoleAtr', 'pole_atr', 'min', False, None, 'the pole (ATR)'),
-    ('maxPoleBars', 'pole_bars', 'max', True, None, 'the pole (bars)'),
-    # CP120, CP122: the zigzag on both sides, the touches of the box's breakout line and of its far line
-    ('minTouchTop', 'touches_top', 'min', True, None, "the touches of the box's breakout line"),
-    ('minTouchBottom', 'touches_bottom', 'min', True, None, "the touches of the box's far line"),
-    # CP124: the box as a double (2) or triple (3) top or bottom by the reversal rules, 0 none
-    ('minBoxShape', 'box_shape', 'min', True, None, 'the box as a double (2) or triple (3) top or bottom'),
-    ('minShapeHeightAtr', 'box_shape_height', 'min', False, None, 'the height of that double or triple (ATR)'),
-]
-BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0, 'minBoxShape': 0, 'minShapeHeightAtr': 0} for p in ('strict', 'loose')}
-
 
 def family(limits, refuse, base):
     """derive with another family's limits, refusals and starting values (the functions above read the globals)"""
@@ -262,7 +242,7 @@ def wedge_refuse(items):
     return {i['answer'] for i in items} - {'Y', 'R'}
 
 
-def render(items, witems=None, aitems=None):
+def render(items, witems=None):
     strict, loose, ev, kept = derive(items)
     n = {a: sum(1 for i in items if i['answer'] == a) for a in sorted({i['answer'] for i in items})}
     lines = [
@@ -281,9 +261,6 @@ def render(items, witems=None, aitems=None):
     if witems is not None:
         lines += block('WEDGE_LIMITS', 'The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1).',
                        witems, LIMITS_W, wedge_refuse(witems), BASE_W)
-    if aitems is not None:
-        lines += block('WAVE_BOX_LIMITS', 'The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2).',
-                       aitems, LIMITS_A, wedge_refuse(aitems), BASE_A)
     return '\n'.join(lines) + '\n'
 
 
@@ -292,7 +269,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'])
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'])
     if a.write:
         OUT.write_text(text)
         print(text)

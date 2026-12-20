@@ -28,7 +28,7 @@ function fromPath(k: number) {
 }
 test('the wave: a correction of exactly maxBars bars is a wave, a longer one is not', () => {
   const seen: number[] = [];
-  for(let k = 3; k <= 16; k++) for(const p of scanPatterns(fromPath(k), { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, minBars: 4, maxBars: 10, box: { ...FLAG_V0.wave.box, on: 0 } } }).patterns)
+  for(let k = 3; k <= 16; k++) for(const p of scanPatterns(fromPath(k), { ...FLAG_V0, families: ['wave'], wave: { minBars: 4, maxBars: 10 } }).patterns)
     if(p.type === 'continuation_up' && p.times.confirmed !== null) seen.push(p.fingerprint.correction_bars as number);
   assert.equal(Math.max(...seen), 10, JSON.stringify(seen));
 });

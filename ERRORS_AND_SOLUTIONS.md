@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; fixed in `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8` and `a96689f` on the session branch, not deployed)
+### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; the work of `7422968` to `3469fe3` taken back on the session branch the same day at the user's word, the engine reads continuation as on main; open)
 
 - **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
   N or P: "X terlalu pendek" (c04), "pole salah, yang benar liat SS" (c05, c09), "X belum formed" (c12, c16, c21), and
@@ -9462,7 +9462,15 @@ in its staleness check.
   the box going on, no figure separating them) and the user's zigzag rule followed; rally-base-rally and drop-base-drop
   merged into continuation ("Continuation saja", `base.continuation` 0) and the box's touches counted, their minimum
   from gallery C6.
-- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1012`).
+- **Taken back (2026-12-20, the user: "Jadi melalui branch ini, kita hanya merefine mesin yang mendeteksi falling and
+  rising wedge, double, triple, and top bottom dulu. Untuk continuation, kita bisa pakai existing mesin yang ada di main.
+  Kembalikan, coba di branch. Dan kita akan start from there."):** wave.ts, base.ts, core.ts and the continuation and
+  base parts of config.ts are main's again (C9 of the reworked engine: 18 of 24 accepted, "masih banyak salah"); the
+  continuation limits left the derived file. Kept for the restart: the answers (labels/wave_answers.txt,
+  wave_pair_answers.txt, wave_cases.json, wave.json) and the gallery scripts, which need the reworked engine (in Git
+  history up to `3469fe3`).
+- **Status:** open; the continuation is read as on main (ledger `errors/M1012`, status open, its row in EXEC
+  EXEC-CHART-PATTERNS CP128).
 - **Lesson:** a pattern whose eye depends on the whole move (where a pole starts, how long its pause must be) reads it
   from the price since the move began, not from one scale's swings, and its minimum lengths come from the answers.
 
