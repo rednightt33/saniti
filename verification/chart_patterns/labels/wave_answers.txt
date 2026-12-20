@@ -20,3 +20,6 @@ C8 c01=N c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=D c10=D c11=Y c12=D c13=Y
 # top salah, tidak ada pattern double top disini" (c09, c10, c12) or "double top/ bottom atau tripple top/bottom salah,
 # tidak ada disini" (c15, c16, c22, c23, c24); recorded as D (no double or triple in the box: by the user's rule of CP124
 # no continuation box). c19 = Y with the second note: kept Y (the continuation right, the triple drawn wrong).
+C9 c01=Y c02=Y c03=Y c04=Y c05=Y c06=K c07=Y c08=Y c09=Y c10=N c11=N c12=Y c13=N c14=Y c15=Y c16=Y c17=Y c18=Y c19=Y c20=Y c21=Y c22=O c23=Y c24=K
+# C9 (CP126, a check of the engine now) as pasted: c22=N "bukan continuation., ini rising wedge" (recorded O, another
+# pattern); "masih banyak salah.."
