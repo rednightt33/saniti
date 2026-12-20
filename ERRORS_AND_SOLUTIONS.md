@@ -9428,6 +9428,38 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; fixed on the session branch, not deployed)
+
+- **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
+  N or P: "X terlalu pendek" (c04), "pole salah, yang benar liat SS" (c05, c09), "X belum formed" (c12, c16, c21), and
+  three pictures where the pole should start at the base of the whole move (c02, c11, c14, with screenshots). With two
+  sketches: "Continuation pattern itu ada 2 basically. Ada yang A dan ada yang B. Tipe A kuncinya ada dalam menentukan
+  panjang poll dan menentukan titik konsolidasi di kotak hitamnya ... baik untuk X dan Y, ada minimum panjangnya".
+- **Verified cause (code, gallery C1, CP110):** `chartpatterns/src/wave.ts` (the old reading) took the pole between two
+  swing points of one scale, so a rise with a pause began at the pause; the correction was any shape and any length from
+  `wave.minBars` 4 bars, so a few bars of pullback (X too short) and a correction leaning down (the user's type B, a
+  flag) were both continuation; nothing tied the pole's start to the whole move, and a bounce inside a fall counted as a
+  pole.
+- **Solution (CP111 to CP115; the user 2026-12-20: "Opsi A: tipe B tetap pakai nama flag/pennant yang sudah ada",
+  "Bangun tipe A", galleries C2 and C3, "Nyalakan tipe A"):** type A behind `wave.box.on`, on in both profiles: the pole
+  from the start of the whole move (the lowest low since the price was last above its top, the latest within 5% of the
+  pole of it), the move against it before at most a derived number of poles; a sideways box after the top with a derived
+  minimum span X (bars and share of the pole), depth and slope; the breakout a close above the box's highest high; one
+  pattern per breakout bar. The box limits are derived from the answers (`verification/chart_patterns/wave_answer_labels.ts`,
+  labels/wave.json, `scripts/chart_pattern_limits.py`, `src/calibration.ts` `WAVE_BOX_LIMITS`: Strict box at least 18
+  bars and 0.31 of the pole, prior move at most 2.0; Loose 17, 0.28, 2.149), with five C1 pictures the user corrected or
+  called exact as cases that must pass. Type B stays the flag, tight flag and pennant. The old reading stays behind
+  `wave.box.on` 0 (its tests run with it).
+- **Result:** the five C1 cases (c02, c11, c14 corrected by the user's screenshots; c03, c07 "sangat tepat") are found in
+  both profiles at the user's breakouts; gallery C2: 8 accepted, the 6 "X terlalu pendek" and the 2 "continuation turun"
+  now refused by the derived X and prior move; gallery C3 (the engine's own type A output, Strict, 24 pictures none shown
+  before): 24 of 24 accepted. Training set, Strict, from the C3 pools: about 600 up and 1,100 down against 3,876 and
+  4,302 of the old reading. The whole engine suite, the replays and the look-ahead probe wait for the end of the fine-tune
+  (the user's rule, REFINE_HANDOFF.md); the causal test of wave.test.ts passes with type A on.
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1012`).
+- **Lesson:** a pattern whose eye depends on the whole move (where a pole starts, how long its pause must be) reads it
+  from the price since the move began, not from one scale's swings, and its minimum lengths come from the answers.
+
 ### M1011 — Chart patterns: double and triple tops and bottoms miss the user's own patterns, name a double a triple, and hold limits typed in by hand (found 2026-12-19 by the user, three ANTM 1H screenshots and galleries R1 to R3; fixed in `37b47c8` on the session branch, not deployed)
 
 - **Symptom:** on ANTM hourly the user's double top of 13 Nov to 4 Dec 2026, double top of 30 Sep to 6 Oct 2026 and

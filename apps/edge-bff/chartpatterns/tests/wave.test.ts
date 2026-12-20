@@ -17,7 +17,8 @@ function path(from: number, legs: [number, number][]): number[] {
   let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['wave'] };
+/* the old wave (a pole from the swings, a correction of any shape) is tested with type A off: it is kept as wave.box.on 0 */
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...FLAG_V0.wave.box, on: 0 } } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags, p.checks.filter(c => !c.pass).map(c => c.rule)]));
 const BASE: [number, number][] = [[106, 10], [104, 10], [100, 4], [130, 8]];
@@ -45,9 +46,12 @@ test('no continuation: the correction undoes the pole, or the pole simply goes o
   const on = fromCloses(path(104, [...BASE, [128, 2], [150, 8]]));                          // two bars, then on
   assert.equal(confirmed(scanPatterns(on, ONLY)).filter(p => p.anchors[1].index === 61).length, 0, show(scanPatterns(on, ONLY)));
   /* a pole, one pullback, the breakout: a tight flag first, then the wave when the pole's top goes, naming it */
-  const B = fromCloses(path(104, [...BASE, [121, 5], [145, 8]])), r = scanPatterns(B, { ...FLAG_V0, families: ['tight_flag', 'wave'] });
+  const B = fromCloses(path(104, [...BASE, [121, 5], [145, 8]])), r = scanPatterns(B, { ...ONLY, families: ['tight_flag', 'wave'] });
   const w = confirmed(r).find(p => p.type === 'continuation_up')!, tf = confirmed(r).find(p => p.type === 'bullish_tight_flag')!;
   assert.ok(w && tf && tf.times.confirmed! < w.times.confirmed!, show(r)); assert.deepEqual(w.flags.inside, ['bullish_tight_flag']);
+  /* with type A on (the profiles since CP115) a five-bar pullback is no box (X is too short): the tight flag alone */
+  const rA = scanPatterns(B, { ...FLAG_V0, families: ['tight_flag', 'wave'] });
+  assert.deepEqual(confirmed(rA).map(p => p.type), ['bullish_tight_flag'], show(rA));
 });
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
@@ -75,10 +79,10 @@ test('type A: the pole from the start of the whole move, a sideways box, a close
   assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
 });
 
-test('type A: off in the profiles until switched on; the profiles take its limits from the derived file (CP113)', async () => {
+test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles take its limits from the derived file (CP113)', async () => {
   const { WAVE_BOX_LIMITS } = await import('../src/calibration.ts');
   const { FLAG_V0_LOOSE } = await import('../src/index.ts');
-  assert.equal(FLAG_V0.wave.box.on, 0); assert.equal(FLAG_V0_LOOSE.wave.box.on, 0);
+  assert.equal(FLAG_V0.wave.box.on, 1); assert.equal(FLAG_V0_LOOSE.wave.box.on, 1);
   for(const [cfg, d] of [[FLAG_V0, WAVE_BOX_LIMITS.strict], [FLAG_V0_LOOSE, WAVE_BOX_LIMITS.loose]] as const)
     for(const [k, v] of Object.entries(d)) assert.equal((cfg.wave.box as unknown as Record<string, number>)[k], v, k);
 });
