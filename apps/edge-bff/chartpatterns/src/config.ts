@@ -158,7 +158,16 @@ export interface FlagConfig {
   tight: TightFlagConfig;
   base: BaseConfig;
   /** the continuation wave (wave.ts): the correction lasts minBars to maxBars; its low stays above the pole's start */
-  wave: { minBars: number; maxBars: number };
+  wave: { minBars: number; maxBars: number;
+    /** type A of the user's continuation (CP111, CP112; the user 2026-12-20: "Tipe A kuncinya ada dalam menentukan panjang
+        poll dan menentukan titik konsolidasi di kotak hitamnya"): on (1), wave.ts reads the pole from the start of the
+        whole move (the lowest low since the price was last above the pole's top, the latest of the lows within eqTol of
+        the pole of it, at most lookback bars back; at least minPoleAtr ATR; the move against it before at most maxPriorMove poles,
+        its own value: C1 c02 and c11, recoveries the user took as poles, stand at 1.9)
+        and a sideways box after it (its span X from minBoxBars to maxBoxBars, its low at most maxBoxDepth of the pole
+        under the top, the slope of its closes at most maxBoxSlope of the pole), breaking out above the box's highest high.
+        Off (0): the wave as before. Type B (a correction leaning against the pole) is the flag, tight flag and pennant */
+    box: { on: number; lookback: number; eqTol: number; minPoleAtr: number; maxPriorMove: number; minBoxBars: number; maxBoxBars: number; maxBoxDepth: number; maxBoxSlope: number } };
   /** the sideways channel (sideways.ts): the box lasts minBars to maxBars, its Choppiness Index is at least minChop,
       its closes drift at most maxDrift of its height, each line is touched at least minTouches times (a touch: a bar
       within touchZone of the height of the line; touches more than touchGap bars apart count apart); the mark
@@ -268,7 +277,7 @@ export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxB
    floor under which the literature calls a range a flag; 61.8 = the Choppiness Index's usual sideways level */
 export const SIDEWAYS_V0 = { minBars: 15, maxBars: 60, minChop: 61.8, maxDrift: 0.35, touchZone: 0.15, touchGap: 2, minTouches: 2, lowerTfBelowBars: 30, startBack: 12 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60, box: { on: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, minBoxBars: 8, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.6 } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -390,6 +399,10 @@ export function configProblems(c: FlagConfig): string[] {
     ...Object.entries(c?.base?.textbookMinBars && typeof c.base.textbookMinBars === 'object' ? c.base.textbookMinBars : {}).map(([t, v]) => [`base.textbookMinBars.${t} <= the longest base`, v, baseMax])] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
+  for(const [k, lo, hi, int] of [['on', 0, 1, true], ['lookback', 5, 5000, true], ['eqTol', 0, 1, false], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 50, false], ['minBoxBars', 1, 5000, true], ['maxBoxBars', 1, 5000, true], ['maxBoxDepth', 0, 5, false], ['maxBoxSlope', 0, 20, false]] as [string, number, number, boolean][]){
+    const v = (c?.wave?.box as Record<string, unknown> | undefined)?.[k];
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`wave.box.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
   for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
