@@ -59,7 +59,7 @@ picked.forEach((p, i) => {
   key.push({ id, ticker: p.ticker, type: p.type, class: p.cls, patternId: p.id, cut, x_index: x.index, x_bars_after_pole: x.index - endPole.index, x_is_swing3: swing, fingerprint: p.fingerprint });
 });
 fs.mkdirSync(path.join(OUT, 'wave_gallery'), { recursive: true });
-fs.writeFileSync(path.join(OUT, 'wave_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', snapshot_id: manifest.snapshot_id, items: key }, null, 1));
+fs.writeFileSync(path.join(OUT, 'wave_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', closeTop: cfg.wave.box.closeTop, snapshot_id: manifest.snapshot_id, items: key }, null, 1));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
 const imgs: string[] = [];

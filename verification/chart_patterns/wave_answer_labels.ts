@@ -15,8 +15,11 @@ import { loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_A = { on: 1, minPoleAtr: 0, maxPriorMove: 50, maxPoleBars: 5000, minBoxBars: 1, minBoxPole: 0, maxBoxBars: 5000, maxBoxDepth: 5, maxBoxSlope: 20 };
-const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['wave'], wave: { ...P.wave, box: { ...P.wave.box, ...OPEN_A } } });
-const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
+const opened = (P: typeof FLAG_V0, closeTop: number) => ({ ...P, families: ['wave'], wave: { ...P.wave, box: { ...P.wave.box, ...OPEN_A, closeTop } } });
+/* a picture is read as the engine that drew it read the box (CP117): galleries C2 to C4 with the top at the box's
+   highest high (wave.box.closeTop 0); later keys say their closeTop; the cases as the profiles read them */
+const HIGH_TOP = new Set(['C2', 'C3', 'C4']);
+const OPEN = { loose: [opened(FLAG_V0_LOOSE, 0), opened(FLAG_V0_LOOSE, 1)], strict: [opened(FLAG_V0, 0), opened(FLAG_V0, 1)] };
 /* the galleries drawn from Strict (their keys may not say) */
 const STRICT_TAGS = new Set<string>();
 const datasetOf = new Map<string, string>();
@@ -24,18 +27,18 @@ for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'mani
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
 /* the bars from WARM before the wedge's first point to SPAN after it; the whole history only when that does not find it */
 const WARM = 600, SPAN = 600;
-function find(dataset: string, ticker: string, profile: 'loose' | 'strict', id: string) {
+function find(dataset: string, ticker: string, profile: 'loose' | 'strict', id: string, ct: number) {
   const sk = dataset + '/' + ticker;
   if(!stocks.has(sk)) stocks.set(sk, loadFrom(path.join(DATASETS, dataset), ticker));
   const st = stocks.get(sk)!, first = st.T.indexOf(id.split(':')[1] ?? '');
   if(first >= 0){
     const a = Math.max(0, first - WARM), b = Math.min(st.T.length, first + SPAN);
     const w: Stock = { ...st, T: st.T.slice(a, b), O: st.O.slice(a, b), H: st.H.slice(a, b), L: st.L.slice(a, b), C: st.C.slice(a, b), V: st.V.slice(a, b) };
-    const p = (scanPatterns(w, OPEN[profile]).patterns as Pattern[]).find(q => q.id === id);
+    const p = (scanPatterns(w, OPEN[profile][ct]).patterns as Pattern[]).find(q => q.id === id);
     if(p) return { st: w, p };
   }
-  const k = profile + '/' + sk;
-  if(!full.has(k)) full.set(k, scanPatterns(st, OPEN[profile]).patterns as Pattern[]);
+  const k = profile + '/' + ct + '/' + sk;
+  if(!full.has(k)) full.set(k, scanPatterns(st, OPEN[profile][ct]).patterns as Pattern[]);
   const p = full.get(k)!.find(q => q.id === id);
   return p ? { st, p } : null;
 }
@@ -62,19 +65,20 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wave_answers.txt'), 'utf8')
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; cut_date_index?: number; cut?: number } | undefined;
     if(answer === 'R') continue;
     if(!it) throw new Error(`wave_answer_labels: ${tag} ${id} is not in its key`);
-    const got = find(dataset, it.ticker, profile, it.patternId) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId);
+    const ct = key.closeTop ?? (HIGH_TOP.has(tag) ? 0 : 1);
+    const got = find(dataset, it.ticker, profile, it.patternId, ct) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId, ct);
     if(!got) { missing.push(`${tag} ${id}`); continue }
     items.push({ source: `${tag} ${id}`, kind: 'gallery', type: got.p.type, answer, ...figures(got.p) });
   }
 }
 for(const c of JSON.parse(fs.readFileSync(path.join(LABELS, 'wave_cases.json'), 'utf8')).cases){
-  const got = find(c.dataset, c.ticker, 'loose', c.id);
+  const got = find(c.dataset, c.ticker, 'loose', c.id, c.closeTop ?? FLAG_V0_LOOSE.wave.box.closeTop);
   if(!got) { missing.push(c.case); continue }
   items.push({ source: c.case, kind: 'case', type: got.p.type, answer: c.answer, ...figures(got.p) });
 }
 /* a wedge the engine no longer draws on the same points (the engine changed since the gallery) has no figures: listed,
    not guessed; a case must be found */
-const missedCases = missing.filter(m => !/^[A-Z]\d+ /.test(m));
+const missedCases = missing.filter(m => !/^[A-Z]\d+ c\d+$/.test(m));
 if(missedCases.length) throw new Error('wave_answer_labels: a case is not found with the limits opened: ' + missedCases.join('; '));
 fs.writeFileSync(path.join(LABELS, 'wave.json'), JSON.stringify({ about: 'Answers to the continuation type A galleries and the user\'s type A cases, with the figures the derived limits judge (verification/chart_patterns/wave_answer_labels.ts). No stock, date or price.', not_found: missing, items }, null, 1) + '\n');
 console.log(JSON.stringify({ items: items.length, not_found: missing.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}) }));

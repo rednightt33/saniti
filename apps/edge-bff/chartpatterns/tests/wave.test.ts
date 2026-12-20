@@ -63,7 +63,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 /* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
-const BOXA = { on: 1, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
+const BOXA = { on: 1, closeTop: 1, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
 const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
 const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
 test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {
@@ -77,6 +77,32 @@ test('type A: the pole from the start of the whole move, a sideways box, a close
   /* the same rise with a box of 12 bars is too short (X); a box leaning down is type B, no continuation */
   assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 3, 4), [140, 6]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
   assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]])), A_ON)).filter(p => p.type === 'continuation_up').length, 0);
+});
+
+test('type A with closeTop 1 (off in the profiles, CP118): the box at its closes; a breakout that falls back into the box: the box goes on from its start (CP117, Opsi A)', () => {
+  /* the pole to 130.2 (its high), a box of closes between 123 and 129 for 32 bars, a poke to 133 that falls back to 124, the box again
+     for 16 bars, then up to 140 */
+  const legs: [number, number][] = [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4), [133, 3], [124, 4], ...zig(129, 123, 4, 4), [140, 6]];
+  const B = fromCloses(path(100, legs)), r = scanPatterns(B, A_ON), f = confirmed(r).filter(p => p.type === 'continuation_up');
+  const first = f.find(p => p.anchors.every(a => a.role !== 'failed_breakout')), cont = f.find(p => p.anchors.some(a => a.role === 'failed_breakout'));
+  assert.ok(first && cont, show(r));
+  const at = (p: typeof first, role: string) => p!.anchors.find(a => a.role === role)!;
+  /* the poke is a breakout as it happens (a close above the pole's top, 130.2); the signal stays */
+  assert.ok(B.C[first!.times.confirmed!] > 130 && B.C[first!.times.confirmed!] < 133, show(r));
+  /* the continued box: the same pole and the same start, its top the highest close of the whole box (the poke's 133), its
+     low the lowest since the start; it breaks out on the climb to 140 */
+  assert.equal(at(cont, 'pole_end').index, at(first, 'pole_end').index); assert.equal(at(cont, 'pole_start').index, at(first, 'pole_start').index);
+  assert.ok(Math.abs(cont!.levels.breakout - 133) < 1e-9 && B.C[cont!.times.confirmed!] > 133 && B.C[cont!.times.confirmed! - 1] <= 133, show(r));
+  assert.equal(cont!.fingerprint.box_continued, 1); assert.ok((cont!.fingerprint.box_bars as number) > (first!.fingerprint.box_bars as number));
+  /* the breakout that held (the price stays above 130 after the poke): no continued box confirms */
+  const held: [number, number][] = [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4), [133, 3], [131, 4], ...zig(134, 131, 4, 4), [145, 6]];
+  const rh = scanPatterns(fromCloses(path(100, held)), A_ON);
+  assert.equal(confirmed(rh).filter(p => p.anchors.some(a => a.role === 'failed_breakout')).length, 0, show(rh));
+  /* causal: a scan of the bars so far gives what the full scan fixes by then, at every cut */
+  for(const closes of [path(100, legs), path(100, held)]) for(const X of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
+    const full = scanPatterns(X, A_ON);
+    for(let t = 50; t < X.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(X, t + 1), A_ON), t), knownBy(full, t), `cut ${t}`);
+  }
 });
 
 test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles take its limits from the derived file (CP113)', async () => {
