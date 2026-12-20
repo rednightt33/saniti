@@ -43567,6 +43567,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/cp91-matrix-tree",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: fitur",
+   "run": "",
+   "finding_id": "CP91",
+   "title": "Pattern Scan matrix: an open family's sub-patterns hung from it by a tree line (CP91 A)",
+   "finding": "Check on the beta: open a family in Patterns x timeframe; a grey line runs from its glyph down its sub-patterns with a branch to each, └ at the last, in light and dark, at 1440, 1152 and 390 px; nothing else in the matrix changed.",
+   "errors": [],
+   "fix_commits": [
+    "fe3708b2"
+   ],
+   "fix_note": "pattern_scan/src/heatmap.ts (tr.sub.last, span.tg), styles/pattern_scan.css (tree line)",
+   "runs_on": "branch",
+   "author_test": "By its author only: the page's look check 43 of 43 (H1 measures the tree), vitest 73",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP91",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
