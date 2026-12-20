@@ -14,3 +14,8 @@ R4 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=R r10=O r11=Y r12=Y r13=Y
 # seberapa banyak candle dari titik A ke B dan seberapa banyak candle dari titik B ke C. Mungkin bisa juga untuk
 # memfilter akurasi double top and triple top. And you're right, double top bisa ada di dalam triple top. Bahkan hampir
 # likely di dalam triple top pasti ada double top."
+R5 r01=D r02=R r03=B r04=B r05=R r06=D r07=D r08=B r09=D r10=N r11=B r12=D r13=D r14=D r15=D r16=D r17=A r18=D r19=R r20=D r21=B r22=B r23=A r24=N
+# r02: B double top
+# R5 is a naming gallery (reversal_pair_gallery.ts: one structure read as a triple and as a double; A, B, D both, N
+# neither): it sets which reading the engine reports on a shared breakout (reversal.ts order), not a limit, so the labels
+# skip it. Of 24: both 11, the double 6, the triple 2, neither 2, unsure 3 (r02's note names its triple drawing a double top).

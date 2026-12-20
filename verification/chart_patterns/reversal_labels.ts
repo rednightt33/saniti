@@ -71,6 +71,7 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`);
   if(!fs.existsSync(keyFile)) throw new Error(`reversal_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id);
+  if(key.kind === 'pair') continue;                                   // a naming gallery (R5): which of two readings, no limit's answer
   if(!dataset) throw new Error(`reversal_labels: no dataset with snapshot ${key.snapshot_id}`);
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){

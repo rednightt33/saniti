@@ -235,5 +235,9 @@ export const reversal: Detector = {
     };
   },
   group: c => String(c.pts[c.pts.length - 1].x),                         // the neckline's last high: a double's H2 is a five-point shape's H4
-  order: c => [-c.pts.length, c.firstSeen, c.data.skip ?? 0],
+  /* on one bar: a head and shoulders first, then the double before the triple that holds it (gallery R5, the user
+     2026-12-20: of 24 structures read both ways, 11 both right, 6 the double, 2 the triple, 2 neither, 3 unsure; R4 r10
+     "ini double top"; "hampir likely di dalam triple top pasti ada double top"). The earlier breakout still wins first
+     (core.ts): a signal given is not taken back */
+  order: c => [shapeOf(c) === 'hs' ? 0 : shapeOf(c) === 'double' ? 1 : 2, c.firstSeen, c.data.skip ?? 0],
 };

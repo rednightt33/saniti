@@ -54,7 +54,7 @@ test('double bottom: no decline into it, or a second bottom far below the first,
   assert.equal(confirmed(r).filter(p => p.type === 'double_bottom' && p.anchors.find(a => a.role === 'extreme_1')!.index === 41).length, 0);
 });
 
-test('triple bottom: five points with alike bottoms; the double inside it is its duplicate', () => {
+test('triple bottom: five points with alike bottoms; the double inside it that breaks out on the same bar is reported (R5)', () => {
   const r = scanPatterns(fromCloses(TRIPLE), ONLY), f = confirmed(r);
   assert.deepEqual(f.map(p => p.type), ['triple_bottom'], JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf])));
   const p = f[0];
@@ -64,16 +64,18 @@ test('triple bottom: five points with alike bottoms; the double inside it is its
   /* the first two points alone are no double bottom here: its "second bottom" would be two swings (a low, a rebound
      to the second high, a lower low), and the later two are none either (their first bottom is not the decline's low) */
   assert.ok(!r.patterns.some(x => x.type === 'double_bottom' && x.times.confirmed !== null));
-  /* with a middle bottom a little below the first, the last two bottoms do read as a double bottom on the same
-     neckline high: one signal, the five-point shape's */
+  /* with a middle bottom a little below the first, the last two bottoms read as a double bottom on the same neckline
+     high, breaking out on the same bar: one signal, the double's (gallery R5: of 24 structures read both ways the user
+     took the double 6 times, the triple 2, both 11) */
   const B2 = fromCloses(path(130, [[100, 12], [112, 5], [99.6, 5], [111.4, 5], [100.2, 5], [114, 5], [134, 8]])), r2 = scanPatterns(B2, ONLY);
-  const t2 = confirmed(r2); assert.deepEqual(t2.map(x => x.type), ['triple_bottom']);
-  const inner = r2.patterns.find(x => x.type === 'double_bottom' && x.times.confirmed !== null);
-  assert.ok(inner, 'the last two bottoms also read as a double bottom'); assert.equal(inner!.duplicateOf, t2[0].id);
-  const role = (q: typeof inner, k: string) => q!.anchors.find(a => a.role === k)!.index;
-  assert.equal(role(inner, 'neckline'), role(t2[0], 'neckline_2'), 'on the same neckline high');
-  assert.equal(patternSignals(r2).double_bottom.reduce((a, b) => a + b, 0), 0, 'one signal for the neckline');
-  assert.equal(patternSignals(r2).triple_bottom.reduce((a, b) => a + b, 0), 1);
+  const t2 = confirmed(r2); assert.deepEqual(t2.map(x => x.type), ['double_bottom']);
+  const outer = r2.patterns.find(x => x.type === 'triple_bottom' && x.times.confirmed !== null);
+  assert.ok(outer, 'the five points also read as a triple bottom'); assert.equal(outer!.duplicateOf, t2[0].id);
+  assert.equal(outer!.times.confirmed, t2[0].times.confirmed, 'on the same breakout bar');
+  const role = (q: typeof outer, k: string) => q!.anchors.find(a => a.role === k)!.index;
+  assert.equal(role(t2[0], 'neckline'), role(outer, 'neckline_2'), 'on the same neckline high');
+  assert.equal(patternSignals(r2).triple_bottom.reduce((a, b) => a + b, 0), 0, 'one signal for the neckline');
+  assert.equal(patternSignals(r2).double_bottom.reduce((a, b) => a + b, 0), 1);
 });
 
 test('inverse head and shoulders: a head below both shoulders, a neckline through the two highs, never also a triple', () => {
