@@ -43658,7 +43658,7 @@
     "65736c87"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see the commit's tests",
    "status": "to_check",
    "open_row": "",
@@ -43683,7 +43683,7 @@
     "65736c87"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: see the commit's tests",
    "status": "to_check",
    "open_row": "",

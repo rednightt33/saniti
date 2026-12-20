@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-CHART-PATTERNS CP93 B (I68's hover) and CP94 (the matrix's head line): the beta (`edge-bff`) on `0a06506b`
+
+- **The user's words (2026-12-20):** "B" (the hover shows the card only), "Bangun dan deploy", then, before the build: "tolong
+  sekalian kerjakan yang saya tanda panahin di nomor 1. Grid-nya dihapus saja ... Cek dulu visually sebelum deploy" (checked on
+  the build's picture).
+- **What moved:** I68 (lab): the pointer on a pattern shows its card only, a click brings the highlight and Hide/Lock; the
+  Pattern Scan matrix without the line over its head. No migration, no variable.
+- **Sync:** `origin/main` `74eb7123`, contained in the session branch; the beta `/version` `4a713ba7` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `74eb7123`, nothing WAITING or BUILDING. Checks: Terminal vitest 2,086 and build;
+  `i68_hide_check` 67/67, `i68_settings_check` 69/69; the Pattern Scan look check 43/43, vitest 73; `look_check11` (only the
+  Inside Bar "IB" codes red, as before).
+- **Push:** `main` `74eb7123` → `0a06506b` (fast-forward, 07:36 UTC): **`edge-bff` (the beta) `7688231b`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED.
+- **Checks (after):** the beta `/version` `0a06506b`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `ce22b3cd` (`4a713ba7`).
+
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP92 and ERRORS M1013 (I68): the beta (`edge-bff`) on `4a713ba7`
 
 - **The user's words (2026-12-20):** on the CP92 mockup, target "B — Tengah-tengah", "selain klik ESC, klik ke area lain will
