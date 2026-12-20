@@ -10261,7 +10261,7 @@ in its staleness check.
   (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
-### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead` on the branch, not deployed; tested by its author only)
+### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
 - **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
   stood at the plot's right edge, one over another, with no pattern in view.
@@ -10276,7 +10276,7 @@ in its staleness check.
   point (cut or off the plot); the Hide button hides when the name box is outside the plot. Test
   `chart_patterns_paint.test.ts` "a pattern wholly outside the view leaves no name in the plot" (four types, both sides; red on
   the old painter: the name at x 357 of 560). Terminal 2,081 tests; `i68_hide_check` 60/60, `i68_settings_check` 69/69.
-- **Status:** fixed in `b4085ead` on the branch, not deployed. Tested by its author only (ledger `errors/M1013`).
+- **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)

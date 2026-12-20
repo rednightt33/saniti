@@ -43608,7 +43608,7 @@
     "b4085ead"
    ],
    "fix_note": "cpDraw.ts: the name clamp only while the pattern's span meets the plot; indicators.ts placeHide: no button for a name outside the plot",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint M1013 test (red on the old painter), Terminal 2,081, i68_hide_check 60/60, i68_settings_check 69/69",
    "status": "waiting",
    "open_row": "",
@@ -43633,7 +43633,7 @@
     "26a1c7d5"
    ],
    "fix_note": "cpDraw.ts (cpHit order, zone, labs, faint target, padlock), cpHide.ts (cpNextSels, cpLock, Lock button), cpArea.ts (CpSel), indicators.ts (sets, lockPick, storage)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint CP92 tests, Terminal 2,086, i68_hide_check 66/66, i68_settings_check 69/69",
    "status": "to_check",
    "open_row": "",

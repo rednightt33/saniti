@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-CHART-PATTERNS CP92 and ERRORS M1013 (I68): the beta (`edge-bff`) on `4a713ba7`
+
+- **The user's words (2026-12-20):** on the CP92 mockup, target "B — Tengah-tengah", "selain klik ESC, klik ke area lain will
+  auto deselect", "CTRL klik kiri ke area lain akan menambah selected state", Lock beside Hide, "Simpan bersama chart"; on the
+  stuck names (M1013) and the deploy question (M1013 now or with CP92): "Sekalian dengan CP92".
+- **What moved:** I68 (lab, the beta's admin only): a pattern found by its labels and its box; several selected with Ctrl+click;
+  a click outside or Esc clears all but the locked; Lock beside Hide (saved with the chart); an ended pattern's target thin and
+  grey; names kept inside the plot only while their pattern is in view (M1013). No migration, no variable.
+- **Sync:** `origin/main` `bd181b20`, contained in the session branch; the beta `/version` `217d42ff` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `bd181b20`, nothing WAITING or BUILDING. Checks on the merged result: Terminal vitest
+  2,086 and build; `i68_hide_check` 66/66, `i68_settings_check` 69/69; `look_check11` (only the Inside Bar "IB" codes red, at 1280
+  and now 1440 too: the known red of the Inside Bar labels, no I68 code).
+- **Push:** `main` `bd181b20` → `4a713ba7` (fast-forward, 07:09 UTC): **`edge-bff` (the beta) `ce22b3cd`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED (the Terminal's `src/app` is no path of theirs).
+- **Checks (after):** the beta `/version` `4a713ba7`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `1c6b7c10` (`217d42ff`).
+
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP91 A (the Pattern Scan matrix's tree lines): the beta (`edge-bff`) on `217d42ff`; another session's beta deploy of `2698795f` recorded
 
 - **The user's words (2026-12-20):** "opsi A", then "Bangun dan deploy".
