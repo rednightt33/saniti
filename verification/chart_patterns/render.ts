@@ -15,7 +15,9 @@ export interface RenderOptions { lines: boolean; hideAfter: number; before?: num
   /** one level line (red) from a bar to the cut, e.g. the last high a breakout must close above; it sets the price range */
   level?: { from: number; price: number };
   /** the pattern's lines stop at this bar instead of the breakout bar (a picture cut later than the lines hold) */
-  linesTo?: number }
+  linesTo?: number;
+  /** points to mark (orange rings), e.g. the bars a box's lines count as touches (CP122); only those shown are drawn */
+  marks?: { index: number; price: number }[] }
 export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const W = o.width ?? 720, H = o.height ?? 420, padL = 8, padR = 8, padT = o.title ? 26 : 8, padB = 8;
   const start = p.anchors[0].index, last = Math.min(o.hideAfter, s.C.length - 1);
@@ -64,6 +66,8 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
       if(v !== null && v > lo && v < hi) g += `<line x1="${f(x0)}" x2="${f(x1)}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="${c}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
   }
   if(o.level && shown(o.level.from)) g += `<line x1="${f(X(o.level.from))}" x2="${f(X(last))}" y1="${f(Y(o.level.price))}" y2="${f(Y(o.level.price))}" stroke="#e5484d" stroke-width="1.5"/>`;
+  for(const m of o.marks ?? []) if(shown(m.index) && m.price > lo && m.price < hi)
+    g += `<circle cx="${f(X(m.index))}" cy="${f(Y(m.price))}" r="5" fill="none" stroke="#f59e0b" stroke-width="2.2"/>`;
   if(o.title) g += `<text x="${padL}" y="17" font-family="Inter,Arial,sans-serif" font-size="12" fill="#171717">${o.title.replace(/[<&>]/g, '')}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
