@@ -37,10 +37,10 @@ function frame(type: string) {
   return { X, Y, ts, drawing, drawn, B, A, last };
 }
 /** the instance alone painted (the walk's other patterns of its type left out), unless a drawing is given */
-function paint(type: string, o: { hot?: number | null; sel?: number | null; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
+function paint(type: string, o: { hot?: number | null; sel?: number | null; sels?: Set<number>; locked?: Set<number>; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
   const fr = o.fr ?? frame(type), d = o.drawing ?? { ...fr.drawing, patterns: [fr.drawn] }, { c, ops } = recorder();
   const prim: any = { d: { patterns: { list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
-    chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: o.sel ?? null, hot: o.hot ?? null, hits: [] };
+    chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: o.sel ?? null, sels: o.sels, lockedG: o.locked, hot: o.hot ?? null, hits: [] };
   for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
   return { ops, prim, fr };
 }
@@ -161,15 +161,23 @@ describe('CP82: the Style switches and an ended pattern', () => {
     const lv = no('levels'); expect(words(lv)).toEqual(words(all).filter(w => w !== 'Target'));
     expect(lv.filter(q => q.op === 'stroke').length).toBe(all.filter(q => q.op === 'stroke').length - 1);
   });
-  it('an ended pattern: faded with no label until the pointer is on it, then its name with its stage; never a target', () => {
+  /* CP92 B (the user 2026-12-20: "B — Tengah-tengah"): its target thin and grey with no label (before: none, CP83) */
+  it('an ended pattern: faded with no label until the pointer is on it, then its name with its stage; its target thin, grey, never labelled', () => {
     const B = walk(92, 284), d: any = DRAWINGS.chart_patterns(B as any, { hidden_types: TYPES.filter(t => t !== 'double_bottom') });
     const db = d.patterns.find((x: any) => x.breakout?.i === 243);
     expect(db.closed).toBe(true); expect(db.stage).toBe('Target reached');
     const fr = { ...frame('double_bottom') }, quiet = paint('double_bottom', { drawing: d, fr }), lit = paint('double_bottom', { drawing: d, fr, hot: db.g });
     expect(texts(quiet.ops).length).toBe(0);
-    expect(quiet.ops.filter(q => q.op === 'stroke').every(q => q.globalAlpha === 0.5)).toBe(true);
+    const faint = (q: any) => q.op === 'stroke' && q.strokeStyle === '#a3a3a3' && q.lineWidth === 1.2 && JSON.stringify(q.dash) === '[2,3]';
+    expect(quiet.ops.filter(q => q.op === 'stroke' && !faint(q)).every(q => q.globalAlpha === 0.5)).toBe(true);
     expect(texts(lit.ops).map(q => q.t).sort()).toEqual(['Bottom 1', 'Bottom 2', 'Potential Double Bottom · target reached']);
-    expect(lit.ops.some(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] - q.path[1][1] === 28)).toBe(false);
+    for(const o of [quiet, lit]) {
+      const run = o.ops.filter(q => q.op === 'stroke' && q.path.length === 3 && q.path[2][1] - q.path[1][1] === 28);
+      expect(run.length).toBe(1); expect(faint(run[0])).toBe(true);                       // the target: thin and grey
+      expect(texts(o.ops).some(q => /^Target/.test(q.t))).toBe(false);                     // no label
+    }
+    const sel = paint('double_bottom', { drawing: d, fr, sel: db.g });                    // selected: its target full, labelled
+    expect(texts(sel.ops).map(q => q.t)).toContain('Target');
   });
   it('the pointer finds a pattern on its area, its zigzag or one of its lines (the dotted breakout leg too)', () => {
     const { prim, fr } = paint('double_bottom'), { drawn } = instance('double_bottom');
@@ -177,16 +185,18 @@ describe('CP82: the Style switches and an ended pattern', () => {
     expect(cpHit(prim, mx, my + 4)).toBe(drawn.g);
     expect(cpHit(prim, 2, 2)).toBe(null);
   });
-  it('a measured move (lines only) is found near its pole and its breakout line, not inside the hull of its lines (CP89)', () => {
+  it('a measured move (lines only) is found near its pole and its breakout line, and inside its box (CP89, CP92)', () => {
     for(const t of TYPES.filter(MEAS)) {
       const { prim, fr } = paint(t), { drawn } = instance(t), pole = drawn.lines.find((l: any) => l.role === 'pole'), line = drawn.lines.find((l: any) => l.dash);
       const mid = (l: any) => [(fr.X(l.i0) + fr.X(l.i1)) / 2, (fr.Y(l.v0) + fr.Y(l.v1)) / 2];
       expect(cpHit(prim, mid(pole)[0], mid(pole)[1] + 3), t).toBe(drawn.g);
       expect(cpHit(prim, mid(line)[0], mid(line)[1] - 3), t).toBe(drawn.g);
       const h = prim.hits.find((q: any) => q.g === drawn.g); expect(h.poly, t).toEqual([]);
-      /* the pole's start and the breakout line's end: between them, far from both strokes, no hit (a hull would answer) */
+      /* CP92 (the user 2026-12-20: "simply just hover ke area"): between the pole's start and the breakout line's end, far from
+         both strokes, its box finds it; outside the box nothing does */
       const cx = (fr.X(pole.i0) + fr.X(line.i1)) / 2, cy = (fr.Y(pole.v0) + fr.Y(line.v1)) / 2;
-      if(Math.hypot(cx - mid(pole)[0], cy - mid(pole)[1]) > 20 && Math.abs(cy - fr.Y(line.v1)) > 12) expect(cpHit(prim, cx, cy), t).toBe(null);
+      expect(cpHit(prim, cx, cy), t).toBe(drawn.g);
+      expect(cpHit(prim, h.zone[2] + 20, h.zone[3] + 20), t).toBe(null);
     }
   });
 });
@@ -278,5 +288,60 @@ describe('CP88 B (the user 2026-12-19: "Pakai opsi B"): a selected pattern draws
     expect(selB?.taken, 'B selected: its would-be target, not A\'s').toEqual([2]);
     expect(none?.taken).toEqual([1]); expect(selA?.taken).toEqual([1]);
     expect(selA?.taken ?? []).not.toContain(2);
+  });
+});
+
+/* EXEC-CHART-PATTERNS CP92 (the user 2026-12-20; mockup verification/pattern_scan/mockup_i68_select_cp92.html): a pattern found by its
+   labels and its box, several selected with Ctrl+click, a click outside or Esc clearing all but the locked ones, Lock kept with the
+   chart, an ended pattern's target thin and grey */
+import { cpLock, cpLockedOf, cpNextSels } from '../../src/app/cpHide';
+import { CP_LOCK_W } from '../../src/app/cpDraw';
+describe('CP92: selecting by label and box, several at once, locked', () => {
+  it('the selection after a click: outside clears all but the locked; a second click clears; another replaces; Ctrl adds and removes; a locked one stays', () => {
+    const S = (...g: number[]) => new Set(g), L = S(9);
+    expect([...cpNextSels(S(), L, 3, false)]).toEqual([3]);
+    expect([...cpNextSels(S(3), L, 3, false)]).toEqual([]);                  // a second click
+    expect([...cpNextSels(S(3), L, 5, false)]).toEqual([5]);                 // another
+    expect([...cpNextSels(S(3, 5), L, null, false)]).toEqual([]);            // a click outside every pattern
+    expect([...cpNextSels(S(3, 5), L, null, true)]).toEqual([3, 5]);         // Ctrl+click outside: nothing
+    expect([...cpNextSels(S(3), L, 5, true)]).toEqual([3, 5]);               // Ctrl+click adds
+    expect([...cpNextSels(S(3, 5), L, 3, true)]).toEqual([5]);               // and removes
+    expect([...cpNextSels(S(3), L, 9, false)]).toEqual([3]);                 // a locked one: no change
+    expect([...cpNextSels(S(3, 5), L, 3, false)]).toEqual([3]);              // a click on one of several keeps that one
+  });
+  it('the locks kept with the chart: per ticker and timeframe, by key, beside the hidden list', () => {
+    let st: any = { cpHidden: { 'AAA|D': [{ k: 'x', n: 'n', c: '#000', t0: null, t1: null }] } };
+    st = cpLock(st, 'AAA|D', 'k1', true); st = cpLock(st, 'AAA|D', 'k2', true); st = cpLock(st, 'BBB|1h', 'k1', true);
+    expect(cpLockedOf(st, 'AAA|D')).toEqual(['k1', 'k2']); expect(cpLockedOf(st, 'BBB|1h')).toEqual(['k1']); expect(st.cpHidden['AAA|D'].length).toBe(1);
+    st = cpLock(st, 'AAA|D', 'k1', false); st = cpLock(st, 'AAA|D', 'k2', false); st = cpLock(st, 'BBB|1h', 'k1', false);
+    expect(cpLockedOf(st, 'AAA|D')).toEqual([]); expect(st).not.toHaveProperty('cpLocked');
+    expect(cpLockedOf({ cpLocked: { 'AAA|D': 'bad' } }, 'AAA|D')).toEqual([]);
+  });
+  it('the pointer finds a pattern on its name label (6 px around it) and anywhere in its box; a label first, then a shape, then the smallest box', () => {
+    for(const t of ['continuation_down', 'double_bottom', 'bullish_flag']) {
+      const { prim } = paint(t), { drawn } = instance(t), nb = prim.names.get(drawn.g), h = prim.hits.find((q: any) => q.g === drawn.g);
+      expect(nb, t).toBeTruthy();
+      expect(cpHit(prim, (nb[0] + nb[2]) / 2, nb[1] - 4), `${t}: just above its name`).toBe(drawn.g);
+      expect(h.zone[1] <= nb[1] && h.zone[2] >= nb[2], `${t}: its box holds its name`).toBe(true);
+      expect(cpHit(prim, h.zone[2] - 2, h.zone[3] - 2), `${t}: a corner of its box`).toBe(drawn.g);
+    }
+    const prim = { hits: [{ g: 1, poly: [], segs: [], labs: [] as number[][], zone: [0, 0, 100, 100] }, { g: 2, poly: [], segs: [], labs: [], zone: [20, 20, 40, 40] }] };
+    expect(cpHit(prim, 30, 30)).toBe(2); expect(cpHit(prim, 10, 10)).toBe(1); expect(cpHit(prim, 150, 150)).toBe(null);
+    prim.hits[0].labs = [[25, 25, 35, 35]]; expect(cpHit(prim, 30, 30)).toBe(1);
+  });
+  it('several selected: each keeps its colour, labels and target; the others are muted', () => {
+    const fr = frame('double_bottom'), a = fr.drawn, b = { ...fr.drawn, g: a.g + 100, color: '#e91e63', name: 'Potential Other' }, c2 = { ...fr.drawn, g: a.g + 200, color: '#00bcd4', name: 'Potential Third' };
+    const { ops } = paint('double_bottom', { fr, drawing: { ...fr.drawing, patterns: [a, b, c2] }, sels: new Set([a.g, b.g]), sel: b.g });
+    const words = texts(ops).map(q => q.t);
+    expect(words).toContain(a.name); expect(words).toContain('Potential Other'); expect(words).not.toContain('Potential Third');
+    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#00bcd4')).toBe(false);     // the third grey
+    expect(ops.some(q => q.op === 'stroke' && q.strokeStyle === '#e91e63')).toBe(true);
+  });
+  it('a locked pattern: its name label wider by the padlock; its axis rule reads the selected set', () => {
+    const fr = frame('double_bottom'), g = fr.drawn.g;
+    const plain = paint('double_bottom', { fr }).prim.names.get(g), lk = paint('double_bottom', { fr, locked: new Set([g]), sels: new Set([g]) }).prim.names.get(g);
+    expect(lk[2] - lk[0]).toBeCloseTo(plain[2] - plain[0] + CP_LOCK_W, 6);
+    const P = { ...fr.drawing, list: [fr.drawn], off: 0, conv: (v: number) => v, on: { levels: true } };
+    expect(JSON.stringify(cpAxis(P, fr.A, fr.last + 9, new Set([g])))).toBe(JSON.stringify(cpAxis(P, fr.A, fr.last + 9, g)));
   });
 });

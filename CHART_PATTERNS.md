@@ -199,9 +199,20 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
     broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
     (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
-    only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
-    keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
-    and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
+    a click on the selected pattern clears it (Esc too); a click on another selects that one; a press dragged more than 5 px is
+    a pan, never a click. CP92 (the user 2026-12-20; mockup `verification/pattern_scan/mockup_i68_select_cp92.html`): a click
+    outside every pattern clears the selection ("selain klik ESC, klik ke area lain will auto deselect"; before: kept); Ctrl (⌘)
+    + click adds a pattern or removes a selected one ("CTRL klik kiri ke area lain akan menambah selected state"), every
+    selected pattern in its colour with its labels and target; Lock beside Hide keeps a pattern selected through a click outside
+    and Esc ("tambah saja di sebelah hide ini \"lock\""), a padlock after its name, the button reading Unlock, kept with the
+    chart as the hidden list, per ticker and timeframe by its key ("Simpan bersama chart": `style.cpLocked`); Unlock lets it go
+    (`terminal/src/app/cpHide.ts` `cpNextSels`, `cpLock`, `cpLockedOf`). The pointer finds a pattern on a label of it (its name,
+    a point's name, its target; 6 px around), then on its area or within 6 px of a line, then anywhere in its box (from its
+    first point to its breakout bar, between its highest and lowest point, its labels with it), the smallest box where boxes
+    overlap ("Bisa dilakukan dengan mengklik label. Atau simply just hover ke area"; `cpDraw.ts` `cpHit`). An ended pattern
+    that broke out draws its target thin and grey without a label when it is not selected ("B — Tengah-tengah"; it widens no
+    axis); one that never broke out draws none. The selected, the locked and the hovered patterns are found again by their key
+    when the drawing is computed again (new bars, a setting).
   - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
     (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1
     `verification/pattern_scan/mockup_i68_hide_v1.html`): the pattern under the pointer, or the selected one with no hover

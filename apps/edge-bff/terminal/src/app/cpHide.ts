@@ -8,8 +8,9 @@
    - the hover's intent (CpHover): on the way to the Hide button the pointer may cross another pattern, which takes the hover
      only once the pointer rests on it CP_SWITCH_MS; off a pattern the hover stays while the pointer moves and CP_LEAVE_MS
      after it rests (the time to reach the button);
-   - the selection (cpNextSel): a click on a pattern selects it, a click on the selected one clears it, a click on another
-     selects that one, a click on the empty chart keeps it (Esc clears it, app/indicators.ts);
+   - the selection (cpNextSels, CP92): a click on a pattern selects it, a click on the selected one clears it, a click on
+     another selects that one, Ctrl (⌘) + click adds or removes one, a click outside every pattern or Esc clears all but the
+     locked ones (Lock beside Hide, kept with the chart as the hidden list: cpLockedOf, cpLock);
    - the hidden list (cpHiddenOf, cpHide, cpShow), kept in the I68 entry's style (saved with the chart in `ml.ind.v1`, which
      the account keeps too), per ticker and timeframe, each pattern by its key (lab/index.ts: the engine's id, its type and the
      bar keys of its points); never in its parameters, which the outputs, the Backtest, the Screener and the alerts read;
@@ -26,8 +27,32 @@ export const CP_LEAVE_MS = 220;
 /** the "… hidden · Undo" note stays this long (ms) */
 export const CP_TOAST_MS = 5000;
 
-/** the selection after a click on `hit` (the pattern under the pointer, null: the empty chart) */
+/** the selection after a click on `hit` (the pattern under the pointer, null: the empty chart): CP85's single selection */
 export const cpNextSel = (sel: number | null, hit: number | null): number | null => hit === null ? sel : hit === sel ? null : hit;
+/** CP92 (the user 2026-12-20: "selain klik ESC, klik ke area lain will auto deselect current selected pattern", "CTRL klik kiri
+    ke area lain akan menambah selected state chart lainnya", and Lock beside Hide): the patterns selected by clicks after a
+    click on `hit` (null: outside every pattern), `add` with Ctrl or ⌘. The locked ones (`locked`) stay selected outside this
+    set: a click outside, a second click or Esc frees only these; a click on a locked one changes nothing. */
+export function cpNextSels(sels: ReadonlySet<number>, locked: ReadonlySet<number>, hit: number | null, add: boolean): Set<number> {
+  if(hit === null) return add ? new Set(sels) : new Set();
+  if(locked.has(hit)) return new Set(sels);
+  if(add) { const n = new Set(sels); if(n.has(hit)) n.delete(hit); else n.add(hit); return n }
+  return sels.has(hit) && sels.size === 1 ? new Set() : new Set([hit]);
+}
+/* CP92 (the user 2026-12-20: "Simpan bersama chart"): the locked patterns, kept as the hidden list is, by key, per ticker and
+   timeframe in the I68 entry's style */
+export function cpLockedOf(style: any, scope: string): string[] {
+  const all = style && typeof style === 'object' ? style.cpLocked : null, l = all && typeof all === 'object' ? all[scope] : null;
+  return Array.isArray(l) ? l.filter((k: any) => typeof k === 'string' && k.length > 0) : [];
+}
+/** the style with a pattern locked (`on`) or unlocked in a scope */
+export function cpLock(style: any, scope: string, key: string, on: boolean) {
+  const l = cpLockedOf(style, scope).filter(k => k !== key), next = on ? [...l, key] : l;
+  const all = { ...(style?.cpLocked && typeof style.cpLocked === 'object' ? style.cpLocked : {}) };
+  if(next.length) all[scope] = next; else delete all[scope];
+  const out = { ...style }; if(Object.keys(all).length) out.cpLocked = all; else delete out.cpLocked;
+  return out;
+}
 
 export interface CpTimers { set(fn: () => void, ms: number): unknown; clear(t: unknown): void }
 const TIMERS: CpTimers = { set: (fn, ms) => setTimeout(fn, ms), clear: t => clearTimeout(t as ReturnType<typeof setTimeout>) };
@@ -97,47 +122,64 @@ export const EYE_OFF = '<svg viewBox="0 0 24 24" width="14" height="14" fill="no
 /** the legend chip's eye with a stroke, 13 px (mockup v1's chip) */
 export const CP_CHIP_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c5 0 8.6 4.1 9.7 6.2a1.7 1.7 0 0 1 0 1.6"/><path d="M6.6 6.6A14.8 14.8 0 0 0 2.3 11.2a1.7 1.7 0 0 0 0 1.6C3.4 14.9 7 19 12 19"/></svg>';
 export const CP_HIDE_TIP = 'Hide this pattern from the chart · signals and alerts stay on';
+/* CP92: Lock beside Hide (the user 2026-12-20: "tambah saja di sebelah hide ini \"lock\" artinya ya selected statenya locked") */
+export const LOCK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+export const CP_LOCK_TIP = 'Keep this pattern selected · saved with this chart', CP_UNLOCK_TIP = 'Let this pattern go back to normal';
 /** the Hide button and the note of one chart (the chart's element holds them, over its plot) */
 export class CpHideUi {
-  readonly btn: HTMLButtonElement; readonly note: HTMLDivElement;
-  private noteT: ReturnType<typeof setTimeout> | undefined; private undo: (() => void) | null = null; private shown = false; private bw = 0;
-  constructor(private host: HTMLElement, on: { hide(): void; enter(): void; leave(): void }) {
+  readonly btn: HTMLButtonElement; readonly lockBtn: HTMLButtonElement; readonly note: HTMLDivElement;
+  private noteT: ReturnType<typeof setTimeout> | undefined; private undo: (() => void) | null = null; private shown = false; private bw = 0; private kw = 0;
+  constructor(private host: HTMLElement, on: { hide(): void; lock?(): void; enter(): void; leave(): void }) {
     host.style.position = host.style.position || 'relative';
     const b = this.btn = document.createElement('button');
     b.type = 'button'; b.className = 'cp-hide'; b.hidden = true; b.dataset.label = CP_HIDE_TIP; b.setAttribute('aria-label', 'Hide this pattern from the chart. Signals and alerts stay on');
     b.innerHTML = EYE_OFF + '<span>Hide</span>';
+    const k = this.lockBtn = document.createElement('button');
+    k.type = 'button'; k.className = 'cp-hide cp-lock'; k.hidden = true; this.locked(false);
     const n = this.note = document.createElement('div');
     n.className = 'cp-note'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); n.hidden = true;
     n.innerHTML = '<span></span><button type="button">Undo</button>';
     /* the chart below never takes a press, a click or a double click made on them (a pan, a pattern's click, the pane's
        maximise) */
-    for(const el of [b, n]) for(const t of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu']) el.addEventListener(t, e => e.stopPropagation());
+    for(const el of [b, k, n]) for(const t of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu']) el.addEventListener(t, e => e.stopPropagation());
     b.addEventListener('click', () => on.hide());
-    b.addEventListener('pointerenter', () => on.enter());
-    b.addEventListener('pointerleave', () => on.leave());
+    k.addEventListener('click', () => on.lock?.());
+    for(const el of [b, k]) { el.addEventListener('pointerenter', () => on.enter()); el.addEventListener('pointerleave', () => on.leave()) }
     (n.lastChild as HTMLButtonElement).addEventListener('click', () => { const u = this.undo; this.closeNote(); u?.() });
-    host.append(b, n);
+    host.append(b, k, n);
   }
-  owns(t: EventTarget | null) { return !!t && t instanceof Node && (this.btn.contains(t) || this.note.contains(t)) }
+  owns(t: EventTarget | null) { return !!t && t instanceof Node && (this.btn.contains(t) || this.lockBtn.contains(t) || this.note.contains(t)) }
+  /** the Lock button's state: Lock, or Unlock pressed while the pattern is locked */
+  locked(on: boolean) {
+    const k = this.lockBtn, label = on ? 'Unlock' : 'Lock';
+    if(k.dataset.on === String(on)) return;
+    k.dataset.on = String(on); k.classList.toggle('on', on); k.setAttribute('aria-pressed', String(on)); k.dataset.label = on ? CP_UNLOCK_TIP : CP_LOCK_TIP;
+    k.setAttribute('aria-label', on ? 'Unlock this pattern' : 'Lock this pattern selected'); k.innerHTML = LOCK_ICON + `<span>${label}</span>`; this.kw = 0;
+  }
   /** the button at the end of the name label `box` (the plot's coordinates; `lw` the left price axis' width, `w` the plot's
       width), else before it, else under its end; none for null */
   place(box: number[] | null, lw: number, w: number) {
     const b = this.btn;
-    if(!box) { if(this.shown) { b.hidden = true; this.shown = false } return }
-    if(!this.shown) { b.hidden = false; this.shown = true }
+    const k = this.lockBtn;
+    if(!box) { if(this.shown) { b.hidden = true; k.hidden = true; this.shown = false } return }
+    if(!this.shown) { b.hidden = false; k.hidden = false; this.shown = true }
     if(!this.bw) this.bw = b.offsetWidth || 72;
-    const bw = this.bw, gap = 6;
+    if(!this.kw) this.kw = k.offsetWidth || 74;
+    /* CP92: Hide and Lock side by side at the end of the name, else before it, else under its end */
+    const bw = this.bw, gap = 6, tw = bw + gap + this.kw;
     let x = box[2] + gap, y = box[1];
-    if(x + bw > w - 4) { x = box[0] - gap - bw; if(x < 2) { x = Math.max(2, Math.min(box[2] - bw, w - 4 - bw)); y = box[3] + 4 } }
-    const l = Math.round(lw + x) + 'px', t = Math.round(y) + 'px';
+    if(x + tw > w - 4) { x = box[0] - gap - tw; if(x < 2) { x = Math.max(2, Math.min(box[2] - tw, w - 4 - tw)); y = box[3] + 4 } }
+    const l = Math.round(lw + x) + 'px', t = Math.round(y) + 'px', l2 = Math.round(lw + x + bw + gap) + 'px';
     if(b.style.left !== l) b.style.left = l; if(b.style.top !== t) b.style.top = t;
+    if(k.style.left !== l2) k.style.left = l2; if(k.style.top !== t) k.style.top = t;
     b.classList.toggle('flip', x + bw / 2 > w / 2);                    // the tooltip opens towards the plot's middle
+    k.classList.toggle('flip', x + tw > w / 2)
   }
   /** the button's box in the host's coordinates, for the card to stay clear of it; null when hidden */
   rect(): [number, number, number, number] | null {
     if(!this.shown) return null;
     const x = parseFloat(this.btn.style.left) || 0, y = parseFloat(this.btn.style.top) || 0;
-    return [x, y, x + (this.bw || 72), y + 26];
+    return [x, y, x + (this.bw || 72) + 6 + (this.kw || 74), y + 26];
   }
   /** "<text> · Undo" at the foot of the plot (`h` the price pane's height), CP_TOAST_MS */
   toast(text: string, undo: () => void, lw: number, w: number, h: number, focus = false) {
@@ -147,7 +189,7 @@ export class CpHideUi {
     clearTimeout(this.noteT); this.noteT = setTimeout(() => this.closeNote(), CP_TOAST_MS);
   }
   closeNote() { clearTimeout(this.noteT); this.note.hidden = true; this.undo = null }
-  destroy() { clearTimeout(this.noteT); this.btn.remove(); this.note.remove() }
+  destroy() { clearTimeout(this.noteT); this.btn.remove(); this.lockBtn.remove(); this.note.remove() }
 }
 
 /* ---- the list of hidden patterns, from the legend's chip ---- */

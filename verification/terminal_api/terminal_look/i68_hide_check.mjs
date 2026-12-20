@@ -18,8 +18,10 @@
        fits the screen;
      - saved with the chart: two patterns hidden stay hidden after a reload ("2 hidden"); the settings window's Reset keeps
        them; Show all brings both back;
-     - the selection: a click selects (the others faded, its Hide button with no hover), a click on the empty chart keeps it, a
-       click on another switches, a second click clears, Esc clears, Hide on the selected pattern clears it;
+     - the selection: a click selects (the others faded, its Hide button with no hover), a click on the empty chart clears it
+       (CP92, before: kept), a click on another switches, a second click clears, Esc clears, Ctrl+click adds another, Lock keeps
+       one selected through a click outside and Esc and after a reload (saved with the chart), Unlock lets it go, Hide on the
+       selected pattern clears it;
      - the axis (CP84 (1)): the target of the pattern in the default view widens the price axis to the series' room around the
        candles and the target (0.5 %); hidden, the axis is the candles' again; zoomed in until the target is past 1.3 times,
        the axis keeps the candles and "Target ↑" waits at the plot's top edge (4 px) at the target's x; a price axis the
@@ -112,7 +114,7 @@ const inside = (p, g, avoid = []) => p.evaluate(({ g, avoid }) => { const I = wi
   return out.length ? out[Math.floor(out.length / 2)] : null }, { g, avoid });
 /* a point of the plot with no pattern under it (top band first), away from the Hide button */
 const empty = p => p.evaluate(() => { const I = window.__i68, P = I.prim, el = P.el.getBoundingClientRect(), lw = P.lw || P.leftW(), b = P.ui?.btn?.getBoundingClientRect();
-  const away = [b, document.querySelector('.cp-hidlist:not([hidden])')?.getBoundingClientRect(), document.querySelector('.chart-legend')?.getBoundingClientRect()].filter(r => r && r.width);
+  const away = [b, P.ui?.lockBtn && !P.ui.lockBtn.hidden ? P.ui.lockBtn.getBoundingClientRect() : null, document.querySelector('.cp-hidlist:not([hidden])')?.getBoundingClientRect(), document.querySelector('.chart-legend')?.getBoundingClientRect()].filter(r => r && r.width);
   for (const y of [90, 140, 200, 260, 320, 380]) for (let x = P.w * 0.15; x < P.w * 0.85; x += 20) { const px = el.left + lw + x, py = el.top + y;
     if (I.hit(x, y) !== null) continue; if (away.some(r => px > r.left - 40 && px < r.right + 40 && py > r.top - 40 && py < r.bottom + 40)) continue; return [px, py] }
   return null });
@@ -242,15 +244,41 @@ const e1 = await empty(p); await p.mouse.move(e1[0], e1[1], { steps:4 }); await 
 check('selected: its Hide button stays with no hover, at the end of its name', s.sel === A && s.hot === null && !!s.btn && !!s.names[A] && near(s.btn[0], s.el[0] + s.lw + s.names[A][2] + 6) && Object.keys(s.names).length === 1, { sel:s.sel, hot:s.hot, btn:s.btn, names:Object.keys(s.names) });
 const selShot = await shot(p, 'build_5_selected.png', chartClip(s));
 s = await click(e1);
-check('a click on the empty chart keeps the selection', s.sel === A, s.sel);
+check('a click on the empty chart clears the selection (CP92)', s.sel === null, s.sel);
+s = await click(pA);
 s = await click(pB);
 check('a click on another pattern selects that one', s.sel === B, s.sel);
 s = await click(pB);
 check('a second click on the selected pattern clears it', s.sel === null, s.sel);
 s = await click(pA); await p.keyboard.press('Escape'); await p.waitForTimeout(150); s = await S(p);
 check('Esc clears the selection', s.sel === null, s.sel);
+/* CP92: Ctrl+click adds another; Lock keeps one selected (saved with the chart, after a reload too); Unlock lets it go */
+const sels = () => p.evaluate(() => [...window.__i68.prim.sels].sort((a, b) => a - b));
+await click(pA);
+/* B's point away from A's Hide and Lock buttons (in the plot's coordinates), so the Ctrl+click lands on the pattern */
+const btnsAt = await p.evaluate(() => { const P = window.__i68.prim, el = P.el.getBoundingClientRect(), lw = P.lw || P.leftW();
+  return [...document.querySelectorAll('.cp-hide:not([hidden])')].map(b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2 - el.left - lw, r.top + r.height / 2 - el.top] }) });
+const pB2 = (await inside(p, B, btnsAt)) ?? pB;
+await p.keyboard.down('Control'); await click(pB2); await p.keyboard.up('Control');
+let got = await sels();
+check('Ctrl+click adds a second pattern to the selection (both in colour)', got.length === 2 && got.includes(A) && got.includes(B), got);
+await click(await empty(p)); got = await sels();
+check('a click outside clears both', got.length === 0, got);
+await click(pA); { const e = await empty(p); await p.mouse.move(e[0], e[1], { steps:3 }) } await p.waitForTimeout(500);
+const lockBtn = await p.evaluate(() => { const h = document.querySelector('.cp-hide:not(.cp-lock):not([hidden])')?.getBoundingClientRect(), k = document.querySelector('.cp-lock:not([hidden])'); const r = k?.getBoundingClientRect();
+  return r && h ? { gap: r.left - h.right, top: r.top - h.top, text: k.textContent.trim(), pressed: k.getAttribute('aria-pressed') } : null });
+check('Lock stands beside Hide (6 px), "Lock", not pressed', !!lockBtn && near(lockBtn.gap, 6, 1) && near(lockBtn.top, 0, 0.6) && lockBtn.text === 'Lock' && lockBtn.pressed === 'false', lockBtn);
+await p.click('.cp-lock'); await p.waitForTimeout(200);
+await click(await empty(p)); await p.keyboard.press('Escape'); await p.waitForTimeout(150); got = await sels();
+const stLock = (await saved(p)).style?.cpLocked?.['SYNX|1h'] ?? [];
+check('locked: a click outside and Esc keep it selected; saved with the chart by its key', got.length === 1 && got[0] === A && stLock.includes(kA), { got, stLock });
+await p.reload(); await ready(p); got = await sels();
+const after = await p.evaluate(() => { const k = document.querySelector('.cp-lock:not([hidden])'); return k ? { text: k.textContent.trim(), pressed: k.getAttribute('aria-pressed') } : null });
+check('after a reload it is still selected, its button "Unlock" pressed', got.length === 1 && got[0] === A && after?.text === 'Unlock' && after.pressed === 'true', { got, after });
+await p.click('.cp-lock'); await p.waitForTimeout(200); await click(await empty(p)); got = await sels();
+check('Unlock lets it go: the next click outside clears it; nothing saved', got.length === 0 && !((await saved(p)).style?.cpLocked), { got });
 s = await click(pA); await p.mouse.move(e1[0], e1[1], { steps:3 }); await p.waitForTimeout(500);
-await p.click('.cp-hide'); await p.waitForTimeout(200); s = await S(p);
+await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(200); s = await S(p);
 check('Hide on the selected pattern hides it and clears the selection', s.sel === null && s.hidden.includes(kA) && !s.btn, { sel:s.sel, hidden:s.hidden, btn:s.btn });
 
 /* ---- 8. time: a pan frame with a pattern hidden and one selected ---- */
