@@ -10192,7 +10192,7 @@ in its staleness check.
   EXEC-REFINE-17DEC RF49): the Flow indicators are still computed on the page (FL34 about 0.007 ms a candle, 50 ms on 5M), and
   the grid's daily chart with Chart Patterns still drags heavily (PAGE_PERFORMANCE.md section 5, the glide budget).
 - **Status:** fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`; checked on the beta: the worker
-  loads, a 15M switch's longest block 139 ms, a live change 0); tested by its author only.
+  loads, a 15M switch's longest block 139 ms, a live change 0; the user 2026-12-20: "Sudah lancar"); tested by its author only.
 - **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
   not only on the daily chart it was built on.
 

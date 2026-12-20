@@ -27546,6 +27546,9 @@ pattern" default sejak CP74 A, `da7fa00db`, 2026-12-18). Diukur di Node pada can
 778-1.093; menggambar dengan "Recent" dan "Every pattern" sama lamanya (pindaian yang sama). Jadi masalah pindaian sudah ada
 sebelum opsi itu; RF49 memindahkannya ke latar belakang.
 
+**Konfirmasi user 2026-12-20:** ditanya apakah 15M, 5M dan 1H sudah lancar sesudah deploy: "Sudah lancar". Cek agen lain (aturan 8)
+belum dijalankan; ledger `errors/M1012` dan `feature/refine17-rf48` tetap menunggu.
+
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
