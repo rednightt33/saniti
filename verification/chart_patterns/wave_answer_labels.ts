@@ -63,7 +63,7 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wave_answers.txt'), 'utf8')
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; cut_date_index?: number; cut?: number } | undefined;
-    if(answer === 'R' || answer === 'T') continue;                  // T (C7): the touch points drawn are wrong; the picture says nothing of the limits
+    if(answer === 'R' || answer === 'T' || answer === 'S') continue;   // T (C7) the touch points, S (C8) the double or triple drawn are wrong: the picture says nothing of the limits
     if(!it) throw new Error(`wave_answer_labels: ${tag} ${id} is not in its key`);
     const ct = key.closeTop ?? (HIGH_TOP.has(tag) ? 0 : 1);
     const got = find(dataset, it.ticker, profile, it.patternId, ct) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId, ct);

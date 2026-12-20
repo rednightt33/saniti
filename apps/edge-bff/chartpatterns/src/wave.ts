@@ -113,22 +113,25 @@ function touches(env: Env, c: Cand, v: View, u: number) {
     earlier by at most maxLastShort of the height and past it by at most maxLastPast, the height (a top to the trough
     between, a bottom to the high between) at least minH ATR (the box's own, wave.box.minShapeHeightAtr, derived from
     the continuation answers: a reversal's 3 ATR refused 24 of the 68 boxes the user took), the first leg at least
-    dtMinLegAB bars and the last dtMinLegBC; a third alike to them (extremumTol) and apart again makes a triple. n 0:
-    none, 2: a double, 3: a triple, the more of the two sides; h: the largest height of those found (ATR) */
-function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): { n: number; h: number } {
+    dtMinLegAB bars and the last dtMinLegBC; a third alike to them (extremumTol) and apart again makes a triple. The
+    structure kept is the one with the most points, then the tallest: n 0 none, 2 a double, 3 a triple; h its height
+    (ATR); side 1 the tops, -1 the bottoms (view); xs its points' bars, mids the bars between them (the trough or the
+    high) */
+interface Shape { n: number; h: number; side: number; xs: number[]; mids: number[] }
+function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): Shape {
   const r = env.config.reversal, sc = c.scale, a = c.pts[1].x, atr = num(env.atr[a]);
-  if(atr === null || !(atr > 0)) return { n: 0, h: 0 };
+  if(atr === null || !(atr > 0)) return { n: 0, h: 0, side: 0, xs: [], mids: [] };
   const tops: { x: number; p: number }[] = [{ x: a, p: c.pts[1].p }], bots: { x: number; p: number }[] = [];
   for(let x = a + 1; x + sc <= u - 1; x++){
     const h = highPivotAt(v.hi, x + sc, sc); if(h) tops.push({ x, p: h.price });
     const l = lowPivotAt(v.lo, x + sc, sc); if(l) bots.push({ x, p: l.price });
   }
   /* one side: dir 1 the tops (a trough between), -1 the bottoms (a high between); in "depth" terms a top is high */
-  let hBest = 0;
+  let best: Shape = { n: 0, h: 0, side: 0, xs: [], mids: [] };
   const side = (pts: { x: number; p: number }[], dir: 1 | -1) => {
-    let best = 0;
     for(let i = 0; i < pts.length; i++){
-      let n = 1, first = pts[i], prev = pts[i];
+      let n = 1, first = pts[i], prev = pts[i], h = 0;
+      const xs = [first.x], mids: number[] = [];
       for(let j = i + 1; j < pts.length; j++){
         const q = pts[j];
         if(q.x - prev.x < r.minSeparation) continue;
@@ -140,15 +143,15 @@ function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): { n: num
         if(short > r.maxLastShort || past > r.maxLastPast) continue;
         if(n >= 2 && Math.abs(prev.p - q.p) / M > r.extremumTol) continue;
         if(mx - prev.x < r.dtMinLegAB || q.x - mx < r.dtMinLegBC) continue;
-        n++; prev = q; hBest = Math.max(hBest, M / atr);
+        n++; prev = q; h = Math.max(h, M / atr); xs.push(q.x); mids.push(mx);
         if(n >= 3) break;
       }
-      best = Math.max(best, n >= 2 ? n : 0);
+      /* the structure kept: the most points, then the tallest */
+      if(n >= 2 && (n > best.n || (n === best.n && h > best.h))) best = { n, h, side: dir, xs, mids };
     }
-    return best;
   };
-  const n = Math.max(side(tops, 1), side(bots, -1));
-  return { n, h: hBest };
+  side(tops, 1); side(bots, -1);
+  return best;
 }
 /** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1 */
 function boxGates(env: Env, c: Cand, v: View, u: number) {
@@ -286,7 +289,10 @@ export const wave: Detector = {
       /* the zigzag (CP120): the touches of the box's top, of its bottom, and the more touched */
       ...(() => { const t = touches(_env, c, v, last + 1); return { box_touches_top: t.up, box_touches_bottom: t.down, box_touches: Math.max(t.up, t.down) } })(),
       /* the box as a double (2) or triple (3) top or bottom by reversal.ts's rules, 0 none (CP124) */
-      ...(() => { const b = boxShape(_env, c, v, last + 1, 0); return { box_shape: b.n, box_shape_height: b.h } })(),
+      /* and its points, for a chart (galleries; CP124): the side (1 the breakout line's, -1 the far line's), the bars of
+         the alike points and of the troughs or highs between them, null where there is none */
+      ...(() => { const b = boxShape(_env, c, v, last + 1, 0); return { box_shape: b.n, box_shape_height: b.h, box_shape_side: b.side,
+        box_shape_x1: b.xs[0] ?? null, box_shape_x2: b.xs[1] ?? null, box_shape_x3: b.xs[2] ?? null, box_shape_m1: b.mids[0] ?? null, box_shape_m2: b.mids[1] ?? null } })(),
     };
     let path = 0; for(let x = h1.x + 1; x <= last; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
     return {

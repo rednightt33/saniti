@@ -17,7 +17,10 @@ export interface RenderOptions { lines: boolean; hideAfter: number; before?: num
   /** the pattern's lines stop at this bar instead of the breakout bar (a picture cut later than the lines hold) */
   linesTo?: number;
   /** points to mark (orange rings), e.g. the bars a box's lines count as touches (CP122); only those shown are drawn */
-  marks?: { index: number; price: number }[] }
+  marks?: { index: number; price: number }[];
+  /** a zigzag to draw (CP124: a box's double or triple): a thin orange line through the points, orange rings on the alike
+      points, grey ones on the troughs or highs between */
+  zigzag?: { index: number; price: number; alike: boolean }[] }
 export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const W = o.width ?? 720, H = o.height ?? 420, padL = 8, padR = 8, padT = o.title ? 26 : 8, padB = 8;
   const start = p.anchors[0].index, last = Math.min(o.hideAfter, s.C.length - 1);
@@ -66,6 +69,9 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
       if(v !== null && v > lo && v < hi) g += `<line x1="${f(x0)}" x2="${f(x1)}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="${c}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
   }
   if(o.level && shown(o.level.from)) g += `<line x1="${f(X(o.level.from))}" x2="${f(X(last))}" y1="${f(Y(o.level.price))}" y2="${f(Y(o.level.price))}" stroke="#e5484d" stroke-width="1.5"/>`;
+  const zz = (o.zigzag ?? []).filter(m => shown(m.index));
+  if(zz.length > 1) g += `<polyline points="${zz.map(m => f(X(m.index)) + ',' + f(Y(m.price))).join(' ')}" fill="none" stroke="#f59e0b" stroke-width="1.6"/>`;
+  for(const m of zz) g += `<circle cx="${f(X(m.index))}" cy="${f(Y(m.price))}" r="5" fill="#fff" fill-opacity="0.6" stroke="${m.alike ? '#f59e0b' : '#8f8f8f'}" stroke-width="2.2"/>`;
   for(const m of o.marks ?? []) if(shown(m.index) && m.price > lo && m.price < hi)
     g += `<circle cx="${f(X(m.index))}" cy="${f(Y(m.price))}" r="5" fill="none" stroke="#f59e0b" stroke-width="2.2"/>`;
   if(o.title) g += `<text x="${padL}" y="17" font-family="Inter,Arial,sans-serif" font-size="12" fill="#171717">${o.title.replace(/[<&>]/g, '')}</text>`;
