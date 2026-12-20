@@ -12,3 +12,6 @@ C3 c01=Y c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=Y c10=Y c11=Y c12=Y c13=Y
 C4 c01=N c02=Y c03=Y c04=R c05=Y c06=Y c07=Y c08=Y c09=Y c10=N c11=N c12=N c13=R c14=Y c15=Y c16=Y c17=Y c18=Y c19=N c20=Y c21=Y c22=Y c23=Y c24=Y
 # C4: the engine's own type A output with type A on (CP116). c04: "salah kotak" (a screenshot: the box from the first top
 # after the rise, where the sideways starts, to the breakout; the engine's pole ran to a later high inside it)
+C6 c01=Y c02=Y c03=Y c04=Y c05=Y c06=Z c07=Z c08=Y c09=Y c10=Z c11=Y c12=Y c13=K c14=R c15=Y c16=Y c17=Y c18=Z c19=Y c20=Z c21=Z c22=Z c23=R c24=Y
+# C6 (CP121, by the box's touches): Z "Zigzag kurang jelas". With the answers: "zig zag nya bukan hana 1 sided, tapi side
+# atas bawah sepertinya?" (the touches of both lines, not only the more touched one)

@@ -117,8 +117,13 @@ function boxGates(env: Env, c: Cand, v: View, u: number) {
     check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
     check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
   ];
-  /* the zigzag: the more touched of the box's top and bottom (CP120); a limit of 0 reads nothing */
-  if(k.box.minBoxTouches > 0){ const t = touches(env, c, v, u); g.push(check('box_touches', Math.max(t.up, t.down), '>=', k.box.minBoxTouches)) }
+  /* the zigzag on both sides (CP120, CP122): the touches of the box's breakout line and of its far line; a limit of 0
+     reads nothing */
+  if(k.box.minTouchTop > 0 || k.box.minTouchBottom > 0){
+    const t = touches(env, c, v, u);
+    if(k.box.minTouchTop > 0) g.push(check('box_touches_top', t.up, '>=', k.box.minTouchTop));
+    if(k.box.minTouchBottom > 0) g.push(check('box_touches_bottom', t.down, '>=', k.box.minTouchBottom));
+  }
   /* a box that a close passed before u (a breakout that fell back, or a poke while a rule failed, which the box goes on
      from: goesOn): every such poke came back into the box. A poke starts when a close passes the box's top as it stood
      (plus the buffer) and ends when a close comes back to or below that level; the last one must have ended (its lowest
