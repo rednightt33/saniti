@@ -769,6 +769,18 @@ await step('H1 the families open on a click and with Expand all; a count filters
   must(await subs() === 0, 'Collapse all left a family open');
   await page.locator('#mx th[data-fam="0"]').click(); await page.waitForTimeout(100);
   must(await subs() === 3, 'a click did not open Flag and pennant');
+  /* CP91 A: the tree: one vertical line from the family's glyph down to the last sub-pattern's middle, a branch to each name,
+     every branch at the line's x and ending before the sub-pattern's glyph */
+  const tree = await page.evaluate(() => {
+    const fam = document.querySelector('#mx tr.fr.open th.l'), fb = fam.getBoundingClientRect(), fa = getComputedStyle(fam, '::after');
+    const subs = [...document.querySelectorAll('#mx tr.sub')].map(tr => { const th = tr.querySelector('th.l'), tg = th.querySelector('.tg'), b = th.getBoundingClientRect();
+      const v = getComputedStyle(tg, '::before'), hz = getComputedStyle(tg, '::after'), gl = th.querySelector('svg').getBoundingClientRect(), t = tg.getBoundingClientRect();
+      return { last: tr.classList.contains('last'), x: t.left - b.left, vBottom: v.bottom, hTop: hz.top, hEnd: t.left + parseFloat(hz.width), glyph: gl.left, line: v.borderLeftStyle, col: v.borderLeftColor } });
+    return { famLine: fa.content !== 'none' && fa.borderLeftStyle === 'solid', famX: parseFloat(fa.left), subs };
+  });
+  must(tree.famLine && tree.subs.length === 3 && tree.subs.filter(q => q.last).length === 1 && tree.subs[2].last, `the tree's family line or its last mark ${JSON.stringify(tree)}`);
+  must(tree.subs.every(q => q.line === 'solid' && Math.abs(q.x - tree.famX) < 0.6 && q.hEnd < q.glyph), `a branch off the family's line or over the glyph ${JSON.stringify(tree.subs)}`);
+  must(tree.subs.slice(0, 2).every(q => q.vBottom === '0px') && tree.subs[2].vBottom !== '0px', `the line does not stop at the last sub-pattern (└) ${JSON.stringify(tree.subs)}`);
   const cell = page.locator('#mx td[data-cell^="bullish_tight_flag|1D"]');
   if (await cell.count()) {
     const n = +(await cell.innerText()); await cell.click(); await page.waitForTimeout(200);

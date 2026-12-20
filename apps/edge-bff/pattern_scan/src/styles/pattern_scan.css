@@ -176,7 +176,16 @@ table.pmx td.ns{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4
 table.pmx tr.fr th.l{cursor:pointer;color:var(--text);font-weight:500}
 table.pmx tr.fr th.l .cv{display:inline-block;width:14px;color:var(--text-3);transition:transform .15s}table.pmx tr.fr.open th.l .cv{transform:rotate(90deg)}
 table.pmx tr.fr th.l .fc{color:var(--text-3);font-weight:400;margin-left:4px;font-size:11px}
-table.pmx tr.sub th.l{padding-left:22px;color:var(--text-2);font-weight:400;cursor:pointer}
+table.pmx tr.sub th.l{padding-left:34px;color:var(--text-2);font-weight:400;font-size:11px;cursor:pointer;position:relative}
+/* CP91 A (the user 2026-12-20, "opsi A", mockup verification/pattern_scan/mockup_matrix_hierarchy_v1.html): a tree line from the
+   open family's glyph down its sub-patterns, a branch to each, └ at the last */
+table.pmx{--tree-line:color-mix(in srgb,var(--text-3) 45%,transparent)}   /* the mockup's #c9c9c9 on white, both themes */
+table.pmx tr.fr th.l{position:relative}
+table.pmx tr.fr.open th.l::after{content:"";position:absolute;left:20px;top:19px;bottom:0;border-left:1px solid var(--tree-line)}
+table.pmx tr.sub .tg{position:absolute;left:20px;top:0;bottom:0;width:12px;pointer-events:none}
+table.pmx tr.sub .tg::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--tree-line)}
+table.pmx tr.sub.last .tg::before{bottom:50%}
+table.pmx tr.sub .tg::after{content:"";position:absolute;left:0;top:50%;width:9px;border-top:1px solid var(--tree-line)}
 table.pmx tr.sub th.l.on{color:var(--text);font-weight:600}
 table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}#cvw .ser{transition:none}#cvw .ph0 .ring{transition:none}}
