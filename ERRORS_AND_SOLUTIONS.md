@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; fixed in `7422968`, `9559d64`, `e23bbc3` and `726d9ca` on the session branch, not deployed)
+### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; fixed in `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8` and `a96689f` on the session branch, not deployed)
 
 - **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
   N or P: "X terlalu pendek" (c04), "pole salah, yang benar liat SS" (c05, c09), "X belum formed" (c12, c16, c21), and
@@ -9456,6 +9456,12 @@ in its staleness check.
   before): 24 of 24 accepted. Training set, Strict, from the C3 pools: about 600 up and 1,100 down against 3,876 and
   4,302 of the old reading. The whole engine suite, the replays and the look-ahead probe wait for the end of the fine-tune
   (the user's rule, REFINE_HANDOFF.md); the causal test of wave.test.ts passes with type A on.
+- **After (CP116 to CP121, 2026-12-20):** gallery C4 rederived the pole length (at most 189 bars Strict, 196 Loose); the
+  user's C4 c04 ("salah kotak", HEAL 2020) led to Opsi A (a breakout that falls back lets the box go on, its top at the
+  closes), built behind `wave.box.closeTop` and left off: it changed the user's C1 c02 and c07; gallery C5 (13 to 6 for
+  the box going on, no figure separating them) and the user's zigzag rule followed; rally-base-rally and drop-base-drop
+  merged into continuation ("Continuation saja", `base.continuation` 0) and the box's touches counted, their minimum
+  from gallery C6.
 - **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1012`).
 - **Lesson:** a pattern whose eye depends on the whole move (where a pole starts, how long its pause must be) reads it
   from the price since the move began, not from one scale's swings, and its minimum lengths come from the answers.

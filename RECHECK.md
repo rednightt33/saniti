@@ -2642,7 +2642,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1012` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca` | branch | M1012 | 0 |
+| `errors/M1012` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8`, `a96689f` | branch | M1012 | 0 |
 
 ## Hitungan per status
 
