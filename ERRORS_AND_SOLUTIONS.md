@@ -10261,6 +10261,24 @@ in its staleness check.
   (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
+### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
+  stood at the plot's right edge, one over another, with no pattern in view.
+- **Verified cause (code):** `terminal/src/app/cpDraw.ts` `cpPaint` paints a pattern whose span is within `CP_EDGE` (320 px)
+  outside the view, for its labels' room, and M960 kept every name whole inside the plot
+  (`x0 = Math.max(2, Math.min(xa, w - 4 - bw))`): a pattern wholly outside the view slid its name in from the edge. The Hide
+  button follows the name box (`indicators.ts` `placeHide`), so a selected pattern out of view could leave it at the edge too.
+- **General class:** a label kept inside a box for a drawing whose own geometry is outside it (KS-04). Same mechanism checked:
+  the edge target label ("Target ↑") is drawn only when its x is in the plot; a point's name sits at its point; the Hide button
+  was the other one (fixed with it).
+- **Solution:** the name is kept inside the plot only while the pattern's span meets the plot; otherwise it stays at its first
+  point (cut or off the plot); the Hide button hides when the name box is outside the plot. Test
+  `chart_patterns_paint.test.ts` "a pattern wholly outside the view leaves no name in the plot" (four types, both sides; red on
+  the old painter: the name at x 357 of 560). Terminal 2,081 tests; `i68_hide_check` 60/60, `i68_settings_check` 69/69.
+- **Status:** fixed in `b4085ead` on the branch, not deployed. Tested by its author only (ledger `errors/M1013`).
+- **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
