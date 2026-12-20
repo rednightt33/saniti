@@ -27536,6 +27536,16 @@ lain menunggu persetujuan user, aturan 8). `main` `f057c459` → `2698795f`: edg
 screener-worker `bdbe563a` SUCCESS, lainnya SKIPPED; live tetap `6c739f7f` (RAILWAY_CHANGELOG tanggal ini). Dicek di beta: worker
 hitungan termuat, ganti ke 15M blok terpanjang 139 ms, perubahan harga live 0.
 
+**Pertanyaan user 2026-12-20 sesudah deploy:** "Boleh cek sebelum indikator all chart pattern, diaktifkan opsi untuk meng-show semua
+chart pattern yang ada di chart. Apakah kita experiencing this problem? ... instead of hanya menghitung chart pattern di akhir-akhir,
+dia menghitung chart pattern for the whole yang terview di bagian terminal." Dicek (kode dan ukuran): sejak versi pertama I68
+(`d0ffa5a3e`, 2026-12-17) mesin selalu memindai seluruh riwayat (`cpBars(B, 0, B.N)`); pilihan Show hanya memilih pola yang
+digambar sesudah pindaian (default lama "Recent, one per move" menggambar paling banyak 3 pola dari 260 candle terakhir; "Every
+pattern" default sejak CP74 A, `da7fa00db`, 2026-12-18). Diukur di Node pada candle AALI dari beta, rumus sebelum opsi itu
+(`da7fa00db^`) lawan sekarang (`2698795f`): D 251-514 ms lawan 282-439, 15M 863-1.074 lawan 901-1.173, 5M 1.058-1.163 lawan
+778-1.093; menggambar dengan "Recent" dan "Every pattern" sama lamanya (pindaian yang sama). Jadi masalah pindaian sudah ada
+sebelum opsi itu; RF49 memindahkannya ke latar belakang.
+
 **Terbuka sesudah ronde 5 (pemilik agen utama):** M979 (teks rentang Statistics terpotong; pemicu ronde Terminal atau ronde cek
 berikutnya); M991 (kode lama situs live bisa menghapus alert beta pada gambar layout; selesai sendiri saat `live` dipindah ke
 commit yang memuat RF36; pemicu pemindahan `live` itu); migrasi `20261219_020` diterapkan dengan go user sebelum deploy beta;
