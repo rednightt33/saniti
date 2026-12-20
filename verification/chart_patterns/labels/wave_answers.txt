@@ -1,0 +1,5 @@
+# The user's answers to the continuation galleries (EXEC-CHART-PATTERNS CP110, CP111), as pasted.
+C1 c01=Y c02=R c03=Y c04=P c05=R c06=R c07=Y c08=Y c09=R c10=N c11=R c12=R c13=Y c14=R c15=Y c16=R c17=R c18=Y c19=Y c20=Y c21=R c22=R c23=R c24=R
+# c02: liat ss (the pole starts at the low of the whole move) / c03: sangat tepat / c04: X terlalu pendek / c05: pole salah,
+# yang benar liat SS (a bounce inside a fall) / c07: sannga tepat / c09: pole salah mirip case 5/24 / c11: seharusnya liat
+# SS (a long pole and a long box) / c12, c16, c21: X belum formed
