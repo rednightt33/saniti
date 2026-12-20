@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-CHART-PATTERNS CP91 A (the Pattern Scan matrix's tree lines): the beta (`edge-bff`) on `217d42ff`; another session's beta deploy of `2698795f` recorded
+
+- **The user's words (2026-12-20):** "opsi A", then "Bangun dan deploy".
+- **What moved:** the Pattern Scan page's patterns x timeframe matrix hangs an open family's sub-patterns from it by a tree line
+  (├, └ at the last), as mockup A; records. No migration, no variable.
+- **Sync:** `origin/main` `2698795f`, merged into the session branch; the beta `/version` `2698795f` (edge-bff `618d8f8b`
+  SUCCESS 04:55 UTC; **not recorded before**: another session's push of `main`, recorded here), the live site `6c739f7f`;
+  pattern-worker and screener-worker SLEEPING; nothing WAITING or BUILDING. Checks: the page's look check 43/43 (H1 measures the
+  tree), vitest 73 and build on the merged result; the Screener's bundle test 35/35.
+- **Push:** `main` `2698795f` → `217d42ff` (fast-forward, 05:29 UTC): **`edge-bff` (the beta) `1c6b7c10`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED.
+- **Checks (after):** the beta `/version` `217d42ff`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `618d8f8b` (`2698795f`).
+
 ## 2026-12-19 — ERRORS M1011 (the bundle tests' icon version): the beta (`edge-bff`) on `242f6fab`
 
 - **The user's words (2026-12-19):** to the question (a push of `main` rebuilding the beta's edge-bff with tests only, no change
