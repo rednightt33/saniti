@@ -474,8 +474,10 @@ function terminalTf(tf) { shownTerminal(f => f.contentWindow?.postMessage({ sour
 function openAlertChart(alert) {
     const ask = EdgeWorkspace.alertChart(alert);
     if (!ask || !shellGo) return false;
-    try { localStorage.setItem("ml.symbol", ask.ticker); if (ask.tf && !ask.layout) localStorage.setItem("ml.tf", ask.tf); } catch { /* storage off */ }
-    if (wsInUse()) workspace.link("terminal", ask.ticker); else shellGo("terminal");
+    // the ticker of the tab: the alert's, or chart 1's when another chart of the layout open now shows the alert's
+    let ticker = ask.ticker;
+    try { ticker = EdgeWorkspace.tabTicker(ask, k => localStorage.getItem(k)); localStorage.setItem("ml.symbol", ticker); if (ask.tf && !ask.layout) localStorage.setItem("ml.tf", ask.tf); } catch { /* storage off */ }
+    if (wsInUse()) workspace.link("terminal", ticker); else shellGo("terminal");
     shownTerminal(f => { f[EdgeWorkspace.HAND] = ask; f.contentWindow?.postMessage({ source:"edge", type:EdgeWorkspace.HAND_MESSAGE }, location.origin); });
     return true;
 }

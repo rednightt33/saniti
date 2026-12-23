@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=4c4b105d67445e8c07c3b7409e4c751b1d560f6fbe32902d6e0fafd709056a74 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=538a3d7dbf56817c419982845eff1a1188c5f458e36a3978f6b197b2dadc3ae0 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -54,6 +54,7 @@ var EdgeWorkspace = (() => {
     priceText: () => priceText,
     randomTabId: () => randomTabId,
     search: () => search,
+    tabTicker: () => tabTicker,
     validQuote: () => validQuote,
     withOpen: () => withOpen
   });
@@ -323,6 +324,20 @@ var EdgeWorkspace = (() => {
   }
 
   // shared/alert-open.ts
+  var chartsOf = (grid) => grid && typeof grid.a === "string" ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
+  function chartWith(grid, ticker) {
+    for (let k = 0, n = chartsOf(grid); n > 1 && k < n; k++) if (grid.cells?.[k]?.s === ticker) return k;
+    return null;
+  }
+  function tabTicker(ask, get) {
+    try {
+      if (!ask.layout || JSON.parse(get("ml.layout.active") || "null")?.id !== ask.layout) return ask.ticker;
+      const grid = JSON.parse(get("ml.layout.gridbase") || "null"), own = grid?.cells?.[0]?.s;
+      return chartWith(grid, ask.ticker) && typeof own === "string" && TICKER.test(own) ? own : ask.ticker;
+    } catch {
+      return ask.ticker;
+    }
+  }
   var HAND = "edgeAlert";
   var HAND_MESSAGE = "alert-chart";
   var TICKER = /^[A-Z0-9]{1,12}$/;

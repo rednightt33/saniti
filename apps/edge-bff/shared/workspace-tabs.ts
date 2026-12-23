@@ -34,7 +34,7 @@ import { ACCOUNT_KEY, ACCOUNT_WAIT, GRID_KEY, accountText, isTabSetting, readAcc
 export { COPY_EVENT, OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, TAB_ID, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from './workspace-open.ts';
 export { accountPage } from './workspace-account.ts';
 /* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
-export { HAND, HAND_MESSAGE, alertChart } from './alert-open.ts';
+export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;

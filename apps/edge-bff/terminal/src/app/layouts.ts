@@ -32,7 +32,8 @@ import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGr
 import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
 import { followTab } from './tab';
-import { FOCUS_KEY, HAND, HAND_MESSAGE, type AlertChart } from '../../../shared/alert-open';
+import { FOCUS_KEY, HAND, HAND_MESSAGE, chartWith, chartsOf, type AlertChart } from '../../../shared/alert-open';
+export { chartWith, chartsOf };
 import { onDispose } from './life';
 import { askLocked } from './locked';
 import { dateFormat } from '../data/intlCache';
@@ -54,14 +55,14 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
   'ml.wl.'] as const;                        // EXEC-TERMINAL-ALERTS A6: the list the Watchlist panel shows, the account's lists, not the chart's
 
-export const ACTIVE_KEY = 'ml.layout.active';
+export const ACTIVE_KEY = 'ml.layout.active';      // read by the shell too (shared/alert-open.ts tabTicker), with GRID_BASE_KEY
 const AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
 /** RF36: the open layout's id in its mark (the stored text of ACTIVE_KEY, written when a layout is opened or saved), or null */
 export function activeLayoutId(mark: string | null): string | null {
   try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
   catch { return null }
 }
-const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
+export const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;
 const TF_LABEL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 
@@ -73,8 +74,6 @@ export function snapshotOf(get: (k: string) => string | null): Record<string, st
 }
 /** one text per state, whatever the order of its keys (the unsaved-changes check) */
 export const canonical = (s: Record<string, string>) => JSON.stringify(Object.keys(s).filter(k => (LAYOUT_KEYS as readonly string[]).includes(k)).sort().map(k => [k, s[k]]));
-/** the number of charts of a layout's grid: the first character of its arrangement's id (1 without a grid) */
-export const chartsOf = (grid?: LayoutGrid | null) => grid && typeof grid.a === 'string' ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
 /** the menu's one line: the number of charts of a multi-chart layout, then the main chart's timeframe and number of indicators */
 export function summaryOf(s: Record<string, string>, grid?: LayoutGrid | null) {
   let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
@@ -116,10 +115,11 @@ const ICON = {
    rule for unsaved changes included (initLayouts takeAlert). */
 const frame = () => { try { return window.frameElement as (HTMLElement & { [HAND]?: Asked }) | null } catch { return null } };
 /** the alert's ticker and timeframe become the page's; its line or indicator is marked once the chart is there (app/alerts.ts) */
+const markAlert = (ask: AlertChart) => { if (ask.layout && ask.alert) try { sessionStorage.setItem(FOCUS_KEY, ask.alert) } catch { /* storage off: the chart opens without the mark */ } };
 const alertOn = (ask: AlertChart) => {
   store.set('ml.symbol', ask.ticker); followTab(ask.ticker);
   if (ask.tf) store.set('ml.tf', ask.tf);
-  if (ask.layout && ask.alert) try { sessionStorage.setItem(FOCUS_KEY, ask.alert) } catch { /* storage off: the chart opens without the mark */ }
+  markAlert(ask);
 };
 /** the stored page becomes the layout (its settings, its mark, its saved state), for an alert on its ticker and timeframe */
 const storeLayout = (state: Record<string, string>, a: Active, ask?: AlertChart) => {
@@ -322,7 +322,11 @@ export function initLayouts(ctx: Ctx) {
   const load = async (state: Record<string, string>, a: Active, grid: LayoutGrid | null, ask?: AlertChart) => {
     switching = true; clearTimeout(timer); timer = 0;
     if (hook) { hook.apply(grid); grid ? store.set(GRID_BASE_KEY, gridCanonical(grid)) : store.remove(GRID_BASE_KEY) }   // the grid, its tickers, charts 2-4
-    storeLayout(state, a, ask);                                // after the grid, which writes the main chart's ticker
+    /* a layout of several charts (the check of 2026-12-23): the chart that shows the alert's ticker shows the alert, and the others stay
+       as saved (chart 1 took the ticker, and the next save wrote it over the layout); none of them: chart 1 takes it, as the page */
+    const at = ask && G() ? chartWith(grid, ask.ticker) : null;
+    storeLayout(state, a, at === null ? ask : undefined);      // after the grid, which writes the main chart's ticker
+    if (ask && at !== null) { hook!.start(at, ask.tf); markAlert(ask) }
     location.reload();
   };
   /* EXEC-ALERT-LAYOUTS L4: the Alerts panel names the layout an alert's line is in and opens it (app/alerts.ts focus) */
@@ -330,6 +334,8 @@ export function initLayouts(ctx: Ctx) {
   ctx.openLayout = (id: string) => openLayout(id);
   const openLayout = async (id: string, ask?: AlertChart) => {
     if (active && id === active.id && !ask && !dirty()) { closeMenu(true); return }
+    /* an alert's layout that no longer exists: nothing is left for it, so nothing is asked first (the check of 2026-12-23) */
+    if (ask && dirty() && await layoutsApi.get(id).then(() => false, e => e instanceof LayoutApiError && e.status === 404)) { hand({ ...ask, layout:null, gone:true }); takeAlert(); return }
     await flush(); if (!(await okToLeave())) return;
     try {
       const l = await layoutsApi.get(id);
@@ -352,6 +358,10 @@ export function initLayouts(ctx: Ctx) {
     if (!f || !ask) return;
     delete f[HAND];
     if (ask.layout && !(active?.id === ask.layout && !stale && owns())) { openLayout(ask.layout, ask); return }
+    /* several charts: the one that shows the ticker is chosen and takes the timeframe, whichever was chosen before; none: chart 1 */
+    const at = chartWith(gridNow(), ask.ticker);
+    if (at !== null) { markAlert(ask); hook!.show(at, ask.tf); if (ask.gone) say(`This alert's layout no longer exists. ${ask.ticker} is shown without it.`, true); return }
+    if (gridNow()) hook!.show(0, null);
     const b = ask.tf ? document.querySelector<HTMLButtonElement>(`#timeframeGroup button[data-timeframe="${CSS.escape(ask.tf)}"]`) : null;
     const here = !!ask.tried || ask.ticker === ctx.SYMBOL, press = !ask.tried && !!b && !b.disabled && !b.classList.contains('active');
     // the page is built again (a reload on the ticker, the timeframe in place): the sentence is said on the new one, once

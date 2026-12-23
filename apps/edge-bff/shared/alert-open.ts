@@ -7,6 +7,26 @@
 
 export interface AlertChart { alert: string; ticker: string; tf: string | null; layout: string | null }
 
+/** the number of charts of a layout's grid (data/layoutsApi.ts LayoutGrid): the first character of its arrangement's id (1 without
+    a grid) */
+export const chartsOf = (grid?: { a?: unknown } | null) => grid && typeof grid.a === 'string' ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
+/** the first chart of a grid that shows a ticker (0: chart 1); null when none does, or with one chart */
+export function chartWith(grid: { a?: unknown; cells?: Record<number, { s?: string } | undefined> } | null | undefined, ticker: string): number | null {
+  for (let k = 0, n = chartsOf(grid); n > 1 && k < n; k++) if (grid!.cells?.[k]?.s === ticker) return k;
+  return null;
+}
+/** the ticker of the tab an alert opens in (the check of 2026-12-23): the alert's own, but with its layout open already and the
+    alert's ticker in another chart of it, the layout's chart 1. A tab is its chart 1's: opened on the alert's ticker, chart 1
+    lost its own, the next save wrote that over the layout, and every press on the alert opened one more tab. `get` reads the
+    Terminal's stored values (ml.layout.active, ml.layout.gridbase) */
+export function tabTicker(ask: AlertChart, get: (key: string) => string | null): string {
+  try {
+    if (!ask.layout || JSON.parse(get('ml.layout.active') || 'null')?.id !== ask.layout) return ask.ticker;
+    const grid = JSON.parse(get('ml.layout.gridbase') || 'null'), own = grid?.cells?.[0]?.s;
+    return chartWith(grid, ask.ticker) && typeof own === 'string' && TICKER.test(own) ? own : ask.ticker;
+  } catch { return ask.ticker }
+}
+
 /** the property of the Terminal's frame that carries the request, and the message that tells an open Terminal to read it */
 export const HAND = 'edgeAlert';
 export const HAND_MESSAGE = 'alert-chart';
