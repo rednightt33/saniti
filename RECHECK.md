@@ -2635,7 +2635,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1015` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | branch | M1015 | 0 |
 | `errors/M1016` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | branch | M1016 | 0 |
 | `errors/M1017` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | branch | M1017 | 0 |
-| `errors/M1018` | A wedge on a level floor was reported whatever its height | `62b9dfb`, `b269c32` | branch | M1018 | 0 |
+| `errors/M1018` | A wedge on a level floor was reported whatever its height | `62b9dfb`, `b269c32`, `75cc571` | branch | M1018 | 0 |
 
 ### Chart patterns: double and triple tops and bottoms (1)
 
