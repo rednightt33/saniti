@@ -9645,7 +9645,10 @@ in its staleness check.
 - **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
   between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
 - **General class:** a browser check that passes or fails on timing (KS-29).
-- **Seen again:** 2026-12-23, one run of `look_check11` on `b4d14693`, the same four readings (no change of the maps in it).
+- **Seen again:** 2026-12-23, one run of `look_check11` on `b4d14693`, the same four readings (no change of the maps in it);
+  the run on `main` `c65e5bda` the same hour passed the step. The step's gestures repeated alone, 18 rounds on each of the two
+  builds at 1152 x 800 on a busy machine: the scale came back every time, so the cause lies in what the check does before it
+  (the two other panels' stretch and zoom), not in the map's double-click alone.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 

@@ -27908,6 +27908,9 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   `test_alerts.py` 34, `telegram_pairs.mjs` (mockup di samping build, setiap keadaan dan interaksi, 1440/390/360, gelap).
 - Dicek ulang di hasil akhir: 191 alert dari setiap indikator tersimpan (`flow_save_check.mjs`), `page_check`, `rail_check`,
   `layouts_check`, `line_gap_pairs` dan `mockup_pairs` lolos.
+- Pemisahan antar pengguna: `test_two_users_every_route.py` kini menautkan Telegram pengguna A lalu memanggil setiap rute sebagai
+  pengguna B; tidak ada data A yang terbaca atau berubah. `look_check11` di build ini dan di `main` memberi temuan merah yang
+  sama (label kotak di chart, sudah lama diketahui), ditambah M947 yang acak (tidak berulang dalam 18 putaran di tiap build).
 - Yang diperlukan untuk deploy: (1) bot baru di @BotFather oleh user, tokennya hanya di variabel Railway edge-bff; (2) DRYRUN
   lalu APPLY migrasi, sekaligus membaca apakah akun admin beta punya baris di `edge_bff.users`; (3) `main` maju (edge-bff
   beta) dan upload alert-worker; (4) variabel baru dicatat di `.railway/railway.ts`; (5) tes nyata di akun admin.

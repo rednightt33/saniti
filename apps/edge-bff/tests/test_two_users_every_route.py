@@ -16,6 +16,7 @@ FakeOrc (conftest.py) is owner-aware for the routes that rely on Orc alone, and 
 call) runs against an owner-aware stand-in of Orc's download route.
 """
 import asyncio
+from dataclasses import replace
 import json
 import re
 import secrets
@@ -26,7 +27,7 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from app import alerts as alerts_module, hooks, main as main_module
+from app import alerts as alerts_module, hooks, main as main_module, telegram_alerts
 from app.client import OrcError
 from app.main import create_app
 from conftest import FakeOrc
@@ -35,6 +36,7 @@ from test_presets import CONFIG as PRESET_CONFIG
 from test_principal import db, make_user, on, sign_in, workers  # noqa: F401 - the fixtures
 from test_route_table import PRINCIPAL_ONLY, PUBLIC
 from test_screener import item_id, screen_item
+from test_telegram_alerts import TOKEN, Bot
 
 # path parameters that name one owner's row: another owner's request names nothing (404, or 409 on a create-or-replace
 # PUT, as for an id of one's own: nothing learned)
@@ -64,7 +66,7 @@ BODIES = {
     ('POST', '/api/v1/alerts'): {'name': 'Alice alert', 'message': 'alice-only', 'ticker': 'BBCA', 'timeframe': '1D', 'trigger': 'bar',
                                  'conditions': [{'kind': 'test', 'test': {'kind': 'state', 'lhs': {'kind': 'price', 'field': 'close'},
                                                                           'op': 'gt', 'rhs': {'value': 9000}}}],
-                                 'notify': {'toast': True, 'browser': False, 'email': False, 'sound': None}},
+                                 'notify': {'toast': True, 'browser': False, 'email': False, 'telegram': True, 'sound': None}},
     ('PATCH', '/api/v1/alerts/{alert_id}'): {'name': 'Taken over', 'status': 'paused'},
     ('POST', '/api/v1/alerts/bulk'): {'action': 'delete', 'ids': ['a_' + '0' * 20]},
     ('PUT', '/api/v1/alerts/settings'): {'panel': 'alerts'},
@@ -233,7 +235,9 @@ def concrete(route, method, ids):
 def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
     orc = ExportOrc()
     monkeypatch.setattr(main_module.httpx, 'AsyncClient', download_stand_in(orc, on.orc_url))
-    app = create_app(on, store, orc)
+    app = create_app(replace(on, telegram_alert_bot_token=TOKEN), store, orc)
+    telegram = app.state.alerts.telegram                                # EXEC-ALERT-TELEGRAM: its Bot API stood in
+    telegram.transport, telegram.username = httpx.MockTransport(Bot()), 'edge_alerts_test_bot'
     with TestClient(app) as client:
         a, b = Person(client), Person(client)
         alice, bob = make_user(store, 'alice', 'alice-password'), make_user(store, 'bob_b', 'bob-password')
@@ -271,15 +275,27 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
             assert r.status_code in (200, 201, 204), (path, r.text)
         # EXEC-TERMINAL-ALERTS A4: A's alert (the worker's reading stood in), its settings and one firing in its log
         monkeypatch.setattr(alerts_module.WorkerClient, 'ready', property(lambda self: True))
+        # the walk reads the stream to its end: the page's own reconnect time is not waited for here
+        monkeypatch.setattr(alerts_module, 'STREAM_SECONDS', 1)
         monkeypatch.setattr(alerts_module.WorkerClient, 'validate', lambda self, x: {'ok': True, 'reads_flow': False, 'conditions': x['conditions']})
+        # EXEC-ALERT-TELEGRAM: A's chat (a code of its own, sent to the bot), a code not used yet, and below a message waiting
+        def telegram_code():
+            made_code = a.post('/api/v1/alerts/telegram/link', headers=ha)
+            assert made_code.status_code == 200, made_code.text
+            return made_code.json()['url'].rsplit('start=', 1)[1]
+        chat = {'id': 765000111, 'type': 'private', 'first_name': 'Alice chat', 'username': 'alice_chat'}
+        said = client.post(telegram_alerts.HOOK_PATH, headers={'X-Telegram-Bot-Api-Secret-Token': telegram_alerts.webhook_secret(TOKEN)},
+                           json={'update_id': 1, 'message': {'message_id': 1, 'chat': chat, 'from': chat, 'text': f'/start {telegram_code()}'}})
+        assert said.status_code == 200 and a.get('/api/v1/alerts/telegram').json()['link']['name'] == 'Alice chat', said.text
+        spare = telegram_code()
         made_alert = a.post('/api/v1/alerts', headers=ha, json=BODIES[('POST', '/api/v1/alerts')])
         assert made_alert.status_code == 201, made_alert.text
         alert_id = made_alert.json()['alert_id']
         assert a.put('/api/v1/alerts/settings', headers=ha, json={'panel': 'watchlist'}).status_code == 200
         # ERRORS M926 (3): `now` is the moment the firing is applied, a datetime since the D-03 rule (app/alerts.py apply: a
         # firing dated when the worker read it); the number 60 this call passed before broke at `(now - fired).total_seconds()`
-        assert alerts_module.AlertStore(store, on.site).apply({'firing_id': 'alice-1', 'alert_id': alert_id, 'values': {}},
-                                                              app.state.auth.owner_principal) is not None
+        assert app.state.alerts.store.apply({'firing_id': 'alice-1', 'alert_id': alert_id, 'values': {}},
+                                             app.state.auth.owner_principal) is not None
         listed = a.post('/api/v1/watchlist/lists', headers=ha, json=BODIES[('POST', '/api/v1/watchlist/lists')])
         assert listed.status_code == 201, listed.text
         list_id = listed.json()['list']['id']
@@ -308,7 +324,8 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                'ticker': lambda path: 'BBRI' if '/drawings/' in path else 'BBCA', 'set_id': 'chart',
                'key': 'ml.my', 'kind': 'indicator', 'name': 'radar-days', 'path': 'v1/bundle',
                'user_id': str(alice['user_id']), 'ticket_id': str(ticket), 'position': '1', 'alert_id': alert_id}
-        content = [alice['owner_key'], 'alice-only', 'Alice swing', 'Alice preset', 'Alice banks', 'Alice alert']
+        content = [alice['owner_key'], 'alice-only', 'Alice swing', 'Alice preset', 'Alice banks', 'Alice alert',
+                   'Alice chat', 'alice_chat', str(chat['id']), spare]
         before, orc_before = rows_of(store, alice['owner_key'], tables), orc.state_of(alice['owner_key'])
         ubefore = user_rows_of(store, alice['user_id'], utables)
         problems, walked = [], 0
