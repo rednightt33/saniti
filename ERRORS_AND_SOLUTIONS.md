@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` on the session branch, not deployed)
+### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the session branch, not deployed)
 
 - **Symptom:** gallery I2 (24 wedges at random after M1014's fix, stocks never shown): 17 accepted, one short of the 18
   its claim asked. Screenshots of i20 and i23, "ada gap besar X": the upper line joins a spike and a late high, and the

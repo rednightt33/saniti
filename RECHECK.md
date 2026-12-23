@@ -2632,7 +2632,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M999` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | branch | M999 | 0 |
-| `errors/M1015` | A wedge's line runs far over the price for most of its length | `cdd88e4` | branch | M1015 | 0 |
+| `errors/M1015` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | branch | M1015 | 0 |
 
 ### Chart patterns: double and triple tops and bottoms (1)
 

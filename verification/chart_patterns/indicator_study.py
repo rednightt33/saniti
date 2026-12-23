@@ -140,6 +140,13 @@ def main():
         final, every = [r for r in every if r.get('set') == 'test'], [r for r in every if r.get('set') != 'test']
         rows, sure = [r for r in every if r['answer'] != 'R'], [r for r in every if r['answer'] in 'YR']
         loose = limits(block)
+        for r in every + final:                 # the empty space at the share of the width the answers picked
+            if 'empty_runs' in r['figures']:
+                r['figures']['empty_run'] = (r['figures']['empty_runs'] or {}).get(f"{loose['emptyOver']:.2f}")
+        # a figure a limit reads must be in the rows: a missing one passes its limit without a word
+        gone = [lim[1] for lim in lims if not any(lim[1] in r['figures'] for r in rows)]
+        if gone:
+            sys.exit(f'{fam}: the pictures carry no figure for the limits on {gone}')
         left = [r for r in rows if all(L.passes({**r['figures'], 'type': r['type']}, lim, loose[lim[0]]) for lim in lims)]
         out += [f'## {title}', '']
         for what, group, key in [('Geometry the engine already judges (the check of the test)', rows, 'figures'), ('Indicators, every answered picture', rows, 'indicators'),
