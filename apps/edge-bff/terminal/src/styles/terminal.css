@@ -803,6 +803,7 @@ body{font-variant-numeric:tabular-nums}
 .ind-row b .ind-ok{font-style:normal;color:var(--text-3);font-weight:500}
 .idlg-foot .sp{flex:1}
 .idlg-btn{height:36px;padding:0 16px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;color:var(--text)}
+@media (max-width:640px){.idlg-foot .idlg-btn{padding:0 11px;white-space:nowrap}}   /* "Save as preset…" on one line at 390 px (EXEC-REFINE-23DEC D14) */
 .idlg-btn:hover{background:var(--hover)}
 .idlg-btn.pri{background:#171717;border-color:#171717;color:#fff}
 .idlg-btn.pri:hover{background:#000}
@@ -1252,6 +1253,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 /* EXEC-REFINE-17DEC RF21: where the chart has notes at its top right, its legend ends before them (app/flow.ts --tfn-w); a
    phone has them at the foot (above) */
 @media(min-width:901px){.chart-wrap.has-tfn>.chart-legend{right:calc(var(--ax-r,0px) + 12px + var(--tfn-w,0px) + 12px)}}
+/* EXEC-REFINE-23DEC D14 (KS-01): the note stands beside the date line alone; the indicators' lines under it have the room up to
+   the axis (a name was cut, "BB (20, close, SMA,…", with 180 px free beside it) */
+@media(min-width:901px){html.fit .chart-wrap.has-tfn>.chart-legend .ind-row{width:max-content;max-width:calc(100% + var(--tfn-w,0px) + 12px)}}
 /* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
@@ -1490,7 +1494,11 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    the board alone to a second line at the far right at every laptop width up to 1440 px */
 .rp-ctl:has(>#accTop),.rp-ctl:has(>#fdTop){flex-wrap:nowrap;container-type:inline-size}
 @container (max-width:264px){#accTop,#fdTop{flex:1 1 auto;min-width:0;display:flex}#accTop button,#fdTop button{flex:1 1 0;min-width:0;padding:0 2px}}
-.bs-ctl{flex-wrap:nowrap;gap:4px}.bs-ctl .rp-sel{min-width:0;flex:0 1 auto}.bs-ctl .seg{flex:none}.bs-ctl .seg button{padding:0 6px}   /* one row, as the map's (287px at the default panel width) */
+.bs-ctl{flex-wrap:wrap;gap:4px}.bs-ctl .rp-sel{min-width:0;flex:0 1 auto}.bs-ctl .seg{flex:none}.bs-ctl .seg button{padding:0 6px}   /* one row, as the map's (287px at the default panel width) */
+/* EXEC-REFINE-23DEC D14 (ERRORS M1016): the narrow panel (280 px under a 1400 px window) read "All invest": there Net | Gross takes
+   the first line whole and the two choices share the second */
+.bs-ctl{container-type:inline-size}
+@container (max-width:281px){.bs-ctl .seg{flex:1 0 100%;display:flex}.bs-ctl .seg button{flex:1}.bs-ctl .rp-sel{flex:1 1 0}.bs-ctl #bsInv{margin-left:0}}
 .tag.fdm-t0,.tag.fdm-t1,.tag.fdm-t2,.tag.fdm-t3{color:#fff;font-weight:var(--fw-semibold)}
 .tag.fdm-t4,.tag.fdm-t5,.tag.fdm-t6,.tag.fdm-t7,.tag.fdm-t8{background:var(--sel);color:var(--text-2);font-weight:var(--fw-semibold)}   /* a flat part: no direction colour */
 /* EXEC-QA5-FIX (QA F5): a quadrant takes the colour of the side that absorbs, as the window's Foreign blue / Domestic orange */
@@ -1797,6 +1805,7 @@ html.fit .chart-legend .ind-row{min-height:24px}
 .tvbar.tb-fit2 .lay-btn{max-width:84px;padding:0 6px}
 .tvbar.tb-fit2 .seg-pill button{padding:0 7px}
 .tvbar.tb-fit4 .timeframes button{padding:0 5px}
+.tvbar.tb-fit4 .seg-pill button{padding:0 5px}.tvbar.tb-fit4 .symbol-pill{padding:0 6px}   /* the room the word "Layout" takes (app/grid/grid.css) */
 /* C1207-J03: the bar's controls keep their own width; only the search box gives way (to its icon). A button that could
    shrink lost the width its semibold label keeps (data-text) while the bar was full and took it back when its window
    opened: Indicators grew 1 px and moved every control after it (the + button was squeezed from 30 to 25.7 px too) */

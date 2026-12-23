@@ -79,6 +79,10 @@
 .iw-tog{border:0;background:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer;padding:0 6px 0 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .iw-tog .iw-chev{display:inline-block;transition:transform .15s;color:var(--text-3)}.iw-tog[aria-expanded="false"] .iw-chev{transform:rotate(-90deg)}
 .iw-sort{white-space:nowrap}.iw-sort[hidden]{display:none}
+.iw-tt,.iw-scope{white-space:nowrap}
+/* a phone (EXEC-REFINE-23DEC D14, D22; KS-01, KS-04): the control row in two lines, Line | Candle whole with the Tooltip switch at its
+   right; the table's title and dates on one line, its two buttons on the next */
+@media (max-width:640px){.iw-ctl,.iw-thead{flex-wrap:wrap}.iw-thead{row-gap:4px}.iw-thead .iw-grow{flex:1 0 100%;height:0;margin-top:-4px}.iw-thead .iw-sort{margin-left:auto}}
 .iw-lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);cursor:pointer}
 .iw-tbl{flex:1 1 auto;min-height:0;overflow:auto;container-type:inline-size}
 .iw-tbl[hidden]{display:none}

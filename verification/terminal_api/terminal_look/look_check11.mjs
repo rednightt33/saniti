@@ -853,6 +853,12 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
         /* UD251: the toolbar has no Session lines switch (each chart's is in its legend line) */
         ses:!document.querySelector('#sessionPill, .ses-pill') } });
     J.tbD = await tb();
+    /* EXEC-REFINE-23DEC D14 (the user 2026-12-23: "nanti di audit juga sekalian mana2 saja yang seperti ini"; ERRORS M1016, KS-01): with the
+       right panel open the word "Layout" and the Broker summary's choices are read whole (they were "La…" and "All invest") */
+    J.words = await p.evaluate(() => { const n = document.querySelector('#layoutBtn .lay-name'), c = document.createElement('canvas').getContext('2d');
+      const sel = [...document.querySelectorAll('.bs-ctl select')].map(e => { const st = getComputedStyle(e); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return [e.id, +(e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - c.measureText(e.selectedOptions[0].text).width).toFixed(1)] });
+      return { layout:[n.scrollWidth, n.clientWidth], sel } });
+    check(`D14 (${nm}, right panel open): "Layout" and the Broker summary's investor and market choices whole`, J.words.layout[0] <= J.words.layout[1] && J.words.sel.length === 2 && J.words.sel.every(([, free]) => free >= -0.5), J.words);
     const lefts = () => p.evaluate(() => ['indBtn', 'evBtn', 'modeGroup', 'symSearch', 'fullBtn'].map(i => document.getElementById(i)?.getBoundingClientRect()).map(r => r ? +r.left.toFixed(2) : null));
     J.open = {};
     for (const id of ['indBtn', 'evBtn']) {

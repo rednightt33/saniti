@@ -3,6 +3,8 @@
 .ind-bandc{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--text-2);cursor:pointer;pointer-events:auto;white-space:nowrap}
 .ind-bandc[hidden]{display:none}
 .ind-bandc:hover{color:var(--text)}
+/* a narrow chart: the switch alone, its words kept for a screen reader and its tooltip (they cut the indicator's own name) */
+html.ind-narrow .ind-bandc > span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ind-bandc:has(input:disabled){opacity:.5;cursor:default}
 .ind-bandc .toggle{--w:26px;--h:15px;--pad:2px}
 .bandc-tip{position:absolute;z-index:6;pointer-events:none;padding:3px 8px;border-radius:5px;color:#fff;font:500 12px/16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
