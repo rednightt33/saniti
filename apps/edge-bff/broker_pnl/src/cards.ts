@@ -87,6 +87,11 @@ export function scatterPeek(cv: HTMLElement | null, t: string | null): boolean {
 const live = () => { for (const el of [...SCATTERS.keys()]) if (!el.isConnected) SCATTERS.delete(el); return [...SCATTERS.values()] };
 export const scattersSelect = () => live().forEach(s => s.sel());
 export const scattersRedraw = () => live().forEach(s => s.redraw());
+/* the plot follows its card's box, whatever changed it (KNOWN SLOP KS-02): the selected stock's card may take the whole row after
+   the scatter was drawn (renderTrap's tc-full), and a drawing kept from the narrower box stood 328 px wide in a 646 px card */
+const DRAWN = new WeakMap<Element, string>(), box = (el: Element) => sizeOf(el).join('x'); let boxRaf = 0;
+const boxRo = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (boxRaf) return; boxRaf = requestAnimationFrame(() => { boxRaf = 0; live();
+  for (const [el, s] of [...SCATTERS]) if (el.clientWidth && el.clientHeight && DRAWN.get(el) !== box(el)) s.redraw() }) });
 /** quads: the plates outside the plot (the window); onView: the stocks in view after each drawing, null at the full view
     (the depth window's list follows it) */
 /** `sel`: the stock this scatter marks (a window's own pick, the user 2026-12-06: a window does not change the page; the
@@ -111,6 +116,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt), peek: t => peek(t) });
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); smoothClear(cv); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
+  DRAWN.set(cv, box(cv)); boxRo?.observe(cv);
   const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 62, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
   const xs = pts.map(p => p.dpt * 100), ys = pts.map(p => Math.log10(Math.abs(p.val)));
   const F: Win = mode === 'uw' ? { x0: Math.min(...xs) * 1.08, x1: 0, y0: 0, y1: 0 } : { x0: 0, x1: Math.max(...xs) * 1.08, y0: 0, y1: 0 };

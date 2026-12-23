@@ -281,10 +281,20 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
 
   /* ---------- the crosshair (C1), the held day (C6) and the OHLC line ---------- */
   const idxAt = (s: St, mx: number) => Math.round(s.z.x0 + (mx - s.P.L) / (s.P.R - s.P.L) * (s.z.x1 - s.z.x0));
+  /** the bars drawn as the one candle at bar i (joinStep: bars under 1 px are drawn joined), those in view only, and where the candle
+      stands, as paint draws it */
+  const drawnAt = (s: St, i: number): [number, number, number] => {
+    const st = i > s.last ? 1 : joinStep(s.z.x1 - s.z.x0, s.P.R - s.P.L); if (st < 2) return [i, i, i];
+    const a = Math.floor(i / st) * st, e = Math.min(s.last, a + st - 1);
+    return [Math.min(i, Math.max(a, Math.ceil(s.z.x0))), Math.max(i, Math.min(e, Math.floor(s.z.x1))), (a + e) / 2];
+  };
   function ohlc(i: number | null) {
     const s = S; if (!s) { E.ohlc.innerHTML = ''; return }
-    const k = Math.max(0, Math.min(s.last, i ?? s.last)), b = s.bars, ch = (b.c[k] ?? 0) - (b.o[k] ?? 0);
-    const html = `<span><b>${esc(keyLab(s.keys[k]))}</b></span><span>O <b>${fPrice(b.o[k])}</b></span><span>H <b>${fPrice(b.h[k])}</b></span><span>L <b>${fPrice(b.l[k])}</b></span><span>C <b class="${upDown(ch)}">${fPrice(b.c[k])}</b></span>`;
+    /* the candle under the pointer as it is drawn (C1): where it joins several bars, their first open, highest high, lowest low and
+       last close, with both dates and their number (the check of 2026-12-23: one bar was read, unlike the candle on the chart) */
+    const k = Math.max(0, Math.min(s.last, i ?? s.last)), [a, z] = i == null ? [k, k] : drawnAt(s, k), many = z > a, v = joined(s.bars, a, z);
+    const [o, h, l, c] = v || [s.bars.o[k], s.bars.h[k], s.bars.l[k], s.bars.c[k]], ch = (c ?? 0) - (o ?? 0);
+    const html = `<span><b>${esc(keyLab(s.keys[a]))}${many ? ` – ${esc(keyLab(s.keys[z]))}` : ''}</b></span><span>O <b>${fPrice(o)}</b></span><span>H <b>${fPrice(h)}</b></span><span>L <b>${fPrice(l)}</b></span><span>C <b class="${upDown(ch)}">${fPrice(c)}</b></span>${many ? `<span title="At this zoom one drawn candle holds ${z - a + 1} candles. Zoom in to see each one.">${z - a + 1} candles as one</span>` : ''}`;
     if (E.ohlc.innerHTML !== html) E.ohlc.innerHTML = html;
   }
   function showHover() {
@@ -295,8 +305,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     /* PS-B2: while the view moves the crosshair at the pointer stays as it is (its chips are read again once it rests); a held
        day's moves with its candle, so it waits hidden */
     if (s.axStale) { if (moving()) { if (!s.hover) s.ax.hide(); return } const sv = svgOf(); if (!sv) return; layer(s, sv) }
-    const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), x = s.X(i), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
-    s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, i)) }] });
+    const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), [first, , at] = drawnAt(s, i), x = s.X(at), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
+    s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, first)) }] });
     ohlc(Math.min(i, s.last));
   }
 

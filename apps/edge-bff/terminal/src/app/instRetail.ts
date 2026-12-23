@@ -181,7 +181,7 @@ export function initInstRetail(ctx: Ctx) {
     dateZoom(host, { view:() => S.z && S.F ? { z:S.z, F:S.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => S.geo ? S.geo.P : { L:0, R:0, T:0, B:0 },
       min:{ x:10 }, reset:'', home:() => ({ ...S.z!, y0:S.autoNow ? S.autoNow[0] : S.z!.y0, y1:S.autoNow ? S.autoNow[1] : S.z!.y1 }),
       atDefault:atDef, toDefault:() => { S.follow = true; S.yAuto = true; S.lastY = null; S.z = { ...viewWin(), y0:0, y1:1 }; paintSec(); zoomSync(host) },
-      commit:() => { S.follow = atDef() },
+      commit:() => { S.follow = atDef() }, autoY:() => S.yAuto,
       paint:() => { paintSec(); if (S.hv) hoverSec(S.hv[0], S.hv[1]) }, hover:(mx, my) => { hoverSec(mx, my) }, leave:() => { S.hv = null; ctx.crosshairAt(null); S.geo?.ax.hide(); ctx.hideStTip() } });
     const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
     if (rb && !rb.classList.contains('rp-refresh')) { rb.innerHTML = REFRESH; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s candles'; rb.setAttribute('aria-label', rb.title) }

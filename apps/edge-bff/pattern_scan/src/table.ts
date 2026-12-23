@@ -98,15 +98,30 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
      draws its window only, and a sort or a scroll brings rows whose cells are wider ("Awaiting" lost its last letter). For each
      column the rows with the widest texts (measured in the table's font, the same text once) are drawn in a body of their own
      while the columns are measured. */
-  const txt = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/g, 'x');
+  /* A row's widths are worked out once and kept (its text does not change once read), so a filter, a search or a resize only
+     compares numbers: building every cell of 8,240 rows each time held the page 90 to 130 ms (ERRORS M1021, KS-13). A width is the
+     sum of its characters' (each measured once); the two widest rows of a column are then drawn and measured as they are. */
+  const chars = new Map<string, number>(), rowW = new WeakMap<Row, Float32Array>(); let cx: CanvasRenderingContext2D | null = null;
+  const textWidth = (x: string) => { let n = 0; for (const c of x) { let v = chars.get(c); if (v === undefined) { v = cx!.measureText(c).width; chars.set(c, v) } n += v } return n };
+  /* only compared within its column: a price by its digits (the figures are tabular), a word that comes back (a pattern's name, a
+     stage, a value of the same stock) once */
+  const PRICES = new Set(['c', 'b', 't', 'i']), words = new Map<string, number>(), values = new Map<number, number>();
+  function widthOf(c: (typeof COLS)[number], r: Row): number {
+    if (c.k === 'tk') return 0;
+    if (PRICES.has(c.k)) { const v = c.v(r) as number | null; return v == null ? 0 : v < 0.5 ? 1 : 1 + Math.floor(Math.log10(Math.round(v))) }
+    if (c.k === 'val') { const v = r.value20; let n = values.get(v); if (n === undefined) values.set(v, n = textWidth(c.show(r))); return n }
+    if (c.k === 'pat') { const p = pname(r); let n = words.get(p); if (n === undefined) words.set(p, n = textWidth(p)); return n }
+    return textWidth(c.show(r));
+  }
   function widest(): HTMLTableSectionElement | null {
     if (!virt) return null;
-    const cx = document.createElement('canvas').getContext('2d'); if (!cx) return null; cx.font = getComputedStyle(t).font;
-    const seen = new Map<string, number>(), want = new Set<Row>();
-    const w = (x: string) => { let v = seen.get(x); if (v === undefined) { v = cx.measureText(x).width; seen.set(x, v) } return v };
-    for (const c of COLS) { if (c.k === 'tk') continue; let a: Row | null = null, b: Row | null = null, wa = -1, wb = -1;
-      for (const r of rows) { const v = w(txt(cell(r, c.k))); if (v > wa) { b = a; wb = wa; a = r; wa = v } else if (v > wb) { b = r; wb = v } }
-      if (a) want.add(a); if (b) want.add(b) }
+    if (!cx) { cx = document.createElement('canvas').getContext('2d'); if (!cx) return null; cx.font = getComputedStyle(t).font }
+    const n = COLS.length, wa = new Float32Array(n).fill(-1), wb = new Float32Array(n).fill(-1), a: (Row | null)[] = COLS.map(() => null), b: (Row | null)[] = COLS.map(() => null);
+    for (const r of rows) {
+      let w = rowW.get(r); if (!w) { w = Float32Array.from(COLS, c => widthOf(c, r)); rowW.set(r, w) }
+      for (let k = 0; k < n; k++) { const v = w[k]; if (v > wa[k]) { b[k] = a[k]; wb[k] = wa[k]; a[k] = r; wa[k] = v } else if (v > wb[k]) { b[k] = r; wb[k] = v } }
+    }
+    const want = new Set<Row>(); COLS.forEach((c, k) => { if (c.k === 'tk') return; if (a[k]) want.add(a[k] as Row); if (b[k]) want.add(b[k] as Row) });
     const tb = document.createElement('tbody'); tb.setAttribute('aria-hidden', 'true'); tb.style.visibility = 'hidden'; tb.innerHTML = [...want].map(rowHtml).join(''); t.appendChild(tb); return tb;
   }
   /** the columns as the table is drawn now (its size, dense or not): each column's cells, and for a set of head labels each

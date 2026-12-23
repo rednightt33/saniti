@@ -42,6 +42,13 @@ export function zoomRange(r: Range, frac: number, factor: number): Range {
   return { from: anchor - frac * s, to: anchor - frac * s + s };
 }
 
+/** the zoom step a view can take: at its widest or its narrowest a further wheel does nothing (ERRORS M1021: the range past the
+    limit was cut back around its middle, not around the pointer, so each more step slid the view to the first bars) */
+export function zoomFactor(span: number, factor: number, maxSpan: number, minSpan = NAV.MIN_SPAN): number {
+  const lo = Math.min(minSpan, Math.max(2, maxSpan));
+  return Math.max(lo, Math.min(Math.max(lo, maxSpan), span * factor)) / span;
+}
+
 /** keep a range within the zoom limits and with at least `keep` bars of the data on screen */
 export function clampRange(r: Range, bars: number, maxSpan: number, minSpan = NAV.MIN_SPAN, keep = NAV.KEEP_BARS): Range {
   let span = r.to - r.from;
@@ -120,10 +127,15 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   /* a gesture starts from the view on screen: the library can move it without an event (the first layout, an axis that
      widened), so a view kept here while nothing moves may be stale */
   const sync = () => { if (raf || drag) return; const r = ts.getVisibleLogicalRange(); if (r && (Math.abs(r.from - cur.from) > 1e-6 || Math.abs(r.to - cur.to) > 1e-6)) adopt({ from: r.from, to: r.to }) };
-  ts.setVisibleLogicalRange = (r: any) => { if (!own && r) adopt({ from: +r.from, to: +r.to }); return orderSet(r) };
+  /* a range this view itself just had is the echo of a chart it leads (the Flow Timeline moves the price chart, which hands its
+     range back a frame later), not an order: taken as one it stopped every wheel and pinch on the Flow after its first frame
+     (ERRORS M1021) */
+  let setAt = 0;
+  const mine = (r: any) => recent.some(m => Math.abs(m.from - r.from) < 1e-3 && Math.abs(m.to - r.to) < 1e-3);
+  ts.setVisibleLogicalRange = (r: any) => { if (!own && r) { if (now() - setAt < 120 && mine(r)) return; adopt({ from: +r.from, to: +r.to }) } return orderSet(r) };
   const setRange = (r: Range) => {
     recent.push({ from: r.from, to: r.to }); if (recent.length > 6) recent.shift();
-    lastOwn = { from: r.from, to: r.to };
+    lastOwn = { from: r.from, to: r.to }; setAt = now();
     own = true; try { orderSet({ from: r.from, to: r.to }) } finally { own = false }
   };
   /* a change nobody ordered while nothing moves: when only the left end moved (the plot narrowed or widened because a
@@ -132,8 +144,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
      resize) becomes the view */
   const onRange = (r: any) => {
     if (!r) return;
-    const mine = recent.some(m => Math.abs(m.from - r.from) < 1e-3 && Math.abs(m.to - r.to) < 1e-3);
-    if (mine) return;
+    if (mine(r)) return;
     if (lastOwn && Math.abs(r.to - lastOwn.to) < 1e-6 && Math.abs(r.from - lastOwn.from) > 1e-3 && Math.abs(r.from - lastOwn.from) < (lastOwn.to - lastOwn.from) * .1) { setRange(lastOwn); return }
     if (raf || drag) return;                        // a frame or the drag sets the view again right after
     adopt({ from: r.from, to: r.to });
@@ -245,7 +256,10 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     return { kind: 'plot', pane: k };
   }
   const plotX = (clientX: number) => clientX - el.getBoundingClientRect().left - leftW();
-  const scale = (pane: number, side: 'left' | 'right') => { try { return chart.priceScale(side, pane) } catch { return null } };
+  /* one object per axis: the library makes a new one on every call, so an axis' box glide was never found again to be stopped,
+     and Alt+R within its 0.8 s left the axis at the box (ERRORS M1021) */
+  const scales = new Map<string, any>();
+  const scale = (pane: number, side: 'left' | 'right') => { const k = `${side}${pane}`; let s = scales.get(k); if (!s) try { scales.set(k, s = chart.priceScale(side, pane)) } catch { return null } return s };
   /* the visible range of a price scale; null for a scale that draws nothing (the library throws "Value is null" there) */
   const vis = (ps: any): Range | null => { try { const v = ps?.getVisibleRange(); return v ? { from: v.from, to: v.to } : null } catch { return null } };
   /* the price scales of a pane that draw a series (an empty side has nothing to zoom) */
@@ -293,7 +307,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   function zoomAt(x: number, factor: number) {
     sync();
     const frac = Math.max(0, Math.min(1, x / plotW()));
-    const z = zoomRange(tgt, frac, factor); tgt.from = z.from; tgt.to = z.to; clampT();
+    const z = zoomRange(tgt, frac, zoomFactor(tgt.to - tgt.from, factor, maxSpan())); tgt.from = z.from; tgt.to = z.to; clampT();
     gliding = false; vel = 0; kick();
   }
   const panBy = (px: number) => { sync(); const d = px * (tgt.to - tgt.from) / plotW(); tgt.from += d; tgt.to += d; clampT(); gliding = false; kick() };

@@ -521,6 +521,13 @@ export interface DateBind {
       picks a range of dates (svg px of the press, then of the pointer); a press and release that did not move stays the
       chart's own click; Esc while dragging cancels. The plot then moves with Shift + drag (C3). */
   pick?: { start(mx: number): void; move(mx: number, my: number): void; end(mx: number): void; cancel(): void };
+  /** the chart fits its value axes to the dates in view now (an automatic axis, until a person stretches it): a wheel, a move
+      or a throw then changes the dates alone. A gesture carried the axis of its first frame along, so the axis read as
+      stretched and the lines ran out of the plot (ERRORS M1021, KS-04) */
+  autoY?(): boolean;
+  /** a Ctrl box chosen, before the view goes there: a chart whose value axis is told from the dates in view (or whose lines
+      count from the view's first date) says the box's values in the new view's terms */
+  boxed?(w: DWin): void;
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
@@ -560,9 +567,10 @@ export function dateZoom(host: Host, o: DateBind) {
   const gl = glideOf(host), z0 = V()?.z; if (z0 && gl.ref !== z0) { glideStop(host); gl.ref = z0 } own(gl, z0);
   gl.z = () => { const v = V(); if (v && gl.ref !== v.z) { gl.ref = v.z; gl.tgt = null; gl.vx = gl.vy = 0; own(gl, v.z) } return (v?.z as unknown as Wd) || null };
   gl.frame = upd;
+  const vals = (): Ax[] => (o.autoY?.() ? [] : ['y', 'r']);              // the value axes a move carries
   gl.pan = (dx, dy) => { const v = V(); if (!v) return; const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, z = v.z, sx = (dx / iw) * (z.x1 - z.x0);
     set('x', z.x0 - sx, z.x1 - sx);
-    (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(z, a) as number) - (g0(z, a) as number)); set(a, (g0(z, a) as number) + sy, (g1(z, a) as number) + sy) }) };
+    vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(z, a) as number) - (g0(z, a) as number)); set(a, (g0(z, a) as number) + sy, (g1(z, a) as number) + sy) }) };
   /** the target of a gesture: where the glide is going, else the window on screen */
   const base = (): DWin | null => { const v = V(); if (!v) return null; const t = glideTarget(host) as unknown as DWin | null; return t && gl.ref === v.z ? { ...v.z, ...t } : { ...v.z } };
   let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number; mx?: number; sx?: number; sy?: number; esc?: (e: KeyboardEvent) => void; vx?: number; vy?: number; lx?: number; ly?: number; lt?: number } | null = null, inPlot = false;
@@ -606,7 +614,7 @@ export function dateZoom(host: Host, o: DateBind) {
     const w = base() as DWin, p = o.plot();
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const st = wheelPx(e) * sp(w, 'x') / Math.max(1, p.R - p.L); set('x', w.x0 + st, w.x1 + st, w) }
     else { const fr = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))); zoomAx('x', wheelZoom(e), w.x0 + sp(w, 'x') * fr, fr, w) }
-    glideTo(host, w as unknown as Wd);
+    glideTo(host, (o.autoY?.() ? { x0: w.x0, x1: w.x1 } : w) as unknown as Wd);
     if (zone(mx, my) === 'plot') { inPlot = true; cur(mx, my) }
   };
   host.onpointerdown = e => {
@@ -636,12 +644,12 @@ export function dateZoom(host: Host, o: DateBind) {
     }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
     if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
-    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
+    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, o.autoY?.() ? { x0: W0.x0, x1: W0.x1 } : W0);
     if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); cursorOf(host, 'ns-resize') }
     else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); cursorOf(host, 'ew-resize') }
     else {
       const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
-      (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
+      vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
       track(drag, e.clientX, e.clientY);
       cursorOf(host, 'grabbing');
     }
@@ -649,7 +657,7 @@ export function dateZoom(host: Host, o: DateBind) {
   };
   const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } cursorOf(host, ''); if (mv) host.__noClick = true;
     if (d.m === 'pan' && mv && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
-    if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) glideTo(host, w as unknown as Wd) } }
+    if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) { o.boxed?.(w); glideTo(host, w as unknown as Wd) } } }
     if (d.m === 'pick') { if (d.esc) document.removeEventListener('keydown', d.esc, true); if (mv) o.pick!.end(d.mx as number) } };
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
