@@ -51,6 +51,15 @@
    "said": "ada gap besar X (a screenshot: the empty space between the upper line and the price)",
    "id": "falling_wedge:2025-02-03:2025-03-12:2025-07-25:2025-08-20",
    "answer": "N"
+  },
+  {
+   "case": "I3 i14, PWON 1D",
+   "of": "I3 i14",
+   "dataset": "idx_1d_300",
+   "ticker": "PWON",
+   "said": "ada space X besar spt SS (a screenshot: the empty space between the price and the lower line)",
+   "id": "falling_wedge:2024-07-30:2024-10-01:2025-03-07",
+   "answer": "N"
   }
  ]
 }

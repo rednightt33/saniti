@@ -18,16 +18,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { emptyRun } from '../../apps/edge-bff/chartpatterns/src/consolidation.ts';
 import { indicatorFigures, type Row } from './indicator_figures.ts';
 import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1, maxSkip: 2 };
+  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, maxSkip: 2 };
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
-const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2']);
+const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2', 'I3']);
 const datasetOf = new Map<string, string>();
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
@@ -50,6 +51,8 @@ function find(dataset: string, ticker: string, profile: 'loose' | 'strict', id: 
   return p ? { st, p } : null;
 }
 const val = (p: Pattern, rule: string) => { const c = p.checks.find(x => x.rule === rule); return c ? Number(c.value) : null };
+/* the shares of the width that may count as empty (scripts/chart_pattern_limits.py wedge_share picks one) */
+const SHARES = Array.from({ length: 13 }, (_, i) => 0.16 + 0.02 * i);
 const r6 = (x: number | null) => x === null || !Number.isFinite(x) ? null : Math.round(x * 1e6) / 1e6;
 /* the bar a picture was cut at, as its key says (the breakout the user saw): the length and the wait are read there. A
    gallery whose key does not say (W1 and D1, drawn by engines that broke out on the sloping line or waited without a
@@ -58,15 +61,19 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
   const f = p.fingerprint as Record<string, number | null>, first = p.anchors[0].index;
   const cutAt = cutKey ? st.T.indexOf(cutKey) : -1;
   const end = cutAt >= 0 ? cutAt : p.times.confirmed ?? (seenAt ? st.T.findIndex(t => t >= seenAt) : st.T.length - 1);
-  const hs = p.anchors.filter(a => a.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
-  const bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'));
-  let left = end;
-  if(bl) for(let u = hi2.index + 1; u <= end; u++) if(p.dir * (st.C[u] - (bl.a.price + bl.slope * (u - bl.a.index))) > 0) { left = u; break }
+  /* the bar the price left the wedge, as the engine reads it (its own figure, so a label and its gate say the same) */
+  const left = first + (f.bars_inside ?? end - first);
   const open = val(p, 'open_where_price_leaves'), us = val(p, 'upper_anchor_span'), ls = val(p, 'lower_anchor_span');
+  /* the empty space for each share of the width that may count as empty: chart_pattern_limits.py picks the share */
+  const line = (role: string) => { const q = p.lines.find(l => l.role === role)!; return (x: number) => q.a.price + q.slope * (x - q.a.index) };
+  const empties = left > first && p.lines.some(l => l.role === 'upper') && p.lines.some(l => l.role === 'lower')
+    ? Object.fromEntries(SHARES.map(o => [o.toFixed(2), r6(emptyRun(first, left, line('upper'), line('lower'), st.H, st.L, o) / (left - first))])) : null;
+  const own = val(p, 'no_empty_space');                                  // the same figure as the engine's own check
+  if(empties && own !== null && p.times.confirmed !== null && Math.abs(empties['0.30']! - own) > 1e-6) throw new Error(`wedge_answer_labels: ${p.id} empty space ${empties['0.30']}, the engine ${own}`);
   /* the length and the wait are read at the breakout (or the bar the user looked at): unconfirmed, they say nothing */
   const at = cutKey === undefined ? (p.times.confirmed !== null || seenAt) : cutAt >= 0;
   return { size: r6(val(p, 'size_atr')), bars_min: r6(val(p, 'formation_bars')), length: at ? end - first : null, open: r6(open), converge: r6(open === null ? null : 1 - open),
-    one_side: r6(val(p, 'price_fills_the_pattern')), empty_run: r6(val(p, 'no_empty_space')), below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
+    one_side: r6(val(p, 'price_fills_the_pattern')), empty_runs: empties, below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
     span: r6(us === null || ls === null ? null : Math.min(us, ls)), drift: r6(Math.max(Math.abs(f.upper_drift ?? 0), Math.abs(f.lower_drift ?? 0))),
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
     /* the bars it waited after leaving the wedge against the bars it spent inside (I1 i18) */
@@ -89,8 +96,8 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8'
   if(!fs.existsSync(keyFile)) throw new Error(`wedge_answer_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id ?? key.snapshot);
   if(!dataset) throw new Error(`wedge_answer_labels: no dataset with snapshot ${key.snapshot_id}`);
-  /* a gallery of the final test set sets no limit until its claim has been read; I1's and I2's were (neither held, CP132,
-     CP134), so their answers are training answers from then on, and the next confirmation shows pictures of its own */
+  /* a gallery of the final test set sets no limit until its claim has been read; I1's, I2's and I3's were (CP132,
+     CP134, CP135), so their answers are training answers from then on, and the next confirmation shows pictures of its own */
   const locked = key.set === 'test' && !CLAIM_READ.has(tag);
   if(locked && !IND) continue;
   const profile = key.profile === 'strict' || STRICT_TAGS.has(tag) ? 'strict' : 'loose';

@@ -9441,8 +9441,17 @@ in its staleness check.
   against the bars inside: `wedge.maxEmptyRun`, derived (0.667 Strict, 0.739 Loose). i20 0.81 and i23 0.84 are refused, both
   as must-refuse cases; none of the 200 accepted wedges the other limits keep is lost (the highest is 0.667). The figure is
   in every two-line shape's fingerprint (`longest_empty_run_share`).
-- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1015`). Gallery I3 is
-  with the user.
+- **Second part (2026-12-23, gallery I3):** 21 of 24 accepted, but i14 came through, "ada space X besar" with a screenshot:
+  the lower line touched only at its two ends, the price in between more than a third of the width off it for 54% of the
+  bars in a row, and more than 0.3 of the width for 83%. The cause was the third itself, typed by the author, not derived. Now `wedge.emptyOver` is picked from
+  the answers too (`chart_pattern_limits.py` `wedge_share`: of 13 shares from 0.16 to 0.40 the one that parts accepted
+  from refused with the widest room): 0.32, with `maxEmptyRun` 0.667 Strict and 0.735 Loose. i14, i20 and i23 are refused,
+  no accepted wedge the other limits keep is lost. The labels read the bar the price left the wedge from the engine
+  (`bars_inside` in the fingerprint), where their own count was one bar off on one picture.
+- **Open:** I3 i17 ("bukan pola", no note) and I2 i17 (a channel narrowing 25%) still come through: no measure tried
+  refuses them without a limit made for one picture.
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1015`). The wedge's
+  claim for I3 (18 of 24) holds with 21; the pictures of I3 have since set a limit, so they are no proof of the last part.
 - **Lesson:** nine measures of the empty space were tried on the same answers; the one kept leaves a gap between the
   accepted (0.67 at most) and the refused (0.81 at least), and new pictures (I3) decide whether it holds.
 

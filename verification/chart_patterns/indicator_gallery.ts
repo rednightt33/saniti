@@ -14,6 +14,8 @@
                         pictures of stocks never shown, for the next check of the engine (I2, CP132)
      --plain            no weak and strong halves: whatever the engine reports, at random, as the pages would show it
 
+     --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/indicator_gallery.ts --family wedge --tag I1 --out verification/chart_patterns/out/gallery_I1.html [--seed 5] */
 import fs from 'node:fs';
@@ -28,7 +30,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain');
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0'));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
@@ -57,7 +59,7 @@ for(const ticker of tickers){
     const cut = p.times.confirmed, far = p.anchors.filter(x => x.role !== 'lead_in' && x.kind === (p.dir === 1 ? 'L' : 'H') && x.index < cut).map(x => x.index), v = away(e20, cut + a, p.dir);
     if(v === null) continue;
     const group = v <= WEAK ? 'weak' : v >= STRONG ? 'strong' : 'middle'; count[group]++;
-    const cell = PLAIN ? 'any' : group;
+    const cell = TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE){ const hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1], bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'))!;
@@ -67,7 +69,8 @@ for(const ticker of tickers){
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count }));
 const picked: Item[] = [], used = new Set<string>();
-for(const group of PLAIN ? ['any'] : ['weak', 'strong']) for(let i = 0; i < (PLAIN ? 2 * PER : PER); i++){            // up and down in turn, one stock once where it can
+const parts: [string, number][] = TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
+for(const [group, many] of parts) for(let i = 0; i < many; i++){            // up and down in turn, one stock once where it can
   const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
   cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) }

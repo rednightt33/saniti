@@ -112,14 +112,15 @@ function oneSide(g: ReturnType<typeof geom>, v: View, u: number): number {
   return best;
 }
 
-/** the longest run of bars, over the same bars, that leaves more than a third of the width at that bar empty between the
-    price and one line: the empty space the eye sees (CP134, the user's X on I2 i20 and i23). oneSide reads the closes
-    against the middle and misses it, since a few bars across the middle start its count again */
-function emptyRun(g: ReturnType<typeof geom>, v: View, u: number): number {
+/** the longest run of bars, from `first` to the bar before u, that leaves more than `over` of the width at that bar empty
+    between the price and one line: the empty space the eye sees (CP134, the user's X on I2 i20 and i23; CP136, on I3
+    i14). oneSide reads the closes against the middle and misses it, since a few bars across the middle start its count
+    again. The same on a mirrored view; verification/chart_patterns/wedge_answer_labels.ts reads it for other shares */
+export function emptyRun(first: number, u: number, lineU: (x: number) => number, lineL: (x: number) => number, hi: ArrayLike<number>, lo: ArrayLike<number>, over: number): number {
   let up = 0, down = 0, best = 0;
-  for(let x = g.first.x; x < u; x++){
-    const U = g.lineU(x), D = g.lineL(x), third = (U - D) / 3;
-    up = U - v.hi[x] > third ? up + 1 : 0; down = v.lo[x] - D > third ? down + 1 : 0; best = Math.max(best, up, down);
+  for(let x = first; x < u; x++){
+    const U = lineU(x), D = lineL(x), room = (U - D) * over;
+    up = U - hi[x] > room ? up + 1 : 0; down = lo[x] - D > room ? down + 1 : 0; best = Math.max(best, up, down);
   }
   return best;
 }
@@ -260,7 +261,7 @@ export const consolidation: Detector = {
         check('shape_holds', shape === 'wedge' ? 1 : 0, '>=', 1),
         check('open_where_price_leaves', open, '>=', k.wedge.minOpenWidth),
         check('price_fills_the_pattern', oneSide(g, v, e) / len, '<=', k.wedge.maxOneSide),
-        check('no_empty_space', emptyRun(g, v, e) / len, '<=', k.wedge.maxEmptyRun),
+        check('no_empty_space', emptyRun(g.first.x, e, g.lineU, g.lineL, v.hi, v.lo, k.wedge.emptyOver) / len, '<=', k.wedge.maxEmptyRun),
         check('converges', open, '<=', 1 - k.wedge.minConverge),
         check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.wedge.minAnchorSpan),
         check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.wedge.minAnchorSpan),
@@ -336,7 +337,7 @@ export const consolidation: Detector = {
     if(g.lowB) out.push({ role: 'lower', a: [g.first.x, g.lineL(g.first.x)], b: [end, g.lineL(end)] });
     return out;
   },
-  fingerprint(_env, c, v, f, ref) {
+  fingerprint(env, c, v, f, ref) {
     const d = c.d, g = geom(c), confirmed = c.confirmedAt !== null, has = g.lowB !== null, atrAtRef = num(f.atr[ref]);
     const w0 = has ? g.w0 : null, wEnd = has ? g.lineU(ref) - g.lineL(ref) : null, len = Math.max(1, ref - g.first.x);
     /* the bar the two lines meet, when they converge */
@@ -349,7 +350,7 @@ export const consolidation: Detector = {
       size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: c.pts.length + 1, skipped_points: c.data.skip,
       upper_drift: g.du, lower_drift: has ? g.dl : null, convergence: has && (w0 as number) > 0 ? 1 - (wEnd as number) / (w0 as number) : null,
       width_end_to_start: ratio(wEnd, w0),
-      longest_one_side_share: has ? oneSide(g, v, ref) / len : null, longest_empty_run_share: has ? emptyRun(g, v, ref) / len : null,
+      longest_one_side_share: has ? oneSide(g, v, ref) / len : null, bars_inside: isWedge(c) ? wedgeEnd(c, ref) - g.first.x : null, longest_empty_run_share: has ? emptyRun(g.first.x, ref, g.lineU, g.lineL, v.hi, v.lo, env.config.consolidation.wedge.emptyOver) / len : null,
       upper_anchor_span_share: (g.hi2.x - g.hi1.x) / len, lower_anchor_span_share: g.lowB ? (g.lowB.x - g.lowA.x) / len : null, apex_progress: apex !== null && apex > g.first.x ? (ref - g.first.x) / (apex - g.first.x) : null,
       last_low_to_lower_line: has && c.x4 >= 0 ? (c.p4 - g.lineL(c.x4)) / g.Z : null,
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null,

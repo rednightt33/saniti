@@ -164,16 +164,23 @@ def derive(items):
     for lim in LIMITS:                          # start: no limit
         loose[lim[0]] = -math.inf if lim[2] == 'min' else math.inf
     evidence = {}
+    # per limit, which items it refuses now: kept beside the limits, so each round reads it instead of judging anew
+    out = {lim[0]: [not passes(i, lim, loose[lim[0]]) for i in items] for lim in LIMITS}
+    refused_by = [sum(col) for col in zip(*out.values())]
     for _ in range(20):
         moved = False
         for lim in LIMITS:
-            others = [i for i in items if all(passes(i, o, loose[o[0]]) for o in LIMITS if o[0] != lim[0])]
+            mine = out[lim[0]]
+            others = [i for i, n, m in zip(items, refused_by, mine) if n == m]      # no other limit refuses it
             t, ev = split(others, lim)
             if t is None:
                 continue
             evidence[lim[0]] = ev
             if t != loose[lim[0]]:
                 loose[lim[0]], moved = t, True
+                now = [not passes(i, lim, t) for i in items]
+                refused_by = [n - m + w for n, m, w in zip(refused_by, mine, now)]
+                out[lim[0]] = now
         if not moved:
             break
     for lim in LIMITS:                          # no refusal beyond: only loosen from the starting value
@@ -222,8 +229,8 @@ LIMITS_W = [
     ('maxWaitBars', 'wait', 'max', True, None, 'bars from the close that left the wedge to the breakout'),
     # gallery I1, the screenshot of i18: the price left the wedge and wandered longer than it had been inside
     ('maxWaitShare', 'wait_share', 'max', False, None, 'those bars against the bars spent inside the wedge'),
-    # gallery I2, the user's X on i20 and i23: "ada gap besar"
-    ('maxEmptyRun', 'empty_run', 'max', False, None, 'the longest run of bars leaving over a third of the width empty on one side (share of the bars inside)'),
+    # gallery I2, the user's X on i20 and i23: "ada gap besar"; gallery I3, on i14: "ada space X besar" (wedge_share below)
+    ('maxEmptyRun', 'empty_run', 'max', False, None, 'the longest run of bars leaving over emptyOver of the width empty on one side (share of the bars inside)'),
 ]
 
 
@@ -260,7 +267,7 @@ def family(limits, refuse, base):
     LIMITS, REFUSE, BASE = limits, refuse, base
 
 
-def block(name, title, items, limits, refuse, base):
+def block(name, title, items, limits, refuse, base, more=None):
     saved = (LIMITS, REFUSE, BASE)
     family(limits, refuse, base)
     try:
@@ -274,12 +281,35 @@ def block(name, title, items, limits, refuse, base):
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
                      + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
     lines[-1] += ' */'
-    fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
+    fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in {**d, **(more or {})}.items()) + ' }'
     return lines + [f'export const {name} = {{', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
 
 
 def wedge_refuse(items):
     return {i['answer'] for i in items} - {'Y', 'R'}
+
+
+def wedge_share(items):
+    """the share of the width that counts as empty (emptyOver), and the items with their empty_run at that share: of the
+    shares the labels carry, the one whose limit keeps the most accepted and passes the fewest refused, and then leaves the
+    widest room between the last accepted and the next refused (typed as a third at first, it let I3 i14 through, CP136)"""
+    best = None
+    for share in sorted({k for i in items for k in (i.get('empty_runs') or {})}):
+        at = [{**i, 'empty_run': (i.get('empty_runs') or {}).get(share)} for i in items]
+        saved = (LIMITS, REFUSE, BASE)
+        family(LIMITS_W, wedge_refuse(items), BASE_W)
+        try:
+            _, loose, _, kept = derive(at)
+            others = [i for i in at if i['empty_run'] is not None and all(passes(i, l, loose[l[0]]) for l in LIMITS if l[0] != 'maxEmptyRun')]
+        finally:
+            family(*saved)
+        t, wrong = loose['maxEmptyRun'], [i['empty_run'] for i in others if i['answer'] in wedge_refuse(items)]
+        inside = [i['empty_run'] for i in others if i['answer'] == 'Y' and i['empty_run'] <= t]
+        room = min([w for w in wrong if w > t], default=1) - max(inside, default=0)
+        score = (kept - sum(1 for w in wrong if w <= t), round(room, 6))
+        if best is None or score > best[0]:
+            best = (score, share, at)
+    return float(best[1]), best[2]
 
 
 def render(items, witems=None, aitems=None):
@@ -299,8 +329,9 @@ def render(items, witems=None, aitems=None):
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
     if witems is not None:
+        share, witems = wedge_share(witems)
         lines += block('WEDGE_LIMITS', 'The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1).',
-                       witems, LIMITS_W, wedge_refuse(witems), BASE_W)
+                       witems, LIMITS_W, wedge_refuse(witems), BASE_W, {'emptyOver': share})
     if aitems is not None:
         lines += block('WAVE_BOX_LIMITS', 'The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2).',
                        aitems, LIMITS_A, wedge_refuse(aitems), BASE_A)

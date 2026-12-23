@@ -24,3 +24,6 @@ I2 i01=R i02=Y i03=Y i04=R i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y
 # asked. As pasted i20 and i23 are R with the note "ada gap besar X"; a screenshot of i20 marks the empty space between the
 # upper line and the price, with "Bukan: garis tidak pas" pressed: both recorded G. i17 "mirip channel, tapi di catat saja
 # spek ini karna nanti kita juga akan bentuk channel pattern".
+I3 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=N i15=Y i16=Y i17=N i18=Y i19=Y i20=Y i21=Y i22=R i23=Y i24=Y
+# I3 (CP135, the engine after CP134, at random, no picture shown before): 21 of 24 accepted, its claim (18 or more) holds.
+# i14 "ada space X besar spt SS": a screenshot marks the empty space between the price and the lower line.

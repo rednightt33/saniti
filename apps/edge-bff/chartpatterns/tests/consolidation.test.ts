@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
    CP109) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
-  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, maxEmptyRun: 1, maxSkip: 2 };
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, maxSkip: 2 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
@@ -271,6 +271,9 @@ test('a wedge whose line runs far over the price for most of its length is two l
   const share = (q: { checks: { rule: string; value: number }[] }) => q.checks.find(c => c.rule === 'no_empty_space')!.value, p = at(1).sort((a, b) => share(b) - share(a))[0], empty = share(p);
   assert.ok(empty > 0.7, String(empty));
   assert.ok(at(empty).some(q => q.id === p.id), 'at the limit it is a wedge'); assert.ok(!at(empty - 0.01).some(q => q.id === p.id), 'past it, none');
+  /* a larger share of the width called empty is reached for fewer bars (CP136) */
+  const figure = (emptyOver: number) => share(((r: ScanResult) => r.patterns.find(q => q.id === p.id)!)(scanPatterns(B, { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...FIXED_W, minBars: 5, maxOneSide: 1, containTol: 0.3, minAnchorSpan: 0, minConverge: 0.1, maxDrift: 5, minOpenWidth: 0, emptyOver } } })));
+  assert.equal(figure(0.3), empty); assert.ok(figure(0.7) < empty && figure(0.95) < figure(0.7), [figure(0.7), figure(0.95)].join(' '));
   /* a wedge the price fills passes the same limit */
   assert.ok(at(empty - 0.01, fromCloses(WEDGE)).length >= 1);
 });

@@ -74,10 +74,10 @@ export interface WedgeConfig {
   /** and at most this share of the bars the price spent inside the wedge (CP132, the user's screenshot of gallery I1 i18:
       27 bars inside, 33 of wandering after it, the last point far outside the lines); derived from the answers */
   maxWaitShare: number;
-  /** the longest run of bars that leaves more than a third of the width empty on one side of the price is at most this
-      share of the bars inside (CP134, gallery I2 i20 and i23, "ada gap besar X": a line over a spike and a late high, the
-      price far under it for four fifths of the way); derived from the answers */
-  maxEmptyRun: number;
+  /** the longest run of bars that leaves more than emptyOver of the width empty on one side of the price is at most
+      maxEmptyRun of the bars inside (CP134, gallery I2 i20 and i23, "ada gap besar X"; CP136, I3 i14, "ada space X
+      besar": lines touched at their two ends, the price far off for four fifths of the way); both derived from the answers */
+  emptyOver: number; maxEmptyRun: number;
   /** how many swing points a line may pass over (CP96, the user 2026-12-19: "A", after AALI 1H, a rising wedge whose
       lines the eye draws through the first and a later swing, the swings between staying inside): 0 draws every line
       through consecutive swings only. The points passed over stay inside the lines (within containTol). 2: gallery S1,
@@ -357,7 +357,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const WEDGE_RULES: [keyof WedgeConfig, number, number, boolean][] = [
-  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxWaitShare', 0, 5000, false], ['maxEmptyRun', 0, 1, false], ['maxSkip', 0, 10, true],
+  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxWaitShare', 0, 5000, false], ['emptyOver', 0, 1, false], ['maxEmptyRun', 0, 1, false], ['maxSkip', 0, 10, true],
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['minOpenWidth', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number, number, boolean][] = [

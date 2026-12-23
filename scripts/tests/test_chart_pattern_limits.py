@@ -33,7 +33,7 @@ def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
     sys.path.insert(0, str(ROOT / 'scripts'))
     import json
     import chart_pattern_limits as L
-    items = json.loads(L.LABELS_W.read_text())['items']
+    _, items = L.wedge_share(json.loads(L.LABELS_W.read_text())['items'])
     saved = (L.LIMITS, L.REFUSE, L.BASE)
     L.family(L.LIMITS_W, L.wedge_refuse(items), L.BASE_W)
     try:
@@ -62,3 +62,14 @@ def test_a_limit_without_a_refusal_loosens_only_on_enough_accepted_pictures():
         assert limits(L.SUPPORT) == (0.02, 0.02)
     finally:
         L.family(*saved)
+
+
+def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
+    """M1015, CP136: at 0.20 a refused picture passes among the accepted, at 0.30 it stands apart"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    base = {l[1]: v for l in L.LIMITS_W for v in [(L.BASE_W['strict'][l[0]])]}
+    item = lambda answer, a, b: {**base, 'answer': answer, 'kind': 'gallery', 'type': 'falling_wedge', 'source': '', 'empty_runs': {'0.20': a, '0.30': b}}
+    items = [item('Y', 0.5 + i / 100, 0.3 + i / 100) for i in range(30)] + [item('N', 0.6, 0.8)]
+    share, at = L.wedge_share(items)
+    assert share == 0.3 and at[-1]['empty_run'] == 0.8
