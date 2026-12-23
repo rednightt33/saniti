@@ -76,8 +76,7 @@ for(const ticker of tickers){
     const cell = CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
-    if(WEDGE){ const hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1], bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'))!;
-      for(let u = hi2.index + 1; u <= cut; u++) if(p.dir * (st.C[u] - (bl.a.price + bl.slope * (u - bl.a.index))) > 0) { lt = u; break } }
+    if(WEDGE) lt = Math.min(cut, p.anchors[0].index + (p.fingerprint.bars_inside as number));   // the bar the price left the wedge, as the engine read it
     (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, redrawn, grown, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
 }
