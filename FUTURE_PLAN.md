@@ -1652,3 +1652,14 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
   `conditions.ts` `channel`). Halaman Screener dan Backtest belum menawarkannya: `validate.ts` menolak keduanya.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
+
+## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, menunggu keputusan)
+
+- User 2026-12-23: "kita akan bikin modul baru, yang mana modul ini saat ini ada di main. Kemudian setelah nanti review dan
+  lain-lain, modul ini akan digunakan untuk live site. Bisa nggak kamu review dulu indikator-indikator baik technical, edge,
+  dan FL ... pilihan filternya ada apa saja ... indikator radar ... bisa dijadikan gabungan juga." Yang diminta baru review
+  dan rekomendasi, belum eksekusi.
+- Usulan: 20 filter dengan pilihan tetap, 6 filter Radar dan 8 resep, dihitung sekali oleh publisher dan disaring di
+  browser. Screener sekarang tidak diubah. Review, jumlah saham per pilihan dan nasib setiap indikator:
+  `verification/screener/PARAMETRIZED_REVIEW.md`.
+- Terbuka: isi versi pertama, dan apakah catatan bukti historis ditampilkan ke user.
