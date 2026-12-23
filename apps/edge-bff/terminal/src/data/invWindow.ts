@@ -40,25 +40,52 @@ export function cleanLines(x: unknown): Line[] {
     `M.dailyClose`; live, both are the daily price rows (data/live.ts), so one source is named here for every reader:
     the daily closes (`dailyClose`), else an intraday chart's daily rows, else the chart's own closes (the fixture, whose
     candles are the sessions). */
-export interface CloseSrc { d: string[]; c: number[] }
-export function dailyCloses(M: { dailyClose?: CloseSrc; intraday?: { days: string[]; daily: { c: number }[] } }, chart: { dates: string[]; closes: number[] }): CloseSrc {
+export interface CloseSrc { d: string[]; c: number[]; o?: number[]; h?: number[]; l?: number[] }
+export function dailyCloses(M: { dailyClose?: CloseSrc; intraday?: { days: string[]; daily: { c: number; o?: number; h?: number; l?: number }[] } }, chart: { dates: string[]; closes: number[] }): CloseSrc {
   if (M.dailyClose?.d?.length) return M.dailyClose;
-  if (M.intraday?.days?.length) return { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) };
+  if (M.intraday?.days?.length) { const r = M.intraday.daily, bars = r.some(x => x.o !== undefined);
+    return { d:M.intraday.days, c:r.map(x => x.c), ...(bars ? { o:r.map(x => x.o ?? NaN), h:r.map(x => x.h ?? NaN), l:r.map(x => x.l ?? NaN) } : {}) } }
   return { d:chart.dates.map(x => String(x).slice(0, 10)), c:chart.closes };
 }
 /** each broker session's close and price change, NaN where the price has none (a session before the price data, a
     missing close, or no price session before it) */
-export function sessionPrices(dates: readonly string[], src: CloseSrc): { close: Float64Array; ret: Float64Array; first: number } {
+export interface SessionPrices { close: Float64Array; ret: Float64Array; first: number;
+  /** EXEC-REFINE-23DEC D22: each session's open, high and low for the candles (a value the source leaves out is the close, the
+      high and the low never inside the open and the close); null when the source holds closes only */
+  bars: { o: Float64Array; h: Float64Array; l: Float64Array } | null }
+export function sessionPrices(dates: readonly string[], src: CloseSrc): SessionPrices {
   const at = new Map<string, number>(); src.d.forEach((d, k) => at.set(String(d).slice(0, 10), k));
   const N = dates.length, close = new Float64Array(N).fill(NaN), ret = new Float64Array(N).fill(NaN);
+  const bars = src.o && src.h && src.l ? { o:new Float64Array(N).fill(NaN), h:new Float64Array(N).fill(NaN), l:new Float64Array(N).fill(NaN) } : null;
   let first = -1;
   for (let i = 0; i < N; i++) {
     const k = at.get(dates[i]); if (k === undefined) continue;
     const c = src.c[k]; if (!(c > 0)) continue;
     close[i] = c; if (first < 0) first = i;
+    if (bars) { const o = src.o![k] > 0 ? src.o![k] : c; bars.o[i] = o; bars.h[i] = Math.max(o, c, src.h![k] > 0 ? src.h![k] : 0); bars.l[i] = Math.min(o, c, src.l![k] > 0 ? src.l![k] : Infinity) }
     const p = k > 0 ? src.c[k - 1] : NaN; if (p > 0) ret[i] = c / p - 1;
   }
-  return { close, ret, first };
+  return { close, ret, first, bars };
+}
+/** EXEC-REFINE-23DEC D22: the candles of the sessions a..b as drawn: one a session while a session is at least MIN_CANDLE px
+    wide, else the fewest whole sessions that are (open of the first, high and low of all, close of the last), on groups that
+    start at the same sessions whatever the view, so a move never regroups them. Sessions without a price draw none. */
+export const MIN_CANDLE = 2;
+export const candleGroup = (stepPx: number) => stepPx >= MIN_CANDLE ? 1 : Math.max(1, Math.ceil(MIN_CANDLE / Math.max(1e-6, stepPx) - 1e-9));
+export interface Candle { i0: number; i1: number; o: number; h: number; l: number; c: number }
+export function sessionCandles(p: SessionPrices, a: number, b: number, group: number): Candle[] {
+  const B = p.bars, out: Candle[] = []; if (!B) return out;
+  const N = p.close.length;
+  for (let g = Math.floor(Math.max(0, a) / group) * group; g <= b && g < N; g += group) {
+    let c: Candle | null = null;
+    for (let i = g; i < Math.min(N, g + group); i++) {
+      if (!Number.isFinite(p.close[i])) continue;
+      if (!c) c = { i0:g, i1:Math.min(N, g + group) - 1, o:B.o[i], h:B.h[i], l:B.l[i], c:p.close[i] };
+      else { if (B.h[i] > c.h) c.h = B.h[i]; if (B.l[i] < c.l) c.l = B.l[i]; c.c = p.close[i] }
+    }
+    if (c) out.push(c);
+  }
+  return out;
 }
 
 /* ---------------------------------------------------------------- the lines' sessions -------------------------------- */
@@ -179,8 +206,6 @@ export function homeSpan(N: number, first: number, badgeW: number, plotW: number
   const x0 = first > 0 && first < N ? first : 0;
   return [x0, Math.max(N - 1, x0 + 1) + rightRoom(N - x0, badgeW, plotW)];
 }
-/** the view after a pick (mockup v13): it starts exactly at the pick's first session, with a little room after its last */
-export const pickView = (p0: number, p1: number): [number, number] => { const m = Math.max(2, Math.round((p1 - p0 + 1) * 0.04)); return [p0, p1 + m] };
 /** the line-end badges that fit the pane's height (C10: a label that fits nowhere is left out and counted): all of them,
     or the ones whose lines end farthest from 0 (`ends` their values), in their list order */
 export function fitLabels(ends: readonly number[], top: number, bottom: number, gap = 15): number[] {

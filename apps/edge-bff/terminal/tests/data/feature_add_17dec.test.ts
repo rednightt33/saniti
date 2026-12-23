@@ -120,9 +120,9 @@ describe('FA3: a box row highlights its line, Ctrl+click adds, Esc clears; the h
 });
 
 describe('FA1: the legend\'s pick icon sets the indicator from a period picked on the chart (UD408, kept)', () => {
-  it('Loaders: the period, Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day', () => {
+  it('Loaders: the period, Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day, its end kept (EXEC-REFINE-23DEC D19: "Lines until End of pick")', () => {
     expect(def('FL51').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27', side:'load', top:'5', investors:['Foreign', 'Domestic'], lines:true });
-    expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05' });
+    expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27' });
     expect(DEFS.filter(d => d.pickPeriod).map(d => d.id).sort()).toEqual(['FL51', 'FL52']);
     expect(DEFS.filter(d => d.pickPeriod).every(d => typeof d.pickLabel === 'string' && d.pickLabel.length <= 40)).toBe(true);
     // the settings it writes are the registry's own options

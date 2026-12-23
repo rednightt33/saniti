@@ -1,8 +1,9 @@
 // EXEC-FEATURE-ADD-17DEC FA6: the figures behind the Broker inventory window (data/invWindow.ts) on made-up rows, and RF11's
 // lock (app/invSpot.ts).
 import { describe, expect, it } from 'vitest';
-import { cleanLines, contrast, dailyCloses, escStep, fitLabels, INK, lightShade, lineData, lineKey, lineTag, nextMembers, nextRulePicks, niceDomain,
-  pearson, pickView, rangeRow, rightRoom, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line } from '../../src/data/invWindow';
+import { candleGroup, cleanLines, contrast, dailyCloses, escStep, fitLabels, INK, lightShade, lineData, lineKey, lineTag, nextMembers, nextRulePicks, niceDomain,
+  pearson, rangeRow, rightRoom, sessionCandles, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line } from '../../src/data/invWindow';
+import { invState } from '../../src/app/invWindow';
 import { INV_PALETTE } from '../../src/data/brokerColors';
 import { brokerLocked, lineLocked, lockClear, lockKeep, lockKeys, lockToggle, onLock } from '../../src/app/invSpot';
 import type { BrokerRow } from '../../src/data/types';
@@ -83,7 +84,19 @@ describe('Corr. (UD414 A) and the daily closes', () => {
     const p = sessionPrices(['2016-01-04', '2016-01-05', '2016-01-06', '2016-01-07'], { d:['2016-01-05', '2016-01-06', '2016-01-07'], c:[100, 110, 99] });
     expect(Number.isNaN(p.close[0])).toBe(true); expect([...p.close].slice(1)).toEqual([100, 110, 99]);
     expect(Number.isNaN(p.ret[1])).toBe(true); expect(p.ret[2]).toBeCloseTo(0.1, 12); expect(p.ret[3]).toBeCloseTo(-0.1, 12);
-    expect(p.first).toBe(1);
+    expect(p.first).toBe(1); expect(p.bars).toBeNull();
+  });
+  it('D22: the candles: open, high and low of each session; a missing open is the close, a high or low never inside the body', () => {
+    const p = sessionPrices(['d0', 'd1', 'd2', 'd3', 'd4'], { d:['d1', 'd2', 'd3', 'd4'], c:[100, 110, 99, 0], o:[98, 0, 104, 5], h:[105, 108, 103, 6], l:[97, NaN, 100, 4] });
+    expect(sessionCandles(p, 0, 4, 1)).toEqual([{ i0:1, i1:1, o:98, h:105, l:97, c:100 }, { i0:2, i1:2, o:110, h:110, l:110, c:110 }, { i0:3, i1:3, o:104, h:104, l:99, c:99 }]);
+    // groups start at the same sessions whatever the view (0, 2, 4), so a move never regroups them
+    expect(sessionCandles(p, 0, 4, 2)).toEqual([{ i0:0, i1:1, o:98, h:105, l:97, c:100 }, { i0:2, i1:3, o:110, h:110, l:99, c:99 }]);
+    expect(sessionCandles(p, 3, 4, 2)).toEqual([{ i0:2, i1:3, o:110, h:110, l:99, c:99 }]);
+    expect(sessionCandles({ ...p, bars:null }, 0, 4, 1)).toEqual([]);
+    expect(dailyCloses({ intraday:{ days:['d1'], daily:[{ o:1, h:3, l:0.5, c:2 }] } }, { dates:[], closes:[] })).toEqual({ d:['d1'], c:[2], o:[1], h:[3], l:[0.5] });
+  });
+  it('D22: one candle a session while a session is 2 px or wider, else the fewest whole sessions that are', () => {
+    expect([6, 2, 1.99, 1, 0.69, 0.5].map(candleGroup)).toEqual([1, 1, 2, 2, 3, 4]);
   });
 });
 
@@ -100,10 +113,6 @@ describe('axes, labels and the view', () => {
     expect(rightRoom(2500, 20, 1300)).toBe(Math.ceil(2500 * (60 / 1300) / (1 - 60 / 1300)));
     expect(rightRoom(2500, 120, 1000)).toBe(Math.ceil(2500 * 0.14 / 0.86));
     expect(rightRoom(2500, 2000, 1000)).toBe(Math.ceil(2500 * 0.3 / 0.7));
-  });
-  it('a pick view starts exactly at the pick (mockup v13), with a little room after it', () => {
-    expect(pickView(100, 199)).toEqual([100, 203]);
-    expect(pickView(10, 12)).toEqual([10, 14]);
   });
   it('the end badges never cover each other and stay in the pane; those that do not fit are left out, farthest from 0 kept', () => {
     const ys = stackLabels([50, 52, 51, 200], 10, 120);
@@ -190,5 +199,14 @@ describe('RF11: the lock shared by the panel and its window', () => {
     lockKeep(k => k !== 'YP'); expect([...lockKeys()]).toEqual(['YP·D']);
     expect(lockClear()).toBe(true); expect(lockClear()).toBe(false);
     expect(heard).toBeGreaterThan(5); off();
+  });
+});
+
+describe('the window’s kept choices (D22)', () => {
+  it('Candle first, the last choice kept; the height the user dragged kept, one from the smaller window before not', () => {
+    expect(invState(null)).toMatchObject({ px:'candle', ch:0, open:true });
+    expect(invState({ px:'line', ch:500, chv:2 })).toMatchObject({ px:'line', ch:500 });
+    expect(invState({ px:'x', ch:380 })).toMatchObject({ px:'candle', ch:0 });
+    expect(invState({ ch:100, chv:2 }).ch).toBe(220);
   });
 });

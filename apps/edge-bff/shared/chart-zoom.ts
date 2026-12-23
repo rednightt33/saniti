@@ -109,7 +109,8 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
       for (let i = ls.length; i < lines.length; i++) show1(lines[i], false);
       chips.forEach((c, i) => {
         let ce = chipEls[i];
-        if (!ce) { const t = mk('text', { 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' }); ce = chipEls[i] = { t, r: mk('rect', { rx: 3, fill: 'var(--text)', class: 'axb' }, t), tx: '' } }
+        if (!ce) { const t = mk('text', { 'font-size': 10.5, 'font-weight': 500, class: 'axc' }) as SVGTextElement; t.style.fill = 'var(--surface)';      // a style, not a fill attribute: a page's `svg text{fill}` beats the attribute (ERRORS M890's rule; two windows drew these chips' text grey, 2026-12-23)
+          ce = chipEls[i] = { t, r: mk('rect', { rx: 3, fill: 'var(--text)', class: 'axb' }, t), tx: '' } }
         show1(ce.r, true); show1(ce.t, true); if (ce.r.nextSibling !== ce.t) g.insertBefore(ce.r, ce.t);
         let x = c.x, a: string = c.a;
         set(ce.t, { x, y: c.y, 'text-anchor': a });
@@ -376,8 +377,12 @@ export function scatterBox(z: Win, F: Win, p: Plot, ax: number, ay: number, bx: 
   const [x0, x1] = fit(vx(l), vx(r), F.x0, F.x1, H.x1 - H.x0), [y0, y1] = fit(vy(b), vy(t), F.y0, F.y1, H.y1 - H.y0);
   return { x0, x1, y0, y1 };
 }
+/** a drag that pans or stretches a chart never paints the page's text selection over its axis words (EXEC-REFINE-23DEC D12: two
+    axis labels of the panel's Broker inventory chart turned blue after a drag) */
+const noSelect = (host: HTMLElement) => { host.style.userSelect = 'none'; host.style.setProperty('-webkit-user-select', 'none') };
 /** binds the gestures of a scatter to its box (call after every full drawing of the card; the window lives in `z`) */
 export function scatterZoom(host: Host, o: ScatterBind) {
+  noSelect(host);
   // UD188: without its own default view the full window is the default and the limits are three spans beyond it either way
   const z = o.z, H = o.home || { ...o.F }, F = o.home ? o.F : widenWin(o.F), rs = resetButton(host, o.reset), boxOn = o.box !== false;
   const atHome = () => Math.abs(z.x0 - H.x0) < 1e-9 && Math.abs(z.x1 - H.x1) < 1e-9 && Math.abs(z.y0 - H.y0) < 1e-9 && Math.abs(z.y1 - H.y1) < 1e-9;
@@ -519,6 +524,7 @@ export interface DateBind {
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
+  noSelect(host);
   const rs = o.resetControl === false ? null : resetButton(host, o.reset);
   const V = () => o.view();
   const zone = (mx: number, my: number) => {

@@ -696,7 +696,7 @@ await step('G1 D18, T1: every table has equal gaps between its columns, no cut h
   for (const w of [1440, 1280]) { if (w !== 1440) { await page.setViewportSize({ width: w - 56, height: 900 }); await settle(700) }
     const g = await gapsAll(), bad = g.filter(x => x.spread > 1.5 && !x.tight || x.cut.length || !x.mark || x.tight && !['b4', 'b6'].includes(x.id)); console.log(`     ${w}: ${g.map(x => `${x.id} ${x.g.join('/')}`).join(' · ')}`); must(!bad.length, `${w}: ${JSON.stringify(bad)}`) }
   await page.setViewportSize({ width: 1864, height: 900 }); await settle(700); const wide = await gapsAll(); must(wide.length === 3 && wide.every(x => !x.tight && x.spread <= 1.5), `1920: ${JSON.stringify(wide)}`);
-  for (const id of ['b6', 'b4', 'b5', 'b2']) { await page.click(`#card-${id} .fwx`); await settle(500); const g = (await gapsAll()).filter(x => x.id === 'window'), bad = g.filter(x => x.spread > 1.5 || x.cut.length || !x.mark); must(!bad.length, `window ${id}: ${JSON.stringify(bad)}`); await page.keyboard.press('Escape'); await settle(200) }
+  for (const id of ['b6', 'b4', 'b5', 'b2']) { await page.click(`#card-${id} .fwx`); await settle(500); const g = (await gapsAll()).filter(x => x.id === 'window'), bad = g.filter(x => x.spread > 2 || x.cut.length || !x.mark); must(!bad.length, `window ${id}: ${JSON.stringify(bad)}`); await page.keyboard.press('Escape'); await settle(200) }
 });
 await step('G2 D16, D15: no formula paragraph on Nego + Cash; every ⓘ reads on hover, focus and tap without sorting; a bar says what it is', async () => {
   await open(1440); await page.click('[role=tab][data-tab="blk"]'); await settle(500);

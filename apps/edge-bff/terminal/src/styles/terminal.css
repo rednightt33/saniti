@@ -1033,6 +1033,7 @@ body.fw-dragging,body.fw-dragging *{cursor:grabbing!important;user-select:none}
 .fw-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8px;overflow:auto}   /* ERRORS M640: a window made smaller scrolls its body; nothing is drawn outside it */
 .fw-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--border-2) 55%,var(--border-2) 62%,transparent 62%,transparent 75%,var(--border-2) 75%,var(--border-2) 82%,transparent 82%);border-bottom-right-radius:10px}
 .fw.pinned .fw-grip{display:none}
+.fw.fw-fill{border-color:transparent;border-radius:0;box-shadow:none}   /* EXEC-REFINE-23DEC D22: a window that fills the Terminal has no edge of its own */
 .fw-dim{position:fixed;inset:0;z-index:49;background:rgba(15,15,15,.16);pointer-events:none;animation:fw-dim .12s ease-out}   /* R6 (UD278 B, src/ui/floatwin.ts): the page behind an open window dimmed, look only; below every window (z 50-59) */
 @keyframes fw-dim{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.fw-dim{animation:none}}
@@ -1659,7 +1660,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    grows to 24 × 32 px without changing the look (design system rule 14), where 30 px buttons no longer fit three abreast */
 .ind-move{position:absolute;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move.on,.ind-move:focus-within{opacity:1;pointer-events:auto}
-.ind-move button{position:relative;width:22px;height:22px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.ind-move button{position:relative;width:20px;height:20px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
 .ind-move button::before{content:'';position:absolute;inset:-2px}
 .ind-move button:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .ind-move button:disabled{opacity:.35;cursor:default}
@@ -1852,17 +1853,32 @@ html .ind-row.in-pane .ind-flt,html .ind-row.in-pane .ind-fltbtn{order:5}
 .ldb-acts{margin-left:auto;display:inline-flex;gap:2px}
 .ldb-btn{height:22px;padding:0 7px;border:0;border-radius:5px;background:none;color:var(--text-3);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
 .ldb-btn:hover{background:var(--hover);color:var(--text)}.ldb-btn.on{background:var(--sel);color:var(--text)}
-.ldb-t{border-collapse:collapse;margin:2px 2px 0}   /* the first column's text at 10px, under the head's title */
-.ldb-t th{font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:4px 8px;white-space:nowrap}
-.ldb-t td{padding:3px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ldb-t th:first-child,.ldb-t td:first-child{text-align:left}
+.ldb-t{border-collapse:collapse;margin:2px 0 0}   /* the first column's text at 10px, under the head's title */
+.ldb-t th{font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:4px 18px 4px 0;white-space:nowrap}
+/* EXEC-REFINE-23DEC D21 (UD525): sortable heads, grey until their column sorts, the mark in the cell's right padding (T9: room for
+   "▼3" without widening the column) */
+.ldb-t th[data-sk]{cursor:pointer;user-select:none}
+.ldb-t th[data-sk]:hover,.ldb-t th.on{color:var(--text)}
+.ldb-t th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.ldb-mk{display:inline-block;width:16px;margin:0 -18px 0 2px;font-size:9px;text-align:left}
+.ldb-lnk{padding:0;border:0;background:none;color:var(--text-2);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ldb-lnk:hover{color:var(--text)}
+/* D19: "Lines until", its own row between the head and the checkboxes: a grey track, the choice raised white */
+.ldb-until{align-items:center;gap:6px 10px;padding:6px 10px;font-size:11px}
+.ldb-until .ldb-dd-n{color:var(--text-2)}
+.ldb-sg{display:inline-flex;gap:2px;padding:2px;border-radius:6px;background:var(--sel)}
+.ldb-sg button{height:20px;padding:0 8px;border:0;border-radius:4px;background:none;color:var(--text-2);font:inherit;font-weight:500;white-space:nowrap;cursor:pointer}
+.ldb-sg button:hover{color:var(--text)}
+.ldb-sg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ldb-t td{padding:3px 18px 3px 0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ldb-t th:first-child,.ldb-t td:first-child{text-align:left;padding-left:10px}
 .ldb-t td.up{color:var(--up)}.ldb-t td.down{color:var(--down)}
 .ldb-t tr.ldb-grp:not(:first-child) td{border-top:1px solid var(--border)}
 .ldb-b{display:inline-flex;align-items:center;gap:5px;padding:1px 4px;margin-left:-4px;border:0;border-radius:4px;background:none;font:600 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--text);cursor:pointer}
 .ldb-b::before{content:'';width:8px;height:2px;border-radius:1px;background:var(--c,var(--border-2))}
 .ldb-b:hover{background:var(--hover)}
 .ldb-foot{margin:2px 0 0;padding:5px 10px 7px;color:var(--text-3);font-size:11px}
-.ldb-empty{padding:10px;color:var(--text-3)}
+.ldb-empty{padding:10px;color:var(--text-3);box-sizing:border-box;width:0;min-width:100%}   /* wraps inside the box: a long reason never widens it (295 to 483 px, EXEC-REFINE-23DEC D7) */
 /* EXEC-FLOW-NEW-3 (user 2026-11-08): the Loaders box resized from its left, right and bottom edges and its corner; its
    content scrolls when the box is smaller than the table; option E's choices in a labelled row; group headings */
 .ind-box{display:flex;flex-direction:column;overflow:hidden}
@@ -1876,12 +1892,12 @@ html .ind-row.in-pane .ind-flt,html .ind-row.in-pane .ind-fltbtn{order:5}
 .ldb-ctl{display:flex;flex-wrap:wrap;gap:6px 10px;padding:6px 10px;border-bottom:1px solid var(--border)}
 .ldb-seg{display:inline-flex;gap:2px;padding:2px;border-radius:6px;background:var(--bg)}
 .ldb-seg .ldb-btn{height:20px}
-.ldb-t tr.ldb-grp td{padding:7px 8px 2px 8px;font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.ldb-t tr.ldb-grp td{padding:7px 8px 2px 10px;font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
 .ldb-t tr.ldb-grp+tr td{border-top:0}
 
 /* audit 2026-11-08: the box sits above the chart's own layers (its pane separators, z-index 50: U1); a dragged width is
    not capped (U6); its table spans the box (U21); the box's × (hide the box); a broker already in Broker Inventory (U20) */
-.ldb-t{width:calc(100% - 4px)}
+.ldb-t{width:100%}
 .ldb-x{width:22px;height:22px;margin-left:2px;border:0;border-radius:5px;background:none;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer}
 .ldb-x:hover{background:var(--hover);color:var(--text)}
 .ldb-b i{font-style:normal;font-size:10px;color:var(--up);margin-left:1px}
@@ -2153,7 +2169,7 @@ html.edge-rail .main-col .tvbar{padding-left:max(var(--lab-l,36px), 44px)}
 .ldb-flt{gap:4px 12px;padding:3px 10px 5px;border-bottom:0}
 .ldb-flt .ldb-chk{margin-left:0}
 /* FA5 (C20, UD412 B4): a split row's side after its code; a Domestic line's key dashed, in its lighter shade (--c) */
-.ldb-side{margin-left:1px;font-weight:500;color:var(--text-2)}
+.ldb-side{margin-left:-4px;font-weight:500;color:var(--text-2)}
 .ldb-b.is-dom::before{background:repeating-linear-gradient(90deg,var(--c) 0 3px,transparent 3px 5px)}
 /* the user 2026-12-08 ("tulisan A terlalu besar dan tidak exactly di tengah buletan"): the A is drawn (app/autoMark.ts), a
    smaller letter always in the middle of its circle: 13 px in the box and FL23's legend, 9 px in the panel's chips, right
@@ -2478,6 +2494,10 @@ html.fit #invLegend .rp-autosw{padding:0}
 .right-collapsed .side.right.has-rail > .side-inner{display:none}
 .rl-rail{position:absolute;top:0;right:0;bottom:0;width:44px;box-sizing:border-box;border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;background:var(--surface);z-index:3}
 .right-collapsed .side.right.has-rail .rl-rail{border-left:0}
+/* EXEC-REFINE-23DEC D2, D10 (the user 2026-12-23: "icon tidak di tengah"; KNOWN SLOP KS-34): a button's own padding (6 px a
+   side from the browser) left a 20-32 px icon button 8-20 px of room, so its icon stood 4 px right of the middle. A button
+   that holds an icon alone has none, unless its rule gives one (:where: the lowest weight) */
+:where(button:has(> svg:only-child)),:where(.rl-rail .rb),:where(.ind-row > button){padding:0}
 .rl-rail .rb{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--text-2)}
 .rl-rail .rb:hover{background:var(--hover);color:var(--text)}
 .rl-rail .rb.on{background:var(--sel);color:var(--text)}

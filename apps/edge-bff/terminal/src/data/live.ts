@@ -635,7 +635,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,
-    dailyClose:{ d:sessions, c:rows.map(r => r.c) },                       // EXEC-INV-AUTO: the Corr. of Broker inventory's defaults
+    // EXEC-INV-AUTO: the Corr. of Broker inventory's defaults; EXEC-REFINE-23DEC D22: the candles of the Broker inventory window
+    dailyClose:{ d:sessions, c:rows.map(r => r.c), o:rows.map(r => r.o), h:rows.map(r => r.h), l:rows.map(r => r.l) },
     through: files.through,
     // EXEC-INTRADAY-FEATURES C3-C4: the timeframes the ticker has, and on an intraday chart the daily sessions behind
     // the daily figures, the session each candle shows (dayOf) and the timeframe's bars per year

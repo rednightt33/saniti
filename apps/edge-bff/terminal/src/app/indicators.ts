@@ -27,7 +27,10 @@ import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { SPLIT_INK, badgeInk, withPicked } from '../data/brokerAgg';
-import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
+import { addBroker, autoOff, convertFrozen, dropBroker, dropSide, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
+import { sortClick } from '../../../shared/table-sort';
+import { equalGaps } from '../../../shared/table-fit';
+import { longDay } from '../ui/calendar';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
@@ -1008,7 +1011,12 @@ export function initIndicators(ctx: Ctx) {
       const tx = (line && line.width ? line.left : inst.row.getBoundingClientRect().left + 4) - sr.left;
       const bar = stage.querySelector(':scope > .dr-bar') as HTMLElement | null, br = bar && bar.offsetWidth ? bar.getBoundingClientRect().right - sr.left : 0;
       const mw = inst.moveBox.offsetWidth, gap = Math.min(14, Math.max(0, (tx - br - mw) / 2));
-      inst.moveBox.style.left = (tx - gap - mw) + 'px'; inst.moveBox.style.top = (mid - inst.moveBox.offsetHeight / 2) + 'px';
+      /* EXEC-REFINE-23DEC D1 (the user 2026-12-23: "keluar garis/ sentuh garis"): the group stands whole on the left axis,
+         6 px before its line, or midway between the drawing toolbar and the line where they stand closer (its × ended 3.5 px
+         over the line) */
+      let lw = 0; try { lw = chart.priceScale('left', inst.series.getPane().paneIndex()).width() } catch(e) { /* none */ }
+      const line0 = er.left - sr.left + lw, x0 = tx - gap - mw, xl = lw ? Math.max(br, Math.min(x0, line0 - mw - Math.min(6, (line0 - br - mw) / 2))) : x0;
+      inst.moveBox.style.left = xl + 'px'; inst.moveBox.style.top = (mid - inst.moveBox.offsetHeight / 2) + 'px';
       const subs = list.filter(i => i.def.pane === 'sub'), k = subs.indexOf(inst);
       (inst.moveBox.children[0] as HTMLButtonElement).disabled = k <= 0; (inst.moveBox.children[1] as HTMLButtonElement).disabled = k < 0 || k >= subs.length - 1;
     }
@@ -1368,6 +1376,15 @@ export function initIndicators(ctx: Ctx) {
   const boxesBefore = inst => { const out: Rect[] = [];
     for(const o of list) { if(o === inst) break; const b = o.box; if(b && !b.hidden && b.dataset.x !== undefined) out.push({ x:+b.dataset.x, y:+b.dataset.y, w:b.offsetWidth, h:b.offsetHeight }) }
     return out };
+  /* UI_TABLES_LAYOUT T1 (EXEC-REFINE-23DEC D21): the box's columns with one gap between them, its × column as it is; again when the
+     box is drawn or its width changes */
+  function fitBox(el: HTMLElement) {
+    const t = el.querySelector('table.ldb-t') as HTMLTableElement | null, W = t?.parentElement?.clientWidth || 0; if(!t || !W || t.dataset.fit === String(W)) return;
+    const own = (th: Element) => { const n = th.firstChild; if(!n) return 0; const g = document.createRange(); g.selectNode(n); return g.getBoundingClientRect().width };   // without the sort mark (T9)
+    equalGaps(t, { head:own, keep:t.classList.contains('ldb-inv') ? 1 : 0 });
+    /* the box is as wide as its content: a fixed table of 100 % asks for all the width there is (1424 px), one in pixels does not */
+    t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
+  }
   function placeBox(inst) {
     const el = inst.box, W = stage.clientWidth, H = stage.clientHeight; if(!el || el.hidden || !W) return;
     const at = inst.style.box || {}, axis = chart.priceScale('right').width() || 0;
@@ -1382,12 +1399,17 @@ export function initIndicators(ctx: Ctx) {
     const narrow = W < 640 && !at.w;
     const width = at.w ? `${Math.round(Math.min(Math.max(BOX_MIN_W, at.w), VW - 2 * BOX_M))}px` : narrow ? `${W - 2 * BOX_M}px` : '';
     if(el.style.width !== width) el.style.width = width;
+    fitBox(el);
     const m = boxMetrics(el), w = el.offsetWidth, free = at.x !== undefined || at.y !== undefined;
     const lg = legend.getBoundingClientRect(), under = Math.round(lg.bottom - st.top) + 8;
-    const userH = at.h ? Math.round(Math.min(Math.max(BOX_MIN_H, at.h), VH - 2 * BOX_M)) : null;
+    /* EXEC-REFINE-23DEC D7 (the user 2026-12-23: the box "tidak menyesuaikan saat satu broker di-× atau baris bertambah"): a height
+       the user dragged is the most the box takes, never blank room under its rows; a drag that ends at the rows' own height
+       or below it keeps no height, so the box goes on following them (`up`, below); a double-click on a border gives the
+       box's own size back */
+    const userH = at.h ? Math.min(Math.max(BOX_MIN_H, m.natural), Math.round(Math.min(Math.max(BOX_MIN_H, at.h), VH - 2 * BOX_M))) : null;
     let x: number, y: number, h: number;
     if(free) {
-      h = userH ?? (narrow ? wholeRows(Math.min(m.natural, Math.round(H * NARROW_SHARE)), m, NARROW_MIN_H) : m.natural);
+      h = userH ?? (narrow ? wholeRows(Math.min(m.natural, Math.round(H * NARROW_SHARE)), m, NARROW_MIN_H) : wholeRows(Math.min(m.natural, VH - 2 * BOX_M), m, BOX_MIN_H));
       x = at.x ?? (narrow ? BOX_M : W - axis - w - BOX_GAP_X); y = at.y ?? (narrow ? H - h - BOX_M : Math.max(44, under));
     } else {
       const placedByUser = b => b && (b.x !== undefined || b.y !== undefined || b.w);
@@ -1411,6 +1433,8 @@ export function initIndicators(ctx: Ctx) {
     const set = (json: string) => { const cur = byHid(hid); if(!cur) return; cur.params = JSON.parse(json); recompute(cur); save(); Ind.onChange && Ind.onChange() };
     set(after); Hist.push({ undo:() => set(before), redo:() => set(after) });
   }
+  /* EXEC-REFINE-23DEC D21: a click (or Enter, Space) on a head of the box sorts its rows (shared/table-sort.ts), kept with the chart */
+  const sortBox = (inst, th: HTMLElement) => { inst.style.boxSort = sortClick(Array.isArray(inst.style.boxSort) ? inst.style.boxSort : [], th.dataset.sk!, !!th.dataset.text); save(); paintBox(inst) };
   function paintBox(inst) {
     if(!inst.def.box) return;
     let el = inst.box;
@@ -1422,17 +1446,21 @@ export function initIndicators(ctx: Ctx) {
       el.addEventListener('click', (e: any) => {
         const b = e.target.closest('button');
         /* the user 2026-12-07: a click on a broker's row highlights its line on the chart, Ctrl+click adds it */
-        if(!b) { const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
+        if(!b) { const th = e.target.closest('th[data-sk]'); if(th) { sortBox(inst, th); return }
+          const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
         /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
         /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
            Auto takes the added ones off and adds the rule's brokers of the period again */
-        if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => dropBroker(l, b.dataset.rmb));
+        /* EXEC-REFINE-23DEC D9 (the user 2026-12-23: "remove KZ-D maka menghilangkan KZ-F juga"): a split line's × takes that line off
+           alone; its broker stays with its other clients (data/invPick.ts dropSide) */
+        if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => b.dataset.side ? dropSide(l, b.dataset.rmb, b.dataset.side, inst.params.investors) : dropBroker(l, b.dataset.rmb));
           else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
         if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
         if(b.dataset.unkeep) { setGrow(inst, l => unkeepBroker(l, b.dataset.unkeep)); return }
         if(b.dataset.act === 'repick') { repickInst(inst); return }
         if(b.dataset.act === 'autooff') { setGrow(inst, autoOff); return }
+        if(b.dataset.act === 'clearsort') { inst.style.boxSort = []; save(); paintBox(inst); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
         const ds = inst.def.inputs.filter(f => f.kind === 'date');
         /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
@@ -1440,6 +1468,10 @@ export function initIndicators(ctx: Ctx) {
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
         if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
+      el.addEventListener('keydown', (e: any) => { const th = e.target.closest?.('th[data-sk]'); if(th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBox(inst, th) } });
+      /* the press on a border captures the pointer to the box, so the border is read from the place, not from the event */
+      el.addEventListener('dblclick', (e: any) => { const rz = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rz]') as HTMLElement | null)?.dataset.rz; if(!rz) return;   // D7: the box's own size again
+        const { w, h, ...at } = inst.style.box || {}; inst.style.box = { ...at, ...(rz === 'b' && w ? { w } : {}), ...((rz === 'l' || rz === 'r') && h ? { h } : {}) }; placeBoxes(); save() });
       /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
       el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked });
         /* the Loaders box's dropdowns (user 2026-12-07, option 4): a select sets its parameter as a button did */
@@ -1457,7 +1489,9 @@ export function initIndicators(ctx: Ctx) {
           else inst.style.box = { ...at, x:L0, y:T0, ...(rz !== 'b' ? { w:Math.max(BOX_MIN_W, W0 + dx) } : {}), ...(rz !== 'r' ? { h:Math.max(BOX_MIN_H, H0 + dy) } : {}) };
           placeBox(inst);
         };
-        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); placeBoxes(); save() };
+        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+          const at = inst.style.box; if(at?.h && at.h >= boxMetrics(el).natural - 2) { const { h, ...rest } = at; inst.style.box = rest }   // D7: as tall as its rows: it follows them
+          placeBoxes(); save() };
         el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
       });
       addEventListener('resize', () => placeBox(inst));
@@ -1466,11 +1500,11 @@ export function initIndicators(ctx: Ctx) {
     el.hidden = !drawn(inst) || inst.params.box === false;
     if(!el.hidden) {
       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
-      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker'].map(k => b.dataset[k] ?? '')].join('|');
+      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker', 'sk'].map(k => b.dataset[k] ?? '')].join('|');
       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
-      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params);
+      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort);
       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
-      if(fk) ([...inst.boxBody.querySelectorAll('button, input')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
+      if(fk) ([...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
       placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
     }
   }
@@ -1479,8 +1513,8 @@ export function initIndicators(ctx: Ctx) {
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
   class EndLabels {
-    inst: any; chart: any; req: any; view: any; axis: any[] = [];
-    constructor(inst) { this.inst = inst; const self = this; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
+    inst: any; chart: any; req: any; view: any; axis: any[] = []; days: any[] = []; band: any; span: [number, number] | null = null; spanAt: any = null;
+    constructor(inst) { this.inst = inst; const self = this; this.band = { zOrder:() => 'bottom', renderer:() => ({ draw:t => self.shade(t) }) }; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
     attached(p) { this.chart = p.chart; this.req = p.requestUpdate }
     detached() { this.chart = null }
     /* the user 2026-12-07 ("value of broker inventory juga mesti di taruh di Y axis", "badge kuning fill putih dilokasi Harga
@@ -1490,7 +1524,7 @@ export function initIndicators(ctx: Ctx) {
        UD427 A (the user 2026-12-17): the text is white on a dark colour and the ink on a light one (#f5a623 among them),
        whichever reads the higher contrast (data/brokerAgg.ts badgeInk) */
     updateAllViews() {
-      const inst = this.inst; this.axis = [];
+      const inst = this.inst; this.axis = []; this.pickSpan();
       if(!this.chart || !inst.def.grow || !drawn(inst) || !inst.disp) return;
       const H = ctx.invHL, tags: any[] = [];
       inst.parts.forEach(pt => {
@@ -1507,7 +1541,29 @@ export function initIndicators(ctx: Ctx) {
       this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => g.ink, backColor:() => g.back, visible:() => true, tickVisible:() => true }));
     }
     priceAxisViews() { return this.axis }
-    paneViews() { return [this.view] }
+    paneViews() { return [this.band, this.view] }
+    timeAxisViews() { return this.days }
+    /* EXEC-REFINE-23DEC D19 (mockup g23/m4/d19): the picked period behind the candles, light blue between two dashed lines, its first
+       and last day in blue on the time axis; the colours of the pick itself (terminal.css .rs-band) */
+    pickSpan() {
+      const inst = this.inst, s = this.chart && drawn(inst) ? inst.def.pickSpan?.(inst.params) : null; this.span = null; this.days = [];
+      if(!s) return;
+      const key = s.join('|'), D = ctx.dates;                 // the candles of the period, found once per period and candle set
+      if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let a = -1, b = -1;
+        for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && d >= s[0]) a = i; if(d <= s[1]) b = i }
+        this.spanAt = { key, D, n:D.length, a, b } }
+      const { a, b } = this.spanAt; if(a < 0 || b < a) return;
+      this.span = [a, b]; const ts = this.chart.timeScale(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d{4}$/, '');
+      this.days = (a === b ? [a] : [a, b]).map(i => { const x = ts.logicalToCoordinate(i), t = day(ctx.dates[i].slice(0, 10));
+        return { coordinate:() => x ?? -100, text:() => t, textColor:() => '#0070f3', backColor:() => '#ffffff', visible:() => x !== null, tickVisible:() => false } });
+    }
+    shade(target) {
+      if(!this.span || !this.chart) return; const ts = this.chart.timeScale(), a = ts.logicalToCoordinate(this.span[0]), b = ts.logicalToCoordinate(this.span[1]); if(a === null || b === null) return;
+      target.useMediaCoordinateSpace(({ context:c, mediaSize }) => { const x0 = Math.max(-2, a), x1 = Math.min(mediaSize.width + 2, Math.max(b, a + 1)); if(x1 <= x0) return;
+        c.fillStyle = 'rgba(0,112,243,.06)'; c.fillRect(x0, 0, x1 - x0, mediaSize.height);
+        c.strokeStyle = 'rgba(0,112,243,.55)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
+        for(const x of [a, b]) if(x > -2 && x < mediaSize.width + 2) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, mediaSize.height) } c.stroke(); c.setLineDash([]) });
+    }
     update() { if(this.req) this.req() }
     draw(target) {
       const inst = this.inst; if(!this.chart || !drawn(inst) || !inst.disp) return;
@@ -2581,7 +2637,15 @@ export function initIndicators(ctx: Ctx) {
      oldest leaving past the list's maximum). User 2026-11-08 ("Ctrl Z seharusnya mengundo, KZ seharusnya tidak appear ...
      Ctrl Y akan menambah juga si KZ"): the pick is one step of the chart's undo timeline, the panel's list and every
      indicator's list together */
-  Ind.brokerPicked = (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }) => {
+  Ind.brokerPicked = (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line = false) => {
+    /* EXEC-REFINE-23DEC D3 (UD514 A): with `line` the broker is drawn on the price chart whatever it holds: with no Broker
+       Inventory (FL52) one is added with the broker on its list (the rule's brokers join it, as on a new one); one hidden by its
+       eye is shown again. The same undo step as the pick */
+    let added: any = null; const shown: number[] = [];
+    if(line) { const inv = list.filter(i => i.def.id === 'FL52');
+      if(!inv.length) { const def = DEFS.find(d => d.id === 'FL52'), g = def?.grow;
+        const inst = g ? add('FL52', { params:growParams(addBroker(growOf({}, SYMBOL), code, g.cap), g.token, SYMBOL) }) : null; if(inst) added = snapOf(inst) }
+      else inv.filter(i => !i.on).forEach(i => { i.on = true; refresh(i); shown.push(i.hid) }) }
     const steps: { hid: number; before: string; after: string }[] = [];
     list.filter(inst => inst.def.joinsPicks).forEach(inst => {
       const inp = inst.def.inputs.find(f => f.key === 'brokers'); if(!inp) return;
@@ -2597,11 +2661,13 @@ export function initIndicators(ctx: Ctx) {
       inst.params = { ...inst.params, brokers:next }; recompute(inst);
       steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) });
     });
-    if(steps.length) { save(); Ind.onChange && Ind.onChange() }
+    if(steps.length || added || shown.length) { save(); Ind.onChange && Ind.onChange() }
     const panelMoved = !!panel && panel.before.join() !== panel.after.join();
-    if(!steps.length && !panelMoved) return;
+    if(!steps.length && !panelMoved && !added && !shown.length) return;
     const apply = (k: 'before' | 'after') => {
       if(panelMoved) panel!.restore(panel![k]);
+      if(added) { if(k === 'before') drop(added.hid); else revive(added) }
+      shown.forEach(h => { const cur = byHid(h); if(cur) { cur.on = k === 'after'; refresh(cur) } });
       steps.forEach(st => { const cur = byHid(st.hid); if(cur) { cur.params = JSON.parse(st[k]); recompute(cur) } });
       save(); Ind.onChange && Ind.onChange();
     };

@@ -224,7 +224,7 @@ svg{flex:none}
 .lbcard[data-p="b4"] .sptab,.lbcard[data-p="b5"] .sptab,.lbcard[data-p="b6"] .sptab{height:330px}
 /* EXEC-REFINE-23DEC D18: a text column after a figure takes its share of the gap on its left (table.ts --gp), so every gap
    of a typical row is equal */
-.tbl.lbt .gpl,.tbl.lbt th.gpl{padding-left:var(--gp,0px)}
+.tbl.lbt .gpl,.tbl.lbt th.gpl{padding-left:calc(var(--pl,0px) + var(--gp,0px))}
 .tbl.lbt td.opp{color:var(--amber-tag);font-weight:var(--fw-medium)}
 /* D16: a term's ⓘ, on a header or beside a panel's title; read on hover, tap and focus by the page's tooltip */
 .inf{display:inline-flex;align-items:center;vertical-align:-2px;color:var(--text-3);cursor:help;border-radius:var(--r-full,999px)}
@@ -241,8 +241,8 @@ button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;mi
 .tbl.lbt{table-layout:fixed;width:100%}
 /* EXEC-REFINE-23DEC D18, UI_TABLES_LAYOUT T9 (as the Terminal's tables): the sort mark stands in the cell's right padding, so a
    head is as wide as its label, reads right-aligned with its figures and never moves when it is sorted */
-.tbl.lbt th,.tbl.lbt td{padding:0 14px 0 0}
-.tbl.lbt th:first-child,.tbl.lbt td:first-child{padding-left:var(--s-4)}
+.tbl.lbt th,.tbl.lbt td{padding:0 14px 0 var(--pl,0px)}   /* --pl: a window's cells start 10 px in (its rule gives the value only, so the sort mark's room and --gp hold there too) */
+.tbl.lbt th:first-child,.tbl.lbt td:first-child{padding-left:max(var(--s-4),var(--pl,0px))}
 .tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
@@ -263,7 +263,7 @@ button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;mi
 /* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */
 .tbl.lbt th.sort{text-overflow:clip}
 .tbl.lbt th .lb{display:inline-block;max-width:calc(100% - var(--mk,2.2em));overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.tbl.lbt th .ar{display:inline-block;width:0;overflow:visible;white-space:nowrap;font-size:9px;letter-spacing:-.6px;text-indent:1px;text-align:left}
+.tbl.lbt th .ar{display:inline-block;width:0;overflow:visible;white-space:nowrap;font-size:9px;letter-spacing:-.6px;text-align:left}
 .tbl.lbt:not(.noinf) th:has(.inf) .lb{max-width:calc(100% - 17px)}
 .tbh.xr::after,.tbh.xl::before{content:"";position:absolute;z-index:3;top:var(--tw-t,0px);height:var(--tw-h,100%);width:28px;pointer-events:none}
 .tbh.xr::after{left:calc(var(--tw-l,0px) + var(--tw-w,100%) - 28px);background:linear-gradient(to right,transparent,var(--surface))}
@@ -301,7 +301,7 @@ body.fw-on .page{overflow:hidden}
 /* EXEC-REFINE-17DEC RF15 B1 (UD407): a window's table head is the standard one, its top on the left column's: no line above it,
    one line under it, 10 px cell padding, the grey label (ink while sorted) and a small sort mark */
 .fw .tw{border-top:0}
-.fw .tbl.lbt th,.fw .tbl.lbt td{padding:0 10px}
+.fw .tbl.lbt{--pl:10px}
 .fw .tbl.lbt th{color:var(--text-3);font-weight:var(--fw-medium);border-bottom:1px solid var(--border)}
 .fw .tbl.lbt th[aria-sort=ascending],.fw .tbl.lbt th[aria-sort=descending]{color:var(--text)}
 .fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px;margin-left:2px}

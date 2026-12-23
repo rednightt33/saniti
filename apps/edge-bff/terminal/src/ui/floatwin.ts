@@ -16,6 +16,9 @@ export interface WinOptions {
   onDock?: () => void;                                  // "Back to panel"
   onClose?: () => void;                                 // after the window is gone (closed or docked)
   onResize?: () => void;                                // after its size changed
+  /** EXEC-REFINE-23DEC D22 (UD526, the user 2026-12-23: the Broker inventory window "full screen"): each opening fills the whole
+      Terminal, whatever place was kept, and follows the browser's size, until the user moves or resizes it */
+  fill?: boolean;
   /** UD442 B (the user 2026-12-18, "B"; the 1:1 check with the final mockup,
       verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html): the head's buttons.
       'terminal' (the default, every window but one): pin, "Back to panel" (with onDock) and close.
@@ -86,7 +89,8 @@ export function openWin(o: WinOptions): Win {
   const minW = o.minW ?? 360, minH = o.minH ?? 240;
   let saved: any = {};
   try { saved = JSON.parse(store.get('ml.win.' + o.id) || '{}') || {} } catch { /* a broken entry is the first place */ }
-  let box = clampBox({ x:saved.x ?? o.x, y:saved.y ?? o.y, w:saved.w ?? o.w, h:saved.h ?? o.h }, innerWidth, innerHeight, minW, minH);
+  let fill = !!o.fill;
+  let box = fill ? { x:0, y:0, w:innerWidth, h:innerHeight } : clampBox({ x:saved.x ?? o.x, y:saved.y ?? o.y, w:saved.w ?? o.w, h:saved.h ?? o.h }, innerWidth, innerHeight, minW, minH);
   const el = document.createElement('section');
   el.className = 'fw'; el.dataset.win = o.id; el.setAttribute('role', 'region'); el.setAttribute('aria-label', o.title + ' window');
   markFloating(el);                                                 // RF35 (ui/aside.ts): a pick on the chart steps it aside
@@ -96,7 +100,7 @@ export function openWin(o: WinOptions): Win {
   document.body.appendChild(el);
   const head = el.querySelector('.fw-head') as HTMLElement, body = el.querySelector('.fw-body') as HTMLElement;
   const pinBtn = el.querySelector('[data-act=pin]') as HTMLElement | null;    // none on a 'popin' head
-  const place = () => { el.style.left = box.x + 'px'; el.style.top = box.y + 'px'; el.style.width = box.w + 'px'; el.style.height = box.h + 'px' };
+  const place = () => { el.classList.toggle('fw-fill', fill); el.style.left = box.x + 'px'; el.style.top = box.y + 'px'; el.style.width = box.w + 'px'; el.style.height = box.h + 'px' };
   const save = () => store.set('ml.win.' + o.id, JSON.stringify({ ...box, pin:el.classList.contains('pinned') }));
   const setPin = (p: boolean) => {
     p = p && !!pinBtn;                                                // a window without the pin is never pinned
@@ -113,7 +117,7 @@ export function openWin(o: WinOptions): Win {
     if (!open.size) dimPage(false);                                  // R6: the last window took the dim with it
     o.onClose?.();
   };
-  const onViewport = () => { box = clampBox(box, innerWidth, innerHeight, minW, minH); place() };
+  const onViewport = () => { box = fill ? { x:0, y:0, w:innerWidth, h:innerHeight } : clampBox(box, innerWidth, innerHeight, minW, minH); place() };
   // the page reports a size change once the window has settled (a drag of the grip, a page resize)
   let lastW = 0, lastH = 0;
   const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (w !== lastW || h !== lastH) { lastW = w; lastH = h; o.onResize?.() } });
@@ -128,12 +132,13 @@ export function openWin(o: WinOptions): Win {
     el.classList.add('fw-moving'); document.body.classList.add('fw-dragging');
     const mv = (ev: PointerEvent) => {
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (fill) { if (Math.abs(dx) + Math.abs(dy) < 4) return; fill = false }      // a press on the title is not a move
       box = clampBox(kind === 'move' ? { ...b0, x:b0.x + dx, y:b0.y + dy } : { ...b0, w:Math.max(minW, b0.w + dx), h:Math.max(minH, b0.h + dy) }, innerWidth, innerHeight, minW, minH);
       place();
     };
     const up = () => {
       document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-      el.classList.remove('fw-moving'); document.body.classList.remove('fw-dragging'); save();
+      el.classList.remove('fw-moving'); document.body.classList.remove('fw-dragging'); if (!fill) save();
     };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   };

@@ -22,9 +22,8 @@ import { numberFormat } from '../data/intlCache';
 type Key = 'bs' | 'acc' | 'inv' | 'fd';
 const KEYS: Key[] = ['bs', 'acc', 'inv', 'fd'];
 const TITLE: Record<Key, string> = { bs:'Broker summary', acc:'Top brokers', inv:'Broker inventory', fd:'Foreign × Domestic map' };
-/* inv: EXEC-FEATURE-ADD-17DEC FA6 (mockup v4, the user 2026-12-17: "by default sudah auto resize ya, jadi user tidak perlu
-   repot-repot untuk meresize lagi"): as wide as the screen allows (at most 1720 px) and as tall as its content (at most the
-   screen), opened in the middle; the size here is the floor for an old remembered one */
+/* the first size of each window; Broker inventory opens over the whole Terminal (openKey, EXEC-REFINE-23DEC D22), its size here
+   the one it takes when the user moves it off the edges of a smaller page */
 const SIZE: Record<Key, { w: number; h: number }> = { bs:{ w:880, h:520 }, acc:{ w:640, h:460 }, inv:{ w:1720, h:620 }, fd:{ w:860, h:540 } };
 const ICON = {
   pop:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
@@ -109,7 +108,7 @@ export function initPopout(ctx: Ctx) {
     w.body.querySelectorAll('select[data-k]').forEach((s: any) => s.onchange = () => { state[k][s.dataset.k] = s.value; keep(k); render() });
     w.body.querySelectorAll('button[data-k]:not([data-k=p])').forEach((b: any) => b.onclick = () => { state[k][b.dataset.k] = b.dataset.v; keep(k); render() });
     wirePeriod(k, w, render);
-    w.body.querySelectorAll('[data-b]').forEach((el: any) => el.onclick = () => S.pick(el.dataset.b));
+    w.body.querySelectorAll('[data-b]').forEach((el: any) => el.onclick = (e: MouseEvent) => S.pick(el.dataset.b, e.ctrlKey || e.metaKey));
   };
 
   /* ---- Broker summary (EXEC-TERMINAL-BS-SIDE, user 2026-10-28: "dijajarin aja kiri dan kanan"; "Opsi B: Ringkas +
@@ -335,18 +334,15 @@ export function initPopout(ctx: Ctx) {
     // a cascade from the widest window's place left of the panel: each later window starts 36 px left of and below the
     // one before, so a part of every window stays in view to be clicked
     const s = SIZE[k];
-    let x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36, ww = s.w;
+    const x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36;
     /* R5 (KNOWN SLOP probe, KS-04): a first window is as tall as the screen leaves under its place (the Broker inventory
        window's 620 px ran 36 px past a 720 px screen); a place and size the user gave are kept (floatwin) */
-    let h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
-    /* FA6: Broker inventory opens screen wide (at most 1720 px) and, first, screen tall in the middle; once drawn it takes the
-       height of its content (below, `need`). Each opening sizes it again (the old 720 x 620 kept by floatwin is not reused);
-       a size the user drags to holds while it is open */
-    /* UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
-       and no pin, so it is never pinned (a pin kept from before is not carried) */
-    if (k === 'inv') { ww = Math.min(innerWidth - 32, s.w); h = Math.max(460, innerHeight - 32); x = Math.round((innerWidth - ww) / 2); y = 16;
-      store.set('ml.win.inv', JSON.stringify({ x, y, w:ww, h, pin:false })) }
-    const w = openWin({ id:k, title:TITLE[k], w:ww, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal',
+    const h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
+    /* EXEC-REFINE-23DEC D22 (UD526, the user 2026-12-23): Broker inventory fills the whole Terminal each time it opens (it was at
+       most 1720 px wide and as tall as its content); a place or size the user drags it to holds while it is open.
+       UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
+       and no pin, so it is never pinned */
+    const w = openWin({ id:k, title:TITLE[k], w:s.w, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal', fill:k === 'inv',
       tools:k === 'bs' ? [{ act:'csv', label:'Copy the table as CSV', icon:ICON.csv }] : [],
       onTool:async (act, btn) => {
         if (act !== 'csv') return;
@@ -365,18 +361,6 @@ export function initPopout(ctx: Ctx) {
       S.ensureDefaults();
       invWin = mountInvWindow({ ctx, S, w, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
       renders.inv = () => invWin?.render(); invWin.render();
-      /* as tall as its content, at most the screen: the window is opened again at that height (one task: nothing is painted
-         between) */
-      const need = Math.max(460, Math.min(innerHeight - 32, invWin.need()));
-      if (Math.abs(need - h) > 2) { const W0 = w.el.offsetWidth, y0 = Math.max(16, Math.round((innerHeight - need) / 2)); invWin.destroy(); invWin = null; delete renders.inv;
-        w.close(); store.set('ml.win.inv', JSON.stringify({ x, y:y0, w:W0, h:need, pin:false }));
-        const w2 = openWin({ id:k, title:TITLE[k], w:W0, h:need, x, y:y0, minW:560, minH:460, head:'popin', onDock:() => dock(k),
-          onClose:() => { delete renders.inv; invWin?.destroy(); invWin = null; remember() },
-          onResize:() => { if (!rzf.inv) rzf.inv = requestAnimationFrame(() => { rzf.inv = 0; renders.inv?.() }) } });
-        w2.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
-        w2.el.addEventListener('pointerleave', ctx.hideStTip);
-        invWin = mountInvWindow({ ctx, S, w:w2, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
-        renders.inv = () => invWin?.render(); invWin.render() }
       remember(); return;
     }
     renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : () => renderFD(w);

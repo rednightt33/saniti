@@ -17,7 +17,8 @@
      (C3), a drag on a value axis stretches it and a double-click gives it back (C4, C5), Reset zoom gives every axis back;
      the crosshair with its chips on both panes (C1, C7) and a tooltip that can be switched off; the main chart's crosshair
      follows and leads (C8).
-   - Alt+B (or Pick period) then a drag picks a period: the view starts exactly at its first session, the lines are drawn
+   - Alt+B (or Pick period) then a drag picks a period: the view stays as it was (EXEC-REFINE-23DEC D4, UD515 B: "tidak perlu
+     hasil yang di alt B di zoom in"; it was moved to the pick before), the lines are drawn
      inside it only, from exactly 0 to its last session, and the table and Corr. follow it (mockup v11, v13, v14). Esc:
      a pick being made, then an open list, then the picked period, then the highlight (mockup v12).
    - The table: Net accum | Net dist side by side (stacked under 900 px), each row a line in the group its own net puts it in,
@@ -31,6 +32,7 @@ import { nfCompact, spin, tickCompact } from './context';
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { axHover, atRest, dateZoom, viewMoving, winTicks, zoomSync, type AxLayer, type Chip, type DWin, type Plot } from '../../../shared/chart-zoom';
 import { orderRows, sortClick, sortNote, type SortKey } from '../../../shared/table-sort';
+import { equalGaps, textW as cellW } from '../../../shared/table-fit';
 import { floatAt } from '../ui/floatPlace';
 import { download } from '../data/worker';
 import { pickDays, pickInventory } from '../data/invPick';
@@ -38,19 +40,22 @@ import { joinParts, pickAt, type AlgoData, type AlgoPart } from './algo/model';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { lineLocked, lockClear, lockKeep, lockKeys, lockToggle, nearestLine, onLock, setEscHook } from './invSpot';
 import { SIDE_WORD, badgeInk, cleanLines, dailyCloses, escStep, keyCode, lightShade, lineData, lineKey, lineTag, fitLabels, nextMembers, nextRulePicks, niceDomain,
-  pickView, rangeRow, homeSpan, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type Side } from '../data/invWindow';
+  candleGroup, rangeRow, homeSpan, sessionCandles, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type SessionPrices, type Side } from '../data/invWindow';
 import '../styles/invWindow.css';
 
 /** the window's choices, kept with the other windows' (ml.winst.inv) */
-export interface InvState { board: string; unit: 'lot' | 'value'; view: 'cum' | 'day'; tip: boolean; ps: number; ch: number; open: boolean;
+/* EXEC-REFINE-23DEC D22 (UD526, the user 2026-12-23): `px` how the price is drawn (Candle first, then the last choice); `ch` the
+   chart's height: 0 (the default) the room the table leaves in a window that fills the Terminal, a number the height the user
+   dragged it to (`chv` 2: a height kept from the smaller window before is not carried) */
+export interface InvState { board: string; unit: 'lot' | 'value'; view: 'cum' | 'day'; px: 'line' | 'candle'; tip: boolean; ps: number; ch: number; chv: 2; open: boolean;
   sort: SortKey[]; lines: Line[]; sym: string }
-export const INV_STATE0 = (): InvState => ({ board:'Regular', unit:'lot', view:'cum', tip:true, ps:0.5, ch:380, open:true, sort:[{ k:'end', dir:-1 }], lines:[], sym:'' });
+export const INV_STATE0 = (): InvState => ({ board:'Regular', unit:'lot', view:'cum', px:'candle', tip:true, ps:0.5, ch:0, chv:2, open:true, sort:[{ k:'end', dir:-1 }], lines:[], sym:'' });
 /** a stored state read back: every field checked, a wrong one its default */
 export function invState(x: any): InvState {
   const d = INV_STATE0(), o = x && typeof x === 'object' ? x : {};
   return { board:BOARDS.some(([v]) => v === o.board) ? o.board : d.board, unit:o.unit === 'value' ? 'value' : 'lot',
-    view:o.view === 'day' ? 'day' : 'cum', tip:o.tip !== false, ps:Number.isFinite(o.ps) ? Math.max(0.15, Math.min(0.6, o.ps)) : d.ps,
-    ch:Number.isFinite(o.ch) ? Math.max(220, o.ch) : d.ch, open:o.open !== false,
+    view:o.view === 'day' ? 'day' : 'cum', px:o.px === 'line' ? 'line' : 'candle', tip:o.tip !== false, ps:Number.isFinite(o.ps) ? Math.max(0.15, Math.min(0.6, o.ps)) : d.ps,
+    ch:o.chv === 2 && o.ch > 0 && Number.isFinite(o.ch) ? Math.max(220, o.ch) : 0, chv:2, open:o.open !== false,
     sort:Array.isArray(o.sort) ? o.sort.filter((k: any) => k && COLS.some(c => c[0] === k.k) && (k.dir === 1 || k.dir === -1)).slice(0, 3) : d.sort,
     lines:cleanLines(o.lines), sym:typeof o.sym === 'string' ? o.sym : '' };
 }
@@ -63,7 +68,7 @@ const COLS: [string, string, string][] = [['b', 'Broker', 'The line: the broker,
   ['lo', 'Low', 'The lowest the line reached'], ['ab', 'Avg buy', 'Buy value ÷ (buy lots × 100) over the sessions'],
   ['vs', 'vs close', 'The last close against the average buy price'], ['days', 'Buy days', 'The sessions with a net buy, in %'],
   ['cr', 'Corr.', "The line's daily net against the day's price change (−1 to +1)"]];
-const XB = 20, GAP = 18, TH = 26, LEFT = 20, AXW = 60, MIN_TABLE = 84;
+const XB = 20, GAP = 18, TH = 26, LEFT = 20, AXW = 60, MIN_TABLE = 84, CH0 = 380;
 const EDGE_ITEMS: ['inv' | 'fol' | 'abs', string, string][] = [
   ['inv', 'Broker Inventory rule', 'Adds the next buyer most in step with the price and the next largest seller (3 + 2 becomes 4 + 3)'],
   ['fol', 'EDGE algo · Followers', 'Three members whose buying moves with the price, each added as Both'],
@@ -75,12 +80,12 @@ const signed = (v: number, d: number, u = '') => Number.isFinite(v) ? `${v > 0 ?
 const tone = (v: number) => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const day = (d: string | undefined) => { const t = new Date((d || '') + 'T00:00:00Z'); return Number.isFinite(t.getTime()) ? dateFormat('en-GB', { day:'2-digit', month:'short', year:'2-digit', timeZone:'UTC' }).format(t).replace('Sept', 'Sep') : '' };
 /* a label's width as Inter draws it (L7: a badge grows to hold its text), measured once per text */
-const TW = new Map<string, number>(); let tctx: CanvasRenderingContext2D | null = null;
-if (typeof document !== 'undefined') (document as any).fonts?.ready?.then(() => TW.clear());     // a width measured before Inter came is measured again
+const TW = new Map<string, number>(); let tctx: CanvasRenderingContext2D | null = null, textStamp = 0;
+if (typeof document !== 'undefined') (document as any).fonts?.ready?.then(() => { TW.clear(); textStamp++ });     // a width measured before Inter came is measured again
 const textW = (t: string, font: string) => { const k = font + '|' + t; let w = TW.get(k); if (w === undefined) { tctx ||= document.createElement('canvas').getContext('2d'); if (tctx) { tctx.font = font; w = tctx.measureText(t).width } else w = t.length * 6.4; TW.set(k, w) } return w };
 const F_BADGE = '600 10.5px Inter, sans-serif', F_TAG = '500 9.5px Inter, sans-serif';
 
-export interface InvWindow { render(): void; cross(day: string | null): void; destroy(): void; need(): number }
+export interface InvWindow { render(): void; cross(day: string | null): void; destroy(): void }
 export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvState; keep(): void; IDX: boolean; tf: string; inFront(): boolean }): InvWindow {
   const { ctx, S, w, st } = o, M = ctx.M, B = () => M.broker, IDX = o.IDX;
   if (IDX) st.unit = 'value';
@@ -90,6 +95,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     <div class="iw-ctl"><select class="rp-sel iw-sel" data-k="board" aria-label="Board">${BOARDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
       ${IDX ? '' : `<div class="seg" role="group" aria-label="Unit">${[['lot', 'Lot'], ['value', 'Value']].map(([v, t]) => `<button type="button" data-k="unit" data-v="${v}">${t}</button>`).join('')}</div>`}
       <div class="seg" role="group" aria-label="Cumulative or daily">${[['cum', 'Cumulative'], ['day', 'Daily']].map(([v, t]) => `<button type="button" data-k="view" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Price as a line or candles">${[['line', 'Line'], ['candle', 'Candle']].map(([v, t]) => `<button type="button" data-k="px" data-v="${v}">${t}</button>`).join('')}</div>
       <button type="button" class="ldb-sw iw-tipsw" role="switch" title="Show or hide the tooltip"><span class="ldb-sw-t" aria-hidden="true"><i></i></span>Tooltip</button></div>
     <div class="iw-chart"><div class="iw-pane own-tip" data-p="1"></div><div class="iw-pane own-tip" data-p="2"></div>
       <div class="iw-split" role="separator" aria-orientation="horizontal" aria-label="Border between the close and the lines" title="Drag: more room for the close or the lines · double-click: equal again"></div>
@@ -106,12 +112,12 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
 
   /* ---------------------------------------------------------------- state --------------------------------------------- */
   const R: { z: DWin[] | null; mode: 'pan' | 'zoom'; pick: [number, number] | null; picking: boolean; dragPick: [number, number] | null;
-    hov: string | null; geo: Geo[]; tKey: string; rows: Map<string, RangeRow>; algo: AlgoData | null; algoErr: string; ci: number; pop: HTMLElement | null;
-    hovering: boolean; hv: [number, number, number] | null; home: boolean; leftOut: number; h1: number } =
-    { z:null, mode:'zoom', pick:null, picking:false, dragPick:null, hov:null, geo:[], tKey:'', rows:new Map(), algo:null, algoErr:'', ci:-1, pop:null,
-      hovering:false, hv:null, home:true, leftOut:0, h1:0 };
+    hov: string | null; geo: Geo[]; tKey: string; fitKey: string; roomKey: string; rows: Map<string, RangeRow>; algo: AlgoData | null; algoErr: string; ci: number; pop: HTMLElement | null;
+    hovering: boolean; hv: [number, number, number] | null; home: boolean; leftOut: number; h1: number; group: number } =
+    { z:null, mode:'zoom', pick:null, picking:false, dragPick:null, hov:null, geo:[], tKey:'', fitKey:'', roomKey:'', rows:new Map(), algo:null, algoErr:'', ci:-1, pop:null,
+      hovering:false, hv:null, home:true, leftOut:0, h1:0, group:1 };
   interface Geo { P: Plot; W: number; H: number; lo: number; hi: number; X(i: number): number; Y(v: number): number; ax: AxLayer | null; fmt(v: number): string; svg: SVGSVGElement | null; ticks(n: number): number[] }
-  let data: { key: string; LD: LineData[] } = { key:'', LD:[] }, prices: { dates: string[] | null; src: unknown; close: Float64Array; ret: Float64Array; first: number } = { dates:null, src:null, close:new Float64Array(0), ret:new Float64Array(0), first:-1 };
+  let data: { key: string; LD: LineData[] } = { key:'', LD:[] }, prices: SessionPrices & { dates: string[] | null; src: unknown } = { dates:null, src:null, close:new Float64Array(0), ret:new Float64Array(0), first:-1, bars:null };
   let future: string[] = [], dead = false;
   const N = () => B().dates.length;
   const colourOf = (l: Line) => brokerColor(l.b);
@@ -179,12 +185,14 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   };
 
   /* ---------------------------------------------------------------- drawing ------------------------------------------ */
-  /** the chart's height: its own (st.ch) with the table open, the table keeping at least 84 px; the table's room too when
-      folded (mockup v4: the window keeps its height) */
+  /** the chart's height with the table open: the height the user dragged it to (st.ch), else 380 px; either way at least the
+      room the whole table leaves (`tblH`: no blank under the table, EXEC-REFINE-23DEC D22), and the table keeps at least 84 px;
+      the table's room too when folded (mockup v4: the window keeps its height) */
   let extra = 0;                        // px the chart takes over its own height so the table ends on a whole row (T2, KS-03)
+  let tblH = 0;                         // the whole table's height as drawn last (tableH, 0 while folded)
   const layout = () => {
     const fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0);   /* UD452: no gap under the control row, as the mockup */
-    const room = iw.clientHeight - fixed, Hc = st.open ? Math.max(220, Math.min(st.ch, room - MIN_TABLE)) + extra : Math.max(260, room);
+    const room = iw.clientHeight - fixed, Hc = st.open ? Math.max(220, Math.min(Math.max(st.ch || CH0, tblH ? room - tblH : 0), room - MIN_TABLE)) + extra : Math.max(260, room);
     if (chart.style.height !== Hc + 'px') chart.style.height = Hc + 'px';
     const pt = Hc - XB - GAP, h1 = Math.round(pt * st.ps);
     hosts[0].style.height = h1 + GAP + 'px'; hosts[1].style.height = Hc - h1 - GAP + 'px';
@@ -198,7 +206,10 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     const z = R.z, X = (i: number) => L + (i - z[0].x0) / span(z[0]) * (Rx - L);
     const close = prices.close;
     /* the close pane: its domain from the closes in view, nice steps (3), stretched as its axis */
-    let cl = Infinity, ch = -Infinity; for (let i = v0; i <= v1; i++) { const c = close[i]; if (c < cl) cl = c; if (c > ch) ch = c }
+    /* D22: candles, or the close as an area; the candles' highs and lows are inside the domain */
+    const bars = st.px === 'candle' ? prices.bars : null, stepPx = (Rx - L) / span(z[0]), group = candleGroup(stepPx), lowOf = bars?.l || close, highOf = bars?.h || close;
+    let cl = Infinity, ch = -Infinity; for (let i = v0; i <= v1; i++) { if (lowOf[i] < cl) cl = lowOf[i]; if (highOf[i] > ch) ch = highOf[i] }
+    R.group = bars ? group : 1;
     const base1 = Number.isFinite(cl) ? niceDomain(cl, ch, 3) : [0, 1, 0.5];
     /* the lines' pane: the drawn values and 0, nice steps (4) */
     let ml = 0, mh = 0;
@@ -224,11 +235,23 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     let lastI = -1; for (let i = v1; i >= v0; i--) if (Number.isFinite(close[i])) { lastI = i; break }
     const lastY = lastI >= 0 ? g1.Y(close[lastI]) : -99;
     for (const t of g1.ticks(3)) { const y = g1.Y(t); if (y < g1.P.T - 1 || y > g1.P.B + 1 || Math.abs(y - lastY) < 12) continue; s1 += `<text class="iw-ax" x="${AX}" y="${(y + 3.5).toFixed(1)}" data-ax="yr">${price(t)}</text>` }
+    if (bars) {
+      /* D22: one path per colour for the wicks and one for the bodies (PAGE_PERFORMANCE.md: four elements whatever the number of
+         sessions); a session (or a group of them, candleGroup) as wide as the main chart draws its candles */
+      const wickU: string[] = [], wickD: string[] = [], bodyU: string[] = [], bodyD: string[] = [], bw = Math.max(1, Math.min(14, stepPx * group * 0.68));
+      for (const c of sessionCandles(prices, Math.max(0, v0 - 1), Math.min(n - 1, v1 + 1), group)) {
+        const x = X((c.i0 + c.i1) / 2), up = c.c >= c.o, y0 = g1.Y(Math.max(c.o, c.c)), hb = Math.max(1, g1.Y(Math.min(c.o, c.c)) - y0);
+        (up ? wickU : wickD).push(`M${x.toFixed(1)},${g1.Y(c.h).toFixed(1)}V${g1.Y(c.l).toFixed(1)}`);
+        (up ? bodyU : bodyD).push(`M${(x - bw / 2).toFixed(1)},${y0.toFixed(1)}h${bw.toFixed(1)}v${hb.toFixed(1)}h${(-bw).toFixed(1)}Z`);
+      }
+      s1 += `<g clip-path="url(#iwc1)" class="iw-cndl"><path class="iw-wk u" d="${wickU.join('')}"/><path class="iw-wk d" d="${wickD.join('')}"/><path class="iw-bd u" d="${bodyU.join('')}"/><path class="iw-bd d" d="${bodyD.join('')}"/></g>`;
+    } else {
     let path = '', area = '', run: string[] = [], runX: number[] = [];
     const flush = () => { if (run.length > 1) { const p = 'M' + run.join('L'); path += p; area += `${p}L${runX[runX.length - 1].toFixed(1)},${g1.P.B}L${runX[0].toFixed(1)},${g1.P.B}Z` } run = []; runX = [] };
     for (const i of idx(Math.max(0, v0 - 1), Math.min(n - 1, v1 + 1))) { const c = close[i]; if (!Number.isFinite(c)) { flush(); continue } const x = X(i); run.push(`${x.toFixed(1)},${g1.Y(c).toFixed(1)}`); runX.push(x) }
     flush();
     s1 += `<g clip-path="url(#iwc1)"><path class="iw-area" d="${area}"/><path class="iw-close" d="${path}"/></g>`;
+    }
     if (lastI >= 0 && lastY >= g1.P.T - 7 && lastY <= g1.P.B + 7) { const t = price(close[lastI]); s1 += `<rect class="iw-lastc" x="${AX - 4}" y="${(lastY - 7).toFixed(1)}" width="${(8 + textW(t, '600 10.5px Inter, sans-serif')).toFixed(1)}" height="14" rx="3"/><text class="iw-lastt" x="${AX}" y="${(lastY + 3.6).toFixed(1)}">${t}</text>` }
     s1 += badge(L, 4, 'Close', price(lastI >= 0 ? close[lastI] : NaN), 'close');
     if (R.dragPick || R.pick) { const p = (R.dragPick || R.pick)!, x0 = Math.max(L, X(Math.max(p[0], z[0].x0))), t = `${day(dateOf(p[0]))} – ${day(dateOf(p[1]))} · ${p[1] - p[0] + 1} sessions`, tw = 12 + textW(t, '600 10.5px Inter, sans-serif'), bx = Math.min(x0 + 4, Rx - tw - 2);
@@ -270,7 +293,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       host.insertAdjacentHTML('afterbegin', `<svg class="iw-svg" width="${W}" height="${g.H}" role="img" aria-label="${label}">${s}</svg>`);
       g.svg = host.querySelector(':scope > svg'); g.ax = axHover(g.svg!, [L, Rx]);
     };
-    put(hosts[0], g1, s1, 'The daily close'); put(hosts[1], g2, s2, `Net ${st.unit === 'lot' ? 'lots' : 'value'} of the lines${cum ? ', added up from the first session drawn' : ', per session'}`);
+    put(hosts[0], g1, s1, bars ? 'The daily candles' : 'The daily close'); put(hosts[1], g2, s2, `Net ${st.unit === 'lot' ? 'lots' : 'value'} of the lines${cum ? ', added up from the first session drawn' : ', per session'}`);
     R.geo = [g1, g2];
     hosts.forEach(h => zoomSync(h));
     clearBtn.hidden = !R.pick; if (!clearBtn.hidden) { const rs = hosts[0].querySelector(':scope > .zrs') as HTMLElement | null; clearBtn.style.right = (W - Rx) + (rs && !rs.hidden ? rs.offsetWidth + 6 : 0) + 'px' }
@@ -286,6 +309,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     if (R.picking) parts.push('Drag over the chart to pick a period · Esc cancels');
     else if (!atHome()) parts.push(`Zoomed: ${numberFormat('en-US').format(Math.max(0, v1 - v0 + 1))} sessions · Reset zoom shows ${fromClose ? `every session from the first close (${day(B().dates[prices.first])})` : 'all'}`);
     if (v0 > v1) parts.push('No session in view: move left or Reset zoom');
+    if (R.group > 1) parts.push(`Each candle: ${R.group} sessions at this zoom`);
     if (R.leftOut) parts.push(`${R.leftOut} line label${R.leftOut > 1 ? 's' : ''} left out: point at a line to read it`);
     else if (prices.first > v0 && prices.first <= v1 + 1) parts.push(`The close starts ${day(B().dates[prices.first])}: no daily price before it`);
     else if (prices.first < 0) parts.push('No daily price for these sessions');
@@ -347,7 +371,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   const pickObj = {
     start(mx: number) { const i = clampI(idxAt(mx)); (pickObj as any).a = i; R.dragPick = null },
     move(mx: number) { const a = (pickObj as any).a as number, b = clampI(idxAt(mx)), p: [number, number] = [Math.min(a, b), Math.max(a, b)]; if (p[1] - p[0] >= 2) { R.dragPick = p; paint() } },
-    end() { const p = R.dragPick; R.dragPick = null; R.picking = false; pickBtn(); if (p) { R.pick = p; R.home = false; const [x0, x1] = pickView(p[0], p[1]); R.z!.forEach(q => { q.x0 = x0; q.x1 = x1 }) } R.tKey = ''; paint(); table() },
+    end() { const p = R.dragPick; R.dragPick = null; R.picking = false; pickBtn(); if (p) R.pick = p; R.tKey = ''; paint(); table() },
     cancel() { R.dragPick = null; R.picking = false; pickBtn(); paint() }
   };
   const clampI = (i: number) => Math.max(0, Math.min(N() - 1, i));
@@ -369,7 +393,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   });
   /* the rows' foot is measured again when anything above the table changes its height (the chips wrap, the window resized) */
   let rowsRaf = 0;
-  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { if (!rowsRaf) rowsRaf = requestAnimationFrame(() => { rowsRaf = 0; wholeRows() }) });
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { if (!rowsRaf) rowsRaf = requestAnimationFrame(() => { rowsRaf = 0; if (dead) return; fitTable(); wholeRows() }) });
     [iw, chipsEl, $('.iw-thead'), tg2].forEach(e => ro.observe(e)) }
   (chart as any).__iw = (run?: boolean) => { if (run) wholeRows(); return { z:R.z?.map(q => ({ ...q })), pick:R.pick, mode:R.mode, home:R.home, extra } };   // the browser checks read the view
   /* a click on a line or its badge locks it (RF11); the module stops the click that ends a drag */
@@ -378,7 +402,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   chart.addEventListener('pointerover', e => { const t = (e.target as Element).closest?.('.iw-end[data-k]') as HTMLElement | null; if (t) setHov(t.dataset.k!) });
   clearBtn.addEventListener('click', () => { R.pick = null; R.tKey = ''; paint(); table() });
   /* the borders that drag as rows (C19): between the panes (15-60 % for the close, double-click 50 %), above the table
-     (the chart at least 220 px, the table at least 84; double-click 380); a 1 px black line under the pointer and while
+     (the chart at least the room the table leaves, the table at least 84 px; double-click: that room again); a 1 px black line under the pointer and while
      dragged; the crosshair and the tooltip stay away while the pointer is on them (the panes see a leave) */
   const rowDrag = (el: HTMLElement, start: () => number, set: (v0: number, dy: number) => void, back: () => void) => {
     el.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); const y0 = e.clientY, v0 = start();
@@ -387,7 +411,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     el.addEventListener('dblclick', () => { back(); save() });
   };
   rowDrag(split, () => st.ps, (p0, dy) => { st.ps = Math.max(0.15, Math.min(0.6, p0 + dy / Math.max(100, chart.clientHeight - XB - GAP))); paint() }, () => { st.ps = 0.5; paint() });
-  rowDrag(chrs, () => chart.clientHeight - extra, (h0, dy) => { if (!st.open) return; extra = 0; st.ch = Math.max(220, h0 + dy); paint(); st.ch = chart.clientHeight; wholeRows() }, () => { st.ch = 380; extra = 0; paint(); wholeRows() });
+  rowDrag(chrs, () => chart.clientHeight - extra, (h0, dy) => { if (!st.open) return; extra = 0; st.ch = Math.max(220, h0 + dy); paint(); st.ch = chart.clientHeight; wholeRows() }, () => { st.ch = 0; extra = 0; paint(); wholeRows() });
   /** T2 (KS-03): the table's scroll box ends on a whole row at rest: the part of a row (or a group band) cut at its foot goes to
       the chart, which is drawn again only when that changes */
   function wholeRows() {
@@ -429,16 +453,35 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
         + `<table class="iw-t">${head}<tbody>${rs.length ? rs.map(tr).join('') : `<tr><td colspan="${cols.length}" class="l iw-emp">No broker in this group</td></tr>`}</tbody></table></div>`;
       tg2.innerHTML = !st.lines.length ? `<p class="iw-empty">Add a broker or an EDGE pick to see the lines and their figures.</p>`
         : side('Net accum', acc, 'acc', 'net bought in the period') + side('Net dist', dst, 'dst', 'net sold in the period');
-      /* L5, KS-04: the two tables side by side only where both fit whole; else one above the other (as under 900 px) */
-      tg2.classList.remove('stack');
-      if ([...tg2.querySelectorAll('.iw-col')].some(c => { const t = c.querySelector('table') as HTMLElement | null, col = c as HTMLElement;
-        return !!t && t.getBoundingClientRect().width > col.clientWidth - parseFloat(getComputedStyle(col).paddingLeft) + 0.5 })) tg2.classList.add('stack');
-      requestAnimationFrame(() => { if (!dead) wholeRows() });
+      R.fitKey = '';
       /* the final mockup's words (UD452 b); the index window, which the mockup does not draw, its value and no vs close */
       foot.innerHTML = IDX ? `Each line adds up the broker's net value bought since the first session drawn. <b>Corr.</b>: the broker's daily net against the day's price change over the sessions in the view, or in the picked period (−1 to +1). Domestic lines are the broker's colour, lighter and dashed.`
         : `Each line adds up the broker's net lots (or value) bought since the first session drawn. <b>Corr.</b>: the broker's daily net against the day's price change over the sessions in the view, or in the picked period (−1 to +1). <b>vs close</b>: the last close against the broker's average buy price. Domestic lines are the broker's colour, lighter and dashed.`;
-      active();
+      active(); fitTable();
+      requestAnimationFrame(() => { if (!dead) wholeRows() });
     });
+  }
+  /** the table's shape, measured: L5, KS-04 the two tables side by side only where both fit whole, else one above the other (as
+      under 900 px); T1 equal gaps between their columns; its height, which the chart leaves it. EXEC-REFINE-23DEC D22 (the
+      user's screenshot, "table as screenshot 2"): only while the table is shown, and again when it is shown or its width
+      changes. It was measured once when the rows were made: with the table folded every width was 0, "does not fit", and Show
+      table kept the two tables one above the other */
+  const seenText = (c: Element) => { const rm = c.querySelector('.iw-rm'); if (!rm) return cellW(c); const g = document.createRange(); g.setStart(c, 0); g.setEndBefore(rm); return g.getBoundingClientRect().width };
+  const headText = (th: Element) => { const g = document.createRange(); g.selectNodeContents(th.firstChild || th); return g.getBoundingClientRect().width };
+  function fitTable() {
+    if (dead || !R.z || !st.open || !tbl.clientWidth) return;
+    const key = `${R.tKey}|${tbl.clientWidth}|${textStamp}`;
+    if (R.fitKey !== key) { R.fitKey = key;
+      const tabs = [...tg2.querySelectorAll('table.iw-t')] as HTMLTableElement[];
+      tg2.classList.remove('stack'); tabs.forEach(t => { t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = ''; t.style.width = '' });
+      if (tabs.some(t => { const col = t.closest('.iw-col') as HTMLElement; return t.getBoundingClientRect().width > col.clientWidth - parseFloat(getComputedStyle(col).paddingLeft) + 0.5 })) tg2.classList.add('stack');
+      tabs.forEach(t => { if (t.tBodies[0]?.querySelector('tr.r')) equalGaps(t, { head:headText, seen:seenText }) });
+    }
+    /* a view change that moves a broker to the other side may need one more row: the room only grows then, so the chart does
+       not go up and down as the view moves; the lines, the choices or the window's size changed: measured afresh */
+    const now = Math.ceil(tg2.getBoundingClientRect().height + foot.getBoundingClientRect().height), rk = `${data.key}|${iw.clientWidth}x${iw.clientHeight}|${textStamp}`;
+    const h = R.roomKey === rk ? Math.max(tblH, now) : now; R.roomKey = rk;
+    if (Math.abs(h - tblH) > 0.5) { tblH = h; extra = 0; paint() }
   }
   tbl.addEventListener('click', e => {
     const t = e.target as Element, rm = t.closest('[data-rmk]') as HTMLElement | null;
@@ -453,11 +496,13 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   $('.iw-thead').addEventListener('click', e => { if ((e.target as Element).closest('[data-act="clear-sort"]')) { st.sort = []; save(); R.tKey = ''; table() } });
   const fold = () => { tog.setAttribute('aria-expanded', String(st.open)); ($('.iw-togt') as HTMLElement).textContent = st.open ? 'Hide table' : 'Show table';
     tbl.hidden = !st.open; sortEl.hidden = !st.open; chrs.style.visibility = st.open ? '' : 'hidden' };
-  tog.addEventListener('click', () => { st.open = !st.open; save(); fold(); extra = 0; paint(); wholeRows() });
+  tog.addEventListener('click', () => { st.open = !st.open; save(); fold(); extra = 0; if (st.open) fitTable(); paint(); wholeRows() });
 
   /* ---------------------------------------------------------------- controls ------------------------------------------ */
   const ctl = $('.iw-ctl'), boardSel = ctl.querySelector('select') as HTMLSelectElement, tipSw = ctl.querySelector('.iw-tipsw') as HTMLButtonElement;
   const segs = () => ctl.querySelectorAll('button[data-k]').forEach((b: any) => { const on = (st as any)[b.dataset.k] === b.dataset.v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)) });
+  /* a source with closes only (no open, high and low) draws the line; Candle says why */
+  const pxSeg = () => { const b = ctl.querySelector('button[data-v="candle"]') as HTMLButtonElement, no = prices.first >= 0 && !prices.bars; if (b.disabled !== no) { b.disabled = no; b.title = no ? 'Only daily closes are published for this ticker' : '' } };
   boardSel.value = st.board; segs(); tipSw.setAttribute('aria-checked', String(st.tip)); fold();
   boardSel.onchange = () => { st.board = boardSel.value; save(); render() };
   ctl.querySelectorAll('button[data-k]').forEach((b: any) => b.onclick = () => { (st as any)[b.dataset.k] = b.dataset.v; save(); segs(); render() });
@@ -572,7 +617,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
        panel's Auto-pick adds as the chart moves do not (the window keeps its own list and view) */
     const now = new Set(S.invSel), added = [...now].filter(b => !panelSeen.has(b) && !S.isAuto(b) && !st.lines.some(l => l.b === b)); panelSeen = now;
     if (added.length) { st.lines = [...st.lines, ...added.map(b => ({ b, s:'B' as Side }))]; save() }
-    ensureData();
+    ensureData(); pxSeg();
     const sig = `${B().dates.length}|${B().label}`; if (shown !== sig) { shown = sig; toHome(); R.pick = null }
     if (!R.z || R.home) toHome();
     chips(); paint(); R.tKey = ''; table();
@@ -581,12 +626,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     render,
     /* the main chart's crosshair (C8): the day's line and date chip, while the pointer is not in this window's chart */
     cross:(d: string | null) => { if (R.hovering || !R.z) return; const k = d ? B().dates.indexOf(d.slice(0, 10)) : -1, [v0, v1] = inView(); crossAt(k >= v0 && k <= v1 ? k : null) },
-    destroy:() => { dead = true; document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', outside, true); setEscHook(null); offLock(); closePop(); BROKER_COLORS.release('invwin') },
-    /** the window's height that shows everything (mockup v4): the chart at its height and the whole table */
-    need:() => { const head = (w.el.querySelector('.fw-head') as HTMLElement).offsetHeight, cs = getComputedStyle(w.body);
-      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), fixed = [chipsEl, $('.iw-ctl'), znote, chrs, $('.iw-thead')].reduce((s, e) => s + e.offsetHeight, 0);   /* UD452: no gap under the control row, as the mockup */
-      const fs = getComputedStyle(foot), tblNeed = tg2.offsetHeight + foot.offsetHeight + parseFloat(fs.marginTop) + parseFloat(fs.marginBottom);
-      return Math.ceil(head + pad + fixed + st.ch + (st.open ? tblNeed : 0) + 4) }
+    destroy:() => { dead = true; document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', outside, true); setEscHook(null); offLock(); closePop(); BROKER_COLORS.release('invwin') }
   };
 }
 export { keyCode };

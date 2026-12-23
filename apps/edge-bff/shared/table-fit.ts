@@ -99,17 +99,21 @@ export function median(v: number[]): number {
 /* ---- the DOM side ---- */
 export const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
 
-/** sets a table's column widths (a colgroup) for equal gaps in its container's width */
-export function equalGaps(table: HTMLTableElement): void {
+/** sets a table's column widths (a colgroup) for equal gaps in its container's width. `o.head` the width of a head's text when
+    its cell holds more (a sort mark drawn in the cell's padding, which must not move the columns: T9); `o.seen` the width a
+    reader sees of a body cell that also holds something hidden (a button shown on hover: its room is part of the gap); `o.keep`
+    how many last columns keep their own width (a column of × buttons is no figure: no gap of the row is evened with it) */
+export function equalGaps(table: HTMLTableElement, o: { head?: (th: Element) => number; seen?: (td: Element) => number; keep?: number } = {}): void {
+  const headW = o.head ?? textW, seenW = o.seen ?? textW;
   table.querySelector(':scope > colgroup')?.remove();
   table.style.tableLayout = 'auto'; table.style.width = 'auto';
   const head = table.rows[0]; if (!head) return;
   const n = head.cells.length, box = [...head.cells].map(c => c.getBoundingClientRect().width);
   const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.cells.length === n);
-  const med = [...Array(n)].map((_, c) => median(rows.map(r => textW(r.cells[c]))));
-  const max = [...Array(n)].map((_, c) => Math.max(textW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
-  const W = (table.parentElement as HTMLElement).clientWidth, free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
-  const extra = gapExtras(med, max, free);
+  const med = [...Array(n)].map((_, c) => median(rows.map(r => seenW(r.cells[c]))));
+  const max = [...Array(n)].map((_, c) => Math.max(headW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
+  const at = table.parentElement as HTMLElement, cs = getComputedStyle(at), W = at.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
+  const m = n - (o.keep ?? 0), extra = [...gapExtras(med.slice(0, m), max.slice(0, m), free), ...Array(n - m).fill(0)];
   const cg = document.createElement('colgroup');
   cg.innerHTML = box.map((w, c) => `<col style="width:${(w + extra[c]).toFixed(2)}px">`).join('');
   table.prepend(cg); table.style.tableLayout = 'fixed'; table.style.width = '100%';

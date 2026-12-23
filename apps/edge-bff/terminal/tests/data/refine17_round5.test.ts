@@ -118,7 +118,7 @@ describe('RF38: a picked broker is the one locked broker of Broker inventory', (
   });
   it('every pick path goes through brokerShared.pick, which locks (broker.ts); undo restores the lock with the list', () => {
     const src = read('src/app/broker.ts');
-    const pick = src.slice(src.indexOf('pick(b){'), src.indexOf('listen:fn'));
+    const pick = src.slice(src.indexOf('pick(b, line = false){'), src.indexOf('listen:fn'));
     expect(pick).toMatch(/lockWas = \[\.\.\.lockKeys\(\)\]/);
     expect(pick).toMatch(/lockOnly\(b\); redraw\(\)/);
     expect(pick).toMatch(/if\(codes === before\) lockSet\(lockWas\); else lockOnly\(b\)/);
