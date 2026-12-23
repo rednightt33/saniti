@@ -43192,6 +43192,87 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1019",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "M1019",
+   "title": "One double or triple top or bottom is reported twice, with another bar as its neckline point",
+   "finding": "ERRORS M1019 symptom: the first draw of gallery R8 showed one triple top twice: the same stock, the same three tops and the same breakout bar, the second neckline low 4 bars apart. With the checkpoint engine on every bar of the 300 stocks, Strict shows 2,843 doubles, triples and head and shoulders with a breakout; in 173 pairs two of one type have the same tops or bottoms and the same breakout bar, in 68 pairs another breakout bar, in 852 pairs no breakout yet (Loose: 5,421 with 339, 120 and 1,240).",
+   "errors": [
+    "M1019"
+   ],
+   "fix_commits": [
+    "17e8539"
+   ],
+   "fix_note": "ERRORS M1019",
+   "runs_on": "branch",
+   "author_test": "By its author only: a new test (a triple read twice with another neckline high and its mirror: one shown, the other names it, the scan of the bars so far equal to the full scan at every cut) that fails on the checkpoint engine; the whole engine suite 118 of 118; no pair left over the 300 stocks in either profile; every screenshot case and the 143 answered pictures compared before and after (8 accepted pictures and one screenshot case now shown by their second reading, none lost, no refused one shown); labels and limits unchanged; the look-ahead probe on real bars, 60 stocks: Strict pass (4,981 cuts), Loose pass (4,959 cuts).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan every bar of the 300 stocks (verification/chart_patterns/datasets/idx_1d_300) in both profiles and count the pairs of shown readings (duplicateOf null) of one type with the same tops or bottoms (anchors extreme_*, shoulder_*, head): none may be left, with a breakout or without. Check that a pattern confirmed at bar t keeps its duplicateOf and every field when later bars arrive (replay.ts --probe on stocks other than the first 60, cuts right after each confirmation). Check that no reading shown before became hidden under a pattern of another type or other tops or bottoms (the first build did that to five accepted pictures: R1 r09, R4 r14, R7 r14, R3 r08, R6 r01), and that the other families' shown ids are the same as on the checkpoint engine (7d5affd). Look for the same mechanism elsewhere: another family whose group names one point while its detector may skip points (wedges with maxSkip, the wave family).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1019; EXEC.md EXEC-CHART-PATTERNS CP157, CP158, CP155",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1020",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: tests of the worker and the Terminal",
+   "run": "",
+   "finding_id": "M1020",
+   "title": "Tests outside the engine drew their fixtures for limits that are now derived from the user's answers",
+   "finding": "ERRORS M1020 symptom: apps/pattern-worker/tests/patterns.test.ts 'the rows' failed ('the engine finds the double bottom'), and 22 of the 98 tests of the Terminal's five chart-pattern files (chart_patterns 6, chart_patterns_draw 8, chart_patterns_paint 8); all pass on main. The synthetic double bottom has its bottoms 10 bars apart while the derived reversal.minSeparation is 12; four of the 36 drawing instances (triple bottom, triple top, falling wedge, rising wedge) are no longer shown by the engine.",
+   "errors": [
+    "M1020"
+   ],
+   "fix_commits": [
+    "1086abe"
+   ],
+   "fix_note": "ERRORS M1020",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern-worker 22 of 22; the Terminal's five chart-pattern test files 98 of 98 and its type check; opening each derived limit in turn, only minSeparation finds the old fixture again; the card rule of a replaced instance equals the mockup's number for the 32 other instances.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the pattern-worker suite and the Terminal's chart_patterns*.test.ts and type_choice.test.ts. Move reversal.minSeparation in a scratch copy of calibration.ts (for example 9 and 16) and see the two fixtures still found by the engine. Put one MOCKUP_GONE instance back as the engine's shown one (a scratch profile with the old limits) and see the drawing test say so. Check that the four replaced instances are drawn as their family's rules say (lines to the breakout bar, the lead-in of the triples) and that find_cp_instance.ts gives the instances written in INSTANCES. Look for other tests outside apps/edge-bff/chartpatterns that carry a number of a derived limit (the Pattern Scan page's tests, the edge-bff Python tests of the pattern scan).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1020; EXEC.md EXEC-CHART-PATTERNS CP146, CP155",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1021",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the Terminal build",
+   "run": "",
+   "finding_id": "M1021",
+   "title": "The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build",
+   "finding": "ERRORS M1021 symptom: npx tsc --noEmit in apps/edge-bff/terminal gave 1 error, chartpatterns/src/wave.ts(289): the role box_low is not one of a line's roles; main has 0 errors. The Terminal's build runs the type check first (package.json build; apps/edge-bff/Dockerfile stage terminal).",
+   "errors": [
+    "M1021"
+   ],
+   "fix_commits": [
+    "0051206"
+   ],
+   "fix_note": "ERRORS M1021",
+   "runs_on": "branch",
+   "author_test": "By its author only: tsc --noEmit 0 errors in apps/edge-bff/terminal and apps/edge-bff/pattern_scan; tests/wave.test.ts 7 of 7. The image itself was not built.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run tsc --noEmit in apps/edge-bff/terminal and apps/edge-bff/pattern_scan, then the Terminal's full build (npm run build) as the Dockerfile's stage does. Check how the Terminal (src/lab/index.ts, src/app/cpDraw.ts) and the Pattern Scan page (src/chart.ts, src/model.ts) draw a line whose role is box_low on a continuation with a box: no line carried past its end, the breakout line still the neckline. Look for other packages that build with a type check their tests never run.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1021; EXEC.md EXEC-CHART-PATTERNS CP155",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

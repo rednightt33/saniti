@@ -216,7 +216,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
 
-## Menunggu uji ulang: 853 item
+## Menunggu uji ulang: 856 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -482,9 +482,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector: tampilan kuadran jendela sama dengan kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
-| Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: continuation (type A) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: tests of the worker and the Terminal | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: the Terminal build | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2636,11 +2638,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1016` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | branch | M1016 | 0 |
 | `errors/M1017` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | branch | M1017 | 0 |
 
-### Chart patterns: double and triple tops and bottoms (1)
+### Chart patterns: double and triple tops and bottoms (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1011` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | branch | M1011 | 0 |
+| `errors/M1019` | One double or triple top or bottom is reported twice, with another bar as its neckline point | `17e8539` | branch | M1019 | 0 |
 
 ### Chart patterns: wedges, double and triple tops and bottoms (1)
 
@@ -2654,11 +2657,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1012` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8`, `a96689f`, `111de8c`, `d0dbee5` | branch | M1012 | 0 |
 
+### Chart patterns: tests of the worker and the Terminal (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1020` | Tests outside the engine drew their fixtures for limits that are now derived from the user's answers | `1086abe` | branch | M1020 | 0 |
+
+### Chart patterns: the Terminal build (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1021` | The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build | `0051206` | branch | M1021 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 853 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 856 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2668,7 +2683,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 190 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1604** |
+| **Total** | | **1607** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

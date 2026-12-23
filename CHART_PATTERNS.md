@@ -329,7 +329,13 @@ before step 9.
 4. **Test it** (`apps/edge-bff/chartpatterns/tests`, `npm test`): synthetic series that must and must not match, the mirror
    (the down type from the mirrored bars), the stages, and the causality probe on real bars
    (`verification/chart_patterns/replay.ts --profile v0 --probe 60`). CI: `.github/workflows/backtest-lookahead.yml` job
-   `chartpatterns` (the look-ahead gate; a test is never skipped to pass it).
+   `chartpatterns` (the look-ahead gate; a test is never skipped to pass it). When a limit or the engine's types change,
+   run what reads the engine outside its folder too (ERRORS M1020, M1021): the pattern-worker's tests, the Terminal's
+   `tests/calc/chart_patterns*.test.ts` and `tests/data/type_choice.test.ts`, the Pattern Scan page's tests, and the type
+   check the Terminal's and the page's builds start with (`npx tsc --noEmit` in `apps/edge-bff/terminal` and
+   `apps/edge-bff/pattern_scan`): Node's tests strip the types unchecked. Their made-up fixtures read the profile's
+   limits; when the engine no longer shows one of the Terminal's 36 drawing instances, find another with
+   `verification/pattern_scan/find_cp_instance.ts` and list the old one in `cp_instances.ts` `MOCKUP_GONE`.
 5. **Replay on real bars, training set only.** `snapshot.py` (read-only, through pgweb; the datasets `idx_1d_300`,
    `idx_4h_200`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
    (ignored by Git: market data never goes into Git).
