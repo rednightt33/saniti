@@ -13,6 +13,7 @@
    edge-alert-open the Terminal reads once (shared/edge-session.ts STORAGE). */
 import { sortClick, sortMark, sortNote, orderRows, type SortKey } from '../../shared/table-sort.ts';
 import { cachedIssuerLogos, issuerLogoIcon } from '../../shared/issuer-logos.ts';
+import { TELEGRAM_WORDS, justLinked, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho, linkedOn, type LinkScreen, type TelegramState } from '../../shared/telegram-link.ts';
 import { AlertsError, type Api } from './api.ts';
 import * as M from './model.ts';
 import type { Alert, AlertEvent, Limits, Notify, Settings } from './types.ts';
@@ -27,6 +28,7 @@ const msg = (e: unknown, dflt: string) => (e instanceof AlertsError ? e.message 
 export function start(api: Api, PAGE: HTMLElement) {
   let alerts: Alert[] = [], limits: Limits | null = null, held = 0, lineHeld = 0, events: AlertEvent[] = [], unread = 0, failed: string | null = null;
   let tab: 'alerts' | 'log' = 'alerts', group: M.Group | 'all' = 'all', ticker = '', kind: M.Kind | '' = '', query = '';
+  let telegram: TelegramState | null = null;               // EXEC-ALERT-TELEGRAM: the account's Telegram, read with the settings
   let savedSettings: Settings | null = null;
   let eventsDays = 0, logBusy = false;
   const CSV_ROWS = 10000;                                    // ERRORS P2-08: app/alerts.py log_csv's cap
@@ -76,9 +78,10 @@ export function start(api: Api, PAGE: HTMLElement) {
     }
     // the broker data's date for the head's pill (a Flow alert reads it); none when it cannot be read: the pill is left out;
     // and the notification settings, so their window opens at once (the user 2026-12-18: a delay before it appeared)
-    const [dates, st] = await Promise.allSettled([api.dates(), api.settings()]);
+    const [dates, st, tg] = await Promise.allSettled([api.dates(), api.settings(), api.telegram()]);
     brokerThrough = dates.status === 'fulfilled' ? dates.value.broker_through || null : null;
     if (st.status === 'fulfilled') savedSettings = st.value.settings || {};
+    if (tg.status === 'fulfilled') telegram = tg.value;
     for (const id of [...picked]) if (!alerts.some(a => a.alert_id === id)) picked.delete(id);
     return seq === loadSeq;
   }
@@ -89,11 +92,9 @@ export function start(api: Api, PAGE: HTMLElement) {
     const src = issuerLogoIcon(t, logos, failedLogos);
     return src ? `<img class="lg" src="${esc(src)}" alt="" width="18" height="18" data-t="${esc(t)}">` : `<span class="lg mono" aria-hidden="true">${esc(t.slice(0, 2))}</span>`;
   };
-  const sends = (a: Alert) => (['toast', 'browser', 'sound', 'email'] as const).filter(k => k === 'sound' ? !!a.notify.sound : a.notify[k])
-    .map(k => `<span class="snd" title="${k === 'sound' ? `Sound: ${esc(a.notify.sound)}` : k[0].toUpperCase() + k.slice(1)}">${ic(k === 'toast' ? 'toast' : k === 'browser' ? 'browser' : k === 'sound' ? 'sound' : 'mail')}</span>`).join('');
   // UD343 (ALERTS_PAGE_MOCKUP): Active green, Paused grey, Triggered · stopped amber, Stopped · expired red
   const statusPill = (a: Alert) => `<span class="pill ${a.status === 'active' ? 'pos' : a.status === 'paused' ? '' : a.status === 'expired' ? 'neg' : 'warn'}">${M.STATUS_WORDS[a.status]}</span>`;
-  const CH_ICON: Record<string, [string, string]> = { toast: ['toast', 'Toast'], browser: ['browser', 'Browser notification'], sound: ['sound', 'Sound'], email: ['mail', 'Email'] };
+  const CH_ICON: Record<string, [string, string]> = { toast: ['toast', 'Toast'], browser: ['browser', 'Browser notification'], sound: ['sound', 'Sound'], email: ['mail', 'Email'], telegram: ['plane', 'Telegram'] };
   const via = (ks: string[]) => ks.length ? `<span class="via">${ks.map(k => `<span class="snd" title="${CH_ICON[k][1]}" aria-label="${CH_ICON[k][1]}">${ic(CH_ICON[k][0])}</span>`).join('')}</span>` : '';
 
   function head() {
@@ -141,7 +142,7 @@ export function start(api: Api, PAGE: HTMLElement) {
       <td class="chk"><input type="checkbox" data-act="pick" aria-label="Select ${esc(a.name)}" ${picked.has(a.alert_id) ? 'checked' : ''}></td>
       <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span></td>
       <td class="l stk"><span class="stkw">${logo(a.ticker)}<b>${esc(a.ticker)}</b></span></td><td class="l">${esc(M.intervalWords(a.timeframe, M.kindOf(a)))}</td>
-      <td class="l">${esc(M.TRIGGER_WORDS[a.trigger])}</td><td class="l snds">${via((['toast', 'browser', 'sound', 'email'] as const).filter(k => k === 'sound' ? !!a.notify.sound : a.notify[k])) || '—'}</td><td class="l">${statusPill(a)}</td>
+      <td class="l">${esc(M.TRIGGER_WORDS[a.trigger])}</td><td class="l snds">${via(M.waysOf(a.notify)) || '—'}</td><td class="l">${statusPill(a)}</td>
       <td class="mono">${esc(M.whenWords(a.last_fired_at))}</td><td class="mono">${esc(M.dateWords(a.expires_at))}</td>
       <td class="act"><button class="iconbtn sm" data-act="menu" aria-label="Actions for ${esc(a.name)}" aria-haspopup="menu">${ic('more')}</button></td></tr>`).join('');
     const none = `<tr class="norow"><td colspan="10" class="empty">No alert matches the filters. <button class="lnk" data-act="clear">Clear filters</button></td></tr>`;
@@ -245,14 +246,15 @@ export function start(api: Api, PAGE: HTMLElement) {
   }
 
   /* ---------- dialogs ---------- */
-  function dialog(label: string, inner: string, onReady: (box: HTMLElement, close: () => void) => void) {
+  function dialog(label: string, inner: string, onReady: (box: HTMLElement, close: () => void) => void, onClose?: () => void) {
     const back = document.createElement('div'); back.className = 'backdrop'; const opener = document.activeElement as HTMLElement | null;
     back.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(label)}">${inner}</div>`;
     document.body.appendChild(back);
     const box = back.firstElementChild as HTMLElement;
-    const close = () => { back.remove(); removeEventListener('keydown', key, true); opener?.focus?.() };
+    const close = () => { back.remove(); removeEventListener('keydown', key, true); onClose?.(); opener?.focus?.() };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close() }
+      if ([...document.querySelectorAll('.backdrop')].pop() !== back) return;      // a window over this one has the keys
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); close() }
       if (e.key === 'Tab') { const f = [...box.querySelectorAll<HTMLElement>('button, input, select, a[href]')].filter(x => !x.hasAttribute('disabled')); if (!f.length) return;
         const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() } }
     };
@@ -293,7 +295,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const permWords = perm === 'granted' ? 'Allowed in this browser' : perm === 'denied' ? 'Blocked in this browser: allow it in the browser’s site settings' : perm === 'unsupported' ? 'This browser shows no notifications' : 'Not asked yet';
     const chk = (k: string, l: string, v: boolean) => `<label class="ck"><input type="checkbox" data-n="${k}" ${v ? 'checked' : ''}>${l}</label>`;
     dialog('Notification settings', `<div class="dialog-head"><strong>Notification settings</strong><span class="note">The defaults of a new alert and when notifications may come. Alerts keep checking outside the schedule; what fires then is logged as Muted.</span></div>
-      <div class="dialog-body"><fieldset class="fs"><legend>A new alert sends</legend>${chk('toast', 'A toast on the open EDGE page', n.toast)}${chk('browser', 'A browser notification', n.browser)}${chk('email', 'An email', n.email)}
+      <div class="dialog-body">${telegram?.available ? '<fieldset class="fs" data-tg><legend>Telegram</legend><div data-tgbox></div></fieldset>' : ''}<fieldset class="fs"><legend>A new alert sends</legend>${chk('toast', 'A toast on the open EDGE page', n.toast)}${chk('browser', 'A browser notification', n.browser)}${chk('email', 'An email', n.email)}${telegram?.available ? '<label class="ck"><input type="checkbox" data-n="telegram"><span></span></label>' : ''}
         <label class="field"><span>Sound</span><select class="inp" data-n="sound"><option value="">None</option>${['chime', 'bell', 'pop'].map(x => `<option value="${x}"${n.sound === x ? ' selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label>
         <p class="muted perm">Browser notifications: ${esc(permWords)}${perm === 'default' ? ' <button type="button" class="btn sm" data-perm>Allow</button>' : ''}</p></fieldset>
       <fieldset class="fs"><legend>Schedule (Jakarta time)</legend><div class="seg" role="group" aria-label="Schedule">${[['24/7', '24/7'], ['market_hours', 'Market hours'], ['custom', 'Custom']].map(([v, l]) => `<button type="button" data-mode="${v}" class="${sc.mode === v ? 'on' : ''}" aria-pressed="${sc.mode === v}">${l}</button>`).join('')}</div>
@@ -302,18 +304,63 @@ export function start(api: Api, PAGE: HTMLElement) {
         <p class="muted err" role="alert" hidden></p></fieldset></div>
       <div class="dialog-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" data-ok data-first>Save</button></div>`, (box, close) => {
       let mode = sc.mode;
+      const failedWords = (e: unknown, other: string) => { const err = box.querySelector('.tgerr') as HTMLElement; err.hidden = false; err.textContent = msg(e, other) };
+      /* EXEC-ALERT-TELEGRAM (ALERT_TELEGRAM_MOCKUP v1, box 3): the chat, its buttons (each acts at once, not on Save) and the
+         choice of a new alert, drawn again when the chat is linked, tested or disconnected; the rest of the window stays */
+      const tgPaint = () => {
+        const at = box.querySelector<HTMLElement>('[data-tgbox]'), c = box.querySelector<HTMLInputElement>('[data-n="telegram"]'); if (!at || !c) return;
+        const on = telegramOn(telegram), l = telegram?.link, off = alerts.filter(a => !a.notify.telegram).map(a => a.alert_id);
+        at.innerHTML = `<div class="tgrow"><div class="who"><strong>${l ? esc(telegramWho(l)) : 'Not linked'}</strong><span class="${l && !on ? 'neg' : ''}">${on ? `Linked ${esc(linkedOn(l!.linked_at))}` : l ? TELEGRAM_WORDS.blocked : 'Link your Telegram to get alerts on your phone.'}</span></div>
+          <div class="acts">${on ? '<button type="button" class="btn sm" data-tg-act="test">Send test</button>' : `<button type="button" class="btn sm" data-tg-act="link">${l ? 'Link again' : 'Link Telegram'}</button>`}${l ? '<button type="button" class="btn sm danger" data-tg-act="off">Disconnect</button>' : ''}</div></div>
+          ${on && off.length ? `<button type="button" class="btn sm tgall" data-tg-act="all">Turn on for all my alerts (${off.length})</button>` : ''}<p class="tgerr" role="alert" hidden></p>`;
+        c.disabled = !on; c.checked = on && c.dataset.off !== '1';
+        (c.nextElementSibling as HTMLElement).textContent = on ? 'A Telegram message' : 'A Telegram message (link your Telegram first)';
+        at.querySelectorAll<HTMLButtonElement>('[data-tg-act]').forEach(b => b.onclick = async () => {
+          const what = b.dataset.tgAct;
+          if (what === 'link') { tgLink(t => { if (s.notify && justLinked(telegram, t)) s.notify.telegram = true; telegram = t; c.dataset.off = ''; tgPaint(); toast('Telegram is linked') }, e => failedWords(e, 'Telegram cannot be linked right now. Try again in a minute.')); return }
+          b.disabled = true;
+          try {
+            if (what === 'test') { await api.telegramTest(); toast('Test sent to Telegram') }
+            else if (what === 'off') { telegram = await api.telegramOff(); toast('Telegram is disconnected') }
+            else { const k = (await api.bulk('telegram_on', off)).changed; await load(); render(); toast(`Telegram is on for ${k} alert${k === 1 ? '' : 's'}`) }
+            tgPaint();
+          } catch (e) {
+            if (e instanceof AlertsError && e.code.startsWith('TELEGRAM_')) { try { telegram = await api.telegram() } catch { /* the last reading stays */ } }
+            tgPaint(); failedWords(e, 'That did not work. Try again in a minute.');
+          }
+        });
+      };
+      const tgc = box.querySelector<HTMLInputElement>('[data-n="telegram"]');
+      if (tgc) { tgc.dataset.off = telegramDefault({ available: true, link: { name: '', username: null, status: 'linked', linked_at: '' } }, s.notify?.telegram) ? '' : '1'; tgc.onchange = () => { tgc.dataset.off = tgc.checked ? '' : '1' } }
+      tgPaint();
+      // as it is now (the bot may be blocked or stopped in Telegram since the page was read)
+      if (tgc) api.telegram().then(t => { if (box.isConnected && JSON.stringify(t) !== JSON.stringify(telegram)) { telegram = t; tgPaint() } }, () => {});
       box.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode as typeof mode; box.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)) }); (box.querySelector('.custom') as HTMLElement).hidden = mode !== 'custom' });
       const permBtn = box.querySelector<HTMLElement>('[data-perm]');
       if (permBtn) permBtn.onclick = async () => { try { await Notification.requestPermission() } catch { /* refused */ } (permBtn.parentElement as HTMLElement).textContent = `Browser notifications: ${Notification.permission === 'granted' ? 'Allowed in this browser' : 'Blocked in this browser: allow it in the browser’s site settings'}` };
       (box.querySelector('[data-ok]') as HTMLElement).onclick = async () => {
         const get = (k: string) => (box.querySelector(`[data-n="${k}"]`) as HTMLInputElement);
-        const notify = { toast: get('toast').checked, browser: get('browser').checked, email: get('email').checked, sound: ((box.querySelector('[data-n="sound"]') as HTMLSelectElement).value || null) as Notify['sound'] };
+        const notify = { toast: get('toast').checked, browser: get('browser').checked, email: get('email').checked,
+          // not linked: the choice as it was saved (the link turns it on, app/telegram_alerts.py)
+          ...(get('telegram') ? { telegram: telegramOn(telegram) ? get('telegram').checked : s.notify?.telegram === true } : s.notify?.telegram !== undefined ? { telegram: s.notify.telegram } : {}), sound: ((box.querySelector('[data-n="sound"]') as HTMLSelectElement).value || null) as Notify['sound'] };
         const schedule = mode === 'custom' ? { mode, days: [...box.querySelectorAll<HTMLInputElement>('[data-day]')].filter(x => x.checked).map(x => +x.dataset.day!),
           from: (box.querySelector('[data-from]') as HTMLInputElement).value, to: (box.querySelector('[data-to]') as HTMLInputElement).value } : { mode };
         try { savedSettings = (await api.putSettings({ notify, schedule } as Settings)).settings || { notify, schedule } as Settings; close(); toast('Notification settings saved') }
         catch (e) { const err = box.querySelector('.err') as HTMLElement; err.hidden = false; err.textContent = msg(e, 'Not saved. Try again in a minute.') }
       };
     });
+  }
+
+  /** the window that links a Telegram chat (shared/telegram-link.ts), over the settings window, which stays as it was */
+  function tgLink(linked: (s: TelegramState) => void, failed: (e: unknown) => void) {
+    let screen: LinkScreen | null = null;
+    dialog('Link Telegram', `<div class="dialog-head"><strong>Link Telegram</strong></div><div class="dialog-body"></div>
+      <div class="dialog-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" data-ok data-first>Open Telegram</button></div>`, (box, close) => {
+      const ok = box.querySelector('[data-ok]') as HTMLButtonElement;
+      screen = linkScreen({ code: api.telegramLink, state: api.telegram, onPhase: p => { ok.textContent = phaseButton(p); ok.disabled = p === 'asking' },
+        linked: s => { close(); linked(s) }, failed: e => { close(); failed(e) } });
+      (box.querySelector('.dialog-body') as HTMLElement).append(screen.box); ok.onclick = () => screen?.main();
+    }, () => screen?.stop());
   }
 
   /* ---------- events ---------- */

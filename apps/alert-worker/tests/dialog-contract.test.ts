@@ -183,7 +183,7 @@ test('the check above finds an offered output the worker cannot read (its self-t
    setting of the chart's own registry at its default, then each choice of each setting in turn, on every output offered. */
 import FLOWREG from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import { computeFlow, refKeysOf, REF_TESTS } from '../../edge-bff/terminal/src/calc/flow.ts';
-import { onlyDraws, withoutDrawing } from '../src/conditions.ts';
+import { onlyDraws, readingLabel, withoutDrawing } from '../src/conditions.ts';
 type FParam = { key: string; kind: string; default?: unknown; options?: unknown[]; terminal_only?: boolean };
 const FREG = (FLOWREG as unknown as { indicators: { id: string; outputs: string[]; params: FParam[] }[] }).indicators;
 const KINDS_OF = KINDS as unknown as Record<'indicators' | 'flows', Record<string, Record<string, string>>>;
@@ -331,4 +331,29 @@ test('UD516: Above or Below By is Above By or Below By, the exact amount include
 
 test('every condition above was also read on its newest bars only, with the same signal there', () => {
   assert.ok(tails > 500, `${tails} readings from a bar on`);
+});
+
+test('EXEC-ALERT-TELEGRAM: what a firing\'s value is, in words; null where the close says it', () => {
+  const ind = (indicator: string, output: string) => ({ kind: 'indicator', indicator, output }), flow = (metric: string, output: string) => ({ kind: 'flow', metric, output });
+  const value = (metric: unknown) => ({ kind: 'test', test: { kind: 'value', metric, op: 'gt', value: 1 } });
+  const cross = (lhs: unknown) => ({ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs, op: 'crosses', rhs: { value: 1 } } } });
+  const said = (c: unknown) => readingLabel(c as never);
+  assert.equal(said(value(ind('I13', 'rsi'))), 'RSI');
+  assert.equal(said(cross(ind('I27', 'upper'))), 'BB Upper');
+  assert.equal(said(cross(ind('I07', 'adx'))), 'DMI ADX');
+  assert.equal(said(cross({ kind: 'price', field: 'high' })), 'High');
+  assert.equal(said(cross({ kind: 'price', field: 'close' })), null);
+  assert.equal(said({ kind: 'drawing', subject: ind('I13', 'rsi'), op: 'crosses', drawing: {} }), 'RSI');
+  assert.equal(said({ kind: 'test', test: { kind: 'channel', of: ind('I13', 'rsi'), op: 'enters', lower: { value: 30 }, upper: { value: 70 } } }), 'RSI');
+  assert.equal(said(cross(flow('FL14', 'value_above'))), 'Concentration HHI · Buy − Sell');          // the series, not the 0/1 test
+  assert.equal(said(value({ kind: 'transform', transform: 'gap', of: ind('I01', 'sma'), args: {} })), null);
+  assert.equal(said(undefined), null);
+  // every output the dialog offers as a value has words, one that is a signal or a state has none
+  let named = 0;
+  for (const [group, kind] of [['indicators', 'indicator'], ['flows', 'flow']] as const) for (const [id, outs] of Object.entries((KINDS as unknown as Record<string, Record<string, Record<string, string>>>)[group])) for (const [k, v] of Object.entries(outs)) {
+    if (v === 'none') continue;
+    const words = said(value(kind === 'flow' ? flow(id, k) : ind(id, k)));
+    if (v === 'value') { named++; assert.ok(words && !/undefined|null/.test(words), `${id} ${k}: ${words}`) } else assert.equal(words, null, `${id} ${k}`);
+  }
+  assert.ok(named > 100, `${named} named`);
 });

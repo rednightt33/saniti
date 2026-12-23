@@ -20,6 +20,7 @@ import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the a
    shell. Loaded before trackLives(): its listeners live as long as the page (app/life.ts PAGE_ATTRS keeps its attribute) */
 import '../../shared/focus-modality.ts';
 import './styles/terminal.css';
+import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
 import IND_REG from './data/indRegistry.json';

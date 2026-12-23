@@ -1,0 +1,14 @@
+/* EXEC-ALERT-TELEGRAM (ALERT_TELEGRAM_MOCKUP v1): the link screen of shared/telegram-link.ts, in the Terminal's alert dialog
+   and on the Alerts page */
+.tg-link{display:grid;grid-template-columns:148px minmax(0,1fr);gap:18px;align-items:start;padding:4px 0 2px}
+.tg-qr{display:grid;place-items:center;width:148px;height:148px;padding:8px;border:1px solid var(--border);border-radius:10px;background:#fff;box-sizing:border-box}
+.tg-qr svg{display:block;width:100%;height:100%}
+.tg-qr span{color:#666;font-size:12px;line-height:1.45;text-align:center}
+.tg-screen[data-phase="expired"] .tg-qr svg{opacity:.12}
+.tg-steps{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.5}
+.tg-steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.tg-steps li + li{margin-top:10px}
+.tg-steps i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sel,var(--hover));font-style:normal;font-size:11.5px;font-weight:600}
+.tg-steps b,.tg-wait b{color:var(--text);font-weight:600}
+.tg-wait{margin:14px 0 0;padding:9px 12px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12.5px;line-height:1.45}
+@media (max-width:420px){.tg-link{grid-template-columns:minmax(0,1fr);justify-items:center}}

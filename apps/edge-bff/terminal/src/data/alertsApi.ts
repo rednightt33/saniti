@@ -2,6 +2,7 @@
    alerts at /api/v1/alerts through the one client of the account's saved objects (layoutsApi.ts savedClient: session,
    CSRF, the plan's refusals as their own words). The page holds no rule of its own: what an alert may hold is checked by
    edge-bff and the alert worker, and their refusal names the field and how to pass. */
+import type { LinkCode, TelegramState } from '../../../shared/telegram-link';
 import { savedClient } from './layoutsApi';
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
@@ -9,7 +10,7 @@ export type AlertTimeframe = '5m' | '15m' | '1h' | '4h' | '1D' | '1W' | '1M';
 /** a notification schedule (WIB): 24/7, market_hours (IDX sessions, Monday to Friday) or custom days (Monday 1) and hours */
 export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }
 /** an alert's notifications; `schedule`, the alert's own (UD343, ALERTS_MOCKUP box 8), else the account's decides */
-export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
+export interface Notify { toast: boolean; browser: boolean; email: boolean; telegram?: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
 export interface DrawingRef { set_id: string; drawing_id: string; level?: number; layout_id?: string }
 /** EXEC-ALERT-LAYOUTS L1: the chart's indicator a source of the condition was read from (app/alertModel.ts SrcRef) */
 export interface SrcRef { at: string; iid: string; layout_id?: string }
@@ -45,6 +46,9 @@ export const alertsApi = {
   /** the user 2026-12-19: the firings clicked in the Log marked read */
   readSome: (ids: number[]) => call<{ read: number }>('POST', '/log/read', { ids }),
   settings: () => call<{ settings: Record<string, unknown> }>('GET', '/settings'),
+  /** EXEC-ALERT-TELEGRAM: the account's Telegram (none where the site has no bot), and a one-time link to it */
+  telegram: () => call<TelegramState>('GET', '/telegram'),
+  telegramLink: () => call<LinkCode>('POST', '/telegram/link', {}),
   putSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('PUT', '/settings', settings),
 };
 

@@ -4,7 +4,7 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { OP_LABEL, DRAWING_NAMES, outputKind, refTestOf, refTestWords } from '../../shared/alert-words.ts';
+import { CHANNELS, OP_LABEL, DRAWING_NAMES, channelsOf, outputKind, refTestOf, refTestWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'Alpha' | 'Flow' | 'Drawing';
@@ -161,8 +161,13 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
 const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
+  telegram_not_linked: 'Telegram not sent: not linked', telegram_blocked: 'Telegram not sent: the bot is blocked', telegram_failed: 'Telegram failed', telegram_expired: 'Telegram not sent: expired',
   // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first
   deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+/** the ways of an alert in this page's order (ALERTS_PAGE_MOCKUP: the sound beside the notices it plays with), from the one
+    list (shared/alert-words.ts CHANNELS) */
+export const WAYS = CHANNELS.flatMap(k => k === 'browser' ? [k, 'sound' as const] : [k]);
+export const waysOf = (n: Alert['notify']) => { const on = channelsOf(n); return WAYS.filter(k => on.includes(k)) };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
   const went = Object.entries(sent).filter(([, v]) => v === 'sent').map(([k]) => k[0].toUpperCase() + k.slice(1));
@@ -172,7 +177,7 @@ export function sentWords(sent: Record<string, string>): string {
 /** UD343 (ALERTS_PAGE_MOCKUP, Log): a log row's channels as the page draws them: those that went (icons, in the alert's
     order) and the reasons of those that did not (pills: "Muted", "Email failed") */
 export function sentParts(sent: Record<string, string>): { went: string[]; not: string[] } {
-  const went = ['toast', 'browser', 'sound', 'email'].filter(k => sent[k] === 'sent');
+  const went = WAYS.filter(k => sent[k] === 'sent');
   return { went, not: [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))] };
 }
 /** ERRORS R2-03, R2-04: an alert past its expiry cannot be turned on again without a later one, whatever its status (the

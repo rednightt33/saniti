@@ -11,6 +11,8 @@ import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi'
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
+import { justLinked } from '../../../shared/telegram-link';
+import type { TelegramState } from '../../../shared/telegram-link';
 import { followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
@@ -99,6 +101,7 @@ export function alertButtonFirst(): void {
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
+  let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];
   const refresh = async () => {
     try { alerts = (await alertsApi.list(ticker)).alerts } catch { alerts = [] }      // no account, no plan: no marks
@@ -107,6 +110,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
+  alertsApi.telegram().then(s => { telegram = s }, () => {});
+  const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
   function sources(): AlertSourceOption[] {
     const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
@@ -131,7 +136,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}),
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
         // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
@@ -249,7 +254,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
   refresh();
-  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
+  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also

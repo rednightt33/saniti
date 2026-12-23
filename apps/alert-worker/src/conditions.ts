@@ -369,6 +369,27 @@ export function signalReach(b: BoundCondition): number {
 const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLike<number | null | undefined> =>
   Array.isArray(s) ? s.slice(start) : Array.prototype.slice.call(s, start);
 
+/** EXEC-ALERT-TELEGRAM: what the value of a firing is (Reading.value, the first condition's subject), in the words of a short
+    message ("RSI 28.6", "High 4,350"): the price field, or the indicator's name with its output where that says more. null
+    when the close says it: the close itself, a price's distance from a line, a change, a signal or state (0 and 1). */
+export function readingLabel(cond: AlertCondition | undefined): string | null {
+  if (!cond) return null;
+  const t = (cond.kind === 'test' ? (cond as { test: unknown }).test : null) as Record<string, unknown> | null;
+  const r = (cond.kind === 'drawing' ? cond.subject : t?.kind === 'value' ? t.metric : t?.kind === 'state' ? t.lhs
+    : t?.kind === 'event' ? (t.signal as Record<string, unknown> | undefined)?.lhs : t?.kind === 'channel' ? t.of : null) as Record<string, unknown> | null | undefined;
+  if (!isObj(r)) return null;
+  if (r.kind === 'price') return typeof r.field === 'string' && r.field !== 'close' ? r.field[0].toUpperCase() + r.field.slice(1) : null;
+  const id = String(r.kind === 'flow' ? r.metric : r.indicator), flow = r.kind === 'flow';
+  if (!flow && r.kind !== 'indicator') return null;
+  type Out = { key: string; label: string; ref?: { of: string } };
+  const e = (flow ? FLOW_BY_ID[id] : SBY_ID[id]) as unknown as { name: string; short?: string; outputs?: readonly Out[] } | undefined;
+  const ref = e?.outputs?.find(o => o.key === r.output)?.ref, key = ref ? ref.of : r.output;
+  const kind = KIND_OF[flow ? 'flows' : 'indicators'][id]?.[String(key)];
+  if (!e || (kind !== undefined && kind !== 'value')) return null;
+  const own = (e.outputs ?? []).filter(o => !o.ref), out = own.find(o => o.key === key), name = e.short || e.name;
+  return out && own.length > 1 && out.label && out.label !== name ? `${name} ${out.label}` : name;
+}
+
 /** UD516: what a test on a Flow indicator's Reference line reads (`<series>_above`, `_below`, `_out`: calc/flow.ts
     withRefTests), for the alert's message: the series, and the line it is past (above: the line or a band's upper one;
     below: the line or the lower one; outside: the one nearer the value). null for any other series.

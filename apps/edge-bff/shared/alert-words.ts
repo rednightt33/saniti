@@ -27,6 +27,15 @@ export const GAP_UNITS: readonly { v: GapUnit; t: string; side: string }[] = [
 /** The bars of the Std dev unit: 20 unless chosen, 5 to 250 (EXEC-ALERT-LINE-GAP decision 2: "ya"). */
 export const GAP_N = { default: 20, min: 5, max: 250 } as const;
 
+/** The ways an alert reaches the person, the one list of the dialog, the Alerts page and edge-bff (app/alerts.py CHANNELS;
+    tests/test_alerts.py compares them): a firing's `sent` says per way whether it went. The sound plays with a toast or a
+    browser notice in the page, so it is a choice of the alert and no way of its own. */
+export const CHANNELS = ['toast', 'browser', 'email', 'telegram'] as const;
+export type Channel = typeof CHANNELS[number];
+export const CHANNEL_NAMES: Record<Channel | 'sound', string> = { toast: 'Toast', browser: 'Browser', email: 'Email', telegram: 'Telegram', sound: 'Sound' };
+/** what an alert sends, in the dialog's order ("Toast, Browser, Telegram, Sound"); [] when nothing */
+export const channelsOf = (n: Partial<Record<Channel, boolean>> & { sound?: string | null }): (Channel | 'sound')[] => [...CHANNELS.filter(k => n[k]), ...(n.sound ? ['sound' as const] : [])];
+
 /** A drawing's name in a sentence ("Close Crossing trend line"). */
 export const DRAWING_NAMES: Record<string, string> = {
   'trend-line': 'trend line', ray: 'ray', 'extended-line': 'extended line', 'horizontal-line': 'horizontal line',
