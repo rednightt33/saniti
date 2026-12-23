@@ -1,6 +1,7 @@
 /* EXEC-CORP-ACTION F5: the production entry. The page follows EDGE's one theme (the shell's key, as the Sector page) and
    reads its data from edge-bff only (src/api.ts). */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/corp_actions.css';
 import { live } from './api.ts';

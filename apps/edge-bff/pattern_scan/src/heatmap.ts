@@ -37,7 +37,7 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
       if (n === null) return '<td class="ns" title="Not in the last screen"></td>';
       if (!n) return `<td class="z${dim(d) ? ' off' : ''}">·</td>`;
       const pc = shade(n, max), col = d === 1 ? 'var(--up)' : 'var(--down)', key = attr;
-      return `<td ${attr} tabindex="-1" class="${H.cell === key ? 'on ' : ''}${pc > 46 ? 'hi' : 'lo'} ${d === 1 ? 'u' : 'd'}${dim(d) ? ' off' : ''}" style="background:color-mix(in srgb,${col} ${pc}%,var(--surface))" title="${esc(title)}">${n}</td>`;
+      return `<td ${attr} tabindex="-1" class="${H.cell === key ? 'on ' : ''}${pc > 46 ? 'hi' : 'lo'} ${d === 1 ? 'u' : 'd'}${dim(d) ? ' off' : ''}" style="background:color-mix(in srgb,${col} ${pc}%,var(--surface))" title="${esc(title)}">${n < 1000 ? n : `<span class="nf">${n}</span><span class="nk" aria-hidden="true">${(n / 1000).toFixed(1)}k</span>`}</td>`;
     };
     let h = `<colgroup><col class="nm">${TFS.map(() => '<col><col>').join('')}</colgroup><thead><tr class="tf"><th class="l" rowspan="2" data-sk="name" tabindex="0" aria-sort="${asort('name')}" title="Sort by name">Pattern${ar('name')}</th>`
       + TFS.map(t => `<th colspan="2" class="${scanned.has(t.k) ? '' : 'off'}" title="${scanned.has(t.k) ? t.n : unserved.has(t.k) ? t.n + ' data is not available right now' : t.n + ' was not in the last screen'}">${t.n}</th>`).join('') + '</tr><tr class="ud">'

@@ -24,7 +24,7 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
 /** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
-const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1228;   // #tb's CSS min-width
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1250;   // #tb's CSS min-width
 /** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
 export const RAIL_DEFAULT = 176;
 
@@ -199,6 +199,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   /** the event's second line, part by part: a part that does not fit the row is left out whole (the row's tooltip, the Value
       column and the History have it), never cut in a figure (EXEC-REFINE-23DEC D14, KS-01) */
   const detailHtml = (d: string | null | undefined) => (d ? d.split(' · ').map((x, i) => `<span>${i ? '\u00a0·\u00a0' : ''}${esc(x)}</span>`).join('') : '&nbsp;');
+  /** the History's lines break between their parts, never inside a date or an amount ("Rp | 250", "13 | Jan 27"); a part longer
+      than the line (a venue) breaks inside itself */
+  const wholeParts = (t: string) => t.split(' · ').map((x, i, all) => `<span class="pt">${esc(x)}${i < all.length - 1 ? '\u00a0·' : ''}</span>`).join(' ');
   function rowHtml(e: M.Ev) {
     const info = M.kindInfo(e.kind), on = S.selI === e.i, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
     const name = e.outside ? `<small class="out" title="${esc(W.outside)}">${esc(W.outsideShort)}</small>` : `<small title="${esc(e.name || W.noName)}">${e.name ? esc(e.name) : DASH}</small>`;
@@ -208,7 +211,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
       + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${detailHtml(e.detail)}</small></span></div></td>`
       + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
-      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2, M.ratioCounts(e.ro, e.rn)].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
         : `<td class="r two nil" data-c="val" data-l="${esc(W.cols.val)}">${DASH}</td>`)
       + remarkCell(e)
       + `<td class="l" data-c="stat"><span class="tag ${e.status}" title="${esc(stip)}">${esc(sl)}</span></td>`
@@ -311,7 +314,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
         // EXEC-SELECT-HOVER UD108 A: the event chosen in the table is marked on the timeline (where it sits in time)
         const mark = e.i === S.selI;
         h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}${mark ? ' mark' : ''}" data-i="${e.i}"${mark ? ' aria-current="true"' : ''} title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
-          + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${esc(what)}</span></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`
+          + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${wholeParts(what)}</span></div>${sub ? `<div class="s">${wholeParts(sub)}</div>` : ''}</div>`
           + `<div class="r">${e.isNew ? `<span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : ''}${e.status !== 'past' ? `<span class="tag ${e.status}">${esc(W.status[e.status][0])}</span>` : ''}</div></div>`;
       }
     }

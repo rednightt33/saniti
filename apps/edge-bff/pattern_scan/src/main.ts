@@ -1,6 +1,7 @@
 /* EXEC-CHART-PATTERNS F3: the production entry. The page follows EDGE's one theme (the shell's key, as the other pages) and
    reads its data from edge-bff only (src/api.ts). */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/pattern_scan.css';
 import '../../shared/legend.css';      // EXEC-UI-CONSISTENCY 10: the one chart legend

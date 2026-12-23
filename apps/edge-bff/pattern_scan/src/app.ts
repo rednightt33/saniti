@@ -130,7 +130,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   function patRows() {
     const l = $('fPat').querySelector<HTMLElement>('.pl'); if (!l) return;
     l.style.maxHeight = '';
-    const top = l.getBoundingClientRect().top, room = l.clientHeight; if (l.scrollHeight <= room + 1) return;
+    // and stays in the window, whose foot it passed (KS-04): the list scrolls instead
+    const top = l.getBoundingClientRect().top, room = Math.max(120, Math.min(l.clientHeight, innerHeight - top - 14)); if (l.scrollHeight <= room + 1) return;
     let h = 0; for (const e of l.children) { const b = e.getBoundingClientRect().bottom - top + l.scrollTop; if (b > room + 0.5) break; h = b }
     if (h) l.style.maxHeight = h + 'px';
   }

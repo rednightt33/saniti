@@ -143,10 +143,10 @@ svg{flex:none}
    both its lines read whole: the widest range "28 May 26 – 28 May 27" (two years, 137 px at 12 px) and its second line
    "exercise 28 May 26 – 28 May 27" (164 px at 10.5 px), each with the cell's 2 x 8 px; at 128 px every range across two
    years ended in "…". The column is the last one, past the table box's edge: Stock to Status stay as V-1 set them */
-#tb{table-layout:fixed;width:100%;min-width:1228px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
+#tb{table-layout:fixed;width:100%;min-width:1250px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
 /* EXEC-REFINE-23DEC D14 (KNOWN SLOP KS-01): a figure is never cut: Value holds "15,200 : 11,517 rights", Remarks
    "vs last close 23 Dec 26", Event "Rp 695 · exercise price"; the table scrolls sideways for the rest */
-#tb col.c-tk{width:140px} #tb col.c-ev{width:166px} #tb col.c-key{width:80px} #tb col.c-val{width:132px} #tb col.c-rmk{width:134px}
+#tb col.c-tk{width:140px} #tb col.c-ev{width:166px} #tb col.c-key{width:80px} #tb col.c-val{width:144px} #tb col.c-rmk{width:144px}
 #tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:180px}
 #tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a column's width: its border over the table's whole visible height (UD248, shared/col-borders.ts and .css) */
@@ -261,6 +261,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ca-check1 V-6, I-18: the title wraps (it was cut: "Warrant …" beside its tags) */
 .tl-i .t>span:last-child{min-width:0;overflow-wrap:break-word;line-height:16px}
 .tl-i .s{font-size:var(--fs-xs);color:var(--text-3);margin-top:1px;line-height:1.4;overflow-wrap:anywhere}   /* the dates of a past action are read whole, on two lines where they need it (EXEC-REFINE-23DEC D14, KS-01) */
+.tl-i .pt{display:inline-block;max-width:100%}
 .tl-i .r{padding-top:1px;display:flex;gap:3px;align-items:flex-start}
 .tl-i .d,.tl-i .rl{grid-row:1 / span 2}
 /* a narrow History panel (ca-check1 V-1 narrows it to 244 px): a line's tags go under its text, so the title keeps its
