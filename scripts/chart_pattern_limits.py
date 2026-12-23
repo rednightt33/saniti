@@ -231,13 +231,17 @@ LIMITS_W = [
     ('maxWaitShare', 'wait_share', 'max', False, None, 'those bars against the bars spent inside the wedge'),
     # gallery I2, the user's X on i20 and i23: "ada gap besar"; gallery I3, on i14: "ada space X besar" (wedge_share below)
     ('maxEmptyRun', 'empty_run', 'max', False, None, 'the longest run of bars leaving over emptyOver of the width empty on one side (share of the bars inside)'),
+    # galleries I6 and I7 (CP147), the user on I6 i24: "tinggi A dan B. Sepertinya kalau dia terlalu tinggi ..."; on I7 i02:
+    # "terlalu tinggi" (wedge_level below: level_size is the height of a wedge whose floor is level, none otherwise)
+    ('maxLevelHeight', 'level_size', 'max', False, None, 'the height of a wedge whose floor moves at most levelFloor of the opening height (ATR)'),
 ]
+NO_HEIGHT = 1000000  # maxLevelHeight before an answer sets it: no wedge is that tall
 
 
 BASE_W = {'strict': {'minHeightAtr': 3, 'minBars': 15, 'maxBars': 120, 'minOpenWidth': 0.25, 'minConverge': 0.2, 'maxOneSide': 0.5, 'containTol': 0.1,
-                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1},
+                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1, 'maxLevelHeight': NO_HEIGHT},
           'loose': {'minHeightAtr': 2.5, 'minBars': 12, 'maxBars': 200, 'minOpenWidth': 0.1, 'minConverge': 0.2, 'maxOneSide': 0.65, 'containTol': 0.15,
-                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1}}
+                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1, 'maxLevelHeight': NO_HEIGHT}}
 
 
 # continuation type A (CP113, gallery C2): verification/chart_patterns/labels/wave.json (wave_answer_labels.ts); every
@@ -313,6 +317,49 @@ def wedge_share(items):
     return float(best[1]), best[2]
 
 
+def wedge_level(items):
+    """the fall at or under which a wedge's floor is level (levelFloor), the items with their level_size at that fall (the
+    height of a wedge on a level floor, none on a floor that slopes more), and the evidence (CP147). Read on the items no
+    other limit refuses. Every floor fall the labels carry is tried as the cut: the height limit it gives (split, the
+    user's cases pass) is scored by the accepted it keeps less the refused it passes, and at the same score by the fewest
+    accepted it refuses. Of the cuts with the best score the lowest run is taken, at the middle between its first cut and
+    the next fall above its last, so that no item sits on the edge. A cut that scores no better than no limit leaves no
+    floor level"""
+    lim = next(l for l in LIMITS_W if l[0] == 'maxLevelHeight')
+    refuse = wedge_refuse(items)
+    none = [{**i, 'level_size': None} for i in items]
+    saved = (LIMITS, REFUSE, BASE)
+    family(LIMITS_W, refuse, BASE_W)
+    try:
+        _, loose, _, _ = derive(none)
+        others = [i for i in none if i.get('floor_fall') is not None and i.get('size') is not None
+                  and all(passes(i, l, loose[l[0]]) for l in LIMITS_W if l is not lim)]
+        base = sum(1 for i in others if i['answer'] == 'Y') - sum(1 for i in others if i['answer'] in refuse)
+
+        def score(cut):
+            at = [{**i, 'level_size': i['size'] if i['floor_fall'] <= cut else None} for i in others]
+            t, _ = split(at, lim)
+            if t is None:
+                return (base, 0)
+            kept = sum(1 for i in at if i['answer'] == 'Y' and passes(i, lim, t))
+            return (kept - sum(1 for i in at if i['answer'] in refuse and passes(i, lim, t)), kept)
+        steps = sorted({i['floor_fall'] for i in others})
+        scores = [score(c) for c in steps]
+    finally:
+        family(*saved)
+    if not steps or max(scores)[0] <= base:
+        return 0.0, none, 'no cut parts the answers'
+    a = b = scores.index(max(scores))
+    while b + 1 < len(steps) and scores[b + 1] == scores[a]:
+        b += 1
+    lo, hi = steps[a], steps[b + 1] if b + 1 < len(steps) else steps[b]
+    cut = round((lo + hi) / 2, 3)
+    level = [i for i in others if i['floor_fall'] <= cut]
+    said = (f'of {len(others)} answered wedges no other limit refuses, {len(level)} have such a floor, {sum(1 for i in level if i["answer"] in refuse)} of them refused; '
+            f'the best cuts run from {lo:.3f} to {hi:.3f} and keep {max(scores)[0] - base} more refused out than accepted')
+    return cut, [{**i, 'level_size': i['size'] if i.get('floor_fall') is not None and i.get('size') is not None and i['floor_fall'] <= cut else None} for i in items], said
+
+
 def line_tol(items):
     """how far past a line (share of the width there) a close may be and still stand on it (lineTol), and the evidence. From
     the user's own cases: for each, the drawings of the same breakout the engine picks from (consolidation.ts `fit`: fewest
@@ -363,9 +410,11 @@ def render(items, witems=None, aitems=None):
     if witems is not None:
         share, witems = wedge_share(witems)
         (tol, tol_from), (tidy, tidy_n) = line_tol(witems), tidy_max(witems)
+        level, witems, level_from = wedge_level(witems)
         lines += block('WEDGE_LIMITS', 'The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1).',
-                       witems, LIMITS_W, wedge_refuse(witems), BASE_W, {'emptyOver': share, 'lineTol': tol, 'tidyMax': tidy},
-                       [f'lineTol (a close this far past a line stands on it (share of the width)): {tol}; {tol_from}.',
+                       witems, LIMITS_W, wedge_refuse(witems), BASE_W, {'emptyOver': share, 'levelFloor': level, 'lineTol': tol, 'tidyMax': tidy},
+                       [f'levelFloor (a floor that moves at most this share of the opening height over the wedge is level): {level}; {level_from}.',
+                        f'lineTol (a close this far past a line stands on it (share of the width)): {tol}; {tol_from}.',
                         f'tidyMax (the longest over the shortest of the distances A-C, B-D, C-E, a mark): {tidy}, the median of {tidy_n} accepted wedges.'])
     if aitems is not None:
         lines += block('WAVE_BOX_LIMITS', 'The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2).',

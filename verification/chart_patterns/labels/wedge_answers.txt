@@ -42,3 +42,11 @@ I6 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y
 # semakin berkurang."
 # By part: 8 of 8 shown by another drawing accepted (the claim of lineTol holds); 7 of 8 tidy, 6 of 8 uneven. No limit moved.
 # The three refusals are 9.6 to 12.5 ATR tall with a nearly level floor: CP147, gallery I7.
+I7 i01=S i02=N i03=Y i04=N i05=Y i06=Y i07=Y i08=Y i09=Y i10=N i11=N i12=N i13=Y i14=Y i15=R i16=Y i17=O i18=N i19=Y i20=N i21=N i22=Y i23=N i24=Y
+# I7 (CP147, the engine as after I6; 12 at least 8 ATR tall with a nearly level floor, 6 as tall with a floor that slopes,
+# 6 lower with a level floor; nothing in a picture told its part). Notes: i01 "channel", i02 "terlalu tinggi",
+# i09 "sangat rising wedge", i10 "not sure", i15 "not sure", i17 "channel".
+# By part: tall with a level floor 8 of 12 refused (every one over 10.35 ATR, none under); tall with a floor that slopes
+# 2 of 6 refused, both called a channel, 1 unsure; lower with a level floor 1 of 6 refused. The first half of the claim
+# holds (3 or more of 12), the second does not (3 of the 12 others refused, 1 at most claimed). Derived: levelFloor and
+# maxLevelHeight (CP147). Six tall wedges on a level floor accepted in earlier galleries stand against it: gallery I8.

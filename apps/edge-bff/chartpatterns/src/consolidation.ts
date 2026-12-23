@@ -84,6 +84,9 @@ const wedgeEnd = (c: Cand, u: number) => c.data.lb >= 0 ? Math.min(c.data.lb, u)
 /** the last low the lines and the rules read: a wedge's is fixed at the bar the close left the wedge (c.data.lx, lp: the
     galleries W4, W5 and V1 the user accepted drew the lines as they stood at that bar); every other shape's, and a
     wedge's before that bar, is the running last low */
+/** how far a wedge's floor (its lower line in the view) moves from the first point to the bar e, a share of the opening
+    height (wedge.levelFloor, CP147) */
+const floorFall = (g: { first: { x: number }; w0: number; lineL: (x: number) => number }, e: number) => g.w0 > 0 ? (g.lineL(g.first.x) - g.lineL(e)) / g.w0 : Infinity;
 const lastLow = (c: Cand) => c.data.lb >= 0 ? { x: c.data.lx, p: c.data.lp } : { x: c.x4, p: c.p4 };
 /* the line points by their place in c.pts (data u1, u2: the upper line's; l1, l2: the lower line's, l2 -1 when the lower
    line runs to the last low). A line may pass over swing points (wedge.maxSkip): those are no anchors */
@@ -300,6 +303,8 @@ export const consolidation: Detector = {
         check('price_fills_the_pattern', oneSide(g, v, e) / len, '<=', k.wedge.maxOneSide),
         check('no_empty_space', emptyRun(g.first.x, e, g.lineU, g.lineL, v.hi, v.lo, k.wedge.emptyOver) / len, '<=', k.wedge.maxEmptyRun),
         check('converges', open, '<=', 1 - k.wedge.minConverge),
+        /* on a level floor the height is one swing up and down again: held to a height (CP147) */
+        ...(floorFall(g, e) <= k.wedge.levelFloor ? [check('height_on_level_floor', c.data.size / c.data.atrRef, '<=', k.wedge.maxLevelHeight)] : []),
         check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.wedge.minAnchorSpan),
         check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.wedge.minAnchorSpan),
         check('closes_below_lower_line', below, '<=', 0),
@@ -394,6 +399,7 @@ export const consolidation: Detector = {
       /* the distances between the points, in bars, and the last low against the low before it (the wedge's rules read them) */
       last_leg_bars: c.x4 >= 0 ? lastLow(c).x - g.hi2.x : null,
       gap_ratio: isWedge(c) ? gapRatio(c, g, v) : null,
+      floor_fall: isWedge(c) && has && Number.isFinite(floorFall(g, wedgeEnd(c, ref))) ? floorFall(g, wedgeEnd(c, ref)) : null,
       shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? lastLow(c).x - g.hi2.x : Infinity),
       last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - g.prev.p) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.prev.p, c.p4)) : null,
       /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
