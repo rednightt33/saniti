@@ -40,7 +40,8 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 - **Price**: rupiah. Contoh: Close Above By 150 SMA (20) berbunyi bila Close ≥ SMA + 150.
 - **%**: persen dari nilai garis. Contoh: Low Below By 3% SMA (20) berbunyi bila Low ≤ SMA − 3% × SMA.
 - **Std dev**: kelipatan sebaran harga di sekitar garis itu sendiri, yaitu akar rata-rata kuadrat (harga − garis) selama
-  N bar terakhir (keputusan 1A; N bawaan 20, boleh 5 sampai 250, dihitung pada interval alert). Contoh: Close Above By
+  N bar **sebelum** bar yang dicek (keputusan 1A; N bawaan 20, boleh 5 sampai 250, dihitung pada interval alert; bar yang
+  dicek tidak ikut dihitung, supaya lonjakannya tidak melebarkan sebarannya sendiri). Contoh: Close Above By
   2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
   (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
 Keduanya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
