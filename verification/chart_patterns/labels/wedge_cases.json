@@ -33,6 +33,24 @@
    "said": "liat SS terlampir, ada garishitam yang sampa i bawh, kemudian titik biru sampai keluar spt it",
    "id": "falling_wedge:2024-11-28:2024-12-10:2024-12-19:2024-12-30",
    "answer": "N"
+  },
+  {
+   "case": "I2 i20, PNLF 1D",
+   "of": "I2 i20",
+   "dataset": "idx_1d_300",
+   "ticker": "PNLF",
+   "said": "ada gap besar X (a screenshot: the empty space between the upper line and the price)",
+   "id": "falling_wedge:2025-04-21:2025-07-07:2025-10-15:2025-10-30",
+   "answer": "N"
+  },
+  {
+   "case": "I2 i23, SSMS 1D",
+   "of": "I2 i23",
+   "dataset": "idx_1d_300",
+   "ticker": "SSMS",
+   "said": "ada gap besar X (a screenshot: the empty space between the upper line and the price)",
+   "id": "falling_wedge:2025-02-03:2025-03-12:2025-07-25:2025-08-20",
+   "answer": "N"
   }
  ]
 }

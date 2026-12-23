@@ -19,3 +19,8 @@ I1 i01=R i02=O i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=N i10=O i11=R i12=R i13=Y
 # channel", i23 "lebih ke channel atau double top". "tadi kayaknya wedge sudah rapih patternya, this time malah berantakan",
 # with a screenshot of i18: the lower line runs on down and the last point stands far outside the wedge. Its claim (strong
 # breakouts accepted more often) was read once and did not hold; from then on its answers set limits as any other (CP132).
+I2 i01=R i02=Y i03=Y i04=R i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=O i18=Y i19=Y i20=G i21=R i22=Y i23=G i24=Y
+# I2 (CP133, the engine after CP132, at random, 150 stocks never shown): 17 of 24 accepted, one short of the 18 its claim
+# asked. As pasted i20 and i23 are R with the note "ada gap besar X"; a screenshot of i20 marks the empty space between the
+# upper line and the price, with "Bukan: garis tidak pas" pressed: both recorded G. i17 "mirip channel, tapi di catat saja
+# spek ini karna nanti kita juga akan bentuk channel pattern".

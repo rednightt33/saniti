@@ -23,11 +23,11 @@ import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxSkip: 2 };
+  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1, maxSkip: 2 };
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
-const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1']);
+const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2']);
 const datasetOf = new Map<string, string>();
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
@@ -66,7 +66,7 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
   /* the length and the wait are read at the breakout (or the bar the user looked at): unconfirmed, they say nothing */
   const at = cutKey === undefined ? (p.times.confirmed !== null || seenAt) : cutAt >= 0;
   return { size: r6(val(p, 'size_atr')), bars_min: r6(val(p, 'formation_bars')), length: at ? end - first : null, open: r6(open), converge: r6(open === null ? null : 1 - open),
-    one_side: r6(val(p, 'price_fills_the_pattern')), below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
+    one_side: r6(val(p, 'price_fills_the_pattern')), empty_run: r6(val(p, 'no_empty_space')), below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
     span: r6(us === null || ls === null ? null : Math.min(us, ls)), drift: r6(Math.max(Math.abs(f.upper_drift ?? 0), Math.abs(f.lower_drift ?? 0))),
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
     /* the bars it waited after leaving the wedge against the bars it spent inside (I1 i18) */
@@ -89,8 +89,8 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8'
   if(!fs.existsSync(keyFile)) throw new Error(`wedge_answer_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id ?? key.snapshot);
   if(!dataset) throw new Error(`wedge_answer_labels: no dataset with snapshot ${key.snapshot_id}`);
-  /* a gallery of the final test set sets no limit until its claim has been read; I1's was (it did not hold, CP132), so its
-     answers are training answers from then on, and the next confirmation uses stocks it did not show */
+  /* a gallery of the final test set sets no limit until its claim has been read; I1's and I2's were (neither held, CP132,
+     CP134), so their answers are training answers from then on, and the next confirmation shows pictures of its own */
   const locked = key.set === 'test' && !CLAIM_READ.has(tag);
   if(locked && !IND) continue;
   const profile = key.profile === 'strict' || STRICT_TAGS.has(tag) ? 'strict' : 'loose';

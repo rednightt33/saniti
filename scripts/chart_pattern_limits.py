@@ -222,13 +222,15 @@ LIMITS_W = [
     ('maxWaitBars', 'wait', 'max', True, None, 'bars from the close that left the wedge to the breakout'),
     # gallery I1, the screenshot of i18: the price left the wedge and wandered longer than it had been inside
     ('maxWaitShare', 'wait_share', 'max', False, None, 'those bars against the bars spent inside the wedge'),
+    # gallery I2, the user's X on i20 and i23: "ada gap besar"
+    ('maxEmptyRun', 'empty_run', 'max', False, None, 'the longest run of bars leaving over a third of the width empty on one side (share of the bars inside)'),
 ]
 
 
 BASE_W = {'strict': {'minHeightAtr': 3, 'minBars': 15, 'maxBars': 120, 'minOpenWidth': 0.25, 'minConverge': 0.2, 'maxOneSide': 0.5, 'containTol': 0.1,
-                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000},
+                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1},
           'loose': {'minHeightAtr': 2.5, 'minBars': 12, 'maxBars': 200, 'minOpenWidth': 0.1, 'minConverge': 0.2, 'maxOneSide': 0.65, 'containTol': 0.15,
-                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000}}
+                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000, 'maxEmptyRun': 1}}
 
 
 # continuation type A (CP113, gallery C2): verification/chart_patterns/labels/wave.json (wave_answer_labels.ts); every

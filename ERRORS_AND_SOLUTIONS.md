@@ -9428,6 +9428,24 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed on the session branch, not deployed)
+
+- **Symptom:** gallery I2 (24 wedges at random after M1014's fix, stocks never shown): 17 accepted, one short of the 18
+  its claim asked. Screenshots of i20 and i23, "ada gap besar X": the upper line joins a spike and a late high, and the
+  price runs far under it in between.
+- **Verified cause (code):** `consolidation.ts` read white space only through `oneSide`, the longest run of closes on one
+  side of the middle: a few bars across the middle start its count again (i20 0.49, i23 0.48, against a limit of 0.633).
+- **General class:** two lines trusted on their touches while nothing says the price fills the space between them; the
+  triangles and rectangles of the same file share `oneSide` and may show it too (not judged: no answers yet).
+- **Solution (CP134):** `emptyRun`, the longest run of bars that leaves more than a third of the width empty on one side,
+  against the bars inside: `wedge.maxEmptyRun`, derived (0.667 Strict, 0.739 Loose). i20 0.81 and i23 0.84 are refused, both
+  as must-refuse cases; none of the 200 accepted wedges the other limits keep is lost (the highest is 0.667). The figure is
+  in every two-line shape's fingerprint (`longest_empty_run_share`).
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1015`). Gallery I3 is
+  with the user.
+- **Lesson:** nine measures of the empty space were tried on the same answers; the one kept leaves a gap between the
+  accepted (0.67 at most) and the refused (0.81 at least), and new pictures (I3) decide whether it holds.
+
 ### M1014 — Chart patterns: parallel channels are reported as wedges, wedges wander on long after the price left them, and a double's leg may be a sliver (found 2026-12-23 by the user, galleries I1 and R6; fixed in `609c814` on the session branch, not deployed)
 
 - **Symptom:** gallery I1 (24 wedges of the Strict engine, breakouts from 2025 on): 11 accepted; 7 "lebih ke channel";
@@ -9449,7 +9467,7 @@ in its staleness check.
 - **Result:** on the same pictures (they set the limits, so this is no proof): I1 8 of the 9 wrong refused, 9 of the 11
   accepted kept (i07, narrowing 4%, and i08 lost); R6 all 19 accepted kept, r15, r17 and r20 refused, r14 and r16 left. The
   user's 11 screenshot cases to be found are found in both profiles. Gallery I2 (24 wedges at random from 150 stocks never
-  shown, 2025 on) is with the user.
+  shown, 2025 on): 17 accepted against I1's 11, one short of the 18 fixed before; one channel left (i17, narrowing 25%).
 - **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1014`).
 - **Lesson:** a gallery can only refuse what it shows: before a limit loosens, ask which shapes nobody has judged yet.
 

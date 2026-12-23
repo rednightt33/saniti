@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
    CP109) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
-  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, maxSkip: 2 };
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, maxEmptyRun: 1, maxSkip: 2 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
@@ -260,6 +260,19 @@ test('a wedge is confirmed only by a close above its last high within the wait a
      wedge with the share open, none at half the bars inside; 8 bars still are one */
   const share = (wait: number, maxWaitShare: number) => wedges(scanPatterns(fromCloses(path(130, legs(wait))), { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxWaitShare } } })).length;
   assert.deepEqual([share(30, 5000), share(30, 0.5), share(8, 0.5)], [1, 0, 1]);
+});
+
+test('a wedge whose line runs far over the price for most of its length is two lines around nothing (CP134, I2 i20 and i23)', () => {
+  /* a spike to 126, a fall to 94, the price crawling down along the lower line for 24 bars, then up to the falling line */
+  const crawl: [number, number][] = Array.from({ length: 8 }, (_, i) => [94.6 - 2 * (i + 1) / 8 + (i % 2 ? 0.8 : -0.8), 3]);
+  const B = fromCloses(path(104, [[96, 6], [126, 5], [94, 7], ...crawl, [90, 3], [96, 5], [91, 6], [110, 8]]));
+  /* every reading of the structure, the ones named duplicates too: which of them is shown may change with the limit */
+  const at = (maxEmptyRun: number, bars = B) => ((r: ScanResult) => r.patterns.filter(p => p.type === 'falling_wedge' && p.times.confirmed !== null))(scanPatterns(bars, { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...FIXED_W, minBars: 5, maxOneSide: 1, containTol: 0.3, minAnchorSpan: 0, minConverge: 0.1, maxDrift: 5, minOpenWidth: 0, maxEmptyRun } } }));
+  const share = (q: { checks: { rule: string; value: number }[] }) => q.checks.find(c => c.rule === 'no_empty_space')!.value, p = at(1).sort((a, b) => share(b) - share(a))[0], empty = share(p);
+  assert.ok(empty > 0.7, String(empty));
+  assert.ok(at(empty).some(q => q.id === p.id), 'at the limit it is a wedge'); assert.ok(!at(empty - 0.01).some(q => q.id === p.id), 'past it, none');
+  /* a wedge the price fills passes the same limit */
+  assert.ok(at(empty - 0.01, fromCloses(WEDGE)).length >= 1);
 });
 
 test('falling highs over a lower line that leans down by more than a level line may: a wedge, not a descending triangle (U4)', () => {

@@ -105,94 +105,94 @@ Pictures compared: 48 accepted, 7 refused; 262 figures. Separate (p_all <= 0.05)
 
 ### Geometry the engine already judges (the check of the test)
 
-Pictures compared: 47 accepted, 20 refused; 15 figures. Separate (p_all <= 0.05): below, shortest_leg.
+Pictures compared: 64 accepted, 25 refused; 16 figures. Separate (p_all <= 0.05): below.
 
 | figure | auc | p | p_all | holds | median accepted | median refused |
 |---|---|---|---|---|---|---|
-| below | 0.77 | 0.0005 | 0.007 | 4/4 | 0 | -0.513 |
-| shortest_leg | 0.76 | 0.0013 | 0.026 | 4/4 | 8 | 4.5 |
-| last_leg | 0.74 | 0.0037 | 0.054 | 4/4 | 10 | 4.5 |
-| length | 0.74 | 0.0045 | 0.053 | 4/4 | 71.5 | 51.5 |
-| bars_min | 0.70 | 0.0185 | 0.197 | 3/4 | 35 | 20 |
-| one_side | 0.32 | 0.0376 | 0.339 | 3/4 | 0.312 | 0.352 |
-| last_low_short | 0.36 | 0.1066 | 0.705 | 3/4 | -0.162 | -0.0718 |
-| open | 0.37 | 0.1215 | 0.746 | 3/4 | 0.51 | 0.679 |
-| converge | 0.63 | 0.1215 | 0.746 | 3/4 | 0.49 | 0.321 |
-| size | 0.62 | 0.1860 | 0.891 | 4/4 | 3.89 | 3.39 |
-| last_leg_share | 0.76 | 0.1891 | 0.894 | 2/2 | 1.05 | 1.05 |
-| drift | 0.42 | 0.3481 | 0.990 | 2/4 | 0.772 | 0.872 |
+| below | 0.74 | 0.0008 | 0.011 | 5/5 | 0 | -0.225 |
+| one_side | 0.29 | 0.0052 | 0.066 | 4/5 | 0.314 | 0.37 |
+| last_leg | 0.68 | 0.0177 | 0.204 | 4/5 | 10 | 5 |
+| empty_run | 0.32 | 0.0187 | 0.210 | 5/5 | 0.356 | 0.407 |
+| shortest_leg | 0.65 | 0.0386 | 0.384 | 4/5 | 8 | 5 |
+| last_low_short | 0.35 | 0.0448 | 0.426 | 5/5 | -0.163 | -0.0667 |
+| length | 0.64 | 0.0640 | 0.546 | 4/5 | 71 | 60 |
+| wait | 0.60 | 0.1826 | 0.902 | 4/5 | 11 | 9 |
+| last_leg_share | 0.72 | 0.1882 | 0.913 | 3/3 | 1.05 | 1.07 |
+| bars_min | 0.60 | 0.1957 | 0.927 | 3/5 | 35 | 29 |
+| drift | 0.40 | 0.2053 | 0.931 | 4/5 | 0.764 | 0.951 |
+| span | 0.41 | 0.2201 | 0.946 | 4/5 | 0.479 | 0.516 |
 
 ### Indicators, every answered picture
 
-Pictures compared: 47 accepted, 20 refused; 263 figures. Separate (p_all <= 0.05): mfi_ref, chaikin_ref.
+Pictures compared: 64 accepted, 25 refused; 263 figures. Separate (p_all <= 0.05): none.
 
 | figure | auc | p | p_all | holds | median accepted | median refused |
 |---|---|---|---|---|---|---|
-| mfi_ref | 0.83 | 0.0001 | 0.012 | 4/4 | 73.3 | 62.8 |
-| chaikin_ref | 0.81 | 0.0004 | 0.033 | 4/4 | 0.907 | 0.0308 |
-| atr_score_ref | 0.77 | 0.0005 | 0.114 | 3/4 | 56 | 26.5 |
-| sma_band_ref | 0.77 | 0.0013 | 0.166 | 3/4 | 8.82 | 4.04 |
-| macd_line_ref | 0.77 | 0.0014 | 0.167 | 4/4 | 0.3 | -0.053 |
-| alpha_extract_ref | 0.77 | 0.0014 | 0.196 | 4/4 | 1.26 | 0.422 |
-| roc_ref | 0.77 | 0.0016 | 0.181 | 4/4 | 9.54 | 6.58 |
-| tsi_ref | 0.76 | 0.0019 | 0.215 | 4/4 | 10.2 | -1.88 |
-| supertrend_side_ref | 0.66 | 0.0020 | 0.361 | 3/4 | 1 | 1 |
-| trix_ref | 0.75 | 0.0024 | 0.283 | 4/4 | 0.00116 | -0.101 |
-| awesome_ref | 0.75 | 0.0031 | 0.322 | 4/4 | 0.814 | -0.0159 |
-| ema20_slope_ref | 0.75 | 0.0033 | 0.321 | 4/4 | 0.463 | 0.176 |
+| mfi_ref | 0.74 | 0.0012 | 0.139 | 4/5 | 73.3 | 66.2 |
+| alpha_extract_ref | 0.73 | 0.0015 | 0.219 | 5/5 | 1.25 | 0.72 |
+| ema20_slope_ref | 0.73 | 0.0021 | 0.221 | 5/5 | 0.463 | 0.248 |
+| roc_ref | 0.73 | 0.0025 | 0.253 | 4/5 | 9.6 | 6.67 |
+| awesome_ref | 0.72 | 0.0032 | 0.344 | 5/5 | 0.812 | 0.226 |
+| obv_pattern | 0.72 | 0.0033 | 0.293 | 4/5 | -0.0226 | -0.0756 |
+| macd_line_ref | 0.72 | 0.0038 | 0.382 | 4/5 | 0.298 | 0.0973 |
+| tsi_ref | 0.72 | 0.0040 | 0.387 | 5/5 | 10.1 | 2.66 |
+| chaikin_ref | 0.71 | 0.0053 | 0.486 | 4/5 | 0.867 | 0.252 |
+| di_spread_ref | 0.71 | 0.0054 | 0.504 | 5/5 | 19.2 | 15 |
+| ema50_slope_ref | 0.71 | 0.0059 | 0.464 | 5/5 | 0.136 | -0.0712 |
+| sma_band_ref | 0.70 | 0.0086 | 0.615 | 3/5 | 8.84 | 4.63 |
 
 ### Indicators, only the pictures the current Loose limits pass
 
-Pictures compared: 41 accepted, 5 refused; 263 figures. Separate (p_all <= 0.05): psar_side_e.
+Pictures compared: 58 accepted, 6 refused; 263 figures. Separate (p_all <= 0.05): none.
 
 | figure | auc | p | p_all | holds | median accepted | median refused |
 |---|---|---|---|---|---|---|
-| chaikin_ref | 0.96 | 0.0003 | 0.078 | 3/3 | 0.872 | -0.334 |
-| eom_a | 0.07 | 0.0010 | 0.137 | 3/3 | -0.991 | 0.396 |
-| roc_e | 0.10 | 0.0020 | 0.315 | 3/3 | -4.86 | 0 |
-| roc_ref | 0.90 | 0.0027 | 0.342 | 3/3 | 9.45 | 3.1 |
-| adr_a | 0.90 | 0.0028 | 0.316 | 3/3 | 3.74 | 2.1 |
-| volume_roc_ref | 0.89 | 0.0040 | 0.429 | 3/3 | 190 | 120 |
-| pctb_e | 0.12 | 0.0056 | 0.499 | 2/3 | 0.0719 | 0.32 |
-| aroon_e | 0.14 | 0.0061 | 0.615 | 3/3 | -71.4 | -28.6 |
-| sma_band_ref | 0.88 | 0.0065 | 0.548 | 3/3 | 8.84 | 3.24 |
-| alpha_kama_ref | 0.87 | 0.0075 | 0.539 | 2/3 | 2.76 | 1.37 |
-| cci_e | 0.14 | 0.0096 | 0.662 | 2/3 | -152 | -90.8 |
-| psar_e | 0.15 | 0.0110 | 0.744 | 2/3 | -2.54 | -1.7 |
+| adr_a | 0.91 | 0.0006 | 0.086 | 4/4 | 3.74 | 1.82 |
+| roc_e | 0.11 | 0.0018 | 0.188 | 4/4 | -4.94 | -0.992 |
+| roc_ref | 0.89 | 0.0020 | 0.211 | 4/4 | 9.58 | 4.54 |
+| natr_a | 0.86 | 0.0045 | 0.385 | 4/4 | 3.98 | 2.01 |
+| natr_ref | 0.86 | 0.0046 | 0.444 | 4/4 | 3.5 | 2.36 |
+| bandwidth_a | 0.84 | 0.0071 | 0.542 | 4/4 | 17.2 | 7.97 |
+| eom_a | 0.17 | 0.0091 | 0.640 | 3/4 | -0.986 | 0.114 |
+| psar_e | 0.17 | 0.0092 | 0.626 | 3/4 | -2.53 | -1.65 |
+| cci_e | 0.17 | 0.0094 | 0.652 | 3/4 | -152 | -95.8 |
+| pctb_e | 0.17 | 0.0097 | 0.652 | 3/4 | 0.0816 | 0.271 |
+| momentum_e | 0.18 | 0.0108 | 0.739 | 3/4 | -1.61 | -0.694 |
+| sma_band_ref | 0.82 | 0.0118 | 0.768 | 4/4 | 8.84 | 3.93 |
 
 ### Indicators, accepted against unsure (R)
 
-Pictures compared: 137 accepted, 43 refused; 263 figures. Separate (p_all <= 0.05): sma20_e, sma50_e, ema20_e, ema20_ref, ema50_e, wma_e, vwma_ref, supertrend_ref, psar_e, sma_band_e, alpha_extract_e, stddev_ref, bandwidth_ref, sma20_ref, ema20_slope_e, macd_line_e, stochastic_e, williams_e, wma_ref, ema50_slope_e, roc_e, donchian_e, sma_band_ref, rsi_e, supertrend_side_ref, donchian_ref, ultimate_e, kama_e, sma50_ref, bandwidth_rank_ref.
+Pictures compared: 154 accepted, 47 refused; 263 figures. Separate (p_all <= 0.05): sma50_e, ema20_e, wma_e, supertrend_ref, psar_e, alpha_extract_ref, sma20_e, sma20_ref, sma50_ref, ema50_e, vwma_ref, sma_band_e, stddev_ref, ema20_ref, donchian_ref, supertrend_side_ref, bandwidth_ref, macd_hist_ref, williams_e, alpha_extract_e, sma_band_ref, wma_ref, ema50_ref, cmo_ref.
 
 | figure | auc | p | p_all | holds | median accepted | median refused |
 |---|---|---|---|---|---|---|
-| sma20_e | 0.27 | 0.0000 | 0.006 | 7/8 | -1.48 | -0.879 |
-| sma50_e | 0.23 | 0.0000 | 0.000 | 7/8 | -2.54 | -1.59 |
-| ema20_e | 0.25 | 0.0000 | 0.001 | 7/8 | -1.41 | -0.874 |
-| ema20_ref | 0.73 | 0.0000 | 0.006 | 7/8 | 2.27 | 1.68 |
-| ema50_e | 0.23 | 0.0000 | 0.000 | 7/8 | -2.41 | -1.22 |
-| wma_e | 0.25 | 0.0000 | 0.001 | 7/8 | -1.19 | -0.619 |
-| vwma_ref | 0.76 | 0.0000 | 0.001 | 8/8 | 2.16 | 1.46 |
-| supertrend_ref | 0.77 | 0.0000 | 0.000 | 7/8 | 3.54 | 3.12 |
-| psar_e | 0.25 | 0.0000 | 0.001 | 7/8 | -2.54 | -1.71 |
-| sma_band_e | 0.26 | 0.0000 | 0.001 | 6/8 | -8.71 | -5.81 |
-| alpha_extract_e | 0.27 | 0.0000 | 0.006 | 7/8 | -1.29 | -0.715 |
-| stddev_ref | 0.73 | 0.0000 | 0.006 | 7/8 | 3.41 | 2.68 |
+| sma50_e | 0.27 | 0.0000 | 0.002 | 7/9 | -2.51 | -1.65 |
+| ema20_e | 0.28 | 0.0000 | 0.005 | 7/9 | -1.39 | -0.917 |
+| wma_e | 0.28 | 0.0000 | 0.003 | 7/9 | -1.17 | -0.736 |
+| supertrend_ref | 0.75 | 0.0000 | 0.000 | 8/9 | 3.53 | 3.12 |
+| psar_e | 0.26 | 0.0000 | 0.001 | 8/9 | -2.53 | -1.72 |
+| alpha_extract_ref | 0.70 | 0.0000 | 0.021 | 6/9 | 1.25 | 0.825 |
+| sma20_e | 0.30 | 0.0001 | 0.018 | 7/9 | -1.48 | -0.899 |
+| sma20_ref | 0.73 | 0.0001 | 0.003 | 7/9 | 2.56 | 1.93 |
+| sma50_ref | 0.72 | 0.0001 | 0.006 | 7/9 | 2.51 | 1.46 |
+| ema50_e | 0.28 | 0.0001 | 0.004 | 7/9 | -2.31 | -1.36 |
+| vwma_ref | 0.74 | 0.0001 | 0.001 | 9/9 | 2.09 | 1.46 |
+| sma_band_e | 0.29 | 0.0001 | 0.013 | 6/9 | -8.39 | -5.96 |
 
 ### Each indicator as a rule
 
-181 accepted and 5 wrong pictures pass every current Loose limit.
+198 accepted and 6 wrong pictures pass every current Loose limit.
 
 | indicator | refuse when | wrong refused | accepted lost | gain |
 |---|---|---|---|---|
 | ultimate_ref | below 39.4 | 2 | 0 | +2 |
-| ema20_e | above 0.899 | 1 | 0 | +1 |
+| ema20_e | above 0.958 | 1 | 0 | +1 |
 | wma_a | above 0.997 | 1 | 0 | +1 |
-| wma_e | above 0.786 | 1 | 0 | +1 |
-| hma_e | above 1.26 | 1 | 0 | +1 |
+| wma_e | above 1.22 | 1 | 0 | +1 |
+| hma_e | above 1.29 | 1 | 0 | +1 |
 | kama_e | above 0.816 | 1 | 0 | +1 |
 | supertrend_e | above 2.4 | 1 | 0 | +1 |
-| psar_e | above 2.32 | 1 | 0 | +1 |
+| psar_e | above 2.53 | 1 | 0 | +1 |
 | psar_ref | below -2.15 | 1 | 0 | +1 |
 | donchian_e | above 1.04 | 1 | 0 | +1 |
 | donchian_ref | below -0.111 | 1 | 0 | +1 |
