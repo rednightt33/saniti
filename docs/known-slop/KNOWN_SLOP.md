@@ -1068,6 +1068,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1023 | A period picked in days answered by weekly and monthly candles; boxes, labels, a window and legend rows placed by the parent's size (found by checkers) | KS-01, KS-03, KS-04, KS-08, KS-21, KS-24, KS-30, KS-36 |
 | M1024 | The Leaderboard's Foreign card cut at 1,280 and 1,366 px, uneven gaps, a sort mark that did not say the order (found by checkers) | KS-01, KS-24, KS-40 |
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
+| M1026 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
 
 ### Checker findings with no ERRORS entry
 
