@@ -43823,6 +43823,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/alert-telegram",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Alert ke Telegram",
+   "run": "",
+   "finding_id": "UD514/UD515",
+   "title": "Alerts to the account's own Telegram: link, send, test, disconnect",
+   "finding": "Check on the beta with the admin's account: Link Telegram (from an alert's Notifications and from Notification settings) shows a QR and Open Telegram, Start links the chat and the window updates by itself, a code works once and for 10 minutes; an alert with Send to Telegram on arrives on the phone with ticker, name, message, what was read, the data's date and Open chart; alerts firing at one moment arrive as one message with a list; the schedule, a held Flow firing and Once only follow the email's rules; Send test, Disconnect, /stop, a blocked bot and Turn on for all my alerts; the Log says why a message did not go; another person's Telegram can never read or receive this account's alerts; the live site shows nothing of it.",
+   "errors": [],
+   "fix_commits": [
+    "5e979bdd"
+   ],
+   "fix_note": "app/telegram_alerts.py, app/alerts.py; shared/telegram-link.ts; terminal alertDialog.ts; alerts app.ts; alert-worker conditions.ts readingLabel; migration 20261223_010",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_telegram_alerts.py 24 (a stand-in of Telegram; no message to the real Telegram yet), telegram_pairs.mjs every state and interaction",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC-ALERT-TELEGRAM, CONTRACT section 8",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

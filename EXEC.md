@@ -27818,7 +27818,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23, sedang dibangun)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23, selesai dibangun di branch, menunggu konfirmasi deploy)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -27892,6 +27892,25 @@ UD516). Deploy tetap menunggu konfirmasi, dengan gambar mockup di samping hasil 
   `ref_line_shots.mjs`. Hasil: 47/47 Flow, 84/84 nilai terhadap garis acuan, 60/60 indikator lain diterima mesin.
 - Batas yang diketahui, sama dengan Backtest: FL18, FL19, FL20, FL23, FL44 dan FL45 menolak daftar broker dengan jenis investor
   ("AK:F") atau grup; FL19 dan FL20 yang diurutkan selain menurut net buyer ditolak. Dialog menampilkan alasannya.
+
+**Telegram dibangun di branch 2026-12-23 (`5e979bdd`), belum di-deploy.** Aturan lengkap: `apps/edge-bff/alerts/CONTRACT.md`
+bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
+- Server: `apps/edge-bff/app/telegram_alerts.py`; migrasi `20261223_010` (tiga tabel baru, belum diterapkan); kanal `telegram`
+  di `app/alerts.py`. Rahasianya hanya satu, `TELEGRAM_ALERT_BOT_TOKEN`; nama bot, webhook dan rahasia webhook diturunkan
+  darinya. Tanpa token, tidak ada pilihan Telegram di halaman mana pun.
+- Tampilan: baris "Send to Telegram", layar Link Telegram (QR, Open Telegram), grup Telegram di Notification settings (Send
+  test, Disconnect, Turn on for all my alerts), ikon dan alasan di Log.
+- Beda dari desain awal: alert-worker berubah sedikit (nama nilai yang dibaca, untuk "RSI 28.6"), jadi ikut di-upload; nama bot
+  dan rahasia webhook (T1) tidak perlu variabel sendiri.
+- Beda dari mockup: Notification settings tetap memuat Sound dan izin browser, yang tidak digambar di mockup; layar
+  Notifications kini selebar mockup (452 px, sebelumnya 372 px).
+- Diuji pembuatnya saja: `test_telegram_alerts.py` 24 (Telegram tiruan, juga dengan peran `edge_bff_runtime`),
+  `test_alerts.py` 34, `telegram_pairs.mjs` (mockup di samping build, setiap keadaan dan interaksi, 1440/390/360, gelap).
+- Yang diperlukan untuk deploy: (1) bot baru di @BotFather oleh user, tokennya hanya di variabel Railway edge-bff; (2) DRYRUN
+  lalu APPLY migrasi, sekaligus membaca apakah akun admin beta punya baris di `edge_bff.users`; (3) `main` maju (edge-bff
+  beta) dan upload alert-worker; (4) variabel baru dicatat di `.railway/railway.ts`; (5) tes nyata di akun admin.
+- Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
+  itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 

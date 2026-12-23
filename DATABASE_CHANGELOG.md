@@ -1,5 +1,18 @@
 # Database changelog
 
+## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), written, not applied
+
+The user 2026-12-23: "Go, bangun keduanya" (the build; the deploy waits for its own confirmation).
+
+- **`20261223_010_edge_bff_alert_telegram.sql`:** three new tables: `edge_bff.telegram_links` (one Telegram chat per account
+  and bot, one account per chat and bot; status linked or blocked), `edge_bff.telegram_link_codes` (the SHA-256 of a one-time
+  code, 10 minutes, one per account and bot) and `edge_bff.telegram_outbox` (one row per firing to send; its text is emptied
+  when the row ends). Every row goes with its account (`edge_bff.users.owner_key`, ON DELETE CASCADE). `edge_bff_runtime`
+  SELECT, INSERT, UPDATE, DELETE only, nothing for PUBLIC (the verify block refuses more); a second run refused; rollback block
+  in the file. No existing table, role or grant changes; no market data. The live site's code names none of them.
+- **Tested:** the edge-bff test database applies it (`tests/conftest.py`), `tests/test_telegram_alerts.py` (24) as the owner
+  and as `edge_bff_runtime`.
+
 ## 2026-12-19 — EXEC-REFINE-17DEC RF36: the Terminal's drawings per layout (migration 20261219_020), applied on the shared database
 
 The user 2026-12-19, register UD500: "A Gambar per layout" (each layout its own drawings per ticker; a new layout starts empty;

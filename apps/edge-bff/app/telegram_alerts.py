@@ -1,5 +1,5 @@
 """EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD514 A: chosen per alert, UD515 A:
-the alerts that fire together go as one message; apps/edge-bff/alerts/CONTRACT.md section 9; migration 20261223_010).
+the alerts that fire together go as one message; apps/edge-bff/alerts/CONTRACT.md section 8; migration 20261223_010).
 
 - One bot per site, made for this (never the operations bots of telegram-monitor and telegram-update-bot). One secret names
   it: TELEGRAM_ALERT_BOT_TOKEN. Everything else is derived: its id (the number before ":"), its name (getMe), its webhook

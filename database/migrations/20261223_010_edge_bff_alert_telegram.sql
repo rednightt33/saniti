@@ -1,5 +1,5 @@
 -- EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD514 A, UD515 A;
--- apps/edge-bff/alerts/CONTRACT.md section 9): the Telegram chat an account linked, the one-time codes that link it, and the
+-- apps/edge-bff/alerts/CONTRACT.md section 8): the Telegram chat an account linked, the one-time codes that link it, and the
 -- messages to send. Three new tables in the operational schema edge_bff, used by edge_bff_runtime only
 -- (apps/edge-bff/app/telegram_alerts.py). No market data; no existing table, role or grant changes, so the live site on
 -- older code is unchanged.

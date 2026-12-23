@@ -12,3 +12,4 @@
 .tg-steps b,.tg-wait b{color:var(--text);font-weight:600}
 .tg-wait{margin:14px 0 0;padding:9px 12px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12.5px;line-height:1.45}
 @media (max-width:420px){.tg-link{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.tg-steps span,.tg-wait{text-wrap:pretty}

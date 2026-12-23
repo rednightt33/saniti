@@ -2813,3 +2813,4 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-ntf-x .idlg-btn.tg-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;font-size:12.5px}
 .al-ntf-x .idlg-btn.tg-btn svg{width:15px;height:15px;flex:none}
 .al-ntf-l span span.tg-warn{color:#b42318}
+.al-ntf-l span span,.al-foot-note{text-wrap:pretty}

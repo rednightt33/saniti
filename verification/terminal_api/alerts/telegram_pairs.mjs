@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { serve } from '../terminal_look/serve.mjs';
 import { compose } from '../../../docs/known-slop/probe/side_by_side.mjs';
+import { measure as slops } from '../../../docs/known-slop/probe/measure.mjs';
 
 const playwright = createRequire(join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'noop.js'))('playwright');
 const OUT = process.argv[2] || 'telegram-pairs', HERE = new URL('.', import.meta.url).pathname, DATA = join(OUT, 'data');
@@ -49,6 +50,8 @@ function telegram(r, u, m) {
   if (m === 'DELETE') TG.link = null;
   r.fulfill({ json: tgState() }); return true;
 }
+/** the known slops of the open window (docs/known-slop probe): a FAIL row fails, a look row is printed */
+const slop = async (page, root, what) => { for (const r of await page.evaluate(slops, { root, frame: null })) if (r.level === 'fail') bad(`${what}: ${r.cls} ${r.kind}`, r); else console.log('look', what, r.cls, r.kind, r.at, r.text, r.px) };
 const shot = async (loc, name) => { await loc.first().waitFor({ timeout: 5000 }); await loc.first().screenshot({ path: P(name) }) };
 
 const mock = async () => {
@@ -82,7 +85,7 @@ const terminal = async (width) => {
   const dlg = page.locator('.al-dlg'), row = page.locator('.al-ntf', { hasText: 'Send to Telegram' });
   const fresh = async () => { for (let i = 0; i < 3 && await dlg.count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(100) } await page.evaluate(() => document.getElementById('alertBtn').click()); await dlg.waitFor() };
   const open = async () => { await page.click('[data-fk="notifications"]'); await page.waitForTimeout(250) };
-  const take = async name => { await page.mouse.move(2, 895); if (full) { builds[`term_${name}`] = await dlg.evaluate(measure, PARTS.term); await shot(dlg, `build_term_${name}`) } else await dlg.screenshot({ path: P(`term_${name}_${width}`) });
+  const take = async name => { await page.mouse.move(2, 895); await slop(page, '.al-dlg', `${width} ${name}`); if (full) { builds[`term_${name}`] = await dlg.evaluate(measure, PARTS.term); await shot(dlg, `build_term_${name}`) } else await dlg.screenshot({ path: P(`term_${name}_${width}`) });
     const over = await dlg.evaluate(e => { const r = e.getBoundingClientRect(), b = e.querySelector('.idlg-body'); return { out: r.left < 0 || r.right > innerWidth || r.bottom > innerHeight, wide: b.scrollWidth > b.clientWidth } }); eq(`${width} ${name}: the dialog fits`, over, { out: false, wide: false });
     if (name !== 'link') eq(`${width} ${name}: Schedule stands at the middle of its field`, await page.evaluate(() => { const c = e => { const r = document.querySelector(e).getBoundingClientRect(); return r.y + r.height / 2 }; return Math.abs(c('.al-ntf-sched .al-l') - c('.al-ntf-sched button')) <= 1 }), true) };
   const rowState = () => row.evaluate(e => ({ on: e.querySelector('input').checked, off: e.querySelector('input').disabled, btn: e.querySelector('button')?.textContent ?? null }));
@@ -147,12 +150,12 @@ const settingsPage = async (width, dark) => {
   });
   await page.goto('http://edge.test/alerts-app/'); await page.locator('tbody tr[data-id]').first().waitFor(); await page.waitForTimeout(400);
   const dlg = page.locator('.dialog').first(), who = () => page.locator('.tgrow').evaluate(e => [...e.querySelectorAll('strong, .who span, button')].map(x => x.textContent)), box = page.locator('[data-n="telegram"]');
-  const take = async name => { await page.mouse.move(2, 895); await page.waitForTimeout(100); if (full) { builds[`set_${name}`] = await dlg.evaluate(measure, PARTS.set); await shot(dlg, `build_set_${name}`) } else await dlg.screenshot({ path: P(`set_${name}_${tag}`) });
+  const take = async name => { await page.mouse.move(2, 895); await page.waitForTimeout(100); await slop(page, '.dialog', `${tag} ${name}`); if (full) { builds[`set_${name}`] = await dlg.evaluate(measure, PARTS.set); await shot(dlg, `build_set_${name}`) } else await dlg.screenshot({ path: P(`set_${name}_${tag}`) });
     eq(`${tag} ${name}: the window fits`, await dlg.evaluate(e => { const r = e.getBoundingClientRect(); return { out: r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight, wide: e.scrollWidth > e.clientWidth, page: document.documentElement.scrollWidth > innerWidth } }), { out: false, wide: false, page: false }) };
   await step(`${tag} settings, not linked`, async () => { await page.click('[data-act=settings]'); eq('who', await who(), ['Not linked', 'Link your Telegram to get alerts on your phone.', 'Link Telegram']);
     eq('the choice waits for a link', [await box.isDisabled(), await box.isChecked(), await page.locator('label:has([data-n="telegram"])').textContent()], [true, false, 'A Telegram message (link your Telegram first)']); await take('off') });
   await step(`${tag} link over the settings`, async () => {
-    await page.uncheck('[data-n="browser"]'); await page.click('[data-tg-act="link"]'); await page.locator('.tg-screen[data-phase="waiting"] .tg-qr svg').waitFor(); await page.locator('.dialog').nth(1).screenshot({ path: P(`set_link_${tag}`) });
+    await page.uncheck('[data-n="browser"]'); await page.click('[data-tg-act="link"]'); await page.locator('.tg-screen[data-phase="waiting"] .tg-qr svg').waitFor(); await slop(page, '.backdrop:last-child .dialog', `${tag} link`); await page.locator('.dialog').nth(1).screenshot({ path: P(`set_link_${tag}`) });
     await page.keyboard.press('Escape'); eq('Esc closes only the window on top', await page.locator('.dialog').count(), 1);
     await page.click('[data-tg-act="link"]'); await page.locator('.tg-screen[data-phase="waiting"]').waitFor(); TG.link = { ...WHO, status: 'linked' };
     await page.waitForFunction(() => document.querySelectorAll('.dialog').length === 1, null, { timeout: 5000 });

@@ -111,3 +111,4 @@ tr.read td .nm{font-weight:500;color:var(--text-2)}
 .tgrow .acts{display:flex;gap:8px;flex-wrap:wrap}
 .tgall{margin-top:8px}
 .tgerr{margin:8px 0 0;color:var(--red-tag,var(--red))}
+.tgrow .who span,.ck span{text-wrap:pretty}

@@ -185,6 +185,20 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 - **Email**: lewat antrean email EDGE yang sama dengan kode masuk (Resend), dengan batas di bagian 6. Log menulis "sent"
   saat email masuk antrean; bila email itu akhirnya gagal (sesudah 4 kali coba) atau alamatnya menolak email, Log berubah
   menjadi "Email failed" atau "Email not sent: the address refuses mail" (D-06).
+- **Telegram** (user 23 Des: "Send to Telegram"; pilot di beta, akun admin): alert bisa dikirim ke Telegram di HP lewat bot
+  EDGE Alerts, walaupun tidak ada halaman EDGE yang terbuka.
+  - Menautkan: tombol **Link Telegram** (di layar Notifications sebuah alert, atau di Notification settings) menampilkan
+    kode QR dan tombol Open Telegram; tekan **Start** di chat bot, lalu EDGE tahu sendiri. Kode berlaku 10 menit dan sekali
+    pakai. Satu akun EDGE satu Telegram, dan satu Telegram satu akun EDGE.
+  - Dipilih per alert (UD514 A). Sesudah ditautkan, alert **baru** otomatis memakai Telegram; alert lama tetap seperti semula
+    sampai dinyalakan (tombol "Turn on for all my alerts").
+  - Alert yang berbunyi pada saat yang sama digabung menjadi satu pesan berisi daftar (UD515 A), supaya HP berbunyi sekali.
+  - Isi pesan: ticker, nama alert, pesan sendiri, nilai yang dibaca (misalnya "RSI 28.6"), tanggal datanya, dan tombol Open
+    chart. Harga di EDGE terlambat sekitar 10 menit; pesan yang membaca harga live menyebutnya.
+  - Mengikuti Jadwal di bawah, sama seperti email. Pesan yang tertahan lebih dari 1 jam tidak dikirim lagi.
+  - Berhenti: Disconnect di Notification settings, atau kirim /stop ke bot. Bila bot diblokir di Telegram, EDGE menulisnya di
+    layar itu dan di Log ("Telegram not sent: the bot is blocked").
+  - Satu arah: bot tidak menerima perintah selain /start dan /stop.
 - **Jadwal** (Notification settings): 24/7, Market hours (Senin–Jumat, jam bursa, waktu Jakarta), atau Custom (hari dan
   jam sendiri). Di luar jadwal alert **tetap diperiksa**, tetapi yang berbunyi hanya dicatat di Log sebagai **Muted**.
   Jam jadwal dihitung per menit utuh: jadwal sampai 16:30 masih mencakup 16:30:59 (D-02).
