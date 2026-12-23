@@ -9428,7 +9428,7 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
-### M1016 — Chart patterns: the wedge the user drew is found but another drawing of it is shown, or it is too small by a wrong measure (found 2026-12-23 by the user, gallery I4 and their first screenshots; fixed in `@@FIX@@` on the session branch, not deployed)
+### M1016 — Chart patterns: the wedge the user drew is found but another drawing of it is shown, or it is too small by a wrong measure (found 2026-12-23 by the user, gallery I4 and their first screenshots; fixed in `650e5c6` on the session branch, not deployed)
 
 - **Symptom:** (1) gallery I4 i18, "garisnya keluar2": candles stand above the upper line before its first high. (2) ANTM
   daily, Oct 2024 to Feb 2025, the user's first screenshot: the wedge reported ran from December only. (3) BBRI 1H, Feb

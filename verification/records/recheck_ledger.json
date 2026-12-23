@@ -43076,6 +43076,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1016",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: wedges",
+   "run": "",
+   "finding_id": "M1016",
+   "title": "The wedge the user drew is found but another drawing is shown, or its size is measured too small",
+   "finding": "ERRORS M1016 symptom: gallery I4 i18 'garisnya keluar2' (candles above the upper line before its first high); the user's screenshots: ANTM daily Oct 2024-Feb 2025 reported only from December, BBRI 1H Feb 2026 reported on the crash low of 29 January instead of the user's lines from 5 and 9 February; three ANTM daily screenshots never on the case list. Open, not fixed: I4 i01 'salah garis bagian atas', the line on the tip of a one-bar wick (CP143).",
+   "errors": [
+    "M1016"
+   ],
+   "fix_commits": [
+    "650e5c6"
+   ],
+   "fix_note": "ERRORS M1016",
+   "runs_on": "branch",
+   "author_test": "By its author only: consolidation 23 tests pass, reversal and wave 20; the test of the shown drawing fails with the rule taken out; the user's five screenshots drawn on their own lines in both profiles, every must-refuse case refused; 60 daily stocks compared before and after. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan the bars of the wedge cases (labels/wedge_cases.json) in both profiles and compare the drawing shown with the points of each case; check that a confirmed pattern's shown drawing never changes when later bars arrive (cut the data after the breakout); take the rule out and see its test fail; look at double tops, triangles and cups for a shown drawing worse than its duplicates.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1016; EXEC.md EXEC-CHART-PATTERNS CP139 to CP143",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1012",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (type A)",
