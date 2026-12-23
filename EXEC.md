@@ -27686,6 +27686,7 @@ oleh pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
 | A4-F8 | Di ponsel (390 px) kotak Loaders dan Broker Inventory menutup sebagian besar chart (sama seperti sebelumnya); di layout 2 chart sudah beres | agen utama | perubahan tampilan ponsel Terminal berikutnya |
 | A5-F7 | Mencari nama lama "Alpha …" di jendela Indicators hanya menemukan sebagian | agen utama | bila user memintanya |
 | A6-F5 | Ctrl + drag yang dimulai di dalam kotak gambar yang berisi warna memilih gambar itu, bukan membuat kotak pilih (aturan ditulis di CHART_INTERACTIONS C15) | agen utama | bila user memintanya |
+| D22 (agen utama, membandingkan beta dengan mockup sesudah deploy) | Jendela Broker inventory, chart harga dalam bentuk candle: sumbu harga dibulatkan ke kelipatan penuh, jadi FUTR (terendah 99, langkah 100) mulai dari 0, sedangkan mockup D22 berhenti di sekitar 100. Aturannya dari mockup FA6 v8 (`data/invWindow.ts` `niceDomain`); angkanya benar, ada ruang kosong di bawah candle | agen utama | jawaban user atas laporan |
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
