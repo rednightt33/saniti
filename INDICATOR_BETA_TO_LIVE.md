@@ -93,7 +93,8 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `apps/edge-bff/shared/alert-output-kinds.json` too, `indicators.<id>.<output>`: value, event (1 on the bar it happens),
    state (1 while it holds), category (a code that changes) or none; the alert menu is built from it and
    `apps/edge-bff/tests/test_alert_output_kinds.py` fails for an output without one. A Flow indicator's go under
-   `flows.<FL..>`. An indicator or output the alert-worker cannot read is none: a Terminal-only one (`terminal_only`,
+   `flows.<FL..>`, and after it (or after a Flow setting changed) `ALERT_WRITE_FLOW_PARAMS=1` on
+   `apps/alert-worker/tests/flow-params.test.ts` writes `flow_params`, the settings the worker takes (ERRORS M1022). An indicator or output the alert-worker cannot read is none: a Terminal-only one (`terminal_only`,
    `terminal_only_outputs`), which the Screener registry the worker reads leaves out, and a Flow whose data is not
    published to the worker; `apps/alert-worker/tests/dialog-contract.test.ts` fails when an output with another kind is
    one the worker refuses, ERRORS M893.) Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.

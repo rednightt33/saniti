@@ -17441,6 +17441,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD537 | (answered 2026-12-23: A, "ok") (asked 2026-12-23 in the chat with context) D13: Shift + drag already moves the plot on charts whose plain drag picks a range (C14 B, e.g. Institutional vs Retail). A only the Terminal's charts that hold drawings change (Ctrl + drag selects, Shift + drag zooms), every other chart keeps Ctrl + drag as the box zoom (recommended); B every chart moves its box zoom to Shift + drag except those | 2026-12-23 in the chat with context | D13 | before the build |
   | UD538 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D11: after a sign-in the open tabs come back from the account, but the mark of which saved Terminal layout was open does not, so drawings kept in a layout show only after that layout is chosen again. A the mark comes back with the tabs (recommended); B as built (the Terminal opens without a layout chosen) | 2026-12-23 in the chat with context | D11's last part | after the user has used it |
   | UD539 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D17: an alert opened from the Alerts page opens its layout and sets the alert's timeframe; with Autosave on that timeframe is saved into the layout, as pressing the timeframe button does. A as built (recommended: the same rule as the button); B the timeframe an alert sets is not saved into the layout | 2026-12-23 in the chat with context | D17's last part | after the user has used it |
+  | UD540 | (asked with the report) EXEC-REFINE-23DEC D20: the new rule of equal gaps between columns (KNOWN SLOP KS-40) holds for the tables of this order (Leaderboard, the Loaders and Broker Inventory boxes, the Broker inventory window). Older tables measured uneven: Corporate Actions (gaps 14-88 px), Pattern Scan (6-90), Watchlist (22-135), the Terminal's right-panel tables. A apply it to them too (recommended); B leave them | 2026-12-23 in the report of the beta deploy | those tables | before a page-wide audit |
+  | UD541 | (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
+  | UD542 | (asked with the report) EXEC-REFINE-23DEC D19: Alt+B picks the period of the right panel's Broker summary; the period of the Broker Inventory lines on the chart is picked by "Select on chart" in their box or the legend's icon. A Alt+B sets both when the lines are on the chart (recommended: the mockup's title said "Select on chart (Alt+B)"); B as now, apart | 2026-12-23 in the report of the beta deploy | D19's last part | after the user has used it |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27662,6 +27665,28 @@ yang sengaja dipendekkan dengan "…" dan tooltip tetap. D26: "5 sesi" = 5 candl
 
 Asumsi D17: Terminal dibuka di layout alert itu seperti memilihnya dari menu Layout (aturan perubahan yang belum disimpan tetap aturan
 menu itu); alert tanpa layout membuka ticker dan timeframe seperti sekarang.
+
+**Cek awal KNOWN SLOP (2026-12-23, sebelum putaran agen):** `KNOWN_SLOP.md` dan `CHECKLIST.md` dijalankan pada semua halaman yang
+berubah, dengan alat ukur `docs/known-slop/probe/` pada 1440, 1152 dan 390 px; yang ditemukan diperbaiki sebelum agen mulai (ERRORS
+M1016-M1020). Dijalankan lagi sesudah perbaikan temuan agen.
+
+**Putaran cek (UD535, izin user "7 subagents 5.6 sonnet high to check"; 2026-12-23, `agents_20261223-refine-r1`):** tujuh agen, satu
+bagian masing-masing, pada commit `58d2af58b`; 62 temuan (setiap temuan satu baris di `verification/records/recheck_ledger.json`,
+kata-kata pemeriksa apa adanya). 54 diperbaiki sebelum deploy (ERRORS M1021-M1025), termasuk yang sudah ada di beta sebelum pekerjaan
+ini; 1 tidak berlaku (A5-F4: pilihan terakhir user "Label nomor 2" memang tanpa garis pendek); 7 tersisa di bawah. Perbaikannya diuji
+oleh pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
+
+**Sisa putaran cek (dilaporkan ke user bersama deploy):**
+
+| Temuan | Isi | Pemilik | Pemicu |
+|---|---|---|---|
+| A1-F3 | Leaderboard, tab Nego + Cash: pada 1280-1440 px ikon ⓘ berdiri di samping judul kartu, bukan di tiap judul kolom (kolomnya terlalu sempit); penjelasan tetap muncul saat judul kolom disentuh | agen utama | jawaban user atas laporan |
+| A1-F7 | Kartu Foreign vs Domestic punya kotak cari dan jumlah saham yang tidak ada di mockup (dipakai kartu lain di tab itu); 8 baris pada 1440 x 900 | agen utama | jawaban user atas laporan |
+| A2-F9 | Broker P&L: nama sektor panjang berakhir "…", nama lengkap di tooltip | agen utama | perubahan berikutnya pada tabel itu |
+| A4-F5 | Alt+B belum ikut mengatur periode overlay Broker Inventory | user (UD542) | jawaban UD542 |
+| A4-F8 | Di ponsel (390 px) kotak Loaders dan Broker Inventory menutup sebagian besar chart (sama seperti sebelumnya); di layout 2 chart sudah beres | agen utama | perubahan tampilan ponsel Terminal berikutnya |
+| A5-F7 | Mencari nama lama "Alpha …" di jendela Indicators hanya menemukan sebagian | agen utama | bila user memintanya |
+| A6-F5 | Ctrl + drag yang dimulai di dalam kotak gambar yang berisi warna memilih gambar itu, bukan membuat kotak pilih (aturan ditulis di CHART_INTERACTIONS C15) | agen utama | bila user memintanya |
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 

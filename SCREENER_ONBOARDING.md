@@ -1597,7 +1597,7 @@ release; it touches files protected during the Screener build.
   parameters named so that `LENGTH_KEYS` (`indicators.ts:289`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
-  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:27` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
+  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:28` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
   show I54 after the release.
 - `npm run registry` in `apps/backtest-worker` → `apps/edge-bff/backtest/src/core/backtest-registry.json` with a new
   `registry_version`; `npm run registry:check` green.

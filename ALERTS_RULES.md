@@ -75,6 +75,11 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
   **FL34** (+1 SD, −1 SD, Band) dan garis nol **FL55**/**FL56**; juga **FL31** (Insider Net Change), karena data insider
   tidak diterbitkan ke worker. Sebelumnya sebagian ditawarkan lalu ditolak saat Save (ERRORS M893).
 
+**Setelan indikator Flow yang dikirim ke worker** (ERRORS M1022): hanya setelan yang ikut menghitung angkanya
+(`flow_params` di `alert-output-kinds.json`, ditulis dari pemeriksaan worker sendiri). Setelan yang hanya menggambar (Plot, warna
+garis acuan, Deviation bands) tidak ikut. Garis Flow yang dimulai dari candle pertama di layar (FL18, FL19, FL20, FL44, FL45) belum
+bisa diberi alert sebelum tanggal mulainya dipilih (UD541).
+
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 
 **Pilihan parameter sama dengan chart**: alert membaca satu saham, jadi pilihan parameter indikator adalah pilihan chart,

@@ -207,9 +207,16 @@ frame by frame with exp(-dt/tau) (tau 70 ms, the same feel at 60 Hz and at 144 H
   Timeline) follows TradingView instead (the user 2026-12-23, EXEC-REFINE-23DEC D13, UD519 A, UD537 "ok"): Ctrl (Cmd) + drag
   selects every drawing that has any part in the box (an ink dashed box, so it reads apart from the blue zoom box), Delete
   removes them, a drag of one moves them all, Esc or a press on empty space lets go; the box zoom is **Shift + drag** there.
+  The choice is one over every chart it reaches (ERRORS M1021): let go, removed (Delete, the toolbar's trash, the menu), taken
+  back by one Ctrl+Z and moved together (`terminal/src/app/drawChoice.ts`). A press on a drawing, inside a filled rectangle too,
+  belongs to that drawing: a box starts beside it.
   Every other chart keeps Ctrl + drag as the box zoom. In the code: `shared/smooth-nav.ts` `pickBox`,
   `terminal/src/app/pickBox.ts` (which drawing a box holds), `terminal/src/app/drawings.ts` `pickDrawings`.
 - **An axis**: a drag stretches it at once (C4); a double-click glides it back (C5); the reset control glides every axis back.
+- **A value axis the chart fits itself** (`dateZoom` `autoY`) stays automatic on a wheel, a drag and a throw: only the dates move,
+  and the axis follows what is in view until the person stretches it or draws a box (ERRORS M1021). **A box on lines counted from
+  the view's first date** (cumulative lines) chooses its dates and the axis fits them; a box on prices keeps the prices inside it
+  (`boxed`).
 - **An auto-fitted value axis** (lightweight-charts) glides while the view moves, 50 ms both ways (each series' range; the user
   2026-12-13 "B" after the mockup of options A, B, C: the guide's 160 ms while narrowing left an indicator pane's bars short
   for about a second after a zoom in, e.g. FL53 EDGE Frequency Analyzer).

@@ -369,7 +369,7 @@ export function initFlowIndicators(ctx: Ctx) {
       const D = M.dailyClose, close = to && D ? base.close.slice() : base.close;
       if (to && D) { let k = dates.length - 1, i = D.d.length - 1; while (k >= 0 && dates[k].slice(0, 10) > to) k--; while (i >= 0 && D.d[i] > to) i--;
         if (k >= 0 && i >= 0 && D.d[i] >= dates[k].slice(0, 10)) close[k] = D.c[i] }
-      e = { base, key, c:{ ...base, close, rows:rowsOfDays(base.rows as DayRows, from, to) } }; 
+      e = { base, key, c:{ ...base, close, rows:rowsOfDays(base.rows as DayRows, from, to) } };
       cut = [...cut.filter(x => x.base === base).slice(-7), e];
     }
     return e.c;

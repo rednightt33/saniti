@@ -10288,7 +10288,7 @@ in its staleness check.
 - **Status:** fixed in `e9e286d37` on the branch. Tested by its author only (ledger `errors/M1015`). Open question UD539.
 - **Lesson:** what a link opens is derived from the object it names, by one function every place uses.
 
-### M1016 — Texts and figures cut on seven pages: a dialog's "V", the search field, the Corporate Actions values, the Screener's condition names and filters, the Pattern Scan's names and stages, a chart's "100%", the rank beside a sorted head (found 2026-12-23 by the user on the alert dialog, "nanti di audit juga sekalian mana2 saja yang seperti ini", the rest by the audit it asked for; fixed in `6d2fde030`, `533db772b` and `f74f952d2` on the branch; tested by its author only)
+### M1016 — Texts and figures cut on seven pages: a dialog's "V", the search field, the Corporate Actions values, the Screener's condition names and filters, the Pattern Scan's names and stages, a chart's "100%", the rank beside a sorted head (found 2026-12-23 by the user on the alert dialog, "nanti di audit juga sekalian mana2 saja yang seperti ini", the rest by the audit it asked for; fixed in `6d2fde030`, `533db772b`, `f74f952d2` and `aabde7569` on the branch; tested by its author only)
 
 - **Symptom:** the alert dialog's choice "Lower" read "V"; "Search mark…" in the Terminal's bar at 1152 px; Corporate Actions
   "15,200 : 11,517 ri…", "Yield 2.07…", the History's dates cut; the Screener's condition "P…" for Piercing Line and its filter
@@ -10367,6 +10367,105 @@ in its staleness check.
   8 px at 360 px (before this work too).
 - **Status:** fixed in `bf23293a8` on the branch. Tested by its author only (ledger `errors/M1020`).
 - **Lesson:** a new chart takes the shared navigation and a first view with context.
+
+### M1021 — Chart gestures and chosen drawings: a choice let go on one surface only, a wheel that barely moved the Flow Timeline, a box that showed other values, a table slower to open (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A6-F1 to F4, F6 to F10, A3-F6, A3-F7; fixed in `1fcdcceab` and `ab5665f37` on the branch; tested by its author only)
+
+- **Symptom:** drawings chosen by one box over the price chart, the RSI pane and the Flow Timeline: a click on empty space let go
+  only that chart's, and Delete then removed the others; the trash removed a part; one Delete took three Ctrl+Z; a drag moved one
+  chart's. The wheel took the Flow Timeline from 249 to 245 candles; a wheel past the widest view slid the candles away; Alt+R
+  soon after a box kept the box's prices. In the Broker inventory window a box over 2,630-6,150 showed 2,370-4,490, and in the
+  right panel its lines ran off the axis. Pattern Scan opened in 406-653 ms of long work (the beta 126-219 ms). Broker P&L's
+  "Depth vs size" filled half its card.
+- **Verified cause (code):** (1) each surface has its own drawing manager and each act asked only the one under the pointer
+  (`drawings.ts`); (2) `flow.ts` wrote an old price range back during a glide and `smooth-nav.ts` took it as the page's own; (3)
+  `clampRange` centred a range past the widest on its middle, and `scale()` gave a new object each call, so a running glide was
+  never found; (4) `chart-zoom.ts` `dateZoom` moved the value axis with the dates while the chart was fitting it itself, and a box
+  on lines counted from the view's first date was read in the old values; (5) `widest()` built and formatted every cell of 8,240
+  rows; (6) the plot was drawn once, before its card had its width.
+- **General class:** one act over several objects of the same kind, done by the one that got the event (KS-24); an axis with two
+  owners (KS-04); a whole table's work for a width (KS-13); a size read once (KS-02).
+- **Solution:** one choice for every chart (`drawChoice.ts`): let go, removed, undone and moved together; a price range the page
+  writes back unchanged is not a new view; the widest view keeps the pointer's place; `dateZoom` leaves an automatic axis alone
+  (`autoY`) and hands a box to the chart first (`boxed`); a column's width from character counts, only its two widest texts drawn;
+  the plot drawn again when its card changes size.
+- **Left:** a Ctrl+drag that starts inside a filled rectangle belongs to the rectangle (A6-F5; EXEC "Sisa putaran cek").
+- **Status:** fixed in `1fcdcceab` and `ab5665f37` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
+- **Lesson:** a choice over several surfaces is one object that every act reads; a shared chart module says who owns each axis.
+
+### M1022 — An alert on a Flow line was refused, and an alert opened in a layout of several charts replaced another chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A5-F1, A5-F8, A7-F1, A7-F2, A7-F3, A7-F6; fixed in `6103358f8` and `abf44c2b9` on the branch; tested by its author only)
+
+- **Symptom:** (1) "Add alert" on FL17 and other Flow lines was refused by the worker ("params.bands: not a parameter"), and some
+  forty Flow indicators were refused before this work for a drawing setting (Plot, a reference line's colour); (2) a click on a BBRI
+  alert whose layout holds TLKM and BBRI made both charts BBRI and saved that over the layout; its timeframe went to the chart in
+  focus; (3) an alert whose layout was deleted asked to discard changes first; (4) a second Terminal tab saved chart 2's timeframe
+  over the open layout.
+- **Verified cause (code):** (1) the dialog sent every setting of the chart; the worker refuses a key it does not know; (2)
+  `layouts.ts` wrote the alert's ticker into chart 1, whichever chart held it, and took that state as the saved one; (3) the
+  question ran before the layout was read; (4) a new page wrote its own first timeframe as if a person had chosen it.
+- **General class:** a contract between two services with no shared list (KS-24); an act aimed at "the first" or "the focused"
+  object instead of the one it names.
+- **Solution:** `shared/alert-output-kinds.json` `flow_params` holds what the worker takes, written by asking the worker's own
+  check (`apps/alert-worker/tests/flow-params.test.ts`), and the dialog sends only those; an alert goes to the chart that holds its
+  ticker, else to chart 1, and what it sets is not a change of the person's until they change something; the layout is read before
+  the question; a page's first timeframe is not saved.
+- **Left:** a Flow line anchored to the first candle in view (FL18, FL19, FL20, FL44, FL45) has no date the worker can use: UD541.
+- **Status:** fixed in `6103358f8` and `abf44c2b9` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
+- **Lesson:** a list two services share is written from the service that refuses, never typed twice.
+
+### M1023 — The picked period wrong on weekly and monthly candles, boxes over another chart, the Broker inventory window's list and size, legend buttons off the screen (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F1 to F4, F6 to F8, A3-F1 to F5, A5-F2, F3, F5, F9; fixed in `ab5665f37` on the branch; tested by its author only)
+
+- **Symptom:** a period picked on Daily read other days on W and M (BMRI 3-10 March: BK +524.3K on D, −210.6K on W, "—" on M), in
+  Broker Inventory and, on the beta too, in Loaders; a day label stayed at the chart's edge when its day was out of view, and two
+  near days covered each other; the Loaders box at its narrowest cut "Buy days"; in a layout of two charts the box stood on the
+  other chart. Ctrl+click did not bring a broker back into a window that had its own list; its two tables stood one above the other
+  at 1,152-1,200 px; moved by its title it kept its full size and its buttons left the screen; the Broker summary window cut a row
+  at Total. A legend row at 1,152 px ran past the screen with its buttons; a line saved before the bands had no fill.
+- **Verified cause (code):** a candle's key is its first day, and the days were kept or dropped by it; a label shown whenever its
+  place was known, on the screen or not; a head's room for the sort mark added to every column; the box's room read from the stage
+  that holds every chart, not from the chart's own; the window's list was read again only for brokers new since it opened; widths,
+  heights and a stored style kept from another state.
+- **General class:** a period told in days answered by candles (KS-21); a size or a place taken from the parent instead of the
+  object (KS-08, KS-04); a saved state read as the person's choice (KS-24).
+- **Solution:** a picked period is summed from the days themselves on every timeframe, and the head and the foot name those days;
+  labels only for days in view, the start's label steps aside; one room for the sort mark at the figures' side; a box is placed in
+  its own chart; Ctrl+click tells the window; the window takes its own size when it leaves the edges; whole rows above Total; a
+  legend row at most as wide as its chart, its buttons first; a style that says nothing about a new setting takes its default.
+- **Left:** at 390 px the two boxes still cover most of the chart, as before this work (A4-F8; EXEC "Sisa putaran cek").
+- **Status:** fixed in `ab5665f37` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
+- **Lesson:** a period a person picks is kept in days and read in days, whatever the candle.
+
+### M1024 — Leaderboard: the Foreign card cut Direction at common widths, its gaps uneven, its sentence unreadable by touch, a rank bar on two scales (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A1-F1, F2, F4, F5, F6, F8; fixed in `b976dbfb7` on the branch; tested by its author only)
+
+- **Symptom:** at 1,280, 1,366 and 390 px "Direction" was cut (47, 18 and 89 px); the first gap was twice the last at 1,440 px; on a
+  phone the tooltip of two lists went 120 ms after the tap; "Net flow by sector" had no sentence; a first click on the sorted column
+  changed the order and not its mark; rank 11's bar as long as rank 1's.
+- **Verified cause (code):** a card of 366-435 px with figures under a million printed in full ("+Rp 691,325"), its columns at
+  their widest text; the page's scroll listener hid the tooltip when the choice scrolled a table; the default order is a hidden key
+  the head did not say; each column of twenty names drawn against its own largest.
+- **General class:** KS-01, KS-40 (a table's room), KS-24 (a state a head does not say).
+- **Solution:** short figures in the card (the window keeps them whole) and the gaps shared; only a scroll by the person hides a
+  tooltip; the sentence on the sector bars; the first click turns the shown order round; one scale for the list.
+- **Status:** fixed in `b976dbfb7` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
+- **Lesson:** a table for a card is measured at 1,280 and 1,366 px as well, the laptops' widths.
+
+### M1025 — Texts, figures and rows still cut, covered or squeezed on nine pages, and a joined candle whose hover read one bar (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A2-F1 to F8, F10 to F14, A5-F6, A7-F4, A7-F5; fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9` and `b91622279` on the branch; tested by its author only)
+
+- **Symptom:** Pattern Scan: a drawn candle of 16 bars read one bar's O H L C, the Sector filter "Consumer Non-C", the phone's
+  heatmap "117" for 1173, a filter list past the window, a dialog's × on its own line; Corporate Actions: 43 figures cut, dates
+  split over two lines; Backtest at 1,152 px: "Adc" for Add, two choices that read the same; Screener: a row over itself, a
+  condition's name cut; Radar on a phone: a sparkline over its figure; the alert dialog: names cut without a tooltip, boxes 18 px
+  high on a phone; "Price Action BUY/SELL" without EDGE in the legend.
+- **Verified cause (code):** the same five mechanisms as M1016, on places its audit had not opened (a filter with its longest
+  choice, a dialog at 1,152 and 390 px, every row of a long table), and a hover that read the bar under the pointer while the chart
+  draws several as one.
+- **General class:** KS-01 (a text's room set once), KS-08, KS-21 (a figure for another thing than the one drawn).
+- **Solution:** each text at its layer (two lines, its own width, or a shorter figure), and one rule for every select of nine pages:
+  the pointer or the keyboard on it gives its whole chosen text as the tooltip (`shared/select-title.ts`); the hover reads the
+  joined candle and says how many bars it joins; the short names of the two indicators in the registry.
+- **Left:** Broker P&L's long sector names end in "…" with the whole name in the tooltip (A2-F9; EXEC "Sisa putaran cek").
+- **Status:** fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9` and `b91622279` on the branch. Tested by its author only
+  (ledger `agents_20261223-refine-r1/…`).
+- **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
