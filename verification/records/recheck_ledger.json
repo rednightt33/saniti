@@ -43021,6 +43021,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1014",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: wedges, double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "M1014",
+   "title": "Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver",
+   "finding": "ERRORS M1014 symptom: gallery I1 (24 wedges of the Strict engine, breakouts from 2025 on): 11 accepted, 7 'lebih ke channel', 'this time malah berantakan', a screenshot of a last point far outside the lines (i18); gallery R6: a first leg of 3 bars against a last one of 33 (r15), 'terlalujauh titik A ke titik B' (r17).",
+   "errors": [
+    "M1014"
+   ],
+   "fix_commits": [
+    "609c814"
+   ],
+   "fix_note": "ERRORS M1014",
+   "runs_on": "branch",
+   "author_test": "By its author only: reversal 13, consolidation 20, wave 7, outcome 5 tests pass, each new rule's test fails with the rule taken out; the 11 screenshot cases to be found are found in both profiles and I1 i18 is refused; on the galleries that set the limits I1 8 of 9 wrong refused and 9 of 11 accepted kept, R6 19 of 19 kept; scripts/tests/test_chart_pattern_limits.py. Gallery I2 (stocks never shown) with the user.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan stocks outside the galleries in Strict and look for wedges with near-parallel lines, wedges confirmed long after the price left them, and doubles with a leg of a few bars against a long one; rebuild both label sets, run chart_pattern_limits.py --check; take each new limit out and see its test fail; check that no limit without a refusal rests on fewer than 3 accepted pictures; run the tests of the triangles and rectangles, which share consolidation.ts.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1011; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1012",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (type A)",
