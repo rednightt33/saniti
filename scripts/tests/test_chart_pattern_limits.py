@@ -29,7 +29,7 @@ def test_every_screenshot_case_passes_and_every_rejected_reading_is_refused():
             assert ok == (c['answer'] == 'Y'), (c['source'], c['answer'], prof)
 
 
-def test_every_wedge_case_passes_both_profiles():
+def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
     sys.path.insert(0, str(ROOT / 'scripts'))
     import json
     import chart_pattern_limits as L
@@ -40,6 +40,25 @@ def test_every_wedge_case_passes_both_profiles():
         strict, loose, _, _ = L.derive(items)
         for prof in (strict, loose):
             for c in (i for i in items if i['kind'] == 'case'):
-                assert all(L.passes(c, lim, prof[lim[0]]) for lim in L.LIMITS_W), (c['source'], prof)
+                ok = all(L.passes(c, lim, prof[lim[0]]) for lim in L.LIMITS_W)
+                assert ok == (c['answer'] == 'Y'), (c['source'], c['answer'], prof)
+    finally:
+        L.family(*saved)
+
+
+def test_a_limit_without_a_refusal_loosens_only_on_enough_accepted_pictures():
+    """M1014: one accepted picture past the starting value moves nothing, SUPPORT of them do"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    lim = ('minConverge', 'converge', 'min', False, None, '')
+    saved = (L.LIMITS, L.REFUSE, L.BASE)
+    L.family([lim], {'N'}, {'strict': {'minConverge': 0.2}, 'loose': {'minConverge': 0.2}})
+    try:
+        def limits(low):
+            items = [{'answer': 'Y', 'kind': 'gallery', 'type': 'falling_wedge', 'source': '', 'converge': v} for v in [0.5] * 20 + [0.02] * low]
+            strict, loose, _, _ = L.derive(items)
+            return strict['minConverge'], loose['minConverge']
+        assert limits(L.SUPPORT - 1) == (0.2, 0.2)
+        assert limits(L.SUPPORT) == (0.02, 0.02)
     finally:
         L.family(*saved)
