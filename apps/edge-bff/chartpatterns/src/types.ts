@@ -24,7 +24,7 @@ export interface Anchor {
   /** true while the anchor is the running extreme after the last confirmed one (it may still move) */
   provisional: boolean;
 }
-export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
+export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline' | 'box_low'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
