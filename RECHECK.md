@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 204 item
+## Fitur baru menunggu cek pertama: 206 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -229,8 +229,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab` | beta |
 | Terminal I68: fitur | `feature/cp92-i68-select` | I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint | `26a1c7d5` | beta |
 | Terminal I68: fitur | `feature/cp93-hover-card-only` | I68: the hover shows the card only (CP93 B) | `65736c87` | beta |
+| Dialog alert dan worker | `feature/alert-flow-reference-line` | Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation) | `98241564` | branch |
+| Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | branch |
 
-## Menunggu uji ulang: 861 item
+## Menunggu uji ulang: 863 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -437,7 +439,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Dialog alert dan worker | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Dialog alert dan worker | EXEC-TERMINAL-ALERTS, EXEC-ALERT-TELEGRAM | 2 | 0 | 1 | 1 | 0 | 0 |
 | Re-check alert: engine | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
@@ -503,6 +505,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 3 | 0 | 3 | 0 | 0 | 0 |
 | Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Dialog alert Terminal | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2258,11 +2261,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M899` | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups | `32a6a215f`, `d1e9fcb33` | beta | M899 | 0 |
 
-### Dialog alert dan worker (1)
+### Dialog alert dan worker (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
+| `errors/M1014` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | branch | M1014 | 0 |
 
 ### Re-check alert: engine (1)
 
@@ -2700,11 +2704,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1012` | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread | `caabeecca` | beta | M1012 | 0 |
 
+### Dialog alert Terminal (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1015` | The alert dialog's red refusal stayed after the field was corrected | `98241564` | branch | M1015 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 861 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 863 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2712,9 +2722,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 204 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 206 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1625** |
+| **Total** | | **1629** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

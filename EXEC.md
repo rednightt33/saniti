@@ -17417,7 +17417,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD513 | (answered 2026-12-19: A, after asking where it runs (in each viewer's browser, not the server): "Oke, jalankan 70% dan perbaikan 15 dan 5 menit. By the way, ini efek juga ya ke 1 jam. Karna 1 jam juga jadi lama."; building) (asked 2026-12-19 with context) RF49, ERRORS M1012: the Chart Patterns indicator scans the whole candle history on the page's main thread at a timeframe switch and at every live price change (0.4-0.6 s freeze on 1H/15M/5M, 0.2 s on D). Options: A compute heavy indicators in the background (a Web Worker; the chart stays responsive, the patterns appear when ready; every indicator, every trigger); B on a live change, an indicator whose compute takes more than 50 ms follows only when the candle closes (the switch still freezes); C (TEMPORARY) cut the scan into pieces of at most 50 ms (same work, the chart reacts between pieces). | 2026-12-19 in the chat with context | RF49, M1012 | before the next market session in which the user uses an intraday chart |
   | UD514 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD515 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
-  | UD516 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; explained, waiting for the user's go) (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
+  | UD516 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27818,7 +27818,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya; pilot di beta (riset dan rencana; menunggu go user)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23, sedang dibangun)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -27870,7 +27870,8 @@ mengisi token di Railway → deploy beta (edge-bff saja) dengan konfirmasi → t
 **Jawaban user 2026-12-23:** UD514 A (dipilih per alert, baris "Send to Telegram" di layar Notifications; belum tertaut: "link your
 Telegram") dan UD515 A (digabung satu pesan). Mockup v1: `verification/terminal_api/alerts/ALERT_TELEGRAM_MOCKUP.html` (baris di dialog
 dalam empat keadaan, layar Link Telegram, Notification settings, pesan di Telegram). **Mockup v1 disetujui 2026-12-23:** "ini sudah
-cocok, tapi nanti build sekalian dengan alert keluar band". Pembangunan menunggu go, bersama alert keluar band (UD516).
+cocok, tapi nanti build sekalian dengan alert keluar band". **Go 2026-12-23:** "Go, bangun keduanya" (Telegram dan alert keluar band,
+UD516). Deploy tetap menunggu konfirmasi, dengan gambar mockup di samping hasil build.
 
 **Alert keluar band (UD516), dibaca dan dicoba di mesin alert 2026-12-23:**
 - Nilai Flow terhadap garis acuannya sendiri (Average, Percentile, SD band; 28 indikator Flow): alert-worker sudah menerima keluaran
@@ -27881,6 +27882,16 @@ cocok, tapi nanti build sekalian dengan alert keluar band". Pembangunan menunggu
   satu kondisi (`channel` atas `gap`, `outside`, 2 dan −2), hasilnya sama dengan gabungan keduanya. Usul: pilihan ketiga
   "Above or Below By".
 - Data broker terakhir di database saat dicek: 2026-12-15, jadi alert nilai Flow menunggu data itu terbit.
+
+**Dibangun di branch 2026-12-23 (`98241564`), belum di-deploy:**
+- Nilai Flow terhadap garis acuannya: dialog menawarkan Above, Below, dan (SD) Outside, dengan angka garisnya; alert mengikuti
+  pengaturan garis; pesan menyebut nilai dan garisnya. "Above or Below By": satu alert untuk kedua sisi garis.
+- Ditemukan saat mencoba dialog asli: dengan pengaturan bawaan chart, 35 dari 47 indikator Flow yang ditawarkan, ADR dan RVOL ditolak
+  saat disimpan (ERRORS M1014); diperbaiki. Pesan merah dialog yang menetap: M1015.
+- Alat: `verification/terminal_api/alerts/flow_save_check.mjs` (setiap output yang ditawarkan disimpan lewat dialog asli) dan
+  `ref_line_shots.mjs`. Hasil: 47/47 Flow, 84/84 nilai terhadap garis acuan, 60/60 indikator lain diterima mesin.
+- Batas yang diketahui, sama dengan Backtest: FL18, FL19, FL20, FL23, FL44 dan FL45 menolak daftar broker dengan jenis investor
+  ("AK:F") atau grup; FL19 dan FL20 yang diurutkan selain menurut net buyer ditolak. Dialog menampilkan alasannya.
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 

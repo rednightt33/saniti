@@ -1033,6 +1033,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1011 | Two bundle tests kept the icons' version as eight digits by hand; RF47 made it `20261219b`, the Screener's red on `main` | KS-29 |
 | M1012 | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history again on the main thread (found by the user) | KS-13 |
 | M1013 | I68 slid a name into the plot for a pattern wholly outside the view (the M960 clamp); the Hide button with it (found by the user) | KS-04 |
+| M1014 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
+| M1015 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 
 ### Checker findings with no ERRORS entry
 

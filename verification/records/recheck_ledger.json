@@ -43719,6 +43719,110 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1014",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1014",
+   "title": "Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings",
+   "finding": "ERRORS M1014 symptom: with an indicator as the chart draws it by default, Create alert answers a red refusal naming a setting (\"plot is not a parameter of FL14\") for 35 of the 47 Flow indicators the dialog offers, ADR and RVOL.",
+   "errors": [
+    "M1014"
+   ],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "alert-worker conditions.ts onlyDraws/withoutDrawing; terminal flowIndicators.ts alertParams, alerts.ts followPanes",
+   "runs_on": "branch",
+   "author_test": "By its author only: alert-worker 77/77, Terminal 2,092, flow_save_check 47/47 + 84/84 + 60/60 through the real dialog",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, make an alert on every Flow indicator of the catalogue with its default settings, then with Plot, contrast colour and Total changed; scroll the chart of an FL23 alert and check the alert is not changed.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1014",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1015",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert Terminal",
+   "run": "",
+   "finding_id": "M1015",
+   "title": "The alert dialog's red refusal stayed after the field was corrected",
+   "finding": "ERRORS M1015 symptom: after \"Enter an amount, more than 0\" the amount was filled in and the red line stayed until the next Create.",
+   "errors": [
+    "M1015"
+   ],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "terminal alertDialog.ts: any change hides it",
+   "runs_on": "branch",
+   "author_test": "By its author only: ref_line_shots.mjs in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1015",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-flow-reference-line",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD516",
+   "title": "Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation)",
+   "finding": "Check on the beta: with a Flow indicator's Reference line on (FL14, Percentile 90 of 40), the alert dialog offers the value above and below the line, and outside the band for Standard deviation, with the line's numbers in the name; the alert fires on the day the value passes the line as drawn; changing the line's settings changes the alert, switching the line off does not; the message says the value and the line, not 0 and 1; the 28 indicators with a Reference line all offer it.",
+   "errors": [],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "alert-worker conditions.ts refReading; terminal indicators.ts alertSources, alertModel.ts followedRef; shared/alert-words.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: every indicator with a line on the fixture's days (74,662 bars) equal to the line as drawn, Terminal 2,092, ref_line_shots.mjs",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD516",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-either-by",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD516b",
+   "title": "Above or Below By: the price a distance from a line on either side, one alert",
+   "finding": "Check on the beta: Close Above or Below By 2 Std dev of FL17 Buy VWAP Rolling fires on both sides of the band and exactly at 2; the amount must be more than 0; the Alerts page and the message read \"Above or Below By\"; Above By and Below By are unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "shared/alert-words.ts either_by; terminal alertModel.ts lineCondition",
+   "runs_on": "branch",
+   "author_test": "By its author only: dialog-contract test (equal to Above By or Below By on every bar), alerts page 14/14, ref_line_shots.mjs",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD516",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
