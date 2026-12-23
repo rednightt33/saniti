@@ -9450,7 +9450,8 @@ in its staleness check.
   hid it in Loose once small wedges counted their first low, is a must-refuse case (Loose size limit 2.535, no accepted
   wedge lost). Limits derived again: size 2.552 Strict, empty stretch 0.743 Strict and 0.769 Loose.
 - **Effect:** 60 stocks, daily, the last 1,300 bars, Strict: of about 690 wedges 29 are drawn otherwise, 9 break out
-  earlier as a smaller one, 60 are new and 3 are gone; gallery I5 (CP141) asks about the redrawn and the new ones.
+  earlier as a smaller one, 60 are new and 3 are gone. Gallery I5 (CP141, wedges never shown): 22 of 24 accepted, 2 unsure, none refused; 8 of the
+  8 redrawn and 7 of the 8 new by size.
 - **Open:** I4 i01, "salah garis bagian atas": the upper line stands on the tip of a one-bar wick (W3 w03 and w19 the
   same). No limit parts them: the wick of i01 stands 0.32 of the width over its neighbours, those of six accepted wedges
   more (up to 0.69). The line would have to be drawn over the bodies, which has no answers yet. ANTM daily 2018: the user's
