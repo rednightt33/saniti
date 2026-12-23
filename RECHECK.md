@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 204 item
+## Fitur baru menunggu cek pertama: 219 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -229,8 +229,23 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab` | beta |
 | Terminal I68: fitur | `feature/cp92-i68-select` | I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint | `26a1c7d5` | beta |
 | Terminal I68: fitur | `feature/cp93-hover-card-only` | I68: the hover shows the card only (CP93 B) | `65736c87` | beta |
+| Terminal: Broker inventory | `feature/23dec-d3-ctrl-click` | Ctrl+click on a broker of Top brokers adds it to the Broker Inventory line overlay | `6d2fde030` | branch |
+| Terminal: Broker inventory | `feature/23dec-d12-room-right` | The right panel's small Broker inventory chart keeps room after the last date and moves further left | `6d2fde030` | branch |
+| Pattern Scan | `feature/23dec-d5-first-view` | First view of a pattern's chart: a quarter of the width, at least 60 candles before it | `bf23293a8` | branch |
+| Pattern Scan | `feature/23dec-d6-filter-buttons` | Select all and Only one at the top of the Pattern filter | `bf23293a8` | branch |
+| EDGE tabs | `feature/23dec-d11-tabs-account` | The open tabs are kept on the account and come back at the next sign-in | `e9e286d37` | branch |
+| Terminal: chart | `feature/23dec-d13-box-select` | Ctrl+drag selects the drawings in a box; Shift+drag zooms | `533db772b` | branch |
+| Leaderboard | `feature/23dec-d15-d16-d18-nego` | Nego + Cash: a coloured one-sentence explanation in the tooltips, the formulas behind ⓘ, the Foreign table in five even columns | `9354ca89b`, `533db772b` | branch |
+| Alerts | `feature/23dec-d17-alert-layout` | An alert opens the layout that holds its drawing or indicator | `e9e286d37` | branch |
+| Terminal: Broker Inventory | `feature/23dec-d19-lines-until` | Lines until: End of pick or Latest data in the Broker Inventory overlay box | `6d2fde030` | branch |
+| Terminal: kotak Loaders dan Broker Inventory | `feature/23dec-d21-sort-boxes` | Both boxes' tables sort by a click on a head; the heads are muted until they sort | `6d2fde030` | branch |
+| Terminal: jendela Broker inventory | `feature/23dec-d22-window` | The Broker inventory window fills the Terminal, the price as candles or a line, the table as in the user's second screenshot | `6d2fde030` | branch |
+| Indikator | `feature/23dec-d24-edge-names` | The fifteen Alpha indicators read EDGE in the Terminal, Screener, Backtest and Alerts | `533db772b` | branch |
+| Terminal: indikator | `feature/23dec-d25-bands` | Deviation bands on the FL price lines, and a colour and opacity for the fill of every band indicator | `533db772b` | branch |
+| Terminal: indikator | `feature/23dec-d26-band-candles` | Band candles: one colour inside the band, one outside, the outcome after five candles and labels (admin, beta only) | `533db772b` | branch |
+| Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | branch |
 
-## Menunggu uji ulang: 861 item
+## Menunggu uji ulang: 868 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -503,6 +518,12 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 3 | 0 | 3 | 0 | 0 | 0 |
 | Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| EDGE tabs | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Alerts | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
+| Teks terpotong | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Leaderboard, Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: kotak dan jendela Broker Inventory | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2700,11 +2721,48 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1012` | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread | `caabeecca` | beta | M1012 | 0 |
 
+### EDGE tabs (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1014` | The open tabs of EDGE were gone after a sign-out and a new sign-in | `e9e286d37` | branch | M1014 | 0 |
+
+### Alerts (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1015` | A click on an alert opened the Terminal on its ticker, not on the layout that holds its drawing | `e9e286d37` | branch | M1015 | 0 |
+| `errors/M1018` | An alert on one of the EDGE (Alpha) indicators was named by its text | `533db772b` | branch | M1018 | 0 |
+
+### Teks terpotong (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1016` | Texts and figures cut on seven pages | `6d2fde030`, `533db772b`, `f74f952d2` | branch | M1016 | 0 |
+
+### Leaderboard, Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1017` | Nego + Cash tables with uneven column gaps, heads beside their figures, a header button under the tab bar's band | `9354ca89b`, `533db772b` | branch | M1017 | 0 |
+
+### Terminal: kotak dan jendela Broker Inventory (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1019` | Loaders and Broker Inventory boxes and the Broker inventory window: defects of size and state | `6d2fde030`, `533db772b` | branch | M1019 | 0 |
+
+### Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | branch | M1020 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 861 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 868 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2712,9 +2770,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 9 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 204 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 219 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1625** |
+| **Total** | | **1647** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

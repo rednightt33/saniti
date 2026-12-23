@@ -10288,12 +10288,14 @@ in its staleness check.
 - **Status:** fixed in `e9e286d37` on the branch. Tested by its author only (ledger `errors/M1015`). Open question UD539.
 - **Lesson:** what a link opens is derived from the object it names, by one function every place uses.
 
-### M1016 — Texts and figures cut on seven pages: a dialog's "V", the search field, the Corporate Actions values, the Screener's condition names and filters, the Pattern Scan's names and stages, a chart's "100%", the rank beside a sorted head (found 2026-12-23 by the user on the alert dialog, "nanti di audit juga sekalian mana2 saja yang seperti ini", the rest by the audit it asked for; fixed in `6d2fde030` and `@C1@` on the branch; tested by its author only)
+### M1016 — Texts and figures cut on seven pages: a dialog's "V", the search field, the Corporate Actions values, the Screener's condition names and filters, the Pattern Scan's names and stages, a chart's "100%", the rank beside a sorted head (found 2026-12-23 by the user on the alert dialog, "nanti di audit juga sekalian mana2 saja yang seperti ini", the rest by the audit it asked for; fixed in `6d2fde030`, `533db772b` and `f74f952d2` on the branch; tested by its author only)
 
 - **Symptom:** the alert dialog's choice "Lower" read "V"; "Search mark…" in the Terminal's bar at 1152 px; Corporate Actions
   "15,200 : 11,517 ri…", "Yield 2.07…", the History's dates cut; the Screener's condition "P…" for Piercing Line and its filter
   row past the screen at 1152 px; Pattern Scan's longest names cut by 5 px, and "Awaiting" without its last letter after a sort;
-  "100%" read "100" at the edge of the Leaderboard's scatter; "Net ▼1" read "Net ▼·" in the Broker inventory window.
+  "100%" read "100" at the edge of the Leaderboard's scatter; "Net ▼1" read "Net ▼·" in the Broker inventory window. With the
+  right panel open "Layout" read "La…" (1440 px and less) and the Broker summary's "All investors" read "All invest" (a 280 px
+  panel); on a phone the Broker inventory window's Line | Candle ran off the screen.
 - **Verified cause (code, measured at 1440, 1152 and 390 px):** five mechanisms. (1) a fixed width beside a text that grew (the
   selects, `#tb` 1,040 px, the condition card's row); (2) a column sized by its 90th percentile, though its texts come from a
   short list (`pattern_scan/src/table.ts`); (3) widths measured on the rows drawn, while a sort or a scroll draws other rows;
@@ -10303,13 +10305,15 @@ in its staleness check.
 - **Solution:** each at its layer: selects as wide as their longest choice; Corporate Actions' table at least 1,228 px, an event's
   second line shows whole parts only; the condition's name keeps its line and its controls wrap; the search field drops its
   shortcut, then " markets", then its word as it narrows (container queries); the Pattern Scan's columns from every row of the
-  list and the dense size before a cut name; a tick label kept whole inside the canvas; the rank in the cell's padding.
+  list and the dense size before a cut name; a tick label kept whole inside the canvas; the rank in the cell's padding; the
+  Layout button keeps its word's room at the bar's last fitting step; the panel's and the window's control rows break onto whole
+  lines where they do not fit; the indicators' lines use the room under the live note.
 - **What stays by design:** a long company name ends in "…" with its whole text in the tooltip.
-- **Status:** fixed in `6d2fde030` and `@C1@` on the branch. Tested by its author only (ledger `errors/M1016`).
+- **Status:** fixed in `6d2fde030`, `533db772b` and `f74f952d2` on the branch. Tested by its author only (ledger `errors/M1016`).
 - **Lesson:** measure a page's cut texts after a sort, a scroll and at 1152 px, not only as it opens; the probe now measures a
   closed select too (`select-choice-cut`).
 
-### M1017 — The Leaderboard's Nego + Cash tables with uneven column gaps, the Pattern Scan's heads 3 px beside their figures, and the Leaderboard's header button under the tab bar's band (found 2026-12-23 by the user, "Cuma perlu dipastikan aja alignment, jarak antara kolom harus rapi", and by the main agent's measure; fixed in `9354ca89b` and `@C1@` on the branch; tested by its author only)
+### M1017 — The Leaderboard's Nego + Cash tables with uneven column gaps, the Pattern Scan's heads 3 px beside their figures, and the Leaderboard's header button under the tab bar's band (found 2026-12-23 by the user, "Cuma perlu dipastikan aja alignment, jarak antara kolom harus rapi", and by the main agent's measure; fixed in `9354ca89b` and `533db772b` on the branch; tested by its author only)
 
 - **Symptom:** gaps between 14 and 80 px in one table; heads that end 3 px left of the figures under them; "Open in Terminal"
   without its last 3 px at 900 px of width and more.
@@ -10319,10 +10323,10 @@ in its staleness check.
 - **General class:** KS-40 (new), KS-08.
 - **Solution:** `shared/table-fit.ts` `gapSpread` on every Leaderboard table; the mark without a margin; the bar 16 px below the
   header.
-- **Status:** fixed in `9354ca89b` and `@C1@` on the branch. Tested by its author only (ledger `errors/M1017`).
+- **Status:** fixed in `9354ca89b` and `533db772b` on the branch. Tested by its author only (ledger `errors/M1017`).
 - **Lesson:** the probe's `column-gaps-uneven` and `head-off-its-figures` measure any table.
 
-### M1018 — An alert on one of the indicators in the Alpha group was named by its text, so a rename would have called it "Indicator" (found 2026-12-23 by the main agent renaming Alpha to EDGE; fixed in `@C1@` on the branch, never released)
+### M1018 — An alert on one of the indicators in the Alpha group was named by its text, so a rename would have called it "Indicator" (found 2026-12-23 by the main agent renaming Alpha to EDGE; fixed in `533db772b` on the branch, never released)
 
 - **Symptom:** the Alerts page's kind of an alert ("Alpha", now "EDGE") was read from the indicator's name beginning with
   "Alpha"; after the rename the first version read the registry's group from a map that did not hold it, so every EDGE alert
@@ -10330,24 +10334,25 @@ in its staleness check.
 - **Verified cause (code):** `alerts/src/model.ts` kept its own rule (a name's first word) beside the registry's group.
 - **General class:** a rule written in two places (KS-23).
 - **Solution:** the kind comes from the registry's `collections`; a test holds every indicator of the group.
-- **Status:** fixed in `@C1@` on the branch. Tested by its author only (ledger `errors/M1018`).
+- **Status:** fixed in `533db772b` on the branch. Tested by its author only (ledger `errors/M1018`).
 - **Lesson:** a group is read from the registry that names it, never from a name's text.
 
-### M1019 — Terminal, the Loaders and Broker Inventory boxes and the Broker inventory window: eight defects of size and state (found 2026-12-23 by the user, five of them, and by the main agent building the same parts; fixed in `6d2fde030` on the branch; tested by its author only)
+### M1019 — Terminal, the Loaders and Broker Inventory boxes and the Broker inventory window: nine defects of size and state (found 2026-12-23 by the user, five of them, and by the main agent building the same parts; fixed in `6d2fde030` and `533db772b` on the branch; tested by its author only)
 
 - **Symptom:** (1) a box kept its first height when a broker was taken out or a row came (user); (2) a split line's × removed the
   Domestic and the Foreign line together (user); (3) a pick by Alt+B zoomed the window's chart into the pick (user); (4) the
   alarm icon of the right rail and the legend's icons beside the middle of their buttons (user); (5) the ↑ ↓ × of a pane on the
   axis line (user); (6) the window's stacked table measured while folded; (7) an empty box widened by its own message; (8) the
-  axis chip grey, and page text selected blue while a chart was dragged.
+  axis chip grey, and page text selected blue while a chart was dragged; (9) the legend's Pick a period button 17 px wide instead
+  of 20 when its row is narrow.
 - **Verified cause (code):** (1) `indicators.ts` `placeBox` measured once and saved the height as the size, not as a limit; (2)
   the × dropped the broker from the list both lines come from; (3) `invWindow.ts` set the view from the pick; (4) an icon 28 px
   wide in a 32 px button without centring; (5) a fixed offset beside a left axis of any width; (6)-(8) read when they were not
-  drawn, or without the rule the other charts have.
+  drawn, or without the rule the other charts have; (9) a button without `flex:none` in a row that shrinks.
 - **General class:** KS-05 (fitted once), KS-34 (an icon off its middle), KS-11.
 - **Solution:** the box follows its rows and a dragged height is only a limit; each split line has its own switch; a pick marks
   the period and leaves the view; icons centred by the button's grid; the pane's buttons start inside the plot.
-- **Status:** fixed in `6d2fde030` on the branch. Tested by its author only (ledger `errors/M1019`).
+- **Status:** fixed in `6d2fde030` and `533db772b` (the button) on the branch. Tested by its author only (ledger `errors/M1019`).
 - **Lesson:** a size a person drags is a limit, never the content's size.
 
 ### M1020 — Pattern Scan: a row's first click opened the chart too close, and its chart jumped where the others glide (found 2026-12-23 by the user: "struktur jelas dan user tidak perlu zoom out lagi"; "jangan lupa tambahkan feature smoothness di chartnya"; fixed in `bf23293a8` on the branch; tested by its author only)
