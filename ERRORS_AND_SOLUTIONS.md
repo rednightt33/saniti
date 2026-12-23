@@ -10392,7 +10392,7 @@ in its staleness check.
 - **Status:** fixed in `1fcdcceab` and `ab5665f37` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** a choice over several surfaces is one object that every act reads; a shared chart module says who owns each axis.
 
-### M1022 — An alert on a Flow line was refused, and an alert opened in a layout of several charts replaced another chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A5-F1, A5-F8, A7-F1, A7-F2, A7-F3, A7-F6; fixed in `6103358f8` and `abf44c2b9` on the branch; tested by its author only)
+### M1022 — An alert on a Flow line was refused, and an alert opened in a layout of several charts replaced another chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A5-F1, A5-F8, A7-F1, A7-F2, A7-F3, A7-F6; fixed in `6103358f8`, `abf44c2b9` and `ac5816d86` on the branch; tested by its author only)
 
 - **Symptom:** (1) "Add alert" on FL17 and other Flow lines was refused by the worker ("params.bands: not a parameter"), and some
   forty Flow indicators were refused before this work for a drawing setting (Plot, a reference line's colour); (2) a click on a BBRI
@@ -10408,8 +10408,11 @@ in its staleness check.
   check (`apps/alert-worker/tests/flow-params.test.ts`), and the dialog sends only those; an alert goes to the chart that holds its
   ticker, else to chart 1, and what it sets is not a change of the person's until they change something; the layout is read before
   the question; a page's first timeframe is not saved.
+- **Found by the main agent's own test before the deploy:** when the alert's layout could not be read (no answer, not a deleted
+  one), the sentence was written on a page that then loaded again on the alert's timeframe, so nobody saw it. Every reason now
+  travels with the request over the reload and is said once, on the page that stays (`layouts.ts` `why`).
 - **Left:** a Flow line anchored to the first candle in view (FL18, FL19, FL20, FL44, FL45) has no date the worker can use: UD541.
-- **Status:** fixed in `6103358f8` and `abf44c2b9` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
+- **Status:** fixed in `6103358f8`, `abf44c2b9` and `ac5816d86` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** a list two services share is written from the service that refuses, never typed twice.
 
 ### M1023 — The picked period wrong on weekly and monthly candles, boxes over another chart, the Broker inventory window's list and size, legend buttons off the screen (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F1 to F4, F6 to F8, A3-F1 to F5, A5-F2, F3, F5, F9; fixed in `ab5665f37` on the branch; tested by its author only)
@@ -10448,7 +10451,7 @@ in its staleness check.
 - **Status:** fixed in `b976dbfb7` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** a table for a card is measured at 1,280 and 1,366 px as well, the laptops' widths.
 
-### M1025 — Texts, figures and rows still cut, covered or squeezed on nine pages, and a joined candle whose hover read one bar (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A2-F1 to F8, F10 to F14, A5-F6, A7-F4, A7-F5; fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9` and `b91622279` on the branch; tested by its author only)
+### M1025 — Texts, figures and rows still cut, covered or squeezed on nine pages, and a joined candle whose hover read one bar (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A2-F1 to F8, F10 to F14, A5-F6, A7-F4, A7-F5; fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9`, `b91622279` and `68c786ecf` on the branch; tested by its author only)
 
 - **Symptom:** Pattern Scan: a drawn candle of 16 bars read one bar's O H L C, the Sector filter "Consumer Non-C", the phone's
   heatmap "117" for 1173, a filter list past the window, a dialog's × on its own line; Corporate Actions: 43 figures cut, dates
@@ -10463,7 +10466,7 @@ in its staleness check.
   the pointer or the keyboard on it gives its whole chosen text as the tooltip (`shared/select-title.ts`); the hover reads the
   joined candle and says how many bars it joins; the short names of the two indicators in the registry.
 - **Left:** Broker P&L's long sector names end in "…" with the whole name in the tooltip (A2-F9; EXEC "Sisa putaran cek").
-- **Status:** fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9` and `b91622279` on the branch. Tested by its author only
+- **Status:** fixed in `aabde7569`, `1fcdcceab`, `ab5665f37`, `abf44c2b9`, `b91622279` and `68c786ecf` on the branch. Tested by its author only
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
