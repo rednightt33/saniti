@@ -252,7 +252,9 @@ export function initBroker(ctx: Ctx) {
     if((ctx.M.lockedData || []).includes('broker')) { e.preventDefault(); askLocked({ kind:'feature', id:'terminal.dataset:broker', name:'Broker data' }); return }
     if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     e.preventDefault(); closeRangeCalendar();
-    ctx.selectRangeOnChart((f, t) => { showBS(); applyChartRange(f, t) });   // a collapsed panel draws itself on opening
+    /* EXEC-REFINE-23DEC D19 (UD542, the user 2026-12-23: "kalau saya OLTB [Alt+B], let's say, dari 29 Juli, sampai 29 Agustus, maka
+       cukup broker overlay line yang di-show di rentan tanggal itu saja"): the Broker Inventory lines on the chart take it too */
+    ctx.selectRangeOnChart((f, t) => { showBS(); applyChartRange(f, t); ctx.Ind?.periodPicked?.(f, t) });   // a collapsed panel draws itself on opening
   });
   /* EXEC-TERMINAL-PANELS-2 C: Broker inventory follows the chart (its visible range and its crosshair), live */
   let invFollow: (() => void) | null = null, invOnCross: ((t: string | null) => void) | null = null, invTimer: any = 0;
