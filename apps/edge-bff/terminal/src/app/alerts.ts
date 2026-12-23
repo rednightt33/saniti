@@ -17,6 +17,7 @@ import type { Source } from './alertModel';
 import type { Ctx } from './context';
 import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
+import { FOCUS_KEY } from '../../../shared/alert-open';
 
 const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
 const FLOW_UNIT: Record<string, string> = Object.fromEntries(((FLOW_REG as any).indicators as any[]).filter(x => x && x.id).map(x => [x.id, String(x.unit)]));
@@ -283,7 +284,6 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      another layout: a note naming that layout, with Open layout (the page opens it and shows the alert there). A price alert
      reads no line: nothing to show. Another ticker's alert: the Terminal opens on its ticker (rail.ts) and shows it then
      (the session key edge-alert-focus, read once the chart's drawings and indicators are built). */
-  const FOCUS_KEY = 'edge-alert-focus';
   const later = (a: Alert) => { try { sessionStorage.setItem(FOCUS_KEY, a.alert_id) } catch { /* storage off: the chart opens without it */ } };
   const elsewhere = async (a: Alert, layoutId: string | undefined, what: 'line' | 'indicator') => {
     if (!layoutId) { say(`This alert's ${what} is on the chart without a layout. Close the layout to see it.`); return }

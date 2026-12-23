@@ -120,6 +120,12 @@ dan tanda jamnya disorot sebentar; garis di layout lain: catatan "This alert's l
 layout; alert pada indikator: baris legend indikatornya disorot; alert ticker lain: Terminal pindah ke ticker itu lalu
 menunjukkannya; alert harga biasa tidak punya garis.
 
+**Klik alert di halaman Alerts** (barisnya atau Open chart; EXEC-REFINE-23DEC D17), dan **Open chart** di toast atau klik
+notifikasi browser: Terminal terbuka di ticker dan timeframe alert itu, langsung di **layout tempat gambar atau
+indikatornya berada**, lalu garis atau indikatornya disorot seperti di atas. Layout dibuka seperti lewat menu Layout:
+perubahan yang belum disimpan ditanyakan dulu. Alert tanpa layout membuka ticker dan timeframenya saja, di layout yang
+sedang terbuka; bila layoutnya sudah dihapus, begitu juga, dengan kalimat yang mengatakannya.
+
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai
 alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarnya, dan Log-nya tetap ada.

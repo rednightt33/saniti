@@ -441,10 +441,16 @@ const wsLink = {
     tickersAllowed: () => tabOpens("terminal"),
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
+    // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
+    saved: leaving => Edge.noteTabs(leaving),
 };
+// D11: a sign-out keeps this window's tabs on the account before anything is cleared (edge-client.js saveFirst waits for it)
+addEventListener("edge-sign-out", () => { workspace?.keep(); });
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
+    // EXEC-REFINE-23DEC D17: the Alerts page asks for an alert's chart
+    if (e.data.route === "terminal" && e.data.alert && frames.includes(e.source) && Edge.tabState("terminal") !== "absent" && openAlertChart(e.data.alert)) return;
     if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
@@ -452,13 +458,26 @@ addEventListener("message", e => {
     else shellGo(e.data.route);
     if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
-/* ERRORS P-08: an open Terminal (the active tab's, or the Terminal page's) is asked for an interval; a Terminal opened now
-   reads it from storage (ml.tf) as it loads */
-function terminalTf(tf) {
-    setTimeout(() => {
-        const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
-        try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
-    }, 0);
+/* the Terminal shown now (the active tab's, or the Terminal page's), once this step's render has made its frame */
+const shownTerminal = fn => { setTimeout(() => {
+    const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
+    try { if (f) fn(f); } catch { /* not there */ }
+}, 0); };
+/* ERRORS P-08: an open Terminal is asked for an interval; a Terminal opened now reads it from storage (ml.tf) as it loads */
+function terminalTf(tf) { shownTerminal(f => f.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin)); }
+/* EXEC-REFINE-23DEC D17 (the user 2026-12-23: "seharusnya alert page > klik alert > langsung buka layout yang ada alert
+   drawingnya disitu"): the one way the shell opens an alert's chart, asked by the Alerts page (its row, Open chart) and by a
+   firing's toast or browser notification. The Terminal opens on the alert's ticker, in a tab as any page asked from another
+   page (decision 3), and is handed the alert's layout and timeframe (shared/alert-open.ts): it opens the layout as its
+   Layout menu does. The timeframe is stored for the page to open on only when the alert names no layout: it is one of the
+   open layout's settings, and writing it there would change a layout the alert is not in. False for an alert it cannot read */
+function openAlertChart(alert) {
+    const ask = EdgeWorkspace.alertChart(alert);
+    if (!ask || !shellGo) return false;
+    try { localStorage.setItem("ml.symbol", ask.ticker); if (ask.tf && !ask.layout) localStorage.setItem("ml.tf", ask.tf); } catch { /* storage off */ }
+    if (wsInUse()) workspace.link("terminal", ask.ticker); else shellGo("terminal");
+    shownTerminal(f => { f[EdgeWorkspace.HAND] = ask; f.contentWindow?.postMessage({ source:"edge", type:EdgeWorkspace.HAND_MESSAGE }, location.origin); });
+    return true;
 }
 /* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
    atas (tab)"; go "Sesuai, bangun semua"): room for the Terminal's chart on a laptop. On the Terminal (its page, or a tab
@@ -1387,11 +1406,21 @@ const authText = error => error?.info?.message || EdgeLabels.auth.errors[error?.
 const opens = r => !!r && r.auth === true && Edge.offers(r.title) && Edge.can(r.needs || `${r.title}.view`);
 const shownAt = () => { const loc = routeLocation(), r = routeOf(loc.pathname);
     return r && r.path === loc.pathname && r.auth === true ? loc.pathname + loc.search : ""; };
+// EXEC-REFINE-23DEC D11 (UD518 A): the tabs were showing when the account last kept them: the sign-in shows them again, on
+// their active tab; signed out from the Monitor (or on a phone, or where the site has no tabs) it lands as before
+let tabsOffered = false;
+const tabsBack = () => { try {
+    if (!tabsOffered || !wideScreen() || typeof EdgeWorkspace === "undefined") return "";
+    const t = EdgeWorkspace.accountPage(localStorage.getItem("edge-workspace-account"), page => !!routeOf(`/${page}`) && tabOpens(page));
+    return t ? `/${t.page}${t.page === "terminal" && TICKER_RE.test(t.sym || "") ? `?s=${t.sym}` : ""}` : "";
+} catch { return ""; } };
 const landing = (consume = false) => { const here = routeLocation().pathname, r = routeOf(here), from = authFlow.from;
     if (consume) authFlow.from = "";
     if (r && r.path === here && opens(r)) return r.path;
     if (from) { const u = new URL(from, "https://edge.local"), f = routeOf(u.pathname);
         if (f && f.path === u.pathname && opens(f)) return u.pathname + u.search; }
+    const back = consume || r?.auth === false ? tabsBack() : "";          // a sign-in, not an address it may not open
+    if (back) return back;
     const caps = Edge.auth?.access?.capabilities;
     return !Array.isArray(caps) || caps.includes("*") || caps.includes("monitor.view") ? "/monitor" : "/terminal"; };
 const passwordProblem = (password, repeat) => { const C = EdgeLabels.auth.check;
@@ -3530,7 +3559,7 @@ function App() {
     const prelaunch=initialValue(viewRecord,"prelaunch",()=>false),guests=initialValue(viewRecord,"guests",()=>false);
     // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
     const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
-    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
+    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
     onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
@@ -3642,7 +3671,9 @@ function App() {
     const mode = authMode();
     if (!authenticated || mode !== null) return element(AuthPage,{mode:mode || "login",go,key:mode || "login"});
     // signed in on an account page (a reload at /login): the account's landing page (re-check R2-14)
-    const shown = routeOf(path)?.auth === false ? landing() : path;
+    // (the tabs' own address without its ticker, D11: the tab holds it; the address a sign-in was shown at follows with its
+    // query at once, landing(true), and its page is not started before without it)
+    const shown = routeOf(path)?.auth === false ? authFlow.from ? landing() : landing().split("?")[0] : path;
     // 3e: a tab the account cannot open (<tab>.view; '*' opens every tab) shows LockedTabPage in its place
     const tab = tabOfPath(shown);
     // 3e, the example mode (ERRORS M527): its example where the server serves one (ExampleTabPage), else LockedTabPage
@@ -3706,10 +3737,11 @@ const alertNotices = (() => {
     const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
     // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
     const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
-    function openChart(e) {
-        try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
-        if (shellGo) shellGo("terminal");
-        const tfk = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tfk) terminalTf(tfk);
+    /* D17: a firing carries no conditions, so its alert is read for the layout it is in (a moment at most: an alert deleted
+       since, or no answer, opens the ticker and timeframe) */
+    async function openChart(e) {
+        const held = await Promise.race([Edge.api("/alerts/" + encodeURIComponent(e.alert_id)).catch(() => null), new Promise(r => setTimeout(() => r(null), 2500))]);
+        openAlertChart({ alert_id:e.alert_id, ticker:e.ticker, timeframe:e.timeframe, conditions:held?.conditions });
     }
     function paint() {
         const more = shown.length - MAX_SHOWN;

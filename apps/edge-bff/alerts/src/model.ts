@@ -134,7 +134,7 @@ export const TRIGGER_WORDS: Record<Trigger, string> = { once: 'Once only', bar: 
 /** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP) */
 export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' ? 'Daily' : tf;
 /** the Terminal's own timeframe key for an alert's (data/timeframe.ts: D, W, M, 5m ... 4h) */
-export const terminalTf = (tf: string) => ({ '1D': 'D', '1W': 'W', '1M': 'M' } as Record<string, string>)[tf] || tf;
+export { terminalTf } from '../../shared/alert-open.ts';
 
 const WIB_DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short' });
 const WIB_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

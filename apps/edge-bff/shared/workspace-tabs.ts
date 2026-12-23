@@ -13,9 +13,11 @@
         while hidden and a Terminal costs about 40 MB, a light page 1-6 MB); a tab not opened since a reload loads when
         opened (a restored workspace loads only its active tab);
      5. no Ctrl+K and no "Open ticker or page" button at the tab level (the Terminal keeps its own Ctrl+K);
-     6. the tab list and Recently opened are kept in this browser only (WS_KEY, a `user` cache key of the registry, so a
+     6. the tab list and Recently opened are kept in this browser (WS_KEY, a `user` cache key of the registry, so a
         sign-out or another user clears it); with them each window's open tabs (UD444 C, shared/workspace-open.ts), so a
-        page that keeps settings per tab keeps those of every tab still open in any window;
+        page that keeps settings per tab keeps those of every tab still open in any window. EXEC-REFINE-23DEC D11 (UD518 A,
+        the user 2026-12-23) changes it for the tabs: a copy is kept on the account and comes back at the next sign-in, on
+        any browser (shared/workspace-account.ts, which holds the rules); Recently opened stays this browser's;
      7. no tabs on a phone (the shell does not mount it there).
    Measured on the beta 2026-12-10 (PLAN.md): a switch between loaded tabs takes 15-32 ms; a hidden frame keeps its size
    (visibility, not display: a frame shown again after display:none recomputed its chart, 103 ms).
@@ -25,10 +27,14 @@
 import { cachedIssuerLogos, issuerLogoIcon, issuerLogoSrc, readIssuerLogos } from './issuer-logos.ts';
 import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from './reference-file.ts';
 import { COPY_EVENT, OPEN_BEAT, TAB_ID, WS_KEY, copyText, withOpen } from './workspace-open.ts';
+import { ACCOUNT_KEY, ACCOUNT_WAIT, GRID_KEY, accountText, isTabSetting, readAccount, settingsBack, settingsOf, signature } from './workspace-account.ts';
 
 /* the saved value's key, the tab id form, the windows' open tabs (UD444 C) and the copies' hand-over (UD446 B) live in
    shared/workspace-open.ts, which the pages in the tabs import alone */
 export { COPY_EVENT, OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, TAB_ID, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from './workspace-open.ts';
+export { accountPage } from './workspace-account.ts';
+/* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
+export { HAND, HAND_MESSAGE, alertChart } from './alert-open.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;
@@ -324,6 +330,9 @@ export interface ShellLink {
   route(page: string, sym: string | null, how: 'push' | 'replace'): void;
   /** the active tab or its ticker changed (the shell's Statistics button follows the active Terminal) */
   changed(): void;
+  /** EXEC-REFINE-23DEC D11: the account's copy of the tabs was written in this browser (ACCOUNT_KEY): the shell sends it a
+      moment later; `leaving`: the page is closing, what still waits is sent at once */
+  saved?(leaving: boolean): void;
 }
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]!));
@@ -377,6 +386,8 @@ export interface WorkspaceApi {
       from it is read again (which pages open in a frame, the pages offered, whether tickers are searched); a page now
       open loads in its tab, a page now closed leaves it (the shell shows its example or lock page under the strip) */
   sync(): void;
+  /** EXEC-REFINE-23DEC D11: the account's copy written now, of this window's tabs (the shell, before a sign-out) */
+  keep(): void;
   /** removes the tabs' pages (a sign-out, another user): nothing of an account stays loaded; `forget` also removes the
       saved tabs (a sign-out: the registry has cleared them already, and nothing may write them again) */
   destroy(forget?: boolean): void;
@@ -412,8 +423,17 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const starting = new Set<string>();
   const addBtn = host.querySelector('.ws-add') as HTMLButtonElement;
 
-  /* ---------------- storage (this browser only, decision 6) ---------------- */
-  try { model.restore(JSON.parse(localStorage.getItem(WS_KEY) || 'null')) } catch { /* storage off or unreadable: a fresh workspace */ }
+  /* ---------------- storage (decision 6: this browser's value, and the account's copy) ---------------- */
+  /* D11: a browser that holds no tabs of its own (after a sign-out, another browser, a sign-in: static/edge-client.js) starts
+     on the account's: the tabs this account opens, each with its own chart settings, written back before any page loads */
+  function fromAccount(): object | null {
+    const a = readAccount(localStorage.getItem(ACCOUNT_KEY));
+    if (!a) return null;
+    const tabs = a.tabs.filter(t => t.page === NEW || (typeof t.page === 'string' && !!pageInfo(t.page) && link.framed(t.page)));
+    for (const [settingKey, value] of settingsBack(a, tabs.map(t => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+    return { v:1, tabs, active:a.active, recent:[] };
+  }
+  try { const own = localStorage.getItem(WS_KEY); model.restore(own ? JSON.parse(own) : fromAccount()) } catch { /* storage off or unreadable: a fresh workspace */ }
   /* UD444 C (shared/workspace-open.ts): this window's open tabs under `open`, beside the other windows' lists. The tabs a
      reload restores stay those of the window that changed its tabs last (persist); a list written again (beat) keeps the
      rest of the value as it is, and never makes a value that is not there (a sign-out in another window removed it). */
@@ -421,8 +441,31 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const readWs = (): Record<string, any> | null => { try { const o = JSON.parse(localStorage.getItem(WS_KEY) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) && o.v === 1 ? o : null } catch { return null } };
   const writeWs = (o: object) => { try { localStorage.setItem(WS_KEY, JSON.stringify(o)) } catch { /* storage off: this page only */ } };
   const openIds = () => model.tabs.map(t => t.id);
-  const persist = () => writeWs({ ...model.save(), open:withOpen(readWs()?.open, win, openIds(), Date.now()) });
+  const persist = () => { writeWs({ ...model.save(), open:withOpen(readWs()?.open, win, openIds(), Date.now()) }); accountSoon() };
   const beat = () => { if (destroyed) return; const was = readWs(); if (was) writeWs({ ...was, open:withOpen(was.open, win, openIds(), Date.now()) }) };
+  /* D11: the account's copy of this window's tabs. Written ACCOUNT_WAIT after the last change of the tabs or of a tab's own
+     chart settings (the Terminal writes those: a storage event of its frame), when it differs from what this window last
+     held; the state a window starts on is no change (a browser opened again does not replace what another saved since), but
+     for tabs with a page in them on an account that keeps none yet */
+  const accountNow = () => { const s = model.save();
+    return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter(t => t.page === link.tickerPage).map(t => t.id)), Object.keys(localStorage), settingKey => localStorage.getItem(settingKey)), Date.now()) };
+  let accountTimer: ReturnType<typeof setTimeout> | 0 = 0, accountSig: string | null = null;
+  const keepOnAccount = (always = false) => {
+    if (accountTimer) clearTimeout(accountTimer);
+    accountTimer = 0;
+    if (destroyed) return;
+    try {
+      const text = accountNow(), sig = signature(text);
+      if (!always && sig === accountSig) return;
+      accountSig = sig; localStorage.setItem(ACCOUNT_KEY, text); link.saved?.(false);
+    } catch { /* storage off or full: the account keeps the copy it has */ }
+  };
+  const accountSoon = () => { if (accountTimer) clearTimeout(accountTimer); accountTimer = setTimeout(keepOnAccount, ACCOUNT_WAIT) };
+  const onSetting = (e: StorageEvent) => { if (isTabSetting(e.key) && e.newValue !== null) accountSoon() };
+  addEventListener('storage', onSetting);
+  /** the window closes: a change still waiting for the account goes out now */
+  const onHide = () => { if (accountTimer) keepOnAccount(); link.saved?.(true) };
+  addEventListener('pagehide', onHide);
   /** the window closes or takes its tabs down: its list goes (another window's tabs are not this window's to keep) */
   const leave = () => { const was = readWs(); if (was) writeWs({ ...was, open:withOpen(was.open, win, null, Date.now()) }) };
   const beatTimer = setInterval(beat, OPEN_BEAT);
@@ -864,17 +907,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     },
     activeFrame() { return model.active ? frames.get(model.active) || null : null },
     activeTab() { return model.current },
+    keep() { keepOnAccount(true) },
     tabOfWindow(w) { for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id); return null },
     destroy(forget = false) {
-      destroyed = true; closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
+      if (!forget && accountTimer) keepOnAccount();           // the tabs taken down (a narrow window): what changed is kept
+      destroyed = true; if (accountTimer) clearTimeout(accountTimer);
+      removeEventListener('storage', onSetting); removeEventListener('pagehide', onHide);
+      closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
       view.removeEventListener('keydown', onKey);
       clearInterval(beatTimer); removeEventListener('pagehide', leave); removeEventListener('pageshow', onShow);
       doc.removeEventListener('visibilitychange', onVisible); doc.removeEventListener('resume', beat);
-      if (forget) try { localStorage.removeItem(WS_KEY) } catch { /* storage off */ }
+      if (forget) try { localStorage.removeItem(WS_KEY); localStorage.removeItem(ACCOUNT_KEY) } catch { /* storage off */ }
       else leave();                                          // the tabs taken down (a narrow window): no longer open here
     },
   };
   if (!model.tabs.length) model.open(NEW, null, null);
+  try { if (readAccount(localStorage.getItem(ACCOUNT_KEY)) || model.tabs.every(t => t.page === NEW)) accountSig = signature(accountNow()) } catch { /* storage off */ }
   drawStrip();
   return api;
 }
