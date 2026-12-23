@@ -325,6 +325,18 @@ before step 9.
    three verifier sub-agents judge blind to the engine's scores, the jury is code (`judge.ts`, `judge2.py`), and the user
    answers a gallery (Y / N / R, one line, e.g. `R1b v029=Y/Y …`). Thresholds move only from these answers, on the training
    set, and each move is recorded with the answers it came from.
+   **Then test the indicators** (the plan of 2026-12-14, "Sidik jari"; ERRORS M1013: three families were refined without
+   it), after every new answer set, whether or not the geometry is still moving:
+   - the family's labels builder with `--indicators` writes every indicator of each answered picture
+     (`verification/chart_patterns/indicator_figures.ts`: the Terminal's formulas and the candles, on the bars up to the
+     one the user saw, seen from the breakout side, no price unit); `reversal_labels.ts` and `wedge_answer_labels.ts` do,
+     a new family's builder calls the same function;
+   - `indicator_study.py` compares accepted with refused (and with unsure) pictures of the same gallery, against shuffled
+     answers and against the best of ALL the indicators in each shuffle (`p_all`: with 260 figures and a few dozen answers
+     one of them always looks good), and prices each as a rule (wrong pictures refused less accepted ones lost);
+   - an indicator becomes a rule or a mark only when it separates there AND holds on the final test set, with the figure,
+     the direction and the test fixed before the answers (`indicator_gallery.ts`, which does not tell the user which
+     pictures are which). A gallery of the final test set never sets a limit. The rest stay in the fingerprint.
 7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked

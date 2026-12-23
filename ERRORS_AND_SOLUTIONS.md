@@ -9443,11 +9443,23 @@ in its staleness check.
   fingerprint section again, nor propose the test when the user asked about indicators.
 - **General class:** a step the user approved in a plan that never reached the workflow document agents follow is lost
   across sessions; any family refined by section 6 (every chart pattern, later ones too) misses it the same way.
-- **Solution (proposed, awaiting the user's confirmation, CP130):** the step goes into CHART_PATTERNS.md section 6 and
-  REFINE_HANDOFF.md; the labels builders write the fingerprint's indicator values beside the geometry and the derivation
-  weighs them the same way (derived, not typed), so every round tests them; the families already refined are tested now
-  and an indicator that separates becomes a derived rule, then confirmed on the final test set.
-- **Status:** open (EXEC CP130).
+- **Corrected (2026-12-23):** the answer to the user said the test had never been run; for the FLAG it had (2026-12-14,
+  EXEC.md "Studi sidik jari flag": no price or volume indicator fit to be a condition or a score). Wedges, doubles,
+  triples and continuation were the ones without it.
+- **Solution (CP130, the user 2026-12-23: "indikator lain juga"; "hanya galery wedge dan top / bottom pattern ya,
+  continuatiom tidak usah dulu"):** the step is in CHART_PATTERNS.md section 6 (step 6) and REFINE_HANDOFF.md; the labels
+  builders of doubles/triples and wedges write, with `--indicators`, 267 figures per answered picture
+  (`indicator_figures.ts`: averages, stops, momentum, volatility, volume, candles, the Alpha set, on bars up to the one the
+  user saw); `indicator_study.py` weighs them (`reports/indicator_study.md`).
+- **Result, training set:** doubles and triples (67 accepted, 28 refused, 7 unsure): none separates (the best one is
+  matched by luck in 41% of shuffles). Wedges: against the 10 refused, Bollinger %B and CCI at the last low separate, but
+  %B as a rule loses 34 of 177 accepted to refuse 3 of the 4 wrong ones left; against the 39 unsure, 30 figures separate, one theme:
+  how far the breakout closes beyond EMA20 (of the pictures the Loose limits pass, accepted 77 of 78 at 2.4 ATR or more, 58 of 78 at 1.8 or less) and how far the
+  last low lies under SMA50/EMA50 (it holds beyond the wedge's own geometry, p 0.0001). No indicator is a rule at a price
+  worth paying; the engine is unchanged.
+- **Status:** open: gallery I1 (wedges, the final test period) says whether the breakout's distance from EMA20 may mark a
+  wedge's quality; gallery R6 adds answers for doubles and triples (EXEC CP131). Continuation is not tested yet (the user:
+  not now); its builder has no `--indicators` until then.
 
 ### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; taken back in `111de8c` and rebuilt the same day in `d0dbee5`: type A for the main timeframe and main's reading for the short ones marked lower timeframe, on the session branch, not deployed)
 

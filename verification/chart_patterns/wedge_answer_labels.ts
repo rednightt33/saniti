@@ -9,7 +9,8 @@
    is where the price leaves, how long the price stays on one side, how far the last low dips under the lower line, the
    last leg against the width, the two lines' spans and drifts, the shortest and the last leg in bars, the last low
    against the low before it, and the bars from the close that left the wedge to the breakout. Writes labels/wedge.json:
-   answers and figures, no stock, date or price.
+   answers and figures, no stock, date or price. With --indicators it also writes every indicator of each picture
+   (indicator_figures.ts) to out/indicators/wedge.json, which indicator_study.py weighs against the answers (CP130).
 
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/wedge_answer_labels.ts */
@@ -17,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { indicatorFigures, type Row } from './indicator_figures.ts';
 import { loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
@@ -68,7 +70,13 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
     wait: at ? end - left : null, confirmed: p.times.confirmed !== null };
 }
-const items: unknown[] = [], missing: string[] = [];
+const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');
+/* the indicators at the bar the user saw last: the picture's cut, else the breakout, else the bar the user looked at */
+function row(source: string, kind: string, answer: string, whole: Stock, st: Stock, p: Pattern, figs: Record<string, unknown>, cut?: number, seenAt?: string, set = 'train') {
+  if(!IND) return;
+  const ref = cut !== undefined ? st.T.indexOf(whole.T[cut]) : p.times.confirmed ?? (seenAt ? st.T.findIndex(t => t >= seenAt) : st.T.length - 1);
+  rows.push({ source, kind, type: p.type, answer, set, figures: figs, indicators: indicatorFigures(whole, st, p, ref) });
+}
 for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8').split('\n').filter(l => /^[A-Z]\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'wedge_gallery', `key-${tag}.json`);
   /* D1 was drawn by the engine of CP93, whose last low followed the price without a limit: the same points' last low now
@@ -78,22 +86,27 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8'
   if(!fs.existsSync(keyFile)) throw new Error(`wedge_answer_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id ?? key.snapshot);
   if(!dataset) throw new Error(`wedge_answer_labels: no dataset with snapshot ${key.snapshot_id}`);
+  /* a gallery of the final test set confirms a finding and never sets a limit (CP130) */
+  if(key.set === 'test' && !IND) continue;
   const profile = key.profile === 'strict' || STRICT_TAGS.has(tag) ? 'strict' : 'loose';
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; cut_date_index?: number; cut?: number } | undefined;
-    if(answer === 'R') continue;
+    if(answer === 'R' && !IND) continue;                                // unsure: counts for neither side of a limit
     if(!it) throw new Error(`wedge_answer_labels: ${tag} ${id} is not in its key`);
     const got = find(dataset, it.ticker, profile, it.patternId) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId);
-    if(!got) { missing.push(`${tag} ${id}`); continue }
+    if(!got) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
     const cutIdx = it.cut_date_index ?? it.cut, whole = stocks.get(dataset + '/' + it.ticker)!;
-    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: got.p.type, answer, ...figures(got.p, got.st, undefined, typeof cutIdx === 'number' ? whole.T[cutIdx] ?? null : null) });
+    const figs = figures(got.p, got.st, undefined, typeof cutIdx === 'number' ? whole.T[cutIdx] ?? null : null);
+    if(answer !== 'R' && key.set !== 'test') items.push({ source: `${tag} ${id}`, kind: 'gallery', type: got.p.type, answer, ...figs });
+    row(`${tag} ${id}`, 'gallery', answer, whole, got.st, got.p, figs, typeof cutIdx === 'number' ? cutIdx : undefined, undefined, key.set ?? 'train');
   }
 }
 for(const c of JSON.parse(fs.readFileSync(path.join(LABELS, 'wedge_cases.json'), 'utf8')).cases){
   const got = find(c.dataset, c.ticker, 'loose', c.id);
   if(!got) { missing.push(c.case); continue }
   items.push({ source: c.case, kind: 'case', type: got.p.type, answer: c.answer, ...figures(got.p, got.st, c.seen_at) });
+  row(c.case, 'case', c.answer, stocks.get(c.dataset + '/' + c.ticker)!, got.st, got.p, figures(got.p, got.st, c.seen_at), undefined, c.seen_at);
 }
 /* a wedge the engine no longer draws on the same points (the engine changed since the gallery) has no figures: listed,
    not guessed; a case must be found */
@@ -101,3 +114,4 @@ const missedCases = missing.filter(m => !/^[A-Z]\d+ /.test(m));
 if(missedCases.length) throw new Error('wedge_answer_labels: a case is not found with the limits opened: ' + missedCases.join('; '));
 fs.writeFileSync(path.join(LABELS, 'wedge.json'), JSON.stringify({ about: 'Answers to the wedge galleries and the user\'s wedge screenshot cases, with the figures the derived limits judge (verification/chart_patterns/wedge_answer_labels.ts). No stock, date or price.', not_found: missing, items }, null, 1) + '\n');
 console.log(JSON.stringify({ items: items.length, not_found: missing.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}) }));
+if(IND){ const dir = path.join(HERE, 'out', 'indicators'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'wedge.json'), JSON.stringify(rows)); console.log(JSON.stringify({ indicators: rows.length, figures: Object.keys(rows[0]?.indicators ?? {}).length })) }

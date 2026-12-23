@@ -1,0 +1,118 @@
+/* EXEC-CHART-PATTERNS CP130 (the user 2026-12-23: "indikator lain juga"; "hanya galery wedge dan top / bottom pattern ya"):
+   the pictures that answer indicator_study.py. No indicator refused the wrong pictures at a price worth paying, but how far
+   the breakout closes beyond the 20-bar average (ATR, `ema20_ref`) followed the user's eye on wedges: of those the
+   Loose limits pass, 77 of 78 at 2.4 or more were accepted and 58 of 78 at 1.8 or less. Half the pictures here are weak breakouts (1.8 or less), half
+   strong ones (2.4 or more), in a random order; the page does not say which (the key does), so the answers stay blind.
+     --family wedge     the final test set (breakouts from test_from on; reports/final_test.md read its outcomes
+                        once, no answer or limit ever came from it): it confirms the wedge's figure.
+                        These answers never set a limit (the key says set: test; the labels builder leaves them out).
+     --family reversal  double and triple tops and bottoms from the training set, none shown before: there no indicator
+                        separated and only four wrong pictures are left, so more answers come first.
+   The Strict profile (the pages' default), the engine of the working tree, each picture cut at its breakout bar.
+
+     CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
+       verification/chart_patterns/indicator_gallery.ts --family wedge --tag I1 --out verification/chart_patterns/out/gallery_I1.html [--seed 5] */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FLAG_V0, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
+import { rng } from './items.ts';
+import { renderSvg } from './render.ts';
+import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
+const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5'));
+if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
+const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
+const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
+const NAME: Record<string, string> = WEDGE ? { falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge' }
+  : { double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top' };
+const seen = new Set<string>();
+for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
+  for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
+const r = rng(seed);
+type Item = Pattern & { ticker: string; group: string; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
+/* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
+   its end; a random half of the stocks is far more than 24 pictures need */
+const tickers = manifest.tickers.map((x: { ticker: string }) => x.ticker).map((t: string) => [r(), t] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).slice(0, 150).map((x: [number, string]) => x[1]);
+for(const ticker of tickers){
+  const all = load(ticker); if(all.dropped) continue;
+  const split = all.T.findIndex(t => t >= manifest.split.test_from); if(split < 0) continue;
+  const a = WEDGE ? Math.max(0, split - 450) : 0, b = WEDGE ? all.T.length : split;
+  const st: Stock = { ...all, T: all.T.slice(a, b), O: all.O.slice(a, b), H: all.H.slice(a, b), L: all.L.slice(a, b), C: all.C.slice(a, b), V: all.V.slice(a, b) };
+  stocks.set(ticker, st);
+  const atr = F.atr(all, {}).atr, e20 = F.ema(all, { length: 20 }).ema, s50 = F.sma(all, { length: 50 }).sma;
+  const away = (s: (number | null)[], i: number, d: number) => typeof s[i] === 'number' && typeof atr[i] === 'number' && (atr[i] as number) > 0 ? d * (all.C[i] - (s[i] as number)) / (atr[i] as number) : null;
+  for(const p of scanPatterns(st, cfg).patterns as Pattern[]){
+    if(!NAME[p.type] || p.times.confirmed === null || p.duplicateOf || seen.has(ticker + ' ' + p.id) || setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set !== SET) continue;
+    const cut = p.times.confirmed, far = p.anchors.filter(x => x.role !== 'lead_in' && x.kind === (p.dir === 1 ? 'L' : 'H') && x.index < cut).map(x => x.index), v = away(e20, cut + a, p.dir);
+    if(v === null) continue;
+    const group = v <= WEAK ? 'weak' : v >= STRONG ? 'strong' : 'middle'; count[group]++;
+    if(group === 'middle') continue;
+    let lt = cut;
+    if(WEDGE){ const hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1], bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'))!;
+      for(let u = hi2.index + 1; u <= cut; u++) if(p.dir * (st.C[u] - (bl.a.price + bl.slope * (u - bl.a.index))) > 0) { lt = u; break } }
+    (pools[`${group} ${p.dir}`] ??= []).push({ ...p, ticker, group, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+  }
+}
+console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count }));
+const picked: Item[] = [], used = new Set<string>();
+for(const group of ['weak', 'strong']) for(let i = 0; i < PER; i++){            // up and down in turn, one stock once where it can
+  const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
+  const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
+  cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) }
+for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
+const svgs: string[] = [], key: unknown[] = [], items: { id: string; dir: string }[] = [], letter = WEDGE ? 'i' : 'r';
+picked.forEach((p, i) => {
+  const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
+  svgs.push(renderSvg(stocks.get(p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
+  items.push({ id, dir: NAME[p.type] });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+});
+fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
+fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, items: key }, null, 1));
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
+const imgs: string[] = [];
+for(let k = 0; k < svgs.length; k += 12){
+  const part = svgs.slice(k, k + 12);
+  await page.setContent('<body style="margin:0">' + part.map((x, j) => `<div id="g${j}" style="display:inline-block;line-height:0">${x}</div>`).join('') + '</body>');
+  for(let j = 0; j < part.length; j++) imgs.push((await page.locator(`#g${j}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
+}
+await browser.close();
+const BTN = WEDGE ? [['Y', 'Ya, wedge'], ['G', 'Bukan: garis tidak pas'], ['S', 'Bukan: tidak menyempit'], ['O', 'Bukan: pola lain'], ['N', 'Bukan pola'], ['R', 'Ragu']]
+  : [['Y', 'Ya, layak'], ['P', 'Bukan: titik salah'], ['L', 'Bukan: neckline salah'], ['O', 'Bukan: pola lain'], ['N', 'Bukan pola'], ['R', 'Ragu']];
+const WHAT = WEDGE ? 'wedge' : 'double / triple top-bottom', ASK = WEDGE ? 'Apakah ini wedge yang layak dilaporkan?' : 'Apakah pola yang disebut mesin ini layak dilaporkan?';
+const MARKS = WEDGE ? 'Dua garis hitam = garis pola, digambar sampai candle saat harga keluar dari wedge; titik biru = titik pembentuk; garis merah = level breakout; segitiga ungu = candle breakout.'
+  : 'Titik biru = titik pembentuk pola; garis hitam = neckline (level breakout); segitiga ungu = candle breakout.';
+const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri ${WHAT} (${TAG})</title>
+<style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
+img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
+textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
+kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
+<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict. ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.</p>
+<div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${ASK}</div>
+<div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
+<input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
+<div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
+<div class="card" id="fin" style="margin-top:14px"><b id="ft">Jawaban Anda (terisi sendiri)</b><textarea id="ta" readonly></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#6b6b6b"></span></div></div>
+<script>const ITEMS=${JSON.stringify(items.map((x, i) => ({ id: x.id, dir: x.dir, img: imgs[i] })))},KEY='cp-ind-${TAG}',TAG='${TAG}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
+try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
+function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}
+function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · mesin menyebut ini: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
+ for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('nt').value=N[it.id]||'';$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
+ $('ta').value=text();const all=ITEMS.every(x=>A[x.id]);$('fin').classList.toggle('done',all);$('ft').textContent=all?'Selesai. Salin teks ini lalu tempel ke chat:':'Jawaban Anda (terisi sendiri)'}
+function ans(v){A[ITEMS[i].id]=v;try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}if(i<ITEMS.length-1){i++;show()}else{show();$('fin').scrollIntoView({behavior:'smooth'});$('ta').focus();$('ta').select()}}
+for(const b of B)b.onclick=()=>ans(b.dataset.v);$('pv').onclick=()=>{if(i>0){i--;show()}};$('nx').onclick=()=>{if(i<ITEMS.length-1){i++;show()}};
+$('nt').oninput=()=>{const v=$('nt').value.trim();if(v)N[ITEMS[i].id]=v;else delete N[ITEMS[i].id];try{localStorage.setItem(KEY+'-n',JSON.stringify(N))}catch(e){}$('ta').value=text()};
+document.addEventListener('keydown',e=>{if(e.target===$('nt'))return;const b=B[Number(e.key)-1];if(b)ans(b.dataset.v)});
+$('cp').onclick=async()=>{$('ta').focus();$('ta').select();try{await navigator.clipboard.writeText($('ta').value);$('msg').textContent='Tersalin.'}catch(e){$('msg').textContent='Teks sudah terpilih: tekan Ctrl+C / Cmd+C.'}};
+const first=ITEMS.findIndex(x=>!A[x.id]);i=first<0?ITEMS.length-1:first;show();</script></main></body></html>`;
+fs.writeFileSync(target, html);
+console.log(JSON.stringify({ tag: TAG, items: items.length, kb: Math.round(html.length / 1024), file: target }));

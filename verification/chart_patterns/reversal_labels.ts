@@ -10,7 +10,9 @@
    height), the decline into the pattern (heights), its height (ATR), the triple's neckline highs apart and its middle bottom apart from the others (shares of the
    height), the formation's length (bars, from the first extreme to the breakout, or to the bar the user looked at), and
    how many swings its legs pass over. Writes labels/reversal.json: answers and figures only, no stock, date or price.
-   Rerun after every new answer set or case, then derive_limits.py --write.
+   Rerun after every new answer set or case, then derive_limits.py --write. With --indicators it also writes every
+   indicator of each picture (indicator_figures.ts) to out/indicators/reversal.json, which indicator_study.py weighs
+   against the answers (CP130).
 
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/reversal_labels.ts */
@@ -18,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { indicatorFigures, type Row } from './indicator_figures.ts';
 import { loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
@@ -65,7 +68,13 @@ function figures(p: Pattern, st: Stock, seenAt?: string) {
     ...legs(p),
     skip: (p.fingerprint as Record<string, number>).skipped_points ?? 0, confirmed: p.times.confirmed !== null };
 }
-const items: unknown[] = [], missing: string[] = [];
+const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');
+/* the indicators at the bar the user saw last: the picture's cut, else the breakout, else the bar the user looked at */
+function row(source: string, kind: string, answer: string, whole: Stock, st: Stock, p: Pattern, cut?: number, seenAt?: string, set = 'train') {
+  if(!IND) return;
+  const ref = cut !== undefined ? st.T.indexOf(whole.T[cut]) : p.times.confirmed ?? (seenAt ? st.T.findIndex(t => t >= seenAt) : st.T.length - 1);
+  rows.push({ source, kind, type: p.type, answer, set, figures: figures(p, st, seenAt), indicators: indicatorFigures(whole, st, p, ref) });
+}
 const text = fs.readFileSync(path.join(LABELS, 'reversal_answers.txt'), 'utf8');
 for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`);
@@ -76,11 +85,12 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
-    if(answer === 'R') continue;                                       // unsure: counts for neither side of a limit
+    if(answer === 'R' && !IND) continue;                               // unsure: counts for neither side of a limit
     if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
     const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId), p = ps.find(q => q.id === it.patternId);
-    if(!p) { missing.push(`${tag} ${id}`); continue }
-    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
+    if(!p) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
+    if(answer !== 'R') items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
+    row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, key.set ?? 'train');
   }
 }
 const cases = JSON.parse(fs.readFileSync(path.join(LABELS, 'reversal_cases.json'), 'utf8')).cases;
@@ -88,7 +98,9 @@ for(const c of cases){
   const { st, ps } = scan(c.dataset, c.ticker, 'loose', c.id), p = ps.find(q => q.id === c.id);
   if(!p) { missing.push(c.case); continue }
   items.push({ source: c.case, kind: 'case', type: p.type, answer: c.answer, ...figures(p, st, c.seen_at) });
+  row(c.case, 'case', c.answer, stocks.get(c.dataset + '/' + c.ticker)!, st, p, undefined, c.seen_at);
 }
 if(missing.length) throw new Error('reversal_labels: not found with the limits opened: ' + missing.join('; '));
 fs.writeFileSync(path.join(LABELS, 'reversal.json'), JSON.stringify({ about: 'Answers to the galleries of double and triple tops and bottoms and the user\'s screenshot cases, with the figures the derived limits judge (verification/chart_patterns/reversal_labels.ts). No stock, date or price.', items }, null, 1) + '\n');
 console.log(JSON.stringify({ items: items.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}) }));
+if(IND){ const dir = path.join(HERE, 'out', 'indicators'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'reversal.json'), JSON.stringify(rows)); console.log(JSON.stringify({ indicators: rows.length, figures: Object.keys(rows[0]?.indicators ?? {}).length })) }
