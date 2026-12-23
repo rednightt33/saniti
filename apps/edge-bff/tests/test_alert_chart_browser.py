@@ -191,7 +191,12 @@ def test_a_layout_that_cannot_be_read_still_opens_the_ticker_and_the_timeframe(s
     f = alerts_page(page)
     f.locator(f'tr[data-id="{aid(0)}"] td').nth(1).click()
     got = wait_shown(page, sym='BBRI', tf='W', layout='Daily work')
-    assert got['says'], got                                              # and says why the layout is not there
+    for _ in range(100):                                                 # and says why the layout is not there, once the layout was asked for again
+        if got and got['says']:
+            break
+        page.wait_for_timeout(100)
+        got = page.evaluate(SHOWN)
+    assert got and got['says'], got
 
 
 def test_unsaved_work_is_asked_about_as_the_layout_menu_asks(start):

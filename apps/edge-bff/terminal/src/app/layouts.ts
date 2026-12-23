@@ -92,9 +92,10 @@ export function applyState(s: Record<string, string>, set: (k: string, v: string
 }
 
 interface Active { id: string; name: string; revision: number }
-/** D17: the request the shell left on this page's frame; `gone`: its layout no longer exists; `tried`: the ticker and the
+/** D17: the request the shell left on this page's frame; `why`: the sentence that says why its layout is not there; `tried`: the ticker and the
     timeframe were asked for already (a plan may answer with others), so the page only says the sentence */
-type Asked = AlertChart & { gone?: boolean; tried?: boolean };
+type Asked = AlertChart & { why?: string; tried?: boolean };
+const GONE = 'This alert\'s layout no longer exists.';
 const alertWords = (n: number) => n === 1 ? 'an alert' : `${n} alerts`;
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
 const ICON = {
@@ -335,17 +336,17 @@ export function initLayouts(ctx: Ctx) {
   const openLayout = async (id: string, ask?: AlertChart) => {
     if (active && id === active.id && !ask && !dirty()) { closeMenu(true); return }
     /* an alert's layout that no longer exists: nothing is left for it, so nothing is asked first (the check of 2026-12-23) */
-    if (ask && dirty() && await layoutsApi.get(id).then(() => false, e => e instanceof LayoutApiError && e.status === 404)) { hand({ ...ask, layout:null, gone:true }); takeAlert(); return }
+    if (ask && dirty() && await layoutsApi.get(id).then(() => false, e => e instanceof LayoutApiError && e.status === 404)) { hand({ ...ask, layout:null, why:GONE }); takeAlert(); return }
     await flush(); if (!(await okToLeave())) return;
     try {
       const l = await layoutsApi.get(id);
       await layoutsApi.mark(id, { opened:true }).catch(() => {});
       await load(l.state, { id:l.layout_id, name:l.name, revision:l.revision }, l.grid ?? null, ask);
     } catch (e: any) {
-      if (ask && e instanceof LayoutApiError && e.status === 404) { hand({ ...ask, layout:null, gone:true }); takeAlert(); return }
+      if (ask && e instanceof LayoutApiError && e.status === 404) { hand({ ...ask, layout:null, why:GONE }); takeAlert(); return }
       if (e instanceof LayoutApiError && e.status === 404) { await fetchList(); redrawOpen(); say('That layout no longer exists (deleted on another device or tab). The list is updated.', true) }
+      else if (ask) { hand({ ...ask, layout:null, why:e?.message || 'The alert\'s layout could not be opened. Try again in a minute.' }); takeAlert() }   // refused or no answer: the ticker and the timeframe still open
       else fail(e, 'The layout could not be opened. Try again in a minute.');
-      if (ask) { hand({ ...ask, layout:null }); takeAlert() }   // refused or no answer: the ticker and the timeframe still open
     }
   };
 
@@ -360,13 +361,13 @@ export function initLayouts(ctx: Ctx) {
     if (ask.layout && !(active?.id === ask.layout && !stale && owns())) { openLayout(ask.layout, ask); return }
     /* several charts: the one that shows the ticker is chosen and takes the timeframe, whichever was chosen before; none: chart 1 */
     const at = chartWith(gridNow(), ask.ticker);
-    if (at !== null) { markAlert(ask); hook!.show(at, ask.tf); if (ask.gone) say(`This alert's layout no longer exists. ${ask.ticker} is shown without it.`, true); return }
+    if (at !== null) { markAlert(ask); hook!.show(at, ask.tf); if (ask.why) say(`${ask.why} ${ask.ticker} is shown without it.`, true); return }
     if (gridNow()) hook!.show(0, null);
     const b = ask.tf ? document.querySelector<HTMLButtonElement>(`#timeframeGroup button[data-timeframe="${CSS.escape(ask.tf)}"]`) : null;
     const here = !!ask.tried || ask.ticker === ctx.SYMBOL, press = !ask.tried && !!b && !b.disabled && !b.classList.contains('active');
     // the page is built again (a reload on the ticker, the timeframe in place): the sentence is said on the new one, once
-    if (ask.gone && (!here || press)) hand({ ...ask, tried:true });
-    else if (ask.gone) { say(`This alert's layout no longer exists. ${ask.ticker} is shown without it.`, true); return }
+    if (ask.why && (!here || press)) hand({ ...ask, tried:true });
+    else if (ask.why) { say(`${ask.why} ${ask.ticker} is shown without it.`, true); return }
     alertOn({ ...ask, tf:here ? null : ask.tf });
     if (!here) location.reload();
     else if (press) b!.click();

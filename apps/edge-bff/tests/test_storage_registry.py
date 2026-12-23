@@ -42,6 +42,10 @@ DYNAMIC = {
     # EXEC-REFINE-23DEC D11: the Terminal tabs' own chart settings, read for the account's copy of the tabs and written back
     # from it (shared/workspace-account.ts settingsOf, settingsBack)
     ('shared/workspace-tabs.ts', 'settingKey'): ['ml.grid', 'mc.'],
+    # EXEC-REFINE-23DEC A7-F1: the shell asks which chart of a tab shows the alert's ticker (shared/workspace-tabs.ts tabTicker)
+    ('static/edge-app.js', 'settingKey'): ['ml.grid', 'mc.'],
+    # EXEC-REFINE-23DEC A7-F6: a tab's charts 2-4 started from their own part of the open layout, every key under mc.
+    ('terminal/src/app/grid/cell.ts', 'own + key'): ['mc.'],
     ('terminal/src/app/drawings.ts', 'key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'g.key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'repo.key(symbol'): ['ml.drawings.'],
