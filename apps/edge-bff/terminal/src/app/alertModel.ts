@@ -110,6 +110,15 @@ export type TestCondition = { kind: 'test'; test: Record<string, unknown>; src?:
 const isValue = (t: Target): t is { value: number } => !('kind' in t);
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
 
+/** the settings of an indicator an alert takes: every one of a registry indicator; of a Flow indicator those a condition reads
+    (`flow_params` of shared/alert-output-kinds.json, written from the alert-worker's own rule by its test
+    tests/flow-params.test.ts). A setting that only draws (Plot, a reference line's colour, Deviation bands) stays on the
+    chart: sent along, the worker refused the whole alert (the check of 2026-12-23) */
+export function alertParams(flowId: string | null | undefined, params: Record<string, unknown>): Record<string, unknown> {
+  const keys = flowId ? (KINDS as any).flow_params?.[flowId] as string[] | undefined : undefined;
+  return Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== undefined && (!keys || keys.includes(k))));
+}
+
 /** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
     other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
 export function hasAlertKind(id: string, flow: boolean): boolean {

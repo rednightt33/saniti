@@ -11,7 +11,7 @@ import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi'
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
-import { followed, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { alertParams, followed, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -113,7 +113,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
       group: 'price', groupLabel: 'Price', outLabel: label, pid: null }));
     for (const x of ctx.Ind.alertSources?.() ?? []) {
-      const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
+      const params = alertParams(x.flowId, x.params);
       const source: Source = x.flowId ? { kind: 'flow', metric: x.flowId, output: x.output, params } : { kind: 'indicator', indicator: x.reg.id, output: x.output, params };
       const kind = kindOf(source);
       if (kind === 'none') continue;
@@ -207,7 +207,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       if (!x.iid) continue;
-      const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
+      const params = alertParams(x.flowId, x.params);
       const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
