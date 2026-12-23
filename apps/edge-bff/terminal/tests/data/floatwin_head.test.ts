@@ -45,7 +45,8 @@ describe('UD442 B: the window heads', () => {
     const calls = [...pop.matchAll(/openWin\(\{[^\n]*/g)].map(m => m[0]);
     expect(calls).toHaveLength(1);                                    // EXEC-REFINE-23DEC D4/D22: a pick on the chart no longer opens the window a second way
     expect(calls[0]).toContain("head:k === 'inv' ? 'popin' : 'terminal'");
-    expect([...pop.matchAll(/store\.set\('ml\.win\.inv', JSON\.stringify\(\{[^}]*\}\)\)/g)].map(m => /pin:false/.test(m[0])).every(Boolean)).toBe(true);
+    expect(pop).not.toContain('ml.win.inv');                          // its place is the window's own to keep (ui/floatwin.ts) ...
+    expect(read('src/ui/floatwin.ts')).toContain('p = p && !!pinBtn;');   // ... which never pins a window without the pin button
     for (const f of ['src/app/instRetail.ts', 'src/app/algo/edgeAlgo.ts']) expect(read(f)).not.toContain("'popin'");
   });
 });

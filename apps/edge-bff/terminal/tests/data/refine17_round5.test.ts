@@ -123,7 +123,7 @@ describe('RF38: a picked broker is the one locked broker of Broker inventory', (
     expect(pick).toMatch(/lockOnly\(b\); redraw\(\)/);
     expect(pick).toMatch(/if\(codes === before\) lockSet\(lockWas\); else lockOnly\(b\)/);
     // the callers: the panel's sections, the pop-out windows, a legend box's broker, Inst vs Retail
-    for (const [f, re] of [['src/app/broker.ts', /brokerShared!?\.pick\(b\)/], ['src/app/popout.ts', /S\.pick\(/], ['src/app/indicators.ts', /brokerShared\?\.pick\(/], ['src/app/instRetail.ts', /\.pick\(/]] as const)
+    for (const [f, re] of [['src/app/broker.ts', /brokerShared!?\.pick\(b[,)]/], ['src/app/popout.ts', /S\.pick\(/], ['src/app/indicators.ts', /brokerShared\?\.pick\(/], ['src/app/instRetail.ts', /\.pick\(/]] as const)
       expect(re.test(read(f)), f).toBe(true);
   });
 });

@@ -754,7 +754,7 @@ export function initFlowIndicators(ctx: Ctx) {
          counts from the picked date */
       ...(byKey.end ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to, side:'load', top:'5', investors:[...(byKey.investors?.options || [])], lines:true }),
           pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
-        : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick a period on the chart: count from its first day' } : {}),
+        : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick the period to count on the chart' } : {}),
       /* D19: the picked period, shaded on the price chart while it is picked (app/indicators.ts EndLabels) */
       ...(brokerLines && ownAxis ? { pickSpan:(p: any): [string, string] | null => { const e = pickedEnd(p); return e ? [String(p.start).slice(0, 10), e] : null } } : {}),
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
