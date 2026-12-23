@@ -273,8 +273,10 @@ export function sideWords(p: Panel, n: number): { head: [string, string]; sub: [
 }
 /** the two list columns of a ranked panel (card: 10 per side; window: 20) */
 export function rankLists(p: Panel, items: Item[], n: number): string {
-  const [a, b] = splitItems(p, items, n), r = p.rank!, w = sideWords(p, n);
-  return `<div class="lbb">${listCol(w.head[0], w.sub[0], a.map(x => toListRow(p, x, 0)), { sel: S.sel })}${listCol(w.head[1], w.sub[1], b.map(x => toListRow(p, x, 1)), { sel: S.sel, start: r.split === 'top' ? n : 0 })}</div>`;
+  const [a, b] = splitItems(p, items, n), r = p.rank!, w = sideWords(p, n), A = a.map(x => toListRow(p, x, 0)), B = b.map(x => toListRow(p, x, 1));
+  // one order in two columns has one scale: rank 11's bar is its size against rank 1's (it was drawn against its own column)
+  const max = r.split === 'top' ? Math.max(0, ...A.map(x => Math.abs(x.bar ?? x.v))) : undefined;
+  return `<div class="lbb">${listCol(w.head[0], w.sub[0], A, { sel: S.sel })}${listCol(w.head[1], w.sub[1], B, { sel: S.sel, start: r.split === 'top' ? n : 0, max })}</div>`;
 }
 /** the stock tooltip of a row (D-31: the figures too) */
 export { tipOf };

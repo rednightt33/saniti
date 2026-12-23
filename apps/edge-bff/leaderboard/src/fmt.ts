@@ -9,6 +9,12 @@ export const fin = (v: unknown): v is number => typeof v === 'number' && Number.
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
 
+/** a signed rupiah amount in a narrow column: the shared `rp`, an amount under Rp 1 million in thousands ("+Rp 691.3K"), so
+    that it is no wider than the others (it was the column's widest: "+Rp 691,325") */
+export function rpCol(v: number | null | undefined): string {
+  if (!fin(v) || Math.abs(v) >= 999_950 || Math.abs(v) < 1000) return rp(v, true);
+  return `${sign(v)}Rp ${(Math.abs(v) / 1e3).toFixed(1)}K`;
+}
 /** a short axis amount ("+10B", "−1T", "+500K"): a tick at a round step drops its zero decimals, and an amount under
     Rp 1 million keeps its K (the shared `amount` reads "0" there, which would name several ticks alike) */
 export function rpAxis(v: number): string {

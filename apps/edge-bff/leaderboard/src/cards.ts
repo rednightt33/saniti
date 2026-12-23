@@ -6,7 +6,7 @@ import * as P from './panels.ts';
 import { drawScatter, drawSessions, treemap, type ListRow } from './charts.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { drawTable, type Col } from './table.ts';
-import { cls, dShort, esc, fin, int, pctNz, price, rp, rpAxis, snum } from './fmt.ts';
+import { cls, dShort, esc, fin, int, pctNz, price, rp, rpAxis, rpCol, snum } from './fmt.ts';
 import { fullSum, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
 import type { NRRow, Num, Stock } from './types.ts';
 import { W } from './words.ts';
@@ -181,7 +181,7 @@ export function p3Html(id: string, rows: NonNullable<Exclude<ReturnType<typeof P
   const R = rows.filter(r => fin(r.last)).sort((a, b) => (b.last as number) - (a.last as number)), mx = Math.max(1, ...R.map(r => Math.abs(r.last as number)));
   return `<div class="p3"><div class="p3h"><span>${esc(W.p3.cols.s)}</span><span></span><span>${esc(W.p3.cols.net)} ${esc(C.wLabel(P.wOf(id)))}</span><span>${esc(W.p3.cols.nv)}</span><span>${esc(W.p3.cols.p)}</span></div>${R.map(r => {
     const l = r.last as number, nv = fin(r.val) && r.val > 0 ? (l / r.val) * 100 : null;
-    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pctNz(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${int(r.pc)} of its own year` : ''}`)}"><b>${esc(r.sec)}</b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pctNz(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${int(r.pc)}` : '—'}</span></div>`;
+    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pctNz(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${int(r.pc)} of its own year` : ''}<div class="tipb">${esc(W.p3.bar)}</div>`)}"><b>${esc(r.sec)}</b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pctNz(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${int(r.pc)}` : '—'}</span></div>`;
   }).join('')}</div>`;
 }
 function p3Body(id: string, el: HTMLElement) {
@@ -308,7 +308,7 @@ export function b6Rows(): B6Row[] | string {
 const b6Same = (r: B6Row) => (fin(r.reg) && r.reg !== 0 ? Math.sign(r.reg) === Math.sign(r.nr) : null);
 export const B6_BASE = [{ k: 'abs', dir: -1 as const }];
 export function b6Cols(card: boolean): Col<B6Row>[] {
-  const c = W.b6.cols, n = W.b6.info, net = (k: string, label: string, w: number, f: (r: B6Row) => Num, info: string): Col<B6Row> => ({ k, label, w, info, get: f, html: r => `<td class="${cls(f(r))}">${k === 'tot' ? `<b>${esc(rp(f(r), true))}</b>` : esc(rp(f(r), true))}</td>` });
+  const c = W.b6.cols, n = W.b6.info, net = (k: string, label: string, w: number, f: (r: B6Row) => Num, info: string): Col<B6Row> => ({ k, label, w, info, get: f, html: r => { const t = esc(rpCol(f(r))).replace('Rp ', '<span class="cur">Rp </span>'); return `<td class="${cls(f(r))}">${k === 'tot' ? `<b>${t}</b>` : t}</td>` } });
   return [
     { k: 't', label: card ? c.t : W.table.t, l: true, text: true, cut: !card, w: card ? 64 : 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
     net('nr', c.nr, card ? 104 : 120, r => r.nr, n.nr(P.boardWord())), net('reg', c.reg, card ? 104 : 120, r => r.reg, n.reg), net('tot', c.tot, 96, r => r.tot, n.tot),

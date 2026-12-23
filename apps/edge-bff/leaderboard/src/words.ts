@@ -179,6 +179,7 @@ export const W = {
     foot: 'Net = sum of the group\'s net over the sector\'s stocks · tag = net ÷ the sector\'s value traded over the same broker dates · pctl = against the sector\'s own windows of the same length in the previous 252 sessions (at least 60)',
     read: 'Bars point right for net buying, left for net selling. The percentage shows the net against the sector\'s own value traded; the dot shows where this window sits in the sector\'s own year.',
     cols: { s: 'Sector', net: 'Net', nv: '÷ value', p: 'Pctl' },
+    bar: 'Bar: the sector\'s net, against the largest in this list; to the right bought, to the left sold.',
   },
   p4: {
     title: 'Largest net buy and net sell', sides: ['Net buy', 'Net sell'], sideSub: ['Ranked by net · highest first', 'Ranked by net · lowest first'],

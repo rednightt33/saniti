@@ -231,7 +231,7 @@ svg{flex:none}
 .inf:hover,.inf:focus-visible{color:var(--text)}
 .inf[hidden]{display:none}
 /* label, 3 px, the ⓘ, 1 px, the sort mark in the cell's padding; the figures under a head with an ⓘ end where its text ends (KS-40) */
-.tbl.lbt th .inf{margin:0 1px 0 3px}.tbl.lbt:not(.noinf) td.hi{padding-right:calc(14px + var(--inf,0px))}
+.tbl.lbt th .inf{margin:0 1px 0 3px}.tbl.lbt:not(.noinf) td.hi{padding-right:calc(14px + var(--inf,0px))}.tbl.lbt.dn1:not(.noinf) td.hi{padding-right:calc(12px + var(--inf,0px))}
 button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;min-height:0;justify-content:center;font:inherit;vertical-align:-3px}
 .tbl.lbt.noinf .inf{display:none}
 .inf:focus-visible{outline:2px solid var(--focus-ring)}
@@ -244,6 +244,14 @@ button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;mi
    head is as wide as its label, reads right-aligned with its figures and never moves when it is sorted */
 .tbl.lbt th,.tbl.lbt td{padding:0 14px 0 var(--pl,0px)}   /* --pl: a window's cells start 10 px in (its rule gives the value only, so the sort mark's room and --gp hold there too) */
 .tbl.lbt th:first-child,.tbl.lbt td:first-child{padding-left:max(var(--s-4),var(--pl,0px))}
+/* the denser type of a card that cannot hold its columns whole with equal gaps (table.ts fit): 10 px heads (the sort mark still
+   whole in the padding), then 11 px figures, then, on a phone, narrow paddings with the
+   mark's arrow alone, and at 360 px the figures without "Rp" (the ones that carry `.cur`) */
+.tbl.lbt.dn1 th,.tbl.lbt.dn1 td{padding-right:12px}.tbl.lbt.dn1.lr th:first-child,.tbl.lbt.dn1.lr td:first-child{padding-right:4px}   /* lr: a figure follows the first column */
+.tbl.lbt.dn1 th{font-size:10px;letter-spacing:0}.tbl.lbt.dn1 th .ar{font-size:8px;letter-spacing:-.9px}
+.tbl.lbt.dn2 td,.tbl.lbt.dn2 td .sym{font-size:11px}
+.tbl.lbt.dn3 th,.tbl.lbt.dn3 td{padding-right:6px}.tbl.lbt.dn3 th.wr:not(:first-child){padding-left:2px}.tbl.lbt.dn3 th:first-child,.tbl.lbt.dn3 td:first-child{padding-left:max(4px,var(--pl,0px))}
+.tbl.lbt.dn3 th .ar{font-size:7px;text-indent:0}.tbl.lbt.dn3 th .ar span,.tbl.lbt.dn4 .cur{display:none}
 .tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}

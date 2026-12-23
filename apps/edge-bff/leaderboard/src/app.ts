@@ -214,22 +214,25 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   window.addEventListener('lb-pick', e => select((e as CustomEvent).detail as string));
   window.addEventListener('lb-open', e => { const d = (e as CustomEvent).detail as { id: string; sec?: string }; openWin(d.id, $(`#card-${d.id} .fwx`, view), d.sec) });
   /* ---------------- the tooltip of a row, a tile, a sector (D-31: the figures too) ---------------- */
-  const tip = document.createElement('div'); tip.className = 'ttip lbtip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  const tip = document.createElement('div'); tip.className = 'ttip lbtip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); let tipAt: Element | null = null, tapAt = 0;
+  // a tap reads the tooltip until the next tap or a scroll: the row it selects may move the page under the finger, which is no leaving
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { tip.hidden = true; tapAt = e.timeStamp } }, true);
   document.addEventListener('mouseover', e => {
     const el = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null;
-    if (!el) { tip.hidden = true; return }
-    tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
+    if (!el) { if (!tapAt || e.timeStamp - tapAt > 1200) tip.hidden = true; return }
+    tipAt = el; tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
   });
   /* D16: an ⓘ reads with the keyboard too: focused itself (beside a title), or its header focused; Escape and a blur close it */
   const infOf = (t: Element | null) => (t?.matches?.('.inf[data-tip], th.sort[data-tip]') ? t : null) as HTMLElement | null;
   document.addEventListener('focusin', e => {
     const t = e.target as Element, el = infOf(t); if (!el || !t.matches(':focus-visible')) return;
-    tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
+    tipAt = el; tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
     const b = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left)) + 'px'; tip.style.top = (b.bottom + 6 + h > innerHeight ? b.top - h - 6 : b.bottom + 6) + 'px';
   });
   document.addEventListener('focusout', e => { if (infOf(e.target as Element)) tip.hidden = true });
   document.addEventListener('mousemove', e => { if (tip.hidden) return; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 16) + 'px' });
-  document.addEventListener('scroll', () => { tip.hidden = true }, true);
+  // what scrolled holds what the tooltip speaks of: a tap that moves other tables to its stock keeps the sentence readable (D15 on a phone)
+  document.addEventListener('scroll', e => { if (!tipAt || (e.target as Node).contains(tipAt)) tip.hidden = true }, true);
   /* ---------------- a resize redraws the charts once it settles (D-12) ---------------- */
   let rz = 0, lastW = innerWidth;
   addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => { if (Math.abs(innerWidth - lastW) < 2) return; lastW = innerWidth; fill(); if (S.win) drawWin() }, 180) });

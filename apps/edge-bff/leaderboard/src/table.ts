@@ -48,7 +48,8 @@ export interface TableSpec<R> {
   /** the sort when none is chosen (the table's own order) */
   base?: SortKey[];
   /** the column whose header carries the mark of a base order by a key with no column (the size of a signed figure: D18's
-      mockup marks the Off-board column); its ⓘ says the order. No note then */
+      mockup marks the Off-board column); its ⓘ says the order. No note then, and the first click turns the mark round (▲: the
+      check of 2026-12-23, a click that changed the order and left the mark as it was) */
   baseAt?: string;
   /** whether the heads show their ⓘ (they fit), told after each fit: a card's title carries the terms when they do not */
   onInfo?: (shown: boolean) => void;
@@ -57,6 +58,8 @@ export interface TableSpec<R> {
   /** RF16: where the sort note stands when not above the table (a window's search row); its Clear sort works there */
   noteIn?: HTMLElement;
 }
+/** the density classes (leaderboard.css), each on top of the one before */
+const DENSE = ['dn1', 'dn2', 'dn3', 'dn4'];
 export interface TableView { update(rows?: unknown[]): void; select(reveal?: boolean): void; el: HTMLElement }
 interface Live extends TableView { scrolled(from: Node): void }
 const TABLES = new Map<HTMLElement, Live>();
@@ -184,7 +187,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
       const at = !ks.length && o.baseAt === th.dataset.k ? cur.findIndex(x => colOf(x.k)?.hid) : -1, i = at >= 0 ? at : cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
       th.classList.toggle('on', on); th.setAttribute('aria-sort', on ? (cur[i].dir > 0 ? 'ascending' : 'descending') : 'none');
-      (th.querySelector('.ar') as HTMLElement).textContent = sortMark(cur, at >= 0 ? cur[at].k : th.dataset.k as string).trim();
+      const m = sortMark(cur, at >= 0 ? cur[at].k : th.dataset.k as string).trim(); (th.querySelector('.ar') as HTMLElement).innerHTML = m.slice(0, 1) + (m.length > 1 ? `<span>${m.slice(1)}</span>` : '');
     });
     const label = (k: string) => colOf(k)?.label ?? k;
     const hidKey = !ks.length && !o.baseAt && cur.some(x => colOf(x.k)?.hid);
@@ -264,10 +267,16 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     for (const r of cand) live.forEach(({ c }, j) => { const h = c.html(r), n = wide(h), t = best[j]; if (t.length < 3 || n > t[t.length - 1].n) { t.push({ h, n }); t.sort((x, y) => y.n - x.n); if (t.length > 3) t.pop() } });
     // a header's room: its label (on one line, on two, down to its longest word) and its padding, in whose right part the
     // sort mark stands (T9), so neither the label nor the mark is ever cut
+    /** the table laid out at a density (the check of 2026-12-23, KNOWN SLOP KS-01, KS-40: the Foreign card cut its last column at
+        1280 px and showed uneven gaps up to 1600): 0 the page's own type, 1 smaller heads, 2 smaller figures too, 3 narrow
+        paddings too (a phone; the sort mark without its rank, which the note names), 4 figures without their "Rp" */
+    const at = (dense: 0 | 1 | 2 | 3 | 4, infs: boolean) => {
+    DENSE.forEach((c, i) => table.classList.toggle(c, dense > i)); table.classList.toggle('lr', !live[1]?.c.l);
+    const dc = DENSE.filter((_, i) => dense > i).join(' ') + (live[1]?.c.l ? '' : ' lr');
     const box = document.createElement('div');
     box.className = 'tfit'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}${c.gp ? ' gpl' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span>${c.info ? `<span class="mi">${INFO(c.label, c.info)}</span>` : ''}${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
-      + `<table class="tbl lbt"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
+    box.innerHTML = `<table class="tbl lbt ${dc}"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}${c.gp ? ' gpl' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span>${c.info ? `<span class="mi">${INFO(c.label, c.info)}</span>` : ''}${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
+      + `<table class="tbl lbt ${dc}"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
     host.appendChild(box);
     const sw = (e: Element) => e.getBoundingClientRect().width;
     const B = [...box.children[1].querySelectorAll('tr:first-child > td')].map(x => Math.ceil(sw(x))), H: number[] = [], Hm: number[] = [], H2: number[] = [], I: number[] = [];
@@ -275,11 +284,11 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     ths.forEach((th, j) => {
       const cs = getComputedStyle(th), inf = th.querySelector('.mi .inf'), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk + (I[j] = inf ? Math.ceil(sw(inf)) + 4 : 0), mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
       let two = Infinity; for (let k = 1; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
-      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) + (j ? 5 : 0) : H[j];   // 5: a wrapped head's left room (th.wr)
+      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) + (j ? (dense >= 3 ? 2 : 5) : 0) : H[j];   // 5 (2 at the smallest type): a wrapped head's left room (th.wr)
     });
     box.remove();
     table.style.setProperty('--mk', `${mk}px`);
-    if (!H.some(x => x > 0) || B.length !== live.length) return;           // not laid out (hidden): the widths stay as specified
+    if (!H.some(x => x > 0) || B.length !== live.length) return null;      // not laid out (hidden): the widths stay as specified
     /* UI_TABLES_LAYOUT T1 (EXEC-REFINE-23DEC D18, the user 2026-12-23: "jarak antara kolom harus rapi"): the width left over
        goes into the gaps, equal in a typical row (each column's median text width, read from the rows drawn). A head on one
        line can be so much wider than its figures that the gaps cannot be equal: then the heads take two lines where they
@@ -287,7 +296,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th'), avail = tw.clientWidth;
     table.style.setProperty('--gp', '0px');
     // a figure's head with an ⓘ: the text ends on its figures' edge (KS-40), so the figures leave the ⓘ's room at their right (`hi`)
-    const hang = live.map(({ c }, j) => (c.info && !c.l ? I[j] : 0)); if (I.some(x => x > 0)) table.style.setProperty('--inf', `${Math.max(...I)}px`);
+    const hasInf = I.some(x => x > 0), hang = live.map(({ c }, j) => (c.info && !c.l ? I[j] : 0));
     if (hang.some(x => x > 0)) table.classList.add('noinf');       // the paddings below are read without it, `lay` adds it
     const drawnRows = [...tb.querySelectorAll('tr[data-t]')] as HTMLTableRowElement[], cs = live.map(({ i }) => getComputedStyle(drawnRows[0]?.cells[i] ?? heads[i]));
     const pl = cs.map(c => parseFloat(c.paddingLeft) || 0), pr = cs.map(c => parseFloat(c.paddingRight) || 0), left = live.map(({ c }) => !!c.l), med = live.map(({ i }) => median(drawnRows.map(r => cellText(r.cells[i]))));
@@ -298,8 +307,21 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
       const g = W1.slice(1).map((_, k) => gapAt(W1, med, left, k, P1, R1));
       return { inf, sum, W1, pad: Math.max(0, ...sp.pad), over: sum > avail + 0.5, spread: g.length ? Math.max(...g) - Math.min(...g) : 0, wrap: W1.map((x, j) => x < one[j] - 0.5) };
     };
-    const hasInf = I.some(x => x > 0), tries = [...(hasInf ? [lay(true, false), lay(true, true)] : []), lay(false, false), lay(false, true)];
-    const l = tries.find(t => !t.over && t.spread <= 1.5) ?? tries.filter(t => !t.over).sort((a, b) => a.spread - b.spread)[0] ?? tries[hasInf ? 2 : 0];
+      return (infs ? (hasInf ? [lay(true, false), lay(true, true)] : []) : [lay(false, false), lay(false, true)]).map(t => ({ ...t, dense, hasInf, I, heads, cols }));
+    };
+    // the first layout that shows every column whole with equal gaps: with the heads' ⓘ first (D16), then without, then smaller
+    // figures; else the evenest whole one; else the narrowest, which scrolls sideways
+    const all: NonNullable<ReturnType<typeof at>> = []; let l: typeof all[number] | undefined;
+    for (const [d, i] of [[0, true], [1, true], [0, false], [1, false], [2, false], [3, false], [4, false]] as const) {
+      if (d && host.closest('.fw') && all.some(x => !x.over)) break;        // a window has room: its type stays the page's
+      const t = at(d, i); if (!t) return;
+      if ((l = t.find(x => !x.over && x.spread <= 1.5))) break;
+      all.push(...t);
+    }
+    l ??= all.filter(t => !t.over).sort((a, b) => a.spread - b.spread)[0] ?? all.sort((a, b) => a.sum - b.sum)[0];
+    const { heads, cols, hasInf, dense } = l;
+    DENSE.forEach((c, i) => table.classList.toggle(c, dense > i));
+    if (hasInf) table.style.setProperty('--inf', `${Math.max(...l.I)}px`);
     live.forEach(({ i }, j) => { cols[i].style.width = `${l.W1[j].toFixed(2)}px`; heads[i].classList.toggle('wr', l.wrap[j]) });
     table.style.setProperty('--gp', `${l.pad.toFixed(2)}px`);      // the one text column after a figure (`gpl`)
     table.style.minWidth = `${l.sum}px`;
@@ -321,7 +343,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     scrolled(from) { paint(); if (from === tw) cue() },
   };
   // a click starts from the order shown: a header of the table's own order reverses it, another header sorts by itself
-  const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true); fitRows() };
+  const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : o.baseAt === c.k ? [{ k: c.k, dir: -1 as const }] : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true); fitRows() };
   if (o.noteIn && !(o.noteIn as HTMLElement & { _clr?: boolean })._clr) { (o.noteIn as HTMLElement & { _clr?: boolean })._clr = true; o.noteIn.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows() } }) }
   host.addEventListener('click', e => {
     const t = e.target as HTMLElement;

@@ -7,6 +7,7 @@ import * as P from '../src/panels.ts';
 import { b4Cols, b5Cols, b6Cols, b6Rows, B6_BASE } from '../src/cards.ts';
 import { S } from '../src/state.ts';
 import { W } from '../src/words.ts';
+import { rp, rpCol } from '../src/fmt.ts';
 import { boot } from './boot.ts';
 
 beforeAll(boot);
@@ -53,4 +54,17 @@ describe('D18: the Foreign table', () => {
     const gaps = at.slice(1).map((a, i) => a[0] - at[i][1]); expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.01);
     expect(gapExtrasLR(w, med, left, free, pl, pr)[4]).toBeCloseTo(0, 6);                       // the other pages' rule is unchanged
   });
+});
+describe('the check of 2026-12-23 (agents_20261223-refine-r1, area 1)', () => {
+  it('a rank panel with one order in two columns has one scale: rank 11 is drawn against rank 1', () => {
+    S.tab = 'blk'; const p = P.PANELS.b2, items = p.rank!.items(P.wOf('b2')); if (typeof items === 'string') throw new Error(items);
+    const n = Math.min(3, items.length >> 1), html = P.rankLists(p, items, n), w = [...html.matchAll(/<i class="nv" style="width:([\d.]+)%/g)].map(m => +m[1]);
+    const [a, b] = P.splitItems(p, items, n), v = [...a, ...b].map(x => Math.abs(x.v)); expect(w.length).toBe(v.length); expect(w[0]).toBe(100);
+    w.forEach((x, i) => expect(x).toBeCloseTo(Math.max(2, (v[i] / v[0]) * 100), 1)); expect(w[n]).toBeLessThan(100);
+  });
+  it('an amount under Rp 1 million is written in thousands in the Foreign table, never wider than the others', () => {
+    expect(rpCol(691_325)).toBe('+Rp 691.3K'); expect(rpCol(-691_325)).toBe('\u2212Rp 691.3K'); expect(rpCol(999_949)).toBe('+Rp 999.9K');
+    for (const v of [null, 0, 512, 999_960, 1.2e6, -9.75e10]) expect(rpCol(v)).toBe(rp(v, true));
+  });
+  it('the sector bars say what they are', () => { expect(W.p3.bar).toMatch(/^Bar: .+ in this list;/); expect(one(W.p3.bar)).toBe(1) });
 });
