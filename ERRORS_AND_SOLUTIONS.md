@@ -9428,6 +9428,27 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1013 — Chart patterns: the refine rounds never tested the indicator fingerprints the plan named, so no indicator was weighed for wedges, doubles, triples or continuation (found 2026-12-23 by the user; open)
+
+- **Symptom:** the user, after the wedge, double/triple and continuation refine rounds: "Kenapa kamu tidak pakai
+  indikator-indikator technical? ... Kalau tidak salah ada konstelasi indikator technical yang dipakai deh", then
+  "kenapa kamu bisa kelewat?". The rounds set every limit from geometry alone; no indicator was compared between the
+  pictures the user accepted and refused.
+- **Verified cause (documents and code):** the plan of 2026-12-14 (EXEC.md EXEC-CHART-PATTERNS, "Sidik jari" and "Sidik
+  jari: daftar lengkap", from the user's MD 03) records the indicators per pattern and makes one a condition once it
+  separates the accepted from the refused on the training set and holds on the locked final test set; the road every
+  pattern takes (CHART_PATTERNS.md section 6, steps 1 to 10) and REFINE_HANDOFF.md, which the rounds follow, carry no
+  such step; the labels builders (`reversal_labels.ts`, `wedge_answer_labels.ts`, `wave_answer_labels.ts`) and
+  `scripts/chart_pattern_limits.py` read geometry only. The agent followed the road and did not read the plan's
+  fingerprint section again, nor propose the test when the user asked about indicators.
+- **General class:** a step the user approved in a plan that never reached the workflow document agents follow is lost
+  across sessions; any family refined by section 6 (every chart pattern, later ones too) misses it the same way.
+- **Solution (proposed, awaiting the user's confirmation, CP130):** the step goes into CHART_PATTERNS.md section 6 and
+  REFINE_HANDOFF.md; the labels builders write the fingerprint's indicator values beside the geometry and the derivation
+  weighs them the same way (derived, not typed), so every round tests them; the families already refined are tested now
+  and an indicator that separates becomes a derived rule, then confirmed on the final test set.
+- **Status:** open (EXEC CP130).
+
 ### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; taken back in `111de8c` and rebuilt the same day in `d0dbee5`: type A for the main timeframe and main's reading for the short ones marked lower timeframe, on the session branch, not deployed)
 
 - **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
