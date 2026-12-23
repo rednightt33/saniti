@@ -6,7 +6,7 @@ import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
 import {
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
-  homeX, homeY, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
+  historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
   poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
@@ -181,15 +181,36 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     expect(b.an.map(p => p.role)).toEqual(['extreme_1', 'neckline', 'extreme_2']); expect(b.xStart).toBe(130);
     expect(homeX(b)).toEqual(homeX(a));
   });
-  it('the dates: from the first point, 0.8 of its length before and 0.5 of empty future after the newest bar', () => {
-    const [a, b] = homeX(g), len = 199 - 120;
-    expect(a).toBeCloseTo(120 - 0.8 * len, 9); expect(b).toBeCloseTo(199.5 + 0.5 * len, 9);
+  /* D5 (EXEC-REFINE-23DEC, UD516, the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
+     sejarah") */
+  it('the dates: three times the pattern\'s length of history before its first point, 0.5 of empty future after the newest bar', () => {
+    const [a, b] = homeX({ xStart: 500, xEnd: 540, last: 549 });
+    expect(a).toBeCloseTo(500 - 3 * 40 - 0.5, 9); expect(b).toBeCloseTo(549.5 + 0.5 * 49, 9);
+    expect(historyBars(40)).toBe(120);
+  });
+  it('a pattern of 20 bars or more fills about a quarter of the width: 22 % as its last point is made, 19 % when the candles since are half its length', () => {
+    for (const len of [20, 40, 130, 250]) for (const [since, least] of [[0, 0.215], [Math.floor(len / 2), 0.185]]) {
+      const [a, b] = homeX({ xStart: 1000, xEnd: 1000 + len, last: 1000 + len + since }), share = len / (b - a);
+      expect(share).toBeGreaterThan(least); expect(share).toBeLessThan(0.25);
+    }
+  });
+  it('a short pattern (4 bars) shows 60 whole candles of history, as one of 20 bars does', () => {
+    const [a, b] = homeX({ xStart: 500, xEnd: 504, last: 505 });
+    expect(a).toBe(439.5); expect(500 - Math.ceil(a)).toBe(60); expect(b).toBe(515.5);        // 10 bars of empty future at least
+    expect(homeX({ xStart: 500, xEnd: 520, last: 520 })[0]).toBe(439.5);
+  });
+  it('a stock with less history shows what it has; a first point before the bars drawn counts from their first', () => {
+    expect(homeX({ xStart: 30, xEnd: 60, last: 70 })[0]).toBe(-0.5);
+    expect(homeX({ xStart: -400, xEnd: 60, last: 70 })).toEqual([-0.5, 70.5 + 0.5 * 70.5]);
   });
   it('PS-R1/PS-R7: the prices hold every candle of the first view\'s dates, every point (the pole\'s start too) and the levels, with 10 % of room', () => {
-    // the bars of the default dates (homeX: 56.8 to ...) lie between 850 and 1000; older bars far lower stay out
-    const lo = keys.map((_, i) => (i < 50 ? 100 : 850)), hi = keys.map((_, i) => (i < 50 ? 200 : 1000));
+    // the pattern of 40 bars on 400 bars (its points 200 later); the bars of the default dates (homeX: 199.5 to ...) lie
+    // between 850 and 1000; older bars far lower stay out
+    const more = Array.from({ length: 400 }, (_, i) => `k${String(i).padStart(3, '0')}`), later = (k: string) => `k${+k.slice(1) + 200}`;
+    const g = geoOf({ ...r, t_start: 'k320', anchors: r.anchors.map(a => ({ ...a, t: later(a.t) })), lines: r.lines.map(l => ({ ...l, a: { ...l.a, t: later(l.a.t) }, b: { ...l.b, t: later(l.b.t) } })) }, more);
+    const lo = more.map((_, i) => (i < 199 ? 100 : 850)), hi = more.map((_, i) => (i < 199 ? 200 : 1000));
     const hx = homeX(g), lv = { breakout: 1000, target: 1020, invalidation: 920 };
-    expect(Math.ceil(hx[0])).toBeGreaterThan(50);
+    expect(hx[0]).toBeCloseTo(199.5, 9);
     const [y0, y1] = homeY(g, lo, hi, lv, hx), pad = (1020 - 800) * 0.1;
     // 800: the pole's start (P0), below every candle of the view; 1020: the target, 220 of 200 (at most 1.3 times)
     expect(y0).toBeCloseTo(800 - pad, 6); expect(y1).toBeCloseTo(1020 + pad, 6);
@@ -198,12 +219,29 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     // the pole's start the person set (extra) and a candle of the dates count too
     expect(homeY(g, lo, hi, lv, hx, [700])[0]).toBeCloseTo(700 - (1020 - 700) * 0.1, 6);
     expect(fitY(lo, hi, 0, 10)).toEqual([100 - 6, 200 + 6]);
-    const L = limits(lo, hi); expect(L.x1 - L.x0).toBeCloseTo(280, 6); expect(L.y0).toBeLessThan(0);
+    const L = limits(lo, hi); expect(L.x1 - L.x0).toBeCloseTo(560, 6); expect(L.y0).toBeLessThan(0);
   });
-  it('the dates reach back to the pole\'s start the person set when it is earlier', () => {
-    const [a] = homeX(g, 100), len = 199 - 100;
-    expect(a).toBeCloseTo(100 - 0.8 * len, 9);
-    expect(homeX(g, 130)).toEqual(homeX(g));                                                  // later than the first point: no change
+  it('the dates reach back to the pole\'s start the person set when it is earlier (the pattern is then longer)', () => {
+    const at = { xStart: 500, xEnd: 540, last: 549 };
+    expect(homeX(at, 480)).toEqual([480 - 3 * 60 - 0.5, 549.5 + 0.5 * 69]);
+    expect(homeX(at, 510)).toEqual(homeX(at));                                                // later than the first point: no change
+  });
+});
+
+describe('candles narrower than a px are drawn joined (D5: the first view of a daily pattern on 15m candles)', () => {
+  it('a bar of 1 px or more is its own candle; below, a power of two, 1 to 2 px a candle', () => {
+    expect(joinStep(800, 800)).toBe(1); expect(joinStep(100, 800)).toBe(1);
+    expect(joinStep(801, 800)).toBe(2); expect(joinStep(1601, 800)).toBe(4); expect(joinStep(5600, 800)).toBe(8);
+    for (const span of [900, 2300, 5600, 9000]) { const px = 800 / span * joinStep(span, 800); expect(px).toBeGreaterThanOrEqual(1); expect(px).toBeLessThanOrEqual(2) }
+  });
+  it('the first open, the highest high, the lowest low, the last close; a bar without its prices left out', () => {
+    const b = { o: [10, 12, null, 11], h: [13, 15, 99, 12], l: [9, 11, 1, 8], c: [12, 14, 5, 9] };
+    expect(joined(b, 0, 3)).toEqual([10, 15, 8, 9]); expect(joined(b, 1, 1)).toEqual([12, 15, 11, 14]); expect(joined(b, 2, 2)).toBeNull();
+  });
+  it('the bars\' times are the same read again (each key is read once)', () => {
+    const keys = ['2026-12-10 09:00', '2026-12-10 09:15'], a = timeAt(keys, ['09:00', '09:15'], 1);
+    expect(timeAt(keys, ['09:00', '09:15'], 1)).toBe(a); expect(a).toEqual(parseKey(keys[1]));
+    expect(timeAt(keys, ['09:00', '09:15'], 2)).toEqual({ d: parseKey('2026-12-11').d, h: '09:00' });
   });
 });
 

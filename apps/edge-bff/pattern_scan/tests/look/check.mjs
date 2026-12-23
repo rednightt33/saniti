@@ -4,7 +4,8 @@
    lists about 912), at 1440, 1152, 390 and 360 px and dark: no sideways scroll, no console error, Inter loaded; the table's
    equal gaps (T1, the median row's gaps within 1 px) and whole rows (T2, the table and the heatmap), its sort (T9) and its one
    Tab stop (T11); the chart's crosshair and chips (C1), zoom (C2), the open right edge (at least 3 bars kept), Reset and the
-   axes' double-click (C5), the default view the user set, the badges never over each other or a point's label (C10); the
+   axes' double-click (C5), the first view the user set (C0, D5: about a quarter of the width, at least 60 candles of history),
+   the badges never over each other or a point's label (C10); the
    heatmap's families, counts and sort; the Screen button's progress, Alt+S, the settings dialog; the PAGE_PERFORMANCE
    guards (a view change ≤ 100 ms, a filter the page holds ≤ 250 ms, node identity on a selection).
    Mockup v9 (the user's go 2026-12-18: "Go bangun semuanya"), measured: the default view on every candle of its dates and
@@ -25,6 +26,10 @@
    table on one line and whole, sorted too, the columns fitting the box at 1440 and 1152 (HD1, T1), and each control row
    breaking only between whole groups with its lines on one left edge at every laptop width, as a screen and as a page, and
    on the phones (KR1; CP77: "Diperbaiki sekarang"; KNOWN SLOP KS-01, KS-36, UI_TABLES_LAYOUT L9).
+   EXEC-REFINE-23DEC (the user 2026-12-23): the first view on every timeframe, a short pattern's too, and the resets giving it
+   back (C0, C0b, D5), a level's badge clear of the candles where a free place is (C10b), the same glide budget on a daily
+   pattern drawn on 15m candles, thousands of them (G2); Select all and Only one over the Pattern menu's list, in view
+   while it scrolls, first by the keyboard (PM2, D6).
 
    Usage: npm run build && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir> saves
    screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and Chromium
@@ -235,16 +240,28 @@ await step('KR1 each control row breaks only between whole groups and its lines 
   must(lg.swTop < lg.lgBottom && lg.swLeft >= lg.lgRight - 1, `the Candles switch is not beside the legend at 1096: ${JSON.stringify(lg)}`);
 });
 
+/* ---------- the patterns of the fixture the steps pick ---------- */
+const M = local.M;
+const num = t => +String(t).replace(/[^\d.]/g, '');
+// a 1D bullish tight flag of the strict screen, active, whose stock has no 15m pattern (its 15m candles are made from its daily)
+// the page's stored results when it opens: every timeframe, 15m with them (PS-R14)
+const SCREEN = M.result(['15m', '1h', '4h', '1D']).patterns;
+const TFL = SCREEN.find(r => r.tf === '1D' && r.type === 'bullish_tight_flag' && ['awaiting', 'confirmed'].includes(r.stage) && !M.rows.some(x => x.ticker === r.ticker && x.tf === '15m')
+  && M.bars(r.ticker, '15m').t[0] > r.anchors[0].t);
+const keyOf = r => `${r.ticker}|${r.tf}|${r.id}`;
+async function pick(r) {
+  await page.locator('#q').fill(r.ticker); await page.waitForTimeout(150);
+  await page.locator(`#t tbody tr[data-k="${keyOf(r)}"]`).click(); await chartReady(); await settle(150);
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
+}
+/* D5 (EXEC-REFINE-23DEC, UD516; the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
+   sejarah"; "struktur jelas dan user tidak perlu zoom out lagi") */
+/** a pattern on its bars: its first bar counted back from the newest one, and its length, its start to its last point */
+const lengthOf = (r, tf = r.tf, m = M) => { const t = m.bars(r.ticker, tf).t, pts = [r.t_start, ...r.anchors.filter(a => a.role !== 'lead_in').map(a => a.t)].map(k => t.indexOf(k)), n = t.length - 1; return { first: n - Math.min(...pts), len: Math.max(...pts) - Math.min(...pts) } };
+/** the short pattern of the fixture (the user's example: AADI on 1D, a tight flag of 4 bars) */
+const SHORT = M.rows.find(r => r.tf === '1D' && r.type === 'bearish_tight_flag' && r.stage === 'awaiting' && lengthOf(r).len <= 5);
+
 /* ---------- C: the chart ---------- */
-await step('C0 the default view: the pattern from its first point, 0.8 of its length before, 0.5 of empty future after', async () => {
-  await open(1440); await chartReady();
-  const v = await view(), sp = (v.x1 - v.x0 - 0.5) / 2.3;
-  must(v.x1 > v.last + 0.4 * sp, `no empty future after the newest bar: ${JSON.stringify(v)}`);
-  must(v.x0 < v.last - 1.6 * sp, `too little history before the pattern: ${JSON.stringify(v)}`);
-  must(await page.locator('#cvw > .zrs').count() === 0, 'a Reset zoom button on the chart (PS-R4: the chart\'s menu instead)');
-  must(/^Potential /.test(await page.locator('#cvw g[data-badge="name"] text').first().textContent()), 'no "Potential …" name badge');
-  must(/^Potential /.test(await page.locator('#cT').innerText().then(t => t.split('·')[1]?.trim() || '')), 'the title does not name a Potential pattern');
-});
 await step('C10 the badges never cover each other or a point\'s label (the first 12 patterns, 1440 and 390)', async () => {
   for (const w of [1440, 390]) {
     await open(w); await chartReady();
@@ -254,6 +271,21 @@ await step('C10 the badges never cover each other or a point\'s label (the first
       const c = await badgeClash(); must(!c, `${w} row ${i}: ${c}`);
     }
   }
+});
+/* D5: the badges over the candles of the view as drawn (each candle's high to its low) */
+const badgeOver = () => page.evaluate(() => {
+  const s = document.querySelector('#cvw > svg'), wicks = [...s.querySelectorAll(':scope > g[clip-path] > path')].slice(0, 4).filter((_, i) => i % 2 === 0)
+    .flatMap(p => [...(p.getAttribute('d') || '').matchAll(/M([\d.-]+) ([\d.-]+)V([\d.-]+)/g)].map(m => [+m[1], Math.min(+m[2], +m[3]), Math.max(+m[2], +m[3])]));
+  return [...s.querySelectorAll('g.bdg')].filter(g => { const q = g.querySelector('rect'), x = +q.getAttribute('x'), y = +q.getAttribute('y'), w = +q.getAttribute('width'); return wicks.some(([cx, a, b]) => cx > x && cx < x + w && a < y + 18 && b > y) }).map(g => g.textContent);
+});
+await step('C10b in the first view no badge lies over the candles (D5: "struktur jelas"; the first 25 patterns and the short one at 1440), again after a zoom and Alt+R', async () => {
+  await open(1440); await chartReady();
+  const bad = []; let n = 0;
+  for (let i = 0; i < 25; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await badgeOver(); if (b.length) bad.push(`row ${i}: ${b.join(', ')}`) }
+  await pick(SHORT); { const b = await badgeOver(); if (b.length) bad.push(`the short pattern: ${b.join(', ')}`) }
+  const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -400); await settle(500); await page.keyboard.press('Alt+r'); await settle(700);
+  { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }
+  must(!bad.length, `${bad.length} of ${n + 2} views: ${bad.slice(0, 5).join(' | ')}`);
 });
 await step('C1 hover: two dashed lines and the two axis chips; nothing stays when the pointer leaves', async () => {
   await open(1440); await chartReady();
@@ -318,19 +350,6 @@ await step('C16 the legend: a pointed item spotlights its series; a click hides 
 });
 
 /* ---------- mockup v9 (PS-R1 to PS-R11) ---------- */
-const M = local.M;
-const num = t => +String(t).replace(/[^\d.]/g, '');
-// a 1D bullish tight flag of the strict screen, active, whose stock has no 15m pattern (its 15m candles are made from its daily)
-// the page's stored results when it opens: every timeframe, 15m with them (PS-R14)
-const SCREEN = M.result(['15m', '1h', '4h', '1D']).patterns;
-const TFL = SCREEN.find(r => r.tf === '1D' && r.type === 'bullish_tight_flag' && ['awaiting', 'confirmed'].includes(r.stage) && !M.rows.some(x => x.ticker === r.ticker && x.tf === '15m')
-  && M.bars(r.ticker, '15m').t[0] > r.anchors[0].t);
-const keyOf = r => `${r.ticker}|${r.tf}|${r.id}`;
-async function pick(r) {
-  await page.locator('#q').fill(r.ticker); await page.waitForTimeout(150);
-  await page.locator(`#t tbody tr[data-k="${keyOf(r)}"]`).click(); await chartReady(); await settle(150);
-  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
-}
 const poles = () => page.evaluate(() => JSON.parse(localStorage.getItem('edge.pattern_poles') || '{}'));
 const handle = () => page.evaluate(() => { const c = document.querySelector('#cvw .ph0 circle'); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } });
 const badges = () => page.evaluate(() => [...document.querySelectorAll('#cvw g.bdg text')].map(t => t.textContent));
@@ -338,6 +357,48 @@ const badges = () => page.evaluate(() => [...document.querySelectorAll('#cvw g.b
 const indexAt = x => page.evaluate(x => { const h = document.getElementById('cvw'), [x0, x1] = h.dataset.view.split(',').map(Number), [L, R] = h.dataset.plot.split(',').map(Number); return x0 + (x - L) / (R - L) * (x1 - x0) }, x);
 const labelX = lab => page.evaluate(lab => { const t = [...document.querySelectorAll('#cvw text.lbl')].find(e => e.textContent === lab); return t ? +t.getAttribute('x') : null }, lab);
 
+/** the first view as drawn, against the rule: the history candles before the first point, the pattern's share of the width */
+async function firstView(first, len) {
+  const v = await view(), x0 = v.last - first;
+  return { hist: x0 - Math.ceil(v.x0 - 1e-6), share: len / (v.x1 - v.x0), future: v.x1 - v.last, all: Math.ceil(v.x0) <= 0, v };
+}
+await step('C0 the first view (D5): a pattern of 20 bars or more fills about a quarter of the width after three lengths of history, a short one shows 60 candles of history; the empty future after the newest bar; on 15m, 1h, 4h and 1D, at 1440 and 390; the resets give it back', async () => {
+  for (const w of [1440, 390]) {
+    await open(w); await chartReady();
+    must(await page.locator('#cvw > .zrs').count() === 0, 'a Reset zoom button on the chart (PS-R4: the chart\'s menu instead)');
+    must(/^Potential /.test(await page.locator('#cvw g[data-badge="name"] text').first().textContent()), 'no "Potential …" name badge');
+    must(/^Potential /.test(await page.locator('#cT').innerText().then(t => t.split('·')[1]?.trim() || '')), 'the title does not name a Potential pattern');
+    const said = [];
+    for (const tf of ['15m', '1h', '4h', '1D']) {
+      const own = SCREEN.filter(r => r.tf === tf && ['forming', 'awaiting', 'confirmed'].includes(r.stage)).map(r => ({ r, ...lengthOf(r) })).sort((a, b) => a.len - b.len);
+      for (const { r, first, len } of [own[0], own[own.length >> 1], own[own.length - 1]]) {
+        await pick(r); const f = await firstView(first, len), what = `${w} ${r.ticker} ${tf}, ${len} bars`, want = Math.max(60, 3 * len);
+        must(f.hist === want, `${what}: ${f.hist} candles of history, not ${want}`);
+        must(Math.abs(f.future - (0.5 + 0.5 * Math.max(20, first))) < 0.01, `${what}: the empty future is ${f.future.toFixed(1)} bars`);
+        if (len >= 20) must(f.share > 0.17 && f.share < 0.25, `${what}: the pattern fills ${(100 * f.share).toFixed(0)} % of the width`);
+        said.push(`${tf} ${len} bars ${(100 * f.share).toFixed(0)}%`);
+      }
+    }
+    note.push(`C0 ${w}: the pattern's share of the width: ${said.join(', ')}`);
+    // a pattern of a few bars, as the user's: 60 candles before it, and every way back gives this view again
+    const few = lengthOf(SHORT); must(few.len <= 5, `the fixture's short pattern has ${few.len} bars`);
+    await pick(SHORT); const f = await firstView(few.first, few.len); must(f.hist === 60, `${w}: the short pattern shows ${f.hist} candles of history`);
+    const p = await plot(), same = async how => { const v = await view(); must(['x0', 'x1', 'y0', 'y1'].every(k => Math.abs(v[k] - f.v[k]) < 0.01 * Math.max(1, Math.abs(f.v[k]) / 100)), `${w}: ${how} did not give the first view back ${JSON.stringify([f.v, v])}`) };
+    for (const [how, back] of [['Alt+R', () => page.keyboard.press('Alt+r')], ['Reset chart view', async () => { await page.mouse.click(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2, { button: 'right' }); await page.waitForTimeout(80); await page.locator('#ctx .dr-mi[data-mi="view"]').click() }]]) {
+      await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -300); await settle(400); must((await view()).x1 - (await view()).x0 < f.v.x1 - f.v.x0 - 1, 'no zoom'); await back(); await settle(500); await same(how);
+    }
+  }
+});
+await step('C0b a pattern on another timeframe\'s candles takes the same first view (D5, PS-R5); a stock with less history shows what it has', async () => {
+  await open(1440); await chartReady(); await pick(TFL);
+  for (const tf of ['4h', '1h', '15m']) {
+    await page.locator(`#cTf button[data-ctf="${tf}"]`).click(); await page.waitForFunction(tf => document.getElementById('cvw').dataset.tf === tf, tf, { timeout: 8000 }); await settle(150);
+    const v = await view(), n = v.last + 1, a = await page.evaluate(() => { const c = [...document.querySelectorAll('#cvw g[data-s="struct"] circle')].map(e => +e.getAttribute('cx')), h = document.querySelector('#cvw .ph0 circle'); return { l: h ? +h.getAttribute('cx') : null, r: Math.max(...c) } });
+    if (tf === '15m') { must(v.x0 === -0.5 && n === 1500, `15m: the view does not start at the first bar held ${JSON.stringify(v)}`); continue }        // 1,500 bars held, the pattern's start before them
+    const x0 = await indexAt(a.l), len = await indexAt(a.r) - x0, hist = Math.round(x0) - Math.ceil(v.x0 - 1e-6), room = Math.round(x0);
+    must(hist === Math.min(room, Math.round(3 * len)), `${tf}: ${hist} candles of history before a pattern of ${len.toFixed(1)} bars (${room} held before it)`);
+  }
+});
 await step('R1 the default view (PS-R1, PS-R7): every candle of its dates, every point and the levels inside the price axis, 10 % of room (the first 10 rows, 1440 and 390)', async () => {
   for (const w of [1440, 390]) {
     await open(w); await chartReady();
@@ -437,8 +498,11 @@ await step('CS1 the Candles switch (PS-R5, CP65; CP70 B): 15m, 1h, 4h and 1D rea
     must(JSON.stringify(a) === JSON.stringify({ ticker: TFL.ticker, datasets: [], packs: true, timeframe: tf }), `the ${tf} candles were not asked of the published files: ${JSON.stringify(a)}`);
     const b = M.bars(TFL.ticker, tf), day = k => b.t.map((t, i) => [t, i]).filter(([t]) => t.startsWith(k));
     const hiAt = day(P1.t).reduce((x, y) => (b.h[y[1]] > b.h[x[1]] ? y : x))[1], loAt = day(LOW.t).reduce((x, y) => (b.l[y[1]] < b.l[x[1]] ? y : x))[1];
-    const iP1 = await indexAt(await labelX('P1')), iL = await indexAt(await labelX('L'));
-    must(Math.abs(iP1 - hiAt) < 0.01 && Math.abs(iL - loAt) < 0.01, `${tf}: P1 on ${iP1.toFixed(2)} (its day's high is bar ${hiAt}), L on ${iL.toFixed(2)} (its day's low, bar ${loAt})`);
+    // the chart holds the newest bars of the file (api.ts windowRows): the newest bar of both is the same one
+    const off = b.t.length - 1 - (await view()).last, iP1 = await indexAt(await labelX('P1')) + off, iL = await indexAt(await labelX('L')) + off;
+    // a label's x is written to 0.1 px: half of that in bars (a bar of a longer view has under 1 px)
+    const vw = await view(), pl = await plot(), tol = Math.max(0.01, 0.06 * (vw.x1 - vw.x0) / (pl.R - pl.L)); must(tol < 0.4, `${tf}: ${tol} bars to a label's rounding: the step proves little`);
+    must(Math.abs(iP1 - hiAt) < tol && Math.abs(iL - loAt) < tol, `${tf}: P1 on ${iP1.toFixed(2)} (its day's high is bar ${hiAt}), L on ${iL.toFixed(2)} (its day's low, bar ${loAt})`);
     must(await page.locator('#cvw').getAttribute('data-target') === String(TFL.target) && await page.locator('#lv').innerText() === lv0, `${tf}: the levels or the figures changed`);
     const nt = await page.locator('#cnote').innerText();
     if (tf === '15m') must(/^Drawn on 15m candles; the pattern was found on 1D\. 15m bars reach back to \w{3} \d+ \w{3} \d\d:\d\d \(the newest 1,500 the data holds\): the points before that are off the chart\.$/.test(nt), `the 15m note: "${nt}"`);
@@ -636,6 +700,25 @@ await step('G1 smooth (PS-B2, C15): a wheel notch, a throw, Reset chart view, Al
   must(rz.frames === 0 && rz.v1.x1 - rz.v1.x0 < (rz.v0.x1 - rz.v0.x0) * 0.8, `reduced motion: the wheel glided or did not zoom (${said(rz)})`);
   must(rr.frames === 0 && Math.abs(rr.v1.x1 - rz.v0.x1) < 0.01, `reduced motion: Alt+R glided or did not reset (${said(rr)})`);
 });
+await step('G2 the first view with the most candles (D5): a daily pattern on 15m candles, thousands of them in view, glides within the budget of G1 at a 4x slower processor (the best of three glides)', async () => {
+  const big = await serve({ stocks: 120, held: 5600 }), r = big.M.result(['1D']).patterns.filter(x => ['awaiting', 'confirmed'].includes(x.stage) && big.M.bars(x.ticker, '15m').t.length === 5600).sort((a, b) => lengthOf(b, '1D', big.M).len - lengthOf(a, '1D', big.M).len)[0];
+  try {
+    await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 } }); page = await ctx.newPage(); errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    await page.goto(big.base); await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 20000 }); await chartReady(); await pick(r);
+    await page.locator('#cTf button[data-ctf="15m"]').click(); await page.waitForFunction(() => document.getElementById('cvw').dataset.tf === '15m', null, { timeout: 8000 }); await settle(200); await glideRec();
+    const v = await view(), n = Math.round(Math.min(v.last, v.x1) - Math.max(0, v.x0)); must(n >= 4000, `only ${n} candles in view: the step proves little`);
+    const p = await plot(), cx = p.left + (p.L + p.R) / 2, cy = p.top + (p.T + p.B) / 2, R = {};
+    const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await page.mouse.move(cx, cy); await page.waitForTimeout(200);
+    const fits = r => r.frames >= 8 && r.max <= 33.4 && r.over <= r.frames / 10, best = async (fn, back) => { let r = null; for (let k = 0; k < 3 && !(r && fits(r)); k++) { r = await glide(fn, 1800); await back() } return r };
+    const reset = async () => { await page.keyboard.press('Alt+r'); await settle(1800) };
+    R.wheel = await best(() => page.mouse.wheel(0, -300), reset); R['wheel out'] = await best(() => page.mouse.wheel(0, 300), reset);
+    R['Alt+R'] = await best(() => page.keyboard.press('Alt+r'), async () => { await page.mouse.wheel(0, -300); await settle(1800) });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    for (const [k, q] of Object.entries(R)) { must(q.svgs === 1 && q.bb === 0, `${k}: ${said(q)}`); must(fits(q), `${n} candles, ${k}: ${said(q)}: frames over the budget in each of three glides`) }
+    note.push(`G2: ${n} candles in view, 4x slower: ${Object.entries(R).map(([k, q]) => `${k} ${said(q)}`).join('; ')}`);
+  } finally { big.srv.close() }
+});
 await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
   const choices = await page.evaluate(() => [...document.getElementById('fSt').options].map(o => o.textContent));
@@ -657,6 +740,35 @@ await step('PM1 the Pattern menu shows whole, past the filter bar\'s edge, at ev
     must(r.seen.every(Boolean), `${w}: the Pattern menu is cut ${JSON.stringify(r)}`);
     await page.keyboard.press('Escape');
     await noSideways();
+  }
+});
+await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulisan select all dan only one"): Select all and Only one over the list and in view while it scrolls, first in the Tab order; the list ends on a whole row (T2); a choice keeps the focus and the list\'s scroll (KS-10)', async () => {
+  for (const [w, theme] of [[1440, 'light'], [1152, 'dark'], [390, 'light']]) {
+    await open(w, theme); await chartReady();
+    await page.evaluate(() => { const r = document.querySelector('.fbar').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
+    await page.locator('#fPatB').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    const at = () => page.evaluate(() => { const pop = document.getElementById('fPat'), l = pop.querySelector('.pl'), q = l.getBoundingClientRect(), bs = [...pop.querySelectorAll('button[data-all]')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent, top: r.top, bottom: r.bottom, seen: h === b } });
+      const rows = [...l.children].map(e => e.getBoundingClientRect().bottom).filter(b => b <= q.top + l.clientHeight + 0.5);
+      return { bs, listTop: q.top, cut: q.top + l.clientHeight - Math.max(...rows), scrolls: l.scrollHeight > l.clientHeight + 1, y: l.scrollTop, popScrolls: pop.scrollHeight > pop.clientHeight + 1 } });
+    const a = await at();
+    must(a.bs.map(b => b.t).join('|') === 'Select all|Only one' && a.bs.every(b => b.seen && b.bottom <= a.listTop + 0.5), `${w}: the controls are not over the list ${JSON.stringify(a)}`);
+    must(a.scrolls && !a.popScrolls && Math.abs(a.cut) <= 0.5, `${w}: the list's last row is cut by ${a.cut.toFixed(2)} px, or the menu itself scrolls ${JSON.stringify(a)}`);
+    const focus = () => page.evaluate(() => { const e = document.activeElement; return e.dataset.all ? (e.dataset.all === '1' ? 'all' : 'one') : e.dataset.pk || e.id });
+    const order = []; for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); order.push(await focus()) }
+    const firstPk = await page.evaluate(() => document.querySelector('#fPat input[data-pk]').dataset.pk);
+    must(order.join() === `all,one,${firstPk}`, `${w}: the Tab order is ${order}`);
+    await page.evaluate(() => { const l = document.querySelector('#fPat .pl'); l.scrollTop = l.scrollHeight }); await page.waitForTimeout(80);
+    const b = await at(); must(b.y > 0 && b.bs.every((x, i) => x.seen && Math.abs(x.top - a.bs[i].top) < 0.5), `${w}: the controls moved as the list scrolled ${JSON.stringify([a.bs, b.bs])}`);
+    // the choice by the keyboard: the focus on its control, the list where it was, the marks (and what is read aloud) as chosen
+    const marks = () => page.evaluate(() => [...document.querySelectorAll('#fPat label.ck')].map(l => [l.querySelector('input').checked, l.getAttribute('aria-checked') === 'true']));
+    await page.locator('#fPat button[data-all="0"]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    let m = await marks(); must(m.filter(x => x[0]).length === 1 && m.every(x => x[0] === x[1]), `${w}: Only one left ${m.filter(x => x[0]).length} patterns chosen`);
+    must(await focus() === 'one' && (await at()).y === b.y, `${w}: after Only one the focus is on "${await focus()}", the list at ${(await at()).y} (was ${b.y})`);
+    await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    m = await marks(); must(m.every(x => x[0] && x[1]) && await focus() === 'all' && await page.locator('#fPatT').innerText() === `All ${m.length}`, `${w}: Select all: ${m.filter(x => x[0]).length} of ${m.length}, the focus on "${await focus()}"`);
+    await page.locator('#fPat label.ck').last().click(); await page.waitForTimeout(150);
+    m = await marks(); must(!m[m.length - 1][0] && !m[m.length - 1][1], `${w}: a pattern taken off still reads as chosen`);
+    await page.keyboard.press('Escape'); must(await focus() === 'fPatB', `${w}: Esc did not give the focus back`);
   }
 });
 await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {

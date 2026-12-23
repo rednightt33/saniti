@@ -76,8 +76,9 @@ Railway 2026-12-18, a 3 s start and a 24 s load of the publication. Since CP70 B
 published files read as the Terminal reads them, `POST /api/terminal/v1/bundle` (1D: `datasets ['price']`, the price
 pack; 15m, 1h, 4h: `datasets []` with the `timeframe`, its intraday parts and `utc_offset_seconds`), each file from the
 browser's file cache by its sha256 or downloaded and checked (`shared/reference-file.ts`), decoded by the Terminal's own
-code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or from 10 bars before the
-pattern's start, at most three windows: the rule of the worker's bars route, removed 2026-12-18 once nothing read it); a dataset the plan does not hold answers `locked` and the
+code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or as far back as
+the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
+`pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
 plot area says so.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of

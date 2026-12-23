@@ -121,7 +121,10 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
-  chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
+  chart works while the worker sleeps. A row clicked shows the pattern at about a quarter of the chart's width: three times
+  its length of history before it, at least 60 candles, or what the stock has (EXEC-REFINE-23DEC D5, UD516, the user
+  2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
+  `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
   `edge.pattern_poles`).
 - **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
   user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
