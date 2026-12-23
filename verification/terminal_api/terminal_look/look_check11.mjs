@@ -7,14 +7,15 @@
    Usage (M472: no machine or session paths; build the Terminal first, cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/terminal_look/look_check11.mjs [OUT] [DATA]
    OUT   where the screenshots go: the argument, else $LOOK_OUT, else a new temporary directory (printed);
-   DATA  BBRI's exported rows (px_BBRI.json, bk_BBRI.json; look_check.mjs): the argument, else $LOOK_DATA, else OUT/look.
+   DATA  the exported rows (px_BBRI, px_IHSG, bk_BBRI, brokers, ix_BBRI_5m/15m/1h/4h .json): the argument, else $LOOK_DATA,
+         else OUT/look. A missing file is named and the check does not start (ERRORS M1001).
    Playwright is taken from beside this file, else from the global npm folder ($PLAYWRIGHT_MODULE_DIR to name another). */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { serve } from './serve.mjs';
+import { needFiles, serve } from './serve.mjs';
 const playwright = (() => {
   const from = [process.env.PLAYWRIGHT_MODULE_DIR, import.meta.url].filter(Boolean);
   try { from.push(join(execSync('npm root -g', { encoding:'utf8' }).trim(), 'noop.js')) } catch { /* no npm */ }
@@ -41,6 +42,7 @@ function priceRunsPastBroker(src) {
 }
 const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
+needFiles(DATA, ['px_BBRI.json', 'px_IHSG.json', 'bk_BBRI.json', 'brokers.json', ...['5m', '15m', '1h', '4h'].map(tf => `ix_BBRI_${tf}.json`)]);
 const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
