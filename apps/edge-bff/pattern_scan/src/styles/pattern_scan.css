@@ -39,11 +39,13 @@ body{background:var(--bg);color:var(--text);margin:0}
 .srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text);height:26px;padding:0}
 .srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
 .dd{position:relative}
-.pop.pat{top:32px;left:0;width:320px;padding:6px;max-height:420px;overflow:auto}
+/* D6 (the user 2026-12-23): Select all and Only one over the list; the list scrolls under them (app.ts patRows: whole rows) */
+.pop.pat{top:32px;left:0;width:320px;padding:6px}
+.pop .pl{max-height:380px;overflow:auto}
 .pop .grp{padding:6px 6px 2px;font-size:11px;color:var(--text-3);font-weight:600}
 .pop label.ck{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;font-size:12.5px;color:var(--text);font-weight:400;cursor:pointer}
 .pop label.ck:hover{background:var(--hover)}
-.pop .pf{display:flex;justify-content:space-between;padding:6px 6px 0;border-top:1px solid var(--border);margin-top:6px}
+.pop .pf{display:flex;justify-content:space-between;padding:4px 6px 8px;border-bottom:1px solid var(--border);margin-bottom:2px}
 .lnk{font:inherit;font-size:12px;font-weight:var(--fw-medium);color:var(--blue);background:none;border:0;padding:0;height:auto;cursor:pointer}
 .lnk:hover{box-shadow:none;text-decoration:underline}
 

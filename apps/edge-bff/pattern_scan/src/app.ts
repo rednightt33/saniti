@@ -93,6 +93,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const secs = sectorsOf(S.rows); if (F.sec !== 'all' && !secs.includes(F.sec)) F.sec = 'all';
     opts('fSec', [['all', 'All'], ...secs.map(s => [s, s] as [string, string])], F.sec, 'Sector');
     const n = F.pats.size; $('fPatT').textContent = n === PATTERNS.length ? `All ${PATTERNS.length}` : n === 1 ? PBY[[...F.pats][0]]?.n ?? '1 type' : `${n} of ${PATTERNS.length}`;
+    if (!$('fPat').hidden) patMarks();
     document.querySelectorAll<HTMLButtonElement>('[data-sc]').forEach(b => { const k = b.dataset.sc as Tf, on = S.scope.has(k), na = S.unserved.has(k) && on;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
       // CP76: a timeframe the publication did not serve, marked as the page marks a timeframe it cannot use (a title saying
@@ -114,9 +115,24 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   /** the words of the table and the chart before a result shows: a screen running, none stored (PS-R12), the stored read */
   const waitWords = () => (S.busy ? 'Screening the market for chart patterns…' : S.none ? `No screen of ${tfList(S.scope)} is stored yet. Press Screen to find the market's chart patterns.` : 'Loading the patterns…');
   const dirtyMark = () => $('bScr').classList.toggle('ready', dirty());
+  /* D6 (EXEC-REFINE-23DEC, the user 2026-12-23: "pindah ke atas tulisan select all dan only one"): Select all and Only one
+     stand over the list and stay there while it scrolls (they were under its last pattern), first in the Tab order too */
   function patPop() {
-    $('fPat').innerHTML = FAMS.map(f => `<div class="grp">${esc(f)}</div>` + PATTERNS.filter(p => p.g === f).map(p => `<label class="ck" role="menuitemcheckbox" aria-checked="${S.F.pats.has(p.k)}"><input type="checkbox" data-pk="${p.k}"${S.F.pats.has(p.k) ? ' checked' : ''}>${pglyph(p)}${esc(p.n)}</label>`).join('')).join('')
-      + '<div class="pf"><button class="lnk" type="button" data-all="1">Select all</button><button class="lnk" type="button" data-all="0">Only one</button></div>';
+    $('fPat').innerHTML = '<div class="pf"><button class="lnk" type="button" role="menuitem" data-all="1">Select all</button><button class="lnk" type="button" role="menuitem" data-all="0">Only one</button></div><div class="pl">'
+      + FAMS.map(f => `<div class="grp">${esc(f)}</div>` + PATTERNS.filter(p => p.g === f).map(p => `<label class="ck" role="menuitemcheckbox"><input type="checkbox" data-pk="${p.k}">${pglyph(p)}${esc(p.n)}</label>`).join('')).join('') + '</div>';
+    patMarks(); patRows();
+  }
+  /** the marks of the list as chosen, written in place: the list keeps its scroll and the control used keeps the focus */
+  function patMarks() {
+    $('fPat').querySelectorAll<HTMLInputElement>('input[data-pk]').forEach(e => { e.checked = S.F.pats.has(e.dataset.pk as string); e.parentElement?.setAttribute('aria-checked', String(e.checked)) });
+  }
+  /** UI_TABLES_LAYOUT T2: the list ends on the foot of a whole row (the sheet's max-height is the most it may take) */
+  function patRows() {
+    const l = $('fPat').querySelector<HTMLElement>('.pl'); if (!l) return;
+    l.style.maxHeight = '';
+    const top = l.getBoundingClientRect().top, room = l.clientHeight; if (l.scrollHeight <= room + 1) return;
+    let h = 0; for (const e of l.children) { const b = e.getBoundingClientRect().bottom - top + l.scrollTop; if (b > room + 0.5) break; h = b }
+    if (h) l.style.maxHeight = h + 'px';
   }
   const popOpen = (open: boolean) => { $('fPat').hidden = !open; $('fPatB').setAttribute('aria-expanded', String(open)); if (open) patPop() };
 
@@ -288,7 +304,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       case 'fPatB': popOpen($('fPat').hidden); return;
       case 'bOpen': { const r = chart.current(); if (r) api.nav('terminal', r.ticker); return }
     }
-    if (b.dataset.all != null) { S.F.pats = b.dataset.all === '1' ? ALL_TYPES() : new Set([[...S.F.pats][0] ?? PATTERNS[0].k]); heat.clearCell(); patPop(); all() }
+    if (b.dataset.all != null) { S.F.pats = b.dataset.all === '1' ? ALL_TYPES() : new Set([[...S.F.pats][0] ?? PATTERNS[0].k]); heat.clearCell(); all() }
   });
   document.addEventListener('change', e => {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
