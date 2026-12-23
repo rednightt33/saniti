@@ -19,3 +19,8 @@ R5 r01=D r02=R r03=B r04=B r05=R r06=D r07=D r08=B r09=D r10=N r11=B r12=D r13=D
 # R5 is a naming gallery (reversal_pair_gallery.ts: one structure read as a triple and as a double; A, B, D both, N
 # neither): it sets which reading the engine reports on a shared breakout (reversal.ts order), not a limit, so the labels
 # skip it. Of 24: both 11, the double 6, the triple 2, neither 2, unsure 3 (r02's note names its triple drawing a double top).
+R6 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=Y r13=Y r14=O r15=P r16=N r17=P r18=Y r19=Y r20=N r21=Y r22=Y r23=Y r24=Y
+# R6 (CP131, the Strict engine now). As pasted r15 and r17 are R, each with a screenshot that names the fault: r15 the first
+# leg marked (three bars against a last leg of 33), r17 "terlalujauh titik A ke titik B" (the neckline to the last bottom);
+# recorded P, the points wrong. r03, r13 "sangat layak"; r04 "bottom ketiga tidak apparent", r11 "bottomketiga mana?" (both
+# accepted, both doubles); r14 "double bottom harusnya"; r20 "bottom tidak sejajar".

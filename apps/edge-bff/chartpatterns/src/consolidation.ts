@@ -43,7 +43,7 @@
    - the last low is at most wedge.maxLastLowAbove of the pattern's height above the low before it;
    - the wedge is the one the galleries W4, W5 and V1 showed (the user 2026-12-19: "Sampe sini latest good point"): every
      rule passes at the bar the close leaves the wedge through its falling line, the lines and the last low are fixed
-     there, and the close above the last high comes within wedge.maxWaitBars bars, before a close below the invalidation;
+     there, and the close above the last high comes within wedge.maxWaitBars bars and wedge.maxWaitShare of the bars spent inside, before a close below the invalidation;
      a lower low made while it waits is the last POINT (drawn, and read by the rule above), never a point of a line;
    - a triangle's "level" lower line that leans down by more than levelTol, under falling highs, is a wedge's (W1: the
      user called 4 of 6 such descending triangles falling wedges), and the wedge has its own maxDrift, minConverge and
@@ -298,7 +298,7 @@ export const consolidation: Detector = {
         return null;
       }
       if(c.data.lb >= 0){
-        if(u - c.data.lb > k.wedge.maxWaitBars) return { how: 'expired', reason: 'no close above the last high in time' };
+        if(u - c.data.lb > Math.min(k.wedge.maxWaitBars, k.wedge.maxWaitShare * (c.data.lb - g.first.x))) return { how: 'expired', reason: 'no close above the last high in time' };
         if(v.cl[u] < c.data.inv) return { how: 'failed', reason: 'close below the invalidation before the breakout' };
         return null;
       }

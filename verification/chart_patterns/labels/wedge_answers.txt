@@ -14,3 +14,8 @@ G1 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y
 S1 w01=R w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=R w22=Y w23=Y w24=Y
 K1 k01=Y k02=Y k03=Y k04=Y k05=Y k06=Y k07=Y k08=Y k09=Y k10=Y k11=R k12=Y k13=Y k14=Y k15=R k16=Y k17=Y k18=Y k19=Y k20=Y k21=Y k22=Y k23=Y k24=R
 # D1 w18: trendlinenya salah, therefore titik break jadi salah / w20: trendline salah / w24: bukan pola
+I1 i01=R i02=O i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=N i10=O i11=R i12=R i13=Y i14=O i15=R i16=O i17=Y i18=N i19=O i20=Y i21=Y i22=Y i23=O i24=O
+# I1 (CP131, wedges with breakouts from 2025 on, half weak and half strong breakouts): i02, i10, i14, i16, i19, i24 "lebih ke
+# channel", i23 "lebih ke channel atau double top". "tadi kayaknya wedge sudah rapih patternya, this time malah berantakan",
+# with a screenshot of i18: the lower line runs on down and the last point stands far outside the wedge. Its claim (strong
+# breakouts accepted more often) was read once and did not hold; from then on its answers set limits as any other (CP132).

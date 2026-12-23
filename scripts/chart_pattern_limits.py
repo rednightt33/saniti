@@ -14,6 +14,9 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   the answers give no reason to refuse: the limit is the loosest Y. Repeated until no limit moves.
 - Where the answers hold no refusal beyond a limit, it only loosens from the profile's starting value (BASE) to take in
   the accepted pictures: a gallery shows only what the old limits let through, so no picture past a value says nothing.
+  It loosens only when SUPPORT accepted gallery pictures or more lie past the starting value: one early picture (W1 w04)
+  had moved the wedge's narrowing from 20% to 2%, and channels no gallery had ever shown came through (I1: 7 of 24
+  "lebih ke channel", CP132). The user's own cases always count.
 - Strict: keeps STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in Strict
   what the ninety-percent rule had dropped): it never refuses a picture the user accepted and refuses beyond the furthest
   one, never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
@@ -35,6 +38,7 @@ LABELS = ROOT / 'verification/chart_patterns/labels/reversal.json'
 OUT = ROOT / 'apps/edge-bff/chartpatterns/src/calibration.ts'
 STRICT_KEEP = 1.0   # gallery R4 (Strict, the pages' default): at 0.9 Strict refused 24 of the 61 pictures the user accepted
 MIN_Y_STRICT = 10
+SUPPORT = 3         # accepted gallery pictures past a starting value before it loosens without a refusal to set it
 REFUSE = {'N', 'O', 'P'}
 TRIPLES = {'triple_bottom', 'triple_top'}
 # name in the profile, figure in the labels, side, whole number, which types it judges, what it is (for the file)
@@ -50,6 +54,9 @@ LIMITS = [
     ('dtMaxWaitBars', 'wait', 'max', True, None, 'bars from the last top or bottom to the breakout'),
     ('dtMinLegAB', 'leg_ab', 'min', True, None, 'bars from the first bottom to the first neckline high (A to B)'),
     ('dtMinLegBC', 'leg_bc', 'min', True, None, 'bars from the last neckline high to the last bottom (B to C)'),
+    # gallery R6, two screenshots: a first leg of 3 bars against a last one of 33 (r15); "terlalujauh titik A ke titik B" (r17)
+    ('dtMinLegRatio', 'leg_ratio', 'min', False, None, 'the shorter of the first and the last leg against the longer'),
+    ('dtMaxLastLegAtr', 'leg_bc_atr', 'max', False, None, 'bars of the last leg for each ATR of height'),
 ]
 
 
@@ -57,9 +64,9 @@ LIMITS = [
 # the accepted pictures, never tighter than this (a gallery shows only what the old limits let through, so an absence of
 # pictures past a value is no answer against it)
 BASE = {'strict': {'minSeparation': 10, 'maxLastPast': 0.15, 'maxLastShort': 0.15, 'necklineTol': 0.25, 'extremumTol': 0.15, 'dtMinPriorTrend': 1.5,
-                   'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1},
+                   'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000},
         'loose': {'minSeparation': 7, 'maxLastPast': 0.25, 'maxLastShort': 0.25, 'necklineTol': 0.4, 'extremumTol': 0.25, 'dtMinPriorTrend': 1.2,
-                  'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1}}
+                  'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000}}
 
 
 def looser(lim, a, b):
@@ -87,6 +94,11 @@ def rounded(lim, t):
     if lim[3]:
         return int(math.ceil(t - 1e-9)) if lim[2] == 'min' else int(math.floor(t + 1e-9))
     return math.floor(t * 1000 + 1e-9) / 1000 if lim[2] == 'min' else math.ceil(t * 1000 - 1e-9) / 1000
+
+
+def backed(items, lim, start):
+    """enough accepted gallery pictures lie past a starting value to loosen it"""
+    return sum(1 for i in items if i['answer'] == 'Y' and i['kind'] == 'gallery' and applies(i, lim) and not passes(i, lim, start)) >= SUPPORT
 
 
 def split(items, lim):
@@ -166,7 +178,11 @@ def derive(items):
             break
     for lim in LIMITS:                          # no refusal beyond: only loosen from the starting value
         if evidence.get(lim[0], {}).get('refused_out', 0) == 0:
-            loose[lim[0]] = looser(lim, BASE['loose'][lim[0]], loose[lim[0]]) if math.isfinite(loose[lim[0]]) else BASE['loose'][lim[0]]
+            start = BASE['loose'][lim[0]]
+            loose[lim[0]] = looser(lim, start, loose[lim[0]]) if math.isfinite(loose[lim[0]]) and backed(items, lim, start) else start
+            for c in items:                     # the user's cases pass
+                if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
+                    loose[lim[0]] = looser(lim, loose[lim[0]], c[lim[1]])
     loose = {k: rounded(next(l for l in LIMITS if l[0] == k), v) for k, v in loose.items()}
     refuse_cases(items, loose, evidence)
     kept = [i for i in items if i['answer'] == 'Y' and all(passes(i, l, loose[l[0]]) for l in LIMITS)]
@@ -177,7 +193,7 @@ def derive(items):
         if len(ys) >= MIN_Y_STRICT:
             q = ys[int(math.floor((1 - STRICT_KEEP) * (len(ys) - 1)))] if lim[2] == 'min' else ys[int(math.ceil(STRICT_KEEP * (len(ys) - 1)))]
             if evidence.get(lim[0], {}).get('refused_out', 0) == 0:
-                q = looser(lim, BASE['strict'][lim[0]], q)
+                q = looser(lim, BASE['strict'][lim[0]], q) if backed(items, lim, BASE['strict'][lim[0]]) else BASE['strict'][lim[0]]
             t = tighter(lim, t, q)
         for c in items:
             if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
@@ -204,13 +220,15 @@ LIMITS_W = [
     ('minLastLegBars', 'last_leg', 'min', True, None, 'bars from the last high to the last low'),
     ('maxLastLowAbove', 'last_low_short', 'max', False, None, 'the last low short of the low before it (share of the height)'),
     ('maxWaitBars', 'wait', 'max', True, None, 'bars from the close that left the wedge to the breakout'),
+    # gallery I1, the screenshot of i18: the price left the wedge and wandered longer than it had been inside
+    ('maxWaitShare', 'wait_share', 'max', False, None, 'those bars against the bars spent inside the wedge'),
 ]
 
 
 BASE_W = {'strict': {'minHeightAtr': 3, 'minBars': 15, 'maxBars': 120, 'minOpenWidth': 0.25, 'minConverge': 0.2, 'maxOneSide': 0.5, 'containTol': 0.1,
-                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60},
+                     'minLastLeg': 0.4, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000},
           'loose': {'minHeightAtr': 2.5, 'minBars': 12, 'maxBars': 200, 'minOpenWidth': 0.1, 'minConverge': 0.2, 'maxOneSide': 0.65, 'containTol': 0.15,
-                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60}}
+                    'minLastLeg': 0.3, 'minAnchorSpan': 0.3, 'maxDrift': 2, 'minLegBars': 4, 'minLastLegBars': 5, 'maxLastLowAbove': 0.2, 'maxWaitBars': 60, 'maxWaitShare': 5000}}
 
 
 # continuation type A (CP113, gallery C2): verification/chart_patterns/labels/wave.json (wave_answer_labels.ts); every

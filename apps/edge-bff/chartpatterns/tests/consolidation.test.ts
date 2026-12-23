@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
    CP109) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
-  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxSkip: 2 };
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, maxSkip: 2 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
@@ -256,6 +256,10 @@ test('a wedge is confirmed only by a close above its last high within the wait a
   assert.equal(wedges(late).length, 0, show(late));
   const open = { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxWaitBars: 500 } } };
   assert.equal(wedges(scanPatterns(fromCloses(path(130, legs(70))), open)).length, 1, 'opened, the same bars are a wedge');
+  /* and no longer than a share of the bars it spent inside (CP132, I1 i18): 30 bars of waiting after some 24 inside are a
+     wedge with the share open, none at half the bars inside; 8 bars still are one */
+  const share = (wait: number, maxWaitShare: number) => wedges(scanPatterns(fromCloses(path(130, legs(wait))), { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxWaitShare } } })).length;
+  assert.deepEqual([share(30, 5000), share(30, 0.5), share(8, 0.5)], [1, 0, 1]);
 });
 
 test('falling highs over a lower line that leans down by more than a level line may: a wedge, not a descending triangle (U4)', () => {

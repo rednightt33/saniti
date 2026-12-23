@@ -176,13 +176,17 @@ export const reversal: Detector = {
       /* the last bottom may stop short of the lowest bottom before it by at most maxLastShort (passing it: over()); a
          triple's middle bottom is alike to the first and to the last (extremumTol): one that stands apart from either is
          a smaller swing the eye passes over (R2 r15, R3 r12: the user took the double drawn over it) */
-      const before = Math.min(...ls.slice(0, -1).map(l => l.p));
+      const before = Math.min(...ls.slice(0, -1).map(l => l.p)), ab = c.pts[1].x - c.pts[0].x, bc = last.x - c.pts[c.pts.length - 1].x;
       out.push(
         check('last_bottom_not_short', (last.p - before) / M, '<=', r.maxLastShort),
         ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', r.extremumTol)] : []),
         check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', r.minSeparation),
         check('first_leg_bars', c.pts[1].x - c.pts[0].x, '>=', r.dtMinLegAB),
         check('last_leg_bars', last.x - c.pts[c.pts.length - 1].x, '>=', r.dtMinLegBC),
+        /* the two legs' proportions (CP132, gallery R6): neither a sliver against the other, nor a last leg that drifts
+           far longer than the pattern is tall */
+        check('leg_ratio', Math.min(ab, bc) / Math.max(ab, bc, 1), '>=', r.dtMinLegRatio),
+        check('last_leg_to_height', c.data.atrRef > 0 && M > 0 ? bc / (M / c.data.atrRef) : 0, '<=', r.dtMaxLastLegAtr),
       );
     }
     return out;

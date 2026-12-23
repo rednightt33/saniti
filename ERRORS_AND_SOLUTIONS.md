@@ -9428,6 +9428,31 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1014 — Chart patterns: parallel channels are reported as wedges, wedges wander on long after the price left them, and a double's leg may be a sliver (found 2026-12-23 by the user, galleries I1 and R6; fixed on the session branch, not deployed)
+
+- **Symptom:** gallery I1 (24 wedges of the Strict engine, breakouts from 2025 on): 11 accepted; 7 "lebih ke channel";
+  "tadi kayaknya wedge sudah rapih patternya, this time malah berantakan", with a screenshot (i18) of a last point far
+  outside the lines. Gallery R6 (24 doubles and triples): 19 accepted; screenshots of r15 (a first leg of 3 bars against a
+  last one of 33) and r17 ("terlalujauh titik A ke titik B").
+- **Verified cause (labels, limits, code):** `wedge.minConverge`, derived in `1f4f2d2` (CP109), stood at 0.022: the
+  derivation loosened a limit without a refusal beyond it to the single furthest accepted picture, and one picture of the
+  first gallery (W1 w04, 0.023) moved it from 0.2. No gallery had ever shown a channel, since each was drawn with 0.2 or
+  more, so nothing refused one: all 7 channels of I1 narrow by 0.194 or less. The wait after the price leaves a wedge was
+  60 bars whatever the wedge's length (i18: 33 bars after 27 inside). No limit compared a double's two legs, or the last
+  leg with the height.
+- **General class:** a limit loosened on one or two pictures, without a refusal to set it, admits a class of shapes no
+  gallery has shown; it holds for every derived limit of every family (`scripts/chart_pattern_limits.py`).
+- **Solution (CP132):** the derivation loosens without a refusal only when 3 accepted gallery pictures or more lie past the
+  starting value (`SUPPORT`; the user's own cases always count): besides, the wedge's shortest leg goes back from 3 bars
+  to 4 (two pictures stood behind 3). Three limits new, all derived: `wedge.maxWaitShare` (the wait against the bars
+  inside), `dtMinLegRatio`, `dtMaxLastLegAtr`; `minConverge` 0.181 Strict, 0.163 Loose. I1 i18 is a must-refuse case.
+- **Result:** on the same pictures (they set the limits, so this is no proof): I1 8 of the 9 wrong refused, 9 of the 11
+  accepted kept (i07, narrowing 4%, and i08 lost); R6 all 19 accepted kept, r15, r17 and r20 refused, r14 and r16 left. The
+  user's 11 screenshot cases to be found are found in both profiles. Gallery I2 (24 wedges at random from 150 stocks never
+  shown, 2025 on) is with the user.
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1014`).
+- **Lesson:** a gallery can only refuse what it shows: before a limit loosens, ask which shapes nobody has judged yet.
+
 ### M1013 — Chart patterns: the refine rounds never tested the indicator fingerprints the plan named, so no indicator was weighed for wedges, doubles, triples or continuation (found 2026-12-23 by the user; open)
 
 - **Symptom:** the user, after the wedge, double/triple and continuation refine rounds: "Kenapa kamu tidak pakai
@@ -9457,9 +9482,11 @@ in its staleness check.
   how far the breakout closes beyond EMA20 (of the pictures the Loose limits pass, accepted 77 of 78 at 2.4 ATR or more, 58 of 78 at 1.8 or less) and how far the
   last low lies under SMA50/EMA50 (it holds beyond the wedge's own geometry, p 0.0001). No indicator is a rule at a price
   worth paying; the engine is unchanged.
-- **Status:** open: gallery I1 (wedges, the final test period) says whether the breakout's distance from EMA20 may mark a
-  wedge's quality; gallery R6 adds answers for doubles and triples (EXEC CP131). Continuation is not tested yet (the user:
-  not now); its builder has no `--indicators` until then.
+- **Confirmation (2026-12-23):** gallery I1 (24 wedges, breakouts from 2025 on): strong breakouts accepted 5 of 12, weak
+  ones 6 of 12: the claim does not hold, so the distance from EMA20 marks nothing. Run again with the answers of I1 and
+  R6: still no indicator is a rule for either family.
+- **Status:** the step is in the guides and done for wedges and doubles/triples; open for continuation (the user: not now),
+  whose builder has no `--indicators` until then (EXEC CP130).
 
 ### M1012 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; taken back in `111de8c` and rebuilt the same day in `d0dbee5`: type A for the main timeframe and main's reading for the short ones marked lower timeframe, on the session branch, not deployed)
 

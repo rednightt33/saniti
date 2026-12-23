@@ -21,14 +21,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { indicatorFigures, type Row } from './indicator_figures.ts';
-import { loadFrom, type Stock } from './replay.ts';
+import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 /* the profile the gallery was drawn from (its key says; Loose for the cases) with every limit derived from the answers
    opened, and legs passing over swings: the profiles' other rules (swings, containment) differ, so a pattern is looked
    up where it was seen */
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['reversal'], reversal: { ...P.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
-  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, extremumTol: 1 } });
+  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000, extremumTol: 1 } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 const datasetOf = new Map<string, string>();               // snapshot id -> dataset folder
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
@@ -38,12 +38,13 @@ const stocks = new Map<string, Stock>();
    pivot bars back, all far under WARM): a scan of the window finds the pattern as the whole history does, in a fraction
    of the time; the whole history only when the window does not find it */
 const WARM = 400, SPAN = 400;
-function scan(dataset: string, ticker: string, profile: 'loose' | 'strict' = 'loose', id = '') {
+function scan(dataset: string, ticker: string, profile: 'loose' | 'strict' = 'loose', id = '', cut?: number) {
   const sk = dataset + '/' + ticker;
   if(!stocks.has(sk)) stocks.set(sk, loadFrom(path.join(DATASETS, dataset), ticker));
-  const st = stocks.get(sk)!, first = st.T.indexOf(id.split(':')[1] ?? '');
+  const st = stocks.get(sk)!, first = firstBar(st.T, id);
   if(first >= 0){
-    const a = Math.max(0, first - WARM), b = Math.min(st.T.length, first + SPAN);
+    /* a picture's window ends at the bar it was cut at: what came after was never seen, and the scan is far shorter */
+    const a = Math.max(0, first - WARM), b = Math.min(st.T.length, cut !== undefined && cut >= first ? cut + 1 : first + SPAN);
     const w: Stock = { ...st, T: st.T.slice(a, b), O: st.O.slice(a, b), H: st.H.slice(a, b), L: st.L.slice(a, b), C: st.C.slice(a, b), V: st.V.slice(a, b) };
     const ps = scanPatterns(w, OPEN[profile]).patterns as Pattern[];
     if(ps.some(q => q.id === id)) return { st: w, ps };
@@ -55,7 +56,7 @@ function scan(dataset: string, ticker: string, profile: 'loose' | 'strict' = 'lo
 const val = (p: Pattern, rule: string) => { const c = p.checks.find(x => x.rule === rule); return c ? Number(c.value) : null };
 function legs(p: Pattern) {
   const pts = p.anchors.filter(a => a.role !== 'lead_in'), ab = pts[1].index - pts[0].index, bc = pts[pts.length - 1].index - pts[pts.length - 2].index;
-  return { leg_ab: ab, leg_bc: bc, leg_ratio: Math.round(Math.min(ab, bc) / Math.max(ab, bc) * 1e6) / 1e6 };
+  return { leg_ab: ab, leg_bc: bc, leg_bc_atr: (v => v === null ? null : Math.round(v * 1e6) / 1e6)(val(p, 'last_leg_to_height')), leg_ratio: Math.round(Math.min(ab, bc) / Math.max(ab, bc) * 1e6) / 1e6 };
 }
 function figures(p: Pattern, st: Stock, seenAt?: string) {
   const short = val(p, 'last_bottom_not_short'), ext = p.anchors.filter(a => a.role.startsWith('extreme')), first = ext[0];
@@ -87,7 +88,7 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
     if(answer === 'R' && !IND) continue;                               // unsure: counts for neither side of a limit
     if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
-    const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId), p = ps.find(q => q.id === it.patternId);
+    const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId, (it as { cut?: number }).cut), p = ps.find(q => q.id === it.patternId);
     if(!p) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
     if(answer !== 'R') items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
     row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, key.set ?? 'train');

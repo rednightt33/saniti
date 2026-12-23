@@ -10,6 +10,10 @@
                         separated and only four wrong pictures are left, so more answers come first.
    The Strict profile (the pages' default), the engine of the working tree, each picture cut at its breakout bar.
 
+     --rest <seed>      the stocks the gallery of that seed did not draw from (I1: seed 31): the final test period with
+                        pictures of stocks never shown, for the next check of the engine (I2, CP132)
+     --plain            no weak and strong halves: whatever the engine reports, at random, as the pages would show it
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/indicator_gallery.ts --family wedge --tag I1 --out verification/chart_patterns/out/gallery_I1.html [--seed 5] */
 import fs from 'node:fs';
@@ -24,7 +28,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5'));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain');
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
@@ -38,7 +42,8 @@ type Item = Pattern & { ticker: string; group: string; offset: number; ema20_ref
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
-const tickers = manifest.tickers.map((x: { ticker: string }) => x.ticker).map((t: string) => [r(), t] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).slice(0, 150).map((x: [number, string]) => x[1]);
+const shuffled = (draw: () => number): string[] => manifest.tickers.map((x: { ticker: string }) => [draw(), x.ticker] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).map((x: [number, string]) => x[1]);
+const tickers = REST ? shuffled(rng(Number(REST))).slice(150) : shuffled(r).slice(0, 150);
 for(const ticker of tickers){
   const all = load(ticker); if(all.dropped) continue;
   const split = all.T.findIndex(t => t >= manifest.split.test_from); if(split < 0) continue;
@@ -52,16 +57,17 @@ for(const ticker of tickers){
     const cut = p.times.confirmed, far = p.anchors.filter(x => x.role !== 'lead_in' && x.kind === (p.dir === 1 ? 'L' : 'H') && x.index < cut).map(x => x.index), v = away(e20, cut + a, p.dir);
     if(v === null) continue;
     const group = v <= WEAK ? 'weak' : v >= STRONG ? 'strong' : 'middle'; count[group]++;
-    if(group === 'middle') continue;
+    const cell = PLAIN ? 'any' : group;
+    if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE){ const hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1], bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'))!;
       for(let u = hi2.index + 1; u <= cut; u++) if(p.dir * (st.C[u] - (bl.a.price + bl.slope * (u - bl.a.index))) > 0) { lt = u; break } }
-    (pools[`${group} ${p.dir}`] ??= []).push({ ...p, ticker, group, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count }));
 const picked: Item[] = [], used = new Set<string>();
-for(const group of ['weak', 'strong']) for(let i = 0; i < PER; i++){            // up and down in turn, one stock once where it can
+for(const group of PLAIN ? ['any'] : ['weak', 'strong']) for(let i = 0; i < (PLAIN ? 2 * PER : PER); i++){            // up and down in turn, one stock once where it can
   const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
   cell.splice(cell.indexOf(p), 1); used.add(p.ticker); picked.push(p) }

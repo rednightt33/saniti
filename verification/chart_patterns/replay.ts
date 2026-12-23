@@ -25,6 +25,8 @@ const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
 
 export interface Stock { ticker: string; T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; dropped: number }
+/** the bar a pattern id starts at: the id is <type>:<bar key>:..., and an hourly key holds a colon of its own */
+export function firstBar(T: string[], id: string): number { const rest = id.slice(id.indexOf(':') + 1); return T.findIndex(t => rest.startsWith(t) && (rest.length === t.length || rest[t.length] === ':')) }
 export function load(ticker: string): Stock { return loadFrom(DATA, ticker) }
 /** a stock of another dataset folder (the labels read several) */
 export function loadFrom(dir: string, ticker: string): Stock {

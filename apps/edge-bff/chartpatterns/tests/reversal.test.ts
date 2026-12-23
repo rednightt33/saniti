@@ -20,7 +20,7 @@ function path(from: number, legs: [number, number][]): number[] {
 }
 /* the mechanics are tested on fixed limits: the profiles' limits of doubles and triples are derived from the user's
    answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
-const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1 };
+const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
@@ -185,6 +185,17 @@ test('a double or triple breaks out within dtMaxWaitBars of its last bottom (CP1
   assert.equal(confirmed(scanPatterns(fromCloses(slow), ONLY)).filter(p => p.type === 'double_bottom').length, 1);
   const r = scanPatterns(fromCloses(slow), { ...ONLY, reversal: { ...ONLY.reversal, dtMaxWaitBars: 10 } });
   assert.equal(confirmed(r).filter(p => p.type === 'double_bottom').length, 0, JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.flags])));
+});
+
+test('a double\'s two legs keep a proportion: no sliver of a first leg, no last leg far longer than the pattern is tall (CP132)', () => {
+  /* R6 r15: 3 bars up to the neckline, 30 down to the second bottom; r17: a last leg of 60 bars on a pattern of the same
+     height. Each is a double with its limit open and none with it set; the even double passes both */
+  const at = (c: number[], rule: object) => confirmed(scanPatterns(fromCloses(c), { ...ONLY, reversal: { ...ONLY.reversal, ...rule } })).filter(p => p.type === 'double_bottom');
+  const sliver = path(130, [[100, 12], [114, 3], [100.5, 30], [116, 5], [136, 8]]), drift = path(130, [[100, 12], [114, 12], [100.5, 60], [116, 5], [136, 8]]), even = DOUBLE;
+  assert.equal(at(sliver, {}).length, 1); assert.equal(at(sliver, { dtMinLegRatio: 0.11 }).length, 0); assert.equal(at(even, { dtMinLegRatio: 0.11 }).length, 1);
+  const p = at(drift, {})[0], figure = p.checks.find(c => c.rule === 'last_leg_to_height')!.value;
+  assert.ok(Math.abs(figure - 60 / (p.fingerprint.height_atr as number)) < 1e-9, String(figure));
+  assert.equal(at(drift, { dtMaxLastLegAtr: figure }).length, 1); assert.equal(at(drift, { dtMaxLastLegAtr: figure - 0.01 }).length, 0); assert.equal(at(even, { dtMaxLastLegAtr: figure - 0.01 }).length, 1);
 });
 
 test('the profiles take the limits of doubles and triples from the derived file (CP102)', async () => {

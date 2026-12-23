@@ -45,6 +45,10 @@ export interface ReversalConfig {
       the last bottom (B to C), each at least these (the user on R4: "seberapa banyak candle dari titik A ke B dan ... dari
       titik B ke C"; derived from the answers) */
   dtMinLegAB: number; dtMinLegBC: number;
+  /** double and triple: the shorter of those two legs is at least this share of the longer (gallery R6 r15, the user's
+      mark: a first leg of 3 bars against a last one of 33), and the last leg lasts at most this many bars for each ATR of
+      the pattern's height (r17: "terlalujauh titik A ke titik B"); derived from the answers (CP132) */
+  dtMinLegRatio: number; dtMaxLastLegAtr: number;
 }
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
@@ -67,6 +71,9 @@ export interface WedgeConfig {
   /** the close above the last high comes at most this many bars after the close left the wedge through its falling
       line (60: the wait of the galleries W4, W5 and V1 the user accepted, "Sampe sini latest good point") */
   maxWaitBars: number;
+  /** and at most this share of the bars the price spent inside the wedge (CP132, the user's screenshot of gallery I1 i18:
+      27 bars inside, 33 of wandering after it, the last point far outside the lines); derived from the answers */
+  maxWaitShare: number;
   /** how many swing points a line may pass over (CP96, the user 2026-12-19: "A", after AALI 1H, a rising wedge whose
       lines the eye draws through the first and a later swing, the swings between staying inside): 0 draws every line
       through consecutive swings only. The points passed over stay inside the lines (within containTol). 2: gallery S1,
@@ -346,7 +353,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const WEDGE_RULES: [keyof WedgeConfig, number, number, boolean][] = [
-  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxSkip', 0, 10, true],
+  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxWaitShare', 0, 5000, false], ['maxSkip', 0, 10, true],
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['minOpenWidth', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number, number, boolean][] = [
@@ -358,7 +365,7 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
   ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false], ['maxLastShort', 0, 1, false],
-  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true],
+  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true], ['dtMinLegRatio', 0, 1, false], ['dtMaxLastLegAtr', 0, 5000, false],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {

@@ -1,5 +1,5 @@
 {
- "about": "The user's own screenshots of falling and rising wedges (EXEC-CHART-PATTERNS CP96, CP108): each must be found, as the wedge type the user named, in both profiles. Points by bar key of the dataset (the engine's id: its points before the last low); the bars stay out of Git.",
+ "about": "The user's own screenshots of falling and rising wedges (EXEC-CHART-PATTERNS CP96, CP108): each answered Y must be found, as the wedge type the user named, in both profiles; one answered N is a picture the user sent back as wrong and must be refused (`of`: the gallery picture it is). Points by bar key of the dataset (the engine's id: its points before the last low); the bars stay out of Git.",
  "cases": [
   {
    "case": "AALI 1H Sep 2026",
@@ -24,6 +24,15 @@
    "said": "ini terdetect as rising wedge juga gak ya?",
    "id": "rising_wedge:2026-01-23T16:00:2026-01-29T09:00:2026-02-05T10:00:2026-02-13T14:00",
    "answer": "Y"
+  },
+  {
+   "case": "I1 i18, SIMP 1D Nov 2024-Feb 2025",
+   "of": "I1 i18",
+   "dataset": "idx_1d_300",
+   "ticker": "SIMP",
+   "said": "liat SS terlampir, ada garishitam yang sampa i bawh, kemudian titik biru sampai keluar spt it",
+   "id": "falling_wedge:2024-11-28:2024-12-10:2024-12-19:2024-12-30",
+   "answer": "N"
   }
  ]
 }

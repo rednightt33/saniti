@@ -19,26 +19,27 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { indicatorFigures, type Row } from './indicator_figures.ts';
-import { loadFrom, type Stock } from './replay.ts';
+import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxSkip: 2 };
+  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxSkip: 2 };
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
-const STRICT_TAGS = new Set(['W1', 'D1']);
+const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1']);
 const datasetOf = new Map<string, string>();
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
 /* the bars from WARM before the wedge's first point to SPAN after it; the whole history only when that does not find it */
 const WARM = 400, SPAN = 700;
-function find(dataset: string, ticker: string, profile: 'loose' | 'strict', id: string) {
+function find(dataset: string, ticker: string, profile: 'loose' | 'strict', id: string, cut?: number) {
   const sk = dataset + '/' + ticker;
   if(!stocks.has(sk)) stocks.set(sk, loadFrom(path.join(DATASETS, dataset), ticker));
-  const st = stocks.get(sk)!, first = st.T.indexOf(id.split(':')[1] ?? '');
+  const st = stocks.get(sk)!, first = firstBar(st.T, id);
   if(first >= 0){
-    const a = Math.max(0, first - WARM), b = Math.min(st.T.length, first + SPAN);
+    /* a picture's window ends at the bar it was cut at: what came after was never seen, and the scan is far shorter */
+    const a = Math.max(0, first - WARM), b = Math.min(st.T.length, cut !== undefined && cut >= first ? cut + 1 : first + SPAN);
     const w: Stock = { ...st, T: st.T.slice(a, b), O: st.O.slice(a, b), H: st.H.slice(a, b), L: st.L.slice(a, b), C: st.C.slice(a, b), V: st.V.slice(a, b) };
     const p = (scanPatterns(w, OPEN[profile]).patterns as Pattern[]).find(q => q.id === id);
     if(p) return { st: w, p };
@@ -68,8 +69,10 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
     one_side: r6(val(p, 'price_fills_the_pattern')), below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
     span: r6(us === null || ls === null ? null : Math.min(us, ls)), drift: r6(Math.max(Math.abs(f.upper_drift ?? 0), Math.abs(f.lower_drift ?? 0))),
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
-    wait: at ? end - left : null, confirmed: p.times.confirmed !== null };
+    /* the bars it waited after leaving the wedge against the bars it spent inside (I1 i18) */
+    wait: at ? end - left : null, wait_share: at && left > first ? r6((end - left) / (left - first)) : null, confirmed: p.times.confirmed !== null };
 }
+const CASES = JSON.parse(fs.readFileSync(path.join(LABELS, 'wedge_cases.json'), 'utf8')).cases, OF = new Set(CASES.map((c: { of?: string }) => c.of).filter(Boolean));   // a gallery picture that is a case counts once, as the case
 const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');
 /* the indicators at the bar the user saw last: the picture's cut, else the breakout, else the bar the user looked at */
 function row(source: string, kind: string, answer: string, whole: Stock, st: Stock, p: Pattern, figs: Record<string, unknown>, cut?: number, seenAt?: string, set = 'train') {
@@ -86,23 +89,26 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8'
   if(!fs.existsSync(keyFile)) throw new Error(`wedge_answer_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id ?? key.snapshot);
   if(!dataset) throw new Error(`wedge_answer_labels: no dataset with snapshot ${key.snapshot_id}`);
-  /* a gallery of the final test set confirms a finding and never sets a limit (CP130) */
-  if(key.set === 'test' && !IND) continue;
+  /* a gallery of the final test set sets no limit until its claim has been read; I1's was (it did not hold, CP132), so its
+     answers are training answers from then on, and the next confirmation uses stocks it did not show */
+  const locked = key.set === 'test' && !CLAIM_READ.has(tag);
+  if(locked && !IND) continue;
   const profile = key.profile === 'strict' || STRICT_TAGS.has(tag) ? 'strict' : 'loose';
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; cut_date_index?: number; cut?: number } | undefined;
     if(answer === 'R' && !IND) continue;                                // unsure: counts for neither side of a limit
     if(!it) throw new Error(`wedge_answer_labels: ${tag} ${id} is not in its key`);
-    const got = find(dataset, it.ticker, profile, it.patternId) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId);
+    const cutIdx = it.cut_date_index ?? it.cut;
+    const got = find(dataset, it.ticker, profile, it.patternId, cutIdx) ?? find(dataset, it.ticker, profile === 'strict' ? 'loose' : 'strict', it.patternId, cutIdx);
     if(!got) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
-    const cutIdx = it.cut_date_index ?? it.cut, whole = stocks.get(dataset + '/' + it.ticker)!;
+    const whole = stocks.get(dataset + '/' + it.ticker)!;
     const figs = figures(got.p, got.st, undefined, typeof cutIdx === 'number' ? whole.T[cutIdx] ?? null : null);
-    if(answer !== 'R' && key.set !== 'test') items.push({ source: `${tag} ${id}`, kind: 'gallery', type: got.p.type, answer, ...figs });
-    row(`${tag} ${id}`, 'gallery', answer, whole, got.st, got.p, figs, typeof cutIdx === 'number' ? cutIdx : undefined, undefined, key.set ?? 'train');
+    if(answer !== 'R' && !locked && !OF.has(`${tag} ${id}`)) items.push({ source: `${tag} ${id}`, kind: 'gallery', type: got.p.type, answer, ...figs });
+    row(`${tag} ${id}`, 'gallery', answer, whole, got.st, got.p, figs, typeof cutIdx === 'number' ? cutIdx : undefined, undefined, locked ? 'test' : 'train');
   }
 }
-for(const c of JSON.parse(fs.readFileSync(path.join(LABELS, 'wedge_cases.json'), 'utf8')).cases){
+for(const c of CASES){
   const got = find(c.dataset, c.ticker, 'loose', c.id);
   if(!got) { missing.push(c.case); continue }
   items.push({ source: c.case, kind: 'case', type: got.p.type, answer: c.answer, ...figures(got.p, got.st, c.seen_at) });
