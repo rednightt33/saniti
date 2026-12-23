@@ -382,6 +382,14 @@ example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same
 compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
 step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 
+**Checkpoint of the wedge fine-tune (the user 2026-12-23, on gallery I6: "ini adalah checkpoint kita, kalau fallback, kita
+akan fallback ke mesin yang digunakan tuk generate ini"; EXEC CP150).** The engine that drew gallery I6 is the tree
+`apps/edge-bff/chartpatterns/src` of commit `a13e348` (the same tree at `8b6bea2`; the gallery was drawn between the two;
+`7f70577` holds the same code and limit values with I6's answers counted). A fall back, on the user's word only, restores
+from that commit the engine's `src/`, the derivation (`scripts/chart_pattern_limits.py`), the labels script
+(`verification/chart_patterns/wedge_answer_labels.ts`) and `labels/wedge.json` (calibration.ts is generated from them);
+the answers gathered since stay in `labels/wedge_answers.txt`. EXEC CP150 lists what the engine of the day differs by.
+
 ## 8. Files
 
 | What | Where |

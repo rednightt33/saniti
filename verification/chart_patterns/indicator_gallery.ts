@@ -27,6 +27,14 @@
                         height over the wedge, and of the rest half as tall with a floor that slopes more, half lower with
                         a floor as flat. Nothing in a picture tells its part
 
+     --first <n>        with --plain, the share of a wedge's length its first swing takes (the bars from its first point to
+                        its second, against the bars inside; I9, CP151): up to n wedges at least --long-from ATR tall (as
+                        --tall-from when not given) on a floor that moves at most --flat-to whose first swing takes at
+                        least --first-from (a third) of the wedge; of the rest half at least --tall-from ATR tall on such a
+                        floor with a shorter first swing, half as tall with as long a first swing on a floor that slopes
+                        more. Drawn with the height limit of a level floor off (wedge.levelFloor 0), so the wedges it
+                        refuses are in
+
      --again <list>     pictures answered before, drawn again by the engine as it is, to be judged again (I8, CP148): a list
                         of gallery and picture, "S1:w20,K1:k01". Each is read from its key (stock, pattern id, the bar it was
                         cut at); a picture the limits refuse today is still drawn (the wedge's limits opened). The key says
@@ -49,17 +57,18 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25'));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM)));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
-const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
+const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), base = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] },
+  cfg = FIRST ? { ...base, consolidation: { ...base.consolidation, wedge: { ...base.consolidation.wedge, levelFloor: 0 } } } : base;
 const NAME: Record<string, string> = WEDGE ? { falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge' }
   : { double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top' };
 const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
 const r = rng(seed);
-type Item = Pattern & { ticker: string; slot?: string; from?: string; group: string; floorFall: number | null; firstLeg: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+type Item = Pattern & { ticker: string; slot?: string; from?: string; group: string; floorFall: number | null; firstLeg: number | null; legShare: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
@@ -98,11 +107,13 @@ for(const ticker of tickers){
     let top = -Infinity, bot = Infinity; for(let x = x0; x <= x1 && x < st.T.length; x++){ top = Math.max(top, p.dir === 1 ? st.H[x] : -st.L[x]); bot = Math.min(bot, p.dir === 1 ? st.L[x] : -st.H[x]) }
     const floorFall = WEDGE && lineU && lineD ? (lineD(x0) - lineD(x1)) / (lineU(x0) - lineD(x0)) : null, firstLeg = h1 && l1 && top > bot ? Math.abs(h1.price - l1.price) / (top - bot) : null;
     const tall = (p.fingerprint.size_atr as number) >= TALL_FROM, level = floorFall !== null && floorFall <= FLAT_TO;
-    const cell = TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
+    /* the first swing: the bars from the wedge's first point to its second, a share of the bars inside */
+    const legShare = own.length > 1 && x1 > x0 ? (own[1].index - x0) / (x1 - x0) : null, long = legShare !== null && legShare >= FIRST_FROM;
+    const cell = FIRST ? (floorFall === null || legShare === null ? 'middle' : level && long ? ((p.fingerprint.size_atr as number) >= LONG_FROM ? 'long_flat' : 'middle') : !tall ? 'middle' : level ? 'short_flat' : long ? 'long_sloped' : 'middle') : TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE) lt = Math.min(cut, p.anchors[0].index + (p.fingerprint.bars_inside as number));   // the bar the price left the wedge, as the engine read it
-    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL ? cell : group, floorFall, firstLeg, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL || FIRST ? cell : group, floorFall, firstLeg, legShare, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count, pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
@@ -120,10 +131,11 @@ if(AGAIN){
     if(!p) throw new Error(`indicator_gallery: ${ref} is not found by the engine`);
     const cut = p.times.confirmed ?? st.T.length - 1;
     stocks.set(ref, st);
-    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, group: 'again', floorFall: (p.fingerprint.floor_fall as number | null) ?? null, firstLeg: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
+    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, group: 'again', floorFall: (p.fingerprint.floor_fall as number | null) ?? null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
   }
 }
-const parts: [string, number][] = TALL ? [['tall_flat', TALL], ['tall_sloped', PER - TALL / 2], ['low_flat', PER - TALL / 2]] : TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
+const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long_flat -1']?.length ?? 0));
+const parts: [string, number][] = FIRST ? [['long_flat', nLong], ['short_flat', Math.ceil((2 * PER - nLong) / 2)], ['long_sloped', Math.floor((2 * PER - nLong) / 2)]] : TALL ? [['tall_flat', TALL], ['tall_sloped', PER - TALL / 2], ['low_flat', PER - TALL / 2]] : TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
 for(const [group, many] of parts) for(let i = 0; i < many; i++){            // up and down in turn, one stock once where it can
   const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
@@ -134,7 +146,7 @@ picked.forEach((p, i) => {
   const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
   svgs.push(renderSvg(stocks.get(p.slot ?? p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
   items.push({ id, dir: NAME[p.type] + (TIDY && p.flags.tidy ? ' · tanda RAPI' : '') });   // the mark as a page would show it (the user 2026-12-23: "coba pasang tanda rapi dan kirimkan lagi sample")
-  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
 fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, items: key }, null, 1));
