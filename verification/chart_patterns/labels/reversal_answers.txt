@@ -24,3 +24,10 @@ R6 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=Y r13=Y
 # leg marked (three bars against a last leg of 33), r17 "terlalujauh titik A ke titik B" (the neckline to the last bottom);
 # recorded P, the points wrong. r03, r13 "sangat layak"; r04 "bottom ketiga tidak apparent", r11 "bottomketiga mana?" (both
 # accepted, both doubles); r14 "double bottom harusnya"; r20 "bottom tidak sejajar".
+R7 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=N r10=Y r11=Y r12=Y r13=R r14=Y r15=Y r16=Y r17=Y r18=Y r19=Y r20=Y r21=Y r22=Y r23=R r24=Y
+# R7 (CP137, the Strict engine of the checkpoint, CP153; 16 doubles and 8 triples): r23 "teralu banyak candle yg mepet dgn
+# leg/ dianggap bottom" (a triple bottom, answered unsure). Doubles 14 accepted, 1 refused (r09), 1 unsure (r13); triples 7
+# accepted, 1 unsure (r23). The claim fixed before the answers holds: doubles 12 of 16 or more, triples 6 of 8 or more.
+# Derived again with R7: no limit moves. The note on r23, measured on every answered double and triple (CP154): its first two
+# bottoms are 5 bars apart (the limit on bars apart reads the last two only), but accepted triples have their closer pair 7
+# to 10 bars apart; the bars at the bottoms' level are as many in accepted triples. No figure parts the answers; no change.
