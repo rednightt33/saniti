@@ -847,7 +847,7 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
        of hidden patterns (app/cpHide.ts) */
     d.patterns.push({ g: k, key: x.id, t0: bars.T[x.times.start] ?? null, t1: bars.T[span(x)[1]] ?? null,
       type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
-      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
+      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook, tidy: !!x.flags?.tidy,
       why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
       nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,

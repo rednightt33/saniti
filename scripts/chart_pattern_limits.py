@@ -267,7 +267,7 @@ def family(limits, refuse, base):
     LIMITS, REFUSE, BASE = limits, refuse, base
 
 
-def block(name, title, items, limits, refuse, base, more=None):
+def block(name, title, items, limits, refuse, base, more=None, notes=()):
     saved = (LIMITS, REFUSE, BASE)
     family(limits, refuse, base)
     try:
@@ -280,6 +280,7 @@ def block(name, title, items, limits, refuse, base, more=None):
         e = ev.get(lim[0], {})
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
                      + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
+    lines += [f'   {x}' for x in notes]
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in {**d, **(more or {})}.items()) + ' }'
     return lines + [f'export const {name} = {{', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
@@ -312,6 +313,37 @@ def wedge_share(items):
     return float(best[1]), best[2]
 
 
+def line_tol(items):
+    """how far past a line (share of the width there) a close may be and still stand on it (lineTol), and the evidence. From
+    the user's own cases: for each, the drawings of the same breakout the engine picks from (consolidation.ts `fit`: fewest
+    closes past the lines by more than the tolerance, then most touches, then longest) and the one the user drew. Of the
+    tolerances, the span that shows the user's drawing in the most cases (the lowest such span), at its middle, so
+    neither the case below it nor the one above it sits on the edge"""
+    groups = [(i['source'], prof, g) for i in items if i.get('drawings') for prof, g in i['drawings'].items() if g and len(g) > 1]
+    rank = lambda q, t: (sum(1 for x in q['past'] if x > t), -q['touches'], -q['bars'])
+
+    def right(t):
+        return sum(1 for _, _, g in groups if min(g, key=lambda q: rank(q, t))['wanted'] and sum(1 for q in g if rank(q, t) == min(rank(z, t) for z in g)) == 1)
+    steps = sorted({0.0} | {x for _, _, g in groups for q in g for x in q['past'] if x < 1})
+    scores = [right(t) for t in steps]
+    if not steps or not scores:
+        return 0.0, 'no case'
+    a = b = scores.index(max(scores))
+    while b + 1 < len(steps) and scores[b + 1] == scores[a]:
+        b += 1
+    lo, hi = steps[a], steps[b + 1] if b + 1 < len(steps) else steps[b]
+    return round((lo + hi) / 2, 3), f'{max(scores)} of {len(groups)} drawings of the user\'s cases shown from {lo:.3f} to {hi:.3f}, {scores[0]} at 0'
+
+
+def tidy_max(items):
+    """the mark `tidy` (CP144): the median, over the wedges the user accepted, of the longest over the shortest distance
+    between their points; never a gate"""
+    v = sorted(i['gap_ratio'] for i in items if i['answer'] == 'Y' and i.get('gap_ratio') is not None)
+    if not v:
+        return 1.0, 0
+    return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
+
+
 def render(items, witems=None, aitems=None):
     strict, loose, ev, kept = derive(items)
     n = {a: sum(1 for i in items if i['answer'] == a) for a in sorted({i['answer'] for i in items})}
@@ -330,8 +362,11 @@ def render(items, witems=None, aitems=None):
     lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']
     if witems is not None:
         share, witems = wedge_share(witems)
+        (tol, tol_from), (tidy, tidy_n) = line_tol(witems), tidy_max(witems)
         lines += block('WEDGE_LIMITS', 'The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1).',
-                       witems, LIMITS_W, wedge_refuse(witems), BASE_W, {'emptyOver': share})
+                       witems, LIMITS_W, wedge_refuse(witems), BASE_W, {'emptyOver': share, 'lineTol': tol, 'tidyMax': tidy},
+                       [f'lineTol (a close this far past a line stands on it (share of the width)): {tol}; {tol_from}.',
+                        f'tidyMax (the longest over the shortest of the distances A-C, B-D, C-E, a mark): {tidy}, the median of {tidy_n} accepted wedges.'])
     if aitems is not None:
         lines += block('WAVE_BOX_LIMITS', 'The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2).',
                        aitems, LIMITS_A, wedge_refuse(aitems), BASE_A)

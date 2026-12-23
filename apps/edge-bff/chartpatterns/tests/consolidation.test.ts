@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLAG_V0, FLAG_V0_LOOSE, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
-import { shapeOf } from '../src/consolidation.ts';
+import { lineFit, shapeOf } from '../src/consolidation.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
 function fromCloses(closes: number[], wick = 0.2): Raw {
@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
    CP109) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
-  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, maxSkip: 2 };
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, lineTol: 0, tidyMax: 1.88, maxSkip: 2 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
@@ -248,6 +248,44 @@ test('of the drawings of one wedge, the one whose lines hold the price best is s
   assert.ok(same.length > 1 && Math.max(...n) > Math.min(...n), 'drawings that differ: ' + n.join());
   assert.equal(outside(shown), Math.min(...n));
   assert.ok(all.every(p => p === shown || p.times.confirmed! >= shown.times.confirmed!), 'the first breakout keeps its place');
+});
+
+test('a close that only just passes a line stands on it: the wedge of more touches is shown, not the small one inside (CP142, ANTM 2018)', () => {
+  /* the same drawings under a growing tolerance: the breakout bar never moves, no wedge comes or goes, and the drawing
+     shown is the one the rule names at that tolerance (fewest closes past the lines by more than it, then touches, then length) */
+  const B = fromCloses(path(130, [[96, 10], [110, 4], [95.5, 8], [104.5, 6], [94, 6], [99.5, 4], [89.5, 6], [122, 9]]));
+  const at = (lineTol: number) => scanPatterns(B, { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, lineTol } } }).patterns.filter(p => p.times.confirmed !== null && p.type === 'falling_wedge');
+  const all = at(0), figs = all.map(p => { const [U, D] = ['upper', 'lower'].map(role => { const l = p.lines.find(x => x.role === role)!; return (x: number) => l.a.price + l.slope * (x - l.a.index) }), a = p.anchors[0].index;
+    const e = Math.max(a + (p.fingerprint.bars_inside as number), p.anchors[p.anchors.length - 1].index + 1);
+    return { id: p.id, t: p.times.confirmed, bars: e - a, ...lineFit(a, e, p.times.confirmed!, U, D, B.H as number[], B.L as number[], B.C as number[], Math.min(...ONLY.scales), ONLY.consolidation.wedge.containTol) } });
+  const seen = new Set<string>();
+  for(const tol of [0, 0.01, 0.05, 0.1, 0.3, 1]){
+    const r = at(tol), shown = r.find(p => !p.duplicateOf)!, key = (f: typeof figs[number]) => [f.past.filter(x => x > tol).length, -f.touches, -f.bars];
+    assert.deepEqual(r.map(p => [p.id, p.times.confirmed]).sort(), all.map(p => [p.id, p.times.confirmed]).sort());
+    const same = figs.filter(f => f.t === shown.times.confirmed).sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || key(a)[2] - key(b)[2]);
+    assert.deepEqual(key(figs.find(f => f.id === shown.id)!), key(same[0]), `tolerance ${tol}`); seen.add(shown.id);
+  }
+  assert.ok(seen.size > 1, 'the tolerance picks another drawing somewhere: ' + [...seen].join(' '));
+  const start = (tol: number) => at(tol).find(p => !p.duplicateOf)!.anchors[0].index;
+  assert.ok(start(0.05) < start(0), 'the wedge from the first low, not the one that starts inside it');
+});
+
+test('the mark tidy: the three distances between the points of a wedge about as long, a mark that gates nothing (CP144)', () => {
+  /* the user's points A (first low), B, C, D, E: legs of 4 to 7 bars are even (12, 11 and 9 bars apart); a fall of 20 bars between B and C is not */
+  const even = fromCloses(path(130, [[97, 10], [112, 5], [95, 7], [103, 4], [93, 5], [120, 9]])), wide = fromCloses(path(130, [[97, 10], [112, 5], [95, 20], [103, 4], [93, 5], [120, 9]]));
+  const at = (B: typeof even, tidyMax: number) => scanPatterns(B, { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...FIXED_W, tidyMax } } });
+  for(const [B, tidy] of [[even, true], [wide, false]] as const){
+    const five = at(B, 1.88).patterns.filter(p => p.type === 'falling_wedge' && p.times.confirmed !== null && p.fingerprint.gap_ratio !== null); assert.ok(five.length > 0, show(at(B, 1.88)));
+    const p = five.sort((a, b) => a.anchors[0].index - b.anchors[0].index)[0], x = p.anchors.map(q => q.index), h = p.anchors.filter(q => q.kind === 'H').map(q => q.index), C = x.length === 5 ? x[2] : B.L.indexOf(Math.min(...(B.L as number[]).slice(h[0], h[1])), h[0]);
+    const gaps = [C - x[0], h[1] - h[0], x[x.length - 1] - C];
+    assert.ok(Math.abs((p.fingerprint.gap_ratio as number) - Math.max(...gaps) / Math.min(...gaps)) < 1e-9, gaps.join()); assert.equal(p.flags.tidy, tidy, gaps.join());
+    const ids = (r: ScanResult) => r.patterns.map(q => [q.id, q.stage, q.duplicateOf]);
+    assert.deepEqual(ids(at(B, 1)), ids(at(B, 100)), 'it gates nothing');
+    assert.ok(at(B, 100).patterns.every(q => q.fingerprint.gap_ratio === null || q.times.confirmed === null ? q.flags.tidy === undefined : q.flags.tidy === true), 'no mark without a point A or before the breakout');
+  }
+  /* the mirror: a rising wedge carries the same mark */
+  const m = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && p.type.endsWith('_wedge')).map(p => [p.times.confirmed, p.flags.tidy]).sort();
+  assert.deepEqual(m(at(mirror(even, 260), 1.88)), m(at(even, 1.88)));
 });
 
 test('a wedge is as tall as its widest confirmed point, the first low before its first high included (CP140, BBRI 1H Feb 2026)', () => {

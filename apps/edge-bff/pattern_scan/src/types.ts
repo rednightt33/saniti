@@ -17,6 +17,8 @@ export interface Row {
   ticker: string; name: string | null; sector: string | null; tf: Tf; id: string;
   type: string; dir: Dir; stage: Stage;
   textbook: boolean; lower_tf: boolean; box_bars: number | null; vol_ratio: number | null;
+  /** CP144: a wedge whose three distances (A to C, B to D, C to E) are about as long (absent from a row of an older worker) */
+  tidy?: boolean;
   t_start: string | null; t_seen: string | null; t_complete: string | null; t_confirmed: string | null; t_outcome: string | null;
   close: number; breakout: number; target: number | null; invalidation: number | null; height: number;
   /** CP83: how a closed pattern ended and why, in plain words (null while active; absent from a row of an older worker) */

@@ -19,26 +19,28 @@ export const REVERSAL_DT_LIMITS = {
   strict: { minSeparation: 12, maxLastPast: 0.215, maxLastShort: 0.226, necklineTol: 0.334, extremumTol: 0.194, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 172, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.097, dtMaxLastLegAtr: 14.567 },
   loose: { minSeparation: 11, maxLastPast: 0.222, maxLastShort: 0.25, necklineTol: 0.348, extremumTol: 0.203, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.0, dtMaxFormationBars: 250, dtMaxWaitBars: 83, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.094, dtMaxLastLegAtr: 15.404 },
 } as const;
-/* The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1). Answers read: E 2, G 1, N 14, O 9, Y 273; Y kept by Loose: 266.
-   minHeightAtr (the width (ATR)): Strict 2.552, Loose 2.535; Y 270, kept 270; refusals 10, refused here 1.
-   minBars (bars from the first point to the last high): Strict 12, Loose 12; Y 270, kept 270; refusals 9, refused here 0.
-   maxBars (bars from the first point to the breakout): Strict 199, Loose 200; Y 260, kept 260; refusals 9, refused here 0.
-   minOpenWidth (the width left where the price leaves (share of the first width)): Strict 0.113, Loose 0.1; Y 268, kept 268; refusals 9, refused here 0.
-   minConverge (how much the lines narrow): Strict 0.181, Loose 0.163; Y 271, kept 268; refusals 15, refused here 6.
-   maxOneSide (the price on one side of the middle (share of the length)): Strict 0.633, Loose 0.65; Y 270, kept 270; refusals 9, refused here 0.
-   containTol (the last low under the lower line (share of the width)): Strict 0.127, Loose 0.15; Y 270, kept 270; refusals 9, refused here 0.
-   minLastLeg (the last leg of four points (share of the width)): Strict 0.4, Loose 0.3; Y 135, kept 135; refusals 3, refused here 0.
-   minAnchorSpan (the shorter line's two points apart (share of the length)): Strict 0.25, Loose 0.25; Y 270, kept 270; refusals 9, refused here 0.
-   maxDrift (the steeper line (widths)): Strict 2.0, Loose 2.0; Y 270, kept 270; refusals 9, refused here 0.
-   minLegBars (bars of the shortest leg): Strict 4, Loose 4; Y 268, kept 268; refusals 9, refused here 0.
-   minLastLegBars (bars from the last high to the last low): Strict 4, Loose 4; Y 268, kept 268; refusals 11, refused here 2.
-   maxLastLowAbove (the last low short of the low before it (share of the height)): Strict 0.2, Loose 0.2; Y 268, kept 268; refusals 9, refused here 0.
-   maxWaitBars (bars from the close that left the wedge to the breakout): Strict 60, Loose 60; Y 260, kept 260; refusals 9, refused here 0.
-   maxWaitShare (those bars against the bars spent inside the wedge): Strict 1.169, Loose 1.169; Y 260, kept 260; refusals 9, refused here 0; moved to refuse I1 i18, SIMP 1D Nov 2024-Feb 2025 (costs 2 Y).
-   maxEmptyRun (the longest run of bars leaving over emptyOver of the width empty on one side (share of the bars inside)): Strict 0.743, Loose 0.769; Y 270, kept 270; refusals 13, refused here 4. */
+/* The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1). Answers read: E 2, G 1, N 14, O 9, Y 274; Y kept by Loose: 267.
+   minHeightAtr (the width (ATR)): Strict 2.552, Loose 2.535; Y 271, kept 271; refusals 10, refused here 1.
+   minBars (bars from the first point to the last high): Strict 12, Loose 12; Y 271, kept 271; refusals 9, refused here 0.
+   maxBars (bars from the first point to the breakout): Strict 199, Loose 200; Y 261, kept 261; refusals 9, refused here 0.
+   minOpenWidth (the width left where the price leaves (share of the first width)): Strict 0.113, Loose 0.1; Y 269, kept 269; refusals 9, refused here 0.
+   minConverge (how much the lines narrow): Strict 0.181, Loose 0.163; Y 272, kept 269; refusals 15, refused here 6.
+   maxOneSide (the price on one side of the middle (share of the length)): Strict 0.633, Loose 0.65; Y 271, kept 271; refusals 9, refused here 0.
+   containTol (the last low under the lower line (share of the width)): Strict 0.127, Loose 0.15; Y 271, kept 271; refusals 9, refused here 0.
+   minLastLeg (the last leg of four points (share of the width)): Strict 0.4, Loose 0.3; Y 136, kept 136; refusals 3, refused here 0.
+   minAnchorSpan (the shorter line's two points apart (share of the length)): Strict 0.25, Loose 0.25; Y 271, kept 271; refusals 9, refused here 0.
+   maxDrift (the steeper line (widths)): Strict 2.0, Loose 2.0; Y 271, kept 271; refusals 9, refused here 0.
+   minLegBars (bars of the shortest leg): Strict 4, Loose 4; Y 269, kept 269; refusals 9, refused here 0.
+   minLastLegBars (bars from the last high to the last low): Strict 4, Loose 4; Y 269, kept 269; refusals 11, refused here 2.
+   maxLastLowAbove (the last low short of the low before it (share of the height)): Strict 0.2, Loose 0.2; Y 269, kept 269; refusals 9, refused here 0.
+   maxWaitBars (bars from the close that left the wedge to the breakout): Strict 60, Loose 60; Y 261, kept 261; refusals 9, refused here 0.
+   maxWaitShare (those bars against the bars spent inside the wedge): Strict 1.169, Loose 1.169; Y 261, kept 261; refusals 9, refused here 0; moved to refuse I1 i18, SIMP 1D Nov 2024-Feb 2025 (costs 2 Y).
+   maxEmptyRun (the longest run of bars leaving over emptyOver of the width empty on one side (share of the bars inside)): Strict 0.743, Loose 0.769; Y 271, kept 271; refusals 13, refused here 4.
+   lineTol (a close this far past a line stands on it (share of the width)): 0.031; 8 of 10 drawings of the user's cases shown from 0.017 to 0.045, 6 at 0.
+   tidyMax (the longest over the shortest of the distances A-C, B-D, C-E, a mark): 1.88, the median of 142 accepted wedges. */
 export const WEDGE_LIMITS = {
-  strict: { minHeightAtr: 2.552, minBars: 12, maxBars: 199, minOpenWidth: 0.113, minConverge: 0.181, maxOneSide: 0.633, containTol: 0.127, minLastLeg: 0.4, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.743, emptyOver: 0.3 },
-  loose: { minHeightAtr: 2.535, minBars: 12, maxBars: 200, minOpenWidth: 0.1, minConverge: 0.163, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.769, emptyOver: 0.3 },
+  strict: { minHeightAtr: 2.552, minBars: 12, maxBars: 199, minOpenWidth: 0.113, minConverge: 0.181, maxOneSide: 0.633, containTol: 0.127, minLastLeg: 0.4, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.743, emptyOver: 0.3, lineTol: 0.031, tidyMax: 1.88 },
+  loose: { minHeightAtr: 2.535, minBars: 12, maxBars: 200, minOpenWidth: 0.1, minConverge: 0.163, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.769, emptyOver: 0.3, lineTol: 0.031, tidyMax: 1.88 },
 } as const;
 /* The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2). Answers read: B 1, D 8, K 9, N 16, O 3, Y 101, Z 7; Y kept by Loose: 98.
    minBoxBars (the box's span X (bars)): Strict 21, Loose 21; Y 100, kept 98; refusals 28, refused here 10.

@@ -84,7 +84,7 @@ const ratio = (x: number | null | undefined): number | null => typeof x === 'num
 /* ---- one row (CONTRACT.md "Row") --------------------------------------------------------------------------------- */
 export interface PatternRow {
   ticker: string; name: string | null; sector: string | null; tf: PatternTf;
-  id: string; type: string; dir: 1 | -1; stage: string; textbook: boolean; lower_tf: boolean;
+  id: string; type: string; dir: 1 | -1; stage: string; textbook: boolean; lower_tf: boolean; tidy: boolean;
   box_bars: number | null; vol_ratio: number | null;
   t_start: string | null; t_seen: string | null; t_complete: string | null; t_confirmed: string | null; t_outcome: string | null;
   close: number | null; breakout: number | null; target: number | null; invalidation: number | null; height: number | null;
@@ -115,7 +115,7 @@ export function patternRows(patterns: readonly Pattern[], T: readonly string[], 
     const rrNum = target === null ? 0 : d * (target - close), rrDen = inval === null ? 0 : d * (close - inval);
     out.push({
       ticker: stock.ticker, name: stock.name, sector: stock.sector, tf,
-      id: p.id, type: p.type, dir: d, stage, textbook: p.flags.textbook === true, lower_tf: p.flags.lowerTimeframe === true,
+      id: p.id, type: p.type, dir: d, stage, textbook: p.flags.textbook === true, lower_tf: p.flags.lowerTimeframe === true, tidy: p.flags.tidy === true,
       box_bars: SIDEWAYS.has(p.type) && typeof p.fingerprint.box_bars === 'number' ? p.fingerprint.box_bars : null,
       vol_ratio: FLAGGISH.test(p.type) ? ratio(p.fingerprint.volume_consolidation_to_pole) : null,
       t_start: key(p.times.start), t_seen: key(p.times.firstSeen), t_complete: key(p.times.structureComplete),

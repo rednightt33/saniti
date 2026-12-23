@@ -86,7 +86,7 @@ export interface Detector {
   lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
-  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean };
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];

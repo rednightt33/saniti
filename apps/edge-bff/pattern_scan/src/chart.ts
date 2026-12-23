@@ -488,6 +488,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     E.lv.innerHTML = lv.map(x => `<span>${x}</span>`).join('');
     const mk: string[] = [];
     if (r.textbook) mk.push(`<span><span class="tag tb">Textbook</span> meets the strict published standard of a ${esc(p.n.toLowerCase())}</span>`);
+    if (r.tidy) mk.push('<span><span class="tag td">Tidy</span> the three distances between its points (A to C, B to D, C to E) are about as long</span>');
     if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> a box of ${r.box_bars ?? '—'} bars: may read as a sideways channel on a lower timeframe</span>`);
     else if (r.box_bars != null) mk.push(`<span>Box <b>${r.box_bars} bars</b></span>`);
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);

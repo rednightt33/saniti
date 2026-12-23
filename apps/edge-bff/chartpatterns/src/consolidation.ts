@@ -98,6 +98,39 @@ const geom = (c: Cand) => {
   return { five, first, hi1, hi2, lowA, lowB, prev: c.pts[five ? d.l2 : d.l1], mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
 };
 
+/** how two lines hold the bars from `first` to the bar before e: how far each close past a line is, in widths there, and
+    how many swings touch a line. A touch is a bar whose extreme stands over its neighbours' (`side` bars either side, none
+    after `last`; a tie counts once, at its last bar) within `near` of the width from the line. The same on a mirrored
+    view; verification/chart_patterns/wedge_answer_labels.ts reads it for the drawings of the user's cases */
+export function lineFit(first: number, e: number, last: number, lineU: (x: number) => number, lineL: (x: number) => number,
+  hi: ArrayLike<number>, lo: ArrayLike<number>, cl: ArrayLike<number>, side: number, near: number): { past: number[]; touches: number } {
+  const past: number[] = [];
+  let touches = 0;
+  for(let x = first; x < e; x++){
+    const U = lineU(x), D = lineL(x), W = U - D, out = Math.max(cl[x] - U, D - cl[x]);
+    if(out > 0) past.push(W > 0 ? out / W : Infinity);
+    let top = true, low = true;
+    for(let k = 1; k <= side; k++){
+      if(hi[x - k] > hi[x] || (x + k <= last && hi[x + k] >= hi[x])) top = false;
+      if(lo[x - k] < lo[x] || (x + k <= last && lo[x + k] <= lo[x])) low = false;
+    }
+    if(top && Math.abs(hi[x] - U) <= near * W) touches++;
+    if(low && Math.abs(lo[x] - D) <= near * W) touches++;
+  }
+  return { past, touches };
+}
+/** the longest over the shortest of a wedge's three distances in bars, as the user marks its points (CP144): A to C and C to E
+    between the lows, B to D between the highs. A: the low before the first high; C: the lowest low between the two highs,
+    a point of the line or not. null without a low before the first high or a last low */
+function gapRatio(c: Cand, g: ReturnType<typeof geom>, v: View): number | null {
+  const A = c.pts[0], E = lastLow(c);
+  if(A.kind !== 'L' || A.x >= g.hi1.x || E.x < 0) return null;
+  let C = g.hi1.x + 1;
+  for(let x = C; x < g.hi2.x; x++) if(v.lo[x] < v.lo[C]) C = x;
+  const gaps = [C - A.x, g.hi2.x - g.hi1.x, E.x - C];
+  return Math.max(...gaps) / Math.max(1, Math.min(...gaps));
+}
+
 /** how many swing lows a lower line passed over are under it by more than tol (data k0x, k0p, ...; nk of them) */
 function passedBelow(c: Cand, g: ReturnType<typeof geom>, tol: number): number {
   let n = 0;
@@ -360,6 +393,7 @@ export const consolidation: Detector = {
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null,
       /* the distances between the points, in bars, and the last low against the low before it (the wedge's rules read them) */
       last_leg_bars: c.x4 >= 0 ? lastLow(c).x - g.hi2.x : null,
+      gap_ratio: isWedge(c) ? gapRatio(c, g, v) : null,
       shortest_leg_bars: Math.min(...c.pts.slice(1).map((p, i) => p.x - c.pts[i].x), c.x4 >= 0 ? lastLow(c).x - g.hi2.x : Infinity),
       last_low_vs_previous_low: c.x4 >= 0 ? (c.p4 - g.prev.p) / Math.max(1e-12, Math.max(g.hi1.p, g.hi2.p) - Math.min(g.lowA.p, g.prev.p, c.p4)) : null,
       /* the move into the pattern: the close at its first bar against the close 60 bars before, in sizes, seen from the
@@ -386,27 +420,21 @@ export const consolidation: Detector = {
      drawing, and that count must not put it behind another shape of its group (11 wedges of the training set lost to a
      triangle when it came first) */
   order: c => [c.data.layout, c.firstSeen, c.data.skip],
+  /* the user's idea of a well-made wedge (CP144): its three distances about as long. A mark, never a gate */
+  marks(env, c, v) {
+    const r = isWedge(c) ? gapRatio(c, geom(c), v) : null;
+    return r === null ? {} : { tidy: r <= env.config.consolidation.wedge.tidyMax };
+  },
   /* which drawing of a wedge is shown (CP140, the user on I4 i18, "garisnya keluar2", and on ANTM 2024: the drawing they
      meant was found and hidden, since the first one seen was shown): the fewest closes outside the two lines from its first
      point to its last (a drawing the price has left before its last point does not hold it: BBRI 1H Feb 2026, I1 i18 "titik
-     biru sampai keluar"), then the most swings touching a line, then the longest. A touch is a bar whose extreme stands over its neighbours' (the smallest
-     swing scale either side) within containTol of the width from the line */
+     biru sampai keluar"), then the most swings touching a line, then the longest. A close at most wedge.lineTol of the width
+     past a line stands on it (CP142: one close 1.7% past it hid ANTM 2018, the user's wedge, behind a small one inside) */
   fit(env, c, v) {
     if(!isWedge(c) || c.confirmedAt === null) return [];
-    const g = geom(c), e = Math.max(wedgeEnd(c, c.confirmedAt), c.x4 + 1), side = Math.min(...env.config.scales), tol = env.config.consolidation.wedge.containTol;
+    const g = geom(c), e = Math.max(wedgeEnd(c, c.confirmedAt), c.x4 + 1), k = env.config.consolidation.wedge;
     if(!g.lowB) return [];
-    let outside = 0, touches = 0;
-    for(let x = g.first.x; x < e; x++){
-      const U = g.lineU(x), D = g.lineL(x), near = tol * (U - D);
-      if(v.cl[x] > U || v.cl[x] < D) outside++;
-      let top = true, low = true;                    // a tie counts once, at its last bar
-      for(let k = 1; k <= side; k++){
-        if(v.hi[x - k] > v.hi[x] || (x + k <= c.confirmedAt && v.hi[x + k] >= v.hi[x])) top = false;
-        if(v.lo[x - k] < v.lo[x] || (x + k <= c.confirmedAt && v.lo[x + k] <= v.lo[x])) low = false;
-      }
-      if(top && Math.abs(v.hi[x] - U) <= near) touches++;
-      if(low && Math.abs(v.lo[x] - D) <= near) touches++;
-    }
-    return [outside, -touches, g.first.x - e];
+    const { past, touches } = lineFit(g.first.x, e, c.confirmedAt, g.lineU, g.lineL, v.hi, v.lo, v.cl, Math.min(...env.config.scales), k.containTol);
+    return [past.filter(x => x > k.lineTol).length, -touches, g.first.x - e];
   },
 };

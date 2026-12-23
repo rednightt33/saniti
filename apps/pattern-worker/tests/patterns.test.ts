@@ -63,7 +63,7 @@ async function scan(port: number, body: unknown) {
   }
   return { first, seen, last };
 }
-const FIELDS = ['ticker', 'name', 'sector', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'lower_tf', 'box_bars', 'vol_ratio',
+const FIELDS = ['ticker', 'name', 'sector', 'tf', 'id', 'type', 'dir', 'stage', 'textbook', 'lower_tf', 'tidy', 'box_bars', 'vol_ratio',
   't_start', 't_seen', 't_complete', 't_confirmed', 't_outcome', 'close', 'breakout', 'target', 'invalidation', 'height',
   'end_kind', 'end_reason', 'to_breakout', 'to_target', 'progress', 'rr', 'age_bars', 'anchors', 'lines', 'value20', 'rvol'].sort();
 const near = (a: number | null, b: number | null, eps = 1e-3) => a !== null && b !== null && Math.abs(a - b) <= eps;
@@ -132,7 +132,7 @@ test('the rows: the engine\'s own patterns of the stock, first of each group, ac
   assert.deepEqual(row.lines.map((l: any) => [l.role, l.a.t, l.b.t]), want.lines.map(l => [l.role, bars.T[l.a.index], bars.T[l.b.index]]));
   assert.equal(row.value20, universeRow.adv20_idr, 'ADV20 of the universe row (close x volume, newest 20 sessions)');
   assert.equal(row.rvol, 1, 'a constant volume');
-  assert.equal(row.textbook, want.flags.textbook === true); assert.equal(row.lower_tf, false); assert.equal(row.box_bars, null); assert.equal(row.vol_ratio, null);
+  assert.equal(row.textbook, want.flags.textbook === true); assert.equal(row.lower_tf, false); assert.equal(row.tidy, want.flags.tidy === true); assert.equal(row.box_bars, null); assert.equal(row.vol_ratio, null);
 });
 
 test('the row rules on their own: ambiguous is failed, a closed pattern older than the newest 30 bars is left out, a duplicate never shows, the reward/risk before the breakout', () => {

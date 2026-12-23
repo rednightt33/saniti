@@ -60,6 +60,9 @@ export interface Pattern {
     /** a confirmed flag or pennant of a type the profile's `volumeDriesUpMax` names: the consolidation's average
         volume is at most that share of the pole's (the user 2026-12-17, CP43: a mark from results, never a rule) */
     volumeDriesUp?: boolean;
+    /** a confirmed wedge whose three distances A to C, B to D and C to E are about as long (the profile's wedge.tidyMax; the
+        user 2026-12-23, CP144); absent where the wedge has no point A (two distances said nothing of its outcome) */
+    tidy?: boolean;
     /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
     inside?: string[] };
 }

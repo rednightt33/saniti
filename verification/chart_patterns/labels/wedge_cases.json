@@ -50,6 +50,14 @@
    "answer": "Y"
   },
   {
+   "case": "ANTM 1D Jul 2018-Jan 2019",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew); 2026-12-23: ANTM 2018 tetap wedge; antm 2018 sebetulny wedge",
+   "id": "falling_wedge:2018-09-05:2018-09-28:2018-11-08",
+   "answer": "Y"
+  },
+  {
    "case": "I1 i18, SIMP 1D Nov 2024-Feb 2025",
    "of": "I1 i18",
    "dataset": "idx_1d_300",

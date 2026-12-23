@@ -161,7 +161,7 @@ const absOrNull = (v: number | null) => (v == null ? null : Math.abs(v));
 export const COLS: Col[] = [
   { k: 'tk', h: 'Ticker · name', l: true, text: true, v: r => r.ticker, show: r => [r.ticker, r.name, r.sector].filter(Boolean).join(' · ') },
   { k: 'tf', h: 'TF', l: true, v: r => TFS.findIndex(t => t.k === r.tf), show: r => r.tf },
-  { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n, show: r => pname(r) + (r.textbook ? ' Textbook' : '') },
+  { k: 'pat', h: 'Pattern', l: true, text: true, v: r => patOf(r.type, r.dir).n, show: r => pname(r) + (r.textbook ? ' Textbook' : '') + (r.tidy ? ' Tidy' : '') },
   { k: 'stage', h: 'Stage', l: true, v: r => stageRank(r), show: r => stageWord(r) },
   { k: 'c', h: 'Close', v: r => r.close, show: r => fPrice(r.close) },
   { k: 'b', h: 'Breakout', v: r => r.breakout, show: r => fPrice(r.breakout) },

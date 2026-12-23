@@ -18,13 +18,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
-import { emptyRun } from '../../apps/edge-bff/chartpatterns/src/consolidation.ts';
+import { emptyRun, lineFit } from '../../apps/edge-bff/chartpatterns/src/consolidation.ts';
 import { indicatorFigures, type Row } from './indicator_figures.ts';
 import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, maxSkip: 2 };
+  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, lineTol: 0, tidyMax: 100, maxSkip: 2 };
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
@@ -76,8 +76,28 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
     one_side: r6(val(p, 'price_fills_the_pattern')), empty_runs: empties, below: r6(val(p, 'last_low_above_lower_line')), last_leg_share: r6(val(p, 'last_leg')),
     span: r6(us === null || ls === null ? null : Math.min(us, ls)), drift: r6(Math.max(Math.abs(f.upper_drift ?? 0), Math.abs(f.lower_drift ?? 0))),
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
+    /* the longest over the shortest of its three distances (CP144) */
+    gap_ratio: r6(f.gap_ratio ?? null),
     /* the bars it waited after leaving the wedge against the bars it spent inside (I1 i18) */
     wait: at ? end - left : null, wait_share: at && left > first ? r6((end - left) / (left - first)) : null, confirmed: p.times.confirmed !== null };
+}
+/* the drawings a case's wedge was picked from, as the profile finds them (same breakout bar, same type; core.ts): how far
+   each close past a line is (widths), the touches and the bars; `wanted` the one the user drew. chart_pattern_limits.py
+   derives from them how far past a line a close may be and still stand on it (lineTol, CP142) */
+function drawings(st: Stock, id: string) {
+  const first = firstBar(st.T, id), a = Math.max(0, first - WARM), b = Math.min(st.T.length, first + SPAN), cutOf = (x: number[]) => x.slice(a, b);
+  const w: Stock = { ...st, T: st.T.slice(a, b), O: cutOf(st.O), H: cutOf(st.H), L: cutOf(st.L), C: cutOf(st.C), V: cutOf(st.V) };
+  return Object.fromEntries(([['strict', FLAG_V0], ['loose', FLAG_V0_LOOSE]] as const).map(([name, P]) => {
+    const all = scanPatterns(w, { ...P, families: ['consolidation'] }).patterns as Pattern[], me = all.find(p => p.id === id && p.times.confirmed !== null);
+    if(!me) return [name, null];
+    const root = me.duplicateOf ?? me.id, group = all.filter(p => (p.id === root || p.duplicateOf === root) && p.type === me.type && p.times.confirmed === me.times.confirmed);
+    return [name, group.map(p => {
+      const line = (role: string) => { const q = p.lines.find(l => l.role === role)!; return (x: number) => q.a.price + q.slope * (x - q.a.index) }, x0 = p.anchors[0].index;
+      const e = Math.max(x0 + (p.fingerprint.bars_inside as number), p.anchors[p.anchors.length - 1].index + 1);
+      const { past, touches } = lineFit(x0, e, p.times.confirmed!, line('upper'), line('lower'), w.H, w.L, w.C, Math.min(...P.scales), P.consolidation.wedge.containTol);
+      return { wanted: p === me, past: past.map(r6), touches, bars: e - x0 };
+    })];
+  }));
 }
 const CASES = JSON.parse(fs.readFileSync(path.join(LABELS, 'wedge_cases.json'), 'utf8')).cases, OF = new Set(CASES.map((c: { of?: string }) => c.of).filter(Boolean));   // a gallery picture that is a case counts once, as the case
 const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');
@@ -118,7 +138,8 @@ for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8'
 for(const c of CASES){
   const got = find(c.dataset, c.ticker, 'loose', c.id);
   if(!got) { missing.push(c.case); continue }
-  items.push({ source: c.case, kind: 'case', type: got.p.type, answer: c.answer, ...figures(got.p, got.st, c.seen_at) });
+  items.push({ source: c.case, kind: 'case', type: got.p.type, answer: c.answer, ...figures(got.p, got.st, c.seen_at),
+    ...(c.answer === 'Y' ? { drawings: drawings(stocks.get(c.dataset + '/' + c.ticker)!, c.id) } : {}) });
   row(c.case, 'case', c.answer, stocks.get(c.dataset + '/' + c.ticker)!, got.st, got.p, figures(got.p, got.st, c.seen_at), undefined, c.seen_at);
 }
 /* a wedge the engine no longer draws on the same points (the engine changed since the gallery) has no figures: listed,
