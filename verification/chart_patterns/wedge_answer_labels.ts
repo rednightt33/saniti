@@ -28,7 +28,7 @@ const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, ma
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
-const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2', 'I3', 'I4', 'I5']);
+const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2', 'I3', 'I4', 'I5', 'I6']);
 const datasetOf = new Map<string, string>();
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
