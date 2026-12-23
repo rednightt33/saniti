@@ -232,12 +232,15 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 /* the mockup's 1139 px less the shell's rail (56 px): a screen of 1152 px keeps the two columns, as the mockup at that width */
 @media (max-width:1083px){.top{grid-template-columns:minmax(0,1fr);height:auto}.top>.pn{height:auto}#cvw{flex:none;height:360px}.mxw{flex:none;max-height:420px}}
 /* a phone: the families' names whole (KS-01): their glyph and their count of shapes give way */
-@media (max-width:400px){table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}}
+@media (max-width:400px){   /* the longest name whole at 390 and 360, the counts with it (KS-01): the tree line under the chevron */
+  table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}table.pmx tr.fr th.l{padding-left:0;font-size:11px}table.pmx tr.fr th.l .cv{width:9px}
+  table.pmx tr.fr.open th.l::after,table.pmx tr.sub .tg{left:4px}table.pmx tr.sub th.l{padding-left:17px;font-size:10.5px}table.pmx tr.sub th.l svg.pgl{margin-right:4px}}
+@media (max-width:380px){html .mxw{padding:0 3px}table.pmx tr.sub th.l svg.pgl{margin-right:2px}}
 @media (max-width:640px){
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
   /* a count of a thousand or more is wider than a phone's cell and read as another one ("1173" as "117", KS-01): "1.2k", the count in its title */
   table.pmx td{font-size:10.5px}table.pmx .nf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.pmx .nk{display:inline}
-  table.pmx col.nm{width:44%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
+  table.pmx col.nm{width:41%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
   .head .actions{gap:8px}
   /* CP77 (KS-36, L9): the Candles switch under the legend, from the lines' left edge */
   .lgrow{flex-wrap:wrap}.lgrow .lgw{flex:1 1 100%}.lgrow .ctfw{margin-left:0;padding-left:16px}
