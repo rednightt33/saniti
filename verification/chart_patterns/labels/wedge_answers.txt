@@ -56,3 +56,9 @@ I8 i01=Y i02=N i03=Y i04=Y i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=R i12=Y i13=R
 # to accepted 15, unsure to accepted 2, accepted to unsure 3 (i13, i18, i20), unsure to refused 1 (i02), refused to unsure 1
 # (i17), unsure to unsure 2. No picture accepted before is refused today: of the five tall wedges on a level floor that
 # stood against I7's refusals, three are accepted again (i01, i08, i19) and two are unsure (i13, i20).
+I9 i01=R i02=Y i03=R i04=Y i05=Y i06=Y i07=R i08=Y i09=R i10=R i11=Y i12=Y i13=R i14=Y i15=Y i16=R i17=Y i18=Y i19=Y i20=Y i21=Y i22=Y i23=Y i24=R
+# I9 (CP151, drawn with the height limit of a level floor off): 24 new pictures, 16 accepted, 8 unsure, none refused; no
+# notes. By part: a long first swing on a level floor 3 accepted and 4 unsure (of the 5 over 8.7 ATR: 2 and 3); a shorter
+# first swing on a level floor 6 and 3; a long first swing on a floor that slopes 7 and 1. The claim's first half does not
+# hold (at least 3 of those 5 refused: none); the first swing is not built. Of I9's 14 wedges at least 8 ATR tall on a
+# level floor none is refused, where I7 had 8 of 12 from the same pool: gallery I10 shows those refusals again (CP152).

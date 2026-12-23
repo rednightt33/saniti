@@ -279,7 +279,7 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
   bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`), `tidy` (CP144, the user 2026-12-23: a confirmed
   falling or rising wedge whose three distances in bars, A to C and C to E between its lows and B to D between its highs,
-  are about as long: the longest at most `wedge.tidyMax` times the shortest, 1.88, the median of the wedges the user
+  are about as long: the longest at most `wedge.tidyMax` times the shortest, 1.91 with the answers up to gallery I9, the median of the wedges the user
   accepted; fingerprint `gap_ratio`; absent where no low stands before the first high; in the engine's output only, on no
   page yet). `volumeDriesUp` stays in the output as a
   neutral fact and is never shown as quality (CP49, after it failed the final test).
