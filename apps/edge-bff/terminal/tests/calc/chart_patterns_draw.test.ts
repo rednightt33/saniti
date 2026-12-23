@@ -4,7 +4,7 @@
 // on the 36 SYNTHETIC instances the mockup drew (tests/calc/cp_instances.ts) and on seeded walks (made-up prices only).
 // The painting of these figures (labels, dots, the target's run) is tests/calc/chart_patterns_paint.test.ts.
 import { describe, expect, it } from 'vitest';
-import { INSTANCES, MOCKUP, instance, walk } from './cp_instances';
+import { INSTANCES, MOCKUP, MOCKUP_GONE, cardStart, instance, walk } from './cp_instances';
 import { DRAWINGS } from '../../src/calc/indicators';
 import { FLAG_V0, PATTERN_TYPES, scanPatterns } from '../../../chartpatterns/src/index.ts';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
@@ -24,14 +24,23 @@ const BASE = (t: string) => /_base_/.test(t);
 const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
 describe('CP82: the instances are mockup v1\'s own', () => {
-  it('one per engine type, with the anchors and levels the mockup drew from (the lead-in aside)', () => {
+  it('one per engine type, with the anchors and levels the mockup drew from (the lead-in aside); another instance where the engine no longer shows the mockup\'s', () => {
     expect([...TYPES].sort()).toEqual([...PATTERN_TYPES].sort());
     for(const t of TYPES) {
-      const { x, drawn } = instance(t), m = MOCKUP[t];
+      const { x, drawn } = instance(t), m = MOCKUP[t], gone = MOCKUP_GONE[t];
       expect(drawn, t).toBeTruthy();
+      expect(x.stage, t).toBe('confirmed');
+      if(gone) {
+        /* another instance than the mockup's (cp_instances.ts MOCKUP_GONE): true only while the engine does not show the
+           mockup's; when it shows it again, the type leaves the list and INSTANCES takes the mockup's back */
+        const [seed, bars, confirmed] = gone;
+        expect(scanPatterns(walk(seed, bars) as any, FLAG_V0).patterns.some(p => p.type === t && p.times.confirmed === confirmed && !p.duplicateOf), `${t}: the mockup's instance is shown again`).toBe(false);
+        expect(INSTANCES[t], t).not.toEqual(gone);
+        continue;
+      }
       expect(x.anchors.filter((a: any) => a.role !== 'lead_in').map((a: any) => [a.role, a.index, a.price, a.kind]), t).toEqual(m.anchors);
       expect([x.levels.breakout, x.levels.target, x.levels.invalidation], t).toEqual([m.levels.breakout, m.levels.target, m.levels.invalidation]);
-      expect(x.stage, t).toBe('confirmed');
+      expect(cardStart(t), `${t}: the card's first bar`).toBe(m.A);
     }
   }, 60000);
 });

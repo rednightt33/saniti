@@ -21,7 +21,10 @@ function path(from: number, legs: [number, number][]): number[] {
 }
 const mirror = (B: Raw, K: number): Raw => ({ O: B.O.map(v => K - v), C: B.C.map(v => K - v), H: B.L.map(v => K - v), L: B.H.map(v => K - v), V: B.V.slice(), T: B.T.slice() });
 const head = (B: Raw, n: number): Raw => ({ O: B.O.slice(0, n), H: B.H.slice(0, n), L: B.L.slice(0, n), C: B.C.slice(0, n), V: B.V.slice(0, n), T: B.T.slice(0, n) });
-const DOUBLE = fromCloses(path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8], [138, 10]]));
+/* the two bottoms stand apart by the profile's own smallest distance and two bars more: that limit is derived from the
+   user's answers (chartpatterns/src/calibration.ts) and moves with them, so the fixture reads it (ERRORS M1020) */
+const LEG = Math.ceil((FLAG_V0.reversal.minSeparation + 2) / 2), SOON = 30 + 12 + 2 * LEG + 5 + 3;   // SOON: three bars after the breakout leg
+const DOUBLE = fromCloses(path(130, [[100, 12], [114, LEG], [100.5, LEG], [116, 5], [136, 8], [138, 10]]));
 type Out = Record<string, (number | null)[]>;
 const run = (B: Raw, p: Record<string, unknown> = {}) => F.chart_patterns(B as any, p) as unknown as Out;
 const events = (a: (number | null)[]) => a.flatMap((v, i) => v === 1 ? [i] : []);
@@ -59,7 +62,7 @@ describe('Chart Patterns (I68): the engine\'s confirmed breakouts', () => {
     }
   });
   it('the drawing: a Potential name, the bottoms as points, the target of an active pattern; the invalidation in the card only (CP82)', () => {
-    const B = head(DOUBLE, 60), d: any = DRAWINGS.chart_patterns(B as any, { show: 'Every pattern' });
+    const B = head(DOUBLE, SOON), d: any = DRAWINGS.chart_patterns(B as any, { show: 'Every pattern' });
     const db = d.patterns.find((x: any) => /Double Bottom/.test(x.name));
     expect(db.name).toBe('Potential Double Bottom');
     expect(db.pts.map((q: any) => q.label)).toEqual(['Bottom 1', 'Bottom 2']);
@@ -68,11 +71,12 @@ describe('Chart Patterns (I68): the engine\'s confirmed breakouts', () => {
     expect(db).not.toHaveProperty('inval');
     expect(db.info.inval).toBeLessThan(db.target.v0);
     expect(d.patterns.every((x: any) => x.name.startsWith('Potential '))).toBe(true);
-    /* the constructed double bottom's lead-in (the engine's lead_in, bar 34: the highest high of the 7 bars before the first
-       bottom at 41), its leg solid into the first bottom, the area from where it crosses the neckline at 114.2 */
-    const leg = db.lines.find((l: any) => l.role === 'lead_in');
-    expect([leg.i0, leg.i1, leg.dash]).toEqual([34, 41, false]);
-    expect(db.fill[0][1]).toBeCloseTo(114.2, 9); expect(db.fill[0][0] > 34 && db.fill[0][0] < 41).toBe(true);
+    /* the constructed double bottom's lead-in (the engine's lead_in: the highest high of the bars before the first bottom
+       at 41, as many as its rule gives for a first rise of LEG bars; on this straight decline the earliest of them), its
+       leg solid into the first bottom, the area from where it crosses the neckline at 114.2 */
+    const leg = db.lines.find((l: any) => l.role === 'lead_in'), R = FLAG_V0.reversal, lead = 41 - Math.max(R.leadInMinBars, Math.round(LEG * R.leadInSpan));
+    expect([leg.i0, leg.i1, leg.dash]).toEqual([lead, 41, false]);
+    expect(db.fill[0][1]).toBeCloseTo(114.2, 9); expect(db.fill[0][0] > lead && db.fill[0][0] < 41).toBe(true);
     expect(db.color).toBe('#0e8f7e');
   });
 });
@@ -152,7 +156,7 @@ describe('Chart Patterns (I68): the ticked types (T-R1) leave the drawing and th
     expect(events(run(DOUBLE).breakout_up)).toContain(db.times.confirmed);
   });
   it('a type unticked is not drawn; the others still are', () => {
-    const all: any = DRAWINGS.chart_patterns(head(DOUBLE, 60) as any, {}), off: any = DRAWINGS.chart_patterns(head(DOUBLE, 60) as any, { hidden_types: ['double_bottom'] });
+    const all: any = DRAWINGS.chart_patterns(head(DOUBLE, SOON) as any, {}), off: any = DRAWINGS.chart_patterns(head(DOUBLE, SOON) as any, { hidden_types: ['double_bottom'] });
     expect(all.patterns.some((x: any) => nameOf(x) === 'Double Bottom')).toBe(true);
     expect(off.patterns.some((x: any) => nameOf(x) === 'Double Bottom')).toBe(false);
     expect(off.patterns.length).toBe(all.patterns.length - all.patterns.filter((x: any) => nameOf(x) === 'Double Bottom').length);

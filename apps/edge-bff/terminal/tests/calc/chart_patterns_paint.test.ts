@@ -4,7 +4,7 @@
 // 12 px above, 22 px below; the bars of the card's window, the price range over the bars and the target with 20 % below and
 // 34 % above). The chart's coordinate answers whole bars only, as lightweight-charts 5.2 does.
 import { describe, expect, it } from 'vitest';
-import { INSTANCES, MOCKUP, instance, walk } from './cp_instances';
+import { INSTANCES, cardStart, instance, walk } from './cp_instances';
 import { CP_DOT, CP_LABEL, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { DRAWINGS } from '../../src/calc/indicators';
 
@@ -29,7 +29,7 @@ function recorder() {
 }
 /** the card's frame of a type (mockup v1's `draw`: the window's bars, the price range) and a chart that answers whole bars */
 function frame(type: string) {
-  const { drawing, drawn, B } = instance(type), A = MOCKUP[type].A, last = B.C.length - 1, n = last - A + 1, slots = n + 9;
+  const { drawing, drawn, B } = instance(type), A = cardStart(type), last = B.C.length - 1, n = last - A + 1, slots = n + 9;
   let lo = Infinity, hi = -Infinity; for(let i = A; i <= last; i++) { lo = Math.min(lo, B.L[i]); hi = Math.max(hi, B.H[i]) }
   const tgt = drawn.target.v1; lo = Math.min(lo, tgt); hi = Math.max(hi, tgt); const rg = hi - lo; lo -= rg * 0.2; hi += rg * 0.34;
   const X = (i: number) => L + (i - A + 0.5) / slots * PW, Y = (p: number) => T + (hi - p) / (hi - lo) * PH;
