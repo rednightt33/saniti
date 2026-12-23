@@ -186,7 +186,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
-      if (c.amount === '' || !(Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line` };
+      // UD516: 0 on either side is every bar, so Above or Below By takes an amount above 0
+      if (c.amount === '' || !(op === 'either_by' ? Number(c.amount) > 0 : Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line${op === 'either_by' && c.amount !== '' ? ', more than 0' : ''}` };
       return { cond: lineCondition(choice) as Condition, name: lineName(choice, gapLabel) };
     }
     if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
@@ -303,9 +304,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // where the unit can be below 0, with the reason beside them
     const offered = lineOps(src.source, src.unit, gapLines.length > 0), opts: PickOpt[] = [];
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under them says why
+    // ALERT_LINE_GAP_MOCKUP box 1: where Above By, Below By and Above or Below By are off, the line under them says why
     const gapOff = offered.find(y => GAP_OPS.includes(y.op))?.off;
-    if (gapOff) opts.splice(opts.findIndex(x => x.v === 'below_by') + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
+    if (gapOff) opts.splice(opts.findIndex(x => x.v === GAP_OPS[GAP_OPS.length - 1]) + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
     out.push(pick(opts, c.op, 'Operator', v => {
       c.op = v;
       // Above By / Below By measure from a line: the one chosen when it is one, else the first on the price chart
@@ -496,8 +497,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   let paints = 0, dirty = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
+  // ERRORS M1015: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
+  dlg.addEventListener('input', () => { err.hidden = true });
   function paint() {
-    if (paints++ > 0) dirty = true;                           // ERRORS I-11: something was changed (a choice, a screen)
+    if (paints++ > 0) { dirty = true; err.hidden = true }     // ERRORS I-11: something was changed (a choice, a screen); M1015
     // ERRORS I2-06: the control that had the focus gets it back after the screen is drawn again (not the page's body)
     const fk = (document.activeElement as HTMLElement | null)?.closest?.('[data-fk]')?.getAttribute('data-fk') ?? null;
     paintScreen();
@@ -559,6 +562,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
     }
+    /* UD516: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
+       words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
+    for (const p of grid.querySelectorAll<HTMLElement>('.al-pr')) { const v = p.lastElementChild?.querySelector<HTMLElement>('.al-pick-t'); if (v && v.scrollWidth > v.clientWidth) p.classList.add('al-stacked') }
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why

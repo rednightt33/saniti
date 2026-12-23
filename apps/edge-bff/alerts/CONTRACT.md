@@ -45,13 +45,15 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event
-  operator `crosses` (either way) and the test kind `channel`). The fifteen conditions of the dialog map onto it:
+  operator `crosses` (either way) and the test kind `channel`). The sixteen conditions of the dialog map onto it:
 
   | Dialog | Grammar |
   |---|---|
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
   | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
+  | Above or Below By (UD516) | value `outside` −X′ and X′ on the same transform `gap`, X above 0; `outside` is past its bounds, so X′ is the last number below X (alertModel.ts `justBelow`) and exactly X fires, as for Above By |
+  | a Flow value against its own Reference line (UD516) | event on the output `<series>_above`, `<series>_below` or, for a Standard deviation band, `<series>_out` (terminal calc/flow.ts `withRefTests`) `crosses_above` 0.5 ("Starts"), or the streak window ("Holds for"); `params` with `ref` and the numbers of that line. `value` and `target` of the firing are the series and the line it is past, not 0 and 1 |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
@@ -71,7 +73,13 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   the alert anew. A copy of the layout, or another tab, never sends its own settings back on an unrelated save (only an
   indicator whose settings changed on that page is followed). Removing the indicator asks first and deletes its alerts;
   deleting the layout counts and deletes them with its drawings' (LAYOUT_ALERTS). An alert made before L1 (no `src`) keeps
-  the parameters it was made with.
+  the parameters it was made with. A test against a Reference line (UD516) follows the line too: another kind of line comes
+  with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
+
+  The parameters are the page's own settings of that indicator (ERRORS M1014). A setting that only draws it (Plot, the
+  line's contrast colour, Total) is left out by the worker, derived from the registries (conditions.ts `onlyDraws`); one that
+  changes a value and is not taken, or an unknown one, is refused by name. A start date that follows the chart's view is sent
+  as the date in use, and stays (flowIndicators.ts `alertParams`): scrolling the chart changes no alert.
 
   The worker checks a test with the grammar's binding (every reference resolved, its parameters completed and capped, the
   sides' units comparable, the channel's and the cross's own rules), not with the Screener's catalog of offered forms, and

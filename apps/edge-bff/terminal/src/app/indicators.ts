@@ -49,6 +49,8 @@ import { typedPicker, typedSummary } from './brokerTypePicker';
 import { cpAxis, cpHit, cpPaint } from './cpDraw';
 import { CP_CHIP_ICON, CpHideUi, CpHover, closeHiddenList, cpDates, cpEntry, cpHiddenOf, cpHide, cpLock, cpLockedOf, cpNextSels, cpScope, cpShow, hiddenListOpen, openHiddenList } from './cpHide';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
+import { refTestWords } from '../../../shared/alert-words';
+import { REF_TESTS } from '../calc/flow';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
@@ -2551,10 +2553,18 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-ALERT-LAYOUTS L1: the indicator's id (made now when it has none; saved with the next save, at the latest when an
        alert names it: Ind.keepIds) and its title under other settings (an alert's default name follows the new title) */
     i.iid ||= newPaneId();
-    return outs.map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
+    /* UD516 (the user 2026-12-23): while the indicator's Reference line is drawn, where each of its values is against that
+       line, as the alert engine reads it (calc/flow.ts withRefTests: `<k>_above`, `<k>_below`, a band's `<k>_out`), after the
+       value itself and in the line's own words (shared/alert-words.ts) */
+    const lines = i.def.flow ? outs.filter(o => o.refOf && !o.bandOf) : [];
+    const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
+    const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
+    /* ERRORS M1014: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
+    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:{ ...i.params }, moves:[] };
+    return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:{ ...i.params } }));
+      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */
   Ind.keepIds = () => save();

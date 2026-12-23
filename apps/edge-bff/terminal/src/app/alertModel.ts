@@ -7,7 +7,7 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
-import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, type GapUnit, type LineOp } from '../../../shared/alert-words';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, outputKind, refLineWords, refTestOf, refTestWords, type GapUnit, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -18,7 +18,7 @@ export type Target = { value: number } | Source;
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
 
 /* The words of a line's conditions and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
-export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N };
+export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, refTestOf, refTestWords };
 export type { GapUnit, LineOp };
 export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
 export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
@@ -71,11 +71,12 @@ export function valueWords(v: number, unit: string | null | undefined): string {
   return `${v < 0 ? '\u2212' : ''}${t}${u === '%' || u.startsWith('percent') ? '%' : ''}`;
 }
 
-/** An output's alert kind (decision 2A); a price field is a value. */
+/** An output's alert kind (decision 2A); a price field is a value; a Flow value's test against its own Reference line
+    ("asym_above", shared/alert-words.ts) a state (UD516). */
 export function kindOf(s: Source): OutputKind {
   if (s.kind === 'price') return 'value';
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
-  return table?.[s.output] ?? 'none';
+  return (outputKind(table, s.output) as OutputKind | undefined) ?? 'none';
 }
 /** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
 export function positive(s: Source, unit: string | null | undefined): boolean {
@@ -83,9 +84,9 @@ export function positive(s: Source, unit: string | null | undefined): boolean {
   if (!unit) return false;
   return (s.kind === 'indicator' ? K.units.indicators[unit] : K.units.flows[unit]) === 'positive';
 }
-/** EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): Above By and Below By read a price (not the volume) against a line drawn
+/** EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): Above By, Below By and Above or Below By read a price (not the volume) against a line drawn
     on the price chart; the reason they are off on any other series, or on a chart with no such line. */
-export const GAP_OFF = 'Above By and Below By read a price against a line drawn on the price chart.';
+export const GAP_OFF = 'Above By, Below By and Above or Below By read a price against a line drawn on the price chart.';
 export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
@@ -128,16 +129,27 @@ export function gapLineLabel(lines: readonly { id: string; source: Source; label
   const head = l.groupLabel ?? l.label, own = l.group ?? l.id;
   return lines.filter(x => (x.group ?? x.id) === own).length > 1 && l.outLabel ? `${head} ${l.outLabel}` : head;
 }
+/** The number next below a positive one. The grammar's `outside` is past its bounds, never on them, while "by 100" is met at
+    100 on either side, as Above By and Below By are: the bounds sent are the last numbers inside. A page that writes the
+    amount rounds it back (6 decimals: 99.99999999999999 reads 100). */
+export function justBelow(x: number): number {
+  if (!(x > 0) || !Number.isFinite(x)) return 0;
+  const b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, x); b.setBigUint64(0, b.getBigUint64(0) - 1n);
+  return b.getFloat64(0);
+}
 /** A line choice as a grammar condition. */
 export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;
   /* Above By / Below By (EXEC-ALERT-LINE-GAP; the shared grammar's transform gap: the price minus the line, in rupiah, in
      percent of the line, or in its spread over N bars, the root mean square of price minus line, decision 1A): Above By X
-     is the gap at least X, Below By X at most minus X. The line is the transform's series; the price field its base. */
+     is the gap at least X, Below By X at most minus X, Above or Below By X either of them (UD516). The line is the
+     transform's series; the price field its base. */
   if (GAP_OPS.includes(c.op)) {
     const above = c.op === 'above_by', amount = Math.abs(Number(c.amount)), unit = c.gapUnit ?? 'pct';
     const args: Record<string, unknown> = { unit, base: s.kind === 'price' ? s.field : 'close', ...(unit === 'sd' ? { length: gapBars(c.gapN) } : {}) };
-    return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: side(c.target!), args }, op: above ? 'ge' : 'le', value: above ? amount : -amount } };
+    const metric = { kind: 'transform', fn: 'gap', of: side(c.target!), args };
+    if (c.op === 'either_by') { const b = justBelow(amount); return { kind: 'test', test: { kind: 'value', metric, op: 'outside', value: -b, value2: b } } }
+    return { kind: 'test', test: { kind: 'value', metric, op: above ? 'ge' : 'le', value: above ? amount : -amount } };
   }
   if (c.op === 'gt' || c.op === 'lt') return { kind: 'test', test: { kind: 'state', lhs: s, op: c.op, rhs: side(c.target!) } };
   if (c.op === 'crosses' || c.op === 'crosses_above' || c.op === 'crosses_below')
@@ -215,6 +227,19 @@ export function followedParams(was: Record<string, unknown>, now: Record<string,
   for (const k of Object.keys(was)) if (k in now && now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) { out[k] = now[k]; changed = true }
   return changed ? out : null;
 }
+/** UD516: a test against the indicator's Reference line follows the line as well: another choice (Percentile, then a Standard
+    deviation band) comes with its own numbers, which the alert did not hold (the worker keeps only the chosen line's). A
+    line switched off, or changed to one without a band for an alert that reads "outside the band", leaves the alert on
+    the line it was made with; its other settings follow. */
+const REF_KEYS = /^ref(_|$)/;
+export function followedRef(output: unknown, was: Record<string, unknown>, now: Record<string, unknown>): Record<string, unknown> | null {
+  const drop = (p: Record<string, unknown>) => Object.fromEntries(Object.entries(p).filter(([k]) => !REF_KEYS.test(k)));
+  const t = refTestOf(output);
+  if (!t || !refLineWords(now) || (t.test === 'out' && now.ref !== 'sd')) return followedParams(was, drop(now));
+  if (now.ref === was.ref) return followedParams(was, now);
+  const refs = Object.fromEntries(Object.entries(now).filter(([k]) => REF_KEYS.test(k) && k !== 'ref_color'));
+  return { ...drop(followedParams(was, now) ?? was), ...refs };
+}
 /** An alert's name or message after its indicator's title changed (the default name holds the title with its settings:
     "RSI (14, close) Crossing 70"); a name the person wrote without the title stays as it is. */
 export const retitled = (text: string, was: string, now: string) => !was || was === now || !text.includes(was) ? text : text.split(was).join(now);
@@ -234,13 +259,17 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       if (!live || !srcInScope(r, layout)) continue;
       const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
       if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
-      const now = live.outs.get(`${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:${was.output}`);
+      const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
+      // a test against a Reference line that is off now: the series it reads (UD516, followedRef)
+      const now = live.outs.get(id + was.output) ?? (test ? live.outs.get(id + test.of) : undefined);
       if (!now) continue;
-      const params = followedParams(was.params, now);
+      const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);
       if (!params) continue;
       conditions = conditions.map((x, j) => j === k ? replacedAt(x, r.at, { ...was, params }) : x);
-      const before = live.titleOf(was.params);
-      name = retitled(name, before, live.base).slice(0, 120); message = retitled(message, before, live.base).slice(0, 2000);
+      // the title before and after, each under the settings the alert holds (a start date it keeps while the chart's follows the view)
+      const pairs: [string, string][] = [[live.titleOf(was.params), live.titleOf(params)]];
+      if (test) pairs.push([refTestWords(was.output, was.params), refTestWords(was.output, params)], [refTestWords(was.output, was.params, '|').slice(1), refTestWords(was.output, params, '|').slice(1)]);
+      for (const [a0, b0] of pairs) { name = retitled(name, a0, b0).slice(0, 120); message = retitled(message, a0, b0).slice(0, 2000) }
       moved = true;
     }
   });

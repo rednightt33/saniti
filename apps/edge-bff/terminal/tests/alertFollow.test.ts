@@ -2,7 +2,7 @@
    value indikator berubah karena settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value."):
    a condition names the chart's indicator each source was read from (src), and follows that indicator's new settings. */
 import { describe, expect, it } from 'vitest';
-import { followed, followedParams, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
+import { followed, followedParams, followedRef, signalCondition, kindOf, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
 import type { LiveIndicator, Source } from '../src/app/alertModel';
 
 const RSI = (length: number): Source => ({ kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length, source: 'close' } });
@@ -78,4 +78,48 @@ describe('an alert follows its indicator', () => {
     const g = followed({ conditions: [flow], name: 'FL34 (5) Greater Than 0', message: '' }, new Map([[A1, live([['flow:FL34:value', { window: 10 }]], p => `FL34 (${p.window})`, { window: 10 })]]), null)!;
     expect(valueAt(g.conditions[0], 'test.lhs')).toEqual(FL(10));
   });
+});
+
+/* UD516 (the user 2026-12-23: "ketika value HI keluar dari, in this case percentile, maka alert akan trigger"): a Flow value
+   against its own Reference line, an output of the indicator (`asym_above`), follows the indicator and its line. */
+describe('a Flow value against its own Reference line', () => {
+  const pctl = { window: 5, scope: 'all', ref: 'pctl', ref_pct: 90, ref_window: 40 };
+  const HHI = (output: string, params: Record<string, unknown>): Source => ({ kind: 'flow', metric: 'FL14', output, params });
+  const title = (p: Record<string, unknown>) => `Concentration HHI (${p.window})`;
+  const made = (output: string, params: Record<string, unknown>, words: string) => ({ name: `${title(params)} ${words} Starts`, message: `{{ticker}} ${title(params)} ${words} Starts`,
+    conditions: [withSrc(signalCondition({ source: HHI(output, params), way: 'starts' }), [{ source: HHI(output, params), iid: A1 }], LAY)] });
+  const at = (f: any) => valueAt(f.conditions[0], 'test.signal.lhs') as any;
+  const chart = (outs: string[], now: Record<string, unknown>) => new Map([[A1, live(outs.map(o => [`flow:FL14:${o}`, now]), title, now)]]);
+  it('is a state, derived from its name and the series it reads', () => {
+    expect(['asym_above', 'asym_below', 'asym_out'].map(o => kindOf(HHI(o, pctl)))).toEqual(['state', 'state', 'state']);
+    expect(kindOf(HHI('nothing_above', pctl))).toBe('none');
+    expect(kindOf({ kind: 'flow', metric: 'FL34', output: 'band_above', params: {} })).toBe('none');         // a series that is no value
+  });
+  it('follows the line: its numbers, another kind of line with its own numbers, and the name', () => {
+    const a = made('asym_above', pctl, 'Above Percentile 90 (40)');
+    const f = followed(a, chart(['asym', 'asym_above', 'asym_below'], { ...pctl, ref_pct: 95, ref_color: true }), LAY)!;
+    expect(at(f).params).toEqual({ ...pctl, ref_pct: 95 });
+    expect(f.name).toBe('Concentration HHI (5) Above Percentile 95 (40) Starts');
+    const g = followed(a, chart(['asym', 'asym_above', 'asym_below', 'asym_out'], { window: 5, scope: 'all', ref: 'sd', ref_sd: 1, ref_sd_len: 120, ref_color: true }), LAY)!;
+    expect(at(g).params).toEqual({ window: 5, scope: 'all', ref: 'sd', ref_sd: 1, ref_sd_len: 120 });
+    expect(g.message).toBe('{{ticker}} Concentration HHI (5) Above +1 SD (120) Starts');
+  });
+  it('keeps the line it was made with when the chart has none, its other settings following', () => {
+    const f = followed(made('asym_above', pctl, 'Above Percentile 90 (40)'), chart(['asym'], { window: 10, scope: 'all', ref: 'off' }), LAY)!;
+    expect(at(f).params).toEqual({ ...pctl, window: 10 });
+    expect(f.name).toBe('Concentration HHI (10) Above Percentile 90 (40) Starts');
+    const sd = { window: 5, scope: 'all', ref: 'sd', ref_sd: 2, ref_sd_len: 120 };
+    // "outside the band" has no meaning on a single line: the band is kept
+    expect(followed(made('asym_out', sd, 'Outside ±2 SD (120)'), chart(['asym', 'asym_above', 'asym_below'], { window: 5, scope: 'all', ref: 'avg', ref_avg: 20 }), LAY)).toBeNull();
+    expect(followedRef('asym_above', pctl, { ...pctl, ref_color: true })).toBeNull();
+  });
+});
+/* ERRORS M1014: a start date kept by the alert while the chart's follows the view names the alert's title, not the chart's */
+it('M1014: the title of a followed alert is of the settings the alert holds', () => {
+  const src = (p: Record<string, unknown>): Source => ({ kind: 'flow', metric: 'FL18', output: 'value', params: p });
+  const t = (p: Record<string, unknown>) => `Buy VWAP · Anchored (${p.anchor}, top ${p.top})`;
+  const was = { anchor: '2026-10-01', top: 3 }, c = withSrc(lineCondition({ source: { kind: 'price', field: 'close' }, op: 'crosses', target: src(was) }), [{ source: src(was), iid: A1 }], LAY);
+  const f = followed({ conditions: [c], name: `Close Crossing ${t(was)}`, message: '' }, new Map([[A1, { outs: new Map([['flow:FL18:value', { top: 5 }]]), base: t({ anchor: 'view', top: 5 }), titleOf: t }]]), LAY)!;
+  expect(f.name).toBe('Close Crossing Buy VWAP · Anchored (2026-10-01, top 5)');
+  expect((valueAt(f.conditions[0], 'test.signal.rhs') as any).params).toEqual({ anchor: '2026-10-01', top: 5 });
 });

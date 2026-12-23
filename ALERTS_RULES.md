@@ -20,12 +20,12 @@ data pasar.
 - Alert **Flow** (data broker) membaca data broker yang sudah **terbit** (biasanya sore/malam sesudah ronde broker),
   bukan harga live.
 
-## 2. Lima belas kondisi
+## 2. Enam belas kondisi
 
 Setiap kondisi membaca satu **garis** (harga Close/Open/High/Low, satu output indikator, satu output Flow, atau garis
 gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 
-**Silang dan banding (7):**
+**Silang dan banding (8):**
 1. **Crossing**: garis melintasi target, ke atas atau ke bawah. Contoh: Close melintasi 4.300 → berbunyi pada bar yang
    Close-nya pindah sisi dari bar sebelumnya.
 2. **Crossing Up**: melintasi ke atas saja (bar sebelumnya di bawah atau sama, bar ini di atas).
@@ -34,8 +34,11 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 5. **Less Than**: lebih kecil dari target pada bar ini.
 6. **Above By**: harga (Close, High, Low atau Open) paling sedikit X **di atas** sebuah garis di grafik harga.
 7. **Below By**: harga paling sedikit X **di bawah** garis itu.
+8. **Above or Below By** (UD516, user 23 Des "Go, bangun keduanya"): harga paling sedikit X dari garis itu, **ke arah mana
+   pun**. Satu alert untuk kedua sisi pita. Contoh: Close Above or Below By 2 Std dev Buy VWAP · Rolling berbunyi saat harga
+   keluar dari pita ±2 std dev di sekitar VWAP itu. X harus lebih dari 0; tepat X sudah berbunyi, sama dengan Above By.
 
-**Above By dan Below By** (EXEC-ALERT-LINE-GAP, nama disetujui user 18 Des; mockup `ALERT_LINE_GAP_MOCKUP.html` v1,
+**Above By, Below By dan Above or Below By** (EXEC-ALERT-LINE-GAP, nama disetujui user 18 Des; mockup `ALERT_LINE_GAP_MOCKUP.html` v1,
 "aight G thats good") mengukur jarak harga ke garis dalam salah satu dari tiga satuan:
 - **Price**: rupiah. Contoh: Close Above By 150 SMA (20) berbunyi bila Close ≥ SMA + 150.
 - **%**: persen dari nilai garis. Contoh: Low Below By 3% SMA (20) berbunyi bila Low ≤ SMA − 3% × SMA.
@@ -44,28 +47,35 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
   dicek tidak ikut dihitung, supaya lonjakannya tidak melebarkan sebarannya sendiri). Contoh: Close Above By
   2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
   (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
-Keduanya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
+Ketiganya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
 atau garis harga Flow seperti FL43). Untuk RSI, volume, garis di panel bawah, atau grafik tanpa garis harga, dialog
 menampilkannya **n/a** dengan alasannya. Rumusnya sama dengan Screener dan Backtest (transform `gap`).
 
 **Channel (4)** dengan batas atas dan bawah (angka atau garis, mis. Bollinger Upper dan Lower):
-8. **Entering Channel**: dari luar masuk ke dalam channel.
-9. **Exiting Channel**: dari dalam keluar.
-10. **Inside Channel**: berada di dalam channel pada bar ini.
-11. **Outside Channel**: berada di luar channel pada bar ini.
+9. **Entering Channel**: dari luar masuk ke dalam channel.
+10. **Exiting Channel**: dari dalam keluar.
+11. **Inside Channel**: berada di dalam channel pada bar ini.
+12. **Outside Channel**: berada di luar channel pada bar ini.
 
 **Gerakan (4)** dalam N bar:
-12. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
-13. **Moving Down**: turun paling sedikit X dalam N bar.
-14. **Moving Up %**: naik paling sedikit X% dalam N bar.
-15. **Moving Down %**: turun paling sedikit X% dalam N bar.
+13. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
+14. **Moving Down**: turun paling sedikit X dalam N bar.
+15. **Moving Up %**: naik paling sedikit X% dalam N bar.
+16. **Moving Down %**: turun paling sedikit X% dalam N bar.
 
 **Moving Up % dan Moving Down %** hanya ditawarkan untuk garis yang **tidak pernah di bawah nol** (harga, volume, RSI,
 dst.; keputusan user 6A). Untuk garis yang bisa negatif (mis. net buy Flow, MACD) dialog menonaktifkannya dan menyebut
 alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
-- **nilai** (harga, RSI, MACD, net Flow…): 15 kondisi di atas (Above By dan Below By hanya untuk harga);
+- **nilai** (harga, RSI, MACD, net Flow…): 16 kondisi di atas (Above By, Below By dan Above or Below By hanya untuk harga);
+- **nilai Flow terhadap garis acuannya sendiri** (UD516; user 23 Des: "ketika value HI keluar dari, in this case percentile,
+  maka alert akan trigger"): selama **Reference line** indikator Flow menyala (Average, Percentile atau Standard deviation),
+  dialog menawarkan **Above …** dan **Below …** garis itu, dan untuk Standard deviation juga **Outside ±k SD**, dengan
+  angka garisnya di namanya ("Above Percentile 90 (40)"). Ini sebuah *keadaan*: **Starts** (hari pertama melewati garis)
+  atau **Holds for N bars**. Berlaku untuk ke-28 indikator Flow yang punya Reference line; pada indikator dua sisi, tiap
+  sisi punya sendiri ("Buy above Average 20"). Alert mengikuti garisnya: angka atau jenis garis diganti di indikator, alert
+  ikut. Bila garisnya dimatikan, alert tetap memakai garis terakhir. Pesan alert menyebut nilai dan garisnya;
 - **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);

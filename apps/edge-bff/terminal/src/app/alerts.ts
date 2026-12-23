@@ -11,7 +11,7 @@ import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi'
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
-import { followed, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -185,8 +185,10 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
         if (c.kind !== 'drawing' || !c.drawing.set_id.startsWith('pane_') || srcOf(c).some(r => r.at === 'subject')) return c;
         const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
         const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
-        if (!cur || JSON.stringify(cur.source) === JSON.stringify(subject)) return c;
-        changed = true; return { ...c, subject: cur.source };
+        // ERRORS M1014: compared on the settings the alert holds (the worker keeps no setting that only draws the pane)
+        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, cur.source.params) : null;
+        if (!params) return c;
+        changed = true; return { ...c, subject: { ...subject, params } };
       });
       if (!changed) continue;
       try { await alertsApi.patch(a.alert_id, { conditions: conditions as Alert['conditions'] }, a.revision); patched++ } catch { /* refused or gone: read again below */ }
@@ -206,7 +208,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       if (!x.iid) continue;
-      const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
+      // ERRORS M1014: a setting that moves with the chart's view (a start date on "view") is not the user's change
+      const params = Object.fromEntries(Object.entries(x.params).filter(([k, v]) => v !== undefined && !x.moves?.includes(k)));
       const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
