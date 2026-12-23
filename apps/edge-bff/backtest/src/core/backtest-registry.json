@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "registry_version": "91c7023628f64e26",
+  "registry_version": "446bde919c9ff12f",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "38d090b108b95b68ea4f6d424fee2e487e8336e941e1ee7d43a5c22d78cb7845"
+      "sha256": "9d937d3efac0ffc01a593d2499c84b535b2d817bf7e9e57add261b9a888008d3"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
