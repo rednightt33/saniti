@@ -228,7 +228,8 @@ export function initBroker(ctx: Ctx) {
       lockOnly(b); redraw(); const now = inv;
       /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the list's kinds too */
       ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) }
-        if(codes === before) lockSet(lockWas); else lockOnly(b); redraw() } }, line) },
+        if(codes === before) lockSet(lockWas); else lockOnly(b); redraw() } }, line);
+      if(line) ctx.invWindowAdd?.(b) },
     listen:fn => { listeners.push(fn) }, ready:() => ready, selected:() => RS.broker };
   let applyChartRange = (_f: string, _t: string) => {};
   /* EXEC-TERMINAL-BS-SIDE (user 2026-10-28: "Bisa nggak dibuatkan shortcut seperti alt apa kek? ... tombol select on
@@ -795,7 +796,9 @@ export function initBroker(ctx: Ctx) {
       dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
         home:() => ({ ...IZ.z!, y0:IZ.autoNow ? IZ.autoNow[0] : IZ.z!.y0, y1:IZ.autoNow ? IZ.autoNow[1] : IZ.z!.y1 }),
         atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; invRender(); zoomSync(host) },
-        commit:() => { IZ.follow = atView() },
+        commit:() => { IZ.follow = atView() }, autoY:() => IZ.yAuto,
+        /* the lines count from the first session shown, so a box chooses its dates and the axis fits the lines there */
+        boxed:w => { const y = IZ.yAuto || !IZ.autoNow ? null : IZ.autoNow; if(y){ w.y0 = y[0]; w.y1 = y[1] } else { delete (w as any).y0; delete (w as any).y1 } },
         /* a stretched axis is no longer the automatic one: known before deciding whether the panel still follows the chart */
         paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); invRender() },
         hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = g.day(g.f + i), ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);

@@ -102,6 +102,7 @@
 .iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
 .iw-t td{text-align:right;padding:0 18px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .iw-t .l{text-align:left;padding-left:2px}
+@container (max-width:1200px){.iw-t th:not(.l),.iw-t td:not(.l){padding-left:0}}   /* the two tables side by side down to 1152 px (D22): the gap stays the mark's 18 px */
 .iw-t td.l b{color:var(--text);font-weight:600}
 .iw-t td.up{color:var(--up)}.iw-t td.down{color:var(--down)}
 .iw-t td .iw-sw{margin-right:6px;vertical-align:middle}

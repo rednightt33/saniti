@@ -128,11 +128,18 @@ export function openWin(o: WinOptions): Win {
     if (e.button !== 0 || el.classList.contains('pinned')) return;
     if (kind === 'move' && (e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
-    const x0 = e.clientX, y0 = e.clientY, b0 = { ...box };
+    const x0 = e.clientX, y0 = e.clientY; let b0 = { ...box };
     el.classList.add('fw-moving'); document.body.classList.add('fw-dragging');
     const mv = (ev: PointerEvent) => {
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (fill) { if (Math.abs(dx) + Math.abs(dy) < 4) return; fill = false }      // a press on the title is not a move
+      if (fill) {
+        if (Math.abs(dx) + Math.abs(dy) < 4) return;                             // a press on the title is not a move
+        fill = false;
+        /* the check of 2026-12-23: a window dragged off the full screen takes its own size under the pointer (it kept the page's size, so
+           its buttons left the page with the first pixels) */
+        if (kind === 'move') { const w = Math.max(minW, Math.min(o.w, Math.round(innerWidth * .86))), h = Math.max(minH, Math.min(o.h, Math.round(innerHeight * .8)));
+          b0 = { x:Math.round(x0 - x0 / innerWidth * w), y:0, w, h } }
+      }
       box = clampBox(kind === 'move' ? { ...b0, x:b0.x + dx, y:b0.y + dy } : { ...b0, w:Math.max(minW, b0.w + dx), h:Math.max(minH, b0.h + dy) }, innerWidth, innerHeight, minW, minH);
       place();
     };

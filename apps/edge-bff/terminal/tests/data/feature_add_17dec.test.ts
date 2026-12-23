@@ -276,7 +276,7 @@ describe('UD427 A: a C20 badge\'s text, white or the ink by contrast', () => {
   it('one rule for every C20 badge: the price chart\'s axis badges and line tags and the Broker inventory window read badgeInk, no white of their own', () => {
     const src = import.meta.glob(['../../src/app/indicators.ts', '../../src/app/invWindow.ts'], { query:'?raw', import:'default', eager:true }) as Record<string, string>;
     const ind = Object.entries(src).find(([f]) => f.endsWith('/indicators.ts'))![1], win = Object.entries(src).find(([f]) => f.endsWith('/invWindow.ts'))![1];
-    const endLabels = ind.slice(ind.indexOf('class EndLabels'), ind.indexOf('class EndLabels') + 6000);
+    const from = ind.indexOf('class EndLabels'), endLabels = ind.slice(from, ind.indexOf('\n}\n', from));   // the whole class, however long
     expect(endLabels.match(/badgeInk\(/g)?.length).toBe(2);                     // updateAllViews (the axis) and draw (the tags)
     expect(endLabels).not.toMatch(/ink:\s*pt\.o\.dom/);                       // the side no longer picks the text
     const ends = win.slice(win.indexOf('the end badges (C20)'), win.indexOf('the end badges (C20)') + 2500);

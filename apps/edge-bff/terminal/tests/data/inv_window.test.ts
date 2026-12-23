@@ -1,7 +1,7 @@
 // EXEC-FEATURE-ADD-17DEC FA6: the figures behind the Broker inventory window (data/invWindow.ts) on made-up rows, and RF11's
 // lock (app/invSpot.ts).
 import { describe, expect, it } from 'vitest';
-import { candleGroup, cleanLines, contrast, dailyCloses, escStep, fitLabels, INK, lightShade, lineData, lineKey, lineTag, nextMembers, nextRulePicks, niceDomain,
+import { candleGroup, cleanLines, contrast, dailyCloses, escStep, fitLabels, INK, joinLine, lightShade, lineData, lineKey, lineTag, nextMembers, nextRulePicks, niceDomain,
   pearson, rangeRow, rightRoom, sessionCandles, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line } from '../../src/data/invWindow';
 import { invState } from '../../src/app/invWindow';
 import { INV_PALETTE } from '../../src/data/brokerColors';
@@ -28,6 +28,14 @@ describe('a line is a broker on one side (UD410, C20)', () => {
     expect(cleanLines([{ b:'AK', s:'F' }, { b:'AK', s:'F' }, { b:'ak', s:'B' }, { b:'YP', s:'X' }, { b:'YP', s:'D', a:'Absorber' }, null, 'AK']))
       .toEqual([{ b:'AK', s:'F' }, { b:'YP', s:'D', a:'Absorber' }]);
     expect(cleanLines('not a list')).toEqual([]);
+  });
+});
+
+describe('D3: Ctrl+click adds the broker to the window (EXEC-REFINE-23DEC, UD514 A)', () => {
+  it('adds a broker not on the list as Both, and leaves one that is there, on any side', () => {
+    const l = [{ b:'AK', s:'B' as const }, { b:'BK', s:'D' as const }];
+    expect(joinLine(l, 'KZ')).toEqual([...l, { b:'KZ', s:'B' }]);
+    expect(joinLine(l, 'AK')).toBe(l); expect(joinLine(l, 'BK')).toBe(l);
   });
 });
 

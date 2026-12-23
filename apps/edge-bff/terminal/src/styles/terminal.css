@@ -1255,7 +1255,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 @media(min-width:901px){.chart-wrap.has-tfn>.chart-legend{right:calc(var(--ax-r,0px) + 12px + var(--tfn-w,0px) + 12px)}}
 /* EXEC-REFINE-23DEC D14 (KS-01): the note stands beside the date line alone; the indicators' lines under it have the room up to
    the axis (a name was cut, "BB (20, close, SMA,…", with 180 px free beside it) */
-@media(min-width:901px){html.fit .chart-wrap.has-tfn>.chart-legend .ind-row{width:max-content;max-width:calc(100% + var(--tfn-w,0px) + 12px)}}
+@media(min-width:901px){html.fit .chart-wrap.has-tfn>.chart-legend{grid-template-columns:minmax(0,1fr)}   /* the row's 100% is the legend's box, never the row itself: a pointed row with its filters ran off the screen (the check of 2026-12-23) */
+  html.fit .chart-wrap.has-tfn>.chart-legend .ind-row{width:max-content;max-width:calc(100% + var(--tfn-w,0px) + 12px)}
+  html.fit .chart-wrap.has-tfn>.chart-legend .ind-flt{flex-shrink:1000}}   /* the filters take more lines before the name gives a letter */
 /* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
@@ -1611,6 +1613,10 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
      instead of being cut */
   html.ind-narrow .ind-row:has(.ind-fltbtn),html.fit.ind-narrow .ind-row:has(.ind-fltbtn){flex-wrap:wrap;row-gap:0;white-space:normal}
   html.ind-narrow .ind-row:has(.ind-fltbtn) > b,html.fit.ind-narrow .ind-row:has(.ind-fltbtn) > b{flex-basis:100%;min-width:0;white-space:normal;line-height:1.35;order:3}
+  /* the other rows on the price chart (the check of 2026-12-23, KS-01, KS-04): on a phone the values of a row with several lines went past
+     the chart and left its name no room (Bollinger: name 0 px, "Lower 2,845" off the screen). They go on under the name */
+  html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)){flex-wrap:wrap;row-gap:0;white-space:normal}
+  html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{min-width:0;white-space:normal;line-height:1.35}
   html.ind-narrow .ind-row.flt-open .ind-act{display:flex;flex-basis:100%;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--border)}
   /* QA round 3 (Q3-H1, R2-M4): a pane row keeps one line, its name and its value or note shortened with "…"; the Filters
      panel repeats them in full (.ind-fltnote), and the folded pane is sized from this one-line row */
@@ -1682,7 +1688,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .ind-move button::after{content:attr(data-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move button:hover:not(:disabled)::after,.ind-move button:focus-visible::after{opacity:1}
 @media (hover:none){.ind-move{opacity:1;pointer-events:auto}}
-@media (pointer:coarse){.ind-move button::before{inset:-6px -2px}}
+@media (pointer:coarse){.ind-move button::before{inset:-7px -2px}}
 
 /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the layout button after Price / Return, its menu (the user's reference: Save,
    Autosave, Make a copy, Rename, Create new, Recently used with stars, Open) and its dialogs */
@@ -2483,7 +2489,7 @@ html.fit #invLegend .rp-autosw{padding:0}
   .al-dlg .al-row > .idlg-ctl{flex:1 1 100%;min-width:0;justify-content:flex-start;flex-wrap:nowrap}
   .al-dlg .al-row > .idlg-ctl > select.idlg-in,.al-dlg .al-row > .idlg-ctl > .al-pick,.al-dlg .al-row > .idlg-ctl > .al-fixedbox,
   .al-dlg .al-row > .idlg-ctl > input.al-wide,.idlg.al-dlg select.idlg-in.al-grp,.idlg.al-dlg select.idlg-in.al-out,
-  .idlg.al-dlg button.idlg-in.al-pick{flex:1 1 0;width:auto;min-width:0;max-width:none}
+  .idlg.al-dlg button.idlg-in.al-pick{flex:1 1 0;width:auto;min-width:0;max-width:none;min-height:36px}   /* in a column of boxes too (18 and 22 px high, the check of 2026-12-23) */
   .al-dlg .al-row > .idlg-ctl > input.idlg-in.sm{flex:0 0 96px;width:96px}
   .al-dlg .al-msgbtn{max-width:100%}
 }

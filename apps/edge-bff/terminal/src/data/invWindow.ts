@@ -20,6 +20,8 @@ export const SIDE_INV: Record<Side, string> = { B:'All', F:'Foreign', D:'Domesti
 export const SIDE_WORD: Record<Side, string> = { B:'Both', F:'F', D:'D' };
 /** a line's key and label: the code alone for Both, "AK·F" / "AK·D" for a side (C20) */
 export const lineKey = (l: { b: string; s: Side }) => l.s === 'B' ? l.b : `${l.b}·${l.s}`;
+/** EXEC-REFINE-23DEC D3: a list with broker b on it, as Both when no line of it is there yet (one already there, on any side, stays) */
+export const joinLine = (lines: Line[], b: string): Line[] => lines.some(l => l.b === b) ? lines : [...lines, { b, s:'B' }];
 export const keyCode = (k: string) => k.split('·')[0];
 /** the tag after a line's name: Follower or Absorber only (mockup v11: the rule's brokers carry the A alone) */
 export const lineTag = (l: Line) => l.a === 'Follower' || l.a === 'Absorber' ? l.a : '';

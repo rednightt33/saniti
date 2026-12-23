@@ -12,7 +12,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 /** a box's measure: `chrome` its height without the scrolling part, `natural` the height that shows all of it, `rows` the
     bottoms of its rows in the scrolling part's own coordinates */
 export interface BoxMetrics { chrome: number; natural: number; rows: number[] }
-export const BOX_M = 8, BOX_MIN_W = 320, BOX_MIN_H = 140, BOX_GAP_X = 12, NARROW_MIN_H = 96, NARROW_SHARE = 0.42;
+export const BOX_M = 8, BOX_MIN_W = 344, BOX_MIN_H = 140, BOX_GAP_X = 12, NARROW_MIN_H = 96, NARROW_SHARE = 0.42;
 
 /** a height that cuts the box (it scrolls) ends under its last whole row, when that leaves at least `min` (rounded to a
     whole pixel: the last row and the next one each cross the table's edge by half a pixel at most) */

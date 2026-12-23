@@ -40,7 +40,7 @@ import { joinParts, pickAt, type AlgoData, type AlgoPart } from './algo/model';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { lineLocked, lockClear, lockKeep, lockKeys, lockToggle, nearestLine, onLock, setEscHook } from './invSpot';
 import { SIDE_WORD, badgeInk, cleanLines, dailyCloses, escStep, keyCode, lightShade, lineData, lineKey, lineTag, fitLabels, nextMembers, nextRulePicks, niceDomain,
-  candleGroup, rangeRow, homeSpan, sessionCandles, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type SessionPrices, type Side } from '../data/invWindow';
+  candleGroup, rangeRow, homeSpan, joinLine, sessionCandles, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type SessionPrices, type Side } from '../data/invWindow';
 import '../styles/invWindow.css';
 
 /** the window's choices, kept with the other windows' (ml.winst.inv) */
@@ -85,7 +85,7 @@ if (typeof document !== 'undefined') (document as any).fonts?.ready?.then(() => 
 const textW = (t: string, font: string) => { const k = font + '|' + t; let w = TW.get(k); if (w === undefined) { tctx ||= document.createElement('canvas').getContext('2d'); if (tctx) { tctx.font = font; w = tctx.measureText(t).width } else w = t.length * 6.4; TW.set(k, w) } return w };
 const F_BADGE = '600 10.5px Inter, sans-serif', F_TAG = '500 9.5px Inter, sans-serif';
 
-export interface InvWindow { render(): void; cross(day: string | null): void; destroy(): void }
+export interface InvWindow { join(b: string): void; render(): void; cross(day: string | null): void; destroy(): void }
 export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvState; keep(): void; IDX: boolean; tf: string; inFront(): boolean }): InvWindow {
   const { ctx, S, w, st } = o, M = ctx.M, B = () => M.broker, IDX = o.IDX;
   if (IDX) st.unit = 'value';
@@ -199,6 +199,14 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     split.style.top = h1 - 4 + 'px'; split.style.height = GAP + 4 + 'px';
     return { Hc, h1 };
   };
+  /** the panes' own value ranges for the sessions a..b: the close pane from the candles' lows and highs (or the closes) in
+      view, nice steps (3); the lines' pane from the drawn values and 0, nice steps (4) */
+  const priceBase = (a: number, b: number) => { const bars = st.px === 'candle' ? prices.bars : null, lowOf = bars?.l || prices.close, highOf = bars?.h || prices.close;
+    let lo = Infinity, hi = -Infinity; for (let i = a; i <= b; i++) { if (lowOf[i] < lo) lo = lowOf[i]; if (highOf[i] > hi) hi = highOf[i] }
+    return Number.isFinite(lo) ? niceDomain(lo, hi, 3) : [0, 1, 0.5] };
+  const linesBase = (a: number, b: number) => { const cum = st.view === 'cum'; let lo = 0, hi = 0;
+    if (b > a) for (const D of data.LD) for (let i = a; i <= b; i++) { const v = valueAt(D, a, i, cum); if (v < lo) lo = v; if (v > hi) hi = v }
+    return niceDomain(lo, hi, 4) };
   function paint() {
     if (!R.z || dead) return;
     const n = N(), { Hc, h1 } = layout(), W = Math.max(280, chart.clientWidth - LEFT), L = 0, Rx = W - AXW, AX = Rx + 8; pw = Rx - L; R.h1 = h1;
@@ -207,14 +215,9 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     const close = prices.close;
     /* the close pane: its domain from the closes in view, nice steps (3), stretched as its axis */
     /* D22: candles, or the close as an area; the candles' highs and lows are inside the domain */
-    const bars = st.px === 'candle' ? prices.bars : null, stepPx = (Rx - L) / span(z[0]), group = candleGroup(stepPx), lowOf = bars?.l || close, highOf = bars?.h || close;
-    let cl = Infinity, ch = -Infinity; for (let i = v0; i <= v1; i++) { if (lowOf[i] < cl) cl = lowOf[i]; if (highOf[i] > ch) ch = highOf[i] }
+    const bars = st.px === 'candle' ? prices.bars : null, stepPx = (Rx - L) / span(z[0]), group = candleGroup(stepPx);
     R.group = bars ? group : 1;
-    const base1 = Number.isFinite(cl) ? niceDomain(cl, ch, 3) : [0, 1, 0.5];
-    /* the lines' pane: the drawn values and 0, nice steps (4) */
-    let ml = 0, mh = 0;
-    if (a1 > a0) for (const D of LD) for (let i = a0; i <= a1; i++) { const v = valueAt(D, a0, i, cum); if (v < ml) ml = v; if (v > mh) mh = v }
-    const base2 = niceDomain(ml, mh, 4);
+    const base1 = priceBase(v0, v1), base2 = linesBase(a0, a1);
     const geo = (j: number, H: number, T: number, Bt: number, base: number[], fmt: (v: number) => string): Geo => {
       const [lo, hi] = stretch(base, z[j].r0!, z[j].r1!), Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (Bt - T);
       /* C9: at the default view the pane keeps its own step (its top grid line at the plot's top); stretched, the window's */
@@ -386,6 +389,14 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       plot:() => R.geo[j]?.P || { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:j === 0 ? 'Reset zoom' : '', resetAbove:true,
       home:() => home(), atDefault:atHome, toDefault:() => { toHome(); paint(); table() }, commit:() => { R.home = atHome() },
       get pick() { return R.picking ? pickObj : undefined },
+      /* the pane's axis is told from the sessions in view, so the boxed values are said again from the new view's range (KS-04:
+         a box from 2,630 to 6,150 showed 2,370 to 4,490); the cumulative lines count from the view's first session, so their
+         box chooses the dates and the axis fits the lines there */
+      boxed:w => { const g = R.geo[j], q = R.z![j], n = N();
+        if (j === 1 && st.view === 'cum') { w.r0 = -1; w.r1 = 1; return }
+        const h = (g.hi - g.lo) / (q.r1! - q.r0!), c = g.lo - q.r0! * h, a = Math.max(0, Math.ceil(w.x0 - 1e-9)), b = Math.min(n - 1, Math.floor(w.x1 + 1e-9)); if (b < a) return;
+        const p = R.pick, B2 = j === 0 ? priceBase(a, b) : linesBase(p ? Math.max(a, p[0]) : a, p ? Math.min(b, p[1]) : b), c2 = (B2[0] + B2[1]) / 2, h2 = (B2[1] - B2[0]) / 2 || 1, to = (r: number) => Math.max(-7, Math.min(7, (c + r * h - c2) / h2));
+        w.r0 = to(w.r0!); w.r1 = to(w.r1!) },
       /* the panes share their dates (C7) */
       paint:() => { const me = R.z![j];
         R.z!.forEach((q, k) => { if (k !== j) { q.x0 = me.x0; q.x1 = me.x1 } }); paint(); table() },
@@ -623,6 +634,9 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     chips(); paint(); R.tKey = ''; table();
   }
   return {
+    /* D3 (the check of 2026-12-23): Ctrl+click adds the broker whatever this window's own list was: also one taken off here before,
+       or picked in the panel earlier (render's rule takes only brokers new to the panel's list) */
+    join:(b: string) => { st.lines = joinLine(st.lines, b); save(); R.tKey = ''; render() },
     render,
     /* the main chart's crosshair (C8): the day's line and date chip, while the pointer is not in this window's chart */
     cross:(d: string | null) => { if (R.hovering || !R.z) return; const k = d ? B().dates.indexOf(d.slice(0, 10)) : -1, [v0, v1] = inView(); crossAt(k >= v0 && k <= v1 ? k : null) },

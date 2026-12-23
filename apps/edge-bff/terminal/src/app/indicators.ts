@@ -503,6 +503,10 @@ export function initIndicators(ctx: Ctx) {
   }
   const merge = (a, b) => { if(!b || typeof b !== 'object') return a; const o = Array.isArray(a) ? [...a] : { ...a }; for(const k in b) o[k] = a && typeof a[k] === 'object' && a[k] !== null && !Array.isArray(a[k]) ? merge(a[k], b[k]) : b[k]; return o };
 
+  /* a style saved before the definition drew the fill's lines says nothing about the fill (it was stored off with the rest): the
+     definition's own is taken (the check of 2026-12-23: a saved Flow line's Deviation bands came without their fill, D25) */
+  const styleKnown = (def, s) => { if(!s || !s.fill || !def.fill || !s.out || s.out[def.fill[0]]) return s; const { fill, ...rest } = s; return rest };
+
   /* translucent area between two output series (band_lines_fill); drawn under the lines */
   class BandFill {
     d: any; view: any; chart: any; series: any; req: any;
@@ -1398,7 +1402,11 @@ export function initIndicators(ctx: Ctx) {
     t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
   }
   function placeBox(inst) {
-    const el = inst.box, W = stage.clientWidth, H = stage.clientHeight; if(!el || el.hidden || !W) return;
+    const el = inst.box; if(!el || el.hidden || !stage.clientWidth) return;
+    /* the chart's own part of the stage: all of it alone, its cell beside other charts (KS-08: in a two-chart layout the box was
+       placed against the whole stage and stood over chart 2) */
+    const sr = stage.getBoundingClientRect(), cr = chart.chartElement().getBoundingClientRect(), part = cr.width > 0 && cr.right - sr.left > 0 && cr.bottom - sr.top > 0;
+    const W = part ? Math.min(stage.clientWidth, Math.round(cr.right - sr.left)) : stage.clientWidth, H = part ? Math.min(stage.clientHeight, Math.round(cr.bottom - sr.top)) : stage.clientHeight;
     const at = inst.style.box || {}, axis = chart.priceScale('right').width() || 0;
     /* EXEC-FLOW-NEW-3 (user 2026-11-08: "membesarkan dan mengecilkan ... border, terus kemudian di drag kiri kanan"): a size
        the user dragged (w, h) inside the chart, else the content's own size */
@@ -1524,6 +1532,7 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "nama broker bisa taruh saja di ujung line-nya ... sekarang ada di sebelah kiri, di
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
+  const DAY_LABEL = 50;                                     // px, a day label of a picked period ("29 Jul") with its room
   class EndLabels {
     inst: any; chart: any; req: any; view: any; axis: any[] = []; days: any[] = []; band: any; span: [number, number] | null = null; spanAt: any = null;
     constructor(inst) { this.inst = inst; const self = this; this.band = { zOrder:() => 'bottom', renderer:() => ({ draw:t => self.shade(t) }) }; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
@@ -1562,12 +1571,17 @@ export function initIndicators(ctx: Ctx) {
       if(!s) return;
       const key = s.join('|'), D = ctx.dates;                 // the candles of the period, found once per period and candle set
       if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let a = -1, b = -1;
-        for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && d >= s[0]) a = i; if(d <= s[1]) b = i }
+        for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
         this.spanAt = { key, D, n:D.length, a, b } }
       const { a, b } = this.spanAt; if(a < 0 || b < a) return;
-      this.span = [a, b]; const ts = this.chart.timeScale(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d{4}$/, '');
-      this.days = (a === b ? [a] : [a, b]).map(i => { const x = ts.logicalToCoordinate(i), t = day(ctx.dates[i].slice(0, 10));
-        return { coordinate:() => x ?? -100, text:() => t, textColor:() => '#0070f3', backColor:() => '#ffffff', visible:() => x !== null, tickVisible:() => false } });
+      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d{4}$/, '');
+      /* the check of 2026-12-23: a day out of view has no label (the axis put it at its edge, under another date), and two days closer than
+         their labels stand side by side around their middle (the last covered the first) */
+      const at = (s[0] === s[1] ? [[a, s[0]]] : [[a, s[0]], [b, s[1]]]).map(([i, d]) => ({ x:ts.logicalToCoordinate(i as number) as number | null, t:day(d as string) }));
+      const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
+      const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
+      this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
+        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#0070f3', backColor:() => '#ffffff', visible:() => on, tickVisible:() => false } });
     }
     shade(target) {
       if(!this.span || !this.chart) return; const ts = this.chart.timeScale(), a = ts.logicalToCoordinate(this.span[0]), b = ts.logicalToCoordinate(this.span[1]); if(a === null || b === null) return;
@@ -1586,6 +1600,7 @@ export function initIndicators(ctx: Ctx) {
         if(i < 0) return;
         const x = ts.logicalToCoordinate(i), y = pt.series.priceToCoordinate(a[i]);
         if(x === null || y === null || x < 0) return;
+        if(this.span && (ts.logicalToCoordinate(this.span[0]) ?? 0) > ts.width()) return;   // a picked period after the view: no line here, so no tag
         const H = ctx.invHL, dim = !!H?.size && pt.o.k !== 'total' && !H.has(partKey(pt));   // highlighted brokers: the others' tags faded
         /* UD427 A (C20): the code's colour by contrast with the tag's own colour (white or the ink, data/brokerAgg.ts badgeInk);
            a faded tag fades a dark code too, a white one stays */
@@ -2013,7 +2028,7 @@ export function initIndicators(ctx: Ctx) {
        pane indicator's is its pane's id; another's is made the first time an alert can read it (alertSources), so a chart
        nobody makes an indicator alert on keeps its saved list as it was */
     inst.iid = saved && typeof saved.iid === 'string' && /^[0-9a-f]{16}$/.test(saved.iid) ? saved.iid : inst.pid || null;
-    if(def.multi) { inst.base = (saved && saved.base) || nextBase(); inst.style = merge(regStyle(def, inst.base), saved && saved.style) }
+    if(def.multi) { inst.base = (saved && saved.base) || nextBase(); inst.style = merge(regStyle(def, inst.base), styleKnown(def, saved && saved.style)) }
     else inst.style = { ...defaults(def.style, saved && saved.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:(saved && saved.style && saved.style.color) || PALETTE[list.length % PALETTE.length] }) };
     if(def.validate && def.validate(inst.params)) inst.params = defaults(def.inputs);     // a saved set that breaks a rule falls back to defaults
     list.push(inst); build(inst);

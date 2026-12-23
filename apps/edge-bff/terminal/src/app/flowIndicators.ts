@@ -27,6 +27,7 @@ import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
+import { rowsOfDays, type DayRows } from '../data/worker';
 
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
 export interface FlowRegIndicator { id: string; name: string; family: string; place: 'pane' | 'price' | 'marker'; unit: string; needs_frequency: boolean; outputs: string[]; tip: string; params: FlowRegParam[] }
@@ -356,6 +357,25 @@ export function initFlowIndicators(ctx: Ctx) {
       cached = { rows, ins:insider, cls:classification, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index } };
     return cached.c;
   };
+  /* The check of 2026-12-23 (D19): a picked period counts its own days on every timeframe. A weekly or monthly candle holds
+     days before the pick's first day or after its last, so the formulas read only the rows of the picked days
+     (data/worker.ts rowsOfDays) and start at the candle that holds the first of them; a daily chart's rows are its days */
+  let cut: { base:FlowContext; key: string; c: FlowContext }[] = [];
+  const pickedContext = (from: string, to: string | null): FlowContext => {
+    const base = context(); if (!(base.rows as DayRows).day) return base;
+    const key = `${from}|${to ?? ''}`; let e = cut.find(x => x.base === base && x.key === key);
+    if (!e) {
+      /* the last candle's close is the pick's last day's, not the week's (the Loaders box's "vs price") */
+      const D = M.dailyClose, close = to && D ? base.close.slice() : base.close;
+      if (to && D) { let k = dates.length - 1, i = D.d.length - 1; while (k >= 0 && dates[k].slice(0, 10) > to) k--; while (i >= 0 && D.d[i] > to) i--;
+        if (k >= 0 && i >= 0 && D.d[i] >= dates[k].slice(0, 10)) close[k] = D.c[i] }
+      e = { base, key, c:{ ...base, close, rows:rowsOfDays(base.rows as DayRows, from, to) } }; 
+      cut = [...cut.filter(x => x.base === base).slice(-7), e];
+    }
+    return e.c;
+  };
+  /* the date of the candle that holds a day: the candle's own date on a daily chart */
+  const candleDay = (d: string): string => { for (let k = 0; k < dates.length; k++) if ((ctx.endDates?.[k] || dates[k]).slice(0, 10) >= d) return dates[k].slice(0, 10) < d ? dates[k].slice(0, 10) : d; return d };
   /* the first visible candle's date (the default anchor and Broker Inventory's start) */
   const firstVisible = () => {
     const cd = ctx.dates;                                   // the same "in view" rule as the broker windows (visibleBars)
@@ -453,7 +473,11 @@ export function initFlowIndicators(ctx: Ctx) {
     const price = (v: number | null) => v === null ? '—' : ctx.priceText ? ctx.priceText(v) : spec.indicator(v);
     /* the period as read: from its first candle with broker data (the view may start before the data) */
     const R = ctx.flowRows; let s0 = T ? T.s : -1; if (T && R) while (s0 <= T.e && s0 < R.N && !R.has[s0]) s0++;
-    const from = T && s0 >= 0 && s0 < dates.length ? dayText(dates[s0].slice(0, 10)) : '', to = T && T.e >= 0 ? dayText(dates[Math.min(T.e, dates.length - 1)].slice(0, 10)) : '';
+    /* a picked end reads its own date on every timeframe (the check of 2026-12-23: a weekly chart read the candles' dates, and a pick after
+       the last broker day read backwards); the view, its first and last day with a candle */
+    const day = (k: number, end = false) => ((end && !DAY && ctx.endDates?.[k]) || dates[k]).slice(0, 10), fb = firstBrokerDay();
+    const from = isDay(p.start) ? dayText(p.start.slice(0, 10) < fb && !(pickedEnd(p) && pickedEnd(p)! < fb) ? fb : p.start.slice(0, 10)) : T && s0 >= 0 && s0 < dates.length ? dayText(day(s0)) : '';
+    const to = isDay(p.end) ? dayText(p.end.slice(0, 10)) : T && T.e >= 0 ? dayText(day(Math.min(T.e, dates.length - 1), true)) : '';
     const inView = (p.start ?? 'view') === 'view' && (p.end ?? 'view') === 'view';
     const head = `<div class="ldb-head" data-drag="1"><b>Loaders</b><span class="ldb-when">${from && to ? esc(whenText(p, from, to)) : ''}</span>
       <span class="ldb-acts">${periodSwitch(inView, 'Choose a period on the chart (as Alt+B); off: the candles in view')}
@@ -492,7 +516,7 @@ export function initFlowIndicators(ctx: Ctx) {
         <td class="${x.lots >= 0 ? 'up' : 'down'}">${x.lots >= 0 ? '+' : '−'}${nfCompact.format(Math.abs(x.lots))}</td><td>${price(x.cost)}</td>
         <td class="${x.dist === null ? '' : x.dist >= 0 ? 'up' : 'down'}">${x.dist === null ? '—' : spec.pctChange(x.dist)}</td><td>${x.buyDays}/${x.days}</td></tr>` };
     const grp = (t: string) => `<tr class="ldb-grp"><td colspan="5">${t}</td></tr>`;
-    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'lots', t:'Net lot' }, { k:'cost', t:costLabel }, { k:'dist', t:'vs price', tip:'The last close against the cost' }, { k:'buyDays', t:'Buy days', tip:'Net-buy days of the days with broker data' }];
+    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'lots', t:'Net lot' }, { k:'cost', t:costLabel }, { k:'dist', t:'vs price', tip:'The last close against the cost' }, { k:'buyDays', t:`Buy ${word}`, tip:`Net-buy ${word} of the ${word} with broker data` }];
     const sort = boxKeys(sort0, cols);
     const body = sort.length ? boxOrder(T.rows.map((x, j) => ({ x, j })), sort, (r, k) => (r.x as any)[k] ?? null).map(r => line(r.x, r.j)).join('')
       : (nl ? grp(`Top ${nl} loaders (net buyers)`) + T.rows.slice(0, nl).map(line).join('') : '')
@@ -557,7 +581,7 @@ export function initFlowIndicators(ctx: Ctx) {
     /* FA4 (mockup v2, the user 2026-12-17: "Mockup perli di group by net dist dan net accum di tablenya"): the rows in
        groups, Net accum then Net dist, each from its largest net; a row at 0 (no trade since the start) under Flat */
     const GROUP_TEXT = { accum:'Net accum', dist:'Net dist', flat:'Flat' } as const, GROUP_TIP = { accum:'Net since the start date above 0', dist:'Net since the start date below 0', flat:'Net 0 since the start date: no net trade' } as const;
-    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'net', t:'Net', tip:pickedEnd(p) && !untilLatest(p) ? 'Net position over the picked period' : 'Net position since the start date (the date in the head)' }, { k:'d5', t:'5D', tip:'Change over the last 5 candles' }];
+    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'net', t:'Net', tip:pickedEnd(p) && !untilLatest(p) ? 'Net position over the picked period' : 'Net position since the start date (the date in the head)' }, { k:'d5', t:`5${letter}`, tip:`Change over the last 5 ${word}` }];
     const sort = boxKeys(sort0, cols), nameOf = (r: ReturnType<typeof rowOf>) => splitName({ entry:r.b, from:raw._from?.[r.j] ?? r.b, side:raw._side?.[r.j] ?? null });
     const body = sort.length ? boxOrder(codes.map(rowOf), sort, (r, k) => k === 'b' ? nameOf(r) : (r as any)[k]).map(row).join('') : netGroups(codes.map(rowOf)).map(g => `<tr class="ldb-grp" title="${GROUP_TIP[g.group]}"><td colspan="4">${GROUP_TEXT[g.group]} · ${g.rows.length}</td></tr>` + g.rows.map(row).join('')).join('');
     return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-inv">${boxHead(cols, sort, '<th></th>')}<tbody>${body}</tbody></table>${boxSortNote(cols, sort)}${pickedEnd(p) ? `<p class="ldb-foot">${untilLatest(p) ? 'Net from the start of the pick to the latest broker data' : 'Net over the picked period'}</p>` : ''}${hlHint(split)}</div>`;
@@ -832,9 +856,13 @@ export function initFlowIndicators(ctx: Ctx) {
         /* FL51 (EXEC-FEATURE-ADD-17DEC FA2, the user 2026-12-17: "kalua loadersnya seller, maka tidak ada line chart"): the
            box's rows and every row's own cost line, the sellers' too (calc/flow.ts FL51 returns the loaders' lines only, its
            Screener and Backtest meaning; the Terminal draws what its box lists), one computation for both */
-        const T = byKey.end ? loadersTable(context(), q) : null;
+        /* D19: a picked period (or a picked start) counts its own days, also where a candle holds more of them */
+        const from = byKey.start?.kind === 'date' && isDay(p.start) ? String(p.start).slice(0, 10) : null, to = pickedEnd(p) && !untilLatest(p) ? pickedEnd(p) : null;
+        const cx = from ? pickedContext(from, to) : context();
+        if (from && cx !== context()) q.start = candleDay(from);
+        const T = byKey.end ? loadersTable(cx, q) : null;
         const o: any = toCandles(withBands(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
-          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), p), r.place === 'marker');
+          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, cx, { ...q, brokers:part })) : computeFlow(r.id, cx, q), p), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */
         if (r.unit === 'quadrant') { const { x, y } = fdParts(context(), q);
           o._size = toCandles({ s:x.map((v, t) => v === null || y[t] === null ? null : Math.abs(v) + Math.abs(y[t] as number)) }, false).s }

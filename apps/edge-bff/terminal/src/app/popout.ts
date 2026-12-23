@@ -14,7 +14,8 @@ import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, 
 import { fdTrail } from './broker';
 import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
-import { invState, mountInvWindow, type InvWindow } from './invWindow';
+import { invState, mountInvWindow, type InvState, type InvWindow } from './invWindow';
+import { joinLine } from '../data/invWindow';
 import { smoothDraw } from '../../../shared/smooth-scatter';
 import { capList, equalGaps, fillList, scrollToRow } from '../../../shared/table-fit';
 import { numberFormat } from '../data/intlCache';
@@ -23,7 +24,7 @@ type Key = 'bs' | 'acc' | 'inv' | 'fd';
 const KEYS: Key[] = ['bs', 'acc', 'inv', 'fd'];
 const TITLE: Record<Key, string> = { bs:'Broker summary', acc:'Top brokers', inv:'Broker inventory', fd:'Foreign × Domestic map' };
 /* the first size of each window; Broker inventory opens over the whole Terminal (openKey, EXEC-REFINE-23DEC D22), its size here
-   the one it takes when the user moves it off the edges of a smaller page */
+   the most it takes when the user drags it off by its title (ui/floatwin.ts) */
 const SIZE: Record<Key, { w: number; h: number }> = { bs:{ w:880, h:520 }, acc:{ w:640, h:460 }, inv:{ w:1720, h:620 }, fd:{ w:860, h:540 } };
 const ICON = {
   pop:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
@@ -164,7 +165,7 @@ export function initPopout(ctx: Ctx) {
       <div class="pw-foot">${left.rows.length} of ${left.count} ${word[0]} · ${right.rows.length} of ${right.count} ${word[1]} · largest first${net ? '' : ' (buy value, sell value)'} · ${st.q ? 'each Total sums the matching brokers of its side' : 'each Total sums every broker of its side'} · click a broker to add it to Broker inventory${st.board === 'Nego' || st.board === 'All' ? ' · Nego trades are priced by negotiation, so an average can sit outside the market range' : ''}</div>`
       : `<div class="rp-empty">${st.q ? 'No broker matches the search' : net && bsTable.total.bv > 0 ? 'Trades exist, but every broker nets to 0 (crossing)' : `No ${word[0]} or ${word[1]} in this period`}</div>`);
     w.setSub(`${B().label} · ${spanText(f, t)}${st.p.n === 'view' ? ' · follows chart' : ''} · ${scope}${tf}`);
-    wire();
+    restRows(w); wire();
     function wire() {
       wireCtl('bs', w, () => renderBS(w));
       const q = w.body.querySelector('.pw-search') as HTMLInputElement | null;
@@ -181,6 +182,16 @@ export function initPopout(ctx: Ctx) {
     // re-test N-1: in Gross the share is of the row's own side, as the table's "% of buy" / "% of sell"
     return toCsv(keep(['Side', ...COLS.map(c => c[0] === 'share' && !net ? '% of own side (buy for buyers, sell for sellers)' : c[1])]), [...bsTable.left.rows.map(num(lw)), num(lw)(bsTable.left.total), ...bsTable.right.rows.map(num(rw)), num(rw)(bsTable.right.total), num('All')(bsTable.total)].map(keep), context);
   };
+
+  /** T2 (KNOWN SLOP KS-03): a table taller than its window ends on a whole row above its Total, never on half a row */
+  function restRows(w: Win) {
+    const sc = w.body.querySelector('.pw-scroll') as HTMLElement | null; if (!sc) return;
+    sc.style.maxHeight = '';
+    const t = sc.querySelector('table'), row = t?.tBodies[0]?.rows[0]?.getBoundingClientRect().height || 0;
+    if (!t || !row || sc.scrollHeight <= sc.clientHeight + 1) return;
+    const own = (t.tHead?.getBoundingClientRect().height || 0) + (t.tFoot?.getBoundingClientRect().height || 0), room = sc.clientHeight - own, n = Math.floor(room / row + 0.01);
+    if (n >= 1) sc.style.maxHeight = (sc.offsetHeight - (room - n * row)).toFixed(2) + 'px';
+  }
 
   /* ---- Top brokers: the period's largest net buyers beside its largest net sellers ---- */
   function renderAcc(w: Win) {
@@ -206,13 +217,16 @@ export function initPopout(ctx: Ctx) {
         <th></th>${IDX ? '' : '<th data-tip="Avg sell|Sell value ÷ (sell lots × 100)">Avg sell</th>'}<th>Net ${lot ? 'lot' : 'value'}</th><th class="r">Top distributors<i class="down"></i></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pw-foot">Both bars share one scale · click a broker to add it to Broker inventory${split ? ' · ' + SPLIT_LEGEND : ''}</div>` : `<div class="rp-empty">No net buyer or seller in this period</div>`);
     w.setSub(`${B().label} · ${spanText(f, t)}${st.p.n === 'view' ? ' · follows chart' : ''}${tf}`);
-    wireCtl('acc', w, () => renderAcc(w));
+    restRows(w); wireCtl('acc', w, () => renderAcc(w));
   }
 
   /* ---- Broker inventory: EXEC-FEATURE-ADD-17DEC FA6, the window the user finalized on 2026-12-17 (app/invWindow.ts). It
      keeps its own view (the whole broker history by default, Reset zoom gives it back) and follows the chart's crosshair
      both ways (C8); the R5 window that followed the chart's visible range is replaced. ---- */
   let invWin: InvWindow | null = null;
+  /* D3 (UD514 A): Ctrl+click on a broker also adds it to the Broker inventory window. A closed window keeps its own list for the ticker, so
+     the broker joins that list; without one the window starts from the panel's list, which has the broker already */
+  ctx.invWindowAdd = b => { const st = state.inv as InvState; if (invWin) invWin.join(b); else if (st.sym === B().label && st.lines.length) { st.lines = joinLine(st.lines, b); keep('inv') } };
   /** the Broker inventory window is the one in front (C14: Alt+B picks on its chart then) */
   const invInFront = () => { const mine = getWin('inv')?.el; if (!mine) return false; let top: HTMLElement | null = null, zt = -1;
     document.querySelectorAll('.fw').forEach(e => { const z = +((e as HTMLElement).style.zIndex || 0); if (z >= zt) { zt = z; top = e as HTMLElement } }); return top === mine };
@@ -354,7 +368,7 @@ export function initPopout(ctx: Ctx) {
       onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invWin?.destroy(); invWin = null } remember() },
       // the windows whose drawing is sized in code draw again at the new size, once a frame (UI_TABLES_LAYOUT.md L3: the
       // map and its table kept their first size when the window was resized, UD188); the others follow their CSS
-      onResize:() => { if ((k === 'inv' || k === 'fd') && !rzf[k]) rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; renders[k]?.() }) } });
+      onResize:() => { if (rzf[k]) return; rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; if (k === 'inv' || k === 'fd') renders[k]?.(); else restRows(w) }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
     if (k === 'inv') {

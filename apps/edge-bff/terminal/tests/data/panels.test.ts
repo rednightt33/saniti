@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-PANELS (user 2026-10-26): broker panel window, range calendar, chart range and panel order.
 import { describe, expect, it } from 'vitest';
-import { brokerData } from '../../src/data/worker';
+import { brokerData, rowsOfDays } from '../../src/data/worker';
 import { monthGrid } from '../../src/ui/calendar';
 import { sessionsBetween } from '../../src/app/rangeSelect';
 import { orderedKeys } from '../../src/ui/reorder';
@@ -93,6 +93,23 @@ describe('Flow indicators raw rows (EXEC-TERMINAL-FLOW-IND, worker.ts flowRowsOf
     const dates = ['2026-10-19', '2026-10-20', '2026-10-27'];
     const b = brokerData([doc(dates)], dates, { starts:[0, 2], of:[0, 0, 1], ends:['2026-10-20', '2026-10-27'] } as any);
     expect(b.flow.N).toBe(2); expect([...b.flow.t]).toEqual([0, 0, 1]);
+  });
+  /* The check of 2026-12-23, D19: a period picked on the daily chart read whole weeks on the weekly one (BBRI 29 Jul - 12 Aug: ZP +1.7M
+     by day, +1.4M by week). The rows of a weekly or monthly chart carry their own day, and a picked period reads its days only */
+  it('counts a picked period by its own days on daily, weekly and monthly candles alike', () => {
+    const days = ['2026-07-27', '2026-07-28', '2026-07-29', '2026-07-30', '2026-08-03', '2026-08-04', '2026-08-10', '2026-08-12', '2026-08-13'];
+    const rows = { ...doc(days), bl:days.map((_, k) => 10 ** k), sl:days.map(() => 0) } as any;
+    const week = { starts:[0, 4, 6], of:[0, 0, 0, 0, 1, 1, 2, 2, 2], ends:['2026-07-30', '2026-08-04', '2026-08-13'] } as any;
+    const month = { starts:[0, 4], of:[0, 0, 0, 0, 1, 1, 1, 1, 1], ends:['2026-07-30', '2026-08-13'] } as any;
+    const net = (R: any) => [...R.bl].reduce((a: number, b: number) => a + b, 0);
+    for (const g of [week, month]) {
+      const R = brokerData([rows], days, g).flow as any, cut = rowsOfDays(R, '2026-07-29', '2026-08-12');
+      expect(R.day.length).toBe(9); expect(net(cut)).toBe(11111100); expect(cut.N).toBe(R.N);
+      expect(net(rowsOfDays(R, '2026-08-12', null))).toBe(110000000);        // to the latest data
+      expect([...rowsOfDays(R, '2026-08-12', null).has].reduce((a, b) => a + b, 0)).toBe(1);
+    }
+    const D = brokerData([rows], days).flow as any;
+    expect(D.day).toBeUndefined(); expect(rowsOfDays(D, '2026-07-29', '2026-08-12')).toBe(D);   // a daily row's candle is its day
   });
 });
 
