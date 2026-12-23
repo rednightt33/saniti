@@ -17415,6 +17415,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD511 | (asked 2026-12-19 with context) RF46: lightweight-charts picks its price step from three sequences, one of which gives steps of 4 (40, 400: "3,840 / 3,800 / 3,760") where 25 is too close and 50 not needed; TradingView in the user's pictures shows 10, 20 (and EDGE 25, 50). Question: does TradingView show steps of 4 (the user can check on TradingView), and if not, should the Terminal keep to 1, 2, 2.5 and 5 (a build-time patch of the library's third sequence)? | 2026-12-19 in the chat with context | RF46's last part (not the deploy) | before the next Terminal round |
   | UD512 | (answered 2026-12-19: "Go with 70%" (A); building) (asked 2026-12-19 with context, with the picture `q1_options.png`) RF48: after Reset chart view the candles fill 30% of the price pane (RF28, UD485 "B", 2026-12-18), so FORE 1H's 510-845 sits on a 0-1,053 axis and looks flat; RF28's reason (labels too dense) is held since RF46 by the 30 px label gap. Options: A 70% (as before 2026-12-18; the highest candles reach the legend lines), B 50%, C keep 30%. | 2026-12-19 in the chat with context | RF48 (the price auto-fit of the candles, the main line and a compared asset: `data/priceRoom.ts`) | before the next Terminal round |
   | UD513 | (answered 2026-12-19: A, after asking where it runs (in each viewer's browser, not the server): "Oke, jalankan 70% dan perbaikan 15 dan 5 menit. By the way, ini efek juga ya ke 1 jam. Karna 1 jam juga jadi lama."; building) (asked 2026-12-19 with context) RF49, ERRORS M1012: the Chart Patterns indicator scans the whole candle history on the page's main thread at a timeframe switch and at every live price change (0.4-0.6 s freeze on 1H/15M/5M, 0.2 s on D). Options: A compute heavy indicators in the background (a Web Worker; the chart stays responsive, the patterns appear when ready; every indicator, every trigger); B on a live change, an indicator whose compute takes more than 50 ms follows only when the candle closes (the switch still freezes); C (TEMPORARY) cut the scan into pieces of at most 50 ms (same work, the chart reacts between pieces). | 2026-12-19 in the chat with context | RF49, M1012 | before the next market session in which the user uses an intraday chart |
+  | UD514 | (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
+  | UD515 | (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27814,6 +27816,57 @@ buat draft mockupnya dulu dan kirim ke saya."
   `verification/terminal_api/assets_check/inv_hover.mjs` (kelas `.pw-*`); pemilik agen utama, sebelum ronde cek berikutnya:
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
+
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya; pilot di beta (riset dan rencana; menunggu go user)
+
+**Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
+di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
+lakukan research dan inspect current architecture how we can get this done." Riset saja; belum ada kode. Lanjutan dari
+keputusan 2026-12-17 ("Telegram per pengguna (nantinya)", UD325, UD332). Bot yang ada tidak dipakai: ia bot operasional admin.
+
+**Keadaan sekarang (dibaca di `main` `c65e5bda`, 2026-12-23):**
+- Titik kirimnya satu: `apps/edge-bff/app/alerts.py` `AlertStore.apply` (bunyi langsung) dan `deliver_due` (bunyi yang ditahan
+  sampai jadwal buka, UD467). Keduanya menulis hasil tiap kanal di `alert_events.sent`; alert-worker tidak perlu berubah.
+- Alert dan log dimiliki `owner_key` (unik per akun di `edge_bff.users`), jadi tautan Telegram memakai kunci yang sama.
+- Antrean email tidak bisa dipakai ulang: `edge_bff.email_outbox` dibaca kode situs live tanpa menyaring jenisnya
+  (`origin/live` `mailer.py:105`), jadi baris Telegram di sana akan dicoba dikirim sebagai email. Perlu antrean sendiri.
+- Beta tidak menjalankan pengirim email (`main.py:404` hanya bila `multiuser`): email alert beta dikirim situs live. Pengirim
+  Telegram harus dijalankan beta sendiri.
+- Bot operasional (`telegram-trigger`, `telegram-monitor`) hanya menerima satu chat id dan bisa menjalankan job harga dan
+  me-restart Postgres; satu bot hanya punya satu webhook. Bot alert harus bot terpisah.
+- Pintu webhook luar sudah ada: `app/hooks.py` `HOOK_ROUTES` + `signed` (dipakai Resend), diuji `tests/test_route_table.py`.
+- Pembuat QR sudah ada di shell (`static/qrcode-generator.js`).
+- Nama kanal (toast, browser, email) tertulis terpisah di `alerts.py`, halaman Alerts, dialog dan panel Terminal: kanal baru
+  yang ditambah di satu tempat saja akan tertinggal di tempat lain (KS-24).
+
+**Aturan Telegram (dokumentasi resmi, dibaca 2026-12-23):** tautan `https://t.me/<bot>?start=<kode>` membawa kode sampai 64
+karakter (A-Z a-z 0-9 _ -) dan memang dianjurkan untuk menghubungkan akun; webhook dengan `secret_token` di header
+`X-Telegram-Bot-Api-Secret-Token`, port 443, tanpa IPv6; sekitar 1 pesan/detik per chat dan 30 pesan/detik gratis per bot, lebih
+dari itu 429; `my_chat_member` memberi tahu bila pengguna memblokir bot; id chat sampai 52 bit (bigint); pesan yang belum
+diterima webhook disimpan paling lama 24 jam.
+
+**Desain:**
+- T1 Bot baru khusus alert, dibuat user di @BotFather. Token hanya sebagai variabel Railway edge-bff (`TELEGRAM_ALERT_BOT_TOKEN`,
+  dengan rahasia webhook dan nama bot). Izin mengirim melekat pada bot, jadi beta dan live masing-masing satu bot dan tautan
+  menyimpan bot-nya.
+- T2 Migrasi expand-only: `telegram_links` (owner_key, bot, chat_id bigint, nama Telegram, status linked/blocked, waktu; terhapus
+  bersama akun; satu chat satu akun per bot), `telegram_link_codes` (hash kode, kedaluwarsa 10 menit, sekali pakai),
+  `telegram_outbox` (pola `email_outbox`: kunci unik, percobaan, lease).
+- T3 Menautkan: tombol Connect Telegram di Notification settings membuat kode, menampilkan tombol dan QR; pengguna menekan Start;
+  webhook `/api/v1/hooks/telegram/alerts` (di `HOOK_ROUTES`) mencocokkan kode, hanya chat pribadi. EDGE lalu menampilkan nama
+  Telegram yang tersambung, Send test dan Disconnect. `/stop` di bot memutus tautan.
+- T4 Mengirim: kanal `telegram` di `apply` dan `deliver_due` (jadwal, terlambat, paket habis dan Once only mengikuti aturan
+  email); pengirim di edge-bff yang mematuhi `retry_after`, berhenti pada 403 (status blocked, Log menulis alasannya).
+- T5 Satu daftar kanal bersama untuk server dan halaman, dengan tes yang gagal bila satu tempat tidak memuatnya.
+- T6 Isi pesan: nama alert, ticker, pesan pengguna, tanggal data (`data_words`), tombol Open chart. Satu arah; tanpa perintah.
+
+**Tidak dicakup pilot:** grup dan channel, webhook URL, Web Push, tombol Pause di Telegram, hak dan batas per paket untuk live
+(ditanyakan sebelum rilis live). Keterlambatan harga ~10 menit tetap.
+
+**Urutan setelah go:** mockup kotak pengaturan dan pesan → migrasi (DRYRUN, APPLY) → kode dan tes dengan Telegram tiruan → user
+mengisi token di Railway → deploy beta (edge-bff saja) dengan konfirmasi → tes nyata akun admin.
+
+**Pertanyaan ke user:** UD514 (alert mana yang dikirim), UD515 (bunyi bersamaan digabung atau tidak).
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 
