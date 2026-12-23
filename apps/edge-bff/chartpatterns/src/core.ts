@@ -90,6 +90,10 @@ export interface Detector {
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
+  /** of the readings of one structure with the group's first name and breakout bar, the one whose drawing fits the price
+      best is shown (CP140): figures to sort by, smallest first, read from bars up to the breakout only. The type, the bar
+      and so every event and signal are those of the group's first; without it the first is shown */
+  fit?(env: Env, c: Cand, v: View): number[];
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -274,7 +278,12 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
   for(const g of groups.values()){
     const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
-    const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
+    let first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
+    if(det.fit && first.c.confirmedAt !== null){
+      const same = g.filter(x => x.p.type === first.p.type && x.c.confirmedAt === first.c.confirmedAt), figures = new Map(same.map(x => [x, det.fit!(env, x.c, viewOf(x.c))]));
+      const lead = first;
+      first = same.reduce((best, x) => { const a = figures.get(x)!, b = figures.get(best)!; for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return a[i] < b[i] ? x : best; return best }, lead);
+    }
     for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
   }
   const patterns = listed.map(x => x.p);

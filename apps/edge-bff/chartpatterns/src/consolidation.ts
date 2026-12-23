@@ -158,11 +158,14 @@ function skipDrafts(env: Parameters<Detector['propose']>[0], v: View, sw: Pivot[
         if(x !== hi1.index && x !== hi2.index && v.cl[x] > lineU(x) + tol) above++;
         if(five && v.cl[x] < lineL(x) - tol) below++;
       }
+      /* its size: the farthest a confirmed low stands under the upper line, the first low before the first high included
+         (CP140, BBRI 1H Feb 2026: measured only between the two highs, the user's wedge was too small to be one) */
+      const size = Math.max(Z, la.index < hi1.index ? lineU(la.index) - la.price : 0);
       const dl = lb ? (lb.price - la.price) / Z : NaN, w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
       let shortest = Infinity;
       for(let i = 1; i < idx.length; i++) shortest = Math.min(shortest, idx[i] - idx[i - 1]);
       const checks = [
-        check('size_atr', Z / a, '>=', k.wedge.minHeightAtr), check('formation_bars', span, '>=', k.wedge.minBars), check('closes_above_upper_line', above, '<=', 0),
+        check('size_atr', size / a, '>=', k.wedge.minHeightAtr), check('formation_bars', span, '>=', k.wedge.minBars), check('closes_above_upper_line', above, '<=', 0),
         ...(five ? [check('shape_holds', shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol, k.wedge.maxDrift) === 'wedge' ? 1 : 0, '>=', 1),
           check('closes_below_lower_line', below, '<=', 0), check('passed_lows_above_lower_line', passed.filter(p => p.price < lineL(p.index) - tol).length, '<=', 0),
           check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', k.wedge.minOpenWidth), check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : []),
@@ -172,7 +175,7 @@ function skipDrafts(env: Parameters<Detector['propose']>[0], v: View, sw: Pivot[
       if(bad) { out.push({ refused: `${tag}: wedge: ${bad.rule}`, anchors: idx }); return }
       const roles = { H: 0, L: 0 }, pts = anchors.map(p => point(`${p.kind === 'H' ? 'high' : 'low'}_${++roles[p.kind]}`, p));
       const at = (p: Pivot) => anchors.indexOf(p), type = NAMES.wedge[v.d === 1 ? 0 : 1];
-      const data: Record<string, number> = { layout: five ? 0 : 1, shape: SHAPES.indexOf('wedge'), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
+      const data: Record<string, number> = { layout: five ? 0 : 1, shape: SHAPES.indexOf('wedge'), Z, size, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
         u1: at(hi1), u2: at(hi2), l1: at(la), l2: lb ? at(lb) : -1, skip: s + passed.length, nk: five ? 0 : passed.length };
       if(!five) passed.forEach((p, i) => { data[`k${i}x`] = p.index; data[`k${i}p`] = p.price });
       out.push({ id: `${type}:${idx.map(name).join(':')}`, type, anchorsKey: `wedge|${idx.join('|')}`, pts, runRole: `low_${roles.L + 1}`, data, staticChecks: checks } satisfies Draft);
@@ -218,9 +221,10 @@ export const consolidation: Detector = {
       if(!shapes.length) { out.push({ refused: `${tag}: the highs rise, the lows fall under level highs, or a line moves too far`, anchors }); continue }
       const w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
       /* the family's limits, or the wedge's own (CP109: derived from the user's answers, apart from the triangles') */
+      const size = layout === 0 ? Math.max(Z, lineU(first.index) - first.price) : Z;   // a wedge's (skipDrafts); the others keep Z
       const checksOf = (wedge: boolean) => { const q = wedge ? k.wedge : k, { above, below } = count(q.containTol * Z);
         return [
-          check('size_atr', Z / a, '>=', q.minHeightAtr), check('formation_bars', span, '>=', q.minBars),
+          check('size_atr', (wedge ? size : Z) / a, '>=', q.minHeightAtr), check('formation_bars', span, '>=', q.minBars),
           check('closes_above_upper_line', above, '<=', 0),
           ...(layout === 0 ? [check('closes_below_lower_line', below, '<=', 0), check('open_at_last_high', w0 > 0 ? wEnd / w0 : 0, '>=', q.minOpenWidth),
             ...(wedge && shapes[0] === 'wedge' ? [check('converges', w0 > 0 ? wEnd / w0 : Infinity, '<=', 1 - k.wedge.minConverge)] : [])] : []),
@@ -237,7 +241,7 @@ export const consolidation: Detector = {
         const type = NAMES[shape][v.d === 1 ? 0 : 1];
         out.push({ id: `${type}:${anchors.map(name).join(':')}`, type, anchorsKey: `${shape}|${anchors.join('|')}`,
           pts: layout === 0 ? [point('low_1', first), point('high_1', hi1), point('low_2', lo), point('high_2', hi2)] : [point('high_1', hi1), point('low_1', lo), point('high_2', hi2)],
-          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
+          runRole: layout === 0 ? 'low_3' : 'low_2', data: { layout, shape: SHAPES.indexOf(shape), Z, size: shape === 'wedge' ? size : Z, atrRef: a, lb: -1, lx: -1, lp: NaN, inv: NaN, seen: -1,
             ...(layout === 0 ? { u1: 1, u2: 3, l1: 0, l2: 2 } : { u1: 0, u2: 2, l1: 1, l2: -1 }), skip: 0, nk: 0 }, staticChecks: shape === 'wedge' ? [...checks0, legs] : checks0 } satisfies Draft);
       }
     }
@@ -347,7 +351,7 @@ export const consolidation: Detector = {
     let before = -Infinity;
     for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     return {
-      size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: c.pts.length + 1, skipped_points: c.data.skip,
+      size_atr: c.data.size / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: c.pts.length + 1, skipped_points: c.data.skip,
       upper_drift: g.du, lower_drift: has ? g.dl : null, convergence: has && (w0 as number) > 0 ? 1 - (wEnd as number) / (w0 as number) : null,
       width_end_to_start: ratio(wEnd, w0),
       longest_one_side_share: has ? oneSide(g, v, ref) / len : null, bars_inside: isWedge(c) ? wedgeEnd(c, ref) - g.first.x : null, longest_empty_run_share: has ? emptyRun(g.first.x, ref, g.lineU, g.lineL, v.hi, v.lo, env.config.consolidation.wedge.emptyOver) / len : null,
@@ -382,4 +386,27 @@ export const consolidation: Detector = {
      drawing, and that count must not put it behind another shape of its group (11 wedges of the training set lost to a
      triangle when it came first) */
   order: c => [c.data.layout, c.firstSeen, c.data.skip],
+  /* which drawing of a wedge is shown (CP140, the user on I4 i18, "garisnya keluar2", and on ANTM 2024: the drawing they
+     meant was found and hidden, since the first one seen was shown): the fewest closes outside the two lines from its first
+     point to its last (a drawing the price has left before its last point does not hold it: BBRI 1H Feb 2026, I1 i18 "titik
+     biru sampai keluar"), then the most swings touching a line, then the longest. A touch is a bar whose extreme stands over its neighbours' (the smallest
+     swing scale either side) within containTol of the width from the line */
+  fit(env, c, v) {
+    if(!isWedge(c) || c.confirmedAt === null) return [];
+    const g = geom(c), e = Math.max(wedgeEnd(c, c.confirmedAt), c.x4 + 1), side = Math.min(...env.config.scales), tol = env.config.consolidation.wedge.containTol;
+    if(!g.lowB) return [];
+    let outside = 0, touches = 0;
+    for(let x = g.first.x; x < e; x++){
+      const U = g.lineU(x), D = g.lineL(x), near = tol * (U - D);
+      if(v.cl[x] > U || v.cl[x] < D) outside++;
+      let top = true, low = true;                    // a tie counts once, at its last bar
+      for(let k = 1; k <= side; k++){
+        if(v.hi[x - k] > v.hi[x] || (x + k <= c.confirmedAt && v.hi[x + k] >= v.hi[x])) top = false;
+        if(v.lo[x - k] < v.lo[x] || (x + k <= c.confirmedAt && v.lo[x + k] <= v.lo[x])) low = false;
+      }
+      if(top && Math.abs(v.hi[x] - U) <= near) touches++;
+      if(low && Math.abs(v.lo[x] - D) <= near) touches++;
+    }
+    return [outside, -touches, g.first.x - e];
+  },
 };

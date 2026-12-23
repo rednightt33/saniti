@@ -236,6 +236,32 @@ test('one structure is one pattern: drawings that share the last point are one g
   assert.ok(all.length > 1 && all.filter(p => !p.duplicateOf).length === 1, 'the other drawings carry duplicateOf');
 });
 
+test('of the drawings of one wedge, the one whose lines hold the price best is shown, at the same breakout (CP140)', () => {
+  /* a high of 112, a lower one of 104, a later bounce to 103: the line from the second to the last leaves the bars round
+     the first high above it when it is drawn back to the pattern's start; the line from the first holds them all. The
+     user on I4 i18 ("garisnya keluar2") and on ANTM 2024: the drawing they meant was found, and another was shown */
+  const B = fromCloses(path(130, [[96, 10], [112, 5], [94, 7], [104, 4], [92.5, 5], [101, 5], [90, 5], [120, 9]])), r = scanPatterns(B, ONLY);
+  const all = r.patterns.filter(p => p.times.confirmed !== null && p.type === 'falling_wedge'), shown = all.find(p => !p.duplicateOf)!;
+  const outside = (p: typeof shown) => { const [U, D] = ['upper', 'lower'].map(role => { const l = p.lines.find(x => x.role === role)!; return (x: number) => l.a.price + l.slope * (x - l.a.index) });
+    let n = 0; for(let x = p.anchors[0].index; x < Math.max(p.anchors[0].index + (p.fingerprint.bars_inside as number), p.anchors[p.anchors.length - 1].index + 1); x++) if(B.C[x] > U(x) || B.C[x] < D(x)) n++; return n };
+  const same = all.filter(p => p === shown || p.duplicateOf === shown.id && p.times.confirmed === shown.times.confirmed), n = same.map(outside);
+  assert.ok(same.length > 1 && Math.max(...n) > Math.min(...n), 'drawings that differ: ' + n.join());
+  assert.equal(outside(shown), Math.min(...n));
+  assert.ok(all.every(p => p === shown || p.times.confirmed! >= shown.times.confirmed!), 'the first breakout keeps its place');
+});
+
+test('a wedge is as tall as its widest confirmed point, the first low before its first high included (CP140, BBRI 1H Feb 2026)', () => {
+  /* the first low stands about 19 under the upper line, the low between the two highs about 11: with a floor between the two
+     the wedge is one; its fingerprint carries the size the floor judged */
+  const B = fromCloses(path(130, [[97, 10], [112, 5], [95, 7], [103, 4], [93, 5], [120, 9]])), at = (n: number) => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...FIXED_W, minHeightAtr: n } } });
+  const f = wedges(scanPatterns(B, at(1))); assert.equal(f.length, 1, show(scanPatterns(B, at(1))));
+  const p = f[0], up = p.lines.find(l => l.role === 'upper')!, U = (x: number) => up.a.price + up.slope * (x - up.a.index), low = p.anchors.filter(x => x.kind === 'L');
+  const first = U(low[0].index) - low[0].price, inner = U(low[1].index) - low[1].price, size = p.fingerprint.size_atr as number;
+  assert.equal(low[0].index, p.anchors[0].index); assert.ok(first > inner * 1.5, `${first} ${inner}`);
+  const floor = size * (first + inner) / 2 / first;
+  assert.equal(wedges(scanPatterns(B, at(floor))).length, 1); assert.equal(wedges(scanPatterns(B, at(size * 1.01))).length, 0);
+});
+
 test('the last low is level with the low before it, or short of it by at most a fifth of the height (U6)', () => {
   /* the last low stops at 96.5, 2.5 above the low before it (94) in a pattern 18 high (14%): a wedge; with the limit at
      a tenth it is none */

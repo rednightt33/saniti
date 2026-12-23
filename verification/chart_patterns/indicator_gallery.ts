@@ -14,6 +14,10 @@
                         pictures of stocks never shown, for the next check of the engine (I2, CP132)
      --plain            no weak and strong halves: whatever the engine reports, at random, as the pages would show it
 
+     --changed <n>      with --plain, what CP140 changed is judged on its own: n wedges now shown by another drawing than
+                        the first one found, n that are reported only since a wedge's size counts its first low, the rest
+                        (24 - 2n) as before (I5, CP141)
+
      --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
 
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
@@ -30,7 +34,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0'));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0'));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
@@ -40,7 +44,7 @@ const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
 const r = rng(seed);
-type Item = Pattern & { ticker: string; group: string; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+type Item = Pattern & { ticker: string; group: string; redrawn: boolean; grown: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
@@ -54,22 +58,32 @@ for(const ticker of tickers){
   stocks.set(ticker, st);
   const atr = F.atr(all, {}).atr, e20 = F.ema(all, { length: 20 }).ema, s50 = F.sma(all, { length: 50 }).sma;
   const away = (s: (number | null)[], i: number, d: number) => typeof s[i] === 'number' && typeof atr[i] === 'number' && (atr[i] as number) > 0 ? d * (all.C[i] - (s[i] as number)) / (atr[i] as number) : null;
-  for(const p of scanPatterns(st, cfg).patterns as Pattern[]){
-    if(!NAME[p.type] || p.times.confirmed === null || p.duplicateOf || seen.has(ticker + ' ' + p.id) || setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set !== SET) continue;
+  const found = scanPatterns(st, cfg).patterns as Pattern[];
+  for(const p of found){
+    /* every drawing of this wedge: one shown before under another drawing is not a new picture */
+    const same = p.duplicateOf ? [] : found.filter(x => x === p || x.duplicateOf === p.id);
+    if(!NAME[p.type] || p.times.confirmed === null || p.duplicateOf || same.some(x => seen.has(ticker + ' ' + x.id)) || setOf(p, st.T, manifest.split.test_from, cfg.maxOutcomeBars).set !== SET) continue;
     const cut = p.times.confirmed, far = p.anchors.filter(x => x.role !== 'lead_in' && x.kind === (p.dir === 1 ? 'L' : 'H') && x.index < cut).map(x => x.index), v = away(e20, cut + a, p.dir);
     if(v === null) continue;
     const group = v <= WEAK ? 'weak' : v >= STRONG ? 'strong' : 'middle'; count[group]++;
-    const cell = TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
+    /* the drawing shown before CP140: five points before four, then the first seen, then the fewest points passed over */
+    const rank = (x: Pattern) => [x.anchors.length === 5 ? 0 : 1, x.times.firstSeen, x.fingerprint.skipped_points ?? 0], before = (x: Pattern, y: Pattern) => { const m = rank(x), n = rank(y); for(let i = 0; i < 3; i++) if(m[i] !== n[i]) return (m[i] as number) - (n[i] as number); return 0 };
+    const redrawn = WEDGE && same.filter(x => x.type === p.type && x.times.confirmed === cut).sort(before)[0] !== p; if(redrawn) count.redrawn = (count.redrawn ?? 0) + 1;
+    /* reported only since the size counts the first low: between the two highs alone it stays under the limit */
+    const lows = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'L' : 'H')), first = p.anchors[0], up = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'));
+    const Z = (p.fingerprint.size_pct as number) * Math.abs(lows[0].price), size = up && first === lows[0] ? Math.max(Z, p.dir * (up.a.price + up.slope * (first.index - up.a.index) - first.price)) : Z;
+    const grown = WEDGE && (p.fingerprint.size_atr as number) * Z / size < cfg.consolidation.wedge.minHeightAtr; if(grown) count.grown = (count.grown ?? 0) + 1;
+    const cell = CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE){ const hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1], bl = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'))!;
       for(let u = hi2.index + 1; u <= cut; u++) if(p.dir * (st.C[u] - (bl.a.price + bl.slope * (u - bl.a.index))) > 0) { lt = u; break } }
-    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, redrawn, grown, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count }));
 const picked: Item[] = [], used = new Set<string>();
-const parts: [string, number][] = TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
+const parts: [string, number][] = CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
 for(const [group, many] of parts) for(let i = 0; i < many; i++){            // up and down in turn, one stock once where it can
   const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
@@ -80,7 +94,7 @@ picked.forEach((p, i) => {
   const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
   svgs.push(renderSvg(stocks.get(p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
   items.push({ id, dir: NAME[p.type] });
-  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, redrawn: p.redrawn, grown: p.grown, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
 fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, items: key }, null, 1));

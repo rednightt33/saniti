@@ -27,3 +27,7 @@ I2 i01=R i02=Y i03=Y i04=R i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y
 I3 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=N i15=Y i16=Y i17=N i18=Y i19=Y i20=Y i21=Y i22=R i23=Y i24=Y
 # I3 (CP135, the engine after CP134, at random, no picture shown before): 21 of 24 accepted, its claim (18 or more) holds.
 # i14 "ada space X besar spt SS": a screenshot marks the empty space between the price and the lower line.
+I4 i01=G i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=Y i18=Y i19=Y i20=Y i21=Y i22=Y i23=Y i24=Y
+# I4 (CP139, the engine after CP136, at random, no picture shown before): 23 of 24 accepted, its claim (18 or more) holds.
+# i01 "salah garis bagian atas, harusnya liat SS": the upper line stands on the tip of a one-bar wick; the user drew it over
+# the bodies. i18, accepted: "garisnya keluar2 liat kotak biru": candles stand above the upper line before its first high.

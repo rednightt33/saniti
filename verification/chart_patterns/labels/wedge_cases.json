@@ -1,5 +1,5 @@
 {
- "about": "The user's own screenshots of falling and rising wedges (EXEC-CHART-PATTERNS CP96, CP108): each answered Y must be found, as the wedge type the user named, in both profiles; one answered N is a picture the user sent back as wrong and must be refused (`of`: the gallery picture it is). Points by bar key of the dataset (the engine's id: its points before the last low); the bars stay out of Git.",
+ "about": "The user's own screenshots of falling and rising wedges (EXEC-CHART-PATTERNS CP96, CP108): each answered Y must be found, as the wedge type the user named, in both profiles; one answered N is a picture the user sent back as wrong and must be refused (`of`: the gallery picture it is); one answered O is another reading of a Y case's bars that hides it and must be refused. Points by bar key of the dataset (the engine's id: its points before the last low); the bars stay out of Git.",
  "cases": [
   {
    "case": "AALI 1H Sep 2026",
@@ -8,6 +8,14 @@
    "said": "cek dengan mesin terakhir ini, bisa detect pattern wedge rising?",
    "id": "rising_wedge:2026-09-03T09:00:2026-09-04T10:00:2026-09-14T14:00",
    "answer": "Y"
+  },
+  {
+   "case": "AALI 1H Sep 2026, read as a wedge of four days",
+   "dataset": "aali_1h",
+   "ticker": "AALI",
+   "said": "not the user's words: their screenshot draws the wedge of 4 to 21 Sep; this small one inside it broke out an hour earlier and hid theirs in Loose (CP140)",
+   "id": "rising_wedge:2026-09-15T09:00:2026-09-15T15:00:2026-09-16T15:00",
+   "answer": "O"
   },
   {
    "case": "BBRI 1H May-Jun 2024",
@@ -22,7 +30,23 @@
    "dataset": "bbri_1h",
    "ticker": "BBRI",
    "said": "ini terdetect as rising wedge juga gak ya?",
-   "id": "rising_wedge:2026-01-23T16:00:2026-01-29T09:00:2026-02-05T10:00:2026-02-13T14:00",
+   "id": "rising_wedge:2026-02-05T10:00:2026-02-09T09:00:2026-02-19T15:00",
+   "answer": "Y"
+  },
+  {
+   "case": "ANTM 1D Oct 2024-Feb 2025",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew)",
+   "id": "falling_wedge:2024-10-21:2024-11-15:2025-01-16",
+   "answer": "Y"
+  },
+  {
+   "case": "ANTM 1D Aug-Nov 2022",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew)",
+   "id": "falling_wedge:2022-08-11:2022-08-29:2022-09-15",
    "answer": "Y"
   },
   {

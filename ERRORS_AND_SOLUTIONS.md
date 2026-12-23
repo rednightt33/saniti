@@ -9428,6 +9428,37 @@ in its staleness check.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
 
+### M1016 — Chart patterns: the wedge the user drew is found but another drawing of it is shown, or it is too small by a wrong measure (found 2026-12-23 by the user, gallery I4 and their first screenshots; fixed in `@@FIX@@` on the session branch, not deployed)
+
+- **Symptom:** (1) gallery I4 i18, "garisnya keluar2": candles stand above the upper line before its first high. (2) ANTM
+  daily, Oct 2024 to Feb 2025, the user's first screenshot: the wedge reported ran from December only. (3) BBRI 1H, Feb
+  2026: the wedge reported stood on the crash low of 29 January, not on the user's lines from 5 and 9 February; the case
+  file held that other drawing as if it were the user's, so every check since CP108 read "reported". (4) The three ANTM
+  daily screenshots of the session's first message were never put on the list of cases the engine must find.
+- **Verified cause (code and data):** (1, 2) of the drawings that share a last point and break out together, `core.ts`
+  showed the one seen first; nothing compared how their lines hold the price. The user's drawing was in the list as a
+  duplicate. (3) `skipDrafts` and the five-point drafts read a wedge's size only from the lows between its two highs: the
+  user's is 1.9 ATR there (limit 2.52) and 5.4 at its first point; and its emptiest stretch, 0.743, was over the limit
+  0.689 because it was not among the answers. (4) No record tied a screenshot to a case.
+- **General class:** a choice between readings of one structure made by the order they were found in; a size read from a
+  part of the shape. Double and triple tops, triangles and cups also show the first drawing of a group (not judged: the
+  hook `fit` is there for them, no answers yet).
+- **Solution (CP140):** `Detector.fit` (`core.ts`) picks the drawing shown among those of one type and breakout bar: the
+  fewest closes outside the lines from the first point to the last, then the most touches, then the longest, all read up
+  to the breakout only. The breakout, its bar and its signal do not change. A wedge's size counts its first low. The
+  user's BBRI lines and the ANTM screenshots of 2024 and 2022 are cases; a four-day wedge inside the user's AALI one, which
+  hid it in Loose once small wedges counted their first low, is a must-refuse case (Loose size limit 2.535, no accepted
+  wedge lost). Limits derived again: size 2.552 Strict, empty stretch 0.743 Strict and 0.769 Loose.
+- **Effect:** 60 stocks, daily, the last 1,300 bars, Strict: of about 690 wedges 29 are drawn otherwise, 9 break out
+  earlier as a smaller one, 60 are new and 3 are gone; gallery I5 (CP141) asks about the redrawn and the new ones.
+- **Open:** I4 i01, "salah garis bagian atas": the upper line stands on the tip of a one-bar wick (W3 w03 and w19 the
+  same). No limit parts them: the wick of i01 stands 0.32 of the width over its neighbours, those of six accepted wedges
+  more (up to 0.69). The line would have to be drawn over the bodies, which has no answers yet. ANTM daily 2018: the user's
+  two lines narrow by 3 to 13% only, a channel by the user's own rule of 2026-12-23 (CP142 asks).
+- **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `errors/M1016`).
+- **Lesson:** a case says which lines the user drew, not only that a pattern of that name was found there; a screenshot
+  the user sends enters the case file in the task that answers it.
+
 ### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the session branch, not deployed)
 
 - **Symptom:** gallery I2 (24 wedges at random after M1014's fix, stocks never shown): 17 accepted, one short of the 18
