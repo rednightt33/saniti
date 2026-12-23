@@ -4,7 +4,7 @@ EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pat
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
 (`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
 PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
-button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50).
+button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50). Since CP95 (the user 2026-12-20, "A") Textbook is a tag on a row and in the chart's marks, never a filter; the segment over the matrix is the detection profile, Strict | Loose, which shows at once the stored screen of that profile.
 Every pattern is named "Potential <name>" on the page.
 
 CP55 B, CP56, CP57 (the user 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"; "ketika

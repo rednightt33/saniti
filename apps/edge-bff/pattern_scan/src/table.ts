@@ -221,7 +221,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       say it too) */
   function notesLine() {
     if (!rows.length) return;
-    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = a sideways box short enough to read as a channel on a lower timeframe. Neither is a filter unless chosen. '
+    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = a sideways box short enough to read as a channel on a lower timeframe. Both are marks, not filters (a search for "Textbook" finds them). '
       + (short ? 'To go = To breakout or To target, the move from the close to the breakout (passed once broken) or to the target; Fails at = Invalidation, the price that ends the pattern; '
         + 'Age = Age bars, since the breakout or since first seen; Value = Value 20D, the average value traded a day over 20 days; Vol = Volume ÷ 20 bars, the last bar\'s volume ÷ its 20-bar average.'
         : 'Value 20D = average value traded a day; Volume ÷ 20 bars = the last bar\'s volume ÷ its 20-bar average.');

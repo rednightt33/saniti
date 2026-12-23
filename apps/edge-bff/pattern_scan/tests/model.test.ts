@@ -75,7 +75,7 @@ describe('the filters only hide what the screen found', () => {
     expect(endOf(row({ stage: 'failed', t_confirmed: '2026-12-01', end_kind: 'no_breakout' }))).toBe('no_breakout');   // the worker's kind wins
   });
   it('quality, liquidity, volume, sector, distance, target and search', () => {
-    expect(match(row(), { ...F, q_: 'tb' })).toBe(false); expect(match(row({ textbook: true }), { ...F, q_: 'tb' })).toBe(true);
+    expect(match(row({ textbook: true }), F)).toBe(true); expect(match(row(), F)).toBe(true);   // CP95: Textbook is a mark, no filter
     expect(match(row({ value20: 5e9 }), { ...F, liq: '10b' })).toBe(false); expect(match(row({ value20: null }), { ...F, liq: '1b' })).toBe(false);
     expect(match(row({ rvol: 2.1 }), { ...F, vol: '2' })).toBe(true); expect(match(row({ rvol: 1.4 }), { ...F, vol: '15' })).toBe(false);
     expect(match(row(), { ...F, sec: 'Energy' })).toBe(false);

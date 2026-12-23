@@ -769,6 +769,18 @@ await step('H1 the families open on a click and with Expand all; a count filters
   must(await subs() === 0, 'Collapse all left a family open');
   await page.locator('#mx th[data-fam="0"]').click(); await page.waitForTimeout(100);
   must(await subs() === 3, 'a click did not open Flag and pennant');
+  /* CP91 A: the tree: one vertical line from the family's glyph down to the last sub-pattern's middle, a branch to each name,
+     every branch at the line's x and ending before the sub-pattern's glyph */
+  const tree = await page.evaluate(() => {
+    const fam = document.querySelector('#mx tr.fr.open th.l'), fb = fam.getBoundingClientRect(), fa = getComputedStyle(fam, '::after');
+    const subs = [...document.querySelectorAll('#mx tr.sub')].map(tr => { const th = tr.querySelector('th.l'), tg = th.querySelector('.tg'), b = th.getBoundingClientRect();
+      const v = getComputedStyle(tg, '::before'), hz = getComputedStyle(tg, '::after'), gl = th.querySelector('svg').getBoundingClientRect(), t = tg.getBoundingClientRect();
+      return { last: tr.classList.contains('last'), x: t.left - b.left, vBottom: v.bottom, hTop: hz.top, hEnd: t.left + parseFloat(hz.width), glyph: gl.left, line: v.borderLeftStyle, col: v.borderLeftColor } });
+    return { famLine: fa.content !== 'none' && fa.borderLeftStyle === 'solid', famX: parseFloat(fa.left), subs };
+  });
+  must(tree.famLine && tree.subs.length === 3 && tree.subs.filter(q => q.last).length === 1 && tree.subs[2].last, `the tree's family line or its last mark ${JSON.stringify(tree)}`);
+  must(tree.subs.every(q => q.line === 'solid' && Math.abs(q.x - tree.famX) < 0.6 && q.hEnd < q.glyph), `a branch off the family's line or over the glyph ${JSON.stringify(tree.subs)}`);
+  must(tree.subs.slice(0, 2).every(q => q.vBottom === '0px') && tree.subs[2].vBottom !== '0px', `the line does not stop at the last sub-pattern (└) ${JSON.stringify(tree.subs)}`);
   const cell = page.locator('#mx td[data-cell^="bullish_tight_flag|1D"]');
   if (await cell.count()) {
     const n = +(await cell.innerText()); await cell.click(); await page.waitForTimeout(200);
@@ -837,15 +849,24 @@ await step('W1 opening the page shows the stored results and screens nothing (PS
   must((await asks()).scan === n0 + 1, 'Screen did not screen once');
   await chartReady();
 });
-await step('S2 the settings dialog: Strict or Loose, the fixed facts, Esc, the focus back; Loose asks the loose profile', async () => {
+await step('S2 the settings dialog: the fixed facts, no profile (CP95), Esc, the focus back; Strict | Loose over the matrix shows the stored screen of that profile at once', async () => {
   await open(1440); await chartReady();
   await page.locator('#bSet').click(); must(await page.locator('#dlg').isVisible(), 'no dialog');
   const facts = await page.locator('#dlg').innerText();
   for (const f of ['2 · 3 · 5 · 8', '1 close', '60 bars', 'Bollinger']) must(facts.includes(f), `the dialog does not state ${f}`);
   await page.keyboard.press('Escape'); must(await page.locator('#dlg').isHidden(), 'Esc did not close it');
   must(await page.evaluate(() => document.activeElement?.id === 'bSet'), 'the focus did not come back');
-  await page.locator('#bSet').click(); await page.locator('#pProf button[data-v="loose"]').click(); await page.locator('#dlgS').click();
-  must(await page.locator('#bScr').evaluate(b => b.classList.contains('ready')), 'Save did not ask for a new screen');
+  must(!(await page.locator('#dlg #pProf').count()) && !(await page.locator('#dlgS').count()), 'the dialog still holds a profile or a Save');
+  /* CP95 A (the user 2026-12-20): the segment over the matrix, Strict on at first; Loose reads the stored loose screen, no Screen */
+  const seg = () => page.evaluate(() => [...document.querySelectorAll('#fProf button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join('|'));
+  must(await seg() === 'Strict*|Loose', `the profile segment ${await seg()}`);
+  must(!(await page.locator('#fQ').count()), 'All | Textbook is still there');
+  const b0 = await asks();
+  await page.locator('#fProf button[data-v="loose"]').click(); await page.waitForTimeout(400);
+  const b1 = await asks();
+  must(b1.storedProf.slice(b0.storedProf.length).includes('loose') && b1.scan === b0.scan, `Loose did not read the stored loose screen at once: ${JSON.stringify(b1.storedProf.slice(b0.storedProf.length))}, screens ${b0.scan} -> ${b1.scan}`);
+  must(await seg() === 'Strict|Loose*' && /^\d/.test(await page.locator('#tS').innerText()), `after Loose: ${await seg()}`);
+  must(!(await page.locator('#bScr').evaluate(b => b.classList.contains('ready'))), 'Loose marked a new screen as needed');
   await page.locator('#bScr').click(); await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 8000 });
   const a = await asks(); must(a.bodies[a.bodies.length - 1].profile === 'loose', 'the screen did not ask the loose profile');
 });

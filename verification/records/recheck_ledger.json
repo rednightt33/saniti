@@ -43567,6 +43567,158 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/cp91-matrix-tree",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: fitur",
+   "run": "",
+   "finding_id": "CP91",
+   "title": "Pattern Scan matrix: an open family's sub-patterns hung from it by a tree line (CP91 A)",
+   "finding": "Check on the beta: open a family in Patterns x timeframe; a grey line runs from its glyph down its sub-patterns with a branch to each, └ at the last, in light and dark, at 1440, 1152 and 390 px; nothing else in the matrix changed.",
+   "errors": [],
+   "fix_commits": [
+    "fe3708b2"
+   ],
+   "fix_note": "pattern_scan/src/heatmap.ts (tr.sub.last, span.tg), styles/pattern_scan.css (tree line)",
+   "runs_on": "beta",
+   "author_test": "By its author only: the page's look check 43 of 43 (H1 measures the tree), vitest 73",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP91",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1013",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "run": "",
+   "finding_id": "M1013",
+   "title": "I68 names stuck at the plot's edge after the patterns scrolled out of view",
+   "finding": "ERRORS M1013 symptom: scrolled back past three continuation patterns, their names stood at the plot's right edge with no pattern in view (the user's screenshot).",
+   "errors": [
+    "M1013"
+   ],
+   "fix_commits": [
+    "b4085ead"
+   ],
+   "fix_note": "cpDraw.ts: the name clamp only while the pattern's span meets the plot; indicators.ts placeHide: no button for a name outside the plot",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_paint M1013 test (red on the old painter), Terminal 2,081, i68_hide_check 60/60, i68_settings_check 69/69",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, I68 on a daily chart with patterns at the right: scroll back until they leave the view; no name stays at the edge; select one, scroll it out: no Hide button at an edge.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1013",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp92-i68-select",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: fitur",
+   "run": "",
+   "finding_id": "CP92",
+   "title": "I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint",
+   "finding": "Check on the beta (I68 on a daily chart): hover and click a pattern by its name label and anywhere in its box; Ctrl+click a second; a click outside and Esc clear both; Lock keeps one through a click outside, Esc and a reload (padlock in its name, Unlock lets it go); an ended pattern's target thin and grey with no label, a selected one's full; light and dark, 1440 and 1152 px.",
+   "errors": [],
+   "fix_commits": [
+    "26a1c7d5"
+   ],
+   "fix_note": "cpDraw.ts (cpHit order, zone, labs, faint target, padlock), cpHide.ts (cpNextSels, cpLock, Lock button), cpArea.ts (CpSel), indicators.ts (sets, lockPick, storage)",
+   "runs_on": "beta",
+   "author_test": "By its author only: chart_patterns_paint CP92 tests, Terminal 2,086, i68_hide_check 66/66, i68_settings_check 69/69",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP92",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp93-hover-card-only",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: fitur",
+   "run": "",
+   "finding_id": "CP93",
+   "title": "I68: the hover shows the card only (CP93 B)",
+   "finding": "Check on the beta: the pointer on an I68 pattern shows its card only (no fading, no Hide/Lock); a click highlights it and brings Hide and Lock; a click outside clears.",
+   "errors": [],
+   "fix_commits": [
+    "65736c87"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: see the commit's tests",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP93",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp94-matrix-head-line",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: fitur",
+   "run": "",
+   "finding_id": "CP94",
+   "title": "Pattern Scan matrix: no line over its head (CP94)",
+   "finding": "Check on the beta: the patterns x timeframe matrix has no line over its head, the line under the ▲▼ row stays, light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "65736c87"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: see the commit's tests",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP94",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/cp95-profile-segment",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: fitur",
+   "run": "",
+   "finding_id": "CP95",
+   "title": "Pattern Scan: Strict | Loose over the matrix in place of All | Textbook; I68 without Textbook only (CP95)",
+   "finding": "Check on the beta: over the Pattern Scan matrix, Strict | Loose switches the matrix and the table at once to the stored screen of that profile (no Screen), the Detection settings dialog has no profile, the Textbook tag stays on rows and in the chart's marks; in the Terminal, I68's settings have no Textbook only, a chart saved with it on shows every pattern.",
+   "errors": [],
+   "fix_commits": [
+    "e5476cab"
+   ],
+   "fix_note": "pattern_scan app.ts setProfile, model.ts PROFS, index.html; terminal indRegistry.json, lab/index.ts, indicators.ts card; registries rebuilt",
+   "runs_on": "beta",
+   "author_test": "By its author only: Pattern Scan look check 43/43, vitest 73; Terminal 2,087; i68 checks 69/69 and 67/67; tripwire",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC CP95",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

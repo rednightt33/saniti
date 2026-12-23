@@ -673,10 +673,11 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    Active (the registry's `was`): that mode kept one pattern per move as Recent does, and drew the same patterns on 400
    of 400 synthetic walks of 900 bars (Every pattern with Active: 202 of 400, 2.4 patterns drawn for 0.8). */
 import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE, endKind, endReason, END_KINDS, END_WORDS } from '../../../chartpatterns/src/index.ts';
-/* the formula reads the profile, the Textbook filter and the unticked types; Show and Status only choose what the drawing
+/* the formula reads the profile and the unticked types (CP95, the user 2026-12-20: "Bagian terminal fully remove": the Textbook
+   filter went; a saved `textbook_only` is read by nothing, so every pattern shows); Show and Status only choose what the drawing
    shows, so they are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not
    read by the calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
-DEFAULTS.chart_patterns = { textbook_only: false, hidden_types: [], profile: 'Strict' };
+DEFAULTS.chart_patterns = { hidden_types: [], profile: 'Strict' };
 const CP_VIEW = { show: 'Every pattern', status: 'All' };
 /** what each Status draws (T-R2; CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju
     usulan"): Active the stages before an ending, the others how a pattern ended (the engine's outcome.ts `endKind`: a failure
@@ -711,7 +712,7 @@ F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () =>
   const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
   if (B.N < 30) return { breakout_up: up, breakout_down: dn };
   const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C, B.T), hidden = cpHidden(p);
-  for (const x of res.patterns as any[]) if (!x.duplicateOf && !hidden.has(x.type) && x.times.confirmed !== null && (!p.textbook_only || x.flags?.textbook)) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
+  for (const x of res.patterns as any[]) if (!x.duplicateOf && !hidden.has(x.type) && x.times.confirmed !== null) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
   return { breakout_up: up, breakout_down: dn };
 });
 const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_flag: 'Bearish Flag', bullish_pennant: 'Bullish Pennant', bearish_pennant: 'Bearish Pennant',
@@ -839,7 +840,7 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
   const last = n - 1 - s, ACT = ACT_STAGES;
   const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
   const hidden = cpHidden(p), stages = CP_STATUS[p.status];
-  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages(x)) && (!p.textbook_only || x.flags?.textbook));
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages(x)));
   if (p.show !== 'Every pattern') {
     /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
     ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);

@@ -1,5 +1,70 @@
 # Railway changelog
 
+## 2026-12-20 — EXEC-CHART-PATTERNS CP95 (Strict | Loose over the Pattern Scan matrix, I68 without Textbook only): the beta (`edge-bff`), pattern-worker and screener-worker on `2d674bc5`
+
+- **The user's words (2026-12-20):** "A" (Textbook a tag on the Pattern Scan page), "Bagian terminal fully remove di bagian
+  settingsnya", the profile segment "A", "Bangun dan deploy", then, to the question naming the two shared workers (rebuilt with
+  the registries; the live site's look unchanged, its saved Screener items checked again once): "Oke, deploy deh."
+- **What moved:** the Pattern Scan page's segment over the matrix is the detection profile (the stored screen of that profile at
+  once), the Detection settings dialog without a profile, Textbook a tag only; I68 without Textbook only (lab); the Backtest and
+  Screener registries without that parameter (registry_version 0e67f32a37c230e6), the tripwire's records re-recorded. No
+  migration, no variable.
+- **Sync:** `origin/main` `2da5d93d`, contained in the session branch; the beta `/version` `0a06506b` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `2da5d93d`, nothing WAITING or BUILDING. Checks: the Pattern Scan look check 43/43,
+  vitest 73; Terminal 2,087 and build; `i68_settings_check` 69/69, `i68_hide_check` 67/67; the Backtest tripwire; the Screener
+  pointer test. The full generated-files suite left to CI (it outran the local time limit).
+- **Push:** `main` `2da5d93d` → `2d674bc5` (fast-forward, 08:58 UTC): **`edge-bff` (the beta) `ffa460e3`**, **pattern-worker
+  `ed071366`**, **screener-worker `6e786e36`**, all SUCCESS.
+- **Checks (after):** the beta `/version` `2d674bc5`, `/ready` 200; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `7688231b` (`0a06506b`), pattern-worker `25042e21` and screener-worker `1211b45c` (`c921a35b`).
+
+## 2026-12-20 — EXEC-CHART-PATTERNS CP93 B (I68's hover) and CP94 (the matrix's head line): the beta (`edge-bff`) on `0a06506b`
+
+- **The user's words (2026-12-20):** "B" (the hover shows the card only), "Bangun dan deploy", then, before the build: "tolong
+  sekalian kerjakan yang saya tanda panahin di nomor 1. Grid-nya dihapus saja ... Cek dulu visually sebelum deploy" (checked on
+  the build's picture).
+- **What moved:** I68 (lab): the pointer on a pattern shows its card only, a click brings the highlight and Hide/Lock; the
+  Pattern Scan matrix without the line over its head. No migration, no variable.
+- **Sync:** `origin/main` `74eb7123`, contained in the session branch; the beta `/version` `4a713ba7` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `74eb7123`, nothing WAITING or BUILDING. Checks: Terminal vitest 2,086 and build;
+  `i68_hide_check` 67/67, `i68_settings_check` 69/69; the Pattern Scan look check 43/43, vitest 73; `look_check11` (only the
+  Inside Bar "IB" codes red, as before).
+- **Push:** `main` `74eb7123` → `0a06506b` (fast-forward, 07:36 UTC): **`edge-bff` (the beta) `7688231b`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED.
+- **Checks (after):** the beta `/version` `0a06506b`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `ce22b3cd` (`4a713ba7`).
+
+## 2026-12-20 — EXEC-CHART-PATTERNS CP92 and ERRORS M1013 (I68): the beta (`edge-bff`) on `4a713ba7`
+
+- **The user's words (2026-12-20):** on the CP92 mockup, target "B — Tengah-tengah", "selain klik ESC, klik ke area lain will
+  auto deselect", "CTRL klik kiri ke area lain akan menambah selected state", Lock beside Hide, "Simpan bersama chart"; on the
+  stuck names (M1013) and the deploy question (M1013 now or with CP92): "Sekalian dengan CP92".
+- **What moved:** I68 (lab, the beta's admin only): a pattern found by its labels and its box; several selected with Ctrl+click;
+  a click outside or Esc clears all but the locked; Lock beside Hide (saved with the chart); an ended pattern's target thin and
+  grey; names kept inside the plot only while their pattern is in view (M1013). No migration, no variable.
+- **Sync:** `origin/main` `bd181b20`, contained in the session branch; the beta `/version` `217d42ff` (recorded), the live site
+  `6c739f7f`; the three services SKIPPED on `bd181b20`, nothing WAITING or BUILDING. Checks on the merged result: Terminal vitest
+  2,086 and build; `i68_hide_check` 66/66, `i68_settings_check` 69/69; `look_check11` (only the Inside Bar "IB" codes red, at 1280
+  and now 1440 too: the known red of the Inside Bar labels, no I68 code).
+- **Push:** `main` `bd181b20` → `4a713ba7` (fast-forward, 07:09 UTC): **`edge-bff` (the beta) `ce22b3cd`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED (the Terminal's `src/app` is no path of theirs).
+- **Checks (after):** the beta `/version` `4a713ba7`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `1c6b7c10` (`217d42ff`).
+
+## 2026-12-20 — EXEC-CHART-PATTERNS CP91 A (the Pattern Scan matrix's tree lines): the beta (`edge-bff`) on `217d42ff`; another session's beta deploy of `2698795f` recorded
+
+- **The user's words (2026-12-20):** "opsi A", then "Bangun dan deploy".
+- **What moved:** the Pattern Scan page's patterns x timeframe matrix hangs an open family's sub-patterns from it by a tree line
+  (├, └ at the last), as mockup A; records. No migration, no variable.
+- **Sync:** `origin/main` `2698795f`, merged into the session branch; the beta `/version` `2698795f` (edge-bff `618d8f8b`
+  SUCCESS 04:55 UTC; **not recorded before**: another session's push of `main`, recorded here), the live site `6c739f7f`;
+  pattern-worker and screener-worker SLEEPING; nothing WAITING or BUILDING. Checks: the page's look check 43/43 (H1 measures the
+  tree), vitest 73 and build on the merged result; the Screener's bundle test 35/35.
+- **Push:** `main` `2698795f` → `217d42ff` (fast-forward, 05:29 UTC): **`edge-bff` (the beta) `1c6b7c10`** SUCCESS;
+  pattern-worker and screener-worker SKIPPED.
+- **Checks (after):** the beta `/version` `217d42ff`; the live site stays `6c739f7f`.
+- **Rollback:** redeploy edge-bff `618d8f8b` (`2698795f`).
+
 ## 2026-12-20 — EXEC-REFINE-17DEC RF48, RF49 (ERRORS M1012): the beta (`edge-bff`), pattern-worker and screener-worker on `2698795f`
 
 - **The user's words:** "Deploy dulu" (2026-12-20), answering the question that named the push of `main` rebuilding the beta's

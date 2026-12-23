@@ -49,9 +49,10 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
       h += `<tr class="fr${op ? ' open' : ''}"><th class="l" data-fam="${f}" tabindex="0" role="button" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} ${esc(FAMS[f])}"><span class="cv" aria-hidden="true">›</span>${glyph(FAMG[f], 1, 'fg')}${esc(FAMS[f])}<span class="fc">${ss.length}</span></th>`;
       for (const t of TFS) for (const d of [1, -1] as Dir[]) h += tile(scanned.has(t.k) ? fN(f, t.k, d) : null, d, fMax, `data-fcell="${f}|${t.k}|${d}"`, `${fN(f, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${FAMS[f]} on ${t.n}`);
       h += '</tr>';
-      if (op) for (const sh of ss) {
+      /* CP91 A (the user 2026-12-20, "opsi A"): a sub-pattern hangs from its family by a tree line, ├ and └ at the last */
+      if (op) for (const [j, sh] of ss.entries()) {
         const on = pats.size === 2 && pats.has(sh.up[0]) && pats.has(sh.dn[0]);
-        h += `<tr class="sub"><th class="l${on ? ' on' : ''}" data-sh="${sh.s}" tabindex="0" role="button" title="▲ ${esc(sh.up[1])} · ▼ ${esc(sh.dn[1])}">${glyph(sh.s, 1, 'sg')}${esc(sh.n)}</th>`;
+        h += `<tr class="sub${j === ss.length - 1 ? ' last' : ''}"><th class="l${on ? ' on' : ''}" data-sh="${sh.s}" tabindex="0" role="button" title="▲ ${esc(sh.up[1])} · ▼ ${esc(sh.dn[1])}"><span class="tg" aria-hidden="true"></span>${glyph(sh.s, 1, 'sg')}${esc(sh.n)}</th>`;
         for (const t of TFS) for (const [k, d] of [[sh.up[0], 1], [sh.dn[0], -1]] as [string, Dir][]) h += tile(scanned.has(t.k) ? sN(sh, t.k, d) : null, d, sMax, `data-cell="${k}|${t.k}"`, `${sN(sh, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${PBY[k]?.n ?? k} on ${t.n}`);
         h += '</tr>';
       }

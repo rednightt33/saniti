@@ -10149,7 +10149,7 @@ in its staleness check.
 - **Status:** fixed in `e417135df`, on the beta since `65ae72fa` (2026-12-19, edge-bff `272e6b0e`, another session's deploy); tested by its author only.
 - **Lesson:** a change of the chart's box is checked in the grid's arrangements too.
 
-### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`); tested by its author only)
+### M1012 — The Terminal froze 0.4-0.9 s on 1H, 15M and 5M (0.2-0.45 s on D, 0.06-0.15 s on W) at a timeframe switch and at every live price change: the Chart Patterns indicator (I68) scans the whole candle history again on the page's main thread (found 2026-12-19 by the user; measured on the beta; fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`, another session's deploy, recorded with `217d42ff`); tested by its author only)
 
 - **Symptom:** the user 2026-12-19: "ini kalau kita switch ke time frame dibawah 1 jam (15 M 5 M) jadi lebih ga smooth dibanding
   daily/ weekly." Measured on the beta (real data, AALI, one chart with the user's layout "Untitled 5 copy" chart-1 indicators:
@@ -10191,8 +10191,8 @@ in its staleness check.
   Timeline, the right panel, Statistics and the Indicators menu (no long task before or after). Not fixed here (open parts,
   EXEC-REFINE-17DEC RF49): the Flow indicators are still computed on the page (FL34 about 0.007 ms a candle, 50 ms on 5M), and
   the grid's daily chart with Chart Patterns still drags heavily (PAGE_PERFORMANCE.md section 5, the glide budget).
-- **Status:** fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`; checked on the beta: the worker
-  loads, a 15M switch's longest block 139 ms, a live change 0; the user 2026-12-20: "Sudah lancar"); tested by its author only.
+- **Status:** fixed in `caabeecca`, on the beta since `2698795f` (2026-12-20, edge-bff `618d8f8b`; checked on the beta: the worker loads, a 15M switch's longest block 139 ms,
+  a live change 0; the user 2026-12-20: "Sudah lancar"); tested by its author only.
 - **Lesson:** an indicator whose work grows with the candles is measured on the longest timeframe history (5M) and on the live pass,
   not only on the daily chart it was built on.
 
@@ -10261,6 +10261,24 @@ in its staleness check.
   `20261220` (`8b9c0fdb5`, the Watchlist page's link in `ea5fa2c23`), recorded there as M1009 before this merge and folded into this entry
   (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
+
+### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
+
+- **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
+  stood at the plot's right edge, one over another, with no pattern in view.
+- **Verified cause (code):** `terminal/src/app/cpDraw.ts` `cpPaint` paints a pattern whose span is within `CP_EDGE` (320 px)
+  outside the view, for its labels' room, and M960 kept every name whole inside the plot
+  (`x0 = Math.max(2, Math.min(xa, w - 4 - bw))`): a pattern wholly outside the view slid its name in from the edge. The Hide
+  button follows the name box (`indicators.ts` `placeHide`), so a selected pattern out of view could leave it at the edge too.
+- **General class:** a label kept inside a box for a drawing whose own geometry is outside it (KS-04). Same mechanism checked:
+  the edge target label ("Target ↑") is drawn only when its x is in the plot; a point's name sits at its point; the Hide button
+  was the other one (fixed with it).
+- **Solution:** the name is kept inside the plot only while the pattern's span meets the plot; otherwise it stays at its first
+  point (cut or off the plot); the Hide button hides when the name box is outside the plot. Test
+  `chart_patterns_paint.test.ts` "a pattern wholly outside the view leaves no name in the plot" (four types, both sides; red on
+  the old painter: the name at x 357 of 560). Terminal 2,081 tests; `i68_hide_check` 60/60, `i68_settings_check` 69/69.
+- **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
+- **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
