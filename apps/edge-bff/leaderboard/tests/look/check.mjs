@@ -674,6 +674,43 @@ await step('U4 sort, sectors, windows and fields: the shared mark and note, a se
 });
 
 /* ---------- M: a phone ---------- */
+/* EXEC-REFINE-23DEC D15, D16, D18 (the user 2026-12-23): UI_TABLES_LAYOUT T1 on every table of the page (the widths left over
+   in equal gaps of the typical row, read from the text), the Foreign table, the ⓘ and the bar's sentence */
+const gapsAll = () => page.evaluate(() => {
+  const med = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }, R = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
+  return [...document.querySelectorAll('table.lbt')].filter(t => t.offsetParent && !t.closest('.tfit')).map(t => {
+    const tw = t.parentElement, rows = [...t.querySelectorAll('tbody tr[data-t]')], th = [...t.querySelectorAll('thead th')].filter(h => !h.classList.contains('hid')), ix = th.map(h => h.cellIndex);
+    if (rows.length < 3 || tw.scrollWidth > tw.clientWidth + 1) return null;
+    const at = ix.map((c, k) => { const cells = rows.map(r => r.cells[c]), w = med(cells.map(x => (x.querySelector('.sym:not(.inl), .sub') ? Math.max(...[...x.children].map(e => R(e.firstChild || e).width)) : R(x).width))), b = cells[0].getBoundingClientRect(), s = getComputedStyle(cells[0]); return th[k].classList.contains('l') ? [b.left + parseFloat(s.paddingLeft), b.left + parseFloat(s.paddingLeft) + w] : [b.right - parseFloat(s.paddingRight) - w, b.right - parseFloat(s.paddingRight)] });
+    const g = at.slice(1).map((x, k) => +(x[0] - at[k][1]).toFixed(1)), cut = [...t.querySelectorAll('thead th .lb')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent);
+    const own = x => th[x + 1].classList.contains('l') && !th[x].classList.contains('l') && !th[x + 1].classList.contains('gpl');       // a figure then a text: its padding
+    return { id: t.closest('.lbcard')?.dataset.p || 'window', tight: t.hasAttribute('data-tight'), mark: [...t.querySelectorAll('th.on .ar')].every(m => R(m.firstChild).right <= m.closest('th').getBoundingClientRect().right + 0.5), at: [...t.querySelectorAll('th.on .ar')].map(m => [m.textContent, +(R(m.firstChild).right - m.closest('th').getBoundingClientRect().right).toFixed(1), +(R(m.firstChild).width).toFixed(1)]), g, free: +(tw.clientWidth - [...t.querySelectorAll('thead th')].reduce((q, h) => q + h.getBoundingClientRect().width, 0)).toFixed(1), spread: +(Math.max(...g.filter((_, x) => !own(x))) - Math.min(...g.filter((_, x) => !own(x)))).toFixed(1), cut };
+  }).filter(Boolean);
+});
+await step('G1 D18, T1: every table has equal gaps between its columns, no cut head; the Foreign table is plain with its Total', async () => {
+  await open(1440); await page.click('[role=tab][data-tab="blk"]'); await settle(600);
+  must(await count('#card-b6 .dv, #card-b6 .b6r') === 0, 'the Foreign card still draws bars');
+  const heads = await page.$$eval('#card-b6 thead th:not(.hid) .lb', e => e.map(x => x.textContent.replace('\u2011', '-')));
+  must(JSON.stringify(heads) === JSON.stringify(['Stock', 'Foreign net (Off-board)', 'Foreign net (Regular)', 'Total', 'Direction']), `the Foreign heads: ${heads}`);
+  must((await page.$eval('#card-b6 th[data-k="nr"] .ar', e => e.textContent)).trim() === '▼', 'the starting order is not marked');
+  for (const w of [1440, 1280]) { if (w !== 1440) { await page.setViewportSize({ width: w - 56, height: 900 }); await settle(700) }
+    const g = await gapsAll(), bad = g.filter(x => x.spread > 1.5 && !x.tight || x.cut.length || !x.mark || x.tight && !['b4', 'b6'].includes(x.id)); console.log(`     ${w}: ${g.map(x => `${x.id} ${x.g.join('/')}`).join(' · ')}`); must(!bad.length, `${w}: ${JSON.stringify(bad)}`) }
+  await page.setViewportSize({ width: 1864, height: 900 }); await settle(700); const wide = await gapsAll(); must(wide.length === 3 && wide.every(x => !x.tight && x.spread <= 1.5), `1920: ${JSON.stringify(wide)}`);
+  for (const id of ['b6', 'b4', 'b5', 'b2']) { await page.click(`#card-${id} .fwx`); await settle(500); const g = (await gapsAll()).filter(x => x.id === 'window'), bad = g.filter(x => x.spread > 1.5 || x.cut.length || !x.mark); must(!bad.length, `window ${id}: ${JSON.stringify(bad)}`); await page.keyboard.press('Escape'); await settle(200) }
+});
+await step('G2 D16, D15: no formula paragraph on Nego + Cash; every ⓘ reads on hover, focus and tap without sorting; a bar says what it is', async () => {
+  await open(1440); await page.click('[role=tab][data-tab="blk"]'); await settle(500);
+  for (const id of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']) must(await page.$eval(`#card-${id} .card-f`, e => e.offsetHeight === 0), `${id} keeps a paragraph`);
+  const tip = () => page.$eval('.lbtip', e => (e.hidden ? '' : e.innerText));
+  await page.hover('#card-b1 h3 .inf'); must(/Share of value/.test(await tip()) && /Percentile/.test(await tip()), 'b1: no terms on hover');
+  await page.mouse.move(5, 5); await page.focus('#card-b2 h3 .inf'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); must(/% of value/.test(await tip()), 'b2: no terms on focus');
+  const before = await page.$eval('#card-b6 tbody tr[data-t]', e => e.dataset.t); await page.setViewportSize({ width: 2000, height: 900 }); await settle(700); await page.click('#card-b6 th[data-k="tot"] .inf'); await settle(300); await page.mouse.move(3, 3); await page.hover('#card-b6 th[data-k="tot"] .inf'); must(await page.$eval('#card-b6 th[data-k="tot"]', e => e.getAttribute('aria-sort')) === 'none' && before === await page.$eval('#card-b6 tbody tr[data-t]', e => e.dataset.t), 'a tap on ⓘ sorted the table');
+  must(/added together/.test(await tip()), `the Total head has no sentence: ${await tip()}`);
+  await page.setViewportSize({ width: 1384, height: 900 }); await settle(700); must(await page.$eval('#card-b6', e => !e.querySelector('table').classList.contains('noinf') || !e.querySelector('h3 .inf').hidden), 'b6: no ⓘ at 1440, neither on its heads nor beside its title');
+  await page.hover('#card-b2 .lbr[data-t]'); await settle(200); await page.mouse.move(3, 3); await page.hover('#card-b2 .lbr[data-t]'); must(/Bar: .* in this list\./.test(await tip()), 'the bar has no sentence');
+  const c = await page.$eval('.lbtip .tipb', e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor] }); must(c[1] !== 'rgba(0, 0, 0, 0)', 'the sentence has no tint');
+  const off = await page.$$eval('.inf', els => els.filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect(), s = e.querySelector('svg').getBoundingClientRect(); return Math.abs((b.left + b.right - s.left - s.right) / 2) + Math.abs((b.top + b.bottom - s.top - s.bottom) / 2) }).filter(x => x > 1)); must(!off.length, `${off.length} ⓘ off centre`);
+});
 await step('M1 390 px: every tab without sideways scroll, a window fits', async () => {
   await open(390);
   for (const t of ['flow', 'who', 'blk']) { if (t !== 'flow') await tab(t); await noSideways() }

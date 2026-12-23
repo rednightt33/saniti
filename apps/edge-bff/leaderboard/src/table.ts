@@ -22,12 +22,17 @@ import { htmlText } from '../../shared/html-text.ts';
 import { esc } from './fmt.ts';
 import { matches, multiSort, vRange } from './model.ts';
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
-import { fitList } from '../../shared/table-fit.ts';
+import { fitList, gapAt, gapSpread, median, textW } from '../../shared/table-fit.ts';
+import { INFO, tipOf } from './info.ts';
 import { S } from './state.ts';
 import { W } from './words.ts';
 
 export interface Col<R> {
   k: string; label: string; l?: boolean; text?: boolean; tip?: string; w: number;
+  /** EXEC-REFINE-23DEC D16 (the user: "D"): the term's one sentence, behind an ⓘ on the header */
+  info?: string;
+  /** a text column right after a figure: its share of the gap is room on its left (its cells carry `gpl`) */
+  gp?: boolean;
   /** a name or a sector: the column may be narrower than its text (cut with an ellipsis); every other column is as wide
       as its header and its widest cell (C1207-D01, E04, F09) */
   cut?: boolean;
@@ -42,6 +47,11 @@ export interface TableSpec<R> {
   rowH: number; empty: string;
   /** the sort when none is chosen (the table's own order) */
   base?: SortKey[];
+  /** the column whose header carries the mark of a base order by a key with no column (the size of a signed figure: D18's
+      mockup marks the Off-board column); its ⓘ says the order. No note then */
+  baseAt?: string;
+  /** whether the heads show their ⓘ (they fit), told after each fit: a card's title carries the terms when they do not */
+  onInfo?: (shown: boolean) => void;
   /** the table's own selection (a window's own pick) or the page's */
   sel?: () => string | null; pick?: (t: string) => void;
   /** RF16: where the sort note stands when not above the table (a window's search row); its Clear sort works there */
@@ -137,6 +147,13 @@ function bind() {
 /** a cell's text as the browser shows it (shared/html-text.ts, ERRORS M625) */
 const textOf = htmlText;
 const attr = (v: string) => v.replace(/["\\]/g, '\\$&');
+/** the width of a cell's text as drawn: a ticker over its name (block children) is as wide as its wider line, not as its
+    column (a Range over a block measures the box) */
+function cellText(c: Element): number {
+  if (!c.querySelector('.sym:not(.inl), .sub')) return textW(c);
+  return Math.max(0, ...[...c.children].map(textLine));
+}
+const textLine = (e: Element) => { let a = Infinity, b = -Infinity; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = document.createRange(); for (let n = w.nextNode(); n; n = w.nextNode()) { r.selectNodeContents(n); const q = r.getBoundingClientRect(); a = Math.min(a, q.left); b = Math.max(b, q.right) } return b > a ? b - a : 0 };
 /** a header's two-line splits: [first line, second line] at each space */
 const split = (label: string): [string, string][] => { const ws = label.split(' '); return ws.slice(1).map((_, k) => [ws.slice(0, k + 1).join(' '), ws.slice(k + 1).join(' ')]) };
 
@@ -146,7 +163,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   const width = o.cols.reduce((s, c) => s + (c.hid ? 0 : c.w), 0);
   host.innerHTML = `<div class="tnote" hidden></div><div class="tw" tabindex="-1"><table class="tbl lbt" style="min-width:${width}px"><colgroup>${o.cols.map(c => `<col style="width:${c.hid ? 0 : c.w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(c => c.hid
     ? `<th class="hid" data-k="${c.k}" aria-hidden="true"></th>`
-    : `<th class="sort${c.l ? ' l' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.tip ? ` title="${esc(c.tip)}"` : ''}><span class="lb">${esc(c.label)}</span><span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
+    : `<th class="sort${c.l ? ' l' : ''}${c.gp ? ' gpl' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.info ? ` data-tip="${esc(tipOf(c.label, c.info))}"` : c.tip ? ` title="${esc(c.tip)}"` : ''}><span class="lb">${esc(c.label)}</span>${c.info ? INFO(c.label, c.info) : ''}<span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
   const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = o.noteIn ?? (host.querySelector('.tnote') as HTMLElement), empty = host.querySelector('.tempty') as HTMLElement;
   const table = host.querySelector('table') as HTMLElement;
   let rows = o.rows, shown: R[] = [], drawn: [number, number] = [0, 0];
@@ -165,12 +182,12 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     // from the start") and, while a sort is chosen, the note "Ranked by … · Clear sort" (T9: the order is named with two
     // keys or more, D-18); an own order by a key with no column names it
     host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
-      const i = cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
+      const at = !ks.length && o.baseAt === th.dataset.k ? cur.findIndex(x => colOf(x.k)?.hid) : -1, i = at >= 0 ? at : cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
       th.classList.toggle('on', on); th.setAttribute('aria-sort', on ? (cur[i].dir > 0 ? 'ascending' : 'descending') : 'none');
-      (th.querySelector('.ar') as HTMLElement).textContent = sortMark(cur, th.dataset.k as string);
+      (th.querySelector('.ar') as HTMLElement).textContent = sortMark(cur, at >= 0 ? cur[at].k : th.dataset.k as string).trim();
     });
     const label = (k: string) => colOf(k)?.label ?? k;
-    const hidKey = !ks.length && cur.some(x => colOf(x.k)?.hid);
+    const hidKey = !ks.length && !o.baseAt && cur.some(x => colOf(x.k)?.hid);
     note.hidden = !ks.length && !hidKey;
     if (ks.length) { const t = sortNote(ks, label); note.innerHTML = `${t ? `${esc(t)} · ` : ''}<button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>` }
     else if (hidKey) note.textContent = W.sortedBy(cur.map(x => `${label(x.k)} ${x.dir > 0 ? '↑' : '↓'}`).join(', then '));
@@ -245,28 +262,46 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const wide = (h: string) => { const x = textOf(h); let n = seen.get(x); if (n === undefined) { n = g ? g.measureText(x).width : x.length; seen.set(x, n) } return n };
     const best = live.map(() => [] as { h: string; n: number }[]);
     for (const r of cand) live.forEach(({ c }, j) => { const h = c.html(r), n = wide(h), t = best[j]; if (t.length < 3 || n > t[t.length - 1].n) { t.push({ h, n }); t.sort((x, y) => y.n - x.n); if (t.length > 3) t.pop() } });
-    // a header's room: its label (on one line, on two, down to its longest word), its padding and the widest sort mark
-    // (" ▼3", measured once; the page's headers leave it free as --mk), so neither the label nor the mark is ever cut
+    // a header's room: its label (on one line, on two, down to its longest word) and its padding, in whose right part the
+    // sort mark stands (T9), so neither the label nor the mark is ever cut
     const box = document.createElement('div');
     box.className = 'tfit'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span><span class="mp mk ar">&nbsp;▼3</span>${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
+    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span>${c.info ? `<span class="mi">${INFO(c.label, c.info)}</span>` : ''}${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
       + `<table class="tbl lbt"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
     host.appendChild(box);
     const sw = (e: Element) => e.getBoundingClientRect().width;
-    const B = [...box.children[1].querySelectorAll('tr:first-child > td')].map(x => Math.ceil(sw(x))), H: number[] = [], Hm: number[] = [], H2: number[] = [];
-    const ths = [...box.children[0].querySelectorAll('th')], mk = ths.length ? Math.ceil(sw(ths[0].querySelector('.mk') as Element)) + 1 : 0;
+    const B = [...box.children[1].querySelectorAll('tr:first-child > td')].map(x => Math.ceil(sw(x))), H: number[] = [], Hm: number[] = [], H2: number[] = [], I: number[] = [];
+    const ths = [...box.children[0].querySelectorAll('th')], mk = 0;   // T9: the mark stands in the cell's right padding
     ths.forEach((th, j) => {
-      const cs = getComputedStyle(th), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk, mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
+      const cs = getComputedStyle(th), inf = th.querySelector('.mi .inf'), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk + (I[j] = inf ? Math.ceil(sw(inf)) + 4 : 0), mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
       let two = Infinity; for (let k = 1; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
       H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) : H[j];
     });
     box.remove();
-    if (mk) table.style.setProperty('--mk', `${mk}px`);
+    table.style.setProperty('--mk', `${mk}px`);
     if (!H.some(x => x > 0) || B.length !== live.length) return;           // not laid out (hidden): the widths stay as specified
-    const { w, wrap } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: H[j] + 1, headTwo: H2[j] + 1, headMin: Hm[j] + 1, body: B[j] + 1, cut: c.cut })), tw.clientWidth);
-    const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th');
-    live.forEach(({ i }, j) => { cols[i].style.width = `${w[j]}px`; heads[i].classList.toggle('wr', wrap[j]) });
-    table.style.minWidth = `${w.reduce((s, x) => s + x, 0)}px`;
+    /* UI_TABLES_LAYOUT T1 (EXEC-REFINE-23DEC D18, the user 2026-12-23: "jarak antara kolom harus rapi"): the width left over
+       goes into the gaps, equal in a typical row (each column's median text width, read from the rows drawn). A head on one
+       line can be so much wider than its figures that the gaps cannot be equal: then the heads take two lines where they
+       have a space. D16: the ⓘ of the heads show where the table holds them all, else the panel's title carries the terms */
+    const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th'), avail = tw.clientWidth;
+    table.style.setProperty('--gp', '0px');
+    const drawnRows = [...tb.querySelectorAll('tr[data-t]')] as HTMLTableRowElement[], cs = live.map(({ i }) => getComputedStyle(drawnRows[0]?.cells[i] ?? heads[i]));
+    const pl = cs.map(c => parseFloat(c.paddingLeft) || 0), pr = cs.map(c => parseFloat(c.paddingRight) || 0), left = live.map(({ c }) => !!c.l), med = live.map(({ i }) => median(drawnRows.map(r => cellText(r.cells[i]))));
+    const lay = (inf: boolean, two: boolean) => {
+      const h = live.map((_, j) => (inf ? 0 : -I[j])), one = H.map((x, j) => x + h[j] + 1), h2 = H2.map((x, j) => x + h[j] + 1);
+      const { w } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: two ? h2[j] : one[j], headTwo: h2[j], headMin: Hm[j] + h[j] + 1, body: B[j] + 1, cut: c.cut })), avail);
+      const sum = w.reduce((q, x) => q + x, 0), sp = gapSpread(w, med, left, Math.max(0, avail - sum), pl, pr), W1 = w.map((x, j) => x + sp.extra[j]), P1 = pl.map((x, j) => x + sp.pad[j]);
+      const g = W1.slice(1).map((_, k) => gapAt(W1, med, left, k, P1, pr));
+      return { inf, sum, W1, pad: Math.max(0, ...sp.pad), over: sum > avail + 0.5, spread: g.length ? Math.max(...g) - Math.min(...g) : 0, wrap: W1.map((x, j) => x < one[j] - 0.5) };
+    };
+    const hasInf = I.some(x => x > 0), tries = [...(hasInf ? [lay(true, false), lay(true, true)] : []), lay(false, false), lay(false, true)];
+    const l = tries.find(t => !t.over && t.spread <= 1.5) ?? tries.filter(t => !t.over).sort((a, b) => a.spread - b.spread)[0] ?? tries[hasInf ? 2 : 0];
+    live.forEach(({ i }, j) => { cols[i].style.width = `${l.W1[j].toFixed(2)}px`; heads[i].classList.toggle('wr', l.wrap[j]) });
+    table.style.setProperty('--gp', `${l.pad.toFixed(2)}px`);      // the one text column after a figure (`gpl`)
+    table.style.minWidth = `${l.sum}px`;
+    table.toggleAttribute('data-tight', l.over || l.spread > 1.5);       // no room for equal gaps: the columns are as narrow as their widest cells
+    if (hasInf) { table.classList.toggle('noinf', !l.inf); o.onInfo?.(l.inf) }
     cue();
   }
   const view: Live = {
@@ -288,6 +323,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   host.addEventListener('click', e => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows(); return }
+    if (t.closest('.inf')) return;                                        // D16: a tap on the ⓘ reads it (app.ts), never sorts
     const th = t.closest('th.sort[data-k]') as HTMLElement | null; if (th) { sortBy(th); return }
     const tr = t.closest('tr[data-t]') as HTMLElement | null; if (tr) (o.pick ?? onPick)(tr.dataset.t as string);
   });
@@ -310,7 +346,9 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   order(); paint(true); fit(); fitRows();
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (host.isConnected && TABLES.get(host) === view) { fit(); fitRows() } });
   // the box's room changes with the window or the page (a resize, Enlarge table): whole rows again, once per frame
-  if (typeof ResizeObserver !== 'undefined') { let raf = 0, last = -1; const ro = new ResizeObserver(() => { const h = host.getBoundingClientRect().height; if (Math.abs(h - last) < 0.01) return; last = h; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!host.isConnected) { ro.disconnect(); return } if (TABLES.get(host) === view) fitRows() }) }); ro.observe(host) }
+  if (typeof ResizeObserver !== 'undefined') { let raf = 0, last = -1, lw = host.getBoundingClientRect().width, tm = 0; const ro = new ResizeObserver(() => { const { height: h, width: bw } = host.getBoundingClientRect();
+    if (Math.abs(bw - lw) > 0.5) { lw = bw; clearTimeout(tm); tm = window.setTimeout(() => { if (host.isConnected && TABLES.get(host) === view) fit() }, 120) }   // T1 again once a new width rests (KS-05)
+    if (Math.abs(h - last) < 0.01) return; last = h; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!host.isConnected) { ro.disconnect(); return } if (TABLES.get(host) === view) fitRows() }) }); ro.observe(host) }
   TABLES.set(host, view);
   return view;
 }

@@ -4,6 +4,7 @@
    Drawing (PAGE_PERFORMANCE rule 3): new data or a filter redraws the cards of the tab; a selection only marks the rows,
    tiles, cells and dots that show the stock (select); a resize redraws the charts once it settles (D-12). A redraw keeps
    the keyboard focus on the control that had it: the filter bar, a card's controls and its body (check C1207-D05). */
+import { INFO_BTN, infoHtml } from './info.ts';
 import { S, W0, baseGroup, hooks, type Tab } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
@@ -79,7 +80,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     }
   }
   /* ---------------- the cards ---------------- */
-  const cardHtml = (id: string) => `<section class="card lbcard" id="card-${id}" data-p="${id}" aria-labelledby="h-${id}"><div class="card-h"><div class="ttl"><h3 id="h-${id}"><span class="tt"></span></h3><span class="ttl-s"></span><span class="fnf"></span></div><button type="button" class="iconbtn sm fwx" data-x="${id}" aria-label="${esc(W.expand)}" title="${esc(W.expand)}">${EXPAND}</button><div class="ctls"></div></div><div class="card-b" data-body></div><div class="card-f"></div></section>`;
+  const cardHtml = (id: string) => `<section class="card lbcard" id="card-${id}" data-p="${id}" aria-labelledby="h-${id}"><div class="card-h"><div class="ttl"><h3><span class="tt" id="h-${id}"></span> <button type="button" class="inf" aria-label="${esc(W.infoLabel)}" hidden>${INFO_BTN}</button></h3><span class="ttl-s"></span><span class="fnf"></span></div><button type="button" class="iconbtn sm fwx" data-x="${id}" aria-label="${esc(W.expand)}" title="${esc(W.expand)}">${EXPAND}</button><div class="ctls"></div></div><div class="card-b" data-body></div><div class="card-f"></div></section>`;
   function grid() {
     const tp = $('#tp', view) as HTMLElement;
     tp.setAttribute('aria-labelledby', `tab-${S.tab}`);
@@ -95,7 +96,9 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     const ctl = $('.ctls', el) as HTMLElement, fx = () => $('.fwx', el);
     // the focus stays on the control that had it: a window button, a view button, a Custom date (C1207-D05's mechanism)
     keepFocus(ctl, () => { ctl.innerHTML = `${p.views ? `<div class="seg sm" role="group" aria-label="View" data-view="${id}">${p.views.map(([v, t]) => `<button type="button" data-v="${v}" class="${(S.view[id] ?? 'tm') === v ? 'on' : ''}" aria-pressed="${(S.view[id] ?? 'tm') === v}">${esc(t)}</button>`).join('')}</div>` : ''}${p.ctl ? ctlSeg(id) : ''}` }, fx);
-    ($('.card-f', el) as HTMLElement).textContent = p.foot();
+    const ft = $('.card-f', el) as HTMLElement; ft.textContent = p.foot(); ft.hidden = !ft.textContent;
+    // D16: the panel's terms behind the ⓘ beside its title
+    const inf = $('.inf', el) as HTMLElement | null, terms = p.info?.() ?? []; if (inf) { inf.hidden = !terms.length || ['b4', 'b5', 'b6'].includes(id) && !el.classList.contains('inf-t'); if (terms.length) { inf.dataset.tip = infoHtml(terms); inf.setAttribute('aria-description', terms.map(([t, x]) => `${t}: ${x}`).join(' ')) } }
     const body = $('[data-body]', el) as HTMLElement;
     keepFocus(body, () => drawBody(id, body), fx);
   }
@@ -130,7 +133,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
      that lists it brings its row into view in its own box; the selected treemap tile is drawn last (its shadow on top) */
   function select(t: string | null) {
     S.sel = t && S.sel === t ? null : t;
-    $$('.lbr[data-t], .tl[data-t], .wgx[data-t], .b6r[data-t]').forEach(e => { const on = e.dataset.t === S.sel; e.classList.toggle('on', on); if (e.hasAttribute('aria-pressed')) e.setAttribute('aria-pressed', String(on)); if (on && e.classList.contains('tl')) raiseTile(e) });
+    $$('.lbr[data-t], .tl[data-t], .wgx[data-t]').forEach(e => { const on = e.dataset.t === S.sel; e.classList.toggle('on', on); if (e.hasAttribute('aria-pressed')) e.setAttribute('aria-pressed', String(on)); if (on && e.classList.contains('tl')) raiseTile(e) });
     tablesSelect(true); scattersSelect(); distsSelect(); markOpen();
   }
   /** Esc on the page (no window, no picker open) clears what is selected: the stock, the cards' sectors and days */
@@ -185,7 +188,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       drawWin(); return;
     }
     const x = t.closest('[data-x]') as HTMLElement | null; if (x) { const id = x.dataset.x as string; openWin(id, x, S.secSel[id] ?? undefined); return }
-    const row = t.closest('.lbr[data-t], .tl[data-t], .wgx[data-t], .b6r[data-t]') as HTMLElement | null; if (row) { select(row.dataset.t as string); return }
+    const row = t.closest('.lbr[data-t], .tl[data-t], .wgx[data-t]') as HTMLElement | null; if (row) { select(row.dataset.t as string); return }
   };
   document.addEventListener('click', onClick);
   document.addEventListener('change', e => {
@@ -201,7 +204,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       e.preventDefault(); setTab(n, true); return;
     }
     // D-21: Enter or Space selects a row and the focus stays on it (the row is marked, not drawn again)
-    if ((e.key === 'Enter' || e.key === ' ') && t.matches('.lbr[data-t], .wgx[data-t], .b6r[data-t]')) { e.preventDefault(); select(t.dataset.t as string) }
+    if ((e.key === 'Enter' || e.key === ' ') && t.matches('.lbr[data-t], .wgx[data-t]')) { e.preventDefault(); select(t.dataset.t as string) }
     if (e.key === 'Escape' && document.querySelector('.pk')) { closePicker(); return }
     // the window's own Escape (shared/expand-window.ts), which leaves a focused select alone: a closed select's Escape
     // closes the window too (an open one keeps its Escape inside the browser's list)
@@ -217,6 +220,14 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     if (!el) { tip.hidden = true; return }
     tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
   });
+  /* D16: an ⓘ reads with the keyboard too: focused itself (beside a title), or its header focused; Escape and a blur close it */
+  const infOf = (t: Element | null) => (t?.matches?.('.inf[data-tip], th.sort[data-tip]') ? t : null) as HTMLElement | null;
+  document.addEventListener('focusin', e => {
+    const t = e.target as Element, el = infOf(t); if (!el || !t.matches(':focus-visible')) return;
+    tip.innerHTML = el.dataset.tip as string; tip.hidden = false;
+    const b = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left)) + 'px'; tip.style.top = (b.bottom + 6 + h > innerHeight ? b.top - h - 6 : b.bottom + 6) + 'px';
+  });
+  document.addEventListener('focusout', e => { if (infOf(e.target as Element)) tip.hidden = true });
   document.addEventListener('mousemove', e => { if (tip.hidden) return; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 16) + 'px' });
   document.addEventListener('scroll', () => { tip.hidden = true }, true);
   /* ---------------- a resize redraws the charts once it settles (D-12) ---------------- */

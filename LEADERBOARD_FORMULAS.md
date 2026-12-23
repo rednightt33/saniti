@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=fd66e9d79f04337c4067b4f31a20e31b -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=e9a1769dbe418cae2bddb12b1d94b4d8, page/cards.ts=d20ecdda94d8acd6830a18cd2ed37a54 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -305,7 +305,14 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
 - **Net asing non-regular** (b6) = Σ beli klien asing − Σ jual klien asing. **Net asing Regular** di sebelahnya: 1D, 5D, 1M
   dari file; Custom dijumlah dari net asing harian `overview-stocks` pada rentang yang sama. Seri itu mulai lebih lambat
   dari sesi non-regular (di dev 12 Sep 2025 lawan 28 Jul 2025): rentang yang mulai lebih awal mengosongkan kolom Regular
-  dan Arah, dan kartu menulis tanggal pertama yang bisa dibandingkan (cek C1207-F03).
+  dan Arah, dan kartu menulis tanggal pertama yang bisa dibandingkan (cek C1207-F03). **Total** (EXEC-REFINE-23DEC D18) =
+  net asing non-regular + net asing Regular, kosong bila yang Regular kosong; contoh +Rp 90,1 M di luar papan Regular dan
+  −Rp 28,5 M di Regular → Total +Rp 61,6 M, arah **Opposite**. Tabelnya memuat semua saham, dimulai dari net non-regular
+  terbesar (beli atau jual); tanpa batang sejak 2026-12-23.
+- **Penjelasan istilah** (D16): tab Nego + Cash tidak lagi menulis paragraf rumus di bawah panel; setiap istilah punya satu
+  kalimat di ikon ⓘ (judul kolom, atau di samping judul panel bila kolomnya tidak muat atau panelnya grafik). Rumus
+  lengkapnya di dokumen ini. **Batang** daftar peringkat (D15) = nilai baris itu dibagi nilai terbesar di daftarnya
+  sendiri; tooltip menyebut nilainya dalam satu kalimat.
 - BMRI 5D, 5 baris Nego (3, 4, 5, 6 dan 9 Nov) dengan premi +4,51%, −0,35%, +1,03%, −1,14%, +0,22% →
   nilai Rp 330,62 M, premi tertimbang **−0,11%**, harga rata-rata Rp 3.644,17, net asing non-regular −Rp 48,58 M;
   porsi nilai 330,62 ÷ (330,62 + 2.674,88) = **11,00%**; nilai ÷ harian 330,62 ÷ 915,01 = 0,36×.
@@ -410,7 +417,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
 | `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
-| `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
-| `page/cards.ts` | `fd66e9d79f04337c4067b4f31a20e31b` |
+| `page/panels.ts` | `e9a1769dbe418cae2bddb12b1d94b4d8` |
+| `page/cards.ts` | `d20ecdda94d8acd6830a18cd2ed37a54` |
 
 <!-- leaderboard-live:end -->

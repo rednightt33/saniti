@@ -22,6 +22,8 @@ export function drawBody(id: string, el: HTMLElement) {
     ({ f4: scatterBody, p5: scatterBody, b3: scatterBody, p1: p1Body, b1: b1Body, p2: p2Body, p3: p3Body, p6: p6Body, b4: b4Body, b5: b5Body, b6: b6Body, spnet: spBody, spcons: spBody } as Record<string, (id: string, el: HTMLElement) => void>)[id]?.(id, el);
   } catch (e) { el.innerHTML = P.waitHtml(String((e as Error)?.message ?? e), true) }
 }
+/** D16: a card whose heads have no room for their ⓘ carries the terms beside its title */
+const infAt = (el: HTMLElement) => (shown: boolean) => { const c = el.closest('.lbcard'); c?.classList.toggle('inf-t', !shown); const b = c?.querySelector('h3 .inf') as HTMLElement | null; if (b) b.hidden = shown };
 const wait = (el: HTMLElement, t: string) => { el.innerHTML = P.waitHtml(t, /could not|unavailable|failed|try again/i.test(t)) };
 
 /* ---------------- the ranked cards ---------------- */
@@ -36,7 +38,7 @@ export function mapBody(p: P.Panel, items: P.Item[], el: HTMLElement, n: number)
   const [a, b] = P.splitItems(p, items, n), sum = (x: P.Item[]) => x.reduce((s, i) => s + i.v, 0);
   el.innerHTML = `<div class="lbb tmb">${[a, b].map((x, k) => `<div class="lbc"><div class="lbh"><b>${esc(p.rank!.sideHead[k])}</b><span>${esc(W.f1.total(x.length))} ${rp(sum(x), true)}</span></div><div class="tmh" data-k="${k}"></div></div>`).join('')}</div>`;
   el.querySelectorAll<HTMLElement>('.tmh').forEach(h => {
-    const k = +(h.dataset.k as string), rows: ListRow[] = (k ? b : a).map(x => P.toListRow(p, x, k));
+    const k = +(h.dataset.k as string), rows: ListRow[] = (k ? b : a).map(x => P.toListRow(p, x, k, true));
     const r = h.getBoundingClientRect();
     h.innerHTML = rows.length ? treemap(rows, Math.max(80, Math.floor(r.width)), Math.max(120, Math.floor(r.height)), S.sel) : `<div class="lbe">${esc(W.noRows)}</div>`;
   });
@@ -239,13 +241,13 @@ export function b4Cols(card: boolean): Col<NRRow>[] {
   const board = (r: NRRow, short: boolean) => `<span class="tg ${r.board === 'nego' ? 'info' : 'warn'}"${r.single ? ` title="${esc(W.b4.singleTip)}"` : ''}>${short ? (r.board === 'nego' ? 'N' : 'C') : r.board === 'nego' ? 'Nego' : 'Cash'}${r.single && !short ? ' · ' + esc(W.b4.single) : ''}</span>`;
   const all: Col<NRRow>[] = [
     { k: 'd', label: W.b4.cols.d, l: true, text: true, w: card ? 54 : 64, get: r => r.d, html: r => `<td class="l mut">${esc(dShort(r.d))}</td>` },
-    { k: 't', label: W.b4.cols.t, l: true, text: true, w: card ? 82 : 70, get: r => r.t, html: r => `<td class="l"><span class="sym inl">${esc(r.t)}</span>${card ? ' ' + board(r, true) : ''}</td>` },
-    { k: 'b', label: W.b4.cols.b, l: true, text: true, w: 92, get: r => r.board, html: r => `<td class="l">${board(r, false)}</td>` },
+    { k: 't', label: W.b4.cols.t, info: card ? W.b4.info.t : undefined, l: true, text: true, w: card ? 82 : 70, get: r => r.t, html: r => `<td class="l"><span class="sym inl">${esc(r.t)}</span>${card ? ' ' + board(r, true) : ''}</td>` },
+    { k: 'b', label: W.b4.cols.b, info: W.b4.info.b, l: true, text: true, w: 92, get: r => r.board, html: r => `<td class="l">${board(r, false)}</td>` },
     { k: 'v', label: W.b4.cols.v, w: card ? 80 : 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
-    { k: 'px', label: W.b4.cols.px, w: 76, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
-    { k: 'prem', label: W.b4.cols.prem, w: card ? 66 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
-    { k: 'buy', label: W.b4.cols.buy, l: true, text: true, w: card ? 62 : 150, get: r => r.buyers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.buyers, card ? 1 : 4)}</td>` },
-    { k: 'sell', label: W.b4.cols.sell, l: true, text: true, w: card ? 62 : 150, get: r => r.sellers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.sellers, card ? 1 : 4)}</td>` },
+    { k: 'px', label: W.b4.cols.px, info: W.b4.info.px, w: 76, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
+    { k: 'prem', label: W.b4.cols.prem, info: W.b4.info.prem, w: card ? 66 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
+    { k: 'buy', label: W.b4.cols.buy, info: W.b4.info.buy, l: true, gp: true, text: true, w: card ? 62 : 150, get: r => r.buyers[0]?.b ?? '', html: r => `<td class="l gpl">${sideList(r.buyers, card ? 1 : 4)}</td>` },
+    { k: 'sell', label: W.b4.cols.sell, info: W.b4.info.sell, l: true, text: true, w: card ? 62 : 150, get: r => r.sellers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.sellers, card ? 1 : 4)}</td>` },
     { k: 'f', label: W.b4.cols.f, l: true, text: true, w: 70, get: r => fSide(r), html: r => `<td class="l">${esc(W.b4.fside[fSide(r)] ?? '—')}</td>` },
   ];
   return card ? all.filter(c => !['px', 'f', 'b'].includes(c.k)) : all;
@@ -258,7 +260,7 @@ function b4Body(id: string, el: HTMLElement) {
   if (!el.querySelector(':scope > .spq')) el.innerHTML = `<div class="tbar"><label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.searchBroker)}" aria-label="${esc(W.searchBroker)}" value="${esc(S.q.get(id) ?? '')}"></label><span class="cnt"></span></div><div class="sptab"></div>`;
   (el.querySelector('.cnt') as HTMLElement).textContent = W.b4.count(rows.length);
   const inp = el.querySelector('.spq input') as HTMLInputElement;
-  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b4Cols(true), rows, key: r => r.t, name: r => r.buyers.concat(r.sellers).map(x => x.b).join(' '), rowH: 36, empty: W.noRows, base: B4_BASE }, pick);
+  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b4Cols(true), rows, key: r => r.t, name: r => r.buyers.concat(r.sellers).map(x => x.b).join(' '), rowH: 36, empty: W.noRows, base: B4_BASE, onInfo: infAt(el) }, pick);
   inp.oninput = () => { S.q.set(id, inp.value); tv.update() };
 }
 export interface B5Row { s: Stock; v: number; prem: Num; px: Num; daily: Num; x: Num }
@@ -271,13 +273,13 @@ export function b5Rows(): B5Row[] | string {
 export function b5Cols(card: boolean): Col<B5Row>[] {
   const all: Col<B5Row>[] = [
     { k: 't', label: W.b5.cols.t, l: true, text: true, cut: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
-    { k: 'prem', label: W.b5.cols.prem, tip: W.b5.premTip, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
-    { k: 'px', label: W.b5.cols.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
+    { k: 'prem', label: W.b5.cols.prem, info: W.b5.info.prem, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
+    { k: 'px', label: W.b5.cols.px, info: W.b5.info.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
     // C1207-F07: the close of the broker date, named so: over several days the premium is against each day's own close
     { k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w: 76, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },
     { k: 'v', label: W.b5.cols.v, w: 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
-    { k: 'daily', label: W.b5.cols.daily, w: 92, get: r => r.daily, html: r => `<td>${rp(r.daily)}</td>` },
-    { k: 'x', label: W.b5.cols.x, w: 84, get: r => r.x, html: r => `<td>${fin(r.x) ? r.x.toFixed(r.x >= 10 ? 0 : 1) + '×' : '—'}</td>` },
+    { k: 'daily', label: W.b5.cols.daily, info: W.b5.info.daily, w: 92, get: r => r.daily, html: r => `<td>${rp(r.daily)}</td>` },
+    { k: 'x', label: W.b5.cols.x, info: W.b5.info.x, w: 84, get: r => r.x, html: r => `<td>${fin(r.x) ? r.x.toFixed(r.x >= 10 ? 0 : 1) + '×' : '—'}</td>` },
   ];
   return card ? all.filter(c => ['t', 'prem', 'v', 'x'].includes(c.k)) : all;
 }
@@ -286,26 +288,39 @@ function b5Body(id: string, el: HTMLElement) {
   if (!el.querySelector(':scope > .spq')) el.innerHTML = `<div class="tbar"><label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.search)}" aria-label="${esc(W.search)}" value="${esc(S.q.get(id) ?? '')}"></label><span class="cnt"></span></div><div class="sptab"></div>`;
   (el.querySelector('.cnt') as HTMLElement).textContent = W.b5.count(rows.length);
   const inp = el.querySelector('.spq input') as HTMLInputElement;
-  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b5Cols(true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'prem', dir: -1 }] }, pick);
+  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b5Cols(true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'prem', dir: -1 }], onInfo: infAt(el) }, pick);
   inp.oninput = () => { S.q.set(id, inp.value); tv.update() };
 }
-export interface B6Row { s: Stock; nr: number; reg: Num }
-export function b6Rows(n: number): B6Row[] | string {
+/* EXEC-REFINE-23DEC D18 (the user 2026-12-23: "kita buat simple saja ... Cukup simple table ... mirip-mirip dengan expandable
+   panel yang lain"): the page's own table, no bars; Total is the two nets together. The table starts in the order of the
+   off-board net's size, marked on that column (table.ts baseAt), its ⓘ says so. */
+export interface B6Row { s: Stock; nr: number; reg: Num; tot: Num }
+export function b6Rows(): B6Row[] | string {
   const w = P.wOf('b6'), a = P.nrStocks(w); if (typeof a === 'string') return a;
   const b = C.base(), out: B6Row[] = [];
   let reg: (s: Stock) => Num = s => (w === '1' ? s.fn1 : w === '5' ? s.fn5 : s.fn20);
   // Custom: the Regular foreign net over the same range on overview-stocks' own dates; a range that starts before them has
   // none (b6Note says why and from when, C1207-F03), never the part the series has
   if (w === 'c') { C.needDaily(); const d = C.okOf(S.daily); if (!d) return C.waitOf(S.daily) as string; const r = C.winOf(d.fnet.dates, 'c'); reg = s => { const x = d.fnet.byT.get(s.t); return x && r ? sumRange(x, r[0], r[1]) : null } }
-  for (const [t, o] of a.m) { const s = b.stocks[b.byT.get(t) ?? -1], nr = nrFNet(o); if (!s || !fin(nr) || nr === 0) continue; out.push({ s, nr, reg: reg(s) }) }
-  return out.sort((x, y) => Math.abs(y.nr) - Math.abs(x.nr)).slice(0, n);
+  for (const [t, o] of a.m) { const s = b.stocks[b.byT.get(t) ?? -1], nr = nrFNet(o); if (!s || !fin(nr) || nr === 0) continue; const g = reg(s); out.push({ s, nr, reg: g, tot: fin(g) ? nr + g : null }) }
+  return out;
 }
-export function b6Html(rows: B6Row[]): string {
-  const mx = Math.max(1, ...rows.map(r => Math.abs(r.nr))), my = Math.max(1, ...rows.map(r => Math.abs(r.reg ?? 0)));
-  const bar = (v: Num, m: number) => (fin(v) ? `<span class="dv"><i class="${v >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(v) / m) * 50).toFixed(1)}%;${v >= 0 ? 'left:50%' : 'right:50%'}"></i></span>` : '<span class="dv"></span>');
-  return `<div class="b6"><div class="b6h"><span>${esc(W.b6.cols.t)}</span><span>${esc(W.b6.cols.nr)}</span><span>${esc(W.b6.cols.reg)}</span><span>${esc(W.b6.cols.dir)}</span></div>${rows.map(r => {
-    const same = fin(r.reg) && r.reg !== 0 ? Math.sign(r.reg) === Math.sign(r.nr) : null;
-    return `<div class="b6r${r.s.t === S.sel ? ' on' : ''}" data-t="${esc(r.s.t)}" tabindex="0" role="button" data-tip="${esc(P.tipOf(r.s))}"><b>${esc(r.s.t)}</b><span class="b6c">${bar(r.nr, mx)}<span class="${cls(r.nr)}">${esc(rp(r.nr, true))}</span></span><span class="b6c">${bar(r.reg, my)}<span class="${cls(r.reg)}">${esc(rp(r.reg, true))}</span></span><span class="${same === false ? 'opp' : 'mut'}">${same === null ? '—' : esc(same ? W.b6.same : W.b6.opp)}</span></div>`;
-  }).join('')}</div>`;
+const b6Same = (r: B6Row) => (fin(r.reg) && r.reg !== 0 ? Math.sign(r.reg) === Math.sign(r.nr) : null);
+export const B6_BASE = [{ k: 'abs', dir: -1 as const }];
+export function b6Cols(card: boolean): Col<B6Row>[] {
+  const c = W.b6.cols, n = W.b6.info, net = (k: string, label: string, w: number, f: (r: B6Row) => Num, info: string): Col<B6Row> => ({ k, label, w, info, get: f, html: r => `<td class="${cls(f(r))}">${esc(rp(f(r), true))}</td>` });
+  return [
+    { k: 't', label: card ? c.t : W.table.t, l: true, text: true, cut: !card, w: card ? 64 : 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
+    net('nr', c.nr, card ? 104 : 120, r => r.nr, n.nr(P.boardWord())), net('reg', c.reg, card ? 104 : 120, r => r.reg, n.reg), net('tot', c.tot, 96, r => r.tot, n.tot),
+    { k: 'dir', label: c.dir, l: true, text: true, w: 76, info: n.dir, gp: true, get: r => { const x = b6Same(r); return x === null ? null : x ? W.b6.same : W.b6.opp }, html: r => { const x = b6Same(r); return `<td class="l gpl${x === false ? ' opp' : ''}">${x === null ? '—' : esc(x ? W.b6.same : W.b6.opp)}</td>` } },
+    { k: 'abs', label: c.abs, w: 0, hid: true, get: r => Math.abs(r.nr), html: () => '<td class="hid"></td>' },
+  ];
 }
-function b6Body(_id: string, el: HTMLElement) { const r = b6Rows(12); if (typeof r === 'string') return wait(el, r); el.innerHTML = r.length ? b6Html(r) : `<div class="lbe">${esc(W.noRows)}</div>` }
+function b6Body(id: string, el: HTMLElement) {
+  const rows = b6Rows(); if (typeof rows === 'string') return wait(el, rows);
+  if (!el.querySelector(':scope > .tbar')) el.innerHTML = `<div class="tbar"><label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.search)}" aria-label="${esc(W.search)}" value="${esc(S.q.get(id) ?? '')}"></label><span class="cnt"></span></div><div class="sptab"></div>`;
+  (el.querySelector('.cnt') as HTMLElement).textContent = W.b6.count(rows.length);
+  const inp = el.querySelector('.spq input') as HTMLInputElement;
+  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b6Cols(true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 36, empty: W.noRows, base: B6_BASE, baseAt: 'nr', onInfo: infAt(el) }, pick);
+  inp.oninput = () => { S.q.set(id, inp.value); tv.update() };
+}
