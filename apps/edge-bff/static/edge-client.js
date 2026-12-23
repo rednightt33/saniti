@@ -46,10 +46,17 @@
   // EXEC-MODELS: the offered models are read once per session, started with the session read; since ERRORS M651
   // (UD196 B) the shell no longer waits for them: the chat page draws again once on their arrival (loadEdgeModels)
   let models = {data:null, failed:false, pending:null};
+  // EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23): whether the workspace already shows for this account. A sign-in
+  // (not a page load of a session still open, nor an authenticator changed inside the workspace) starts on the tabs the
+  // account keeps, when its copy was read: this browser's own older ones, left by a session that ended with the page
+  // closed, give way (shared/workspace-account.ts)
+  let entered = false;
+  const TABS_KEY = 'edge-workspace-tabs', ACCOUNT_TABS_KEY = 'edge-workspace-account';
+  const enter = () => { try { if (!entered && ES()?.prefs.state.has(ACCOUNT_TABS_KEY)) localStorage.removeItem(TABS_KEY); } catch { /* storage off */ } entered = true; };
   // a sign-in that waits for the admin's authenticator code (403 MFA_REQUIRED, a pending session): its CSRF token, when
   // the refusal carries one (details.csrf_token), for the /mfa page's enrol and verify writes
   const pending = {csrf:''};
-  const reset = () => { auth = null; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
+  const reset = () => { auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
   async function api(path, body, method = body === undefined ? 'GET' : 'POST', retried = false) {
     const headers = method === 'GET' ? {} : { 'X-CSRF-Token':auth?.csrf_token || pending.csrf || '', ...(body === undefined ? {} : {'Content-Type':'application/json'}) };
     const res = await fetch('/api/v1' + path, { method, headers, credentials:'same-origin', ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
@@ -96,6 +103,11 @@
   // ERRORS M651 (UD196 B): the model list (the Monitor's chat only) is started, not waited for: the chat page draws
   // again once when it arrives (loadEdgeModels, edge-app.js); the preferences are still waited for (the pages read them)
   const ready = noted => { loadModels(); return settle(loadPrefs(noted)); };
+  // a sign-out: this window's tabs are kept on the account first (D11: the shell answers the event with workspace.keep()),
+  // then every preference still waiting; it never waits longer than SIGN_OUT_WAIT_MS for them
+  const SIGN_OUT_WAIT_MS = 2500;
+  const saveFirst = async () => { dispatchEvent(new Event('edge-sign-out'));
+    try { await Promise.race([ES()?.prefs.flush(), new Promise(resolve => setTimeout(resolve, SIGN_OUT_WAIT_MS))]); } catch { /* best effort */ } stopPrefs(); };
   const stopPrefs = () => { try { ES()?.prefs.stop(); ES()?.edge.forget(); } catch { /* not offered */ } };
   // the auth routes that answer without a session (a 401 there is the form's answer, not a sign-out)
   const PUBLIC_AUTH = /^\/auth\/(sign-in|register|code\/|password\/(forgot|reset)|config|mfa\/)/;
@@ -241,7 +253,7 @@
   window.Edge = {
     api,follow,terminal,conversations,messages,adaptRun,stateRun,statusLabel,statusTone,shortTitle,
     get auth() { return auth; },
-    async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await ready(noted); } return auth; },
+    async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await ready(noted); entered = !auth.access?.next; } return auth; },
     async signin(login,password) { stopPrefs(); pending.csrf = '';
       try { auth = await api('/auth/sign-in',{login,password}); }
       catch (error) { if (error.info?.code === 'MFA_REQUIRED') pending.csrf = String(error.info.details?.csrf_token || ''); throw error; }
@@ -249,7 +261,7 @@
     // after a sign-in, or an email code that signs in directly: the session answer is read (identity, access), the
     // previous account's state cleared when it was another, preferences loaded
     async adopt(answer) { auth = answer && answer.csrf_token ? answer : null; try { const s = await api('/auth/session'); auth = s; } catch { /* the sign-in answer stands */ }
-      if (auth) { const noted = noteLogin(auth); await ready(noted); }
+      if (auth) { const noted = noteLogin(auth); await ready(noted); if (!auth.access?.next) enter(); }
       dispatchEvent(new Event('edge-auth')); return auth; },
     config: () => readConfig(),
     // live checker S1: whether this site offers a tab (false only for a tab the config lists as hidden; known once
@@ -304,15 +316,17 @@
     changePassword: (current_password, password, password_repeat) => api('/auth/password/change', {current_password, password, password_repeat}),
     // Phase 4, the contact-support panel (app/support.py): POST /api/v1/support, the refusals in their words
     sendSupport: body => api('/support', body),
-    async signoutEverywhere() { try { await ES()?.prefs.flush(); } catch { /* best effort */ } stopPrefs();
+    async signoutEverywhere() { await saveFirst();
       try { await api('/auth/sign-out-all', {}); } finally { try { await ES()?.clearUserState({signOut:true}); } catch { /* storage off */ } } reset(); },
     mfaEnroll: () => api('/auth/mfa/enroll', {}),
     // passing MFA rotates the session token (OWASP): the answer's csrf_token replaces the pending one before any write
     mfaVerify: async answer => { const fresh = await api('/auth/mfa/verify', answer); pending.csrf = '';
       if (fresh?.csrf_token) auth = fresh; return Edge.adopt(fresh?.csrf_token ? fresh : auth); },
     notePreference: key => { try { ES()?.prefs.note(key); } catch { /* not offered */ } },
+    // D11: the account's copy of the tabs was written in this browser: sent a moment later; at once when the page closes
+    noteTabs: leaving => { try { leaving ? ES()?.prefs.leave(ACCOUNT_TABS_KEY) : ES()?.prefs.note(ACCOUNT_TABS_KEY); } catch { /* not offered */ } },
     // M473: sign-out removes every `user` key and the user caches (storage registry), and the last-login mark
-    async signout() { try { await ES()?.prefs.flush(); } catch { /* best effort */ } stopPrefs();
+    async signout() { await saveFirst();
       try { await api('/auth/sign-out',{}); } finally { try { await ES()?.clearUserState({signOut:true}); } catch { /* storage off */ } } reset(); },
     createRun: body => api('/runs',body),
     modelList: () => models,

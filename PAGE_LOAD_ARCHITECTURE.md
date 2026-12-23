@@ -131,6 +131,23 @@ an answer for a chart built again is dropped. Measured on the beta (AALI, the us
 block of a 15M switch 571 → 140 ms, a live change 378 → 0 ms. The first time a browser meets an indicator it computes it on the
 page once, to measure it.
 
+**The open tabs come with the session (EXEC-REFINE-23DEC D11, UD518 A, KNOWN SLOP KS-33).** The tabs of the workspace are
+kept in this browser (`edge-workspace-tabs`: what a reload restores) and, since 2026-12-23, also on the account
+(`edge-workspace-account`, one more `sync` preference; rules in `shared/workspace-account.ts`). No step is added: the copy
+arrives with step 2 in the session answer's `preferences` (M651), is in the browser's storage before the shell mounts the
+workspace, and the strip is painted once, with the tabs in it. It is read only at a sign-in or into a browser that holds no
+tabs of its own; then the active tab's page is the one step 3 starts, and the other tabs load when opened, as after a reload.
+It is written about 3 s after the last change, when the window closes and at the sign-out, which waits for that write (at
+most 2.5 s) before the browser is cleared. Guard: `tests/test_account_tabs_browser.py`.
+
+**A Terminal opened for an alert starts on the alert's layout (EXEC-REFINE-23DEC D17, KS-33).** The shell leaves the alert's
+ticker, timeframe and layout on the frame (`shared/alert-open.ts`). When nothing in the browser would be lost (no unsaved
+change, one chart), the page's script reads that layout first (`GET /api/v1/terminal/layouts/<id>`, `main.ts` `boot` with
+`app/layouts.ts` `alertLayoutFirst`) and then asks the ticker's `/bundle`: one read more before step 4, in place of a page
+built on the open layout and loaded a second time. Measured locally: the alert's chart 477 ms after the click against
+1,217 ms, and the other layout, shown for about half a second before, is never drawn. With unsaved work or a multi-chart
+layout the page is built first and the layout opens as from the Layout menu. Guard: `tests/test_alert_chart_browser.py`.
+
 ## 3. Hints: how a read starts with its document
 
 A read whose address the server knows while it writes a document is named in that document as

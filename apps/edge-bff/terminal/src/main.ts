@@ -49,7 +49,7 @@ import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { initLayouts, layoutButtonFirst } from './app/layouts';
+import { alertLayoutFirst, initLayouts, layoutButtonFirst } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -107,11 +107,15 @@ if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
   if (b && !b.classList.contains('active') && !b.disabled) b.click();
 });
 
-function timeframeButtons(): Timeframe {
-  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+/* the buttons before the ticker's own timeframes are known: `tf` pressed, those seen before */
+function timeframesFirst(tf: Timeframe) {
   let offered: string[] = [];
   try { offered = JSON.parse(store.get('ml.tfs') || '[]') } catch {}
   paintTimeframes(tf, isIntraday(tf) && !offered.includes(tf) ? [...offered, tf] : offered);
+}
+function timeframeButtons(): Timeframe {
+  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+  timeframesFirst(tf);
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopImmediatePropagation();                           // the reference's handler only zooms
@@ -337,10 +341,15 @@ function boot() {
   const loading = prepare(stored);
   chromeFirst();
   mark('page script');
-  const tf = timeframeButtons();
-  liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
-    e => { loading.remove();
-      fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  const open = () => {
+    const tf = timeframeButtons();
+    liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
+      e => { loading.remove();
+        fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  };
+  // EXEC-REFINE-23DEC D17: opened for an alert in another layout, the page starts on that layout (app/layouts.ts)
+  const first = inCell() ? null : alertLayoutFirst(stored);
+  if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
 }
 
 /* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is

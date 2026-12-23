@@ -42,6 +42,10 @@ export interface StorageEntry {
      serve or store it (re-check R1-18, CONTRACT.md 8b D5: reads need <tab>.view). None for a key every tab shares.
      shared/build-shell.mjs writes these to catalog/storage_sync.json, which app/preferences.py reads. */
   cap?: string;
+  /* a `sync` key the shell writes itself, whole, for the window in use (EXEC-REFINE-23DEC D11): on a version conflict this
+     page's own latest value is written once more instead of the server's taking its place, and another window's write of it
+     is not sent a second time from here */
+  mine?: true;
   where: string;                     // who writes it
   what: string;                      // what it holds, in plain words
 }
@@ -62,9 +66,11 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge-menu-width', match:'exact', area:'local', kind:'browser', where:'shell', what:'the left menu\'s width on the Terminal in px (EXEC-REFINE-17DEC RF33, UD499 A): dragged from its right edge, 56 icons only up to 240 with the pages\' names; a double-click on the edge gives 56 back. Per browser: it is about the screen' },
   { key:'edge-last-login', match:'exact', area:'local', kind:'browser', where:'shared/edge-session.ts', what:'the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out' },
   { key:'edge-side-attach:', match:'prefix', area:'session', kind:'user', cache:true, where:'shell', what:'a passage quoted into a side chat (by conversation id)' },
-  // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
-  // opened, which name the tickers looked at, so a sign-out or another user clears them
+  // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10): the open tabs and Recently opened, which name the tickers looked at,
+  // so a sign-out or another user clears them. EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23) keeps the tabs, not
+  // Recently opened, on the account too (the entry after it): they come back at the next sign-in, on any browser
   { key:'edge-workspace-tabs', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)', what:'the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window\'s open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window\'s list counts a day after its last write and goes when the window closes)' },
+  { key:'edge-workspace-account', match:'exact', area:'local', kind:'user', sync:true, mine:true, where:'shell (shared/workspace-account.ts)', what:'the account\'s copy of the open tabs: the tabs of the window that changed them last (at a sign-out, the window that signs out), in their order, with their pages, tickers, pins and remembered figures, the active one, and each Terminal tab\'s own chart settings (its ml.grid entry, its mc. keys). Read only into a browser with no tabs of its own or at a sign-in' },
   { key:'edge-model-choice', match:'exact', area:'local', kind:'user', sync:true, cap:'monitor.view', where:'shell', what:'the chosen AI model and level' },
   { key:'edge-research-context', match:'exact', area:'session', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
   { key:'edge-research-context', match:'exact', area:'local', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
@@ -102,7 +108,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.full', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
   { key:'ml.wl.list', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)' },
   { key:'edge-alert-open', match:'exact', area:'session', kind:'browser', where:'Alerts page, Terminal', what:'the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)' },
-  { key:'edge-alert-focus', match:'exact', area:'session', kind:'browser', where:'Terminal', what:'the alert whose line the Terminal shows once it opened on the alert\'s ticker or layout (an alert id, EXEC-ALERT-LAYOUTS L4)' },
+  { key:'edge-alert-focus', match:'exact', area:'session', kind:'browser', where:'Terminal', what:'the alert whose line the Terminal shows once it opened on the alert\'s ticker or layout (an alert id, EXEC-ALERT-LAYOUTS L4; also an alert opened from the Alerts page or a toast, EXEC-REFINE-23DEC D17)' },
   { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M993)' },
   // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
@@ -790,6 +796,7 @@ export const edge: SessionClient = sessionClient();
 
 /** the keys copied to the account (registry `sync`) */
 export const SYNC_KEYS: readonly string[] = Object.freeze(STORAGE.filter(e => e.sync && e.match === 'exact' && e.area === 'local').map(e => e.key));
+const MINE: ReadonlySet<string> = new Set(STORAGE.filter(e => e.mine).map(e => e.key));
 export const PREFERENCES_URL = '/api/v1/preferences';
 /* app/preferences.py LIMITS, replaced by the GET answer's `limits`: value_bytes is the JSON text as PostgreSQL keeps it */
 const DEFAULT_VALUE_BYTES = 65536;
@@ -808,53 +815,58 @@ const jsonBytes = (v: string) => { try { return new TextEncoder().encode(JSON.st
       a limit -> 422 PREFERENCE_LIMIT, details.limit keys | value_bytes | total_bytes.
     load(): the server copy into this browser's storage (`answer`: the GET's answer the session answer carried, M651); with `uploadLocal` (the local state is this identity's) a local
     value with no server copy goes up once. note(key): a change, written a moment later (`delayMs`) with the version it
-    was read with (null for a key the server does not hold); a 409 takes the server's value; a 422 PREFERENCE_LIMIT, or
+    was read with (null for a key the server does not hold); a 409 takes the server's value (a `mine` key, D11: this page's
+    own latest value is written once more over the server's); a 422 PREFERENCE_LIMIT, or
     a 403 for a key of a tab the plan does not hold (the GET leaves those out; re-check R1-18), stops that key for this
     page (the page keeps working from its storage). Changes made in the pages' frames reach the shell as `storage`
-    events. stop(): nothing more is written (sign-out, another account). */
+    events. One write of a key at a time: a change made while one is on its way waits for its version. flush(): what waits is
+    written now, and every write on its way has answered. leave(key): the page is closing, so a change of `key` still
+    waiting goes out with a request that outlives the page. stop(): nothing more is written (sign-out, another account). */
 export function preferences(client: { send: SessionClient['send'] }, opts: { delayMs?: number } = {}) {
   const delay = opts.delayMs ?? 1000;
   const state = new Map<string, PrefState>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const running = new Map<string, Promise<void>>();
   // keys over a limit (422 PREFERENCE_LIMIT) or of a tab the plan does not hold (403 CAPABILITY_REQUIRED or
   // PLAN_EXPIRED, re-check R1-18): not sent again by this page
   const refused = new Set<string>();
   let on = false, listening = false, valueBytes = DEFAULT_VALUE_BYTES;
+  let life = 0;                                              // counts the stops: an answer of an ended account is dropped
   const local = () => areaOf('local');
   const onStorage = (e: StorageEvent) => {
-    if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key)) return;     // a removal is a clean-up, never sent
+    if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key) || MINE.has(e.key)) return;     // a removal is a clean-up, never sent
     try { if (e.storageArea && e.storageArea !== local()) return } catch { /* no storage */ }
     note(e.key);
   };
   const keep = (key: string, value: string | null) => {
     try { if (value === null) local()?.removeItem(key); else if (local()?.getItem(key) !== value) local()?.setItem(key, value) } catch { /* storage off */ }
   };
-  async function put(key: string, again = true): Promise<void> {
-    timers.delete(key);
+  async function put(key: string, again = true, leaving = false): Promise<void> {
     if (!on || refused.has(key)) return;
     let value: string | null = null;
     try { value = local()?.getItem(key) ?? null } catch { value = null }
     const was = state.get(key);
     if (value === null || value === (was?.value ?? null)) return;
     if (jsonBytes(value) > valueBytes) { refused.add(key); return }          // the server would refuse it (value_bytes)
-    if (!on) return;                                                         // stopped (sign-out, another account): never written
+    const mine = life;
     let res: Response;
     try {
       res = await client.send(`${PREFERENCES_URL}/${encodeURIComponent(key)}`, { method:'PUT', headers:{ 'Content-Type':'application/json' },
-        body:JSON.stringify({ value, version:was?.version ?? null }) });
+        body:JSON.stringify({ value, version:was?.version ?? null }), ...(leaving ? { keepalive:true } : {}) });
     } catch { return }                                                       // offline: the next change sends it
     let body: any = null;
     try { body = await res.json() } catch { body = null }
-    if (!on) return;
+    if (!on || mine !== life) return;
     if (res.status === 200 || res.status === 201) { state.set(key, { value, version:typeof body?.version === 'number' ? body.version : null }); return }
     const error = body?.error;
     if (res.status === 409 && error?.code === 'PREFERENCE_CONFLICT') {
       const current = error.details?.current;
       if (current && typeof current.version === 'number') {
-        // another device wrote it first: its value wins here too
+        // another device wrote it first: its value wins here too; a `mine` key keeps this page's (once more, never a loop)
         const server = asText(current.value);
         state.set(key, { value:server, version:current.version });
-        keep(key, server);
+        if (!MINE.has(key)) keep(key, server);
+        else if (again) await put(key, false);
       } else if (again) {
         state.delete(key);                                                   // the row is gone: written again as new
         await put(key, false);
@@ -864,10 +876,18 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     if (res.status === 422 && error?.code === 'PREFERENCE_LIMIT') refused.add(key);
     else if (res.status === 403 && isAccessRefusal(readError(res.status, body))) refused.add(key);
   }
+  /** the write of a key now, after the one on its way (whose answer gives the version this one needs) */
+  function write(key: string): Promise<void> {
+    const t = timers.get(key); if (t) clearTimeout(t);
+    timers.delete(key);
+    const before = running.get(key), mine = (before ? before.then(() => put(key)) : put(key)).finally(() => { if (running.get(key) === mine) running.delete(key) });
+    running.set(key, mine);
+    return mine;
+  }
   function note(key: string) {
     if (!on || !SYNC_KEYS.includes(key) || refused.has(key)) return;
     const t = timers.get(key); if (t) clearTimeout(t);
-    timers.set(key, setTimeout(() => { void put(key) }, delay));
+    timers.set(key, setTimeout(() => { void write(key) }, delay));
   }
   async function load(o: { uploadLocal?: boolean, answer?: unknown } = {}): Promise<boolean> {
     // ERRORS M651 (UD196 B): the session answer carries the GET's answer (`answer`, same shape), so the shell reads it
@@ -892,14 +912,15 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     if (o.uploadLocal) for (const key of SYNC_KEYS) {
       let v: string | null = null;
       try { v = local()?.getItem(key) ?? null } catch { v = null }
-      if (v !== null && !state.has(key)) await put(key);                     // once: the server holds it from now on
+      if (v !== null && !state.has(key)) await write(key);                   // once: the server holds it from now on
     }
     if (!listening && typeof addEventListener === 'function') { listening = true; addEventListener('storage', onStorage as EventListener, PAGE_LONG) }
     return true;
   }
-  function stop() { on = false; timers.forEach(t => clearTimeout(t)); timers.clear(); state.clear() }
-  async function flush() { const keys = [...timers.keys()]; timers.forEach(t => clearTimeout(t)); timers.clear(); await Promise.all(keys.map(k => put(k))) }
-  return { load, note, stop, flush, get active() { return on }, state, refused };
+  function stop() { on = false; life++; running.clear(); timers.forEach(t => clearTimeout(t)); timers.clear(); state.clear() }
+  async function flush() { await Promise.all([...timers.keys()].map(k => write(k))); await Promise.all(running.values()) }
+  function leave(key: string) { const t = timers.get(key); if (!t) return; clearTimeout(t); timers.delete(key); void put(key, false, true) }
+  return { load, note, stop, flush, leave, get active() { return on }, state, refused };
 }
 /** the shell's account preferences (on the page's session) */
 export const prefs = preferences(edge);

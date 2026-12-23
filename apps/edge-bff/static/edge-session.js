@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=98a03a9a4c7fbe65da3890698da838e36cc81c47fe9e90e807dd3382d3cf3154 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=93658f551c2f78d05c390c82b82023c1d7cf14bdbcb38dc63bda8d66e1360c25 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -76,9 +76,11 @@ var EdgeSession = (() => {
     { key: "edge-menu-width", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu's width on the Terminal in px (EXEC-REFINE-17DEC RF33, UD499 A): dragged from its right edge, 56 icons only up to 240 with the pages' names; a double-click on the edge gives 56 back. Per browser: it is about the screen" },
     { key: "edge-last-login", match: "exact", area: "local", kind: "browser", where: "shared/edge-session.ts", what: "the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out" },
     { key: "edge-side-attach:", match: "prefix", area: "session", kind: "user", cache: true, where: "shell", what: "a passage quoted into a side chat (by conversation id)" },
-    // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
-    // opened, which name the tickers looked at, so a sign-out or another user clears them
+    // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10): the open tabs and Recently opened, which name the tickers looked at,
+    // so a sign-out or another user clears them. EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23) keeps the tabs, not
+    // Recently opened, on the account too (the entry after it): they come back at the next sign-in, on any browser
     { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)", what: "the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window's open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window's list counts a day after its last write and goes when the window closes)" },
+    { key: "edge-workspace-account", match: "exact", area: "local", kind: "user", sync: true, mine: true, where: "shell (shared/workspace-account.ts)", what: "the account's copy of the open tabs: the tabs of the window that changed them last (at a sign-out, the window that signs out), in their order, with their pages, tickers, pins and remembered figures, the active one, and each Terminal tab's own chart settings (its ml.grid entry, its mc. keys). Read only into a browser with no tabs of its own or at a sign-in" },
     { key: "edge-model-choice", match: "exact", area: "local", kind: "user", sync: true, cap: "monitor.view", where: "shell", what: "the chosen AI model and level" },
     { key: "edge-research-context", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
     { key: "edge-research-context", match: "exact", area: "local", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
@@ -116,7 +118,7 @@ var EdgeSession = (() => {
     { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
     { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
-    { key: "edge-alert-focus", match: "exact", area: "session", kind: "browser", where: "Terminal", what: "the alert whose line the Terminal shows once it opened on the alert's ticker or layout (an alert id, EXEC-ALERT-LAYOUTS L4)" },
+    { key: "edge-alert-focus", match: "exact", area: "session", kind: "browser", where: "Terminal", what: "the alert whose line the Terminal shows once it opened on the alert's ticker or layout (an alert id, EXEC-ALERT-LAYOUTS L4; also an alert opened from the Alerts page or a toast, EXEC-REFINE-23DEC D17)" },
     { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M993)` },
     // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
@@ -846,6 +848,7 @@ ${identity}`;
   }
   var edge = sessionClient();
   var SYNC_KEYS = Object.freeze(STORAGE.filter((e) => e.sync && e.match === "exact" && e.area === "local").map((e) => e.key));
+  var MINE = new Set(STORAGE.filter((e) => e.mine).map((e) => e.key));
   var PREFERENCES_URL = "/api/v1/preferences";
   var DEFAULT_VALUE_BYTES = 65536;
   var asText = (v) => v == null ? null : typeof v === "string" ? v : JSON.stringify(v);
@@ -860,11 +863,13 @@ ${identity}`;
     const delay = opts.delayMs ?? 1e3;
     const state = /* @__PURE__ */ new Map();
     const timers = /* @__PURE__ */ new Map();
+    const running = /* @__PURE__ */ new Map();
     const refused = /* @__PURE__ */ new Set();
     let on = false, listening2 = false, valueBytes = DEFAULT_VALUE_BYTES;
+    let life = 0;
     const local = () => areaOf("local");
     const onStorage = (e) => {
-      if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key)) return;
+      if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key) || MINE.has(e.key)) return;
       try {
         if (e.storageArea && e.storageArea !== local()) return;
       } catch {
@@ -878,8 +883,7 @@ ${identity}`;
       } catch {
       }
     };
-    async function put(key, again = true) {
-      timers.delete(key);
+    async function put(key, again = true, leaving = false) {
       if (!on || refused.has(key)) return;
       let value = null;
       try {
@@ -893,13 +897,14 @@ ${identity}`;
         refused.add(key);
         return;
       }
-      if (!on) return;
+      const mine = life;
       let res;
       try {
         res = await client.send(`${PREFERENCES_URL}/${encodeURIComponent(key)}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ value, version: was?.version ?? null })
+          body: JSON.stringify({ value, version: was?.version ?? null }),
+          ...leaving ? { keepalive: true } : {}
         });
       } catch {
         return;
@@ -910,7 +915,7 @@ ${identity}`;
       } catch {
         body = null;
       }
-      if (!on) return;
+      if (!on || mine !== life) return;
       if (res.status === 200 || res.status === 201) {
         state.set(key, { value, version: typeof body?.version === "number" ? body.version : null });
         return;
@@ -921,7 +926,8 @@ ${identity}`;
         if (current && typeof current.version === "number") {
           const server = asText(current.value);
           state.set(key, { value: server, version: current.version });
-          keep(key, server);
+          if (!MINE.has(key)) keep(key, server);
+          else if (again) await put(key, false);
         } else if (again) {
           state.delete(key);
           await put(key, false);
@@ -931,12 +937,22 @@ ${identity}`;
       if (res.status === 422 && error?.code === "PREFERENCE_LIMIT") refused.add(key);
       else if (res.status === 403 && isAccessRefusal(readError(res.status, body))) refused.add(key);
     }
+    function write(key) {
+      const t = timers.get(key);
+      if (t) clearTimeout(t);
+      timers.delete(key);
+      const before = running.get(key), mine = (before ? before.then(() => put(key)) : put(key)).finally(() => {
+        if (running.get(key) === mine) running.delete(key);
+      });
+      running.set(key, mine);
+      return mine;
+    }
     function note(key) {
       if (!on || !SYNC_KEYS.includes(key) || refused.has(key)) return;
       const t = timers.get(key);
       if (t) clearTimeout(t);
       timers.set(key, setTimeout(() => {
-        void put(key);
+        void write(key);
       }, delay));
     }
     async function load(o = {}) {
@@ -980,7 +996,7 @@ ${identity}`;
         } catch {
           v = null;
         }
-        if (v !== null && !state.has(key)) await put(key);
+        if (v !== null && !state.has(key)) await write(key);
       }
       if (!listening2 && typeof addEventListener === "function") {
         listening2 = true;
@@ -990,17 +1006,24 @@ ${identity}`;
     }
     function stop() {
       on = false;
+      life++;
+      running.clear();
       timers.forEach((t) => clearTimeout(t));
       timers.clear();
       state.clear();
     }
     async function flush() {
-      const keys = [...timers.keys()];
-      timers.forEach((t) => clearTimeout(t));
-      timers.clear();
-      await Promise.all(keys.map((k) => put(k)));
+      await Promise.all([...timers.keys()].map((k) => write(k)));
+      await Promise.all(running.values());
     }
-    return { load, note, stop, flush, get active() {
+    function leave(key) {
+      const t = timers.get(key);
+      if (!t) return;
+      clearTimeout(t);
+      timers.delete(key);
+      void put(key, false, true);
+    }
+    return { load, note, stop, flush, leave, get active() {
       return on;
     }, state, refused };
   }

@@ -131,6 +131,71 @@ describe('account preferences (contract 4b)', () => {
     await vi.waitFor(() => expect(s.rows.get('ml.ind.favs')?.value).toBe('["rsi"]'));
     expect(s.calls.filter(c => c.method === 'PUT').map(c => c.key)).toEqual(['ml.ind.favs']);
   });
+  /* EXEC-REFINE-23DEC D11 (UD518 A): the account's copy of the open tabs, a `mine` key */
+  const TABS = 'edge-workspace-account';
+  it('D11: a conflict on the tabs keeps this page\'s latest state, written once more over the other browser\'s; never a loop', async () => {
+    const s = server({ [TABS]:{ value:'"old"', version:1 } }), p = preferences(s, { delayMs:0 });
+    await p.load();
+    s.rows.set(TABS, { value:'"the other browser"', version:7 });
+    local.setItem(TABS, '"mine"'); p.note(TABS);
+    await vi.waitFor(() => expect(s.rows.get(TABS)).toEqual({ value:'"mine"', version:8 }));
+    expect(local.getItem(TABS)).toBe('"mine"');
+    expect(s.calls.filter(c => c.method === 'PUT').map(c => c.body.version)).toEqual([1, 7]);
+    // a browser that writes at every step: two tries, then the next change
+    const busy = vi.fn(async (_url: string, init: RequestInit = {}) => { const v = 100 + busy.mock.calls.length;
+      return !init.method ? answer(200, { preferences:{}, limits:{} }) : answer(409, { error:{ code:'PREFERENCE_CONFLICT', message:'', details:{ current:{ value:'"theirs"', version:v } } } }) });
+    const q = preferences({ send:busy as any }, { delayMs:0 });
+    await q.load(); local.setItem(TABS, '"again"'); q.note(TABS);
+    await vi.waitFor(() => expect(busy).toHaveBeenCalledTimes(3));
+    await new Promise(r => setTimeout(r, 30));
+    expect(busy).toHaveBeenCalledTimes(3);
+    expect(local.getItem(TABS)).toBe('"again"');
+  });
+  it('D11: another window\'s write of the tabs is not sent a second time from this one', async () => {
+    const s = server(), p = preferences(s, { delayMs:0 });
+    await p.load();
+    local.setItem(TABS, '"window 2"');
+    listeners.storage.forEach(fn => fn({ key:TABS, newValue:'"window 2"', storageArea:local }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(s.calls.filter(c => c.method === 'PUT')).toEqual([]);
+  });
+  it('D11: a sign-out\'s flush waits for the write on its way and for the change made meanwhile, each with its version', async () => {
+    const s = server(), open: (() => void)[] = [];
+    const slow = vi.fn(async (url: string, init: RequestInit = {}) => { if (init.method === 'PUT') await new Promise<void>(r => open.push(r)); return s.send(url, init) });
+    const p = preferences({ send:slow as any }, { delayMs:0 });
+    await p.load();
+    local.setItem(TABS, '"first"'); p.note(TABS);
+    await vi.waitFor(() => expect(open).toHaveLength(1));                      // on its way
+    local.setItem(TABS, '"last"'); p.note(TABS);
+    let done = false; const flushed = p.flush().then(() => { done = true });
+    await new Promise(r => setTimeout(r, 10));
+    expect([done, open.length]).toEqual([false, 1]);                           // one write of a key at a time
+    open[0](); await vi.waitFor(() => expect(open).toHaveLength(2)); open[1]();
+    await flushed;
+    expect(s.rows.get(TABS)).toEqual({ value:'"last"', version:2 });
+    expect(s.calls.filter(c => c.method === 'PUT').map(c => c.body)).toEqual([{ value:'"first"', version:null }, { value:'"last"', version:1 }]);
+  });
+  it('D11: a page that closes sends the tabs still waiting with a request that outlives it, and nothing when none waits', async () => {
+    const s = server(), sent: RequestInit[] = [];
+    const p = preferences({ send:((url: string, init: RequestInit = {}) => { sent.push(init); return s.send(url, init) }) as any }, { delayMs:10_000 });
+    await p.load();
+    p.leave(TABS);
+    expect(sent.filter(i => i.method === 'PUT')).toEqual([]);
+    local.setItem(TABS, '"closing"'); p.note(TABS); p.leave(TABS);
+    await vi.waitFor(() => expect(s.rows.get(TABS)?.value).toBe('"closing"'));
+    expect(sent.at(-1)?.keepalive).toBe(true);
+  });
+  it('D11: the answer of a write of an account that signed out is not taken for the next account', async () => {
+    const s = server(); let let_go: () => void = () => {};
+    const p = preferences({ send:(async (url: string, init: RequestInit = {}) => { if (init.method === 'PUT') await new Promise<void>(r => { let_go = r }); return s.send(url, init) }) as any }, { delayMs:0 });
+    await p.load();
+    local.setItem(TABS, '"account A"'); p.note(TABS);
+    await new Promise(r => setTimeout(r, 10));
+    p.stop(); s.rows.clear();
+    await p.load();                                                           // account B, which keeps no tabs
+    let_go(); await new Promise(r => setTimeout(r, 10));
+    expect(p.state.has(TABS)).toBe(false);
+  });
   it('without the route (404: switch off) nothing is read or written; after stop() nothing more is sent', async () => {
     const off = server({}, 404);
     const p = preferences(off, { delayMs:0 });

@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=3e2d6fdaa0e71403fd787e3f584871af096a8fad7980550b5b6a234121cc740f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=4c4b105d67445e8c07c3b7409e4c751b1d560f6fbe32902d6e0fafd709056a74 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -24,6 +24,8 @@ var EdgeWorkspace = (() => {
   var workspace_tabs_exports = {};
   __export(workspace_tabs_exports, {
     COPY_EVENT: () => COPY_EVENT,
+    HAND: () => HAND,
+    HAND_MESSAGE: () => HAND_MESSAGE,
     ID_CHARS: () => ID_CHARS,
     KEPT_LOADED: () => KEPT_LOADED,
     MAX_TABS: () => MAX_TABS,
@@ -39,6 +41,8 @@ var EdgeWorkspace = (() => {
     WIN_ID: () => WIN_ID,
     WS_KEY: () => WS_KEY,
     Workspace: () => Workspace,
+    accountPage: () => accountPage,
+    alertChart: () => alertChart,
     changeOf: () => changeOf,
     copyPairs: () => copyPairs,
     copyText: () => copyText,
@@ -108,12 +112,12 @@ var EdgeWorkspace = (() => {
           return null;
         }
       },
-      async put(sha, bytes) {
+      async put(sha, bytes2) {
         const d = await open();
         if (!d) return;
         try {
           const store = d.transaction(REF_STORE, "readwrite").objectStore(REF_STORE);
-          await idbReq(store.put({ sha, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), size: bytes.byteLength, used: Date.now() }));
+          await idbReq(store.put({ sha, bytes: bytes2.buffer.slice(bytes2.byteOffset, bytes2.byteOffset + bytes2.byteLength), size: bytes2.byteLength, used: Date.now() }));
           const all = await idbReq(store.index("used").getAll());
           let total = all.reduce((t, r) => t + r.size, 0);
           for (const r of all) {
@@ -127,13 +131,13 @@ var EdgeWorkspace = (() => {
       }
     };
   }
-  async function sha256Hex(bytes) {
-    const d = await crypto.subtle.digest("SHA-256", bytes);
+  async function sha256Hex(bytes2) {
+    const d = await crypto.subtle.digest("SHA-256", bytes2);
     return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   var announcedSha = (a) => typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && Number.isSafeInteger(a.bytes) && a.bytes >= 0 ? a.sha256.toLowerCase() : null;
   var canHash = () => typeof crypto !== "undefined" && !!crypto.subtle;
-  var sameFile = async (bytes, a, sha) => bytes.byteLength === a.bytes && await sha256Hex(bytes) === sha;
+  var sameFile = async (bytes2, a, sha) => bytes2.byteLength === a.bytes && await sha256Hex(bytes2) === sha;
   var credentialsFor = (url) => url.startsWith("/") && !url.startsWith("//") ? "same-origin" : "omit";
   async function readReferenceBytes(a, cache = refCache()) {
     const sha = canHash() ? announcedSha(a) : null;
@@ -143,15 +147,15 @@ var EdgeWorkspace = (() => {
     }
     const r = await fetch(a.url, { credentials: credentialsFor(a.url) });
     if (!r.ok) throw new Error(`reference file: HTTP ${r.status}`);
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes2 = new Uint8Array(await r.arrayBuffer());
     if (sha) {
-      if (!await sameFile(bytes, a, sha)) throw new Error("reference file: not the announced bytes");
-      if (cache) cache.put(sha, bytes);
-    } else if (canHash() && typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && await sha256Hex(bytes) !== a.sha256.toLowerCase()) throw new Error("reference file: not the announced bytes");
-    return bytes;
+      if (!await sameFile(bytes2, a, sha)) throw new Error("reference file: not the announced bytes");
+      if (cache) cache.put(sha, bytes2);
+    } else if (canHash() && typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && await sha256Hex(bytes2) !== a.sha256.toLowerCase()) throw new Error("reference file: not the announced bytes");
+    return bytes2;
   }
-  async function referenceJson(bytes) {
-    const text = bytes[0] === 31 && bytes[1] === 139 ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(bytes);
+  async function referenceJson(bytes2) {
+    const text = bytes2[0] === 31 && bytes2[1] === 139 ? await new Response(new Blob([bytes2]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(bytes2);
     return JSON.parse(text);
   }
   function referenceRows(doc) {
@@ -243,6 +247,103 @@ var EdgeWorkspace = (() => {
   }
   var copyText = (pairs) => pairs.map(([c, f]) => `${c}:${f}`).join(" ");
 
+  // shared/workspace-account.ts
+  var ACCOUNT_KEY = "edge-workspace-account";
+  var ACCOUNT_BYTES = 6e4;
+  var ACCOUNT_WAIT = 2e3;
+  var GRID_KEY = "ml.grid";
+  var CELL_SPACE = "mc.";
+  var CELL_PART = /^[1-9]\.[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
+  var isTabSetting = (key) => !!key && (key === GRID_KEY || key.startsWith(CELL_SPACE));
+  var isRec = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  var parsed = (raw) => {
+    try {
+      const o = raw ? JSON.parse(raw) : null;
+      return isRec(o) ? o : null;
+    } catch {
+      return null;
+    }
+  };
+  var bytes = (text) => new TextEncoder().encode(JSON.stringify(text)).length;
+  function settingsOf(ids, chartTabs, keys, get) {
+    const grid = parsed(get(GRID_KEY)), own = isRec(grid?.tabs) ? grid.tabs : {}, out = {};
+    const { tabs: _tabs, ...top } = grid || {};
+    for (const id of ids) {
+      const { at: _at, ...g } = isRec(own[id]) ? own[id] : chartTabs.has(id) ? top : {};
+      const c = {}, space = `${CELL_SPACE}${id}.`;
+      for (const key of keys) if (key.startsWith(space) && CELL_PART.test(key.slice(space.length))) {
+        const v = get(key);
+        if (v !== null) c[key.slice(space.length)] = v;
+      }
+      const one = { ...Object.keys(g).length ? { g } : {}, ...Object.keys(c).length ? { c: Object.fromEntries(Object.entries(c).sort(([a], [b]) => a < b ? -1 : 1)) } : {} };
+      if (Object.keys(one).length) out[id] = one;
+    }
+    return out;
+  }
+  function accountText(tabs, active, on, set, at, max = ACCOUNT_BYTES) {
+    const mid = Math.max(0, tabs.findIndex((t) => t.id === active));
+    const near = tabs.map((t, i) => [t.id, Math.abs(i - mid)]).sort((a, b) => a[1] - b[1]).map(([id]) => id).filter((id) => set[id]);
+    for (let n = near.length; ; n--) {
+      const kept = new Set(near.slice(0, n));
+      const text = JSON.stringify({ v: 1, at, on, active, tabs, set: Object.fromEntries(tabs.filter((t) => kept.has(t.id)).map((t) => [t.id, set[t.id]])) });
+      if (n === 0 || bytes(text) <= max) return text;
+    }
+  }
+  function readAccount(text) {
+    const o = parsed(text);
+    if (!o || o.v !== 1 || !Array.isArray(o.tabs)) return null;
+    return { v: 1, at: Number.isFinite(o.at) ? o.at : 0, on: o.on === true, active: typeof o.active === "string" ? o.active : null, tabs: o.tabs.filter(isRec), set: isRec(o.set) ? o.set : {} };
+  }
+  function signature(text) {
+    const a = readAccount(text);
+    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set]) : "";
+  }
+  function settingsBack(a, ids, grid, now) {
+    const out = [], was = parsed(grid) || {}, tabs = isRec(was.tabs) ? { ...was.tabs } : {};
+    let arranged = false;
+    for (const id of ids) {
+      const s = a.set[id];
+      if (!TAB_ID.test(id) || !isRec(s)) continue;
+      if (isRec(s.g)) {
+        tabs[id] = { ...s.g, at: now };
+        arranged = true;
+      }
+      if (isRec(s.c)) {
+        for (const [part, v] of Object.entries(s.c)) if (CELL_PART.test(part) && typeof v === "string") out.push([`${CELL_SPACE}${id}.${part}`, v]);
+      }
+    }
+    if (arranged) out.push([GRID_KEY, JSON.stringify({ ...was, tabs })]);
+    return out;
+  }
+  function accountPage(text, opens) {
+    const a = readAccount(text);
+    if (!a?.on) return null;
+    const mine = a.tabs.filter((t2) => typeof t2.page === "string" && opens(t2.page)), t = mine.find((t2) => t2.id === a.active) || mine[0];
+    return t ? { page: t.page, sym: typeof t.sym === "string" ? t.sym : null } : null;
+  }
+
+  // shared/alert-open.ts
+  var HAND = "edgeAlert";
+  var HAND_MESSAGE = "alert-chart";
+  var TICKER = /^[A-Z0-9]{1,12}$/;
+  var LAYOUT = /^lay_[0-9a-f]{32}$/;
+  var TF = /^(?:\d{1,2}[mh]|[DWM])$/;
+  var terminalTf = (tf) => ({ "1D": "D", "1W": "W", "1M": "M" })[tf] || tf;
+  var isRec2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  function layoutOf(conditions) {
+    const all = Array.isArray(conditions) ? conditions.filter(isRec2) : [];
+    const named = [
+      ...all.map((c) => isRec2(c.drawing) ? c.drawing.layout_id : null),
+      ...all.flatMap((c) => Array.isArray(c.src) ? c.src.map((r) => isRec2(r) ? r.layout_id : null) : [])
+    ];
+    return named.find((l) => typeof l === "string" && LAYOUT.test(l)) ?? null;
+  }
+  function alertChart(a) {
+    if (!isRec2(a) || typeof a.ticker !== "string" || !TICKER.test(a.ticker)) return null;
+    const tf = typeof a.timeframe === "string" ? terminalTf(a.timeframe) : "";
+    return { alert: typeof a.alert_id === "string" ? a.alert_id : "", ticker: a.ticker, tf: TF.test(tf) ? tf : null, layout: layoutOf(a.conditions) };
+  }
+
   // shared/workspace-tabs.ts
   var MAX_TABS = 8;
   var KEPT_LOADED = MAX_TABS;
@@ -251,16 +352,16 @@ var EdgeWorkspace = (() => {
   var RESULTS_SHOWN = 8;
   var NEW = "new";
   var SHELL_KEYS = { KeyT: "new tab", KeyW: "close the tab" };
-  var TICKER = /^[A-Z0-9]{1,12}$/;
+  var TICKER2 = /^[A-Z0-9]{1,12}$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var ID_CHARS = 8;
-  function randomTabId(bytes = (n) => {
+  function randomTabId(bytes2 = (n) => {
     const a = new Uint8Array(n);
     if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") return crypto.getRandomValues(a);
     for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
     return a;
   }) {
-    return "t" + Array.from(bytes(ID_CHARS), (b) => (b % 36).toString(36)).join("");
+    return "t" + Array.from(bytes2(ID_CHARS), (b) => (b % 36).toString(36)).join("");
   }
   function validQuote(q) {
     const x = q;
@@ -305,7 +406,7 @@ var EdgeWorkspace = (() => {
       return this.tabs.findIndex((t) => t.id === id);
     }
     symOf(page, sym) {
-      return this.symbolic(page) && sym && TICKER.test(sym) ? sym : null;
+      return this.symbolic(page) && sym && TICKER2.test(sym) ? sym : null;
     }
     order() {
       this.tabs.sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -346,7 +447,7 @@ var EdgeWorkspace = (() => {
     /** the Terminal of the tab moved to another ticker (it says so after a choice) */
     follow(id, sym) {
       const t = this.get(id);
-      if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
+      if (!t || !this.symbolic(t.page) || !TICKER2.test(sym) || t.sym === sym) return false;
       t.sym = sym;
       delete t.q;
       this.remember(t.page, sym);
@@ -576,8 +677,16 @@ var EdgeWorkspace = (() => {
     stage.appendChild(loadBox);
     const starting = /* @__PURE__ */ new Set();
     const addBtn = host.querySelector(".ws-add");
+    function fromAccount() {
+      const a = readAccount(localStorage.getItem(ACCOUNT_KEY));
+      if (!a) return null;
+      const tabs = a.tabs.filter((t) => t.page === NEW || typeof t.page === "string" && !!pageInfo(t.page) && link.framed(t.page));
+      for (const [settingKey, value] of settingsBack(a, tabs.map((t) => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+      return { v: 1, tabs, active: a.active, recent: [] };
+    }
     try {
-      model.restore(JSON.parse(localStorage.getItem(WS_KEY) || "null"));
+      const own = localStorage.getItem(WS_KEY);
+      model.restore(own ? JSON.parse(own) : fromAccount());
     } catch {
     }
     const win = "w" + randomTabId().slice(1);
@@ -596,12 +705,46 @@ var EdgeWorkspace = (() => {
       }
     };
     const openIds = () => model.tabs.map((t) => t.id);
-    const persist = () => writeWs({ ...model.save(), open: withOpen(readWs()?.open, win, openIds(), Date.now()) });
+    const persist = () => {
+      writeWs({ ...model.save(), open: withOpen(readWs()?.open, win, openIds(), Date.now()) });
+      accountSoon();
+    };
     const beat = () => {
       if (destroyed) return;
       const was = readWs();
       if (was) writeWs({ ...was, open: withOpen(was.open, win, openIds(), Date.now()) });
     };
+    const accountNow = () => {
+      const s = model.save();
+      return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter((t) => t.page === link.tickerPage).map((t) => t.id)), Object.keys(localStorage), (settingKey) => localStorage.getItem(settingKey)), Date.now());
+    };
+    let accountTimer = 0, accountSig = null;
+    const keepOnAccount = (always = false) => {
+      if (accountTimer) clearTimeout(accountTimer);
+      accountTimer = 0;
+      if (destroyed) return;
+      try {
+        const text = accountNow(), sig = signature(text);
+        if (!always && sig === accountSig) return;
+        accountSig = sig;
+        localStorage.setItem(ACCOUNT_KEY, text);
+        link.saved?.(false);
+      } catch {
+      }
+    };
+    const accountSoon = () => {
+      if (accountTimer) clearTimeout(accountTimer);
+      accountTimer = setTimeout(keepOnAccount, ACCOUNT_WAIT);
+    };
+    const onSetting = (e) => {
+      if (isTabSetting(e.key) && e.newValue !== null) accountSoon();
+    };
+    addEventListener("storage", onSetting);
+    const onHide = () => {
+      if (accountTimer) keepOnAccount();
+      link.saved?.(true);
+    };
+    addEventListener("pagehide", onHide);
     const leave = () => {
       const was = readWs();
       if (was) writeWs({ ...was, open: withOpen(was.open, win, null, Date.now()) });
@@ -1180,7 +1323,7 @@ var EdgeWorkspace = (() => {
       },
       follow(page, sym, how) {
         if (destroyed || !pageInfo(page)) return;
-        sym = page === link.tickerPage && sym && TICKER.test(sym) ? sym : null;
+        sym = page === link.tickerPage && sym && TICKER2.test(sym) ? sym : null;
         const cur = model.current;
         if (cur && cur.page === page && (sym === null || cur.sym === sym)) {
           syncFrames();
@@ -1239,12 +1382,19 @@ var EdgeWorkspace = (() => {
       activeTab() {
         return model.current;
       },
+      keep() {
+        keepOnAccount(true);
+      },
       tabOfWindow(w) {
         for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id);
         return null;
       },
       destroy(forget = false) {
+        if (!forget && accountTimer) keepOnAccount();
         destroyed = true;
+        if (accountTimer) clearTimeout(accountTimer);
+        removeEventListener("storage", onSetting);
+        removeEventListener("pagehide", onHide);
         closeMenu();
         host.remove();
         frames.clear();
@@ -1257,12 +1407,17 @@ var EdgeWorkspace = (() => {
         doc.removeEventListener("resume", beat);
         if (forget) try {
           localStorage.removeItem(WS_KEY);
+          localStorage.removeItem(ACCOUNT_KEY);
         } catch {
         }
         else leave();
       }
     };
     if (!model.tabs.length) model.open(NEW, null, null);
+    try {
+      if (readAccount(localStorage.getItem(ACCOUNT_KEY)) || model.tabs.every((t) => t.page === NEW)) accountSig = signature(accountNow());
+    } catch {
+    }
     drawStrip();
     return api;
   }
