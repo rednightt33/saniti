@@ -72,7 +72,9 @@ families. Pure module: no DOM, no Node API, no clock.
    or another wedge ending on the same last low are one structure, one pattern. Of the drawings of one wedge that break
    out at the same bar, the one shown holds the price best (`fit`, CP140): the fewest closes outside its lines from its
    first point to its last, then the most swings touching a line, then the longest; the breakout bar and the signal are
-   the same whichever is drawn.
+   the same whichever is drawn. A close at most `wedge.lineTol` of the width past a line stands on it (CP142: 3.1%,
+   derived from the user's screenshot cases by `scripts/chart_pattern_limits.py` `line_tol`; with none, one close 1.7% past
+   the line hid ANTM daily 2018, the user's wedge, behind a small one inside it).
 8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known, in
    time order; a reversal's first is `lead_in`, CP82: the start of the leg into its first bottom, for a chart to draw and
    read by no rule; `times.start` is the anchor after it), lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
@@ -275,7 +277,11 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
 
 - **Marks** come from the user's eye on the shape, never from the outcome (the method the user approved): `textbook`
   (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
-  bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`). `volumeDriesUp` stays in the output as a
+  bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`), `tidy` (CP144, the user 2026-12-23: a confirmed
+  falling or rising wedge whose three distances in bars, A to C and C to E between its lows and B to D between its highs,
+  are about as long: the longest at most `wedge.tidyMax` times the shortest, 1.88, the median of the wedges the user
+  accepted; fingerprint `gap_ratio`; absent where no low stands before the first high; in the engine's output only, on no
+  page yet). `volumeDriesUp` stays in the output as a
   neutral fact and is never shown as quality (CP49, after it failed the final test).
 - **Profiles:** Strict (`FLAG_V0`) by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose; the scheduled scans scan
   both (CP72 (b)).

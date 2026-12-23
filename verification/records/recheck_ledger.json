@@ -43103,6 +43103,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1017",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: wedges",
+   "run": "",
+   "finding_id": "M1017",
+   "title": "The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it",
+   "finding": "ERRORS M1017 symptom: on ANTM daily, Jul 2018 to Jan 2019, the user draws one falling wedge over the whole fall to the low of 27 Nov 2018 ('ANTM 2018 tetap wedge', 'antm 2018 sebetulny wedge'); both profiles showed only a wedge of 39 bars starting 8 Oct inside it.",
+   "errors": [
+    "M1017"
+   ],
+   "fix_commits": [
+    "8b6bea2"
+   ],
+   "fix_note": "ERRORS M1017",
+   "runs_on": "branch",
+   "author_test": "By its author only: consolidation 25 tests pass (two new: the shown drawing under a growing tolerance, the mark tidy), reversal and wave 20, the limits' tests 9; the seven wedge screenshot cases found in both profiles, every must-refuse case refused; the channels of gallery I1 still refused. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan datasets/antm_1d Jul 2018 to Jan 2019 in both profiles: the shown falling wedge runs from the low of 5 Sep to the low of 27 Nov 2018; set wedge.lineTol to 0 and see the small wedge of 8 Oct shown again; check that no wedge's breakout bar, stage or id set changes with lineTol (only which drawing is shown), and that a confirmed wedge's shown drawing never changes when later bars arrive; run scripts/chart_pattern_limits.py --check; look for another choice among drawings made by an exact count on a line.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1017; EXEC.md EXEC-CHART-PATTERNS CP142, CP144, CP145",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1012",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (type A)",

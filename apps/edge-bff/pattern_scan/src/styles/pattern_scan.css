@@ -128,7 +128,7 @@ body{background:var(--bg);color:var(--text);margin:0}
 .qt{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--qc);white-space:nowrap}.qt .qd{width:7px;height:7px;border-radius:50%;background:var(--qc);flex:none}
 .q-forming{--qc:var(--text-3)}.q-await{--qc:var(--amber-tag)}.q-conf{--qc:var(--blue-tag)}.q-hit{--qc:var(--green-tag)}.q-fail{--qc:var(--red-tag)}.q-exp{--qc:var(--text-3)}.q-nob{--qc:var(--text-3)}
 .tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;font-size:10.5px;font-weight:600;white-space:nowrap;vertical-align:1px}
-.tag.tb{background:var(--blue-bg);color:var(--blue-tag)}.tag.ltf{background:var(--amber-bg);color:var(--amber-tag)}.tag.td{background:var(--sel);color:var(--text-2)}
+.tag.tb{background:var(--blue-bg);color:var(--blue-tag)}.tag.ltf{background:var(--amber-bg);color:var(--amber-tag)}
 
 /* the glyphs: 16 px, stroke 1.6, currentColor; coloured by direction in the table, the title and the pattern list */
 svg.pgl{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}

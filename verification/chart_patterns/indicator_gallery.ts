@@ -18,6 +18,10 @@
                         the first one found, n that are reported only since a wedge's size counts its first low, the rest
                         (24 - 2n) as before (I5, CP141)
 
+     --tidy <n>         with --plain, what CP142 and CP144 changed: n wedges now shown by another drawing than with no
+                        tolerance at the lines (wedge.lineTol 0), and of the rest half carry the mark tidy, half have
+                        their longest distance at least UNEVEN times the shortest (I6, CP145)
+
      --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
 
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
@@ -34,7 +38,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0'));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3;
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
@@ -44,7 +48,7 @@ const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
 const r = rng(seed);
-type Item = Pattern & { ticker: string; group: string; redrawn: boolean; grown: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+type Item = Pattern & { ticker: string; group: string; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
@@ -59,6 +63,8 @@ for(const ticker of tickers){
   const atr = F.atr(all, {}).atr, e20 = F.ema(all, { length: 20 }).ema, s50 = F.sma(all, { length: 50 }).sma;
   const away = (s: (number | null)[], i: number, d: number) => typeof s[i] === 'number' && typeof atr[i] === 'number' && (atr[i] as number) > 0 ? d * (all.C[i] - (s[i] as number)) / (atr[i] as number) : null;
   const found = scanPatterns(st, cfg).patterns as Pattern[];
+  /* the drawings shown when any close past a line counts as outside it (before CP142) */
+  const strictLine = TIDY ? new Set((scanPatterns(st, { ...cfg, consolidation: { ...cfg.consolidation, wedge: { ...cfg.consolidation.wedge, lineTol: 0 } } }).patterns as Pattern[]).filter(x => !x.duplicateOf).map(x => x.id)) : null;
   for(const p of found){
     /* every drawing of this wedge: one shown before under another drawing is not a new picture */
     const same = p.duplicateOf ? [] : found.filter(x => x === p || x.duplicateOf === p.id);
@@ -73,16 +79,17 @@ for(const ticker of tickers){
     const lows = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'L' : 'H')), first = p.anchors[0], up = p.lines.find(l => l.role === (p.dir === 1 ? 'upper' : 'lower'));
     const Z = (p.fingerprint.size_pct as number) * Math.abs(lows[0].price), size = up && first === lows[0] ? Math.max(Z, p.dir * (up.a.price + up.slope * (first.index - up.a.index) - first.price)) : Z;
     const grown = WEDGE && (p.fingerprint.size_atr as number) * Z / size < cfg.consolidation.wedge.minHeightAtr; if(grown) count.grown = (count.grown ?? 0) + 1;
-    const cell = CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
+    const moved = strictLine !== null && !strictLine.has(p.id), gap = p.fingerprint.gap_ratio ?? null; if(moved) count.moved = (count.moved ?? 0) + 1;
+    const cell = TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE) lt = Math.min(cut, p.anchors[0].index + (p.fingerprint.bars_inside as number));   // the bar the price left the wedge, as the engine read it
-    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, redrawn, grown, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
 }
-console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count }));
+console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count, pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
 const picked: Item[] = [], used = new Set<string>();
-const parts: [string, number][] = CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
+const parts: [string, number][] = TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
 for(const [group, many] of parts) for(let i = 0; i < many; i++){            // up and down in turn, one stock once where it can
   const cell = [pools[`${group} ${i % 2 ? 1 : -1}`], pools[`${group} ${i % 2 ? -1 : 1}`]].find(c => c?.length); if(!cell) break;
   const fresh = cell.filter(p => !used.has(p.ticker)), from = fresh.length ? fresh : cell, p = from[Math.floor(r() * from.length)];
@@ -92,8 +99,8 @@ const svgs: string[] = [], key: unknown[] = [], items: { id: string; dir: string
 picked.forEach((p, i) => {
   const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
   svgs.push(renderSvg(stocks.get(p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
-  items.push({ id, dir: NAME[p.type] });
-  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, redrawn: p.redrawn, grown: p.grown, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+  items.push({ id, dir: NAME[p.type] + (TIDY && p.flags.tidy ? ' · tanda RAPI' : '') });   // the mark as a page would show it (the user 2026-12-23: "coba pasang tanda rapi dan kirimkan lagi sample")
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
 fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, items: key }, null, 1));
@@ -118,7 +125,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict. ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.</p>
+<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict. ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.${TIDY ? ' Tanda RAPI di judul = jarak antartitik (A ke C, B ke D, C ke E) hampir sama panjang; tanda ini tidak menolak apa pun.' : ''}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${ASK}</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

@@ -4,8 +4,7 @@ EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pat
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
 (`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
 PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
-button) and lists them; filters only hide what the scan found. No score: the only quality marks shown are Textbook (CP50) and, on a wedge,
-Tidy (CP144, the user 2026-12-23: "coba pasang tanda rapi").
+button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50).
 Every pattern is named "Potential <name>" on the page.
 
 CP55 B, CP56, CP57 (the user 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"; "ketika
@@ -85,7 +84,6 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `stage` | `forming`, `awaiting`, `confirmed`, `reached`, `failed`, `expired` (`ambiguous` is sent as `failed`) |
 | `textbook` | the engine's `flags.textbook === true` |
 | `lower_tf` | `flags.lowerTimeframe === true` (a sideways box short enough to read as a channel on a lower timeframe) |
-| `tidy` | `flags.tidy === true`: a confirmed wedge whose three distances between its points (A to C, B to D, C to E) are about as long (CP144); absent from a row of an older worker |
 | `box_bars` | for the sideways types, the box's bars (`fingerprint.box_bars` when present), else null |
 | `vol_ratio` | for the flags and pennants, `fingerprint.volume_consolidation_to_pole` (a plain fact, CP49), else null |
 | `t_start`, `t_seen`, `t_complete`, `t_confirmed`, `t_outcome` | bar keys of `times.*` (1D `YYYY-MM-DD`; 4h, 1h, 15m `YYYY-MM-DD HH:MM`, the bar's open time in WIB), null when not yet |
