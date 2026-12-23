@@ -24,11 +24,11 @@ import { firstBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 const OPEN_W = { minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, levelFloor: 0, maxLevelHeight: 1000000, lineTol: 0, tidyMax: 100, maxSkip: 2 };
+  maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, lineTol: 0, tidyMax: 100, maxSkip: 2 };
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['consolidation'], consolidation: { ...P.consolidation, wedge: { ...P.consolidation.wedge, ...OPEN_W } } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 /* the galleries drawn from Strict (their keys may not say) */
-const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I8', 'I9']);
+const STRICT_TAGS = new Set(['W1', 'D1']), CLAIM_READ = new Set(['I1', 'I2', 'I3', 'I4', 'I5']);
 const datasetOf = new Map<string, string>();
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const stocks = new Map<string, Stock>(), full = new Map<string, Pattern[]>();
@@ -78,9 +78,6 @@ function figures(p: Pattern, st: Stock, seenAt?: string, cutKey?: string | null)
     shortest_leg: r6(val(p, 'shortest_leg_bars')), last_leg: r6(val(p, 'last_leg_bars')), last_low_short: r6(val(p, 'last_low_reaches_previous_low')),
     /* the longest over the shortest of its three distances (CP144) */
     gap_ratio: r6(f.gap_ratio ?? null),
-    /* how far the floor moves over the wedge, a share of the opening height (CP147): chart_pattern_limits.py picks the fall
-       at or under which a floor is level, and the height such a wedge may have */
-    floor_fall: r6(f.floor_fall ?? null),
     /* the bars it waited after leaving the wedge against the bars it spent inside (I1 i18) */
     wait: at ? end - left : null, wait_share: at && left > first ? r6((end - left) / (left - first)) : null, confirmed: p.times.confirmed !== null };
 }
@@ -110,17 +107,7 @@ function row(source: string, kind: string, answer: string, whole: Stock, st: Sto
   const ref = cut !== undefined ? st.T.indexOf(whole.T[cut]) : p.times.confirmed ?? (seenAt ? st.T.findIndex(t => t >= seenAt) : st.T.length - 1);
   rows.push({ source, kind, type: p.type, answer, set, figures: figs, indicators: indicatorFigures(whole, st, p, ref) });
 }
-const ANSWERS = fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8').split('\n').filter(l => /^[A-Z]\d+ /.test(l));
-/* a picture shown again (indicator_gallery.ts --again, gallery I8, CP148): its new answer stands for the old one, an
-   unsure one too; the key of the later gallery names the earlier picture */
-const again = new Set<string>();
-for(const line of ANSWERS){
-  const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'wedge_gallery', `key-${tag}.json`);
-  if(!fs.existsSync(keyFile)) continue;
-  const answered = new Set(rest.map(a => a.split('=')[0]));
-  for(const x of JSON.parse(fs.readFileSync(keyFile, 'utf8')).items as { id: string; again?: string | null }[]) if(x.again && answered.has(x.id)) again.add(x.again.replace(':', ' '));
-}
-for(const line of ANSWERS){
+for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8').split('\n').filter(l => /^[A-Z]\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'wedge_gallery', `key-${tag}.json`);
   /* D1 was drawn by the engine of CP93, whose last low followed the price without a limit: the same points' last low now
      stands elsewhere, so its answers (several about that last point, "titik terakhir janggal") describe no figure of the
@@ -137,7 +124,6 @@ for(const line of ANSWERS){
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; cut_date_index?: number; cut?: number } | undefined;
-    if(again.has(`${tag} ${id}`)) continue;                             // answered again later
     if(answer === 'R' && !IND) continue;                                // unsure: counts for neither side of a limit
     if(!it) throw new Error(`wedge_answer_labels: ${tag} ${id} is not in its key`);
     const cutIdx = it.cut_date_index ?? it.cut;

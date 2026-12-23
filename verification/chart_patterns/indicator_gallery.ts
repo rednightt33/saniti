@@ -32,8 +32,8 @@
                         --tall-from when not given) on a floor that moves at most --flat-to whose first swing takes at
                         least --first-from (a third) of the wedge; of the rest half at least --tall-from ATR tall on such a
                         floor with a shorter first swing, half as tall with as long a first swing on a floor that slopes
-                        more. Drawn with the height limit of a level floor off (wedge.levelFloor 0), so the wedges it
-                        refuses are in
+                        more. (I9 was drawn while the engine held such wedges to a height, with that limit off; the
+                        engine holds them to none since it returned to the checkpoint, CP153)
 
      --again <list>     pictures answered before, drawn again by the engine as it is, to be judged again (I8, CP148): a list
                         of gallery and picture, "S1:w20,K1:k01". Each is read from its key (stock, pattern id, the bar it was
@@ -60,8 +60,7 @@ const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); re
 const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM)));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
-const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), base = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] },
-  cfg = FIRST ? { ...base, consolidation: { ...base.consolidation, wedge: { ...base.consolidation.wedge, levelFloor: 0 } } } : base;
+const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
 const NAME: Record<string, string> = WEDGE ? { falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge' }
   : { double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top' };
 const seen = new Set<string>();
@@ -121,7 +120,7 @@ const picked: Item[] = [], used = new Set<string>();
 /* --again: the picture by its key, on the bars up to the bar it was cut at, as the engine draws that pattern today */
 if(AGAIN){
   const w = cfg.consolidation.wedge, opened = { ...cfg, consolidation: { ...cfg.consolidation, wedge: { ...w, minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
-    maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1, levelFloor: 0 } } };
+    maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1 } } };
   for(const ref of AGAIN.split(',')){
     const [tag, old] = ref.split(':'), it = (JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, `key-${tag}.json`), 'utf8')).items as { id: string; ticker: string; patternId: string; cut?: number; cut_date_index?: number }[]).find(x => x.id === old);
     if(!it) throw new Error(`indicator_gallery: ${ref} is in no key`);
@@ -131,7 +130,7 @@ if(AGAIN){
     if(!p) throw new Error(`indicator_gallery: ${ref} is not found by the engine`);
     const cut = p.times.confirmed ?? st.T.length - 1;
     stocks.set(ref, st);
-    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, group: 'again', floorFall: (p.fingerprint.floor_fall as number | null) ?? null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
+    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, group: 'again', floorFall: null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
   }
 }
 const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long_flat -1']?.length ?? 0));

@@ -62,3 +62,6 @@ I9 i01=R i02=Y i03=R i04=Y i05=Y i06=Y i07=R i08=Y i09=R i10=R i11=Y i12=Y i13=R
 # first swing on a level floor 6 and 3; a long first swing on a floor that slopes 7 and 1. The claim's first half does not
 # hold (at least 3 of those 5 refused: none); the first swing is not built. Of I9's 14 wedges at least 8 ATR tall on a
 # level floor none is refused, where I7 had 8 of 12 from the same pool: gallery I10 shows those refusals again (CP152).
+# 2026-12-23, the user: "kembalikan saja mesin ke checkpoint yang tadi saya remark deh" (EXEC CP153). The engine, its limits
+# and the labels script stand as at the checkpoint (the engine that drew I6): the answers of I6 to I9 above are kept as
+# they were given and set no limit (the script reads the claims up to I5; a picture answered again keeps both answers here).

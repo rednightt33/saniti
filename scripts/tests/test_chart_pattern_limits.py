@@ -34,7 +34,6 @@ def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
     import json
     import chart_pattern_limits as L
     _, items = L.wedge_share(json.loads(L.LABELS_W.read_text())['items'])
-    _, items, _ = L.wedge_level(items)
     saved = (L.LIMITS, L.REFUSE, L.BASE)
     L.family(L.LIMITS_W, L.wedge_refuse(items), L.BASE_W)
     try:
@@ -74,27 +73,3 @@ def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
     items = [item('Y', 0.5 + i / 100, 0.3 + i / 100) for i in range(30)] + [item('N', 0.6, 0.8)]
     share, at = L.wedge_share(items)
     assert share == 0.3 and at[-1]['empty_run'] == 0.8
-
-
-def test_the_floor_that_counts_as_level_is_the_one_that_parts_the_answers():
-    """M1018, CP147: tall wedges on a level floor are refused, as tall on a floor that slopes are accepted: the cut falls
-    between the two floors and the height between the accepted and the refused; answers no cut parts set no limit"""
-    sys.path.insert(0, str(ROOT / 'scripts'))
-    import chart_pattern_limits as L
-    base = {l[1]: v for l in L.LIMITS_W for v in [(L.BASE_W['strict'][l[0]])] if l[1] != 'level_size'}
-    item = lambda answer, size, fall: {**base, 'answer': answer, 'kind': 'gallery', 'type': 'falling_wedge', 'source': '', 'size': size, 'floor_fall': fall}
-    low = [item('Y', 4 + i / 10, 0.05 + i / 200) for i in range(20)]                 # level floor, low: accepted
-    slope = [item('Y', 12 + i / 10, 0.5 + i / 100) for i in range(20)]               # tall, the floor slopes: accepted
-    tall = [item('N', 12 + i, 0.05 + i / 100) for i in range(8)]                     # tall on a level floor: refused
-    cut, at, _ = L.wedge_level(low + slope + tall)
-    assert 0.145 < cut < 0.5, cut
-    assert [i['level_size'] for i in at[-8:]] == [12 + i for i in range(8)] and all(i['level_size'] is None for i in at[20:40])
-    saved = (L.LIMITS, L.REFUSE, L.BASE)
-    L.family(L.LIMITS_W, {'N'}, L.BASE_W)
-    try:
-        strict, loose, _, _ = L.derive(at)
-    finally:
-        L.family(*saved)
-    assert 5.9 <= strict['maxLevelHeight'] <= loose['maxLevelHeight'] < 12, (strict['maxLevelHeight'], loose['maxLevelHeight'])
-    cut, at, said = L.wedge_level(low + slope)
-    assert cut == 0.0 and all(i['level_size'] is None for i in at) and said == 'no cut parts the answers'

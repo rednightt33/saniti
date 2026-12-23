@@ -78,13 +78,6 @@ export interface WedgeConfig {
       maxEmptyRun of the bars inside (CP134, gallery I2 i20 and i23, "ada gap besar X"; CP136, I3 i14, "ada space X
       besar": lines touched at their two ends, the price far off for four fifths of the way); both derived from the answers */
   emptyOver: number; maxEmptyRun: number;
-  /** a wedge whose floor (the line it leans on: a falling wedge's lower line) moves at most levelFloor of the opening
-      height over the wedge is at most maxLevelHeight ATR tall (CP147, the user 2026-12-23 on gallery I6 i24: "tinggi A dan
-      B. Sepertinya kalau dia terlalu tinggi, jatuhnya bukan channel lagi"; on I7 i02: "terlalu tinggi"). On a level floor
-      the height is one swing up and all the way down again, not a wedge that narrows as it falls: of the answered wedges
-      with such a floor the user refused 1 in 20 under 10 ATR and 2 in 3 above. A floor that slopes more is held to no
-      height (2 refused of 33 as tall). Both derived from the answers */
-  levelFloor: number; maxLevelHeight: number;
   /** which of a wedge's drawings is shown (consolidation.ts `fit`): a close past a line by at most this share of the width
       there stands on the line, not outside it (CP142, ANTM daily 2018: one close 1.7% past the line hid the wedge the user
       drew behind a small one inside it); it moves no gate, no breakout. Derived from the user's cases */
@@ -372,7 +365,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const WEDGE_RULES: [keyof WedgeConfig, number, number, boolean][] = [
-  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxWaitShare', 0, 5000, false], ['emptyOver', 0, 1, false], ['maxEmptyRun', 0, 1, false], ['levelFloor', 0, 5, false], ['maxLevelHeight', 0, 1000000, false], ['lineTol', 0, 1, false], ['tidyMax', 1, 100, false], ['maxSkip', 0, 10, true],
+  ['minAnchorSpan', 0, 1, false], ['minConverge', 0, 1, false], ['maxDrift', 0, 20, false], ['minLegBars', 1, 500, true], ['minLastLegBars', 1, 500, true], ['maxLastLowAbove', 0, 5, false], ['maxWaitBars', 1, 500, true], ['maxWaitShare', 0, 5000, false], ['emptyOver', 0, 1, false], ['maxEmptyRun', 0, 1, false], ['lineTol', 0, 1, false], ['tidyMax', 1, 100, false], ['maxSkip', 0, 10, true],
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['minOpenWidth', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number, number, boolean][] = [

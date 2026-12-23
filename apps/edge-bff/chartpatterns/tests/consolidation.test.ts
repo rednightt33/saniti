@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed wedge limits: the profiles' are derived from the user's answers (calibration.ts,
    CP109) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED_W = { minHeightAtr: 3, minBars: 15, maxBars: 120, minOpenWidth: 0.25, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4, minAnchorSpan: 0.3, minConverge: 0.2,
-  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, levelFloor: 0, maxLevelHeight: 1000000, lineTol: 0, tidyMax: 1.88, maxSkip: 2 };
+  maxDrift: 2, minLegBars: 4, minLastLegBars: 5, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 5000, emptyOver: 0.3, maxEmptyRun: 1, lineTol: 0, tidyMax: 1.88, maxSkip: 2 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['consolidation'], consolidation: { ...FLAG_V0.consolidation, wedge: FIXED_W } };
 /* the Strict profile with a wedge line allowed to pass over k swing points (wedge.maxSkip; the profile's own is 2) */
 const skipAt = (k: number): PatternConfig => ({ ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...ONLY.consolidation.wedge, maxSkip: k } } });
@@ -286,29 +286,6 @@ test('the mark tidy: the three distances between the points of a wedge about as 
   /* the mirror: a rising wedge carries the same mark */
   const m = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && p.type.endsWith('_wedge')).map(p => [p.times.confirmed, p.flags.tidy]).sort();
   assert.deepEqual(m(at(mirror(even, 260), 1.88)), m(at(even, 1.88)));
-});
-
-test('a wedge on a level floor is held to a height, one on a floor that slopes to none (CP147, galleries I6 and I7)', () => {
-  const B = fromCloses(path(130, [[97, 10], [112, 5], [95, 7], [103, 4], [93, 5], [120, 9]]));
-  const at = (S: typeof B, levelFloor: number, maxLevelHeight: number) => scanPatterns(S, { ...ONLY, consolidation: { ...ONLY.consolidation, wedge: { ...FIXED_W, levelFloor, maxLevelHeight } } });
-  const open = at(B, 0, 1000000), p = open.patterns.find(q => q.type === 'falling_wedge' && q.times.confirmed !== null && !q.duplicateOf)!; assert.ok(p, show(open));
-  const fall = p.fingerprint.floor_fall as number, size = p.fingerprint.size_atr as number; assert.ok(fall > 0 && size > 0, `${fall} ${size}`);
-  /* the figure: how far the lower line moves from the first point to the bar the price left the wedge, over the first width */
-  const line = (role: string) => { const q = p.lines.find(l => l.role === role)!; return (x: number) => q.a.price + q.slope * (x - q.a.index) }, x0 = p.anchors[0].index, x1 = x0 + (p.fingerprint.bars_inside as number);
-  assert.ok(Math.abs(fall - (line('lower')(x0) - line('lower')(x1)) / (line('upper')(x0) - line('lower')(x0))) < 1e-9, String(fall));
-  assert.ok(!p.checks.some(c => c.rule === 'height_on_level_floor'), 'no floor is level at levelFloor 0: the rule is not read');
-  const confirmed = (r: ScanResult, id: string) => r.patterns.some(q => q.id === id && q.times.confirmed !== null);
-  /* level and too tall: refused; level and low enough: reported; as tall on a floor that is not level: reported */
-  assert.equal(confirmed(at(B, fall + 0.01, size - 0.1), p.id), false, 'a level floor, taller than the limit');
-  assert.equal(confirmed(at(B, fall + 0.01, size + 0.1), p.id), true, 'a level floor, under the limit');
-  assert.equal(confirmed(at(B, fall - 0.01, size - 0.1), p.id), true, 'the floor slopes: no height limit');
-  const held = at(B, fall + 0.01, size + 0.1).patterns.find(q => q.id === p.id)!.checks.find(c => c.rule === 'height_on_level_floor')!;
-  assert.ok(held && Math.abs(held.value - size) < 1e-9 && held.pass, JSON.stringify(held));
-  /* the mirror: a rising wedge's floor is its upper line; the same wedges are refused */
-  const m = (r: ScanResult) => r.patterns.filter(q => q.times.confirmed !== null && q.type.endsWith('_wedge')).map(q => q.times.confirmed).sort();
-  for(const [f, h] of [[fall + 0.01, size - 0.1], [fall + 0.01, size + 0.1], [fall - 0.01, size - 0.1]]) assert.deepEqual(m(at(mirror(B, 260), f, h)), m(at(B, f, h)), `${f} ${h}`);
-  const up = at(mirror(B, 260), 0, 1000000).patterns.find(q => q.type === 'rising_wedge' && q.times.confirmed === p.times.confirmed && !q.duplicateOf)!;
-  assert.ok(up && Math.abs((up.fingerprint.floor_fall as number) - fall) < 1e-9, 'the mirror reads the same fall');
 });
 
 test('a wedge is as tall as its widest confirmed point, the first low before its first high included (CP140, BBRI 1H Feb 2026)', () => {
