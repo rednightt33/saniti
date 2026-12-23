@@ -27906,6 +27906,8 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   Notifications kini selebar mockup (452 px, sebelumnya 372 px).
 - Diuji pembuatnya saja: `test_telegram_alerts.py` 24 (Telegram tiruan, juga dengan peran `edge_bff_runtime`),
   `test_alerts.py` 34, `telegram_pairs.mjs` (mockup di samping build, setiap keadaan dan interaksi, 1440/390/360, gelap).
+- Dicek ulang di hasil akhir: 191 alert dari setiap indikator tersimpan (`flow_save_check.mjs`), `page_check`, `rail_check`,
+  `layouts_check`, `line_gap_pairs` dan `mockup_pairs` lolos.
 - Yang diperlukan untuk deploy: (1) bot baru di @BotFather oleh user, tokennya hanya di variabel Railway edge-bff; (2) DRYRUN
   lalu APPLY migrasi, sekaligus membaca apakah akun admin beta punya baris di `edge_bff.users`; (3) `main` maju (edge-bff
   beta) dan upload alert-worker; (4) variabel baru dicatat di `.railway/railway.ts`; (5) tes nyata di akun admin.
@@ -28034,9 +28036,8 @@ Gelombang 3 (L5) menunggu go.
   Mark all read di halaman Alerts kini tombol berbingkai dengan ikon centang seperti Export CSV (ERRORS M1004); klik baris
   Log yang belum dibaca menandai bunyi itu sudah dibaca (halaman Alerts dan panel Alerts Terminal; `POST /log/read {ids}`
   yang sudah ada). Baris di tab Alerts (daftar alert) tidak berubah: kliknya tetap membuka chart.
-- **Temuan di luar lingkup:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators pada `main` `fd772493` (juga tanpa
-  perubahan ini). Pemilik: sesi yang berikutnya mengubah tampilan Terminal (EXEC-REFINE-17DEC); pemicu: perubahan tampilan
-  Terminal berikutnya.
+- **Temuan di luar lingkup, selesai 2026-12-23:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators karena
+  dijalankan tanpa folder datanya; Terminal tidak salah. Cek itu kini menyebut data yang kurang dan tidak mulai (`712b4db0`).
 
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 

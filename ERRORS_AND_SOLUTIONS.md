@@ -9645,6 +9645,7 @@ in its staleness check.
 - **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
   between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
 - **General class:** a browser check that passes or fails on timing (KS-29).
+- **Seen again:** 2026-12-23, one run of `look_check11` on `b4d14693`, the same four readings (no change of the maps in it).
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
@@ -10001,19 +10002,24 @@ in its staleness check.
 - **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
 - **Lesson:** a change of what a Terminal action opens runs the browser checks of that action, not only the unit tests.
 
-### M1001 — The Terminal look check stops at the Indicators window on `main` `fd772493`, the public build too (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; open; not caused by this work)
+### M1001 — The Terminal look check stopped at the Indicators window for 30 s and said nothing of its missing data (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; fixed 2026-12-23 in `712b4db0`, a check only; tested by its author only)
 
-- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` times out at its first step waiting for
-  `#indMenu:not([hidden])` (line 172), on the build of this work and on the build of `main` `fd772493` without it.
-- **Root cause (SUSPECTED, not verified):** a change of the Terminal's toolbar or the stand-in since the last passing run
-  (look checks of round r2, 2026-12-18); a probe with the check's settings (FL03, the right panel open) opens `#indMenu` on
-  the same build, so the difference is in the check's own stand-in data or steps. M708 (the lab build) is the older form.
-  Check that confirms it: run the check on the commits between `f0b38993` and `fd772493` and find the first that fails.
-- **General class:** a look check left red by a change it was not run with (KS-29).
-- **Solution:** none yet; owner: the session that changes the Terminal's look next (EXEC-REFINE-17DEC), trigger: its next look
-  change. Gelombang 2's own look is measured by `layouts_check.mjs` and `rail_check.mjs`.
-- **Status:** open (EXEC-ALERT-LAYOUTS, "Temuan di luar lingkup").
-- **Lesson:** a look check is run on every Terminal look change, and its red is fixed or reported then.
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` timed out at its first step waiting for
+  `#indMenu:not([hidden])` (line 172), on the build of that work and on the build of `main` `fd772493` without it. On
+  2026-12-23, with made-up daily rows only, it stopped later, waiting for `[data-timeframe="1h"]` (line 870).
+- **Root cause (verified 2026-12-23):** the check was run without its data folder. Both logs of 2026-12-19 name
+  `/tmp/look11-…/look`, a folder nobody had filled, so the page had no price and its Indicators button opened nothing. The
+  same command on this branch without data stops at the same line; with the exported rows it runs to its end on this branch
+  and passes the step on `main` `c65e5bda`. The Terminal had no defect. The suspicion written first (a toolbar change of
+  `main`) was wrong.
+- **General class:** a check that starts without what it reads and fails somewhere else (KS-29). Every look check that uses
+  the stand-in `serve.mjs` could do it.
+- **Solution:** `serve.mjs` refuses to start when the opened stock's price rows are missing, for every check that uses it;
+  `needFiles` lets a check name the other files it reads, and `look_check11` names its eight. The message says which files
+  are missing and how to give them (0.4 s in place of 30 s). It does not cover a file that is there and holds too few rows.
+- **Status:** fixed in `712b4db0` (a check, runs on no site); tested by its author only: the refusal without data and with daily rows
+  only, `line_gap_pairs` and `mockup_pairs` still pass, the full `look_check11` run.
+- **Lesson:** a check says what it needs before it starts; a red whose log names an empty folder is the check's own.
 
 ### M1002 — The Terminal's Alerts panel showed an alert made, changed or deleted on the same page only at its next minute's read (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L1; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
 
@@ -10066,6 +10072,8 @@ in its staleness check.
 - **Solution:** the two pointers read 1072 and 855-921; the check passes (2 of 2). For the class (proposed, not built, asked
   in the report): the check names the line where each symbol now is, and a `--write` of the pointers moves them there, so a
   red run is mended by one command and a session's targeted tests of `edge-bff/app` or the cited cores run it.
+- **Seen again before a push (2026-12-23):** EXEC-ALERT-TELEGRAM moved `app/main.py`, `app/config.py` and `terminal/src/main.ts`;
+  `onboarding_pointers.test.ts` named four pointers of SCREENER_ONBOARDING.md, corrected in the same work from the lines `main` had.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 

@@ -43146,6 +43146,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1001",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Cek tampilan Terminal",
+   "run": "",
+   "finding_id": "M1001",
+   "title": "look_check11 stopped at the Indicators window for 30 s and said nothing of its missing data",
+   "finding": "ERRORS M1001 symptom: look_check11.mjs times out at its first step waiting for #indMenu:not([hidden]) (line 172), with and without the work it was run for; with made-up daily rows only it stops at line 870 waiting for [data-timeframe=\"1h\"].",
+   "errors": [
+    "M1001"
+   ],
+   "fix_commits": [
+    "712b4db0"
+   ],
+   "fix_note": "serve.mjs refuses to start without the opened stock's price rows; needFiles names what a check misses; look_check11 names its eight files",
+   "runs_on": "not_code",
+   "author_test": "By its author only: refused in 0.4 s without data and with daily rows only; line_gap_pairs and mockup_pairs pass; the full look_check11 run",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run look_check11.mjs without a data folder and with an incomplete one: it names the missing files and stops at once; run another check of the stand-in (layouts_check, rail_check) with its own data: unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1001",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1005",
    "execution": "EXEC-ALERT-LAYOUTS",
    "area": "Alert: CI",
