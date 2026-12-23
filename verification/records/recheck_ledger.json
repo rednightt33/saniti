@@ -43048,6 +43048,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1015",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: wedges",
+   "run": "",
+   "finding_id": "M1015",
+   "title": "A wedge's line runs far over the price for most of its length",
+   "finding": "ERRORS M1015 symptom: gallery I2, 17 of 24 wedges accepted; screenshots of i20 and i23, 'ada gap besar X': the upper line joins a spike and a late high, the price far under it in between.",
+   "errors": [
+    "M1015"
+   ],
+   "fix_commits": [
+    "cdd88e4"
+   ],
+   "fix_note": "ERRORS M1015",
+   "runs_on": "branch",
+   "author_test": "By its author only: consolidation 21 and reversal 13 tests pass, the new rule's test fails with the rule taken out; I2 i20 and i23 refused in both profiles, the 11 screenshot cases to be found still found; none of the 200 accepted wedges the other limits keep is lost. Gallery I3 (pictures never shown) with the user.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Scan stocks outside the galleries in Strict and look for wedges whose line stands far off the price for most of the pattern; rebuild the wedge labels and run chart_pattern_limits.py --check; take the rule out and see its test fail; look at triangles and rectangles with a high longest_empty_run_share for the same fault (not judged by the user yet).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1011; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1012",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (type A)",

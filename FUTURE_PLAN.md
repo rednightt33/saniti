@@ -1680,4 +1680,3 @@ Contoh pertama (gambar dan sahamnya di kunci galeri `verification/chart_patterns
   (keluarga sideways), jumlah sentuhan minimum, dan breakout mana yang dilaporkan (searah atau berlawanan channel).
 - Di mesin sekarang: wedge yang nyaris sejajar ditolak `converges` (`wedge.minConverge`), jadi channel tidak dilaporkan
   sebagai pola apa pun sampai pola ini ada.
-

@@ -216,7 +216,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
 | Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
 
-## Menunggu uji ulang: 850 item
+## Menunggu uji ulang: 851 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -481,7 +481,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: gambar per layout | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector: tampilan kuadran jendela sama dengan kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: wedges | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: wedges | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: continuation (type A) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -2627,11 +2627,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M989` | Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close | `d47f69132`, `b52a6db97` | beta | M989 | 0 |
 
-### Chart patterns: wedges (1)
+### Chart patterns: wedges (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M999` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | branch | M999 | 0 |
+| `errors/M1015` | A wedge's line runs far over the price for most of its length | `cdd88e4` | branch | M1015 | 0 |
 
 ### Chart patterns: double and triple tops and bottoms (1)
 
@@ -2655,7 +2656,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 850 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 851 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2665,7 +2666,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 9 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 190 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1600** |
+| **Total** | | **1601** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
