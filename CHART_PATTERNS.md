@@ -67,7 +67,11 @@ families. Pure module: no DOM, no Node API, no clock.
    one definition the tests compare (the causality probe cuts real bars at t and compares).
 7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
    duplicates of the first confirmed; the others carry `duplicateOf`. Families do not merge each other: a tight flag and a
-   channel flag on the same pole are both reported (how often: not measured). The consolidation family's group is the
+   channel flag on the same pole are both reported (how often: not measured). A family may also name the points that make
+   a reading the pattern it is (`Detector.same`, ERRORS M1019): the double and triple family (the head and shoulders
+   included) names its tops or bottoms, so two shown readings of one type with the same tops or bottoms and another bar
+   as a neckline point are one pattern; the earlier breakout stays shown, then the group's own order, and the other
+   names it with its group. A reading already hidden in its group hides no other (EXEC CP158). The consolidation family's group is the
    pattern's last point (CP98, the user 2026-12-19: "Pilih B"): a wedge whose lines pass over swing points and a triangle
    or another wedge ending on the same last low are one structure, one pattern. Of the drawings of one wedge that break
    out at the same bar, the one shown holds the price best (`fit`, CP140): the fewest closes outside its lines from its

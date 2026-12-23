@@ -198,6 +198,28 @@ test('a double\'s two legs keep a proportion: no sliver of a first leg, no last 
   assert.equal(at(drift, { dtMaxLastLegAtr: figure }).length, 1); assert.equal(at(drift, { dtMaxLastLegAtr: figure - 0.01 }).length, 0); assert.equal(at(even, { dtMaxLastLegAtr: figure - 0.01 }).length, 1);
 });
 
+/* ERRORS M1019: the engine read one triple twice, with another bar as its second neckline high (the first reading takes
+   the high before a small dip, the second skips the dip and takes the high after it); both were listed. Two readings of
+   one type with the same bottoms are one pattern: the first by the group's rank is shown, the other names it */
+const TWIN = path(130, [[100, 12], [112, 5], [100.4, 5], [109, 4], [106, 2], [111.4, 4], [100.2, 6], [114, 5], [134, 8]]);
+test('one pattern per set of bottoms: a triple read twice with another neckline high is shown once (M1019)', () => {
+  const role = (p: ScanResult['patterns'][number], r: string) => p.anchors.filter(a => a.role.startsWith(r)).map(a => a.index);
+  for(const [B, type] of [[fromCloses(TWIN), 'triple_bottom'], [mirror(fromCloses(TWIN), 400), 'triple_top']] as const){
+    const full = scanPatterns(B, ONLY), read = full.patterns.filter(p => p.type === type && p.times.confirmed !== null);
+    assert.equal(read.length, 2, JSON.stringify(full.patterns.map(p => [p.id, p.stage])));
+    assert.deepEqual(role(read[0], 'extreme'), role(read[1], 'extreme'), 'the same three bottoms');
+    assert.notDeepEqual(role(read[0], 'neckline'), role(read[1], 'neckline'), 'another bar as a neckline high');
+    assert.equal(read[0].times.confirmed, read[1].times.confirmed);
+    const shown = read.filter(p => !p.duplicateOf), other = read.filter(p => p.duplicateOf);
+    assert.equal(shown.length, 1, `${type}: one of the two readings is shown`);
+    assert.equal(other[0].duplicateOf, shown[0].id);
+    assert.equal(shown[0].fingerprint.skipped_points, 0, 'the reading that skips no point stands for both');
+    assert.deepEqual(confirmed(full).map(p => p.type), [type]);
+    /* and a scan of the bars so far says the same at every bar: which reading is shown never changes afterwards */
+    for(let t = 50; t < B.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `${type} cut ${t}`);
+  }
+});
+
 test('the profiles take the limits of doubles and triples from the derived file (CP102)', async () => {
   const { REVERSAL_DT_LIMITS } = await import('../src/calibration.ts');
   for(const [cfg, d] of [[FLAG_V0, REVERSAL_DT_LIMITS.strict], [FLAG_V0_LOOSE, REVERSAL_DT_LIMITS.loose]] as const)

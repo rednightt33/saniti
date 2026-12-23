@@ -94,6 +94,10 @@ export interface Detector {
       best is shown (CP140): figures to sort by, smallest first, read from bars up to the breakout only. The type, the bar
       and so every event and signal are those of the group's first; without it the first is shown */
   fit?(env: Env, c: Cand, v: View): number[];
+  /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
+      key, one is shown (ERRORS M1019: a double or triple was reported twice, with another bar as its neckline point).
+      Without it only the group decides */
+  same?(c: Cand): string;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -274,17 +278,30 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      order; the others of the group name it */
   /* the last tie-break reads the id after its type name: a change of a NAME never changes which structure is first */
   const tail = (id: string) => id.slice(id.indexOf(':') + 1);
-  const groups = new Map<string, { c: Cand; p: Pattern }[]>();
+  type Listed = { c: Cand; p: Pattern };
+  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
+  const before = (a: Listed, b: Listed) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 };
+  const firstOf = (g: Listed[]): Listed => {
+    const det = detOf.get(g[0].c.family)!, first = g.slice().sort(before)[0];
+    if(!det.fit || first.c.confirmedAt === null) return first;
+    const same = g.filter(x => x.p.type === first.p.type && x.c.confirmedAt === first.c.confirmedAt), figures = new Map(same.map(x => [x, det.fit!(env, x.c, viewOf(x.c))]));
+    return same.reduce((best, x) => { const a = figures.get(x)!, b = figures.get(best)!; for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return a[i] < b[i] ? x : best; return best }, first);
+  };
+  const groups = new Map<string, Listed[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
-  for(const g of groups.values()){
-    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
-    let first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
-    if(det.fit && first.c.confirmedAt !== null){
-      const same = g.filter(x => x.p.type === first.p.type && x.c.confirmedAt === first.c.confirmedAt), figures = new Map(same.map(x => [x, det.fit!(env, x.c, viewOf(x.c))]));
-      const lead = first;
-      first = same.reduce((best, x) => { const a = figures.get(x)!, b = figures.get(best)!; for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return a[i] < b[i] ? x : best; return best }, lead);
-    }
-    for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
+  for(const g of groups.values()){ const first = firstOf(g); for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id }
+  /* one pattern per set of defining points as well (Detector.same, ERRORS M1019): of the readings shown after the step
+     above (each the first of its group) of one family, type and direction with the same key, the first by the same rank
+     stays shown; the others name it, and so do the readings of their groups. A reading already hidden in its group
+     changes nothing here: it does not hide a reading with its points that is shown (EXEC CP158). A confirmed pattern
+     never loses its place to a later one: the rank puts the earlier breakout first, the first of a group with a
+     confirmed breakout stays its first, and a key no longer moves once its breakout is confirmed */
+  const alike = new Map<string, Listed[]>();
+  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
+  for(const g of alike.values()){
+    if(g.length < 2) continue;
+    const first = g.slice().sort(before)[0];
+    for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
   }
   const patterns = listed.map(x => x.p);
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
