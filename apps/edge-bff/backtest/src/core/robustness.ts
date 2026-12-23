@@ -151,7 +151,7 @@ const roundX = (c: Condition, x: number) => c.kind === 'test' ? +x.toPrecision(6
    registries, never from a list of ids:
    - an indicator output: the Terminal's registry draws it as a state or a marker (indRegistry.json outs[].r), not as a
      line, a histogram or dots with a value, or it lists categories (outs[].categories): Supertrend's and Parabolic
-     SAR's `direction` (-1/1), the lab I54-I60 flags and states, Alpha KAMA's colour state;
+     SAR's `direction` (-1/1), the lab I54-I60 flags and states, EDGE KAMA's colour state;
    - a Flow output: its output kind in the Screener's flow-kinds.json is F, "0/1 signal" (FL09, FL27), the kind
      following a parameter where the file says so (`by`);
    - a transform that takes category arguments (screener-metrics.json transforms[].category_args: in_categories,
@@ -186,7 +186,7 @@ const num = (x: unknown): number | undefined => typeof x === 'number' && Number.
     registry default when the condition leaves it out) and its bounds. */
 export interface GridSetting { key: string; label: string; integer: boolean; base: number; min?: number; max?: number; min_exclusive: boolean; step?: number }
 /** An indicator's numeric settings in its registry's Settings order (backtest-registry.json params, the accepted ones),
-    at the condition's parameters; none for Inside Bar and Alpha Divergence. */
+    at the condition's parameters; none for Inside Bar and EDGE Divergence. */
 function indicatorSettings(id: unknown, params: unknown): GridSetting[] {
   const r = typeof id === 'string' ? BY_ID[id] : undefined;
   if (!r) return [];
@@ -249,7 +249,7 @@ export function codedSide(c: Condition): CodedSide | null {
 /** A setting's grid values: 20 % of its base per step (at least 1 for a whole number, so a small one such as Top N 3
     steps 1, 2, 3, 4, 5 instead of repeating after rounding), k = -2..2, rounded to a whole number where the setting is
     one (six significant digits otherwise; at a base of 0 its registry step, else 1), kept inside its min and max.
-    Supertrend ATR length 10: 6, 8, 10, 12, 14; Alpha Price Action BUY lookback 30: 18, 24, 30, 36, 42. */
+    Supertrend ATR length 10: 6, 8, 10, 12, 14; EDGE Price Action BUY lookback 30: 18, 24, 30, 36, 42. */
 export function settingAxis(s: GridSetting): number[] {
   const step = s.integer ? Math.max(1, Math.abs(s.base) * .2) : (Math.abs(s.base) * .2 || s.step || 1);
   return KS.map(k => {

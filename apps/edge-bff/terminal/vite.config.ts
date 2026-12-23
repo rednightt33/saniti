@@ -56,7 +56,9 @@ export function terminalConfig({ lab = false } = {}) {
     /* '@edge-lab-algo' (FUTURE_PLAN EDGE-ALGO-FLOW): the EDGE algo of the Flow Timeline (app/algo/), the lab build only, apart
        from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a page
        module (its stylesheet, the DOM) must not reach them */
-    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)) } },
+    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)),
+      /* EXEC-REFINE-23DEC D26: the band candles (app/bandCandles/), the lab build only, joined the same way */
+      '@edge-lab-bands': fileURLToPath(new URL(lab ? './src/app/bandCandles/index.ts' : './src/lab/none.ts', import.meta.url)) } },
     optimizeDeps: { exclude: ['lightweight-charts-drawing'] },
     build: { outDir: lab ? '../static/terminal-app-lab' : '../static/terminal-app', emptyOutDir: true, assetsDir: 'assets',
              sourcemap: false, target: 'es2022', cssCodeSplit: false, rollupOptions: { output: { format: 'iife' as const, inlineDynamicImports: true } } },

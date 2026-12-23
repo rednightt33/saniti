@@ -143,8 +143,10 @@ svg{flex:none}
    both its lines read whole: the widest range "28 May 26 – 28 May 27" (two years, 137 px at 12 px) and its second line
    "exercise 28 May 26 – 28 May 27" (164 px at 10.5 px), each with the cell's 2 x 8 px; at 128 px every range across two
    years ended in "…". The column is the last one, past the table box's edge: Stock to Status stay as V-1 set them */
-#tb{table-layout:fixed;width:100%;min-width:1164px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
-#tb col.c-tk{width:136px} #tb col.c-ev{width:148px} #tb col.c-key{width:80px} #tb col.c-val{width:100px} #tb col.c-rmk{width:124px}
+#tb{table-layout:fixed;width:100%;min-width:1228px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
+/* EXEC-REFINE-23DEC D14 (KNOWN SLOP KS-01): a figure is never cut: Value holds "15,200 : 11,517 rights", Remarks
+   "vs last close 23 Dec 26", Event "Rp 695 · exercise price"; the table scrolls sideways for the rest */
+#tb col.c-tk{width:140px} #tb col.c-ev{width:166px} #tb col.c-key{width:80px} #tb col.c-val{width:132px} #tb col.c-rmk{width:134px}
 #tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:180px}
 #tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a column's width: its border over the table's whole visible height (UD248, shared/col-borders.ts and .css) */
@@ -196,6 +198,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .ev5 .evt{min-width:0}
 .two b,.ev5 .evt b{display:block;font-size:var(--fs-12);font-weight:var(--fw-medium);line-height:16px;overflow:hidden;text-overflow:ellipsis}
 .two small,.ev5 .evt small{display:block;font-size:var(--fs-2xs);line-height:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+.ev5 .evt small{display:flex;flex-wrap:wrap;height:13px;white-space:nowrap}   /* whole parts only (app.ts detailHtml): one that does not fit wraps out of the line's height */
+.ev5 .evt small>span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .two b.kd{font-weight:var(--fw-semibold)}
 #tb td .tipx{display:none}
 .two b.up{color:var(--green)} .two b.down{color:var(--red)}
@@ -256,7 +260,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .tl-i .t{display:flex;align-items:flex-start;gap:var(--s-3);font-size:var(--fs-12);font-weight:var(--fw-medium);min-width:0}
 /* ca-check1 V-6, I-18: the title wraps (it was cut: "Warrant …" beside its tags) */
 .tl-i .t>span:last-child{min-width:0;overflow-wrap:break-word;line-height:16px}
-.tl-i .s{font-size:var(--fs-xs);color:var(--text-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-i .s{font-size:var(--fs-xs);color:var(--text-3);margin-top:1px;line-height:1.4;overflow-wrap:anywhere}   /* the dates of a past action are read whole, on two lines where they need it (EXEC-REFINE-23DEC D14, KS-01) */
 .tl-i .r{padding-top:1px;display:flex;gap:3px;align-items:flex-start}
 .tl-i .d,.tl-i .rl{grid-row:1 / span 2}
 /* a narrow History panel (ca-check1 V-1 narrows it to 244 px): a line's tags go under its text, so the title keeps its
@@ -336,7 +340,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #tb td .two,#tb td.two{white-space:normal}
   #tb tbody tr.empty-row{display:block;padding:0}
   .stk .tk small{white-space:normal}
-  .ev5 .evt small{white-space:normal;overflow-wrap:anywhere}
+  .ev5 .evt small{height:auto;white-space:normal}
   .tfoot{padding-left:var(--s-6);padding-right:var(--s-6)}
   .pv .cbar.h1{flex-wrap:wrap}
 }

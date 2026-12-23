@@ -690,6 +690,29 @@ names what to measure.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
   worker's log).
 
+### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
+
+- **Looks like.** In one table some columns stand 14 px apart and others 80 px: a wide empty strip beside two columns that
+  almost touch, so the eye does not follow a row; a head starts left over figures that end right, or ends 3 px beside them;
+  a figure and the text column after it read as one ("+Rp 8.7BOpposite").
+- **Why.** The widths are written by hand, or shared out as percentages of the box, while the content of each column has its
+  own width; the room left over goes into one column instead of the gaps; a head carries the room of its sort mark, so its
+  text is pushed off the edge its figures share. A mockup made with a few made-up rows hides it, the real figures show it.
+- **Detect (measured).** From the rows as drawn: per pair of neighbouring columns the median empty room between one cell's
+  content and the next one's; the largest and the smallest gap differ by at most 1.5 px where the table has the room
+  (`UI_TABLES_LAYOUT.md` T1; `shared/table-fit.ts` `gapSpread`), and where it has not, the narrowest gap still reads (6 px or
+  more). The head's text, without its sort mark and its ⓘ, ends (figures) or starts (texts) on the edge its cells share,
+  within 1 px. Measured again after a sort by three columns and after a scroll: the widths come from every row of the list,
+  not from the rows drawn when they were measured. The probe's kinds: `column-gaps-uneven` (a fact to judge: a gap more than
+  24 px wider than another), `head-off-its-figures` (more than 2 px off).
+- **Code.** Before: `<col style="width:18%">` per column, `.ar{margin-left:3px}` for the mark in the flow. After: the
+  columns measured, the room left over shared by `gapSpread(widths, medians, left, room, …)`; the mark in a zero-width box
+  inside the cell's padding, so the head's text keeps the figures' edge.
+- **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
+- **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
+  perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1033,6 +1056,13 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1011 | Two bundle tests kept the icons' version as eight digits by hand; RF47 made it `20261219b`, the Screener's red on `main` | KS-29 |
 | M1012 | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history again on the main thread (found by the user) | KS-13 |
 | M1013 | I68 slid a name into the plot for a pattern wholly outside the view (the M960 clamp); the Hide button with it (found by the user) | KS-04 |
+| M1014 | EDGE's open tabs gone after a sign-out and a new sign-in: the browser's copy was the only one (found by the user) | KS-12 |
+| M1015 | An alert opened its ticker, not the layout that holds its drawing, in three places (found by the user) | KS-24 |
+| M1016 | Texts and figures cut on seven pages, some only after a sort or at 1152 px (found by the user and the audit asked for) | KS-01, KS-05 |
+| M1017 | Uneven column gaps in the Leaderboard's Nego + Cash tables, heads 3 px beside their figures in the Pattern Scan, a header button under a sticky bar's band (found by the user and the main agent) | KS-40, KS-08 |
+| M1018 | The Alerts page read an indicator's group from its name's first word; the rename to EDGE broke it (found by the main agent) | KS-23 |
+| M1019 | Terminal: boxes that kept their first height, a × that removed two lines, icons off their middle, a pick that zoomed (found by the user and the main agent) | KS-05, KS-11, KS-34 |
+| M1020 | Pattern Scan: the first view too close, the chart outside the shared navigation (found by the user) | KS-07 |
 
 ### Checker findings with no ERRORS entry
 

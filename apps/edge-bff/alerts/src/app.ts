@@ -1,7 +1,7 @@
 /* EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"; ALERTS_PAGE_MOCKUP.html, "Sudah OK"): every alert of the
    account (made in the Terminal), its log and the notification settings.
    - Alerts tab: Status (All / Active / Triggered / Paused / Stopped with their counts), ticker, kind (Price, Indicator,
-     Alpha, Flow, Drawing) and a search; a 36 px table, Last triggered ▼ first, every header sortable (T9, multiple);
+     EDGE, Flow, Drawing) and a search; a 36 px table, Last triggered ▼ first, every header sortable (T9, multiple);
      ticking rows shows the bulk bar (Pause, Resume, Delete with a confirm naming them, Clear selection); a row opens the
      Terminal at its ticker and interval; ⋯ per row: Open chart, Edit (the Terminal's dialog), Duplicate, Pause / Resume,
      Delete. The foot says the plan's use ("9 of 25 alerts used").

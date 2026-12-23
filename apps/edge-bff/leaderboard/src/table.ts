@@ -195,7 +195,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   /* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows): the rows' height, o.rowH, grown (at most
      1.5x, on the layout's 1/64 px grid) so that the table's box shows whole rows only; its spacers follow it */
   let rh = o.rowH;
-  const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${rh}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` };
+  const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${rh}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => (c.info && !c.l ? c.html(r).replace(/^<td(?: class=")?/, m => (m.length > 3 ? '<td class="hi ' : '<td class="hi"')) : c.html(r))).join('')}</tr>` };
   const rowsHtml = (a: number, b: number) => { const sel = selT(); let s = ''; for (let i = a; i < b; i++) s += rowHtml(i, sel); return s };
   const spH = (n: number) => `${n * rh}px`;
   /** the row of this table that holds the focus */
@@ -266,7 +266,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     // sort mark stands (T9), so neither the label nor the mark is ever cut
     const box = document.createElement('div');
     box.className = 'tfit'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span>${c.info ? `<span class="mi">${INFO(c.label, c.info)}</span>` : ''}${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
+    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}${c.gp ? ' gpl' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span>${c.info ? `<span class="mi">${INFO(c.label, c.info)}</span>` : ''}${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
       + `<table class="tbl lbt"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
     host.appendChild(box);
     const sw = (e: Element) => e.getBoundingClientRect().width;
@@ -275,7 +275,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     ths.forEach((th, j) => {
       const cs = getComputedStyle(th), inf = th.querySelector('.mi .inf'), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk + (I[j] = inf ? Math.ceil(sw(inf)) + 4 : 0), mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
       let two = Infinity; for (let k = 1; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
-      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) : H[j];
+      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) + (j ? 5 : 0) : H[j];   // 5: a wrapped head's left room (th.wr)
     });
     box.remove();
     table.style.setProperty('--mk', `${mk}px`);
@@ -286,13 +286,16 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
        have a space. D16: the ⓘ of the heads show where the table holds them all, else the panel's title carries the terms */
     const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th'), avail = tw.clientWidth;
     table.style.setProperty('--gp', '0px');
+    // a figure's head with an ⓘ: the text ends on its figures' edge (KS-40), so the figures leave the ⓘ's room at their right (`hi`)
+    const hang = live.map(({ c }, j) => (c.info && !c.l ? I[j] : 0)); if (I.some(x => x > 0)) table.style.setProperty('--inf', `${Math.max(...I)}px`);
+    if (hang.some(x => x > 0)) table.classList.add('noinf');       // the paddings below are read without it, `lay` adds it
     const drawnRows = [...tb.querySelectorAll('tr[data-t]')] as HTMLTableRowElement[], cs = live.map(({ i }) => getComputedStyle(drawnRows[0]?.cells[i] ?? heads[i]));
     const pl = cs.map(c => parseFloat(c.paddingLeft) || 0), pr = cs.map(c => parseFloat(c.paddingRight) || 0), left = live.map(({ c }) => !!c.l), med = live.map(({ i }) => median(drawnRows.map(r => cellText(r.cells[i]))));
     const lay = (inf: boolean, two: boolean) => {
       const h = live.map((_, j) => (inf ? 0 : -I[j])), one = H.map((x, j) => x + h[j] + 1), h2 = H2.map((x, j) => x + h[j] + 1);
-      const { w } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: two ? h2[j] : one[j], headTwo: h2[j], headMin: Hm[j] + h[j] + 1, body: B[j] + 1, cut: c.cut })), avail);
-      const sum = w.reduce((q, x) => q + x, 0), sp = gapSpread(w, med, left, Math.max(0, avail - sum), pl, pr), W1 = w.map((x, j) => x + sp.extra[j]), P1 = pl.map((x, j) => x + sp.pad[j]);
-      const g = W1.slice(1).map((_, k) => gapAt(W1, med, left, k, P1, pr));
+      const { w } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: two ? h2[j] : one[j], headTwo: h2[j], headMin: Hm[j] + h[j] + 1, body: B[j] + 1 + (inf ? hang[j] : 0), cut: c.cut })), avail);
+      const sum = w.reduce((q, x) => q + x, 0), R1 = pr.map((x, j) => x + (inf ? hang[j] : 0)), sp = gapSpread(w, med, left, Math.max(0, avail - sum), pl, R1), W1 = w.map((x, j) => x + sp.extra[j]), P1 = pl.map((x, j) => x + sp.pad[j]);
+      const g = W1.slice(1).map((_, k) => gapAt(W1, med, left, k, P1, R1));
       return { inf, sum, W1, pad: Math.max(0, ...sp.pad), over: sum > avail + 0.5, spread: g.length ? Math.max(...g) - Math.min(...g) : 0, wrap: W1.map((x, j) => x < one[j] - 0.5) };
     };
     const hasInf = I.some(x => x > 0), tries = [...(hasInf ? [lay(true, false), lay(true, true)] : []), lay(false, false), lay(false, true)];

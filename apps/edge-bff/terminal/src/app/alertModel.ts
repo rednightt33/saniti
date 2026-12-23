@@ -27,7 +27,7 @@ type Kinds = { indicators: Record<string, Record<string, OutputKind>>; flows: Re
   units: { indicators: Record<string, string>; flows: Record<string, string> } };
 const K = KINDS as unknown as Kinds;
 
-/** ERRORS M844 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an Alpha's
+/** ERRORS M844 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an EDGE indicator's
     alert is its signal unless the user picks a line). */
 export const OUTPUT_GROUPS: readonly [Exclude<OutputKind, 'none'>, string][] = [['event', 'Signals'], ['state', 'States'], ['category', 'Categories'], ['value', 'Lines']];
 const KIND_ORDER = new Map<string, number>(OUTPUT_GROUPS.map(([k], i) => [k, i]));

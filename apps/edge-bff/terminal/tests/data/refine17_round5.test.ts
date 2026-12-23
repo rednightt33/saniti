@@ -196,6 +196,9 @@ describe('UD491 B and M964', () => {
   it('Search markets squeezed to its icon draws the icon alone, moved by half the paddings\' difference', () => {
     const css = read('src/styles/terminal.css');
     expect(css).toMatch(/container:mk-search \/ inline-size/);
-    expect(css).toMatch(/@container mk-search \(max-width: 52px\)\{\s*\.mk-search span,\.mk-search kbd\{display:none\}\s*\.mk-search svg\{margin-inline:auto;translate:calc\(\(var\(--mk-pr\) - var\(--mk-pl\)\) \/ 2\) 0\}/);
+    /* EXEC-REFINE-23DEC D14: narrower, first the shortcut goes, then "markets"; the icon alone under 90 px, so "Search" is never cut */
+    expect(css).toMatch(/@container mk-search \(max-width: 188px\)\{ \.mk-search kbd\{display:none\} \}/);
+    expect(css).toMatch(/@container mk-search \(max-width: 138px\)\{ \.mk-search span i\{display:none\} \}/);
+    expect(css).toMatch(/@container mk-search \(max-width: 90px\)\{\s*\.mk-search span,\.mk-search kbd\{display:none\}\s*\.mk-search svg\{margin-inline:auto;translate:calc\(\(var\(--mk-pr\) - var\(--mk-pl\)\) \/ 2\) 0\}/);
   });
 });

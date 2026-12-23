@@ -104,6 +104,11 @@
   .stk .sh{position:sticky;top:0;z-index:1;height:28px;display:flex;align-items:center;padding:0 10px;background:var(--surface);font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border)}
   .stk .rw{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:12px;border-bottom:1px solid var(--border)}
   .right .stk .sh::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:15px;background:var(--surface);pointer-events:none}
+  /* KS-40: the columns of a five-column table: the wrong side by hand-set widths, the right side with one gap everywhere */
+  .gtb{border-collapse:collapse;font-size:12px;width:100%} .gtb th{font-weight:400;color:var(--text-3)} .gtb th,.gtb td{padding:6px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+  .gtb.off{table-layout:fixed} .gtb.off th{text-align:left} .gtb.off td{text-align:right} .gtb.off td:first-child,.gtb.off td:last-child{text-align:left}
+  .gtb.off th:nth-child(1){width:42%} .gtb.off th:nth-child(2){width:20%} .gtb.off th:nth-child(3){width:17%} .gtb.off td:last-child,.gtb.off th:last-child{padding-left:4px}
+  .gtb.even :is(th,td):not(:first-child){padding-left:22px;text-align:right} .gtb.even :is(th,td):last-child{text-align:left;padding-left:44px}
 </style>
 </head>
 <body>
@@ -251,6 +256,14 @@
       <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
         <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
     </div>
+  </div>
+</section>
+<section class="pair" id="ks40">
+  <div class="side wrong"><div class="cap">KS-40 uneven gaps, heads off their figures</div>
+    <div class="panel"><table class="gtb off"><thead><tr><th>Stock</th><th>Off-board</th><th>Regular</th><th>Direction</th></tr></thead><tbody><tr><td>AAAA</td><td>+12.4B</td><td>+197.1B</td><td>Same</td></tr><tr><td>BBBB</td><td>+1.8B</td><td>&minus;8.8B</td><td>Opposite</td></tr><tr><td>CCCC</td><td>&minus;90.5M</td><td>+34.1B</td><td>Opposite</td></tr><tr><td>DDDD</td><td>+691.3M</td><td>+6.2B</td><td>Same</td></tr></tbody></table></div>
+  </div>
+  <div class="side right"><div class="cap">Equal gaps, heads on their figures' edge</div>
+    <div class="panel"><table class="gtb even"><thead><tr><th>Stock</th><th>Off-board</th><th>Regular</th><th>Direction</th></tr></thead><tbody><tr><td>AAAA</td><td>+12.4B</td><td>+197.1B</td><td>Same</td></tr><tr><td>BBBB</td><td>+1.8B</td><td>&minus;8.8B</td><td>Opposite</td></tr><tr><td>CCCC</td><td>&minus;90.5M</td><td>+34.1B</td><td>Opposite</td></tr><tr><td>DDDD</td><td>+691.3M</td><td>+6.2B</td><td>Same</td></tr></tbody></table></div>
   </div>
 </section>
 <script>

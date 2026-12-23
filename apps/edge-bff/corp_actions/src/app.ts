@@ -24,7 +24,7 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
 /** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
-const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1164;   // #tb's CSS min-width
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1228;   // #tb's CSS min-width
 /** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
 export const RAIL_DEFAULT = 176;
 
@@ -196,6 +196,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const sub = r.check ? `<span class="chk">${esc(W.remark.check)}</span>` : esc(r.sub);
     return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${sub}</small>${tipx}</td>`;
   }
+  /** the event's second line, part by part: a part that does not fit the row is left out whole (the row's tooltip, the Value
+      column and the History have it), never cut in a figure (EXEC-REFINE-23DEC D14, KS-01) */
+  const detailHtml = (d: string | null | undefined) => (d ? d.split(' · ').map((x, i) => `<span>${i ? '\u00a0·\u00a0' : ''}${esc(x)}</span>`).join('') : '&nbsp;');
   function rowHtml(e: M.Ev) {
     const info = M.kindInfo(e.kind), on = S.selI === e.i, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
     const name = e.outside ? `<small class="out" title="${esc(W.outside)}">${esc(W.outsideShort)}</small>` : `<small title="${esc(e.name || W.noName)}">${e.name ? esc(e.name) : DASH}</small>`;
@@ -203,7 +206,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const role = W.roles[e.role || ''] || (e.role ? M.humanize(e.role) : W.cols.key);
     return `<tr data-tk="${esc(e.t)}" data-i="${e.i}" tabindex="-1" aria-selected="${on}" class="${on ? 'on' : ''}">`
       + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
-      + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${e.detail ? esc(e.detail) : '&nbsp;'}</small></span></div></td>`
+      + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${detailHtml(e.detail)}</small></span></div></td>`
       + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
       + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
         : `<td class="r two nil" data-c="val" data-l="${esc(W.cols.val)}">${DASH}</td>`)

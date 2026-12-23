@@ -1,5 +1,5 @@
 /* EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "249 A / 250 A / 251 A"): the inputs of a technical indicator that
-   reads other timeframes of its own ticker (Alpha SMI Multitimeframe, the Pine's request.security with lookahead off),
+   reads other timeframes of its own ticker (EDGE SMI Multitimeframe, the Pine's request.security with lookahead off),
    and the one rule that puts a timeframe's values on the chart's bars. The rule is the Backtest's (backtest/src/core
    timekey.ts and frames.ts, EXEC-MULTI-TIMEFRAME F0): a value is known at its bar's close (an intraday bar at its open
    plus its length, held to its session's end; a daily bar at its session's end), and a chart bar reads the last bar of

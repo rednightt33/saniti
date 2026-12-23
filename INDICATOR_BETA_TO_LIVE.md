@@ -101,12 +101,12 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `guides`, `fill`, `tip`, `info`, `display`, `position`). The file is written one value per line: keep it so with
    `json.dumps(rows, indent=0, ensure_ascii=False)`. `collections` (optional, after `cat`; a Flow indicator's in
    `scripts/build_flow_registry.py`, after `family`) lists the extra groups the Terminal's, the Screener's and the
-   Backtest's pickers show the indicator in besides its category, e.g. `["Alpha"]` (EXEC-ALPHA-GROUP, the user
+   Backtest's pickers show the indicator in besides its category, e.g. `["EDGE"]` (EXEC-ALPHA-GROUP, the user
    2026-12-06); the group appears under All indicators as soon as one entry names it, nothing else is coded.
    To draw an indicator as its source draws it (EXEC-PINE-INDICATORS, 2026-11-23; `terminal/src/app/indicators.ts` reads
    them, nothing is coded per indicator): per output `colors` [main, second], `alpha` (0..1), `step` (a stepped line),
    `join` (the line drawn across days without a value, as Pine's `style_line` and `style_stepline` do; ERRORS M557),
-   `palette` with `paletteFrom` (a line or a bar coloured per bar by another output's index: Alpha KAMA, Alpha Extract,
+   `palette` with `paletteFrom` (a line or a bar coloured per bar by another output's index: EDGE KAMA, EDGE Extract,
    FL54's spike; or `paletteFrom: {"param": key}`, a select whose value names that output, "none" colouring no bar:
    FL53's "Colour bars above", EXEC-ALPHA-GROUP; `terminal/src/data/palette.ts`, a display choice that changes no
    value, so the Screener generator marks the select display-only by itself), `marker`
@@ -123,7 +123,7 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:
    the output measured, the outputs hidden, the tolerance, the bars cut per timeframe): the Terminal then draws those
    outputs only from the bar where two computations with different starts agree for good, and its legend says why they
-   are empty before it; the formula, the Screener and the Backtest are unchanged (Alpha KAMA, EXEC-PINE-INDICATORS UD33
+   are empty before it; the formula, the Screener and the Backtest are unchanged (EDGE KAMA, EXEC-PINE-INDICATORS UD33
    option B, user 2026-11-24). An output coded in categories carries
    `categories` [{value, key, label}]; the Screener's forms `state_category` and `event_category_change` then offer "is
    one of" and "changed from -> to within N" (SCREENER_ONBOARDING 2.11.1, the category forms).

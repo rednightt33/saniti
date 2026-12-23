@@ -265,10 +265,16 @@ export const toListRow = (p: Panel, it: Item, sideIx: number, tile = false): Lis
   t: it.s.t, v: it.v, txt: it.txt, tag: it.tag, tagCls: it.tagCls, tip: tipOf(it.s, `${esc(p.rank ? it.txt : '')}${it.tag ? ' · ' + esc(it.tag) : ''}`) + `<div class="tipb">${esc(tile && p.rank!.tile ? p.rank!.tile() : p.rank!.bar())}</div>`,
   tone: p.rank!.split === 'top' ? 'nv' : sideIx === 0 ? 'up' : 'down', bar: p.rank!.split === 'ratio' ? Math.log10(it.v) : undefined,
 });
+/** the two columns' heads and lines. A panel with one order in two columns (`top`: its words name the measure) says the
+    ranks its columns hold, `n` a side: "Rank 1–20" and "Rank 21–40" in the window, not the card's 1–10 and 11–20 */
+export function sideWords(p: Panel, n: number): { head: [string, string]; sub: [string, string] } {
+  const { split, sideHead: h, sideSub: s } = p.rank!;
+  return split !== 'top' ? { head: h, sub: s } : { head: [`Rank 1–${n}`, `Rank ${n + 1}–${2 * n}`], sub: [`${h[0]} · ${s[0]}`, `${h[1]} · ${s[1]} ${n}`] };
+}
 /** the two list columns of a ranked panel (card: 10 per side; window: 20) */
 export function rankLists(p: Panel, items: Item[], n: number): string {
-  const [a, b] = splitItems(p, items, n), r = p.rank!;
-  return `<div class="lbb">${listCol(r.sideHead[0], r.sideSub[0], a.map(x => toListRow(p, x, 0)), { sel: S.sel })}${listCol(r.sideHead[1], r.sideSub[1], b.map(x => toListRow(p, x, 1)), { sel: S.sel, start: r.split === 'top' ? n : 0 })}</div>`;
+  const [a, b] = splitItems(p, items, n), r = p.rank!, w = sideWords(p, n);
+  return `<div class="lbb">${listCol(w.head[0], w.sub[0], a.map(x => toListRow(p, x, 0)), { sel: S.sel })}${listCol(w.head[1], w.sub[1], b.map(x => toListRow(p, x, 1)), { sel: S.sel, start: r.split === 'top' ? n : 0 })}</div>`;
 }
 /** the stock tooltip of a row (D-31: the figures too) */
 export { tipOf };

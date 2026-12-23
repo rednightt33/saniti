@@ -32,7 +32,7 @@ import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, p
 import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
-/* ---- I61 Alpha Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
+/* ---- I61 EDGE Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
    port plus the HH/HL/LH/LL class of each confirmed swing and the structure state). As the Pine, bar by bar:
    - SMI = 200 x EMA(EMA(close - (highest(high, K) + lowest(low, K)) / 2, D), E) / EMA(EMA(highest - lowest, D), E)
      (K 14, D 5, E 5; missing where the range average is 0);
@@ -129,7 +129,7 @@ DRAWINGS.alpha_price_structure = (B: Bars, p0: Params) => {
   return d;
 };
 
-/* ---- I62 Alpha Block Money Anomaly: the user's Pine v6 "Nic - AHP Frequency Analyzer V2", ported as it is (the user's
+/* ---- I62 EDGE Block Money Anomaly: the user's Pine v6 "Nic - AHP Frequency Analyzer V2", ported as it is (the user's
    "A", 2026-12-06: the price source as the frequency proxy, the three spike methods, Volume Z-Score by default):
    - FA = volume / (source / divisor)^3 x the display multiplier (close, 1, 10^8), missing where the proxy is 0 or less;
    - FA average = SMA(FA, 55); FA / average where the average is above 0;
@@ -194,14 +194,14 @@ export function percentileLine(x: Series, n: number, q: number): Series {
 }
 const flag = (x: Series, line: Series): Series => x.map((v, i) => v === null || line[i] === null ? null : above(v, line[i] as number) ? 1 : 0);
 
-/* FL53 Alpha Frequency Analyzer (the user: "bisa dikalkulate dulu baru nanti di indikator tersebut kita bisa tambahkan
+/* FL53 EDGE Frequency Analyzer (the user: "bisa dikalkulate dulu baru nanti di indikator tersebut kita bisa tambahkan
    average line, rolling percentile"): FA, its average (SMA) and its rolling percentile line, each adjustable, and
    whether FA is above each line */
 registerFlow('FL53', (c, p) => {
   const { fa } = faOf(c, p), average = sma(fa, K.int(p.avg, 20)), pctl = percentileLine(fa, Math.max(2, K.int(p.pct_window, 40)), Number(p.pct));
   return { fa, average, pctl, above_avg: flag(fa, average), above_pctl: flag(fa, pctl) };
 });
-/* FL54 Alpha Block Frequency Anomaly (the user's "B ... jadi saya bisa contrast"): I62's rules on FL53's FA and the same
+/* FL54 EDGE Block Frequency Anomaly (the user's "B ... jadi saya bisa contrast"): I62's rules on FL53's FA and the same
    broker volume, so the orange bar of the two can be compared */
 registerFlow('FL54', (c, p) => {
   const { fa, vol } = faOf(c, p);
@@ -285,7 +285,7 @@ export { PINE_EPS, pineNe, pineLt } from '../calc/indicators';
 /** a whole-number parameter that def does not floor (its key is no length key): floored, or null below `min` */
 const whole = (v: unknown, min: number): number | null => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= min ? n : null };
 
-/* ---- I63 Alpha Stochastic: the user's Pine "Nic- Oscilator WT1 V5" (a WaveTrend), as it is:
+/* ---- I63 EDGE Stochastic: the user's Pine "Nic- Oscilator WT1 V5" (a WaveTrend), as it is:
    esa = EMA(close, 5 x tuner); d = EMA(|close - esa|, 5 x tuner); ci = (close - esa) / (0.015 x d) (missing where d is 0,
    the user's accepted assumption); WT1 = EMA(ci, 10 x tuner); WT2 = SMA(WT1, 3); middle = (OB + OS) / 2.
    The WT1 colour as the Pine's priority (wt1_color: 0 aqua, 1 purple on a WT1/WT2 cross between OS and OB, 2 yellow,
@@ -353,7 +353,7 @@ F.alpha_stochastic = def('alpha_stochastic', WT_OUTS, () => 'C', (B: Seg, p) => 
   return out;
 });
 
-/* ---- I64 Alpha Price Structure V2: the user's Pine "Nic - HH LL V4", as it is (not I61's rules):
+/* ---- I64 EDGE Price Structure V2: the user's Pine "Nic - HH LL V4", as it is (not I61's rules):
    - SMI = 200 x EMA(EMA(close - (highest(high, K) + lowest(low, K)) / 2, D), D) / EMA(EMA(highest - lowest, D), D),
      0 where that denominator is 0 or has no value yet (Pine: `denominator != 0 ? ... : 0.0`, a comparison with na is
      false); signal = EMA(SMI, E); crossDown / crossUp: SMI crosses its signal;
@@ -479,10 +479,10 @@ DRAWINGS.alpha_price_structure_v2 = (B: Bars, p0: Params) => {
   return d;
 };
 
-/* ---- I65 Alpha SMA Band: the user's Pine "Nic - SMA Percent Band (Adjustable)": SMA(close, length), the bands
+/* ---- I65 EDGE SMA Band: the user's Pine "Nic - SMA Percent Band (Adjustable)": SMA(close, length), the bands
    SMA x (1 +- width / 100). The Pine's alerts: close above the upper band, below the lower band, outside the band (0/1
    outputs: a percent band moves by (1 +- width) x a shift of the prices, so the Screener's close-vs-level forms, which
-   need a level that moves with the price, do not take it); and, as Alpha Volatile's flags (the user's "Sudah OK",
+   need a level that moves with the price, do not take it); and, as EDGE Volatile's flags (the user's "Sudah OK",
    2026-12-14), inside the band, leaving it (above the upper band on the bar, not on the bar before; below the lower band
    likewise) and coming back inside from above or below; distance_pct = (close - SMA) / SMA x 100. */
 DEFAULTS.alpha_sma_band = { sma_length: 50, band_pct: 1 };
@@ -510,7 +510,7 @@ F.alpha_sma_band = def('alpha_sma_band', SB_OUTS, () => 'C', (B: Seg, p) => {
   return out;
 });
 
-/* ---- I66 Alpha ATR Score: the user's Pine "Nic - ATR Score (All Alert States)":
+/* ---- I66 EDGE ATR Score: the user's Pine "Nic - ATR Score (All Alert States)":
    ratio = ATR / close with Pine's ta.atr (RMA of the true range; the first bar's true range is high - low, Pine's
    ta.tr(true)); score = the count of the last `lookback` bars (this one included) whose ratio is above this bar's, over
    lookback x 100, as the Pine counts it (a high score: the range is low against its own history, the Pine's "Liquid";
@@ -552,13 +552,13 @@ F.alpha_atr_score = def('alpha_atr_score', AS_OUTS, () => 'HLC', (B: Seg, p) => 
 });
 
 /* ==== EXEC-ALPHA-SMI-MTF (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A / 252 B"): lab ====
-   I67 Alpha SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
+   I67 EDGE SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
    V4 form `denominator != 0 ? 200 * emaEma(relative, D) / denominator : 0.0`, smiV2) and its EMA are computed on the bars
    of each of three timeframes (tf1 1h, tf2 4h, tf3 daily by default; 5m, 15m, 1h, 4h or daily) and put on the chart's
    bars by calc/mtf.ts (request.security with lookahead off: the last bar of the timeframe known by the chart bar's close;
    a lower timeframe gives its last bar inside the chart bar). Outputs: the three SMI and their EMA and the Pine's alerts
    as 0/1 (each SMI OB / OS / outside; SMI +1 and +2 both; all three; SMI +1 crossing SMI +2 with
-   both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for Alpha Stochastic). A
+   both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for EDGE Stochastic). A
    timeframe the input does not hold (not loaded, no file for the ticker) gives no value. The OB and OS lines are the
    Pine's `hline(input)`: guide levels of their parameters in the Terminal (indRegistry.json `guideParams`), not outputs:
    a series of a parameter's value says nothing a condition's value does not, and where it would be drawn follows the

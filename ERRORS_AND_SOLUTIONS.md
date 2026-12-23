@@ -10262,6 +10262,107 @@ in its staleness check.
   (its own M1009 and M1010 were taken here). Both stand: the version has eight digits and the bundle tests read EDGE's page.
 - **Lesson:** a check derives a value its subject owns from the subject's one place, never a copy (as M1010).
 
+### M1014 — The open tabs of EDGE were gone after a sign-out and a new sign-in (found 2026-12-23 by the user: "login > ada banyak tab > logout > login lagi > tab yang dibuka saat sblm logout ilang semua"; fixed in `e9e286d37` on the branch; tested by its author only)
+
+- **Symptom:** signed in with several tabs open, signed out, signed in again: one Terminal tab, the others gone.
+- **Verified cause (code):** `shared/edge-session.ts` `STORAGE` holds `edge-workspace-tabs` as `user`, so `clearUserState()`
+  empties it at sign-out (M473: a shared browser never shows one account's state to the next), and the tabs had no other copy.
+- **General class:** a person's state kept in the browser alone, with a rule that clears it (KS-12). The same mechanism: every
+  `user` key without a copy on the account (Recently opened, the Flow Timeline's fold and height); listed in
+  `PAGE_LOAD_ARCHITECTURE.md`, not part of this answer.
+- **Solution:** the tabs are saved on the account (`edge_bff.user_preferences`, `shared/workspace-account.ts`) and read back at
+  sign-in; the browser's copy is still cleared at sign-out. Two browsers open at once: the last one that saved wins.
+- **Status:** fixed in `e9e286d37` on the branch. Tested by its author only (ledger `errors/M1014`). Open question UD538 (the mark
+  of the open saved layout).
+- **Lesson:** a key marked `user` says where the person's copy is, or that losing it at sign-out is meant.
+
+### M1015 — A click on an alert opened the Terminal on its ticker, not on the layout that holds its drawing (found 2026-12-23 by the user: "klik alert > langsung buka layout yang ada alert drawingnya disitu, tapi kondisi saat ini tidaklah demikian"; fixed in `e9e286d37` on the branch; tested by its author only)
+
+- **Symptom:** an alert on a trend line or a level opened the Terminal without the line.
+- **Verified cause (code):** `alerts/src/app.ts` `openTerminal` wrote the ticker and the timeframe only; the alert's condition
+  names the layout its drawing is kept in, and nobody read it.
+- **General class:** a link to a view that carries part of what identifies it (KS-24: the Alerts page, a toast and the shell's
+  alert list each open an alert).
+- **Solution:** one function for the three (`shared/alert-open.ts`): the alert's layout is opened as from the Layout menu, then
+  its ticker and timeframe; an alert without a layout opens as before; a layout that is gone says so.
+- **Status:** fixed in `e9e286d37` on the branch. Tested by its author only (ledger `errors/M1015`). Open question UD539.
+- **Lesson:** what a link opens is derived from the object it names, by one function every place uses.
+
+### M1016 — Texts and figures cut on seven pages: a dialog's "V", the search field, the Corporate Actions values, the Screener's condition names and filters, the Pattern Scan's names and stages, a chart's "100%", the rank beside a sorted head (found 2026-12-23 by the user on the alert dialog, "nanti di audit juga sekalian mana2 saja yang seperti ini", the rest by the audit it asked for; fixed in `6d2fde030` and `@C1@` on the branch; tested by its author only)
+
+- **Symptom:** the alert dialog's choice "Lower" read "V"; "Search mark…" in the Terminal's bar at 1152 px; Corporate Actions
+  "15,200 : 11,517 ri…", "Yield 2.07…", the History's dates cut; the Screener's condition "P…" for Piercing Line and its filter
+  row past the screen at 1152 px; Pattern Scan's longest names cut by 5 px, and "Awaiting" without its last letter after a sort;
+  "100%" read "100" at the edge of the Leaderboard's scatter; "Net ▼1" read "Net ▼·" in the Broker inventory window.
+- **Verified cause (code, measured at 1440, 1152 and 390 px):** five mechanisms. (1) a fixed width beside a text that grew (the
+  selects, `#tb` 1,040 px, the condition card's row); (2) a column sized by its 90th percentile, though its texts come from a
+  short list (`pattern_scan/src/table.ts`); (3) widths measured on the rows drawn, while a sort or a scroll draws other rows;
+  (4) a canvas label centred on a tick at the canvas edge (`shared/smooth-scatter.ts` `axis`); (5) a mark in the flow of a cell
+  that has no room for it.
+- **General class:** KS-01 and KS-40: a text's room set once, not from the texts it must hold.
+- **Solution:** each at its layer: selects as wide as their longest choice; Corporate Actions' table at least 1,228 px, an event's
+  second line shows whole parts only; the condition's name keeps its line and its controls wrap; the search field drops its
+  shortcut, then " markets", then its word as it narrows (container queries); the Pattern Scan's columns from every row of the
+  list and the dense size before a cut name; a tick label kept whole inside the canvas; the rank in the cell's padding.
+- **What stays by design:** a long company name ends in "…" with its whole text in the tooltip.
+- **Status:** fixed in `6d2fde030` and `@C1@` on the branch. Tested by its author only (ledger `errors/M1016`).
+- **Lesson:** measure a page's cut texts after a sort, a scroll and at 1152 px, not only as it opens; the probe now measures a
+  closed select too (`select-choice-cut`).
+
+### M1017 — The Leaderboard's Nego + Cash tables with uneven column gaps, the Pattern Scan's heads 3 px beside their figures, and the Leaderboard's header button under the tab bar's band (found 2026-12-23 by the user, "Cuma perlu dipastikan aja alignment, jarak antara kolom harus rapi", and by the main agent's measure; fixed in `9354ca89b` and `@C1@` on the branch; tested by its author only)
+
+- **Symptom:** gaps between 14 and 80 px in one table; heads that end 3 px left of the figures under them; "Open in Terminal"
+  without its last 3 px at 900 px of width and more.
+- **Verified cause (code):** the room left over went into the columns by their width, not into the gaps
+  (`leaderboard/src/table.ts`); the sort mark's 3 px margin stood in the flow of the head (`.tw th .ar`); the sticky tab bar's
+  16 px band (`box-shadow`) painted over the header, whose bottom is 13 px above it.
+- **General class:** KS-40 (new), KS-08.
+- **Solution:** `shared/table-fit.ts` `gapSpread` on every Leaderboard table; the mark without a margin; the bar 16 px below the
+  header.
+- **Status:** fixed in `9354ca89b` and `@C1@` on the branch. Tested by its author only (ledger `errors/M1017`).
+- **Lesson:** the probe's `column-gaps-uneven` and `head-off-its-figures` measure any table.
+
+### M1018 — An alert on one of the indicators in the Alpha group was named by its text, so a rename would have called it "Indicator" (found 2026-12-23 by the main agent renaming Alpha to EDGE; fixed in `@C1@` on the branch, never released)
+
+- **Symptom:** the Alerts page's kind of an alert ("Alpha", now "EDGE") was read from the indicator's name beginning with
+  "Alpha"; after the rename the first version read the registry's group from a map that did not hold it, so every EDGE alert
+  read "Indicator" (its test caught it).
+- **Verified cause (code):** `alerts/src/model.ts` kept its own rule (a name's first word) beside the registry's group.
+- **General class:** a rule written in two places (KS-23).
+- **Solution:** the kind comes from the registry's `collections`; a test holds every indicator of the group.
+- **Status:** fixed in `@C1@` on the branch. Tested by its author only (ledger `errors/M1018`).
+- **Lesson:** a group is read from the registry that names it, never from a name's text.
+
+### M1019 — Terminal, the Loaders and Broker Inventory boxes and the Broker inventory window: eight defects of size and state (found 2026-12-23 by the user, five of them, and by the main agent building the same parts; fixed in `6d2fde030` on the branch; tested by its author only)
+
+- **Symptom:** (1) a box kept its first height when a broker was taken out or a row came (user); (2) a split line's × removed the
+  Domestic and the Foreign line together (user); (3) a pick by Alt+B zoomed the window's chart into the pick (user); (4) the
+  alarm icon of the right rail and the legend's icons beside the middle of their buttons (user); (5) the ↑ ↓ × of a pane on the
+  axis line (user); (6) the window's stacked table measured while folded; (7) an empty box widened by its own message; (8) the
+  axis chip grey, and page text selected blue while a chart was dragged.
+- **Verified cause (code):** (1) `indicators.ts` `placeBox` measured once and saved the height as the size, not as a limit; (2)
+  the × dropped the broker from the list both lines come from; (3) `invWindow.ts` set the view from the pick; (4) an icon 28 px
+  wide in a 32 px button without centring; (5) a fixed offset beside a left axis of any width; (6)-(8) read when they were not
+  drawn, or without the rule the other charts have.
+- **General class:** KS-05 (fitted once), KS-34 (an icon off its middle), KS-11.
+- **Solution:** the box follows its rows and a dragged height is only a limit; each split line has its own switch; a pick marks
+  the period and leaves the view; icons centred by the button's grid; the pane's buttons start inside the plot.
+- **Status:** fixed in `6d2fde030` on the branch. Tested by its author only (ledger `errors/M1019`).
+- **Lesson:** a size a person drags is a limit, never the content's size.
+
+### M1020 — Pattern Scan: a row's first click opened the chart too close, and its chart jumped where the others glide (found 2026-12-23 by the user: "struktur jelas dan user tidak perlu zoom out lagi"; "jangan lupa tambahkan feature smoothness di chartnya"; fixed in `bf23293a8` on the branch; tested by its author only)
+
+- **Symptom:** AADI 1D opened on four candles; the wheel and a drag moved the chart in steps.
+- **Verified cause (code):** the view was set to the pattern's own bars with a small margin; the chart did not use
+  `shared/smooth-nav.ts`.
+- **General class:** a chart outside the shared navigation (KS-07); a first view from the subject alone.
+- **Solution:** the pattern takes about a quarter of the chart with at least 60 candles before it (the user's B), and the shared
+  navigation.
+- **Left:** the 15M view of a very long daily pattern holds at most 6,000 candles; the heatmap label "Continuation wave" is cut by
+  8 px at 360 px (before this work too).
+- **Status:** fixed in `bf23293a8` on the branch. Tested by its author only (ledger `errors/M1020`).
+- **Lesson:** a new chart takes the shared navigation and a first view with context.
+
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
 - **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")

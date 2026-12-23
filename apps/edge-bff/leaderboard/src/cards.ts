@@ -308,7 +308,7 @@ export function b6Rows(): B6Row[] | string {
 const b6Same = (r: B6Row) => (fin(r.reg) && r.reg !== 0 ? Math.sign(r.reg) === Math.sign(r.nr) : null);
 export const B6_BASE = [{ k: 'abs', dir: -1 as const }];
 export function b6Cols(card: boolean): Col<B6Row>[] {
-  const c = W.b6.cols, n = W.b6.info, net = (k: string, label: string, w: number, f: (r: B6Row) => Num, info: string): Col<B6Row> => ({ k, label, w, info, get: f, html: r => `<td class="${cls(f(r))}">${esc(rp(f(r), true))}</td>` });
+  const c = W.b6.cols, n = W.b6.info, net = (k: string, label: string, w: number, f: (r: B6Row) => Num, info: string): Col<B6Row> => ({ k, label, w, info, get: f, html: r => `<td class="${cls(f(r))}">${k === 'tot' ? `<b>${esc(rp(f(r), true))}</b>` : esc(rp(f(r), true))}</td>` });
   return [
     { k: 't', label: card ? c.t : W.table.t, l: true, text: true, cut: !card, w: card ? 64 : 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
     net('nr', c.nr, card ? 104 : 120, r => r.nr, n.nr(P.boardWord())), net('reg', c.reg, card ? 104 : 120, r => r.reg, n.reg), net('tot', c.tot, 96, r => r.tot, n.tot),

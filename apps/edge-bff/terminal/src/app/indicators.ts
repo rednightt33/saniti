@@ -20,7 +20,9 @@ import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
-import { ColorBoxHost, lineOptions, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
+import { bandHooks } from './bandHooks';
+import { DashLine } from './dashLine';
+import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
 import { isIntraday, onCandles, tfLabel, UNIT } from '../data/timeframe';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
 import { frameRows } from '../data/live';
@@ -67,6 +69,8 @@ export function initIndicators(ctx: Ctx) {
      those drawn now (its re-check: data/drawnColors.ts), read when a box opens */
   ctx.indicatorColors = () => list.flatMap(i => drawnColors(i, { inst:drawn(i), part:pt => partShown(i, pt) }, STATE_COLORS));
   /* an output's stored opacity (0-100) and line style, a value the box does not offer read as the default (checker S-8) */
+  /* the area between two lines: its own colour once the user picks one (D25), else its first line's */
+  const fillColor = (inst: any): string => inst.style.fill.color || inst.style.out[inst.def.fill[0]].color;
   const opacityOf = (s: any) => { const v = Number(s?.opacity ?? 100); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100 };
   const lineStyleOf = (s: any): LineStyleKey => (LINE_STYLE_KEYS as readonly string[]).includes(s?.lineStyle) ? s.lineStyle : 'Solid';
   const UP = '#089981', DOWN = '#f23645';
@@ -115,7 +119,7 @@ export function initIndicators(ctx: Ctx) {
     return run.at >= run.to ? `Needs more ${one}s of history to settle (${seen} so far)` : `Needs ${run.at - run.from + 1} ${one}s of history to settle (${seen} so far)`;
   };
   /* EXEC-ALPHA-SMI-MTF F1 (UD252; the user 2026-12-14: "249 A / 250 A"): an indicator whose registry parameters name
-     timeframes it reads (`reads_timeframe`, Alpha SMI Multitimeframe's tf1-tf3) gets them beside the chart's bars
+     timeframes it reads (`reads_timeframe`, EDGE SMI Multitimeframe's tf1-tf3) gets them beside the chart's bars
      (`bars.mtf`, calc/mtf.ts): the chart's timeframe, when each candle's close is known (a daily candle at its session's
      end, an intraday one at its close held to the session's end, a weekly or monthly one at its last session's end) and
      the bars of each other timeframe, loaded on first ask (data/live.ts frameRows; the daily sessions an intraday chart
@@ -230,6 +234,7 @@ export function initIndicators(ctx: Ctx) {
       const s: any = { on:o.vis || /bands_mode/.test(o.cond), width:o.w || 2 };
       if(o.color) s.color = o.color;                                    // fixed by the definition (FL23: the inventory colours)
       if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD185: a line the definition dashes (FL34's band)
+      if(o.opacity) s.opacity = o.opacity;                              // D25: the deviation bands, lighter than their line
       if(o.quad) s.quad = o.quad.slice(0, 4);                           // EXEC-DQ-COLORS: FL49's four quadrant colours, editable
       else if((o.r === 'histogram' && !o.lineInk) || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
       else if(o.r === 'segmented_line' || o.r === 'dots') { s.color = UP; s.color2 = DOWN }
@@ -244,7 +249,7 @@ export function initIndicators(ctx: Ctx) {
       else if(o.color && /^b\d+$/.test(o.k)) s.color = o.color;
       else s.color = n++ === 0 ? base : PALETTE[(PALETTE.indexOf(base) + n) % 6];
       /* EXEC-PINE-INDICATORS: colours an indicator brings from its source (Pine), registry `colors` [main, second], set
-         last so they win over the renderer's defaults (Alpha Volatile: blue dots, red outside the band) */
+         last so they win over the renderer's defaults (EDGE Volatile: blue dots, red outside the band) */
       if(Array.isArray(o.colors) && o.colors[0]) { s.color = o.colors[0]; if(o.colors[1]) s.color2 = o.colors[1] }
       /* UD186: a bar in its line's colour has the contrast colour second (orange, or red beside an orange bar); a reference
          line takes a colour its series does not use ("yang penting bisa membedakan antara warna bar dan warna line") */
@@ -255,7 +260,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.bandOf && out[o.bandOf]) s.color = out[o.bandOf].color;
       out[o.k] = s;
     });
-    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
+    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:r.fillOpacity ?? 10 }, opacity:100, offset:0,
       ...(Array.isArray(r.layers) && r.layers.length ? { layers:Object.fromEntries(r.layers.map(l => [l.k, l.on !== false])) } : {}) };
   }
   /* EXEC-PINE-INDICATORS (the user 2026-11-23, "A": the labels as TradingView draws them): a label as Pine's
@@ -731,8 +736,10 @@ export function initIndicators(ctx: Ctx) {
   /* an output drawn now: its indicator drawn, the output on, not hidden by its registry entry nor turned off by a
      parameter (EXEC-FLOW-NEW-3: an output a parameter turns off, FL50 verdict, FL51 cost lines, a reference line; bands_mode
      None). refreshMulti draws by it, and the colour boxes offer what it draws (checker S-6) */
-  const partShown = (inst, pt) => drawn(inst) && !!inst.style.out[pt.o.k]?.on && !pt.o.hidden
+  const partOn = (inst, pt) => !!inst.style.out[pt.o.k]?.on && !pt.o.hidden
     && !('bands_mode' in inst.params && inst.params.bands_mode === 'None' && /bands_mode/.test(pt.o.cond));
+  const partShown = (inst, pt) => drawn(inst) && partOn(inst, pt);
+  const BC = bandHooks.init?.({ ctx, list, save, drawn, partOn });     // D26: the band candles, the lab build alone
   const FOLD_PX = 30;
   /** a line's key among its indicator's data-named lines (FL23, FL52): its entry, else its label */
   const partKey = (pt: any) => pt.o.entry ?? pt.o.label;
@@ -1075,7 +1082,7 @@ export function initIndicators(ctx: Ctx) {
       }
       else if(o.r === 'segmented_line') inst.parts.push({ o, kind:'seg', series:mk(L.LineSeries, {}), series2:mk(L.LineSeries, { lastValueVisible:false }) });
       else if(o.r === 'dots') inst.parts.push({ o, kind:'dots', series:mk(L.LineSeries, { lineVisible:false, pointMarkersVisible:true }) });
-      /* EXEC-PINE-INDICATORS: a stepped line (registry `step`, Pine plot.style_stepline: Alpha Price Action's levels) */
+      /* EXEC-PINE-INDICATORS: a stepped line (registry `step`, Pine plot.style_stepline: EDGE Price Action's levels) */
       else inst.parts.push({ o, kind:'line', series:mk(L.LineSeries, o.step ? { lineType:L.LineType.WithSteps } : {}) });
     });
     inst.series = inst.parts.find(pt => pt.series)?.series || null;
@@ -1165,7 +1172,7 @@ export function initIndicators(ctx: Ctx) {
     const shown = pt => partShown(inst, pt);
     const own = pt => pt.o.scale === 'right' && r.zone === 'overlay';          // a line on the price pane's right axis
     inst.parts.forEach(pt => {
-      /* EXEC-PINE-INDICATORS: an output drawn see-through as its source draws it (registry `alpha`, 0..1: Alpha Extract's
+      /* EXEC-PINE-INDICATORS: an output drawn see-through as its source draws it (registry `alpha`, 0..1: EDGE Extract's
          levels at TradingView's transparency) */
       /* UD31: an output's own opacity (the colour box, indicators drawn on the price chart) */
       /* checker S-8: a stored opacity or line style that is not one of the box's values reads as its default */
@@ -1267,19 +1274,23 @@ export function initIndicators(ctx: Ctx) {
         pt.series.applyOptions({ visible:vis, color:c1, pointMarkersRadius:Math.max(1, s.width) });
       } else {
         /* EXEC-PINE-INDICATORS: a line coloured per bar from a palette by another output's index (registry `palette` and
-           `paletteFrom`: Alpha KAMA's 20 colours) */
+           `paletteFrom`: EDGE KAMA's 20 colours) */
         const pal = paletteSource(pt.o, inst.params, inst.disp);
         const tint = (i: number) => { const k = pal ? pal[i] : null;
           if(pt.o.contrast && (k === 0 || k === 1)) return { color:alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), ao) };   // UD188
           if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return { color:alpha(k % 2 ? (s.color2 || s.color) : s.color, ao * (k >= 2 ? .4 : 1)) };   // CHK1210-A2-1, A2-8: the line too
           return isN(k) && pt.o.palette[k] ? { color:alpha(pt.o.palette[k], ao) } : {} };   // checker S-2: the output's own opacity too
         /* EXEC-PINE-INDICATORS: an output its source draws with Pine's plot.style_line / style_stepline (registry `join`)
-           runs on over a bar without a value, as TradingView draws it (Alpha Price Action's levels while no Candle A or
-           B is found, Alpha KAMA's first bars); every other line keeps the gap */
+           runs on over a bar without a value, as TradingView draws it (EDGE Price Action's levels while no Candle A or
+           B is found, EDGE KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
         const mv = (v: number) => cv(pt.o.mirror ? -v : v);   // UD186: a Sell reference line beside its bars, down
         pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:mv(v), color:GAP } : { time:T(i), value:mv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
-        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls });
+        /* D25: an output with dashes of its own (`dash`, the deviation bands) is painted by DashLine while its style is Dashed */
+        const own1 = !!pt.o.dash && lineStyleOf(s) === 'Dashed';
+        if(own1 && !pt.dashPrim) { pt.dashPrim = new DashLine(); pt.series.attachPrimitive(pt.dashPrim) }
+        pt.dashPrim?.set(own1 ? { v:a.map(v => v === null ? null : mv(v)), color:c1, width:s.width + hw + .2, dash:pt.o.dash.map(d => d * s.width), breaks } : null);
+        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls, ...(pt.o.dash ? { lineVisible:!own1 } : {}) });
       }
       if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ priceFormat:ctx.formatMode() }));
     });
@@ -1308,7 +1319,7 @@ export function initIndicators(ctx: Ctx) {
       }
       host = host || inst.parts[0].series;
       /* EXEC-PINE-INDICATORS: a reference line drawn as its source draws it (registry `guideStyle` {color, width, style};
-         Alpha Volatile's thick black 0), else the light dashed default */
+         EDGE Volatile's thick black 0), else the light dashed default */
       const gs = r.guideStyle || {}, gStyle = gs.style === 'solid' ? L.LineStyle.Solid : gs.style === 'dotted' ? L.LineStyle.Dotted : L.LineStyle.Dashed;
       guideLevels(inst).forEach(lv =>
         inst.guideLines.push([host, host.createPriceLine({ price:lv, color:gs.color || '#a3a3a3', lineWidth:gs.width || 1, lineStyle:gStyle, axisLabelVisible:false, title:'' })]));
@@ -1348,8 +1359,9 @@ export function initIndicators(ctx: Ctx) {
     if(inst.fillPrim) {
       const [ka, kb] = inst.def.fill, pa = inst.parts.find(x => x.o.k === ka), pb = inst.parts.find(x => x.o.k === kb);
       const on = st.fill.on && pa && pb && shown(pa) && shown(pb);
-      inst.fillPrim.set(on ? { breaks, a:inst.disp[ka].map(v => v === null ? null : conv(v)), b:inst.disp[kb].map(v => v === null ? null : conv(v)), color:alpha(st.out[ka].color, st.fill.opacity / 100 * op) } : null);
+      inst.fillPrim.set(on ? { breaks, a:inst.disp[ka].map(v => v === null ? null : conv(v)), b:inst.disp[kb].map(v => v === null ? null : conv(v)), color:alpha(fillColor(inst), opacityOf(st.fill) / 100 * op) } : null);
     }
+    BC?.sync(inst);
     paintRow(inst);
     paintBox(inst);
     inst.endPrim?.update();
@@ -1854,14 +1866,14 @@ export function initIndicators(ctx: Ctx) {
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
                 : pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
-        /* checker V2-2: a line coloured per bar by its palette (Alpha KAMA, Alpha Extract's BDO) reads in that bar's colour */
+        /* checker V2-2: a line coloured per bar by its palette (EDGE KAMA, EDGE Extract's BDO) reads in that bar's colour */
         const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = pt.o.contrast && isN(pk) && pk <= 1 ? (pk ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0])) : pt.o.bandFade ? (isN(pk) && pk > 3 ? pt.o.palette[pk] : isN(pk) && pk % 2 ? (s.color2 || s.color) : s.color) : isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;   // CHK1210-A2-8: never the faded colour
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
         const txt = pt.o.quad ? `${pt.o.qname(v)}${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : (pt.o.fmt || inst.def.format)(v);   // a mark reads Yes/No
-        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
+        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
@@ -1884,6 +1896,7 @@ export function initIndicators(ctx: Ctx) {
       put(b, 'textContent', none ? '' : inst.def.format(v));
       put(b.style, 'color', v >= 0 ? inst.style.color : inst.style.colorNeg);
     }
+    BC?.row(inst);                                          // D26 (the lab build alone)
     r.classList.toggle('off', !inst.on);
     const eye = r.querySelector('[data-act="eye"]');
     put(eye.dataset, 'label', inst.on ? 'Hide' : 'Show'); if(eye.getAttribute('aria-pressed') !== String(inst.on)) eye.setAttribute('aria-pressed', String(inst.on));
@@ -2023,7 +2036,7 @@ export function initIndicators(ctx: Ctx) {
     else if(inst.def.lines) (inst.lines || []).forEach(l => l.series && chart.removeSeries(l.series)); else chart.removeSeries(inst.series);
     inst.row.remove(); paintLg();
     if(sub && pane && pane.getSeries().length === 0 && chart.panes().length > 1) { try { chart.removePane(pane.paneIndex()) } catch(e) {} }
-    list.splice(list.indexOf(inst), 1);
+    list.splice(list.indexOf(inst), 1); BC?.removed(inst);
     if(maxBy === inst) setMax(null); else if(maxBy !== null) { const key = keyOfMax(); if(key) store.set(MAX_KEY, key) }   // ERRORS M758
     if(sub) layoutPanes();
     save(); Ind.onChange && Ind.onChange();
@@ -2125,17 +2138,17 @@ export function initIndicators(ctx: Ctx) {
     /* every colour on the chart, the indicators' and the compare lines' (checker S-6 and its re-checks: one list for both boxes) */
     const usedColors = () => [...(ctx.indicatorColors?.() || []), ...(ctx.assetColors?.() || [])];
     const palSwatch = (pal: string[]) => `linear-gradient(90deg, ${pal.join(', ')})`;
-    function colorBtn(get, set, label, lines?: { s: any; style: boolean }, after: () => void = () => refresh(inst), palette?: string[]) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-cbtn'; b.title = label; b.setAttribute('aria-label', label + (palette ? ' line' : ' colour'));
-      if(palette) b.style.setProperty('--c', palSwatch(palette)); else b.style.setProperty('--c', get());
+    function colorBtn(get, set, label, lines?: { s: any; style: boolean; width?: boolean; shown?: (c: string) => string }, after: () => void = () => refresh(inst), palette?: string[]) {
+      const b = document.createElement('button'), tint = () => b.style.setProperty('--c', lines?.shown ? lines.shown(get()) : get()); b.type = 'button'; b.className = 'idlg-cbtn'; b.title = label; b.setAttribute('aria-label', label + (palette ? ' line' : ' colour'));
+      if(palette) b.style.setProperty('--c', palSwatch(palette)); else tint();
       b.onclick = (e: any) => {
         e.preventDefault(); e.stopPropagation();
         const used = usedColors();
         const s = lines?.s;
-        /* checker S-2/C-2: an output coloured by its indicator (a palette: Alpha KAMA's line) offers no colour of its own,
+        /* checker S-2/C-2: an output coloured by its indicator (a palette: EDGE KAMA's line) offers no colour of its own,
            only its line options; the opacity applies to the palette (refreshMulti, tint) */
-        cbox.toggle(b, { label, used, ...(palette ? {} : { color:get, setColor:c => { set(c); b.style.setProperty('--c', c) } }),
-          ...(s ? { opacity:{ get:() => opacityOf(s), set:v => { s.opacity = v } }, width:{ get:() => s.width || 2, set:v => { s.width = v } } } : {}),
+        cbox.toggle(b, { label, used, ...(palette ? {} : { color:get, setColor:c => { set(c); tint() } }),
+          ...(s ? { opacity:{ get:() => opacityOf(s), set:v => { s.opacity = v; if(lines!.shown) tint() } }, ...(lines!.width === false ? {} : { width:{ get:() => s.width || 2, set:v => { s.width = v } } }) } : {}),
           ...(s && lines!.style ? { lineStyle:{ get:() => lineStyleOf(s), set:v => { s.lineStyle = v } } } : {}),
           onChange:() => after() });
       };
@@ -2323,7 +2336,9 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'bool') {
         const t = document.createElement('span'); t.className = 'toggle t02';
         t.innerHTML = `<input type="checkbox" role="switch" ${store_[f.key] ? 'checked' : ''}><span class="track"></span><span class="thumb"></span>`;
-        t.querySelector('input').onchange = (e: any) => { store_[f.key] = e.target.checked; live(recomputes) };
+        t.querySelector('input').onchange = (e: any) => { const at = shownFields(); store_[f.key] = e.target.checked; live(recomputes);
+          if(recomputes && shownFields() !== at) { paint(); (body.querySelector(`input[data-key="${f.key}"]`) as any)?.focus({ focusVisible:false }) } };   // D25: the fields this switch shows
+        t.querySelector('input').dataset.key = f.key;
         return row(f.labelOf ? f.labelOf(store_) : f.label, t, f.hint);   // EXEC-FL-SD-REF: a label that follows another field's choice
       }
       if(f.kind === 'select' && brokersOfScope(f)) return scopeField(f, brokersOfScope(f), store_, recomputes);
@@ -2375,6 +2390,8 @@ export function initIndicators(ctx: Ctx) {
       // UD32: the same colour box as the registry indicators (their width and line style stay fields of their own)
       return row(f.label, colorBtn(() => store_[f.key], c => { store_[f.key] = c }, f.label, undefined, () => live(false)));
     }
+    /* the fields shown with the values now (a field's `when`) */
+    const shownFields = () => def.inputs.filter(x => !x.when || x.when(inst.params)).map(x => x.key).join();
     /* Style tab of a registry indicator: one row per plotted output, then fill / guides / opacity / offset */
     function styleMulti() {
       const st = inst.style, r = def.reg;
@@ -2404,7 +2421,7 @@ export function initIndicators(ctx: Ctx) {
           lab.append(checkbox(!!s.states, v => { s.states = v; refresh(inst) }, 'State colours'), document.createTextNode('State colours'));
           right.append(lab, colorBtn(() => s.color, c => { s.color = c }, 'Bars'));
         } else if(Array.isArray(pt.o.palette) && pt.o.paletteFrom) {
-          /* checker S-2/C-2: a line coloured per bar by its indicator (registry palette: Alpha KAMA, Alpha Extract's BDO)
+          /* checker S-2/C-2: a line coloured per bar by its indicator (registry palette: EDGE KAMA, EDGE Extract's BDO)
              has no colour of its own: on the price chart its box holds the line options, on a panel only the palette shows */
           if(lines) right.append(colorBtn(() => s.color, () => {}, pt.o.label, lines, undefined, pt.o.palette));
           else { const sw = document.createElement('span'); sw.className = 'idlg-cbtn is-pal'; sw.setAttribute('role', 'img'); sw.style.setProperty('--c', palSwatch(pt.o.palette));
@@ -2415,9 +2432,20 @@ export function initIndicators(ctx: Ctx) {
       });
       const extra = (label, ctl) => { const l = document.createElement('div'); l.className = 'idlg-row compact'; const a = document.createElement('span'); a.className = 'idlg-lab'; a.append(...label); l.append(a, ctl); body.appendChild(l) };
       if(def.fill) extra([checkbox(st.fill.on, v => { st.fill.on = v; refresh(inst) }, 'Background fill'), document.createTextNode('Background fill')],
-        sel([5, 10, 15, 20, 30], st.fill.opacity, v => { st.fill.opacity = +v; refresh(inst) }, v => v + '%'));
+        /* EXEC-REFINE-23DEC D25 (the user 2026-12-23: "fill warnanya bisa kita ganti-ganti juga, seberapa tebal"): the fill has the
+           colour box too, colour and opacity, on every indicator with a fill (the list of five opacities went) */
+        colorBtn(() => fillColor(inst), c => { st.fill.color = c }, 'Background fill', { s:st.fill, style:false, width:false,
+          /* its swatch shows the light area it is, not the full colour */ shown:c => mix('#ffffff', c, Math.max(.18, opacityOf(st.fill) / 100)) }));
       /* the source's own areas (registry `fills`) keep their colours: a switch only */
       else if(def.fills) extra([checkbox(st.fill.on, v => { st.fill.on = v; refresh(inst) }, 'Fills'), document.createTextNode('Fills')], document.createElement('span'));
+      /* D26 (the lab build alone): the band candles of a band indicator */
+      BC?.style(inst, {
+        row:(label, ctl, bold) => { const s = document.createElement(bold ? 'b' : 'span'); s.className = 'idlg-bandc'; s.textContent = label; extra([s], ctl) },
+        color:(get, set, label, after) => colorBtn(get, set, label, undefined, after),
+        toggle:(on, set, label) => { const t = document.createElement('label'); t.className = 'toggle t02'; t.innerHTML = '<input type="checkbox" role="switch"><span class="track"></span><span class="thumb"></span>';
+          const c = t.querySelector('input')!; c.checked = on; c.setAttribute('aria-label', label); c.onchange = () => set(c.checked); return t },
+        int:(get, set, label, min, max) => { const o = { v:get() }; return numInput({ key:'v', label, min, max, def:get() }, new Proxy(o, { set:(t, k, v) => { (t as any)[k] = v; if(k === 'v') set(v); return true } }), false, true) },
+      });
       /* a drawing's layers (registry `layers`): one switch each */
       (def.layers || []).forEach(l => extra([checkbox(st.layers?.[l.k] !== false, v => { st.layers = { ...(st.layers || {}), [l.k]:v }; refresh(inst) }, l.label), document.createTextNode(l.label)], document.createElement('span')));
       if(r.guides.length || r.levelsParam) {                            // levelsParam: offered with no default (Flow FL08, FL21, FL37)

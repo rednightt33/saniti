@@ -19,6 +19,7 @@ import { DRAWING_NAMES, drawingOps } from './alertModel';
 import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
+import { inBox, onPane } from './pickBox';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -425,6 +426,19 @@ export function initDrawings(ctx: Ctx) {
     }, true);
   }
   grabOnPress(() => dm, container);
+  /* EXEC-REFINE-23DEC D13: a box drawn with Ctrl or Cmd held (shared/smooth-nav.ts) selects the drawings in it, on every pane
+     and Flow chart it covers; a box without any clears the selection. Hidden drawings and those of another timeframe's list
+     are the library's `shown`, the same rule its own pointer follows */
+  ctx.pickDrawings = r => [{ m:dm, el:container }, ...hosts].forEach(({ m, el }: any) => {
+    const pane = (() => { try { return m.series.getPane().getHTMLElement() } catch { return null } })(); if(!pane) return;
+    const { w, h } = m.paneSize(), at = { left:el.getBoundingClientRect().left + m.chart.priceScale('left').width(), top:pane.getBoundingClientRect().top, w, h };
+    const b = onPane(r, at), seen: string[] = [];
+    if(b) for(const d of m.drawings()) { if(!m.shown(d)) continue;
+      const pts = (d.points || []).map((q: any) => { const x = m.coords.timeToX(q.time), y = m.coords.priceToY(q.price); return x == null || y == null ? null : { x, y } });
+      const whole = pts.length > 0 && pts.every((q: any) => q);         // the library draws and hits a drawing only with all its points
+      if(whole && inBox(pts, b, p => !!LibAny.hitTestKind(d, pts, p, w, h, m.coords, false))) seen.push(d.id) }
+    if(seen.length || m.selection().length) m.select(seen);
+  });
 
   /* ---- text editor ---- */
   const input = document.createElement('input');

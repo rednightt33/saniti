@@ -206,6 +206,10 @@ export interface Ctx {
   axisLabel: (v: number) => string;
   /** EXEC-TERMINAL-LOOK 2: the price as the axis writes it (thousands, the instrument's decimals) */
   priceText: (v: number) => string;
+  /** EXEC-REFINE-23DEC D13: selects the drawings in a box given in client px (app/drawings.ts) */
+  pickDrawings?: (r: { left: number; top: number; right: number; bottom: number }) => void;
+  /** EXEC-REFINE-23DEC D26: the colours of candle `i` while a band colours them (app/bandCandles/, the lab build alone) */
+  candleLook?: (i: number) => { color: string; borderColor: string; wickColor: string };
   priceDecimals: number;
   formatMode: () => LWC.PriceFormatCustom;
   updateMainDisplay: () => void;

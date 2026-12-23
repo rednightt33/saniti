@@ -17,7 +17,7 @@ import { askLocked, lockMark } from './locked';
 import { rankSearch, searchCache } from '../../../shared/indicator-search';
 import { FLOW_TEXTS } from '../data/flowMeaning';
 
-/** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+/** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["EDGE"]; EXEC-ALPHA-GROUP) */
 /** key, outs: the registry's key and the names of a technical indicator's lines ("adx"; "ADX", "+DI", "−DI"), searched
     (EXEC-TERMINAL-REFINE R18) */
 export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[] }
@@ -177,7 +177,7 @@ export function initIndMenu(ctx: Ctx) {
       + (P() ? b('presets', 'My presets', P()!.list().length, 'q-pre', PRESET_ICON) : '')
       + b('fav', 'Favorites', view('fav', '').length, 'q-my', STAR.replace('<svg ', '<svg class="ico" '))
       + `<div class="im-sep"></div>${b('all', 'All indicators', items.length)}`
-      // a collection (Alpha) under All indicators, before the Technical and Flow groups: it holds both kinds
+      // a collection (EDGE) under All indicators, before the Technical and Flow groups: it holds both kinds
       + collectionNames(items).map(c => b(`c:${c}`, esc(c), view(`c:${c}`, '').length)).join('')
       + `<div class="im-title">Technical</div>${groupsOf('Technical').map(g => b(`t:${g}`, esc(g), view(`t:${g}`, '').length)).join('')}`
       + (flow.length ? `<div class="im-title">Flow</div>${flow.map(g => b(`f:${g}`, esc(g), view(`f:${g}`, '').length)).join('')}` : '');

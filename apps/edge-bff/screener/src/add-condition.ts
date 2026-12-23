@@ -115,7 +115,7 @@ const rowWords = (e: Entry) => { const tf = cardTf(cardOfRule(e)); return (t: st
 export interface AddItem {
   kind: 'ind' | 'metric'; key: string; label: string; group: string; sub: string; ok: boolean; why: string | null;
   entry: Entry | null; metric: SavedItem | null;
-  /** the entry listed again under one of its collections (Alpha; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
+  /** the entry listed again under one of its collections (EDGE; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
       keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
   copy?: true;
 }
@@ -151,7 +151,7 @@ export function screenSigs(): Set<string> {
   for (const c of S.cards) { try { out.add(condSig(toWire(entryOf(c), c).test, cardTf(c))) } catch { /* a card the page cannot write */ } }
   return out;
 }
-/** the catalog's collections (Alpha: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
+/** the catalog's collections (EDGE: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
     the catalog first names them */
 const collections = () => [...new Set(ctx.entries.flatMap(e => e.collections || []))];
 /** the catalog's groups in the page's order, with their counts (counts ignore the search): the collections first (they

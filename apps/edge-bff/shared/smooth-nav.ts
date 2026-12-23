@@ -23,7 +23,7 @@ export const NAV = {
   AXIS_SPEED: 0.005,      // per px: an axis drag
   Y_TAU_EXPAND: 50,       // ms: an auto-fitted price axis widening
   Y_TAU_SHRINK: 50,       // ms: an auto-fitted price axis narrowing: as fast as widening (the user 2026-12-13 "B": the guide's
-                          // 160 ms left the bars of a pane short for about a second after a zoom in, e.g. FL53 Alpha Frequency Analyzer)
+                          // 160 ms left the bars of a pane short for about a second after a zoom in, e.g. FL53 EDGE Frequency Analyzer)
   MIN_SPAN: 8,            // the fewest bars a zoom shows
   KEEP_BARS: 5,           // bars that always stay on screen when the view is moved past the data
   BOX_MIN: 8,             // px: a smaller Ctrl box is a click
@@ -69,6 +69,9 @@ export interface NavOptions {
   home?: () => Range | null;
   /** true while a drawing tool is armed: the press is the tool's */
   blocked?: () => boolean;
+  /** a chart with drawings (EXEC-REFINE-23DEC D13, UD537): Ctrl or Cmd + drag hands its box (client px) to the page, which
+      selects the drawings in it, and Shift + drag is the box zoom. Without it Ctrl or Cmd + drag is the box zoom */
+  pickBox?: (r: { left: number; top: number; right: number; bottom: number }) => void;
 }
 
 export interface Nav { goTo(r: Range): void; reset(): void; fitPrices(): void; destroy(): void }
@@ -313,7 +316,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   }
 
   /* ---- the held left button ---- */
-  type Drag = { mode: 'pan' | 'axis' | 'time' | 'box'; area: Area; x: number; y: number; t: number; start: Range; moved: boolean;
+  type Drag = { mode: 'pan' | 'axis' | 'time' | 'box' | 'pick'; area: Area; x: number; y: number; t: number; start: Range; moved: boolean;
     scales: { ps: any; from: number; to: number; h: number }[]; ps?: any; v?: Range };
   let drag: Drag | null = null;
   const box = document.createElement('div'); box.className = 'nav-box'; box.hidden = true;
@@ -332,7 +335,8 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     const d: Drag = { mode: 'pan', area: a, x: e.clientX, y: e.clientY, t: now(), start: { ...tgt }, moved: false, scales: [] };
     if (a.kind === 'axis') { const ps = scale(a.pane, a.side!), v = vis(ps); if (!ps || !v || !isNormal(ps)) return; d.mode = 'axis'; d.ps = ps; d.v = { from: v.from, to: v.to } }
     else if (a.kind === 'time') d.mode = 'time';
-    else if (e.ctrlKey || e.metaKey) d.mode = 'box';
+    else if (e.ctrlKey || e.metaKey) d.mode = opt.pickBox ? 'pick' : 'box';
+    else if (e.shiftKey && opt.pickBox) d.mode = 'box';
     else d.scales = scalesOf(a.pane).filter(ps => manual(ps) && isNormal(ps)).map(ps => {
       const v = vis(ps)!, m = ps.options().scaleMargins || { top: 0, bottom: 0 };
       return { ps, from: v.from, to: v.to, h: paneH(a.pane) * (1 - m.top - m.bottom) || 1 };
@@ -344,7 +348,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     drag = armed; armed = null;
     gliding = false; vel = 0; cur.from = tgt.from; cur.to = tgt.to;
     if (drag.mode !== 'pan') e.preventDefault();
-    document.documentElement.classList.add(drag.mode === 'axis' ? 'nav-ns' : drag.mode === 'time' ? 'nav-ew' : drag.mode === 'box' ? 'nav-box-on' : 'nav-grab');
+    document.documentElement.classList.add(drag.mode === 'axis' ? 'nav-ns' : drag.mode === 'time' ? 'nav-ew' : drag.mode === 'box' || drag.mode === 'pick' ? 'nav-box-on' : 'nav-grab');
   }
   function onMove(e: PointerEvent) {
     const d = drag; if (!d) return;
@@ -367,11 +371,13 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
       const span = (d.start.to - d.start.from) * Math.exp(-dx * NAV.AXIS_SPEED);
       tgt.to = d.start.to; tgt.from = d.start.to - span; clampT();
       cur.from = tgt.from; cur.to = tgt.to; setRange(cur);
-    } else if (d.mode === 'box') {
+    } else if (d.mode === 'box' || d.mode === 'pick') {
       const r = el.getBoundingClientRect();
       const x0 = Math.min(d.x, e.clientX) - r.left, x1 = Math.max(d.x, e.clientX) - r.left;
       const y0 = Math.min(d.y, e.clientY) - r.top, y1 = Math.max(d.y, e.clientY) - r.top;
-      Object.assign(box.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); box.hidden = false;
+      const zoom = d.mode === 'box';                                  // blue: the view goes there; ink, dashed: what is in it is selected
+      Object.assign(box.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px',
+        background: zoom ? 'rgba(0,112,243,.1)' : 'rgba(23,23,23,.06)', border: zoom ? '1px solid rgba(0,112,243,.6)' : '1px dashed rgba(23,23,23,.7)' }); box.hidden = false;
     }
   }
   function onUp(e: PointerEvent) {
@@ -380,10 +386,12 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     document.documentElement.classList.remove('nav-grab', 'nav-ns', 'nav-ew', 'nav-box-on');
     if (d.mode === 'pan' && d.moved && now() - d.t < NAV.THROW_MS && Math.abs(vel) > 60) { gliding = true; kick() }
     else vel = 0;
-    if (d.mode === 'box') {
+    if (d.mode === 'box' || d.mode === 'pick') {
       box.hidden = true;
       const w = Math.abs(e.clientX - d.x), h = Math.abs(e.clientY - d.y);
-      if (w < NAV.BOX_MIN || h < NAV.BOX_MIN) return;
+      if (e.type !== 'pointercancel' && d.mode === 'pick' && Math.max(w, h) >= NAV.BOX_MIN)
+        opt.pickBox!({ left: Math.min(d.x, e.clientX), top: Math.min(d.y, e.clientY), right: Math.max(d.x, e.clientX), bottom: Math.max(d.y, e.clientY) });
+      if (d.mode === 'pick' || w < NAV.BOX_MIN || h < NAV.BOX_MIN) return;
       const xa = plotX(Math.min(d.x, e.clientX)), xb = plotX(Math.max(d.x, e.clientX));
       const la = ts.coordinateToLogical(xa), lb = ts.coordinateToLogical(xb);
       if (la != null && lb != null && lb > la) { tgt.from = la; tgt.to = lb; clampT() }

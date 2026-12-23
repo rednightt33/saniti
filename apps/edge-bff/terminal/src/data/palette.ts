@@ -1,7 +1,7 @@
 /* A bar or a line coloured per bar from its registry palette (indRegistry.json outs and flowRegistry.json draw: `palette`,
    `paletteFrom`): the series whose value at a bar is the palette index (0: the first colour, 1: the second, ...).
    `paletteFrom` names that series:
-     - an output's key, always the same one (Alpha KAMA's colour index, FL54's spike: orange on a spike, grey otherwise);
+     - an output's key, always the same one (EDGE KAMA's colour index, FL54's spike: orange on a spike, grey otherwise);
      - `{ "param": key }`, the parameter whose value names the output, so the user picks it (FL53, EXEC-ALPHA-GROUP, the
        user 2026-12-06: "tambahkan opsi Untuk display bar, sesuai dengan warna yang dipilih user, ketika bar tersebut break
        average atau percentile sesuai dengan yang dipilih oleh user"; answered "Setiap batang di atas garis"). A value that

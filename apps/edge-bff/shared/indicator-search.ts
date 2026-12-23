@@ -11,7 +11,7 @@
    - `name`, `short`, `id`, `key`: the indicator's name, short name, code (I07, FL34) and registry key (adx);
    - `outputs`: the names of its lines (ADX, +DI, −DI; a Flow indicator's generic "value" is not given);
    - `synonyms`: the catalog's search words;
-   - `groups`: the words of its group as the page shows it (Trend, Flow & bandarmology, Alpha, Technical);
+   - `groups`: the words of its group as the page shows it (Trend, Flow & bandarmology, EDGE, Technical);
    - `text`: a sentence about it (the Screener's description, the Backtest's condition names), searched last.
    A typed query (each of its words) is matched, best first:
      1 exact      the query is the short name, the code, the key, a line's name, a synonym or the whole name ("adx", "dmi");

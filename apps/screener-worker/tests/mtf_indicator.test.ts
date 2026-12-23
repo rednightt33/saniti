@@ -1,4 +1,4 @@
-/* EXEC-ALPHA-SMI-MTF (check round rc1215, A3-01, A3-02, A3-05): the worker end to end with Alpha SMI Multitimeframe (I67,
+/* EXEC-ALPHA-SMI-MTF (check round rc1215, A3-01, A3-02, A3-05): the worker end to end with EDGE SMI Multitimeframe (I67,
    a formula whose parameters name the timeframes it reads) on a daily screen, over the fake terminal's publication
    with 1h and 4h frames:
    - its series is stored under the data version of every timeframe it reads, so a republished frame is read at once

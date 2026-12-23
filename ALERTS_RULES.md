@@ -65,7 +65,7 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
 - **nilai** (harga, RSI, MACD, net Flow…): 15 kondisi di atas (Above By dan Below By hanya untuk harga);
-- **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
+- **kejadian** (sinyal EDGE seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
 - **kategori** (mis. fase): **From … To …** (berganti dari satu kategori ke kategori lain).

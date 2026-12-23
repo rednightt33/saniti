@@ -274,7 +274,7 @@ async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timef
 }
 
 /* EXEC-ALPHA-SMI-MTF F1 (UD252): one timeframe's bars of a ticker for an indicator that reads timeframes besides the
-   chart's (Alpha SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
+   chart's (EDGE SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
    checked job as the chart's (the browser's file cache holds the bytes: a second ask downloads nothing). null when the
    ticker has none of that timeframe or the plan does not hold it (the indicator's line is then empty and says why). The
    last FRAME_CAP asked are kept for the page's life. */

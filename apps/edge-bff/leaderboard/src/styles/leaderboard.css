@@ -40,7 +40,7 @@ svg{flex:none}
    grey band around it (a spread of the page's background, as Broker P&L's frozen bar), so the cards scroll under the band */
 /* the tabs and the filter bar stay at the top together while the page scrolls (UI-ENHANCE-BATCH item 6, the user 2026-12-12:
    "tab flow partisipan nego and transaction masih kelihatan"); a phone keeps the page scrolling under them */
-@media (min-width:900px){.lbhead{position:sticky;top:-20px;z-index:6;background:var(--bg);box-shadow:0 0 0 16px var(--bg);padding-top:4px}}
+@media (min-width:900px){.lbhead{position:sticky;top:-20px;z-index:6;background:var(--bg);box-shadow:0 0 0 16px var(--bg);padding-top:4px;margin-top:16px}}   /* the band is 16 px: the header above keeps clear of it ("Open in Terminal" lost its last 3 px, KS-36) */
 .tb .g,.fw-k .g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .tb .seg button.on,.tb .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);box-shadow:none}
@@ -224,13 +224,14 @@ svg{flex:none}
 .lbcard[data-p="b4"] .sptab,.lbcard[data-p="b5"] .sptab,.lbcard[data-p="b6"] .sptab{height:330px}
 /* EXEC-REFINE-23DEC D18: a text column after a figure takes its share of the gap on its left (table.ts --gp), so every gap
    of a typical row is equal */
-.tbl.lbt .gpl,.tbl.lbt th.gpl{padding-left:calc(var(--pl,0px) + var(--gp,0px))}
+.tbl.lbt .gpl,.tbl.lbt th.gpl{padding-left:calc(var(--pl,4px) + var(--gp,0px))}
 .tbl.lbt td.opp{color:var(--amber-tag);font-weight:var(--fw-medium)}
 /* D16: a term's ⓘ, on a header or beside a panel's title; read on hover, tap and focus by the page's tooltip */
 .inf{display:inline-flex;align-items:center;vertical-align:-2px;color:var(--text-3);cursor:help;border-radius:var(--r-full,999px)}
 .inf:hover,.inf:focus-visible{color:var(--text)}
 .inf[hidden]{display:none}
-.tbl.lbt th .inf{margin-left:4px}
+/* label, 3 px, the ⓘ, 1 px, the sort mark in the cell's padding; the figures under a head with an ⓘ end where its text ends (KS-40) */
+.tbl.lbt th .inf{margin:0 1px 0 3px}.tbl.lbt:not(.noinf) td.hi{padding-right:calc(14px + var(--inf,0px))}
 button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;min-height:0;justify-content:center;font:inherit;vertical-align:-3px}
 .tbl.lbt.noinf .inf{display:none}
 .inf:focus-visible{outline:2px solid var(--focus-ring)}
@@ -263,8 +264,11 @@ button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;mi
 /* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */
 .tbl.lbt th.sort{text-overflow:clip}
 .tbl.lbt th .lb{display:inline-block;max-width:calc(100% - var(--mk,2.2em));overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.tbl.lbt th .ar{display:inline-block;width:0;overflow:visible;white-space:nowrap;font-size:9px;letter-spacing:-.6px;text-align:left}
-.tbl.lbt:not(.noinf) th:has(.inf) .lb{max-width:calc(100% - 17px)}
+.tbl.lbt th .ar{display:inline-block;width:0;overflow:visible;white-space:nowrap;font-size:9px;letter-spacing:-.6px;text-align:left;text-indent:.6px}
+.tbl.lbt:not(.noinf) th:has(.inf) .lb{max-width:calc(100% - var(--inf,18px))}
+/* the mark with its rank ("▼3", 13.4 px) is whole in the 14 px beside the head, after an info icon too, and never touches the
+   next head: a head that may take two lines keeps 5 px on its left (EXEC-REFINE-23DEC D23, KNOWN SLOP KS-01) */
+.tbl.lbt th.wr:not(:first-child){padding-left:5px}
 .tbh.xr::after,.tbh.xl::before{content:"";position:absolute;z-index:3;top:var(--tw-t,0px);height:var(--tw-h,100%);width:28px;pointer-events:none}
 .tbh.xr::after{left:calc(var(--tw-l,0px) + var(--tw-w,100%) - 28px);background:linear-gradient(to right,transparent,var(--surface))}
 .tbh.xl::before{left:var(--tw-l,0px);background:linear-gradient(to left,transparent,var(--surface))}
@@ -304,7 +308,7 @@ body.fw-on .page{overflow:hidden}
 .fw .tbl.lbt{--pl:10px}
 .fw .tbl.lbt th{color:var(--text-3);font-weight:var(--fw-medium);border-bottom:1px solid var(--border)}
 .fw .tbl.lbt th[aria-sort=ascending],.fw .tbl.lbt th[aria-sort=descending]{color:var(--text)}
-.fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px;margin-left:2px}
+.fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px}
 .fw-dist{flex:none;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
 /* EXEC-TERMINAL-REFINE R17: the table's search and "Enlarge table" on one row at the right of its title (the Sector windows'
    .xv-tbh); enlarged, the chart is not drawn and the table fills the right panel (.fw-r.tfull) */

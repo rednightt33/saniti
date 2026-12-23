@@ -1,4 +1,4 @@
-// EXEC-PINE-INDICATORS (2026-11-23): the lab formula Alpha Extract (the user's Pine v6 "Baseline Deviation Oscillator
+// EXEC-PINE-INDICATORS (2026-11-23): the lab formula EDGE Extract (the user's Pine v6 "Baseline Deviation Oscillator
 // [Alpha Extract]") against a second implementation written here as the Pine runs it, bar by bar: ta.ema / ta.rma seeded
 // with the SMA of their first values, ta.atr (Wilder, the first true range high - low), the 4-value median, ta.highest /
 // ta.lowest over the window with a missing value left out, nz to 0 for the levels, crossover / crossunder. Plus the
@@ -74,7 +74,7 @@ const near = (a: N, b: N) => a === null || b === null ? a === b : Math.abs(a - b
 const DEF: P = { ma: 'EMA', src: 'Close', len: 23, med: 4, atr: 14, sm: 5, win: 120, ds: 10, ex: 0.2, mult: 1.5 };
 const B = bars(1500);
 
-describe('Alpha Extract (lab)', () => {
+describe('EDGE Extract (lab)', () => {
   const out = F.alpha_extract(B as any, {}) as Record<string, N[]>, ref = pine(B, DEF);
   const same = (o: Record<string, N[]>, r: ReturnType<typeof pine>, tag: string) => {
     for (let t = 0; t < B.C.length; t++) {

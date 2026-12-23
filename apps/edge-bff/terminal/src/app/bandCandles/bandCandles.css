@@ -1,0 +1,9 @@
+/* EXEC-REFINE-23DEC D26: the band candles' switch on the legend row (the look of the legend's Session lines switch) and the
+   distance label (mockup g23/m8/labels, 2). In the lab build alone */
+.ind-bandc{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--text-2);cursor:pointer;pointer-events:auto;white-space:nowrap}
+.ind-bandc[hidden]{display:none}
+.ind-bandc:hover{color:var(--text)}
+.ind-bandc:has(input:disabled){opacity:.5;cursor:default}
+.ind-bandc .toggle{--w:26px;--h:15px;--pad:2px}
+.bandc-tip{position:absolute;z-index:6;pointer-events:none;padding:3px 8px;border-radius:5px;color:#fff;font:500 12px/16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bandc-tip[hidden]{display:none}

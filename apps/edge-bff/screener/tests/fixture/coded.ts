@@ -1,5 +1,5 @@
 /* TEST ONLY (EXEC-PINE-INDICATORS, checker SC-4/C-6 of 2026-11-23): the page suites run the public build, whose registry
-   holds no output coded in categories (the one that has them, Alpha KAMA's colour, is lab). This gives a copy of a
+   holds no output coded in categories (the one that has them, EDGE KAMA's colour, is lab). This gives a copy of a
    catalog one released indicator (the first) whose first output carries three categories and the two category forms, so the
    category paths of the pages (the pick, its default, Reset, a changed condition, the operator list) run on every push. */
 import type { CatalogResponse } from '../../src/core/contract.ts';

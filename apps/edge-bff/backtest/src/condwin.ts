@@ -42,7 +42,7 @@ const G: Record<string, [string, string]> = { Backtest: ['Backtest', 'Backtest p
   Volatility: ['Technical', 'Volatility'], Volume: ['Technical', 'Volume'], PriceVolume: ['Technical', 'Price & volume'], Technical: ['Technical', 'Technical'],
   Candlestick: ['Technical', 'Candlestick patterns'], Flow: ['Flow', 'Flow & bandarmology'], Fundamental: ['Fundamental', 'Fundamental'] };
 const groupOf = (g: string) => ORD.includes(g) ? g : 'Technical';
-/* a collection of the catalog (Alpha; EXEC-ALPHA-GROUP) is a view of its own under All indicators: src/cwviews.ts */
+/* a collection of the catalog (EDGE; EXEC-ALPHA-GROUP) is a view of its own under All indicators: src/cwviews.ts */
 const collectionsOf = (R: Row[]) => collectionsIn(R, ORD);
 
 /** the window's state; rows are kept until the catalogs change (refreshCondWin) */

@@ -500,7 +500,7 @@ body{font-variant-numeric:tabular-nums}
 .side-head{height:46px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 .chart-legend{gap:3px}
 .flow-tip,.ind-row{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
-.ind-eye{position:relative;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;color:var(--text-3);opacity:0;transition:opacity .12s,background .12s,color .12s}
+.ind-eye{position:relative;flex:none;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;color:var(--text-3);opacity:0;transition:opacity .12s,background .12s,color .12s}
 .ind-row:hover .ind-eye,.ind-row.hov .ind-eye,.ind-eye:focus-visible,.ind-eye[aria-pressed="false"]{opacity:1}
 .ind-eye:hover{background:var(--hover);color:var(--text)}
 .ind-eye .eye-off{display:none}
@@ -637,11 +637,16 @@ body{font-variant-numeric:tabular-nums}
    difference of the two paddings (its content box is not the box's middle). The query reads the content box: 52 px is a box of
    72 px. At 900 px and below the toolbar scrolls and the box takes its content's width (flex auto), so it is no container there */
 @media(max-width:900px){.mk-search{container-type:normal}}
-@container mk-search (max-width: 52px){
+/* EXEC-REFINE-23DEC D14 (KNOWN SLOP KS-01): the words are never cut. The field gives up, in this order, the shortcut, the
+   second word, then both; each width is what the part before it needs */
+@container mk-search (max-width: 188px){ .mk-search kbd{display:none} }
+@container mk-search (max-width: 138px){ .mk-search span i{display:none} }
+@container mk-search (max-width: 90px){
   .mk-search span,.mk-search kbd{display:none}
   .mk-search svg{margin-inline:auto;translate:calc((var(--mk-pr) - var(--mk-pl)) / 2) 0}
 }
 .mk-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mk-search span i{font-style:normal}
 /* EXEC-TERMINAL-SESSION-TOGGLE: the Session lines pill (intraday only) sits right before Search markets, at the bar's right */
 .mk-search kbd{flex:none;font:500 11px var(--sans);color:var(--text-3);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
 .mk-search:hover{background:var(--hover);color:var(--text-2)}
@@ -1186,7 +1191,7 @@ html.fit .ind-row .ind-k{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .idlg-flow select.idlg-in{width:176px;padding-right:26px;text-overflow:ellipsis}
 /* VISUAL-STATES C1-C2 (the user 2026-11-26: "Identify similar case seperti ini, di mana keterangan customizable
    indicator-nya terpotong. Dan benarkan agar tidak terpotong"; "Ok, apply it"): a settings select is as wide as its
-   longest choice, from its old width up to 260 px, so Alpha Divergence's Swing Detection Mode, Top Brokers · Imbalance's
+   longest choice, from its old width up to 260 px, so EDGE Divergence's Swing Detection Mode, Top Brokers · Imbalance's
    Show as, Net Flow / Turnover Ratio's Change line vs and Loaders' Cost show whole (the 107 indicators scanned on
    2026-11-26); the Style tab's small selects keep their width */
 .idlg select.idlg-in:not(.sm){width:auto;min-width:128px;max-width:260px}
@@ -1661,7 +1666,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .ind-move{position:absolute;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move.on,.ind-move:focus-within{opacity:1;pointer-events:auto}
 .ind-move button{position:relative;width:20px;height:20px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
-.ind-move button::before{content:'';position:absolute;inset:-2px}
+/* hits 24 px tall; the outer two 24 px wide, the middle one 22 (the buttons' middles are 22 px apart, so the group stays clear of the
+   axis line, EXEC-REFINE-23DEC D1) */
+.ind-move button::before{content:'';position:absolute;inset:-3px -2px}.ind-move button:first-child::before{left:-4px}.ind-move button:last-child::before{right:-4px}
 .ind-move button:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .ind-move button:disabled{opacity:.35;cursor:default}
 .ind-move button::after{content:attr(data-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}

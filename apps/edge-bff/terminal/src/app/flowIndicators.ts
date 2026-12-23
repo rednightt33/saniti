@@ -9,6 +9,7 @@ import { A_MARK } from './autoMark';
 import { addRefLines, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { fdShown } from '../calc/fd';
+import { deviationBands } from '../calc/deviation';
 import { FLOW_TEXTS, meaningParas } from '../data/flowMeaning';
 import { orderRows, sortClick, sortNote, type SortKey } from '../../../shared/table-sort';
 import { FD_QUADRANTS, netGroup, netGroups, netShown, splitEntries, splitName, splitShade, type SplitLine } from '../data/brokerAgg';
@@ -162,6 +163,21 @@ export const INV_VIEW_INPUTS = [
    a period picked on the chart has an end, and the lines run to that end (the default) or on to the latest broker data. Choices of the
    Terminal, as INV_VIEW_INPUTS: not in flowRegistry.json. A chart saved before D19 holds a start alone (no `end`): its lines
    run to the latest data as before */
+/* EXEC-REFINE-23DEC D25 (the user 2026-12-23: "di setiap indikator yang ada VWAP-nya ... deviation band sama seperti Bollinger
+   Band"; UD528 A/A, UD529 A, mockups g23/m7/d25_design option A and d_set): two dashed lines around a Flow price line, the
+   line plus and minus Std dev times the usual distance of the close from it (calc/deviation.ts, the rule of the alert
+   "Above By / Below By X Std dev", so a band touched is that alert's level). Derived: every Flow indicator that is one
+   price line on the price chart (FL17, FL18, FL19, FL42, FL43, FL44 today). Display choices of the Terminal, as
+   INV_VIEW_INPUTS: not in flowRegistry.json, no condition of the Alerts, the Screener or the Backtest */
+export const isPriceLine = (r: { place: string; unit: string; outputs: readonly string[] }) => r.place === 'price' && r.unit === 'price' && r.outputs.length === 1 && r.outputs[0] === 'value';
+const bandsOn = (p: any) => p?.bands === true;
+export const BAND_INPUTS = [
+  { key:'bands', label:'Deviation bands', kind:'bool', def:false, hint:'Two dashed lines around the line: the line plus and minus Std dev times the usual distance of the close from it. The same rule as the alerts Above By and Below By in Std dev.' },
+  { key:'band_length', label:'Band length (sessions)', kind:'int', min:2, max:500, def:20, when:bandsOn, hint:'The usual distance is measured over this many sessions before each day; the day itself is not counted.' },
+  { key:'band_sd', label:'Std dev', kind:'num', min:0, max:10, minExclusive:true, step:'any', def:2, when:bandsOn, hint:'How many times the usual distance the bands stand from the line.' },
+];
+const bandOuts = (p?: any) => (['upper', 'lower'] as const).map(k => ({ k, label:k === 'upper' ? 'Upper' : 'Lower', r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', colors:['#171717'], lineStyle:'Dashed', dash:[4, 3], opacity:75, hidden:!bandsOn(p) }));
+
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v);
 /** the last day of the picked period, or null (the view, or a start alone) */
 export const pickedEnd = (p: any): string | null => isDay(p?.start) && isDay(p?.end) ? p.end.slice(0, 10) : null;
@@ -621,8 +637,10 @@ export function initFlowIndicators(ctx: Ctx) {
     /* EXEC-FL-SD-REF: a Reference line that offers a band (Standard deviation) draws a lower line too */
     const refBand = !!((byKey.ref as any)?.bands?.length);
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
+    const devBands = isPriceLine(r);                         // D25: the deviation bands, their fill between them
     /* the outputs with the reference line, its contrast and the Sell bar down (data/refLine.ts refOutputs) */
-    const withRef = (list: any[], p?: any) => refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+    const withRef = (list: any[], p?: any) => { const o = refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+      return devBands ? [...o.map((x: any) => x.k === 'value' ? { ...x, bare:bandsOn(p) } : x), ...bandOuts(p)] : o };   // D25: the line's own value stays unnamed beside Upper and Lower
     /* on an index: the indicator's own note, else (a Lot choice offered on a stock) that Lot is not offered here */
     const hasLot = r.params.some(q => q.kind === 'select' && (q.options || []).some(o => o[0] === 'lot'));
     const note0 = ctx.M.index ? INDEX_NOTE[r.id] || (hasLot ? ' Pada indeks (IHSG) tanpa pilihan Lot: lot berbagai saham tidak bisa dijumlahkan.' : '') : '';
@@ -637,7 +655,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
-      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
+      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:devBands ? 'upper ↔ lower' : null, ...(devBands ? { fillOpacity:6 } : {}), fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
        numerator and denominator each have their own scope (num_scope, den_scope) */
     const scopeKey = (key: string) => { const pre = key.replace(/(brokers|top|rank|ranking)$/, ''); return r.params.some(q => q.key === pre + 'scope') ? pre + 'scope' : null };
@@ -703,6 +721,7 @@ export function initFlowIndicators(ctx: Ctx) {
        and how (no figure changes), so they are not in flowRegistry.json, a source of the Screener's and the Backtest's
        engine version (apps/screener-worker/src/version.ts ENGINE_SOURCES; FL52 is terminal_only there) */
     if (brokerLines && ownAxis) inputs.push(...INV_VIEW_INPUTS);
+    if (devBands) inputs.push(...BAND_INPUTS);              // D25
     /* D19: the end of a picked period and how far its lines run (both boxes) */
     const picks = brokerLines && (byKey.start as any)?.kind === 'date';
     if (picks) { const at = inputs.findIndex((f: any) => f.key === (byKey.end ? 'end' : 'start')) + 1; inputs.splice(at, 0, ...(byKey.end ? [] : [END_INPUT]), UNTIL_INPUT) }
@@ -734,8 +753,10 @@ export function initFlowIndicators(ctx: Ctx) {
     /* a choice its box offers (FL51's Show and Top N, option E) is not repeated on the legend row */
     const boxChoices = new Set(byKey.end ? ['side', 'top'] : []);
     const paneFilters = PANE_FILTER_KEYS.filter(k => !boxChoices.has(k) && inputs.some((f: any) => f.key === k));
+    /* D25: the bands beside the line, on the sessions the line is computed on (the days, also on an intraday chart) */
+    const withBands = (o: any, p: any) => devBands && bandsOn(p) ? { ...o, ...deviationBands(o.value, context().close, Number(p.band_length) || 20, Number(p.band_sd) || 2) } : o;
     return {
-      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null, fills,
+      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
       /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
@@ -812,8 +833,8 @@ export function initFlowIndicators(ctx: Ctx) {
            box's rows and every row's own cost line, the sellers' too (calc/flow.ts FL51 returns the loaders' lines only, its
            Screener and Backtest meaning; the Terminal draws what its box lists), one computation for both */
         const T = byKey.end ? loadersTable(context(), q) : null;
-        const o: any = toCandles(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
-          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), r.place === 'marker');
+        const o: any = toCandles(withBands(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
+          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), p), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */
         if (r.unit === 'quadrant') { const { x, y } = fdParts(context(), q);
           o._size = toCandles({ s:x.map((v, t) => v === null || y[t] === null ? null : Math.abs(v) + Math.abs(y[t] as number)) }, false).s }

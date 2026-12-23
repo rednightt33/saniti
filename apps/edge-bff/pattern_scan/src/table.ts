@@ -91,12 +91,28 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
   }
   /* T1: every column at least as wide as its widest cell and its header on one line with the room of the widest sort mark
      (CP77); the width left over goes into the gaps so that a typical row shows equal gaps. Narrower than the columns: the
-     name line, the padding, the pattern's name give way in turn, then the table's dense size (CP77, above) */
+     name line and the padding give way in turn, then the table's dense size, then the pattern's name (CP77, above;
+     EXEC-REFINE-23DEC D14: the dense size before a cut name) */
   let pad = PADX;
+  /* The widths follow the whole set of rows, not the rows drawn when they are measured (EXEC-REFINE-23DEC, KS-01): a long list
+     draws its window only, and a sort or a scroll brings rows whose cells are wider ("Awaiting" lost its last letter). For each
+     column the rows with the widest texts (measured in the table's font, the same text once) are drawn in a body of their own
+     while the columns are measured. */
+  const txt = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/g, 'x');
+  function widest(): HTMLTableSectionElement | null {
+    if (!virt) return null;
+    const cx = document.createElement('canvas').getContext('2d'); if (!cx) return null; cx.font = getComputedStyle(t).font;
+    const seen = new Map<string, number>(), want = new Set<Row>();
+    const w = (x: string) => { let v = seen.get(x); if (v === undefined) { v = cx.measureText(x).width; seen.set(x, v) } return v };
+    for (const c of COLS) { if (c.k === 'tk') continue; let a: Row | null = null, b: Row | null = null, wa = -1, wb = -1;
+      for (const r of rows) { const v = w(txt(cell(r, c.k))); if (v > wa) { b = a; wb = wa; a = r; wa = v } else if (v > wb) { b = r; wb = v } }
+      if (a) want.add(a); if (b) want.add(b) }
+    const tb = document.createElement('tbody'); tb.setAttribute('aria-hidden', 'true'); tb.style.visibility = 'hidden'; tb.innerHTML = [...want].map(rowHtml).join(''); t.appendChild(tb); return tb;
+  }
   /** the columns as the table is drawn now (its size, dense or not): each column's cells, and for a set of head labels each
       head on one line in the weight of a sorted head with the room of the widest sort mark (" ▼3" as this browser draws it,
       T9) */
-  function measure(drawn: HTMLTableRowElement[]) {
+  function measure(drawn: HTMLTableRowElement[], far: HTMLTableRowElement[]) {
     t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
     t.style.setProperty('--nm', NAME_MAX + 'px'); t.style.setProperty('--px', PADX + 'px');
     const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
@@ -104,14 +120,15 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const probe = document.createElement('span'); probe.className = 'ar'; probe.style.fontWeight = '600'; probe.textContent = '▼3'; ths[0].appendChild(probe);
     const mark = Math.ceil(probe.getBoundingClientRect().width + parseFloat(getComputedStyle(probe).marginLeft)); probe.remove();
     const fonts = ths.map(h => { const f = getComputedStyle(h); return `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}` });
-    const sample = drawn.slice(0, 200), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
+    const sample = drawn.slice(0, 200), wf = COLS.map((_, i) => Math.max(0, ...far.map(r => ink(r.cells[i])))), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const p90 = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[Math.floor(q.length * 0.9)] ?? 0 };
-    const med = ws.map(v => median(v)), cells = ws.map((v, i) => (COLS[i].k === 'pat' || COLS[i].k === 'tk' ? p90(v) : Math.max(0, ...v)));
+    const med = ws.map(v => median(v)), cells = ws.map((v, i) => (COLS[i].k === 'tk' ? p90(v) : Math.max(wf[i], ...v)));
     // the two text columns as they give way: the ticker's cell (logo, ticker, the name line at most nm px) and the pattern's
     const iTk = COLS.findIndex(c => c.k === 'tk'), iPat = COLS.findIndex(c => c.k === 'pat');
     const tkRows = sample.map(r => { const c = r.cells[iTk], d = c.querySelector('.tkc > div'), lo = c.querySelector('.tkc')?.getBoundingClientRect().left ?? 0;
       return { lead: d ? d.getBoundingClientRect().left - lo : 0, b: textW(c.querySelector('b')), nm: textW(c.querySelector('small')) } });
-    const patInk = Math.ceil(p90(sample.map(r => { const c = r.cells[iPat], g = c.querySelector('svg'), tx = [...c.childNodes].find(x => x.nodeType === 3);
+    // the longest name, not most of them: a pattern's name is one of a short list and is cut only where nothing else gives way (EXEC-REFINE-23DEC D14)
+    const patInk = Math.ceil(Math.max(0, ...[...sample, ...far].map(r => { const c = r.cells[iPat], g = c.querySelector('svg'), tx = [...c.childNodes].find(x => x.nodeType === 3);
       if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return q.right - (g ? g.getBoundingClientRect().left : q.left) })));
     return (labels: string[]) => {
       const hw = labels.map((l, i) => { cx.font = fonts[i]; return Math.ceil(cx.measureText(l).width) + mark });
@@ -146,12 +163,14 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
        as they are; else the shorter heads and the steps above, first at the table's own size, then dense */
     const whole = COLS.map(c => c.h), brief = COLS.map(c => c.s || c.h);
     t.classList.remove('dense');
-    const own = measure(drawn);
+    const fb = widest(), far = fb ? [...fb.rows] : [], own = measure(drawn, far);
     let M = own(whole), P = plan(M, W), sh = false;
     if (!P || P.nm < NAME_MID || P.px < PADX || Number.isFinite(P.pc)) {
       sh = true; M = own(brief); P = plan(M, W);
-      if (!P) { t.classList.add('dense'); const D = measure(drawn)(brief), Q = plan(D, W); if (Q) { M = D; P = Q } else { t.classList.remove('dense'); M = own(brief) } }
+      // the dense size where it shows more of the pattern's name (KS-01: a name read whole at 12 px beats a cut one at 13)
+      if (!P || Number.isFinite(P.pc)) { t.classList.add('dense'); const D = measure(drawn, far)(brief), Q = plan(D, W); if (Q && (!P || !Number.isFinite(Q.pc) || Q.pc / D.patInk > P.pc / M.patInk)) { M = D; P = Q } else { t.classList.remove('dense'); M = own(brief) } }
     }
+    fb?.remove();
     if (sh !== short) { short = sh; [...(t.tHead as HTMLTableSectionElement).rows[0].cells].forEach((h, i) => { if (h.firstChild) h.firstChild.textContent = short ? brief[i] : whole[i] }); notesLine() }
     // still wider than the box (a phone): the columns keep their own widths and the table scrolls sideways in its box (T1)
     const { nm, px, pc } = P || { nm: NAME_MAX, px: PADX, pc: Infinity };

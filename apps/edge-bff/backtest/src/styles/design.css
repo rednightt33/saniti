@@ -966,7 +966,7 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 #cw .qact:not(.on):hover{background:var(--hover);border-color:var(--border-2)}
 /* C3: the Condition column grows to 330 px when the window has the room (1440 px wide), so the longest conditions show
    whole; a narrower window keeps 232 px and a label that still does not fit ends in "…"; a parameter select shows its
-   whole option and the parameters go to a second line when the cell is full (Alpha Divergence's Swing Detection Mode) */
+   whole option and the parameters go to a second line when the cell is full (EDGE Divergence's Swing Detection Mode) */
 #cw .qwin[data-mode=B].xs-sc .qcols,#cw .qwin[data-mode=B].xs-sc .qrow:not(.na){grid-template-columns:minmax(240px,1fr) minmax(232px,330px) minmax(260px,1.1fr) 80px!important}
 #cw .qrow select{text-overflow:ellipsis}
 #cw .qbox .sel{max-width:100%;flex:0 0 auto}

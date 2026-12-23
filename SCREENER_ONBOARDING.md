@@ -809,7 +809,7 @@ available; it never runs with a leg removed.
   `cost_reviews` of lowered cost classes (none today) and the provisional `cost_model` of the caps (P5: 5.96 ns per bar per length unit, from one CCI(1000) run). The generator
   derives, by running `F`: `first_valid_bar` per output; `history_class` (window, recursive, cumulative, calendar) by a
   cut probe, then, for an output the cut probe finds window, by a reach probe (UD36, ERRORS M558 SC-3: one series of
-  one regime missed states real prices keep for long, the last swing of Alpha Divergence, a long Inside Bar
+  one regime missed states real prices keep for long, the last swing of EDGE Divergence, a long Inside Bar
   compression): the output is recomputed from a cut every 37 bars on four seeded price shapes (a long uptrend, a crash,
   a sideways range, a recovery; `PROBE.reach`), and when its value at a bar whose window the cut holds still differs
   from the full history (by more than 1e-6 of its magnitude; one bar is enough), it reads the whole history and is
@@ -1657,7 +1657,7 @@ changed, this document, `EXEC.md`. Saved screens are unaffected (a release only 
 
 ### 2.11.1 An output coded in categories: the category forms (EXEC-PINE-INDICATORS, 2026-11-23)
 
-Some outputs are not a number to compare but a state: Alpha KAMA's colour (I58 `color_state`, five colours). The user's
+Some outputs are not a number to compare but a state: EDGE KAMA's colour (I58 `color_state`, five colours). The user's
 decisions (EXEC.md EXEC-PINE-INDICATORS, 1a and 2a): such an output is screened as "is one of the chosen states" and as
 "changed from one state to another" (yesterday A, today B; several pairs joined by OR; ever within N sessions). Nothing
 of it is written per indicator:

@@ -139,7 +139,7 @@ export const W = {
     x: 'Net 5D (Rp, symmetric log) →', y: 'Return 5D →',
   },
   f5: {
-    title: 'Concentrated net buying', sides: ['Rank 1–10', 'Rank 11–20'], sideSub: ['CR3 − 3/k · highest first', 'CR3 − 3/k · next 10'],
+    title: 'Concentrated net buying', sides: ['CR3 − 3/k', 'CR3 − 3/k'], sideSub: ['highest first', 'next'],
     short: (w: string, c: string) => `Net buying concentrated in a few brokers · ${wl(w, c)}`,
     foot: 'Score = CR3 − 3/k · CR3 = the top 3 buyers\' share of net buying · k = number of net buyers (k ≥ 10) · tag = percentile within its buyer-count group',
     bar: 'Bar: the score, against the highest in this list.',
@@ -234,7 +234,7 @@ export const W = {
     cols: { d: 'Session', nego: 'Nego', cash: 'Cash', reg: 'Regular value', share: 'Non-regular %' },
   },
   b2: {
-    title: 'Largest non-regular value', sides: ['Rank 1–10', 'Rank 11–20'], sideSub: ['Value · highest first', 'Value · next 10'],
+    title: 'Largest non-regular value', sides: ['Value', 'Value'], sideSub: ['highest first', 'next'],
     short: (b: string, w: string, c: string) => `Stocks with the most ${b} value · ${wl(w, c)}`,
     noShare: (why: string) => `No share of value for this range (the worker's Regular value): ${why}`,
     info: (b: string): [string, string][] => [['% of value', `How much of all value traded in the stock over these dates went through ${b}.`]],
