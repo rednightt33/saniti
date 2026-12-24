@@ -17,12 +17,22 @@ import { mark } from './perf';
 /** how long the built chart waits for its last parts. Measured on the beta (2026-12-24, BULL 1D, 200 ms of delay): the
     drawings 70-120 ms, the events 130-190 ms, the broker rows of the averages 250-310 ms after the build. */
 export const HOLD_MS = 600;
+/** how long a complete picture waits for what is still computed beside the page (RF49: the chart first, a heavy indicator when its
+    answer comes). Measured (2026-12-24, BULL 1D with Chart Patterns, on a slow machine): the scan ends about 100 ms after the
+    parts the answers bring are drawn, so it is in the first picture; a longer one joins it */
+export const BESIDE_MS = 150;
 let holds: Promise<unknown>[] | null = [];               // null: the first view was shown (or the page waits for nothing)
+let computing: Promise<unknown>[] = [];                  // what is computed beside the page: waited for too, but the parts the answers ask for are drawn meanwhile
 const lasts: (() => unknown)[] = [];
 
+/** the first view is still waited for: nothing drawn now is on the screen */
+export const viewWaits = () => !!holds;
 export const viewPending = () => document.documentElement.classList.contains('view-pending');
 /** the first view waits for `p` (settled either way); nothing to do once the page is shown or in a build in place */
 export function holdView(p: Promise<unknown> | null | undefined): void { if (p && holds) holds.push(p.then(() => {}, () => {})) }
+/** `p` is computed in the worker (app/offCompute.ts) and needs nothing of the page while it runs: waited for BESIDE_MS at most,
+    and only when what it computes is `seen` (an indicator switched off never keeps the page back) */
+export function besideView(p: Promise<unknown>, seen: boolean): void { if (holds && seen) computing.push(p.then(() => {}, () => {})) }
 
 /** `fn` (a measure on the drawn labels, a last fit) runs once everything that holds the view is there, before the page is
     shown; false when the page is on the screen already (a build in place), where the caller runs it at its own time */
@@ -59,21 +69,45 @@ export function drawOnce(part: string, fn: () => void, failed?: () => void): voi
   if (!holds) return fn();
   once.delete(part); once.set(part, { fn, failed });
 }
+/* the parts of seenOnly that asked meanwhile: whether one shows is known when what stands above it is drawn, so they come after
+   the others, from the top of the page down */
+const placed = new Map<Element, () => void>();
+const above = (a: Element, b: Element) => a === b ? 0 : a.compareDocumentPosition?.(b) & 4 ? -1 : 1;     // 4: b follows a
 function drawWaiting(): void {
-  for (let n = 0; n < 5 && once.size; n++) {               // a redraw may ask for another part's
+  for (let n = 0; n < 5 && (once.size || placed.size); n++) {               // a redraw may ask for another part's
     const now = [...once]; once.clear();
     for (const [part, { fn, failed }] of now) { try { fn() } catch (e) { console.error(`Terminal: ${part} could not be drawn`, e); failed?.() } }
+    if (once.size) continue;
+    const seen = [...placed].sort((a, b) => above(a[0], b[0])); placed.clear();
+    for (const [, fn] of seen) { try { fn() } catch (e) { console.error('Terminal: a part of a panel could not be drawn', e) } }
   }
 }
+/** `fn` once the page is on the screen and painted (at once when it is): work for what the first picture does not show */
+export function whenShown(fn: () => void): void { if (holds) afters.push(() => { void nextFrame().then(nextFrame).then(() => setTimeout(fn, 0)) }); else fn() }
+/** a part whose picture is right without what still loads (the recent broker years without the earlier ones) says that it loads only
+    when that takes longer than LATE_MS on the shown page; under that the words came and went, a flash of a tenth of a second */
+export const LATE_MS = 600;
+export function sayWhenLate(still: () => boolean, say: () => void): void { whenShown(() => setTimeout(() => { if (still()) say() }, LATE_MS)) }
 /** `draw`, only while `el` shows (UD559 step 4: "panel yang tidak terlihat tidak ikut dibangun di awal"): asked on a part that
     has no box (a folded panel, the right panel on Watchlist or Alerts, a folded section) it is remembered and runs when the
-    part gets one, whatever opened it: the observer reports it before the next paint */
+    part gets one, whatever opened it: the observer reports it before the next paint. A part under the window's edge (further
+    down a panel that scrolls) is drawn once the page is shown */
 export function seenOnly(el: Element, draw: () => void): () => void {
-  let due = false;
-  const run = () => { due = el.getClientRects().length === 0; if (!due) draw() };
+  let due = false, below = false;
+  const place = () => {
+    due = el.getClientRects().length === 0;
+    if (due || below) return;
+    if (holds && el.getBoundingClientRect().top >= window.innerHeight) { below = true; whenShown(() => { below = false; run() }) } else draw();
+  };
+  const run = () => { if (holds) placed.set(el, place); else place() };
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (due) run() }).observe(el);
   return run;
 }
+
+/** `fn` completes what is not seen of a picture that is right without it (the broker years behind the recent ones): drawn with the
+    first picture when that is not drawn yet, else once it is on the screen, never a second round of redraws before it */
+let drawn = false;
+export function joinView(fn: () => void): void { if (drawn) whenShown(fn); else fn() }
 
 /** a look taken every `ms` at something no event reports (whether a series lives on the right axis, an axis' width): it is
     also taken as the last step before the page is shown, so what it corrects is right in the first picture */
@@ -96,9 +130,16 @@ export async function settleView(): Promise<void> {
   holdView(document.fonts?.ready);                         // a label is measured and drawn in its own font once
   let late = false;
   const cap = new Promise<void>(done => setTimeout(() => { late = true; done() }, HOLD_MS));
-  const parts = async () => { while (holds?.length && !late) { const now = holds; holds = []; await Promise.race([Promise.all(now), cap]) } };
+  const answers = async () => { while (holds?.length && !late) { const now = holds; holds = []; await Promise.race([Promise.all(now), cap]) } };
+  /* the answers first, then what they ask to draw while the worker computes (measured on the beta's data with Chart Patterns on
+     the chart: the page drew for 200 ms after the worker's answer instead of during it), whose answer may bring more */
+  let enough: Promise<void> | null = null, tired = false;
+  const parts = async () => {
+    await answers(); drawWaiting(); drawn = true;
+    enough ||= new Promise<void>(done => setTimeout(() => { tired = true; done() }, BESIDE_MS));
+    while ((holds?.length || computing.length) && !late && !tired) { const now = computing; computing = []; await Promise.race([Promise.all(now), cap, enough]); await answers(); drawWaiting() }
+  };
   await parts();
-  drawWaiting(); await parts();                            // a redraw may compute in the worker, whose answer the view waits for
   while (lasts.length) { const fn = lasts.shift()!; try { await Promise.race([fn(), new Promise(done => setTimeout(done, 200))]) } catch (e) { console.error('Terminal: a last measure failed', e) } }
   await nextFrame();                                       // the range those measures gave the chart is known a frame later
   rested(); await parts();

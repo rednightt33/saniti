@@ -9,7 +9,7 @@ import IND from '../../src/data/indRegistry.json';
 import { DRAWINGS, F } from '../../src/calc/indicators';
 import { SETTLE, cutOf, settled } from '../../src/calc/settle';
 import { computeJob } from '../../src/calc/computeJob';
-import { COST_KEY, FRAME_MS, expected, measured, offThread, refuse, resetForTests } from '../../src/app/offCompute';
+import { COST_KEY, FRAME_MS, expected, measured, offThread, refuse, resetForTests, warmUp } from '../../src/app/offCompute';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
 import { readFileSync } from 'node:fs';
 
@@ -85,6 +85,17 @@ describe('RF49: what leaves the main thread is measured, not named (app/offCompu
     expect(expected('k', 1000)).toBeCloseTo(240, 6);
     for (let i = 0; i < 30; i++) measured('k', 1000, 1);
     expect(expected('k', 1000)! < FRAME_MS).toBe(true);
+  });
+  it('UD559: the worker starts with the page when a kept indicator is measured heavy, never for a light, an unknown or an unreadable list', () => {
+    let made = 0; const had = (globalThis as any).Worker;
+    (globalThis as any).Worker = class { constructor() { made++ } postMessage() {} terminate() {} };
+    try {
+      measured('chart_patterns', 2165, 304); measured('sma', 7376, 2);
+      for (const kept of [null, 'not json', '{}', '[null]', JSON.stringify([{ def:'sma' }, { def:'never measured' }])]) warmUp(kept);
+      expect(made).toBe(0);
+      warmUp(JSON.stringify([{ def:'sma' }, { def:'chart_patterns' }])); expect(made).toBe(1);
+      warmUp(JSON.stringify([{ def:'chart_patterns' }])); expect(made).toBe(1);
+    } finally { if (had) (globalThis as any).Worker = had; else delete (globalThis as any).Worker }
   });
   it('the costs are kept in this browser\'s storage, read again by a new page', () => {
     measured('chart_patterns', 6065, 550);

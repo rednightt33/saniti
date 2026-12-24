@@ -3838,8 +3838,10 @@ const alertNotices = (() => {
    - before the session read answered, in a browser whose last session was an account's (the mark lastLogin): the tab's
      frame starts to load, held and invisible (openEarly). No session, a session that still waits for the authenticator, or
      another account than the mark's: it is dropped. The tabs take it once they show that tab, else drop it;
-   - with the session, for an account whose plan opens the Terminal: what that tab's page asked at its last opening is sent
-     (askOpening), so the figures travel while the page starts; the page takes an answer when it asks the same.
+   - at the same time what that tab's page asked at its last opening is sent (askOpening), so the figures travel while the page
+     starts; the page takes an answer when it asks the same. The write token is the kept one of that session; the server
+     decides on the browser's cookie as for any request. No session, another account or a plan without the Terminal: dropped.
+     Another session of the same account (its token differs), or none kept: sent once the session answered.
    App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
 const openingAhead = (() => {
     const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -3848,11 +3850,16 @@ const openingAhead = (() => {
     const tick = sym && TICKER_RE.test(sym) ? sym : null, tabs = wideScreen() ? stored(EdgeWorkspace.WS_KEY) : null;
     const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;
     const mark = () => window.EdgeSession?.lastLogin?.() || "", was = mark();
-    if (tab && was && was !== window.EdgeSession.GUEST_IDENTITY) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
+    const kept = () => tab || !tabs ? EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick) : null;
+    const account = was && was !== window.EdgeSession.GUEST_IDENTITY, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
+    if (token) EdgeWorkspace.askOpening(kept(), token);
+    if (tab && account) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
     return read().then(session => {
-        if (!session || session.access?.next || mark() !== was) EdgeWorkspace.dropEarly();
-        if (session && !session.access?.next && tabOpens("terminal") && (tab || !tabs)) {
-            const ask = EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick);
+        const same = !!session && !session.access?.next && mark() === was, opens = !!session && !session.access?.next && tabOpens("terminal");
+        if (!same) EdgeWorkspace.dropEarly();
+        if (!same || !opens || token !== session.csrf_token) {
+            EdgeWorkspace.dropOpening();
+            const ask = opens ? kept() : null;
             if (ask) EdgeWorkspace.askOpening(ask, session.csrf_token);
         }
         return session;

@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=da8984098505f378df0ca3e7ee5ffe62981f76f5a7db95e36bb8aca8549ec5e5 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=284173c0e4599282b97f78a7773457d7bfa42f8c929b748fae0e49d6f5cae119 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -55,6 +55,7 @@ var EdgeWorkspace = (() => {
     fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
     keptAsk: () => keptAsk,
+    keptToken: () => keptToken,
     mount: () => mount,
     openEarly: () => openEarly,
     openTabs: () => openTabs,
@@ -406,6 +407,7 @@ var EdgeWorkspace = (() => {
   var READS = 10;
   var READ = /^\/api\/[\w./?=&%,:~-]{1,400}$/;
   var HOLD_MS = 2e4;
+  var TOKEN = /^[\w-]{16,200}$/;
   var readsOf = (v) => Array.isArray(v) ? [...new Set(v)].filter((u) => typeof u === "string" && READ.test(u)).slice(0, READS) : [];
   var keptOf = (raw) => {
     try {
@@ -423,6 +425,14 @@ var EdgeWorkspace = (() => {
       return typeof o?.ticker === "string" && (!ticker || o.ticker === ticker) ? { body, reads } : null;
     } catch {
       return null;
+    }
+  }
+  function keptToken(raw) {
+    try {
+      const t = JSON.parse(raw || "null")?.token;
+      return typeof t === "string" && TOKEN.test(t) ? t : "";
+    } catch {
+      return "";
     }
   }
   var held = /* @__PURE__ */ new Map();

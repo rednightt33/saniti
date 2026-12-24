@@ -16,7 +16,7 @@ import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
-import { beforeView, drawOnce, nextFrame, restTimers } from './firstView';
+import { beforeView, drawOnce, nextFrame, restTimers, sayWhenLate } from './firstView';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
 const candleChange = (ohlc: { close: number }[], i: number, decimals: number) => {
   const c = i > 0 && i < ohlc.length ? changeText(ohlc[i - 1]?.close, ohlc[i]?.close, decimals) : null;
@@ -332,15 +332,19 @@ export function initFlow(ctx: Ctx) {
     requestAnimationFrame(() => pushRange(chart, flowChart));   // also after the Flow chart re-anchors on its new data
     schedulePlace();
     flowSummary();
-    const note = $('flowNote');
+    drawNote(flowUsed = used);
+    showTip(ctx.lastTipIdx);
+  };
+  let flowUsed = 0, earlierLate = false;                   // earlierLate: the earlier years take long enough to say so (sayWhenLate)
+  const drawNote = (used: number) => {
+    const note = $('flowNote'), earlier = flowMore && earlierLate;
     const everything = !byType.length && flt.brokers.size===allBrokers().length && flt.boards.size===BOARDS.length && flt.investors.size===INVESTORS.length;
-    note.hidden = !(flowLoading || flowMore || everything || used===0 || ctx.brokerFailed);
+    note.hidden = !(flowLoading || earlier || everything || used===0 || ctx.brokerFailed);
     if(ctx.brokerFailed) { note.textContent = 'Broker data could not be loaded. Reload the page to try again.'; note.title = note.textContent; flowBars.setData([]); flowCum.setData([])
       // QA round 4 (L4): with no data there is no scale to show (it read "Rp 8, Rp 4, Rp 0")
       for(const side of ['left', 'right']) try { flowChart.priceScale(side).applyOptions({ visible:false }) } catch(e) { /* no such scale */ } }
-    else if(flowLoading || flowMore) note.innerHTML = spin(flowLoading ? 'Loading broker data' : 'Loading earlier broker data');
+    else if(flowLoading || earlier) note.innerHTML = spin(flowLoading ? 'Loading broker data' : 'Loading earlier broker data');
     else note.textContent = used===0 ? 'No flow matches the current filters' : 'All brokers, boards and investor types net to zero by definition';
-    showTip(ctx.lastTipIdx);
   };
 
   /* ---- cumulative line ----
@@ -700,6 +704,8 @@ export function initFlow(ctx: Ctx) {
       const have = new Set(allBrokers()), mine = keptBrokers.filter(b => have.has(b));
       flt.brokers.clear(); (mine.length ? mine : allBrokers()).forEach(b => flt.brokers.add(b));
     }
+    earlierLate = false;
+    if(more) { const life = lifeId(); sayWhenLate(() => flowMore && life === lifeId(), () => { earlierLate = true; drawNote(flowUsed) }) }
     drawOnce('Flow Timeline', () => { [fBroker,fBoard,fInv].forEach(f=>f.refresh()); onFilter(false) });
     ctx.refreshFlowIndicators?.();
   };

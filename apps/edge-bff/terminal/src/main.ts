@@ -59,7 +59,8 @@ import { alertsApi } from './data/alertsApi';
 import { drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
 import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
-import { afterView, holdView, settleView, showView } from './app/firstView';
+import { afterView, holdView, joinView, settleView, showView } from './app/firstView';
+import { warmUp } from './app/offCompute';
 import { endOpeningReads } from './data/layoutsApi';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
@@ -299,14 +300,14 @@ function later(ctx: Ctx, M: MarketData) {
     step('Flow Timeline', () => ctx.setFlowData(b.combos, b.flowFrom, true, b.flowTo));
     step('Broker activity', () => ctx.setBrokerPanelData(b.broker), () => ctx.brokerPanelFailed?.());
     mark('flow: recent years');
-    M.later!.brokerAll.then(all => {
+    M.later!.brokerAll.then(all => joinView(() => {
       if (gone()) return;
       ctx.flowRows = all.flow;
       step('Flow Timeline', () => ctx.setFlowData(all.combos, all.flowFrom, false, all.flowTo)); mark('flow: every year');
       (window as any).__flowAll = true;                    // the whole broker history is in (live checks wait for it)
       if (all.broker.dates.length > b.broker.dates.length)   // EXEC-BROKER-FULL: the whole history
         step('Broker activity', () => ctx.setBrokerPanelData(all.broker), () => ctx.brokerPanelFailed?.());
-    }, () => { if (!gone()) failed() });
+    }), () => { if (!gone()) failed() });
   }, () => { if (gone()) return; step('Flow Timeline', () => ctx.setFlowData([], ctx.N)); failed() });
   if (ctx.Ind.waitsForBroker?.()) holdView(recent);            // ERRORS M1042: the broker average that rescales the prices
 }
@@ -350,6 +351,7 @@ function boot() {
   mark('page script');
   /* UD559: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
      sent ahead now are taken instead of asked (shared/opening-ask.ts). Charts 2-4 are not the shell's frame */
+  warmUp(store.get('ml.ind.v1'));                          // UD559: a heavy indicator's worker starts with the page
   if (!inCell()) { edge.ahead = { take:readAhead, refused:readRefused }; noteReads(); afterView(openingOver) }
   const open = () => {
     const tf = timeframeButtons();

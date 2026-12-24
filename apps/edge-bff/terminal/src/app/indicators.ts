@@ -19,7 +19,7 @@ import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
-import { drawOnce, holdView } from './firstView';
+import { besideView, drawOnce, holdView, viewWaits, whenShown } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { DashLine } from './dashLine';
@@ -1766,6 +1766,7 @@ export function initIndicators(ctx: Ctx) {
      15M, in one block). `then`: what the caller does once the values are in (at once here; at the answer there). */
   const drawValues = inst => { refresh(inst); (inst.flt || []).forEach(f => f.sync && f.sync()) };
   const recompute = (inst, then?: () => void) => {
+    inst.owed = false;
     freezeTokens(inst);
     growStep(inst);
     if(inst.def.outsOf && inst.parts && plotKeyOf(inst.def.outsOf(inst.params)) !== inst.plotKey) rebuildParts(inst);
@@ -1788,7 +1789,7 @@ export function initIndicators(ctx: Ctx) {
     let job; try { job = def.job(inst.params) } catch(e) { refuse(def.id); recompute(inst); return }
     inst.offBusy = true; inst.offAgain = false;
     const done = () => { const t = inst.offThen || []; inst.offThen = null; t.forEach(f => f()) };
-    holdView(runOff(job, life).then(a => {                 // the first view waits for its first answer (ERRORS M1042)
+    besideView(runOff(job, life).then(a => {                 // the first view waits for its first answer (ERRORS M1042)
       inst.offBusy = false;
       if(life !== lifeId() || !list.includes(inst)) return;  // the chart was built again, or the indicator removed
       if(typeof a.ms === 'number') measured(def.id, N, a.ms);
@@ -1801,7 +1802,7 @@ export function initIndicators(ctx: Ctx) {
       if(err?.dropped || life !== lifeId() || !list.includes(inst)) return;
       console.warn('Terminal: an indicator is computed on the page again, the worker could not', def.id, err);
       refuse(def.id); recompute(inst); done();             // the main thread, as before RF49
-    }));
+    }), inst.on);
   };
   /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): a live change of the candles from `from` on
      (app/liveBar.ts, ohlc and volume changed in place) reaches the price indicators: their bars take the new values and
@@ -1826,7 +1827,15 @@ export function initIndicators(ctx: Ctx) {
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
   const readsFlow = inst => inst.def === flowDef || inst.def === flowLineDef || !!inst.def.flow;
-  ctx.refreshFlowIndicators =() => drawOnce('the indicators over broker data', () => list.forEach(inst => { if(readsFlow(inst)) recompute(inst) }));
+  /* UD559 step 4: the first picture computes only what it shows. An indicator whose row has no box (its pane beside a maximised
+     chart, a folded legend) or that is switched off and names no value there (FL51, FL52: the title alone) follows once the
+     page is on the screen, unless something computed it by then */
+  const unseen = inst => !inst.row?.getClientRects().length ? inst.def.pane === 'sub' || !inst.on : !inst.on && !!inst.def.box;
+  ctx.refreshFlowIndicators =() => drawOnce('the indicators over broker data', () => {
+    const wait = viewWaits() ? list.filter(inst => readsFlow(inst) && unseen(inst)) : [];
+    list.forEach(inst => { if(readsFlow(inst) && !wait.includes(inst)) recompute(inst) });
+    wait.forEach(inst => { inst.owed = true; whenShown(() => { if(inst.owed && list.includes(inst)) recompute(inst) }) });
+  });
   /* whether the chart shows an indicator over broker data: its line moves the price scale or fills a pane (main.ts later) */
   Ind.waitsForBroker = () => list.some(inst => inst.on && readsFlow(inst));
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the

@@ -3,12 +3,13 @@ supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"), E
 starts.
 
 - One request to the data service for the whole opening: the ticker's files and the reference lists (shared/opening-ask.ts).
-  The shell sends it with the session, word for word what the tab's page asked last time; the page takes that answer.
+  The shell sends it beside its own read of the session, word for word what the tab's page asked last time and with that
+  session's write token; the page takes that answer. A token of another session of the account: asked again with the session's.
 - The Terminal's frame of a workspace tab starts to load before the session read answered, held: until the shell lets it go it
   reads and writes no browser storage and asks nothing. What is checked is every storage call and every request of the
   frame's window while it is held, not a list of settings.
 - Every read of the account that the opening makes (the drawings, the alerts and their settings, the plan's catalogs) is made
-  once, by the shell or the page, and the shell sends the page's with the session.
+  once, by the shell or the page, and the shell sends the page's with that request.
 - Nothing of it for anyone else: no session, another account than the last one, another tab or ticker, or a page without
   the tabs opens as before.
 
@@ -16,6 +17,8 @@ In a real browser with EDGE's shell and the built Terminal page (harness: tests/
 EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Terminal page."""
 import json
 import re
+
+from playwright.sync_api import Error as PlaywrightError
 
 from e2e_people import browser_context, sign_in, signed_in_workspace, terminal_drawn
 from test_phase3a_gates import paid_user
@@ -43,17 +46,20 @@ def opened(browser, hold_session_ms=0):
         if page.hold:
             page.wait_for_timeout(page.hold)
         answer = route.fetch()
-        if route.request.resource_type == 'fetch':           # the document's preload hint of it is no read (a routed fetch cannot use it)
-            page.events.append(('session', answer.status))
+        # the document's preload hint asks it first; the shell's read takes that answer, or asks itself (a routed one often cannot use it)
+        page.events.append(('session' if route.request.resource_type == 'fetch' else 'hint', answer.status))
         route.fulfill(response=answer)
 
     def document(route):
         if route.request.resource_type != 'document':
             return route.continue_()
         page.events.append(('frame', route.request.url.split('?')[-1]))
-        answer = route.fetch()
-        headers = {k: v for k, v in answer.headers.items() if k.lower() not in ('content-security-policy', 'content-length', 'content-encoding')}
-        route.fulfill(status=answer.status, headers=headers, body=answer.text().replace('<head>', '<head><script>' + HELD + '</script>', 1))
+        try:
+            answer = route.fetch()
+            headers = {k: v for k, v in answer.headers.items() if k.lower() not in ('content-security-policy', 'content-length', 'content-encoding')}
+            route.fulfill(status=answer.status, headers=headers, body=answer.text().replace('<head>', '<head><script>' + HELD + '</script>', 1))
+        except PlaywrightError:                              # the shell dropped the frame meanwhile (no session, another account)
+            pass
     page.route(re.compile(r'/api/v1/auth/session$'), session)
     page.route(re.compile(r'/terminal-app/(\?[^/]*)?$'), document)
 
@@ -65,7 +71,13 @@ def opened(browser, hold_session_ms=0):
         elif '/api/' in request.url and request.method == 'GET' and request.resource_type == 'fetch':
             page.events.append(('read', local(request.url)))
     page.on('request', asked)
-    page.on('response', lambda r: page.events.append(('refused', local(r.url))) if r.status >= 400 else None)
+
+    def answered(r):
+        if r.status >= 400:
+            page.events.append(('refused', local(r.url)))
+        elif r.url.endswith('/api/terminal/v1/bundle'):
+            page.events.append(('figures', r.request.post_data_json['ticker']))
+    page.on('response', answered)
     return page
 
 
@@ -95,8 +107,20 @@ def again(page, url=None):
     page.goto(url) if url else page.reload()
 
 
+def events(page):
+    """what happened in order; 'session' is the first answer about it, whichever read brought it (the hint's or the shell's)"""
+    asked = [i for i, (what, _) in enumerate(page.events) if what in ('session', 'hint')]
+    return [('session', d) if i in asked else (what, d) for i, (what, d) in enumerate(page.events) if i not in asked[1:]]
+
+
 def of(page, *kinds):
-    return [e for e in page.events if e[0] in kinds]
+    return [e for e in events(page) if e[0] in kinds]
+
+
+def no_figures_of(page, ticker):
+    """the request sent ahead for a session that is not there any more: at most the shell's one, and never answered with figures"""
+    asked = [b for _, b in of(page, 'bundle') if b['ticker'] == ticker]
+    assert len(asked) <= 1 and ('figures', ticker) not in page.events, page.events
 
 
 def lists_asked(page):
@@ -114,7 +138,8 @@ def test_a_reload_asks_once_and_starts_the_page_before_the_session(live_tabs, ch
     again(page)
     frame = drawn(page)
     order = [e[0] for e in of(page, 'frame', 'session', 'bundle')]
-    assert order == ['frame', 'session', 'bundle'], f'the frame first, the session once, then the one request: {order}'
+    assert sorted(order[:2]) == ['bundle', 'frame'] and order[2:] == ['session'], f'the frame and the one request do not wait for the session: {order}'
+    assert [what for what, _ in page.events].count('session') <= 1, f'the shell reads the session once: {page.events}'
     assert of(page, 'bundle')[0][1] == first[0][1], 'the shell sends what the page asked last, word for word'
     assert not lists_asked(page), page.events
     log = frame.evaluate('window.__held')
@@ -124,9 +149,29 @@ def test_a_reload_asks_once_and_starts_the_page_before_the_session(live_tabs, ch
     assert state == {'frames': 1, 'on': True, 'held': False, 'inert': False, 'title': state['title'], 'tabs': 1} and state['title'], state
 
 
+def test_a_new_session_of_the_account_asks_with_its_own_token(live_tabs, chromium_tabs):
+    """the kept write token is the last session's: signed in again elsewhere in this browser, the site refuses it (403) and the
+    shell asks once more with the session's; the page has its figures and never sees the refusal"""
+    page = opened(chromium_tabs)
+    account(page, live_tabs, 'ahead_token')
+    kept = page.evaluate("JSON.parse(localStorage.getItem('ml.open.ask')).token")
+    assert kept == page.evaluate("Edge.auth.csrf_token")
+    page.evaluate("(t) => { const o = JSON.parse(localStorage.getItem('ml.open.ask')); o.token = t; localStorage.setItem('ml.open.ask', JSON.stringify(o)) }", kept[::-1])
+    page.hold = 400
+    again(page)
+    drawn(page)
+    order = [e[0] for e in of(page, 'session', 'bundle')]
+    assert order == ['bundle', 'session', 'bundle'], page.events
+    assert page.evaluate("JSON.parse(localStorage.getItem('ml.open.ask')).token") == kept, 'the next opening has the right one'
+    page.evaluate("() => { const o = JSON.parse(localStorage.getItem('ml.open.ask')); delete o.token; localStorage.setItem('ml.open.ask', JSON.stringify(o)) }")
+    again(page)
+    drawn(page)
+    assert [e[0] for e in of(page, 'session', 'bundle')] == ['session', 'bundle'], f'no token kept: with the session, as before: {page.events}'
+
+
 def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
     """UD559 step 4: the shell and the page's own parts asked the same lists 3 to 5 times an opening (ERRORS M1043). Checked on every
-    address the opening reads, not on a list of them; the page's reads travel with the session, before the page runs"""
+    address the opening reads, not on a list of them; the page's reads travel with the shell, before the page runs"""
     page = opened(chromium_tabs)
     account(page, live_tabs, 'ahead_reads')
     page.wait_for_timeout(500)
@@ -189,7 +234,8 @@ def test_no_session_leaves_nothing_of_it(live_tabs, chromium_tabs):
     left = page.evaluate("({ held:document.querySelectorAll('[data-held]').length, hosts:document.querySelectorAll('.edge-ws').length })")
     assert left == {'held': 0, 'hosts': 0}, left
     assert ('frame', 'in=edge&s=BBCA') in page.events or of(page, 'frame'), page.events
-    assert all(b[1]['ticker'] == 'BBCA' for b in of(page, 'bundle')), f'only the visitor\'s own page asks: {page.events}'
+    no_figures_of(page, 'BBRI')
+    assert {b['ticker'] for _, b in of(page, 'bundle')} <= {'BBRI', 'BBCA'}, f'else only the visitor\'s own page asks: {page.events}'
 
 
 def test_another_account_gets_neither_the_frame_nor_the_request(live_tabs, chromium_tabs):
@@ -202,7 +248,7 @@ def test_another_account_gets_neither_the_frame_nor_the_request(live_tabs, chrom
     page.hold = 400
     again(page, live_tabs.origin + '/terminal')
     drawn(page)
-    assert all(b[1]['ticker'] != 'BBRI' for b in of(page, 'bundle')), f'the first account\'s request was sent: {page.events}'
+    no_figures_of(page, 'BBRI')                              # sent with the first account's token: refused for this session, or ended
     assert page.evaluate("document.querySelectorAll('.ws-frame').length") == 1
     assert 'BBRI' not in (page.evaluate("localStorage.getItem('ml.open.ask')") or '')
 

@@ -37,7 +37,7 @@ export { accountPage } from './workspace-account.ts';
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD559: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, letGo } from './opening-ask.ts';
-export { OPENING_KEY, askOpening, copyOpening, dropOpening, keptAsk, takeOpening } from './opening-ask.ts';
+export { OPENING_KEY, askOpening, copyOpening, dropOpening, keptAsk, keptToken, takeOpening } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;

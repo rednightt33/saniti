@@ -5,8 +5,9 @@
    account's reads: the drawings, the alerts, the plan's catalogs, the live prices).
    The page keeps here what it asked at its last opening, word for word and per workspace tab: the /bundle's text (keepAsk)
    and the address of every read of the account made before it was shown (readAhead, the one door those reads pass). The
-   next time EDGE opens on that tab the shell sends the same as soon as the session is known, and the page takes an answer
-   when it is about to ask for exactly that. No rule about tickers, timeframes, data sets or addresses is repeated in the
+   next time EDGE opens on that tab the shell sends the same with its own read of the session (with the write token that session
+   had, keptToken: the answers belong to the session the browser's cookie names, whatever the shell knows), again once the
+   session answered when that token is another's, and the page takes an answer when it is about to ask for exactly that. No rule about tickers, timeframes, data sets or addresses is repeated in the
    shell: when the page would ask for something else (another ticker, a plan changed, a new version of the page), it asks
    itself, as before, and what it asked is what the next opening sends.
    The texts name a ticker the account chose, so the key is the account's (shared/edge-session.ts STORAGE, `user`): gone with a
@@ -24,6 +25,8 @@ export const HOLD_MS = 20_000;
 
 export interface Ask { body: string; reads: string[] }
 type Kept = [tab: string, body: string, reads: string[]][];
+/** a write token of a session (security.py csrf_token), worth nothing without that session's own cookie, which no script reads */
+const TOKEN = /^[\w-]{16,200}$/;
 const readsOf = (v: unknown): string[] => Array.isArray(v) ? [...new Set(v)].filter((u): u is string => typeof u === 'string' && READ.test(u)).slice(0, READS) : [];
 const keptOf = (raw: string | null): Kept => {
   try {
@@ -38,10 +41,13 @@ export function keptAsk(raw: string | null, tab: string, ticker: string | null =
   if (!body) return null;
   try { const o = JSON.parse(body); return typeof o?.ticker === 'string' && (!ticker || o.ticker === ticker) ? { body, reads:reads! } : null } catch { return null }
 }
-/** the stored value with `part` as the last opening of `tab`, the newest first; what `part` leaves out stays as it was */
-export function withAsk(raw: string | null, tab: string, part: Partial<Ask>): string {
+/** the write token of the session that made the kept asks, '' without one */
+export function keptToken(raw: string | null): string { try { const t = JSON.parse(raw || 'null')?.token; return typeof t === 'string' && TOKEN.test(t) ? t : '' } catch { return '' } }
+/** the stored value with `part` as the last opening of `tab`, the newest first, and the asking session's `token`; what is left out
+    stays as it was */
+export function withAsk(raw: string | null, tab: string, part: Partial<Ask>, token = keptToken(raw)): string {
   const all = keptOf(raw), was = all.find(a => a[0] === tab), body = part.body ?? was?.[1] ?? '', reads = readsOf(part.reads ?? was?.[2]);
-  return JSON.stringify({ v:1, asks:[...(body.length > TEXT ? [] : [[tab, body, reads]]), ...all.filter(a => a[0] !== tab)].slice(0, TABS) });
+  return JSON.stringify({ v:1, ...(TOKEN.test(token) ? { token } : {}), asks:[...(body.length > TEXT ? [] : [[tab, body, reads]]), ...all.filter(a => a[0] !== tab)].slice(0, TABS) });
 }
 
 /* ---------------- the shell ---------------- */
@@ -123,7 +129,7 @@ export function fromShell(what: string, signal?: AbortSignal | null, w: any = ty
 function keep(part: Partial<Ask>, w: any) {
   const tab = ownTab(w);
   if (tab === null) return;
-  try { const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part); if (next !== was) w.localStorage.setItem(OPENING_KEY, next) } catch { /* storage off: the page asks as before */ }
+  try { const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part, w.parent.Edge?.auth?.csrf_token || undefined); if (next !== was) w.localStorage.setItem(OPENING_KEY, next) } catch { /* storage off: the page asks as before */ }
 }
 /** keeps `body` as the /bundle the page of this tab asks at an opening */
 export const keepAsk = (body: string, w: any = typeof window === 'undefined' ? null : window) => keep({ body }, w);

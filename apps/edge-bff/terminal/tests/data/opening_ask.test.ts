@@ -7,7 +7,7 @@ import { sha256Hex } from '../../src/data/rack';
 import { alertsApi } from '../../src/data/alertsApi';
 import { endOpeningReads } from '../../src/data/layoutsApi';
 import { edge } from '../../../shared/edge-session';
-import { askOpening, copyOpening, dropOpening, fromShell, HOLD_MS, keepAgain, keepAsk, keepReads, keptAsk, noteReads, OPENING_KEY, OPENING_URL, ownTab, readAhead, readRefused, takeOpening, withAsk } from '../../../shared/opening-ask';
+import { askOpening, copyOpening, dropOpening, fromShell, HOLD_MS, keepAgain, keepAsk, keepReads, keptAsk, keptToken, noteReads, OPENING_KEY, OPENING_URL, ownTab, readAhead, readRefused, takeOpening, withAsk } from '../../../shared/opening-ask';
 
 const gz = async (doc: unknown) => new Uint8Array(await new Response(new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const D = ['2026-10-01', '2026-10-02', '2026-10-03'], C = [800, 810, 820];
@@ -145,6 +145,15 @@ describe('the shell sends what this tab asked last (UD559 step 2)', () => {
     raw = withAsk(raw, 't9', { reads:['/api/v1/alerts', '/api/v1/alerts', 'https://elsewhere.test/api/v1/x', '//elsewhere.test/api/', 7 as any] });
     expect(keptAsk(raw, 't9', 'T9')).toEqual({ body:'{"ticker":"T9"}', reads:['/api/v1/alerts'] });   // this site's own reads, once
     expect([keptAsk(raw, 't9', 'BBCA'), keptAsk(raw, 't1'), keptAsk('{', 't9'), keptAsk(null, 't9'), keptAsk('{"v":1,"asks":[["t9","no json"]]}', 't9')]).toEqual([null, null, null, null, null]);
+  });
+  it('the write token of the asking session is kept with the asks, only a token\'s text, until another session asks', () => {
+    const T = 'a1'.repeat(32), body = '{"ticker":"MAPI"}';
+    let raw = withAsk(null, 't1', { body }, T);
+    expect(keptToken(raw)).toBe(T);
+    raw = withAsk(raw, 't2', { reads:['/api/v1/alerts'] }); expect(keptToken(raw)).toBe(T);          // the reads of the same opening
+    raw = withAsk(raw, 't1', { body }, 'b2'.repeat(32)); expect(keptToken(raw)).toBe('b2'.repeat(32));
+    for (const bad of ['', 'short', 'x\r\nEvil: 1'.padEnd(40, 'x'), 'a'.repeat(201)]) expect(keptToken(withAsk(null, 't1', { body }, bad))).toBe('');
+    expect([keptToken(null), keptToken('{'), keptToken('{"token":7}'), keptToken('{"v":1,"asks":[]}')]).toEqual(['', '', '', '']);
   });
   it('outside the shell nothing is kept or taken', () => {
     const alone: any = { localStorage:{ getItem:() => null, setItem:vi.fn() }, location:{ origin:'x' } }; alone.parent = alone;

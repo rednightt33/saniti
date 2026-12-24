@@ -18,7 +18,7 @@ import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
 import { lifeId } from './life';
-import { holdView, restTimers } from './firstView';
+import { holdView, restTimers, sayWhenLate } from './firstView';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -607,7 +607,8 @@ export function initAssets(ctx: Ctx) {
       if (wasAll) { p.flt.brokers.clear(); p.combos.forEach(c => p.flt.brokers.add(c.broker)) }
       p.filters.forEach(f => f.refresh());
       recompute(a);
-      say(more ? spin('Loading earlier broker data') : !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      say(!more && !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      if (more) sayWhenLate(() => p.alive && p.state === 'more', () => say(spin('Loading earlier broker data')));
       // nothing to draw (an index): the pane keeps its header line only
       const none = !more && !p.combos.length;
       if (none !== p.el.classList.contains('nodata')) { p.el.classList.toggle('nodata', none); requestAnimationFrame(() => { fitPanes(); ctx.syncAxisWidths() }) }
