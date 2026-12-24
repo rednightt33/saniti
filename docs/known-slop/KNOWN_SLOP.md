@@ -443,7 +443,7 @@ names what to measure.
 - **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1116 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
 
 ## E. Access, accounts and services
 
@@ -1126,7 +1126,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1094 | The Terminal forgets the zoom: a chart closed and opened again shows its default view (found by the user on the beta) | KS-10, KS-12 |
 | M1095 | A drag of the Terminal's chart wrote two unchanged legends and read the page's sizes after them on every frame (found by the main agent after the user's question on lag) | KS-13 |
 | M1096 | A setting changed in the last second before a tab closes was written over by the account's older copy (found by the main agent) | KS-12 |
-| M1116 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
+| M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

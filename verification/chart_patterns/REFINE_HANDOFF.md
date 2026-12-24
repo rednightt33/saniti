@@ -155,7 +155,7 @@ its format, not its pictures (they were drawn from real bars and are replaced by
   means, and wait for the pasted line. Name each gallery with a new letter and number (R1, C2, N1 …) so the answers stay
   apart.
 
-**After every answer set, test the indicators too** (CHART_PATTERNS.md section 6 step 6; ERRORS M1101, the user 2026-12-23:
+**After every answer set, test the indicators too** (CHART_PATTERNS.md section 6 step 6; ERRORS M1305, the user 2026-12-23:
 "kenapa kamu bisa kelewat?"): the family's labels builder with `--indicators`, then `indicator_study.py`. It is light (the
 answered pictures only, two builders side by side, the study under a second) and belongs to every round, unlike the heavy
 checks above. An indicator that separates is confirmed on the final test set (`indicator_gallery.ts`) before it changes the

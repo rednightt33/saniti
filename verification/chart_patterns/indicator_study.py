@@ -1,4 +1,4 @@
-"""EXEC-CHART-PATTERNS CP130 (ERRORS M1101): does an indicator tell the pictures the user accepted from the ones they
+"""EXEC-CHART-PATTERNS CP130 (ERRORS M1305): does an indicator tell the pictures the user accepted from the ones they
 refused? The plan of 2026-12-14 ("Sidik jari"): an indicator is recorded per pattern and becomes a rule only when it
 separates on the training set and holds on the final test set; "banyak ciri dengan sampel kecil memberi temuan palsu".
 

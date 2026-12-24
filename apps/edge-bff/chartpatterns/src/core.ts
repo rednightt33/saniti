@@ -95,7 +95,7 @@ export interface Detector {
       and so every event and signal are those of the group's first; without it the first is shown */
   fit?(env: Env, c: Cand, v: View): number[];
   /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
-      key, one is shown (ERRORS M1107: a double or triple was reported twice, with another bar as its neckline point).
+      key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
       Without it only the group decides */
   same?(c: Cand): string;
 }
@@ -290,7 +290,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const groups = new Map<string, Listed[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
   for(const g of groups.values()){ const first = firstOf(g); for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id }
-  /* one pattern per set of defining points as well (Detector.same, ERRORS M1107): of the readings shown after the step
+  /* one pattern per set of defining points as well (Detector.same, ERRORS M1311): of the readings shown after the step
      above (each the first of its group) of one family, type and direction with the same key, the first by the same rank
      stays shown; the others name it, and so do the readings of their groups. A reading already hidden in its group
      changes nothing here: it does not hide a reading with its points that is shown (EXEC CP158). A confirmed pattern

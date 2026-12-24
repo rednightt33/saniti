@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS CP130 (ERRORS M1101; the user 2026-12-23: "indikator lain juga"; "hanya galery wedge dan top / bottom
+/* EXEC-CHART-PATTERNS CP130 (ERRORS M1305; the user 2026-12-23: "indikator lain juga"; "hanya galery wedge dan top / bottom
    pattern ya, continuatiom tidak usah dulu"): the indicators of one answered picture, for the test the plan of 2026-12-14
    asks before an indicator may become a rule ("Sidik jari: daftar lengkap", groups B to F and J: volatility, trend,
    momentum, volume, candles, the Alpha set; G broker/Flow, H market and K lower timeframes need data the engine is not

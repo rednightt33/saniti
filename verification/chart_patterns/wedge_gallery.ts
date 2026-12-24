@@ -175,7 +175,7 @@ for(const { ticker } of manifest.tickers){
       }
     }
   }
-  /* ERRORS M1097: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
+  /* ERRORS M1301: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
   for(const p of base) if(p.times.confirmed === null && !p.duplicateOf && (p.stage === 'expired' || p.stage === 'failed') && p.checks.some(c => !c.pass)){
     tally.expired_while_a_rule_fails++;
     if(base.some(q => q.duplicateOf === p.id && q.checks.every(c => c.pass))) tally.of_those_hiding_a_twin_whose_rules_pass++;

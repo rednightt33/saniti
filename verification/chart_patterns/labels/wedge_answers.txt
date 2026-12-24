@@ -51,7 +51,7 @@ I7 i01=S i02=N i03=Y i04=N i05=Y i06=Y i07=Y i08=Y i09=Y i10=N i11=N i12=N i13=Y
 # holds (3 or more of 12), the second does not (3 of the 12 others refused, 1 at most claimed). Derived: levelFloor and
 # maxLevelHeight (CP147). Six tall wedges on a level floor accepted in earlier galleries stand against it: gallery I8.
 I8 i01=Y i02=N i03=Y i04=Y i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=R i12=Y i13=R i14=Y i15=Y i16=Y i17=R i18=R i19=Y i20=R i21=Y i22=Y i23=Y i24=Y
-# I8 (CP148, the engine after M1106): 24 pictures answered in earlier galleries, drawn again (the key's `again` names each);
+# I8 (CP148, the engine after M1310): 24 pictures answered in earlier galleries, drawn again (the key's `again` names each);
 # the new answer stands for the old one. No notes. 17 accepted, 1 refused, 6 unsure. Earlier answer to today's: accepted
 # to accepted 15, unsure to accepted 2, accepted to unsure 3 (i13, i18, i20), unsure to refused 1 (i02), refused to unsure 1
 # (i17), unsure to unsure 2. No picture accepted before is refused today: of the five tall wedges on a level floor that

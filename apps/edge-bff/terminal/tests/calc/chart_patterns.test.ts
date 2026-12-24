@@ -22,7 +22,7 @@ function path(from: number, legs: [number, number][]): number[] {
 const mirror = (B: Raw, K: number): Raw => ({ O: B.O.map(v => K - v), C: B.C.map(v => K - v), H: B.L.map(v => K - v), L: B.H.map(v => K - v), V: B.V.slice(), T: B.T.slice() });
 const head = (B: Raw, n: number): Raw => ({ O: B.O.slice(0, n), H: B.H.slice(0, n), L: B.L.slice(0, n), C: B.C.slice(0, n), V: B.V.slice(0, n), T: B.T.slice(0, n) });
 /* the two bottoms stand apart by the profile's own smallest distance and two bars more: that limit is derived from the
-   user's answers (chartpatterns/src/calibration.ts) and moves with them, so the fixture reads it (ERRORS M1108) */
+   user's answers (chartpatterns/src/calibration.ts) and moves with them, so the fixture reads it (ERRORS M1312) */
 const LEG = Math.ceil((FLAG_V0.reversal.minSeparation + 2) / 2), SOON = 30 + 12 + 2 * LEG + 5 + 3;   // SOON: three bars after the breakout leg
 const DOUBLE = fromCloses(path(130, [[100, 12], [114, LEG], [100.5, LEG], [116, 5], [136, 8], [138, 10]]));
 type Out = Record<string, (number | null)[]>;

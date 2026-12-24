@@ -51,7 +51,7 @@ def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
 
 
 def test_a_limit_without_a_refusal_loosens_only_on_enough_accepted_pictures():
-    """M1102: one accepted picture past the starting value moves nothing, SUPPORT of them do"""
+    """M1306: one accepted picture past the starting value moves nothing, SUPPORT of them do"""
     sys.path.insert(0, str(ROOT / 'scripts'))
     import chart_pattern_limits as L
     lim = ('minConverge', 'converge', 'min', False, None, '')
@@ -117,7 +117,7 @@ def test_strict_follows_the_majority_where_the_answers_are_mixed():
 
 
 def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
-    """M1103, CP136: at 0.20 a refused picture passes among the accepted, at 0.30 it stands apart"""
+    """M1307, CP136: at 0.20 a refused picture passes among the accepted, at 0.30 it stands apart"""
     sys.path.insert(0, str(ROOT / 'scripts'))
     import chart_pattern_limits as L
     base = {l[1]: v for l in L.LIMITS_W for v in [(L.BASE_W['strict'][l[0]])]}
@@ -128,7 +128,7 @@ def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
 
 
 def test_an_answer_letter_no_set_holds_stops_the_derivation():
-    """ERRORS M1111 (gallery R11, the first "L", neckline wrong, of a double or triple): every "Bukan" button of the page
+    """ERRORS M1315 (gallery R11, the first "L", neckline wrong, of a double or triple): every "Bukan" button of the page
     is a refusal, and a letter that is neither accepted, a refusal nor unsure fails loudly instead of being left out"""
     sys.path.insert(0, str(ROOT / 'scripts'))
     import re
@@ -143,7 +143,7 @@ def test_an_answer_letter_no_set_holds_stops_the_derivation():
 
 
 def test_a_picture_chosen_another_way_sets_the_triples_second_way_only():
-    """ERRORS M1112 (galleries R12 and R13; the user 2026-12-24: "cara how you detect it ini saja yang ditambahkan on top of
+    """ERRORS M1316 (galleries R12 and R13; the user 2026-12-24: "cara how you detect it ini saja yang ditambahkan on top of
     existing engine"): accepted pictures another judge chose, closer together than the limits allow, move none of the
     limits all four types share; the same derivation on the triples those limits refuse gives the second way, which opens
     the distance and asks the larger move the answers of that region show; a double is no part of it"""
@@ -160,7 +160,7 @@ def test_a_picture_chosen_another_way_sets_the_triples_second_way_only():
         old = [item('R', 7, 1.4) for _ in range(5)] + [item('Y', 7, 1.4)]      # the region's older answers: mostly unsure after a small move
         every = shown + picked + old
         strict, loose, _, _ = L.derive([i for i in every if not i.get('via')])
-        # the first way keeps its starting value (one accepted picture beyond it is no support); M1112: with the picked ones in, it opens for all
+        # the first way keeps its starting value (one accepted picture beyond it is no support); M1316: with the picked ones in, it opens for all
         assert strict['minSeparation'] == 10 and L.derive(every)[0]['minSeparation'] == 5
         second, _, region, seen = L.triple_second(every, strict, loose)
         assert region == {'N': 4, 'R': 5, 'Y': 11} and seen == {'Y': 10}

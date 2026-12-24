@@ -194,7 +194,7 @@ const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long
 const size = (c: string) => (pools[`${c} 1`]?.length ?? 0) + (pools[`${c} -1`]?.length ?? 0), nClose = Math.min(CLOSE, size('close')), nNear = Math.min(NEAR, size('near'));
 const parts: [string, number][] = SECOND ? [['second', 2 * PER]] : THIRDS ? [['low', 2 * PER / 3], ['mid', 2 * PER / 3], ['high', 2 * PER / 3]] : CLOSE ? [['close', nClose], ['near', nNear], ['apart', 2 * PER]] : FIRST ? [['long_flat', nLong], ['short_flat', Math.ceil((2 * PER - nLong) / 2)], ['long_sloped', Math.floor((2 * PER - nLong) / 2)]] : TALL ? [['tall_flat', TALL], ['tall_sloped', PER - TALL / 2], ['low_flat', PER - TALL / 2]] : TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
 /* never two pictures of one stock over the same bars: the engine can report one double or triple twice, with another bar
-   as its neckline point (ERRORS M1107; R8 drew such a pair before this) */
+   as its neckline point (ERRORS M1311; R8 drew such a pair before this) */
 const span = (p: Item) => [p.offset + p.anchors[0].index, p.offset + (p.times.confirmed ?? p.anchors[p.anchors.length - 1].index)];
 const clash = (p: Item) => picked.some(q => q.ticker === p.ticker && span(p)[0] <= span(q)[1] && span(q)[0] <= span(p)[1]);
 for(const [group, many] of parts) for(let i = 0; i < many && (!CLOSE || picked.length < 2 * PER); i++){   // up and down in turn, one stock once where it can

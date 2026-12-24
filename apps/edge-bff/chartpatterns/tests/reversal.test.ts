@@ -251,11 +251,11 @@ test('a double\'s two legs keep a proportion: no sliver of a first leg, no last 
   assert.equal(at(drift, { dtMaxLastLegAtr: figure }).length, 1); assert.equal(at(drift, { dtMaxLastLegAtr: figure - 0.01 }).length, 0); assert.equal(at(even, { dtMaxLastLegAtr: figure - 0.01 }).length, 1);
 });
 
-/* ERRORS M1107: the engine read one triple twice, with another bar as its second neckline high (the first reading takes
+/* ERRORS M1311: the engine read one triple twice, with another bar as its second neckline high (the first reading takes
    the high before a small dip, the second skips the dip and takes the high after it); both were listed. Two readings of
    one type with the same bottoms are one pattern: the first by the group's rank is shown, the other names it */
 const TWIN = path(130, [[100, 12], [112, 5], [100.4, 5], [109, 4], [106, 2], [111.4, 4], [100.2, 6], [114, 5], [134, 8]]);
-test('one pattern per set of bottoms: a triple read twice with another neckline high is shown once (M1107)', () => {
+test('one pattern per set of bottoms: a triple read twice with another neckline high is shown once (M1311)', () => {
   const role = (p: ScanResult['patterns'][number], r: string) => p.anchors.filter(a => a.role.startsWith(r)).map(a => a.index);
   for(const [B, type] of [[fromCloses(TWIN), 'triple_bottom'], [mirror(fromCloses(TWIN), 400), 'triple_top']] as const){
     const full = scanPatterns(B, ONLY), read = full.patterns.filter(p => p.type === type && p.times.confirmed !== null);

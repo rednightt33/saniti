@@ -51,7 +51,7 @@ R9 r01=Y r02=R r03=R r04=Y r05=Y r06=Y r07=R r08=Y r09=O r10=R r11=R r12=O r13=O
 # the uneven third (accepted 2, 3 and 2 of 8 from uneven to even), so nothing is built on evenness beyond the script's own
 # rule (two refused pictures lie beyond every accepted triple: dtMinPairRatio 0.222 Strict, 0.212 Loose).
 # The band of the sketch is a figure from here on (`band`: a triple's highest top or bottom against its lowest, a share of
-# the height; the engine's check bottoms_in_band against dtMaxBand, ERRORS M1110). In R9 the accepted triples have 0.08 to
+# the height; the engine's check bottoms_in_band against dtMaxBand, ERRORS M1314). In R9 the accepted triples have 0.08 to
 # 0.116 (six of seven; r06 0.222) and the refused 0.125 to 0.209 (nine of eleven; r18 0.125, r20 0.057). In R1 to R8 the
 # user accepted 26 of 37 triples above 0.125, 20 of them at 0.159 or more: the derivation, which keeps every accepted
 # picture, finds no cut, and dtMaxBand stays open (1). Gallery R10 shows those 20 and the 4 most level again (CP161).
@@ -77,7 +77,7 @@ R11 r01=Y r02=Y r03=L r04=R r05=R r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=N r13=
 # r17: ttik atas dan bawah hampir tidak ada yang sejajar
 # R11 (CP162, the 24 of the 31 fresh triples the Strict engine reported after R10, in three equal parts by how far the
 # close stands from its 20-bar average at the last top or bottom): 14 accepted, 4 unsure, 4 P (titik salah), 1 N (bukan
-# pola), 1 L (neckline salah: the first L of a double or triple, a refusal like every "Bukan" button, ERRORS M1111).
+# pola), 1 L (neckline salah: the first L of a double or triple, a refusal like every "Bukan" button, ERRORS M1315).
 # Screenshots: r03 (the first neckline low marked B, an arrow at the second) "untuk bisa triple titik ini kurang drop
 # kebawah, harus mendekati B"; r04 (A at the lead-in high, C at the second neckline high, an arrow at the first) "titik
 # ini terlalu jauh da A dan C"; r13 (A at the first neckline low, an arrow at the second) "untuk bisa triple, panah titik
@@ -109,7 +109,7 @@ R12 r01=Y r02=R r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=Y r13=
 # r20: sangat layak
 # R12 (2026-12-24, CP166): 24 triple tops the agent's own eye picked from candidates the limits refuse or hide (7 firm,
 # 17 near; the page did not say which). 22 accepted, 2 unsure (r02, r18): the firm picks 7 of 7, the near ones 15 of 17.
-# Held out of the labels until 2026-12-24 (ERRORS M1112, CP167): read with the other answers it moved limits all four types
+# Held out of the labels until 2026-12-24 (ERRORS M1316, CP167): read with the other answers it moved limits all four types
 # share (minSeparation 12 to 4, dtMinHeightAtr 3.032 to 1.645, dtMinPairBars 11 to 1; dtMinPriorTrend stayed 0.625),
 # because the eye that chose the pictures asked for a strong move before the first top, a condition no limit held.
 # Read since the triple's second way: its key says chosen_by "eye", reversal_labels.ts writes `via` on each item, and

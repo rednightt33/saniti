@@ -73,7 +73,7 @@ if(TABLE){
   const envOf = (s: Stock) => envs.get(s) ?? envs.set(s, { atr: F.atr({ T: s.T, O: s.O, H: s.H, L: s.L, C: s.C, V: s.V }, { length: FLAG_V0.atrLength }).atr as (number | null)[],
     up: { d: 1, hi: Float64Array.from(s.H), lo: Float64Array.from(s.L), cl: Float64Array.from(s.C), op: Float64Array.from(s.O) }, down: { d: -1, hi: neg(s.L), lo: neg(s.H), cl: neg(s.C), op: neg(s.O) } }).get(s)!;
   const r2 = (x: number) => Math.round(x * 1e4) / 1e4;
-  /* with the cut off, the pole the engine's boxPole reads on the top (the cross-check of the reader, ERRORS M1117) */
+  /* with the cut off, the pole the engine's boxPole reads on the top (the cross-check of the reader, ERRORS M1321) */
   const wholeBars = (q: Item) => {
     const e = envOf(q.s), v = (q.dir === 1 ? e.up : e.down) as { hi: Float64Array }, box = { ...FLAG_V0.wave.box, cut: 0 };
     const p = boxPole({ n: q.s.C.length, config: { ...FLAG_V0, wave: { ...FLAG_V0.wave, box } }, atr: e.atr, key: () => null } as never, v as never, { index: q.h1, price: v.hi[q.h1] });
