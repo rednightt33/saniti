@@ -4,7 +4,7 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { CHANNELS, OP_LABEL, DRAWING_NAMES, channelsOf, outputKind, refTestOf, refTestWords } from '../../shared/alert-words.ts';
+import { CHANNELS, OP_LABEL, DRAWING_NAMES, bandTestOf, bandWords, channelsOf, outputKind, refTestOf, refTestWords, sdWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing';
@@ -84,6 +84,9 @@ const opWords = (op: unknown) => OP_LABEL[String(op)] || String(op ?? '').replac
 /** a signal output read the dialog's way (a 0/1 series past 0.5): "appears" (an event), "starts" (a state) */
 const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(String(outKind(lhs)));
 function testWords(t: Record<string, any>): string {
+  // UD548: a price against a Flow line's Deviation bands ("Close Crossing Buy VWAP Rolling Upper band (2 std dev)")
+  const band = bandTestOf(t);
+  if (band) return `${band.base[0].toUpperCase()}${band.base.slice(1)} ${opWords(band.op)} ${seriesWords(band.line)} ${bandWords(band.side, band.sd, band.bars)}`;
   if (t.kind === 'event' && t.signal) {
     const g = t.signal;
     if (g.op === 'crosses_above' && isSignal(g.lhs, g.rhs)) return `${seriesWords(g.lhs)} ${outKind(g.lhs) === 'state' ? 'starts' : 'appears'}`;
@@ -104,8 +107,8 @@ function testWords(t: Record<string, any>): string {
     // EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 2): "Low Below By 3% SMA", "Close Above By 2 std dev VWAP Rolling"; the bars
     // of a Std dev unit only when not the default 20 (the Terminal's name, alertModel.ts lineName)
     if (m.fn === 'gap') {
-      const n = NUM.format(Math.abs(Number(t.value))), op = t.op === 'outside' ? 'either_by' : t.op === 'ge' ? 'above_by' : 'below_by', u = String(m.args?.unit ?? 'pct'), bars = Number(m.args?.length ?? 20);
-      const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== 20 ? ` over ${bars} bars` : ''}` : n;
+      const n = NUM.format(Math.abs(Number(t.value))), op = t.op === 'outside' ? 'either_by' : t.op === 'ge' ? 'above_by' : 'below_by', u = String(m.args?.unit ?? 'pct');
+      const by = u === 'pct' ? `${n}%` : u === 'sd' ? sdWords(Number(t.value), m.args?.length) : n;
       const base = String(m.args?.base ?? 'close');
       return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(op)} ${by} ${of}`;
     }

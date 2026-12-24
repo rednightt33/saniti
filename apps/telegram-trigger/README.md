@@ -45,6 +45,9 @@ Security and duplicate handling:
 Required Railway variables:
 
 - `DATABASE_URL`
+- `ASSET_DATABASE_URL` (optional): Postgres-Assets with the login `asset_decider_login`, for the buttons `asset:move:<id>` and
+  `asset:keep:<id>` under the daily crypto report (EXEC-ASSET-DOOR F3). The answer goes into `asset_silence`; the next run of
+  `asset-price-cron` carries it out.
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_ALLOWED_CHAT_ID`
 - `TELEGRAM_WEBHOOK_SECRET`

@@ -163,7 +163,9 @@ export interface IndSurface {
     /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
     iid: string; titleOf: (params: Record<string, unknown>) => string;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */
-    moves?: string[] }[];
+    moves?: string[];
+    /** UD548: a Flow price line's Deviation bands (their settings; `on` while drawn), null for any other output */
+    bands?: { on: boolean; sd: number; bars: number } | null }[];
   /** L1: the ids made for alerts saved with the chart's indicators (an alert was made that names one) */
   keepIds?: () => void;
   /** L1: the alerts (every ticker's) whose conditions read one of these indicators (their iid) on this page's layout */

@@ -17449,6 +17449,16 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
   | UD546 | EXEC-REFINE-23DEC, found 2026-12-24 while checking the sign-in: on the Terminal's Line chart a drawing stands at a wrong price (3,445 where the axis reads 3,258), and one drawn there is stored with a wrong price, so an alert on it can fire at another price; the drawings read the hidden candles' scale (ERRORS M1032; since 2026-11-11, `f87d68167`, corrected from 2026-10-25; the live site too). **Answered 2026-12-24: A, "Perbaiki dan deploy"** (built in `10f481e14` with the two other places of the same mechanism, on the beta since `bee62d13`). (A) tie the drawings to the series shown, with a check on both chart styles, then the beta on the user's word; drawings already made on Line keep their stored price; (B) leave it | 2026-12-24 in the report with context | every drawing made or read on the Line chart, on the beta and the live site | before the next promotion of `live` |
   | UD547 | EXEC-REFINE-23DEC, found 2026-12-24 (ERRORS M1033): the daily broker round first reads the whole broker table to find which dates changed (`stockbit-updater`, about 6 to 7 minutes); on 2026-12-24 the beta answered 503 to sign-in and saving for 75 seconds in the middle of it. A short version that reads only the dates touched is built since 2026-11-09 and gave the same answer in all three rounds that ran both (0.1 to 2.5 s against 364 to 396 s). (A) switch the round to the short version (`PLAN_MODE=BOUNDED` on stockbit-updater; the full read stays once every 7 days and after the stock list changes); (B) leave it | 2026-12-24 in the report with context | sign-in and saving during a broker round, on both sites (one database) | before the next broker round |
+  | UD548 | (answered 2026-12-24 after the picture of the proposal: "Go, bangun sesuai gambar"; built on the branch in `91652bb0`, `aedfff80`, `cbbecbf8`, ERRORS M1034, M1035, M1036; its deploy asked in the report) (the user's points 2026-12-24 with five pictures, in the section EXEC-ALERT-TELEGRAM) an alert opened from an indicator: opens as the price against its line, lists that indicator only, takes its Deviation bands without typing them, names never cut | 2026-12-24 in the chat with the picture | the alert dialog | before the build |
+  | UD549 | (answered 2026-12-24: "A — Simpan semua timeframe asli.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR storage: crypto prices in all native timeframes grow about 12-13 GB a year (5m about 55 million rows); keep all, build 15m/30m/1h/4h from 5m after the backfill (about 8 GB), or keep 5m rolling | 2026-12-17 | F1 table design (partitions, retention) | before F1 |
+  | UD550 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
+  | UD551 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
+  | UD552 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
+  | UD553 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
+  | UD554 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
+  | UD555 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD550 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
+  | UD556 | (answered 2026-12-24: C, "Go, cek manual") (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD552's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD552 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
+  | UD557 | (answered 2026-12-24: every day, by "Go, cek manual" on the question that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27964,7 +27974,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata menunggu user menautkan Telegram)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata user berhasil 2026-12-24; kotak alert dari indikator, UD548, dibangun di branch, menunggu konfirmasi deploy)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -28066,9 +28076,32 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
   dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
   User 2026-12-24: "Sync dulu, deploy." Di beta sejak `69a5c110` (edge-bff `d0cc46de`, alert-worker `e8eead8b`); bot tersambung
-  (`telegram_bot_ready`). Sisa: tes nyata, menunggu user menautkan Telegram-nya di Notification settings.
+  (`telegram_bot_ready`). **Tes nyata selesai 2026-12-24:** user menautkan Telegram-nya dan menulis "sudah works"; log beta
+  mencatat `telegram_linked` (05:41 UTC) dan dua pesan alert terkirim (`telegram_alert`, `result="sent"`).
 - Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
   itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
+
+**Kotak alert yang dibuka dari indikator (UD548), dibangun di branch 2026-12-24 (`91652bb0`, `aedfff80`, `cbbecbf8`), belum di-deploy.**
+Kata user 2026-12-24 sesudah mencoba di beta: "sudah works, hanya ada masalah liat ss terlampir ada yang terpotong"; "ideally
+kondisi awalnya adalah price"; "kalau saya activate deviation bands untuk buy vwap tersebut, cara set alert kalau price outside
+that bands gimana ya?"; "Seharunya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling right?"; "ini
+mabok, karena artinya user mesti inget spek bands indikator". Gambar usulan disetujui: "Go, bangun sesuai gambar".
+- Pembuka: indikator yang garisnya di chart harga membuka alert sebagai Price (Close) → Crossing → garis itu; rata-rata volume
+  sebagai Volume → Crossing → garisnya; indikator di panel sendiri dan yang berupa sinyal seperti sebelumnya. Diturunkan dari
+  registry, jadi indikator baru ikut tanpa kode baru.
+- Daftar pilihan dari sebuah indikator hanya memuat harga dan indikator itu. Dari tombol Alert, Alt+A, atau + di panel Alerts
+  daftarnya tetap lengkap: di situ dua indikator dibandingkan.
+- Deviation bands: "Upper band" dan "Lower band" bisa dipilih sebagai garis; Above By, Below By, Above or Below By dan keempat
+  Channel terisi dari pita itu, dengan catatan asalnya; bila pitanya diubah di chart, alert ikut. Angka yang ditulis sendiri tidak diubah.
+- Bollinger, Keltner, Donchian, VWAP: Channel terisi garis atas dan bawahnya.
+- Nama panjang dua baris (nama, lalu pengaturan), daftar tidak bergeser ke samping (ERRORS M1034).
+- Donchian: "Crossing" ke dua arah tidak bisa dihitung untuk garis yang dibentuk High dan Low bar itu sendiri, jadi Upper membuka
+  Crossing Up dan Lower Crossing Down; Crossing tampil nonaktif dengan alasannya (ERRORS M1036).
+- Batas: alert mengukur sebaran 5 sampai 250 sesi. Bila Band length di luar itu, pilihan pitanya nonaktif dengan alasannya.
+- Alert-worker tidak berubah: pita dikirim sebagai jarak dalam std dev yang sudah dikenalnya. Yang berubah halaman Terminal,
+  kata-kata di halaman Alerts, dan satu pemeriksaan di edge-bff (`src[].bands`); jadi hanya edge-bff yang di-deploy.
+- Diuji pembuatnya saja: 2.169 tes Terminal, alert-worker 82, `test_alerts.py` 35, `from_indicator_check.mjs` (29 indikator, 28 alert),
+  `flow_save_check.mjs` (47, 84, 60 alert tersimpan), KNOWN SLOP 80 keadaan tanpa FAIL, mockup di samping hasil build sama.
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 
@@ -28400,3 +28433,403 @@ dengan anggaran waktu satu putaran; waktu putaran di `/health` dan peringatan Te
 **Pertanyaan yang tersisa (register UD464):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
+
+## EXEC-ASSET-DOOR — pintu aset baru untuk EDGE, mulai dari crypto top 600: tabel, backfill riwayat, Redis live (rencana ditulis 2026-12-17 atas permintaan user "Oke tulis rencana"; menunggu persetujuan dan go)
+
+Butir ini dipindah dari `PLAN.md` (ASSET-DOOR). Persetujuan menulis rencana bukan perintah jalan: tidak ada migrasi,
+layanan atau backfill sebelum user memberi go, dan setiap deploy ditanyakan tersendiri (AGENTS.md "Deploys").
+
+### Riwayat keputusan (dari PLAN.md, kata-kata user)
+
+**Arah user 2026-12-17:** "Arahnya nanti tickers tersebut Akan juga kita tarik harganya melalui TradingView. Akan dibuatkan
+database historical beserta juga dengan real-time price . Untuk digabungkan ke Edge. Saat ini belum ada pintu yang mudah
+untuk menambahkan aset. Kita akan buat pintu ini untuk Edge, yang kemudian nanti kita akan isi juga komoditas, fixed
+income, FX, dan lain sebagainya. But we'll start with crypto first."
+
+**Keputusan user 2026-12-17:** "1A 2B 3A pakai kasta karna harga crypto bisa banyak Starts with Binance > Bybit > Bithumb >
+Kucoin... tidak semua token list on every exchange. 3A / 4 10 tahun kebelakang / 5 months weekly daily 4H 1H 30M 15M 5M /
+6A / ini proses buat table dulu. Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
+dan sudah ada redis yang update price feed daily. Connect dengan terminal API live dan beta adalah 2 hal yang berbeda."
+- 1A: semua 600 koin masuk, tiap koin diberi label kategori dari tag CMC (stablecoin, tokenized stock, meme, ...).
+- 2B: daftar dibekukan (snapshot CMC), diperbarui manual.
+- 3: harga per koin dari bursa menurut kasta Binance > Bybit > Bithumb > KuCoin > ...; urutan kasta disimpan sebagai data
+  katalog, bukan ditulis di kode (bentuk pastinya: pertanyaan Q1-Q2 di bawah).
+- 4: riwayat 10 tahun ke belakang. 5: timeframe 1M, 1W, 1D, 4H, 1H, 30M, 15M, 5M.
+- 6A: katalog aset dan tabel harga umum untuk semua kelas aset; crypto isi pertama.
+- Lingkup tahap ini: tabel, backfill riwayat yang benar per ticker, Redis price feed. Sambungan ke terminal-api beta dan
+  live adalah dua langkah terpisah di luar tahap ini.
+
+**Fakta terukur 2026-12-17 (sesi ini, probe baca saja):**
+- Daftar: `https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing` (API situs CMC, tanpa key, tidak resmi;
+  sumber: `scripts/pull_top600.py` dan `app/criteria/market_universe.py` di zip alert-flexibility dari user). HTTP 200, 600
+  koin, peringkat 1-600 utuh, dari 7.672. Tag: 43 stablecoin, 42 tokenized-stock, 52 memes. Ticker tidak unik (FRAX, GUSD,
+  LUSD dua kali): kunci adalah id CMC.
+- Kasta bursa di TradingView (dicocokkan lewat ticker, belum dicek per koin): Binance USDT 362, Bybit USDT 43, Bithumb KRW
+  19, KuCoin USDT 35, OKX/Coinbase 13, hanya agregat `CRYPTO:` 67, tidak ada sama sekali 61 (11 stablecoin, 10 aset
+  ter-token-kan). Pencocokan ticker saja salah untuk sedikitnya 7 koin (mis. ONE: CMC "ONEchain", TradingView "Harmony").
+- Kedalaman riwayat TradingView (sesi anonim, cara yang dipakai `apps/idx-price-cron`), BINANCE:BTCUSDT: 1M/1W/1D sejak
+  listing (2017-08); 4H sejak 2024-01-01 (6.490 bar); 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak
+  2026-11-30 (5.056 bar). Sama untuk Bybit, KuCoin, Bithumb dan `CRYPTO:BTCUSD` pada 1H. Jadi "10 tahun" hanya tercapai
+  untuk 1M/1W/1D; intraday terbatas oleh TradingView.
+- Bithumb diperdagangkan dalam KRW, bukan USD.
+
+**Jawaban user 2026-12-17 atas Q1-Q6:** "B - 67 coin apa saja? / C — Lewati Bithumb, langsung ke KuCoin. / A — Ambil semua
+yang tersedia sekarang, lalu terus ditambah setiap hari ... / A — Live seperti IDX ... / A — Pakai endpoint gratis itu ... /
+B — Disambung: riwayat awal dari bursa lain, lalu pindah ke bursa yang kastanya lebih tinggi. Not untuk pertanyaan nomor 6
+adalah biasa Binance melis koin terakhir. Biasa dia koin-koin harus list di another exchange before they being able to be
+listed on Binance. Jadi untuk setiap ticker yang list di Binance, you might as well check whether historical wise they also
+previously been listed on another exchange."
+- Q1B: hanya harga bursa menurut kasta; tidak memakai `CRYPTO:` agregat. Q2C: Bithumb tidak dipakai (kasta Binance > Bybit >
+  KuCoin > ...). Q3A: ambil kedalaman yang tersedia, lalu bertambah setiap hari (penyimpanan 5M/15M: rancangan tabel).
+  Q4A: Redis live 24 jam seperti `idx-redis-worker`, candle selesai disimpan ke Postgres setiap hari. Q5A: endpoint CMC
+  gratis, hasilnya disimpan sebagai data. Q6B: riwayat disambung; setiap koin dicek di semua bursa kasta, termasuk koin
+  Binance, karena Binance biasanya listing paling akhir.
+- Fakta Q6 (1D, 2026-12-17): HYPE di Binance sejak 2026-09-24, di KuCoin sejak 2024-12-07 (sambungan menambah ~2 tahun);
+  PEPE di Binance, KuCoin, OKX, Bybit mulai hampir bersamaan (2023-05-01 s.d. 05-06).
+- Fakta Q1 tanpa Bithumb: kasta Binance/Bybit/KuCoin/OKX/Coinbase mencakup 465 koin; 74 koin hanya punya `CRYPTO:` agregat
+  (12 stablecoin, 10 aset ter-token-kan Ondo, 9 meme, 43 lainnya; diperdagangkan di Gate 32, MEXC 17, Kraken 10, HTX 4,
+  Bitget 1, DEX saja 9); 61 koin tidak ada di daftar koin TradingView (36 hanya DEX/bursa kecil, 23 tidak ada sama sekali).
+
+**Jawaban user 2026-12-17, putaran 2:** P3: "B — Bursa awal hanya dipakai sampai koin listing di Binance, lalu langsung
+pindah ke Binance (Bybit/KuCoin di tengahnya dilewati). yes". P1: "Gate, Kraken, Bitget, MEXC bisa menjadi alternatif
+juga.. berapa sisanya kalau tidak di perdagangkan disana? Berapa yang hanya ada di DEX, keuarin listnya".
+- Fakta (semua bursa TradingView, dicocokkan lewat ticker, 2026-12-17): Binance/Bybit/KuCoin 449; hanya OKX/Coinbase 16
+  (14 di antaranya juga di Gate/Kraken/Bitget/MEXC); Gate/Kraken/Bitget/MEXC 61; CEX lain saja (Poloniex, HTX, BTSE, ...)
+  15; DEX saja 36; tidak ada di TradingView 23.
+
+**Jawaban user 2026-12-17, putaran 3:** "HTX, crypto com alright / Skip yang tidak ada di tradingview/ hanya ada di DEX."
+- HTX dan Crypto.com masuk kasta. Koin DEX saja (36) dan yang tidak ada di TradingView (23) dilewati.
+- Usulan urutan kasta (menunggu konfirmasi user): Binance > Bybit > KuCoin > OKX > Gate > Kraken > Bitget > MEXC > HTX >
+  Crypto.com > Coinbase. Dengan urutan ini 532 koin dapat harga (Binance 363, Bybit 43, KuCoin 43, Gate 38, Kraken 16,
+  MEXC 13, OKX 7, HTX 5, Bitget 2, Coinbase 1, Crypto.com 1); 68 dilewati (23 tidak di TradingView, 36 DEX saja, 9 hanya
+  di Poloniex/BTSE/Bitrue/WEEX/KCEX: diusulkan dilewati juga).
+- Usulan: daftar CMC 600 tetap disimpan utuh sebagai data sumber; yang dilewati tidak masuk katalog aset. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
+`NEW_TABLE_ONBOARDING_PLAN.md` (`PLAN.md` §12). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
+salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
+
+
+**Konfirmasi user 2026-12-17:** "Oke tulis rencana", jawaban atas pertanyaan "Urutan kasta dan 9 koin bursa kecil yang
+dilewati sudah oke, lalu saya tulis rencana eksekusinya?" Jadi urutan kasta Binance > Bybit > KuCoin > OKX > Gate > Kraken >
+Bitget > MEXC > HTX > Crypto.com > Coinbase berlaku, dan 9 koin yang hanya di Poloniex/BTSE/Bitrue/WEEX/KCEX dilewati.
+
+### Fakta baru saat menulis rencana (2026-12-17, probe baca saja)
+
+1. **TradingView punya identitas koin yang unik**, kolom scanner `base_currency_id`: Harmony = `XTVCONE`, ONEchain =
+   `XTVCONECH`, padahal keduanya bertiker ONE. Pencocokan dibuat lewat id ini, bukan ticker: koin CMC dicocokkan ke daftar
+   koin TradingView (`coin/scan`) dengan ticker plus market cap 0,5-2x; pasangan bursa diambil dengan filter
+   `base_currency_id`. Hasil: 532 dari 600 koin CMC punya pasangan tunggal; 68 tidak (ambigu atau tidak ada) dan dilaporkan.
+2. **Spot saja.** Hitungan per ticker di PLAN.md ikut menghitung kontrak perpetual (`.P`). Dengan id dan pasangan spot
+   (quote USDT, USD atau USDC) jumlah per kasta: Binance 280, Bybit 69, KuCoin 80, OKX 9, Gate 48, Kraken 16, Bitget 3,
+   MEXC 13, HTX 3, Crypto.com 1, Coinbase 1 = **523 koin berharga**; 9 koin hanya di bursa luar kasta; 68 tidak cocok.
+   Angka final dihitung ulang oleh pemuat saat build dan dicatat di katalog.
+3. **Kedalaman TradingView anonim** (BINANCE:BTCUSDT; sama di Bybit, KuCoin dan `CRYPTO:` untuk 1H): 1M/1W/1D sejak
+   listing; 4H sejak 2024-01-01; 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak 2026-11-30. Bar harian crypto
+   dibuka 00:00 UTC.
+4. **Sambungan:** HYPE di Binance sejak 2026-09-24, KuCoin sejak 2024-12-07; PEPE di keempat bursa mulai 2023-05-01 s.d.
+   05-06.
+
+### Lingkup
+
+Masuk: katalog aset umum, tabel harga umum, snapshot CMC, pemuat dan backfill riwayat semua timeframe, cron harian yang
+menyimpan candle selesai ke Postgres, worker Redis live 24 jam, cek kualitas dan bukti per ticker, katalog
+(`Table_Catalog`, `Column_Catalog`), migrasi dan changelog.
+
+Tidak masuk (kata user: "Connect dengan terminal API live dan beta adalah 2 hal yang berbeda"): terminal-api, publisher,
+halaman EDGE (beta maupun live), onboarding AI (`NEW_TABLE_ONBOARDING_PLAN.md`), Feature (indikator) crypto. Tabel IDX
+yang ada tidak diubah dan tidak dipindah.
+
+### Rancangan
+
+**R1. Katalog aset umum (kelas aset apa pun, crypto yang pertama; 6A).** Semua nilai turunan ada di data, bukan di kode.
+- `asset_venue_tier` — urutan bursa per kelas aset: `(asset_class, venue, tier_rank)`, plus quote yang diterima dan
+  urutannya (`USDT` > `USD` > `USDC` untuk crypto). Mengubah kasta = mengubah baris, tanpa ubah kode.
+- `asset_catalog` — satu baris per aset: `asset_id` (kode sistem kita, mis. `CRYPTO:BTC` dari id CMC, unik walau ticker
+  kembar), `asset_class`, nama, simbol tampilan, id sumber (`cmc_id`, `tv_base_currency_id`), kategori (tag CMC: stablecoin,
+  tokenized-stock, memes, ...), `calendar` (`24/7 UTC`), `status` (`active`, `skipped` + alasan: DEX saja, tidak di
+  TradingView, ambigu, bursa luar kasta), `added_at`.
+- `asset_venue` — sumber harga per aset: simbol bursa (mis. `KUCOIN:HYPEUSDT`), bursa, quote, `role` (`primary` atau
+  `prefix`), bar pertama yang ada per timeframe, `used_from` / `used_to`. Ini yang mencatat sambungan.
+- `crypto_cmc_snapshot` — 600 baris CMC apa adanya pada tanggal snapshot (id, peringkat, nama, simbol, slug, tag, harga,
+  market cap, supply). Daftar dibekukan (2B): snapshot baru hanya atas perintah user.
+
+**R2. Tabel harga umum `asset_price`** (pola `price_stock_idx_intraday`, Part A 20 snake_case).
+- Kunci `(asset_id, timeframe, bar_time)`; `timeframe` CHECK `5m, 15m, 30m, 1h, 4h, 1D, 1W, 1M`; `bar_time timestamptz` =
+  waktu buka bar (UTC untuk crypto).
+- `open`, `high`, `low`, `close`, `volume` numeric (CHECK low <= open, close <= high); `venue_symbol` dan `quote_currency`
+  per baris (harga dalam quote aslinya; USDT tidak dikonversi ke USD, Part A 11 unit dinyatakan); `is_final`; `source`
+  (`TradingView`), `derivation` (`native` atau `from_1D`), `query_date`, `ingestion_time` = `statement_timestamp()`.
+- Partisi LIST per timeframe; 5m dan 15m ditambah RANGE per bulan, supaya ukuran, indeks dan (kalau diputuskan)
+  retensinya bisa diatur.
+- `asset_price_quality` — satu baris per kelas aset, timeframe dan hari: aset ber-bar, bar per aset dibanding hari penuh
+  (24/7: 288 bar 5m per hari), status `COMPLETE`/`INCOMPLETE`/`UNCHECKED` dan catatan (Part A 28; muatan tidak ditolak).
+- `asset_load_log` — satu baris per proses muat (sumber, rentang, jumlah, galat).
+
+**R3. Aturan sambung (P3B).** Per aset: `primary` = bursa kasta tertinggi yang punya pasangan spot. Bila ada bursa lain
+dengan bar harian yang lebih tua, bursa dengan riwayat tertua (seri: kasta lebih tinggi) menjadi `prefix` dan dipakai
+sampai sehari sebelum bar pertama `primary`. Paling banyak satu sambungan per aset, sama untuk semua timeframe.
+- Cek titik sambung: pada hari-hari yang tumpang tindih, selisih close `prefix` vs `primary`; di atas ambang (usulan 2 %,
+  UD550) sambungan ditandai di katalog dan dilaporkan, tidak diam-diam dipakai.
+- Volume beda per bursa: catatan di `Column_Catalog`, dan `venue_symbol` di setiap baris menunjukkan sumbernya.
+
+**R4. Timeframe (5).** 5m, 15m, 30m, 1h, 4h dan 1D ditarik langsung dari TradingView (riwayat tiap timeframe berbeda
+dalamnya, jadi tidak dibentuk dari yang lebih kecil saat backfill). 1W dan 1M dibentuk dari 1D yang sudah disambung
+(minggu Senin 00:00 UTC, bulan kalender), supaya konsisten dengan sambungan; dicocokkan dengan 1W/1M asli TradingView pada
+periode tanpa sambungan (UD551).
+
+**R5. Backfill (sukses tahap ini, bagian 1).** Satu job (`scripts/onboarding/run_job.sh`, `declare_job.py`,
+`"large_write": true`): per aset per timeframe, semua bar yang tersedia dari `prefix` lalu `primary`, 10 tahun untuk 1D
+(Q3A). Satu chart session per seri (batas sesi anonim), konkurensi terbatas, galat per seri dicatat tanpa menghentikan
+seluruh job; galat autentikasi menghentikan job (Part A 22). Perkiraan: ±48.000 bar per aset × 523 = ±25 juta baris.
+
+**R6. Cron harian (Q4A, candle selesai ke Postgres).** Layanan cron baru `crypto-price-cron` (pola `idx-price-cron`,
+klien TradingView yang sama): sekali sehari sesudah 00:00 UTC, setiap timeframe ditarik dengan tumpang tindih beberapa
+hari, upsert, lalu baris kualitas. Riwayat 5m hanya ±17 hari di TradingView: cron yang absen lebih lama dari itu
+menghilangkan 5m; baris kualitas dan Telegram memberitahu sebelum batas itu.
+
+**R7. Worker Redis live 24 jam (sukses tahap ini, bagian 2).** Layanan baru `asset-redis-worker` dengan mesin
+`idx-redis-worker` (kode bersama, tidak mengubah worker IDX yang sedang dipakai situs), Redis yang sama (`Redis`,
+redis:8.2). Lingkup dibaca dari `asset_catalog` (aktif), tanpa daftar di kode.
+- Seri live: 1D, 5m, 15m langsung; 30m, 1h, 4h dijumlah dari 15m dalam bucket UTC (kesamaan dengan bar asli TradingView
+  diukur dulu, seperti IDX 2026-12-10); 1W, 1M dari 1D. ±523 × 3 = ±1.570 seri, ±32 socket.
+- Kunci `asset:ohlcv:{tf}:{asset_id}:{bar_open_s}`, `asset:bars:{tf}:{asset_id}`, kanal `asset:live`,
+  `asset:worker:heartbeat`; aturan tulis sama dengan IDX (tulis hanya bila berubah, `seq`, `status` live/closed, TTL 2 hari).
+- Tidak menulis Postgres (pola IDX; arsip dari R6).
+
+**R8. Ukuran (Part A 25, diukur dari sampel sebelum tabel dibuat).** Perkiraan dari ukuran baris IDX intraday (±145
+byte per baris termasuk indeks): backfill ±25 juta baris ≈ 3,6 GB; bertambah per tahun 5m ±55 juta, 15m ±18 juta, 30m ±9
+juta, 1h ±4,6 juta, 4h ±1,1 juta, 1D ±0,2 juta = ±88 juta baris ≈ **12-13 GB per tahun**. Ini menyentuh disk dan memori
+Postgres (batas 2 GB): UD549.
+
+### Fase
+
+- **F0 (baca saja, tanpa deploy):** ukur ukuran baris dari sampel, ukur kesamaan 15m → 30m/1h/4h untuk crypto, pemetaan
+  CMC → TradingView id dan daftar skip ditulis ke `verification/asset_door/`; Part A dicek butir per butir.
+- **F1 (migrasi di dev, expand-only):** tabel R1-R2, katalog, `DATABASE_SCHEMA.md`, `DATABASE_CHANGELOG.md`.
+- **F2 (backfill):** snapshot CMC, katalog dan venue, lalu R5; cache Postgres dibersihkan sesudahnya (AGENTS.md "Postgres
+  memory").
+- **F3 (cron harian):** layanan `crypto-price-cron` (deploy dengan konfirmasi user).
+- **F4 (Redis):** layanan `asset-redis-worker` (deploy dengan konfirmasi user).
+- **F5 (bukti dan catatan):** laporan per ticker, ERRORS/changelog, ledger RECHECK sebagai `to_check`.
+
+### Bukti sukses (kata user: "Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
+dan sudah ada redis yang update price feed daily")
+
+Per aset aktif, dicatat di `verification/asset_door/`:
+1. Ada bar di setiap timeframe; bar pertama = bar pertama sumbernya (`prefix` atau `primary`); bar terakhir = kemarin
+   (UTC) untuk 1D.
+2. Tidak ada lubang di luar gangguan bursa yang tercatat (24/7: setiap hari punya 1D, 288 bar 5m dalam jendela 5m).
+3. OHLC sah; tidak ada duplikat; quote dan venue terisi.
+4. Kesamaan antar timeframe pada periode bersama: high/low/close 1D = gabungan 1h hari itu, dsb. (diukur, selisih
+   dilaporkan).
+5. Close 1D terakhir dibanding harga CMC pada snapshot (selisih wajar karena beda bursa; di atas ambang dilaporkan).
+6. Titik sambung: selisih close di hari tumpang tindih (R3).
+7. Redis: heartbeat hidup, setiap seri punya bar terbaru < 2 menit, bar yang tutup sama dengan baris Postgres sesudah cron
+   R6 (sampel per timeframe).
+Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
+
+### Jawaban user 2026-12-24 (UD549-UD552; nomor semula UD342-UD345, diganti karena `main` sudah memakainya)
+
+- **UD549 A:** "Simpan semua timeframe asli." Tidak ada retensi bergulir dan tidak ada turunan dari 5m.
+- **UD550 A:** "Sambungan tetap dipakai." Selisih di atas 2 % ditandai dan dilaporkan.
+- **UD551 A:** 1W dan 1M "dibentuk dari data harian yang sudah disambung, supaya konsisten".
+- **UD552 A:** "Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan." Karena itu `asset_venue` boleh punya lebih
+  dari satu sambungan per aset (R3 "paling banyak satu" hanya untuk backfill awal). Ambang "tidak ada bar baru" diusulkan 3
+  hari UTC berturut-turut, dan hanya bila aset lain di bursa yang sama tetap ber-bar (gangguan bursa bukan delisting).
+
+### Skrip dan token TradingView dari user (2026-12-24, dicek dan diuji baca saja)
+
+- Paket `tradingview-history-batch`: `price_update.py` dan `intraday_update.py` repo ini ditambah `TV_AUTH_TOKEN` (variabel
+  lingkungan, disensor di galat) dan halaman mundur `request_more_data` (`probe_history_paged.py`), server `prodata`. Tidak
+  menulis database; hanya menghubungi TradingView.
+- Token berlaku 4 jam dan tidak disimpan di Git. Dipakai hanya untuk backfill; cron harian dan worker Redis tetap anonim
+  (5m anonim mencakup sekitar 24 hari, jauh di atas tumpang tindih harian).
+- Kedalaman BINANCE:BTCUSDT, tanpa token lalu dengan token (halaman mundur dipakai di keduanya):
+
+  | Timeframe | Tanpa token | Dengan token |
+  |---|---|---|
+  | 5m | 2026-11-30 (6.975 bar) | 2026-10-12 (21.087) |
+  | 15m | 2026-11-01 (5.109) | 2026-05-01 (22.773) |
+  | 30m | 2026-01-01 (17.147) | 2025-01-01 (34.667) |
+  | 1h | 2026-01-01 (8.574) | 2024-01-01 (26.118) |
+  | 4h | 2024-01-01 (6.530) | 2017-08-17, sejak listing (20.480) |
+  | 1D | 2017-08-17, sejak listing (3.417) | sama |
+
+  KUCOIN:HYPEUSDT dan GATE:GTUSDT memberi batas yang sama, atau sejak listing bila lebih muda. Dua dari 12 seri dengan token
+  selain BTC (GATE 15m dan 1h) butuh ±116 detik, yang lain 0,3-5,4 detik; penyebabnya belum diperiksa, jadi pemuat
+  memakai batas waktu dan ulangan per seri.
+- Ini mengganti angka R5 dan R8: batas atas backfill ±128.000 bar per aset × 523 = ±67 juta baris (±9,7 GB), lebih kecil
+  untuk koin muda; diukur di F0 sebelum tabel diisi.
+
+**Status:** pertanyaan rancangan sudah terjawab; pelaksanaan F0-F2 menunggu go user.
+
+### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
+
+Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
+B = dimulai dengan cron/ whatever that is untuk menyambung data live, melihat crypto price feed tidak break." C tidak
+dijelaskan; dibaca sebagai harga live (R7) dan ditanyakan ke user. Batas A dibaca 24 Des 2026 12:00 WIB (05:00 UTC).
+- Batas A berlaku untuk bar yang sudah tutup pada saat itu; bar yang masih berjalan (1D 24 Des, 4h 04:00 UTC) milik B.
+- B menarik ulang dengan tumpang tindih dan upsert, jadi mulai B tidak harus tepat pada batas A selama jeda < kedalaman
+  anonim 5m (±24 hari).
+
+**Ukuran terukur di Postgres sekarang (Railway get-database-stats, 2026-12-24):** database 68,0 GB; harga 5m IDX 151 byte per
+baris termasuk indeks; Feature 01 + 04 intraday 5m bersama 686 byte per baris. Untuk ±67 juta baris crypto: harga ±10 GB,
+Feature 01 + 04 semua timeframe ±46 GB; per tahun (±88 juta baris) ±13 GB dan ±60 GB.
+- **UD553** database sendiri (usulan: ya). **UD554** fitur crypto yang disimpan (usulan: 1D dulu).
+
+Nomor keputusan: UD543-UD552 menjadi UD549-UD555 pada merge `main` 2026-12-24 (nomor 543-545 terpakai di sana). Migrasi
+`20261224_001_asset_door.sql` sudah berjalan dan tetap menyebut UD547 (sekarang UD553).
+
+### Rencana implementasi F0-F2 (ditulis 2026-12-24, user: "Ok, buat plan dulu"; go user 2026-12-24: "Go F0 sampai F2", termasuk layanan Postgres baru dan layanan loader di Railway)
+
+Menggantikan R1, R2, R5 dan R8 di atas bila berbeda. "B" (cron) dan "C" (Redis) punya konfirmasi sendiri sesudah F2. User
+juga menerima volume masuk ("also data volume juga ditarik ya"); cara tulis cron (tarik, cek, tulis langsung, satu transaksi)
+diusulkan 2026-12-24 dan ikut dikonfirmasi bersama rencana ini.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24, baca saja)**
+- Volume TradingView = jumlah koin dasar di ke-11 bursa (4 koin × 11 bursa; volume × harga sejalan dengan nilai 24 jam quote).
+- Harga PEPE 0,00000392; HTX memberi 3,911954e-06. `numeric(24,8)` milik tabel IDX memotongnya: harga dan volume di sini
+  `double precision`.
+- `scripts/onboarding/run_job.sh` hanya menunjuk Postgres lama, dan layanannya (`orc-test-runner`) dipakai bersama: job berjam-jam di sana
+  menghalangi job lain dan pembersihan memori Postgres lama. Backfill berjalan di layanannya sendiri.
+
+**P1. Database.** Layanan Railway baru `Postgres-Assets` (dev, sfo, jaringan privat, tanpa alamat publik), volume 50 GB
+dengan peringatan 80/95 %, batas memori 2 GB, cadangan harian (5m yang lebih tua dari jendela TradingView tidak bisa
+ditarik lagi). Role: pemilik migrasi, `asset_loader` (tulis), `asset_reader` (baca). Migrasi di `database/asset_migrations/`
+dengan `APPLIED.sha256` sendiri; skema di `ASSET_DATABASE_SCHEMA.md`. Postgres lama tidak disentuh.
+
+**P2. Tabel (8).**
+1. `asset_catalog`: kunci `asset_key` integer; `asset_id` teks unik huruf besar; kelas, nama, simbol, id sumber, kategori,
+   kalender, status + alasan.
+2. `asset_venue_tier`: kelas, bursa, urutan, urutan quote.
+3. `asset_venue`: `venue_key`; aset, simbol bursa, quote, peran, bar pertama per timeframe, `used_from`/`used_to`, selisih di
+   titik sambung.
+4. `crypto_cmc_snapshot`: 600 baris apa adanya.
+5. `asset_price`: kunci `(asset_key, timeframe, bar_time)`; `venue_key`, OHLC dan volume `double precision`,
+   `ingestion_time`. Partisi per timeframe; 5m per tahun. Hanya bar yang sudah tutup, jadi tanpa `is_final`. View
+   `asset_price_view` menampilkan `asset_id`, bursa dan quote sebagai teks.
+6. `asset_price_quality`: kelas, timeframe, hari.
+7. `asset_load_log`: satu baris per seri (aset, bursa, timeframe): status, rentang, jumlah bar, galat, percobaan. Dari sini
+   job melanjutkan bila berhenti.
+8. `table_catalog` dan `column_catalog`: arti, satuan, aturan NULL (volume: koin dasar, bursa sumber saja).
+
+**P3. Kode.** `apps/asset-price-loader`, satu layanan dengan mode `discover`, `backfill` dan (tahap B) `daily`; klien
+TradingView dari `price_update.py` + halaman mundur paket user, dengan `TV_AUTH_TOKEN` dari lingkungan. Kelas aset dibaca
+dari katalog, bukan ditulis di kode. Tes: identitas koin (ONE), pilihan bursa dan sambungan, batas bar tutup, harga kecil,
+1W/1M, melanjutkan sesudah berhenti, tulis ulang tidak menggandakan, token tidak pernah tercetak.
+
+**P4. Langkah.**
+1. **F0:** ambil snapshot CMC, cocokkan lewat `base_currency_id`, cari bar harian pertama di setiap bursa kasta (tanpa
+   token), tetapkan bursa utama dan awal. Keluaran: daftar koin final, daftar yang dilewati beserta alasannya.
+2. **F1:** buat `Postgres-Assets`, jalankan migrasi, baca kembali skemanya.
+3. **F2a uji coba 10 koin** semua timeframe (tua, muda, disambung, murah, tiap jenis bursa): ukur lama, byte per baris,
+   lalu semua cek P5. Gagal = berhenti dan diperbaiki sebelum lanjut.
+4. **F2b penuh:** semua koin dengan token user. Batas: bar yang tutup paling lambat 2026-12-24 05:00 UTC (12:00 WIB).
+   Token ditaruh sebagai variabel layanan lewat stdin, dihapus sesudah selesai. Token habis: job berhenti rapi dan
+   melanjutkan dengan token baru. Galat autentikasi menghentikan job, tidak menandai koin gagal.
+5. **F2c:** 1W dan 1M dari 1D; baris kualitas; laporan.
+
+Titik pindah bursa: 00:00 UTC pada hari penuh pertama bursa utama (hari listing biasanya tidak penuh), sama untuk semua
+timeframe. Selisih > 2 %: dipakai dan dilaporkan (UD550 A). Selisih > 50 %: bagian bursa awal ditahan dan didaftar (UD555).
+
+**P5. Cek kelulusan per koin.** Bar pertama = bar pertama sumber; hari hilang dan bar intraday hilang dihitung; OHLC sah;
+tanpa duplikat; harga > 0; 1D dibanding gabungan 1h pada masa bersama; harga terakhir dibanding CMC; titik sambung; volume
+tidak negatif. Hasil: lulus, lulus dengan catatan, atau gagal, di `verification/asset_door/`. Koin sepi yang tidak punya
+bar karena tidak ada transaksi dicatat sebagai sepi, tidak diisi.
+
+**P6. Ukuran dan waktu.** Paling banyak ±67 juta baris, ±8-10 GB. Lama penarikan diperkirakan 1-2 jam dengan 8 sambungan
+(dari 0,3-5 detik per seri, ada dua seri ±116 detik); angka sebenarnya dari uji coba F2a.
+
+**P7. Risiko.** Akun: izin akses otomatis TradingView belum dipastikan (UD2). Sambungan: pembatasan laju TradingView; mulai
+4 sambungan, naik ke 8 bila bersih. Mundur: hapus layanan loader dan `Postgres-Assets`; tidak ada yang lain bergantung padanya.
+
+**P8. Tidak termasuk.** Fitur (UD554, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
+
+### Rencana implementasi F3 = "B", cron harian crypto (ditulis 2026-12-24, user: "sambil nunggu, buat plan untuk cron B dulu"; go user 2026-12-24: "Go, cek manual", jawaban atas "Apakah saya boleh membangun cron B sesudah F2 selesai, dengan koin yang diam Anda putuskan sendiri dan satu pesan Telegram setiap hari?")
+
+Menggantikan R6. Tujuan (kata user): "menyambung data live, melihat crypto price feed tidak break". Sudah diputuskan: sekali
+sehari ("terus ditambah setiap hari", Q3A; "candle selesai disimpan ke Postgres setiap hari", Q4A), tarik lalu cek lalu tulis
+langsung ke tabel (diterima dengan go F0-F2), semua timeframe asli (UD549 A), pindah bursa otomatis (UD552 A). Harga di dalam
+hari berjalan adalah bagian C (Redis), bukan cron ini.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24, tanpa token)**
+- 180 seri (30 koin acak x 6 timeframe) selesai 18,5 detik dengan 8 sambungan, 0 galat. 530 koin x 6 = 3.180 seri: sekitar
+  5-6 menit.
+- 9.729 candle tutup (10 koin, 5m dan 1h) tanpa token sama persis dengan yang bertoken: 0 beda. Cron tidak butuh token.
+- Data tidak tertunda: candle 5m terbaru dibuka 2,3 menit sebelum dibaca (median).
+- 5m tanpa token menjangkau sekitar 24 hari: cron boleh mati selama itu tanpa kehilangan 5m.
+- Pasangan yang sepi tetapi hidup: dalam sekitar enam bulan, 26 dari 530 koin pernah sehari atau lebih tanpa candle, 10 di
+  antaranya 3 hari atau lebih (TSLAon 3, TORN 6, ARDR 8, FIDD 9). Batas tetap 3 hari (usulan di UD552) akan memindahkan koin yang
+  hidup. 489 koin punya pasangan lain; 41 tidak.
+- Pembersih memori Postgres IDX berhenti 45 menit di sekitar jadwal cron layanan lain mana pun (`scripts/restart_postgres.py`
+  `crons_due`). Cron per jam akan mematikannya terus; jadwal di dalam 00:00-01:45 UTC tidak menambah larangan, karena jam itu
+  sudah tertutup (B6).
+
+**B1. Layanan.** `asset-price-cron` baru (jaringan privat, tanpa domain, restart `NEVER`), kode yang sama dengan
+`apps/asset-price-loader`, langkah baru `daily`. Terpisah dari loader supaya token dan backfill tidak pernah tercampur dengan
+jadwal. Upload CLI seperti loader. Kelas aset dibaca dari katalog: komoditas atau FX nanti memakai cron yang sama dengan
+kalender sendiri.
+
+**B2. Jadwal.** `10,50 0 * * *` = 07:10 dan 07:50 WIB. Hari crypto tutup 07:00 WIB. Jalan kedua hanya mengerjakan seri yang belum
+beres di jalan pertama; bila semua beres ia selesai dalam hitungan detik.
+
+**B3. Cara kerja per seri.**
+1. Baca candle terakhir yang tersimpan. Minta dari sana ditambah tumpang tindih 2 hari (1D: 5 candle). Bila cron absen beberapa
+   hari, tarikan memanjang sendiri dan menutup lubangnya.
+2. Buang candle yang belum tutup pada 00:00 UTC hari ini.
+3. Cek sebelum tulis: ada tumpang tindih dengan yang tersimpan (bila tidak, tarik mundur lagi; tetap tidak ada = lubang,
+   dicatat); OHLC sah; skala sama. Candle bersama yang beda lebih dari 3x berarti koin lain memakai kode yang sama atau
+   redenominasi (ERRORS M1038): seri ditahan, tidak ditulis, dilaporkan.
+4. Tulis satu seri dalam satu transaksi, hanya baris yang baru atau berubah. Candle lama yang direvisi sumber dihitung.
+
+**B4. Sesudah semua seri.** 1W dan 1M hanya untuk minggu dan bulan yang tersentuh; baris kualitas hanya untuk hari yang tersentuh;
+partisi 5m tahun berikutnya dibuat sendiri mulai Desember.
+
+**B5. Koin yang diam: diputuskan user (UD556 C, 2026-12-24; menggantikan pindah otomatis UD552 A).** Cron tidak pernah memindahkan
+koin sendiri.
+1. Koin yang tidak punya candle 3 hari UTC penuh dilaporkan di Telegram sekali, dengan bukti: candle terakhir, berapa koin lain di
+   bursa itu yang tetap ber-candle, diam terpanjang koin itu sebelumnya, dan pasangan pengganti (harga, volume, selisih harga
+   pada hari bersama terakhir).
+2. User mengecek pengumuman bursa, lalu menekan **Pindah** atau **Biarkan**. Koin tanpa pasangan pengganti hanya dilaporkan.
+3. **Pindah:** jalan cron berikutnya menarik bursa pengganti sejak candle terakhir bursa lama, jadi hari yang kosong terisi. Selisih
+   di atas 50 % tidak dipindah, hanya dilaporkan (UD555). Bursa lama tetap tercatat sebagai `former`.
+4. **Biarkan:** tidak dilaporkan lagi sampai diamnya dua kali lebih lama dari saat dijawab. Koin yang ber-candle lagi kembali biasa.
+Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261224_002_asset_daily.sql`: peran `former`, lebih dari satu
+sambungan per aset, dan tabel keputusan.
+
+**B6. Pemantauan "tidak putus".** Satu pesan Telegram per hari sesudah jalan kedua: koin diperbarui dari 530, seri gagal, lubang,
+seri ditahan, pindah bursa, koin yang diam melewati kebiasaannya, lama jalan. `telegram-monitor` hanya menerima sumber yang
+dikenalnya, jadi perlu sumber baru `Asset_Price_Daily` berbentuk tetap (angka dan kode aset, tanpa teks bebas) yang **tidak**
+memicu publisher IDX. Pesan yang tidak datang = cron tidak jalan; alarm otomatis untuk itu masuk ke C, yang hidup 24 jam.
+
+**Status B, 2026-12-24 (kode selesai, belum di-deploy).** `apps/asset-price-loader/daily.py`, migrasi `20261224_002`, sumber
+`Asset_Price_Daily` di `telegram-monitor`, tombol di `telegram-trigger`. Tes: 28 di loader dan cron, 75 di monitor, 20 di trigger,
+termasuk satu jalan utuh cron ke pesan ke tombol ke pindah bursa. Uji ke sumber asli dengan database lokal: 8 koin, jeda 2 hari
+tertutup dalam 6 detik, POD (HTX) terdeteksi diam 3 hari. Perubahan dari rancangan: seri diperiksa per koin, bukan per timeframe
+(satu ditahan = seluruh koin ditahan, supaya timeframe tidak saling berbeda); pesan dikirim setelah jalan pertama yang bersih, atau
+setelah jalan kedua bila ada yang gagal; bursa yang lebih dari separuh koinnya kosong dilaporkan sebagai bursa, koinnya tidak
+ditanyakan. Tombol diterima `telegram-trigger`, layanan ketiga. **Izin deploy, user 2026-12-24: "Boleh, deploy keduanya"**, jawaban atas
+"Bolehkah saya deploy `telegram-monitor` dan `telegram-trigger` lewat push ke `main`, sesudah backfill selesai?".
+
+**B7. Tes.** Lanjut dari candle terakhir; absen 10 hari tertutup sendiri; jalan dua kali tidak mengubah apa pun; candle berjalan
+tidak tersimpan; skala berubah = ditahan; koin sepi tidak dipindah; koin yang benar-benar berhenti pindah sekali; gangguan satu
+bursa tidak memindahkan siapa pun; satu seri gagal tidak menghentikan yang lain.
+
+**B8. Langkah.**
+1. Kode, migrasi dan tes di database lokal.
+2. Migrasi di `Postgres-Assets`; deploy `asset-price-cron` dengan jadwal kosong; satu jalan manual yang menutup jeda dari akhir A
+   (24 Des 12:00 WIB) sampai hari ini 07:00 WIB.
+3. Cek sambungan A ke B di 530 koin: tidak ada candle hilang di titik sambung selain yang memang tidak ada di sumber.
+4. Deploy `telegram-monitor` (layanan bersama, dibaca juga oleh cron IDX), lalu nyalakan jadwal.
+5. Lulus setelah 3 hari berturut-turut: 07:10 jalan sendiri, pesan datang, tidak ada lubang baru.
+
+**B9. Ukuran.** Paling banyak 245 ribu baris per hari, sekitar 33 MB per hari atau 12 GB per tahun (uji 10 koin: 133 byte per
+baris 5m). Volume 50 GB cukup sekitar 3 tahun.
+
+**B10. Risiko.** TradingView membatasi laju: ulangan per seri dan jalan kedua. Izin akses otomatis belum dipastikan (UD2). Mundur:
+kosongkan jadwal; data yang sudah masuk tetap sah, dan loader dapat melanjutkannya.
+
+**B11. Tidak termasuk.** Redis C, fitur (UD554), terminal-api, halaman EDGE, koin baru di luar 600 (2B: daftar dibekukan). Koin sepi yang harganya
+beda jauh dari CMC ditanyakan bersama laporan F2.
+
+**Yang ditanyakan ke user:** go untuk B, termasuk dua layanan yang disentuh (`asset-price-cron` baru, `telegram-monitor`), dan
+UD556 (batas pindah bursa B5) serta UD557 (pesan harian B6).

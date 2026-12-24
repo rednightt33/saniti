@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 208 item
+## Fitur baru menunggu cek pertama: 211 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -232,9 +232,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | beta |
 | Dialog alert dan worker | `feature/alert-flow-reference-line` | Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation) | `98241564` | beta |
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
+| Dialog alert dan worker | `feature/alert-from-indicator` | The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed | `91652bb0`, `aedfff80`, `cbbecbf8` | branch |
 | Alert ke Telegram | `feature/alert-telegram` | Alerts to the account's own Telegram: link, send, test, disconnect | `5e979bdd` | beta |
+| Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864` | branch |
+| Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | branch |
 
-## Menunggu uji ulang: 927 item
+## Menunggu uji ulang: 935 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -441,7 +444,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Dialog alert dan worker | EXEC-TERMINAL-ALERTS, EXEC-ALERT-TELEGRAM | 2 | 0 | 2 | 0 | 0 | 0 |
+| Dialog alert dan worker | EXEC-TERMINAL-ALERTS, EXEC-ALERT-TELEGRAM | 5 | 0 | 2 | 3 | 0 | 0 |
 | Re-check alert: engine | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
@@ -523,6 +526,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tab dan akun | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR | 4 | 0 | 0 | 4 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2278,12 +2283,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M899` | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups | `32a6a215f`, `d1e9fcb33` | beta | M899 | 0 |
 
-### Dialog alert dan worker (2)
+### Dialog alert dan worker (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
 | `errors/M1026` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | beta | M1026 | 0 |
+| `errors/M1034` | The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1034 | 0 |
+| `errors/M1035` | An alert opened from an indicator forgot the indicator | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1035 | 0 |
+| `errors/M1036` | Comparisons that mean nothing or are refused at Save; an edited alert said "once a day" | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1036 | 0 |
 
 ### Re-check alert: engine (1)
 
@@ -2866,11 +2874,26 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1032` | A drawing on the Terminal's Line chart at a wrong price, shown and stored | `10f481e14` | beta | M1032 | 0 |
 
+### Catatan data pribadi (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
+
+### Pintu aset (crypto) (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1038` | A ticker used before by another coin put that coin's prices in the series | `ee26ddf9` | branch | M1038 | 0 |
+| `errors/M1039` | The daily candle of HTX does not open at 00:00 UTC | `ee26ddf9` | branch | M1039 | 0 |
+| `errors/M1040` | TradingView lists leveraged tokens and an index as spot pairs | `ee26ddf9` | branch | M1040 | 0 |
+| `errors/M1041` | Renamed coins were reported as absent from TradingView | `77e5d864` | branch | M1041 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 927 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 935 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2878,9 +2901,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 122 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 208 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 211 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1719** |
+| **Total** | | **1730** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

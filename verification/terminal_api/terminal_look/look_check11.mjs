@@ -2469,14 +2469,14 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
   const sent = []; await p.route('**/v1/alerts', r => { if (r.request().method() === 'POST') { sent.push(r.request().postDataJSON()); return r.fulfill({ status:400, contentType:'application/json', body:'{"detail":"stand-in"}' }) } return r.fallback() });
   await p.addInitScript(() => { if (!sessionStorage.getItem('u541')) { sessionStorage.setItem('u541', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{} }])) } });
   await p.goto(origin + '/terminal-app/'); await booted(p);
-  const F = R.ud541 = {}, pickIn = async (field, text) => { await p.click(`.al-dlg [aria-label^="${field}"]`); await p.waitForTimeout(150); await p.locator('.al-pop-opt', { hasText:text }).first().click(); await p.waitForTimeout(200) };
+  const F = R.ud541 = {}, pickIn = async (field, text, sel) => { await p.click(`.al-dlg [aria-label^="${field}"]`); await p.waitForTimeout(150); await p.locator(sel ?? '.al-pop-opt', sel ? {} : { hasText:text }).first().click(); await p.waitForTimeout(200) };
   await p.waitForFunction(() => window.__mcChart.ctx.Ind.alertSources().some(x => x.flowId === 'FL18' && x.moves?.includes('anchor')), null, { timeout:15000 }).catch(() => {});
   await p.waitForTimeout(1200);                          // the first view settles (the auto-fit), then the line follows it
   if (await p.$('#alertBtn')) {
     F.title = await p.evaluate(() => window.__mcChart.ctx.Ind.alertSources().find(x => x.flowId === 'FL18')?.title);   // as the dialog opens
     await p.click('#alertBtn'); await p.waitForSelector('.al-back .al-dlg'); await p.waitForTimeout(200);
     F.before = await p.evaluate(() => !!document.querySelector('.al-starts'));
-    await pickIn('Operator', 'Crossing Up'); await pickIn('Compared with', 'Buy VWAP');
+    await pickIn('Operator', 'Crossing Up'); await pickIn('Compared with', '', '.al-pop-head:has-text("Buy VWAP") + .al-pop-opt');   // the list names the indicator in a heading, its line under it (UD548)
     F.note = await p.evaluate(() => { const n = document.querySelector('.al-starts'); if (!n) return null; const q = n.getBoundingClientRect(), f = document.querySelector('.al-dlg [aria-label^="Compared with"]').getBoundingClientRect();
       return { text:n.innerText, l:q.left - f.left, r:q.right - f.right, gap:q.top - f.bottom, cut:n.scrollWidth > n.clientWidth } });
     await p.locator('.al-dlg').screenshot({ path:`${SP}/look11_ud541_start.png` });

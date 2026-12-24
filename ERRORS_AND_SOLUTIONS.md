@@ -10640,6 +10640,80 @@ in its staleness check.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
+### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom:** in a box the name and its settings ended in "…"; an open list was wider than its panel and moved sideways; the
+  output repeated the indicator's last word ("Buy VWAP · Rolling … Rolling"). At 390 px a name on two lines lost its second
+  line. The keyboard's ring on the last row was cut by the scrolling box.
+- **Verified cause (code, measured in the browser):** one line per box with a fixed split between name and output, whatever
+  their length; `white-space:nowrap` in the lists; on a phone the rule that makes a row's boxes equal also set the height of
+  the boxes stacked in one column.
+- **General class:** KS-01, a text measured against no width. It reached every indicator with long settings, not VWAP only.
+- **Solution:** a name that does not fit takes two lines, the name above and its settings in grey under it (`alertPick.ts`
+  `fitNames`, measured after paint and after a resize); a list wraps and never moves sideways; an output that only repeats
+  its indicator's name is left out (`alertModel.ts` `splitTitle`, `repeats`); the body keeps 5 px under its last row.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
+  fails when a name is cut in a box or a list; the KNOWN SLOP probe finds no FAIL row in 80 states at 1440, 1152, 390 and
+  360 px. The Message row still ends in "…", as in the agreed mockup: it is a summary that opens the whole message. Ledger
+  `errors/M1034`.
+- **Lesson:** a box that shows a name built from settings is checked with the longest settings.
+
+### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom (the user):** Add alert on Buy VWAP · Rolling opened as "Buy VWAP Crossing [number]" ("ideally kondisi awalnya adalah
+  price"); its lists held every indicator on the chart ("Seharunya hanya VWAP rolling saja, karena kita add alertnya dari
+  indikator VWAP rolling right?"); an alert on its Deviation bands needed the Std dev and the length typed again ("ini mabok,
+  karena artinya user mesti inget spek bands indikator").
+- **Verified cause (code):** the dialog was given the indicator only as the source chosen first. The condition's default was
+  one for every source, the lists were built from the whole chart, and the bands were known as drawing settings only, so the
+  dialog had no way to read them.
+- **General class:** KS-41, a window opened from an object that keeps less of it than the person sees. The same mechanism
+  reached every indicator drawn on the price chart (moving averages, Bollinger, Keltner, Donchian, SuperTrend, VWAP, the
+  Flow price lines) and the volume averages.
+- **Solution, derived and not listed by hand:** `alertModel.ts` `openingOn` reads from the registries whether a line is a price
+  level (`price_levels`) and opens as Price (Close) Crossing it, a volume average as Volume Crossing it, any other as before;
+  the opener passes the indicator (`scope`) and the lists hold it and the price only; the Deviation bands are lines of the
+  dialog (Upper band, Lower band), fill Above By, Below By, Above or Below By and the channels, and the alert follows them
+  (`src[].bands`). From the toolbar, Alt+A and the panel's + the lists stay complete, to compare two indicators.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
+  drawn), `test_alerts.py` `test_ud548`, `from_indicator_check.mjs`. Ledger `errors/M1035`, `feature/alert-from-indicator`.
+- **Lesson:** what the person pointed at decides the first choice, the lists and the numbers of the window it opens.
+
+### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom:** a price could be compared with a direction code, a colour index or a percentage of an indicator whose unit is
+  price (SuperTrend's and Parabolic SAR's direction, EDGE KAMA's colour index, EDGE SMA Band's distance in percent), an alert that never or always holds; Close
+  Crossing Donchian's Upper was offered and refused at Save; an alert of a price against a Flow line, opened again with
+  Edit, said "Checked once a day", while it is checked through the day.
+- **Verified cause (code):** the unit was read per indicator, not per output; the grammar refuses a cross in either direction
+  against a line that holds the bar's own high or low, and the dialog did not know it; the sentence was chosen by "is it a
+  new alert".
+- **General class:** KS-26 (offered, then refused) and KS-23 (one rule in two places).
+- **Solution:** `price_levels` and `one_way` in `shared/alert-output-kinds.json`, written from the grammar's own table
+  (`EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py`) and compared with it by that test; Crossing is off
+  there with its reason and Upper opens as Crossing Up, Lower as Crossing Down; the edited alert's sentence follows the
+  server's `line_alert`.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
+  refused. Ledger `errors/M1036`.
+- **Lesson:** a unit belongs to an output, not to its indicator.
+
+### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
+
+- **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
+  `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
+  `telegram_links`, `telegram_link_codes`, `telegram_outbox`, and section 18 does not name `t.me`. The same two fail on `main`
+  since `69a5c110`; the runs there were cancelled by the next push, so none of them showed it.
+- **Verified cause:** the build ran the tests of the files it touched; this test reads every migration and every outside
+  address of the server's code, and was not among them. The report of CI named the runs of `main` only.
+- **What was right:** the behaviour. The three tables have a foreign key to the account with ON DELETE CASCADE, and nothing is
+  sent to Telegram for a person who did not link it.
+- **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
+- **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
+- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
+  Ledger `errors/M1037`.
+- **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
+  (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.
+
 ### M1026 — An alert on 35 of the 47 Flow indicators the dialog offers, on ADR and on RVOL was refused at Save with the chart's default settings (found 2026-12-23 by a probe of the real dialog while building UD545; fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`); tested by its author only)
 
 - **Symptom:** Create answered a red refusal such as "plot is not a parameter of FL14"; no alert could be made on those
@@ -10671,6 +10745,38 @@ in its staleness check.
 - **General class:** a message about a state that no longer holds (KS-11).
 - **Solution:** any change in the dialog (a choice, a typed character) hides it.
 - **Status:** fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`). Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1027`.
+
+### M1038 — A ticker used before by another coin put that coin's prices in the series (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.
+- **Verified cause (data):** 94 of 4,637 pairs have a hole of 90 days or more with a price change of 3x or more; others change scale inside one candle (GATE:LUNAUSDT 426x on 2022-05-28). TradingView keys a pair by its symbol, not by the coin.
+- **General class:** any source that keys history by ticker: tokenized stocks, futures roots, delisted and reused stock tickers.
+- **Solution:** `discover.py` `own_start`: the history starts again at a lasting change of scale (the median close of 5 candles on each side) or after a hole of 90 days; a single bad print is ignored; a hole is kept when no other exchange has the days and CoinMarketCap knew the coin before it (TORN). It does not catch another coin at a similar price without a hole.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_ticker_used_before_by_another_coin_is_cut_off` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1038`.
+
+### M1039 — The daily candle of HTX does not open at 00:00 UTC (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.
+- **Verified cause (data):** read from the candle times of all 4,637 pairs. The exchange sets its own day.
+- **General class:** any source whose day follows an exchange session: FX, commodities, indices.
+- **Solution:** `tv.py` `fetch_daily`: when a daily candle does not open at 00:00 UTC, the days are built from the 4h candles.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_day_that_opens_at_another_hour_becomes_utc_days` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1039`.
+
+### M1040 — TradingView lists leveraged tokens and an index as spot pairs (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.
+- **Verified cause (data):** the scanner's type is `spot` for both; 264 symbols carry a suffix such as .3L, and 28 BINANCE USD pairs are an index.
+- **General class:** any instrument list whose type field is wider than the thing we want.
+- **Solution:** `discover.py` `spot_pairs`: letters and digits only, and the accepted quotes are set per exchange (Binance: USDT, USDC).
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_only_plain_spot_pairs_count` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1040`.
+
+### M1041 — Renamed coins were reported as absent from TradingView (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `77e5d864`; tested by its author only)
+
+- **Symptom:** seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.
+- **Verified cause (data):** the match asked for the same ticker and a like market cap. TradingView keeps the old ticker of a renamed coin (Sanctum: CLOUD, ONEchain: CROSS), and the two sites count some supplies differently.
+- **General class:** any join of two sources by ticker alone.
+- **Solution:** `discover.py` `match`: else the same full name (or CoinMarketCap slug) with a price within 10 %, one candidate only. None of the 532 earlier matches changed. A coin with another name, ticker and slug on both sites is still missed.
+- **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1041`.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

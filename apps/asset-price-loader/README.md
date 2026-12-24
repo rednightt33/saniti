@@ -1,0 +1,63 @@
+# asset-price-loader
+
+Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-shot Railway service: it runs the steps in
+`LOADER_STEPS` once and stops (restart `NEVER`). Schema and the rules of the data: `ASSET_DATABASE_SCHEMA.md`.
+
+| File | What it does |
+|---|---|
+| `discover.py` | builds `manifest.json.gz`: the CoinMarketCap top 600, each coin's TradingView identity, exchange pairs and switch |
+| `loader.py` | the steps below |
+| `daily.py` | the step `daily`, the cron |
+| `tv.py` | the TradingView client (scanner and candle socket) |
+| `deploy.sh` | uploads the committed code and the migrations with `railway up`, to `asset-price-loader` or the service named as its argument |
+
+| Step | What it does |
+|---|---|
+| `migrate` | applies new files of `database/asset_migrations/` |
+| `seed` | writes the manifest; later only activates coins that were skipped and now have a price |
+| `backfill` | reads every series not yet complete up to `LOADER_CUTOFF`; safe to run again |
+| `derive` | builds 1W and 1M from 1D |
+| `crosscheck` | compares 1W and 1M of five assets with the source's own |
+| `quality` | counts bars per class, timeframe and day |
+| `report` | one verdict per asset (PASS, NOTE, FAIL) in the log |
+| `prepare` | as the owner, before `daily`: next year's 5m partition, the login of the Telegram buttons |
+| `daily` | the closed candles since the last stored one, for every active asset (below) |
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | reference to Postgres-Assets |
+| `LOADER_CUTOFF` | the last close to store, ISO time in UTC |
+| `LOADER_WORKERS` | connections to TradingView (8 used) |
+| `LOADER_ONLY` | optional, a comma list of asset ids |
+| `TV_AUTH_TOKEN` | the user's TradingView token, set through stdin (`railway variable set TV_AUTH_TOKEN --stdin`) and deleted after the run |
+
+The token lasts a few hours. The job checks its expiry and that it gives the deep history (more than 9,000 5m candles), stops
+before it expires, and continues with a new one. A log line never holds the token. Without a token `backfill` refuses
+to run, since an anonymous session gives a shorter history; `daily` needs none.
+
+Adding coins or another class: change the lists in `discover.py`, run it, commit the manifest, then run `seed,backfill,derive,quality,report`.
+
+## The daily cron (`asset-price-cron`)
+
+A second service with the same code and `LOADER_STEPS=prepare,daily`, twice a morning (`10,50 0 * * *` UTC = 07:10 and 07:50 WIB; the
+crypto day closes at 07:00 WIB). The second run takes only what failed in the first; the first clean run sends the day's one message.
+
+- Each asset is read from its last stored candle with an overlap of 2 days (1D: 7), up to 00:00 UTC of today. After an outage the
+  same read closes the hole, as far back as an anonymous session reaches (5m: about 24 days).
+- An asset whose price scale changed more than 3x is `HELD`: none of its timeframes is written, and the message names it.
+- A coin with no candle for 3 full UTC days goes into `asset_silence` with its evidence and the message asks: **Pindah** or
+  **Biarkan** (UD556 C). Nothing moves without the user's answer. When less than half of an exchange's coins traded, the exchange
+  is reported and none of its coins is asked about.
+- **Pindah**: the next run first checks that the old pair is still silent and that the prices agree within 50 %, then reads the new
+  pair from the day after the last candle; the old pair stays as `former`. **Biarkan**: asked again when the silence is twice as long.
+- The message goes through `telegram-monitor` (`Asset_Price_Daily`); the buttons come back through `telegram-trigger`, whose login
+  (`asset_decider_login`) can only answer the question.
+
+| Variable of the cron | Meaning |
+|---|---|
+| `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` | telegram-monitor's private address and secret; without them the report stays in the log |
+| `ASSET_DECIDER_PASSWORD` | the password `prepare` gives the buttons' login |
+| `DAILY_CUTOFF` | only for a test: another end of the day than today 00:00 UTC |
+
+Tests: `TEST_DATABASE_URL=postgresql://... pytest apps/asset-price-loader` (an empty scratch PostgreSQL 16: the tests
+drop its `public` schema).
