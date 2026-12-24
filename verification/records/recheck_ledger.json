@@ -46626,18 +46626,73 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1042",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1042",
+   "title": "A run of the crypto cron with a cutoff inside a day called seven exchanges down",
+   "finding": "ERRORS M1042 symptom: the first manual run (cutoff 07:00 UTC) told on Telegram that BINANCE, BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX had no data for most of their coins, and asked about no silent coin.",
+   "errors": [
+    "M1042"
+   ],
+   "fix_commits": [
+    "e88c30a5"
+   ],
+   "fix_note": "daily.py find_silent: yesterday from the day of the cutoff",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_cutoff_inside_a_day_takes_no_exchange_for_down",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1042",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1043",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1043",
+   "title": "The crypto loader's tests ran in no CI workflow",
+   "finding": "ERRORS M1043 symptom: test_every_python_service_with_tests_is_run_by_a_workflow named apps/asset-price-loader/test_daily.py and test_loader.py.",
+   "errors": [
+    "M1043"
+   ],
+   "fix_commits": [
+    "3e2c5c75"
+   ],
+   "fix_note": "backend-tests.yml job asset-price-loader",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_cdb_ci_coverage.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1043",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/asset-door-f0-f2",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "run": "",
    "finding_id": "F0-F2",
    "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
-   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing.",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back.",
    "errors": [],
    "fix_commits": [
     "ee26ddf9",
     "38386013",
-    "77e5d864"
+    "77e5d864",
+    "d9537db6"
    ],
    "fix_note": "",
    "runs_on": "branch",
@@ -46676,6 +46731,225 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M753",
+   "execution": "EXEC-STOCKBIT-UPDATER",
+   "area": "Update broker Stockbit",
+   "run": "",
+   "finding_id": "M753",
+   "title": "The Stockbit round plans only the last 30 calendar days of price dates and silently skips the oldest days of a longer gap",
+   "finding": "ERRORS M753 symptom: round 5950b830 (2026-12-13) planned 21 dates 13 Nov - 11 Dec for a 24-session gap; 10, 11 and 12 Nov (prices present, broker rows absent) were not planned and nothing warned. Check: that pending_dates and symbols start at the newest broker date when it is older than 30 days, that holes before it are still found within 30 days, and that a round after a long gap loads it whole.",
+   "errors": [
+    "M753"
+   ],
+   "fix_commits": [
+    "edecb9e4"
+   ],
+   "fix_note": "apps/stockbit-updater/broker_import.py FROM_SQL in pending_dates and symbols; test_broker_import.py test_a_gap_older_than_the_lookback_window_is_planned_whole",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test fails on the old code (2 of 7 dates) and passes on the new; test_broker_import, test_universe_only and test_plan_bounded 22 passed on a local PostgreSQL 16. Not uploaded.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce: a broker table whose newest date is older than 30 days and prices after it; look for other loaders whose catch-up is bounded by a calendar window.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M753",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M752",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Railway config",
+   "run": "",
+   "finding_id": "M752",
+   "title": "railway.ts left broker-pnl-worker and its cache volume out of its resources list; a config apply would have deleted them",
+   "finding": "ERRORS M752 symptom: railway config plan (2026-12-15) showed \"2 to destroy: Delete service broker-pnl-worker, Delete volume broker-pnl-worker-cache\". Check: the plan shows nothing to destroy, every declared resource is listed, and the new test fails when one is left out.",
+   "errors": [
+    "M752"
+   ],
+   "fix_commits": [
+    "f37f87a8c",
+    "fa79c3783"
+   ],
+   "fix_note": ".railway/railway.ts resources list; scripts/tests/test_railway_ts_patterns.py test_every_declared_resource_is_in_the_resources_list",
+   "runs_on": "not_code",
+   "author_test": "By its author only: railway config plan read 0 to destroy after the fix (2 before); the new test passes, and its check finds the two names on the old file. Nothing applied. On main as fa79c3783 (2026-12-15): every GitHub-connected service SKIPPED.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce with railway config plan on the old file; look for other files where a declared resource must also be listed (other Railway configs, railway.json).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M752",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1066",
+   "execution": "EXEC-STOCKBIT-ACTIVITY",
+   "area": "Update broker Stockbit",
+   "run": "",
+   "finding_id": "M1066",
+   "title": "The Stockbit round stopped on its first date: Stockbit limits the per-symbol broker summary and answers the rest \"200\" with no data",
+   "finding": "ERRORS M1066 symptom: round 5950b830 (2026-12-13) FAILED at 11:06 UTC with \"Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER\"; /marketdetectors/{symbol} fills about 2 asks per 30 s per account and answers the rest 200 without data. Check: the import reads broker-first through /order-trade/broker/activity, an answer without the date is treated as throttled and asked again after waits, and a day is compared with what is stored.",
+   "errors": [
+    "M1066"
+   ],
+   "fix_commits": [
+    "04613df97"
+   ],
+   "fix_note": "apps/stockbit-updater/activity_fetch.py (new), broker_import.py fetch_date; test_activity_fetch.py, test_broker_import.py throttle tests",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_activity_fetch.py 14 and test_broker_import.py passed locally; round ba6fb701 (2026-12-13) loaded 24 dates broker-first, SUCCESS; uploaded from the branch (9d36769c).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce: a fake Stockbit that answers some asks 200 without the date; look for other loaders that cannot tell a throttled empty answer from no data.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1066",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "feature/stockbit-side-steps",
+   "finding_id": "STOCKBIT-SIDE-STEPS",
+   "title": "stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar",
+   "errors": [],
+   "finding": "Check on a daily round after the upload: the event reload starts at the round's start (side_steps_started before the broker fetch ends), the Radar starts only after side_steps_joined, Monitoring_Stockbit_Update holds events and stock_lists as before with the same corporate action and insider counts as a sequential round, a failed event load fails the round, a stock-list failure stays a warning, a stopped round (SIGTERM) or a failed broker fetch terminates the event subprocess (its transaction rolled back, no partial corporate action rows), and the round ends earlier by about the event step (13 min).",
+   "fix_note": "apps/stockbit-updater/updater.py SideSteps, run_events (Popen, started), main; test_side_steps.py; test_radar_step.py order test",
+   "author_test": "By its author only: test_side_steps.py 6 and the updater suite 41 passed (DB tests skipped); P0 measured the broker fetch and the event pulls together with one token (no empty answer, no slowdown). Not uploaded. Uploaded 2026-12-15 (stockbit-updater 8b123793). First round with it 5440ef95 SUCCESS: events (887 s) and stock lists ended beside the broker and Feature steps, before the Radar.",
+   "recheck_action": "Run a daily round and read its log order and counts; kill a round during the broker fetch and read that the event subprocess ended and nothing was committed.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "96c93a2b5"
+   ],
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED"
+  },
+  {
+   "key": "feature/round-functions-jit-off",
+   "finding_id": "ROUND-FUNCTIONS-JIT-OFF",
+   "title": "refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010)",
+   "errors": [],
+   "finding": "Check after the migration is applied on dev: pg_proc.proconfig holds jit=off for the three functions and no other; the rows of Feature 02, 03 and 06 written by a round equal a run with the JIT on (a ticker rewritten both ways in a rolled-back transaction); the daily round's Feature 02 and 06 steps take less time than before (log seconds); a full-history rebuild of one ticker still completes (about 7% slower for Feature 02).",
+   "fix_note": "database/migrations/20261215_010_round_functions_jit_off.sql",
+   "author_test": "By its author only: rehearsed twice on a local PostgreSQL 16 (jit off inside the function, on after it); P0 measured the queries with the JIT on and off on dev (read-only). Applied on dev 2026-12-15 (job b26de078); proconfig {jit=off} read back through pgweb. Round 5440ef95 ran with it: Feature 02 one-ticker path 1.51 s a ticker (1,321.6 s for 875).",
+   "recheck_action": "Read proconfig on dev; compare a rewritten ticker with the JIT on and off in a rolled-back transaction; read the round log.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "9ccdd69e9"
+   ],
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED"
+  },
+  {
+   "errors": [],
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
+   "key": "feature/feature-02-06-batch-functions",
+   "finding_id": "FEATURE-02-06-BATCH-FUNCTIONS",
+   "title": "Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588)",
+   "finding": "Check after the migration is applied on dev: feature_02_insert/feature_06_insert and refresh_feature_02_batch/_06_batch write the same rows as refresh_feature_02/_06 (every column but calculated_at, floats bit for bit) for a 1-date round, a multi-date catch-up and a full history (p_from NULL), young tickers included; they take the same advisory locks as the one-ticker functions (a batch and a one-ticker call of a ticker exclude each other); they refuse a repeated, NULL or unmatched ticker; proconfig holds jit=off, enable_mergejoin=off; the shadow schema holds only the two UNLOGGED tables; Table_Catalog rows of Feature 02 and 06 list the new routines; test_feature_batch_formula fails when one formula changes alone.",
+   "fix_note": "database/migrations/20261215_020_feature_02_06_batch.sql; scripts/tests/test_feature_batch_formula.py",
+   "author_test": "By its author only: equality gate steps 1-2 read-only on dev for the insert statements (GATE.md, 0 differing rows); the migration rehearsed on a local PostgreSQL 16 with the real Feature 05 rows of AADI, CDIA, SKLT and XKGS: full history and incremental (last date, last 24 dates) equal to the one-ticker functions, guards refuse. Applied on dev 2026-12-15 (jobs a80116c2 DRYRUN, b26de078 APPLY): inside the rolled-back DRYRUN, BBRI, SKLT, XKGS over 24 dates equal to the stored rows both through the shadow tables and through the batch rewrite of the public rows (0 differing). First SHADOW round 5440ef95 (2026-12-15, 2 dates, 875 tickers): batch_shadow equal, Feature 02 42,235 rows and Feature 06 1,937 rows 0/0 differing; new path 70 s and 46.5 s against 1,321.6 s and 211.3 s. Second SHADOW round fadcb7a7 (2026-12-24, 6 dates, 880 tickers): 118,863 and 5,880 rows 0/0 differing. ON since 2026-12-24 08:26 UTC (deployment 6d61ec6c), no round yet.",
+   "recheck_action": "Apply on dev only with the user's go; run a SHADOW round (FEATURE_BATCH_MODE=SHADOW) and read features.batch_shadow; rewrite a few tickers both ways in a rolled-back transaction; read pg_proc and Table_Catalog.",
+   "fix_commits": [
+    "fcb333865"
+   ]
+  },
+  {
+   "errors": [],
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
+   "key": "feature/feature-batch-runner",
+   "finding_id": "FEATURE-BATCH-RUNNER",
+   "title": "The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD588)",
+   "finding": "Check: OFF is the old path; SHADOW keeps the old calls, writes the new path into the shadow tables and records an honest comparison in Monitoring_Stockbit_Update.features.batch_shadow without ever failing the round; ON writes the public tables with the batch functions over at most FEATURE_BATCH_CONNECTIONS connections, each batch its own transaction, a failed batch stopping the later ones and failing the step; every batch of a step ends before its count check and the next step; the Radar ticker step uses the pool only in ON; the Feature 02/06 step times are recorded.",
+   "fix_note": "apps/stockbit-updater/refresh.py; apps/stockbit-updater/test_feature_batch.py",
+   "author_test": "By its author only: 12 tests without a database; run_pool and shadow_run against a local PostgreSQL 16 with the batch functions and the real rows of 4 tickers (SHADOW and ON 0 differing rows). Uploaded 2026-12-15 (stockbit-updater 8b123793, FEATURE_BATCH_MODE=SHADOW). First SHADOW round 5440ef95 (2026-12-15, 2 dates, 875 tickers): batch_shadow equal, Feature 02 42,235 rows and Feature 06 1,937 rows 0/0 differing; new path 70 s and 46.5 s against 1,321.6 s and 211.3 s. Second SHADOW round fadcb7a7 (2026-12-24, 6 dates, 880 tickers): 118,863 and 5,880 rows 0/0 differing. ON since 2026-12-24 08:26 UTC (deployment 6d61ec6c), no round yet.",
+   "recheck_action": "Read the tests; after an upload with FEATURE_BATCH_MODE=SHADOW read a round's features.batch_shadow and step times; with ON (only after the user's go) compare the round's rows with a SHADOW round.",
+   "fix_commits": [
+    "86c924169"
+   ]
+  },
+  {
+   "key": "errors/M1061",
+   "finding_id": "M1061",
+   "title": "Entity INDEX CHECK_COLLAPSED compares every entity's rows (two full-history fallbacks in one run fail)",
+   "errors": [
+    "M1061"
+   ],
+   "finding": "ERRORS M1061 symptom: the second entity of a run that needs the full-history Feature 06 fallback stops with 'members raw/Feature 05 mismatch' because CHECK_COLLAPSED reads hist_universe without the entity filter. Check that two such entities in one run pass and that the check still fails on a real mismatch.",
+   "fix_note": "scripts/backfill_index_entities.py CHECK_COLLAPSED filtered by the call's entities",
+   "author_test": "By its author only: the B3 local PostgreSQL 16 fixture (verification/stockbit_daily_speed/b3/REPORT_B3.md). Uploaded 2026-12-15 (stockbit-updater 3473c629); SHADOW round fadcb7a7 (2026-12-24): IHSG and 76 entities equal, 0/0 differing, on the raw route; the stored route has not run in a round.",
+   "recheck_action": "Run the entity script on a fixture with two entities needing the fallback; inject a mismatch.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "c289102d2"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1061"
+  },
+  {
+   "key": "feature/index-stage",
+   "finding_id": "INDEX-STAGE",
+   "title": "INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581)",
+   "errors": [
+    "M1061",
+    "M1062"
+   ],
+   "finding": "Check: OFF equals the INDEX path before B3 and never touches index_stage; SHADOW leaves the public rows as OFF writes them and reports an honest comparison (index_result.shadow) without failing the round; ON writes rows equal to the old path for IHSG and every entity, re-stages from raw any warm-up date whose broker_summary_date_quality stamp changed, does a full re-stage on a past member-history change and archives (migration_archive.index_feature_rows, hash read back) before removing rows it no longer produces; entities over INDEX_ENTITY_CONNECTIONS connections without lock races; index_stage fills itself on the first run.",
+   "fix_note": "scripts/backfill_index_features.py; scripts/backfill_index_entities.py; apps/stockbit-updater/refresh.py; database/migrations/20261215_030_index_stage.sql; scripts/tests/test_index_stage_plan.py",
+   "author_test": "By its author only: dev read-only, all 77 entities on 1 and 26 dates, 0 differing rows; local PostgreSQL 16 fixture: OFF/SHADOW/ON, injected differences reported, 124 rows archived, removed and restorable (verification/stockbit_daily_speed/b3/REPORT_B3.md); 36 script tests. Migration 030 applied and uploaded 2026-12-15 (stockbit-updater 3473c629, INDEX_STAGE_MODE=SHADOW); SHADOW round fadcb7a7 (2026-12-24): IHSG and 76 entities equal, 0/0 differing, on the raw route. Stored route: job cbcb7602 on dev (2026-12-24, a dry run that writes nothing), IHSG and 76 entities on 1 and 6 dates, all on the stored route, 0/0 differing. Its writes (ON) have run only on the local fixture. ON since 2026-12-24 09:08 UTC (deployment 52272a02), no round yet.",
+   "recheck_action": "Apply 030 on dev with the user's go; two SHADOW rounds (raw route, then stored route) and read index_result.shadow; rerun the local fixture cases.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "7c66ee4ed"
+   ],
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/b3/REPORT_B3.md"
   }
  ]
 }

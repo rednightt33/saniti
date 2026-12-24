@@ -8980,6 +8980,183 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M752 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, on `main` as `fa79c3783` (2026-12-15, the user's permission; every GitHub-connected service SKIPPED, nothing applied; config file only, no service runs it); tested by its author only)
+
+- **Symptom:** `railway config plan` on 2026-12-15 showed "Plan: 0 to add, 4 to change, 2 to destroy: Delete service
+  broker-pnl-worker, Delete volume broker-pnl-worker-cache". Nothing was applied.
+- **Verified root cause:** the file declares `brokerPnlWorker` (EXEC-BROKER-PNL BP-SVC) and `brokerPnlWorkerCache`
+  (UD207, EXEC-WAKE-FIXES) but its `resources: [...]` list never named them (`git log -G` finds no version that did);
+  Railway's config reads a declared resource missing from that list as one to remove. No test compared the two.
+- **General class:** a resource added to `railway.ts` by hand in one place but not the other; any new service, volume or
+  database has the same risk, and a config apply (the limit scripts run one) would delete it with its data.
+- **Solution:** both added to the list (`f37f87a8c`); `scripts/tests/test_railway_ts_patterns.py`
+  `test_every_declared_resource_is_in_the_resources_list` fails when a `const X = service|volume|database|bucket(` is
+  not listed (it finds the two on the old file). After the fix the plan shows 0 to destroy; its 4 remaining changes are
+  the IDX Redis pilot's (Redis volume attachment, idx-redis-worker builder and restart policy, the Redis volume size),
+  left to that execution. `set_postgres_memory.py` was safe meanwhile: it applies only a plan of exactly its one change.
+- **Lesson for new data:** none (operations).
+
+### M1065 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD586)
+
+- **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").
+  The guards of the documented path (AGENTS.md "Postgres memory after large updates": `set_postgres_memory.py`, the
+  only script that changes a Postgres limit) refused at 15:46 UTC with two hard refusals: "a cron runs within the
+  margin: postgres-memory-cron (15,45 * * * *) at 15:15 UTC" and "the other sessions cannot be read here (no superuser,
+  no pg_read_all_stats): a job would look idle (ERRORS M443)". Nothing was changed.
+- **Verified root cause:** (1) `set_postgres_memory.py:58` calls `restart_postgres.checks` without `self_service`, so
+  `crons_due` (`scripts/restart_postgres.py:226-237`) counts postgres-memory-cron; since EXEC-PG-EVICT it runs every 30
+  minutes (`15,45 * * * *`), so every minute of the day is within 45 minutes of a tick. (2) The script reads the
+  database through pgweb (`verification/terminal_api/pgq.py`), a role that cannot see other roles' statements (17
+  sessions read as insufficient privilege on 2026-12-14), and the guard refuses then, as designed for M443. AGENTS.md
+  also says nobody restarts Postgres by hand from an agent session; a limit change restarts it.
+- **General class:** a guard written for a once-a-day restart (cron margin) meets a frequent cron, and a check that
+  needs a privileged view runs from a place without it; every path that restarts Postgres (memory, CPU, any later
+  limit) shares both.
+- **Solution:** open. Options asked as UD586: run limit changes where the jobs can be read (postgres-memory-cron, like
+  the "Restart Postgres" button, which waits for running jobs) and skip its own eviction cron in the margin; or the user
+  changes the limit in the Railway dashboard after the agent's read of what it can see.
+- **Lesson for new data:** none (operations).
+
+### M1063 — The morning cache drop never runs: postgres-memory-cron's restart guards hold the eviction from about 05:20 to 09:15 WIB while the price crons and the publisher fill the cache to 2 GB (2026-12-16; open, UD583)
+
+- **Symptom:** Postgres memory 1.97 GB of 2 GB at 08:56 WIB on 2026-12-16.
+- **Root cause (VERIFIED, postgres-memory-cron logs of deployment `c97b0bc7`):** the eviction ran at 01:50-04:50 WIB (down to
+  0.52 GB); every tick from 05:20 to 08:47 WIB was skipped for "a cron runs within the margin" (fixed-income and price crons
+  06:00 and 07:00 WIB, terminal-publisher 07:00-08:30 WIB every 30 minutes) and the B6 window, the guards written for a
+  restart (M443), which cuts connections; a cache drop takes about 3 s and cuts none.
+- **General class:** a guard written for one action reused for a much milder one blocks it exactly when it is needed; the
+  gap grows with every new cron.
+- **Proposed solution (not built, UD583):** the cache drop keeps the running-work guards and uses a narrow cron margin; the
+  restart keeps its 45 minutes and B6.
+- **Also open:** since 2026-12-15 20:21 UTC a drop ends at 0.52 GB (0.28-0.29 GB before); cause not verified (suspected:
+  shared buffers fully touched after the restart of 14:54 UTC, long-lived sessions' memory); the long-lived pgweb session
+  was recycled 2026-12-16 02:09 UTC to test it.
+- **Read again 2026-12-24 05:41 UTC:** Postgres uses 0.25-0.30 GB at rest, so the 0.52 GB floor is gone; which of the two
+  suspected causes held it was not verified (the pgweb session was recycled on 2026-12-16).
+
+### M1064 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD584)
+
+- **Symptom:** runs at 12:06, 23:07 and 00:33 UTC (2026-12-15/16) each planned `series 3444` with the same `seen_before`
+  2026-12-15T10:40:06 and wrote 0 intraday files; 4-7 minutes each, plus about 3 minutes rebuilding the four intraday
+  cross-section files byte-identical.
+- **Root cause (VERIFIED, `apps/terminal-publisher/publisher.py:599`, `:2039-2041`):** the changes are read from
+  `previous - INTRADAY_CHANGE_OVERLAP` (6 h) and `seen` is `max(previous, changed_at of the rows)`, so with no newer change the
+  watermark stays and the same rows are read again on every run.
+- **General class:** an overlap window applied to a watermark that only moves on new data re-reads the overlap forever.
+- **Solution:** not built; options in UD584 (track the newest processed change id or its read time).
+
+### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
+
+- **Symptom:** found by the B3 rehearsal on a local PostgreSQL 16 (EXEC-STOCKBIT-DAILY-SPEED B3, report
+  `verification/stockbit_daily_speed/b3/`): the second entity of a run that re-reads history (`feature6_full_history`,
+  a board traded in the window but never stored) stops with "members raw/Feature 05 mismatch".
+- **Root cause (VERIFIED in the code and on the fixture):** `scripts/backfill_index_entities.py` `CHECK_COLLAPSED` reads
+  `hist_universe` for the month without restricting it to the entities of the call, so the first entity's rows count
+  as extra for the second.
+- **General class:** a check over a session-wide temporary table that holds several units' rows must filter by the unit
+  it checks; the same shape exists wherever a staging table is shared across a loop (the INDEX scripts' other checks
+  filter by ticker).
+- **Solution:** the check filters `hist_universe` by the entities of the call (B3 commit, see the ledger row
+  `errors/M1061`). Tested by its author only, on the local fixture. Status: uploaded 2026-12-15 (stockbit-updater
+  `3473c629`, commit `4d61ea535`); the round of 2026-12-24 (`fadcb7a7`) ran the INDEX
+  steps with it, SUCCESS (no entity needed the fallback).
+- **Lesson:** a shared staging table in a loop needs the unit's key in every check that reads it.
+
+### M1062 — Today's INDEX path stops when a symbol-level correction of a warm-up date keeps the all-symbol totals: the IHSG totals plan (`INDEX_DUE`) does not see it, and the accepted-sample check fails (2026-12-15; open until B3 ON)
+
+- **Symptom (local PostgreSQL 16, B3 rehearsal):** a raw correction on a warm-up date that moves value between symbols
+  but keeps the all-symbol totals, then a round without `--since`: the entity script fails with `Accepted sample drift
+  F2/net_lots_20d: 114145 vs 114152`. Not seen on dev so far.
+- **Root cause (VERIFIED on the fixture):** `refresh.PER_DATE_TEMPLATE` compares all-symbol totals with the IHSG INDEX
+  rows; an entity holds a subset of symbols, so a correction that keeps the totals is invisible to the plan, while the
+  re-staged warm-up already holds it and differs from the stored sample.
+- **General class:** a change detector on an aggregate misses changes that cancel inside the aggregate; every derived
+  table of a subset (entities, sectors, future baskets) needs a per-date change stamp, not a totals comparison.
+- **Solution (B3, UD580):** the new path keys staleness on `broker_summary_date_quality.checked_at` per date (stamped by
+  every write statement on `IDX_Broker_Summary`): a warm-up date whose stamp changed is re-staged from raw. Not covered by
+  that stamp: TRUNCATE, an UPDATE that moves a row's date (only the new date is stamped), sessions with triggers off;
+  proposed guard: the round's weekly full plan runs the INDEX with `INDEX_FULL=1`. Status: open on the live path until
+  B3 runs in ON; recorded in EXEC.md EXEC-STOCKBIT-DAILY-SPEED.
+- **Lesson:** detect change per unit and date from a write stamp, not from totals.
+
+### M1060 — Railway redeploys the market Postgres by itself ("vuln-remediation") and cuts every connection; the Stockbit round of 2026-12-13 20:27 WIB stopped after 4 of 24 dates (2026-12-13; open; numbered M665 until the merge of `main` `00516bf2` on 2026-12-15)
+
+- **Symptom:** round `e604ce5d` (EXEC-STOCKBIT-ACTIVITY) committed 2026-11-10 … 11-13, fetched 11-16, then failed at
+  13:44:56 UTC: `AdminShutdown: terminating connection due to administrator command`, then `OperationalError: the
+  connection is closed` (`broker_import.py` `upload_day`, `self.pg.transaction()`).
+- **Root cause (VERIFIED):** Railway deployment `bda4c8fc` of service `Postgres` (`bb21a9f4`), created 13:44:19 UTC with
+  no creator and reason `vuln-remediation` (image `postgres-ssl:18` patched by Railway): `received fast shutdown request`
+  13:44:23, `database system is ready to accept connections` 13:44:26 (`pg_postmaster_start_time`). Not this project's
+  restart: postgres-memory-cron's 13:15 tick skipped (B6), no Telegram command in 3 hours. Railway did the same to
+  `Postgres-E8GM` at 08:52 UTC (`938482d6`).
+- **What held:** each broker date is one transaction: 11-10 … 11-13 whole, 11-16 not begun; 11-16's fetch was kept in the
+  checkpoint on the volume, so the round run again at 13:5x UTC continued from it.
+- **General class:** a platform-initiated restart of the database at any hour (B6, a publisher run, a round, a user's AI
+  run) interrupts every long job holding a connection; the jobs that commit per unit and resume from a checkpoint (the
+  updater, the publisher's content keys) recover by running again; a job without that loses its work.
+- **Open:** whether Railway notifies such a redeploy beforehand or lets it be scheduled (a project setting), and whether
+  the long jobs should reconnect and retry the unit once on `AdminShutdown` instead of failing the round. To ask.
+- **Status:** OPEN.
+
+### M1066 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written; numbered M664 until the merge of `main` `00516bf2` on 2026-12-15)
+
+- **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
+  FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
+  (`apps/stockbit-updater/broker_import.py:154-156`). No broker row written (`broker_dates` 0, `IDX_Broker_Summary` still
+  to 9 Nov); the date's import status stays `fetching`.
+- **Root cause (VERIFIED 2026-12-13 11:40-12:20 UTC from this session's container, read-only asks, the same token):**
+  `GET /marketdetectors/{symbol}` (the per-symbol broker summary the importer asks 6 times per symbol and date) answers
+  at most about 2 asks per 30 seconds per account: after 30, 60 or 90 s without asking, exactly the first 2 asks are filled
+  and the rest answer 200 "Successfully retrieved" with `from`/`to` empty and no brokers; after 15 s, none. 12 asks after
+  150 s idle: 2 filled, 10 empty. No status code, header (`cache-control: max-age=1`, no rate-limit header) or message
+  tells an empty answer from a filled one. The headers of a browser, the web page's exact query (NET, ALL, limit 25) and
+  the host (`exodus.api.stockbit.com`, which the web page now uses, or `exodus.stockbit.com`) change nothing.
+- **Earlier readings corrected:** the notes of 11:25 UTC ("answers prepared asynchronously; the first ask is empty and the
+  same address fills later") and "the old host answers empty" were wrong: an address filled once answered empty on all of
+  its next 5 asks; a fresh address can fill on its first ask; every observation fits the limit (filled asks were the first
+  after a pause).
+- **Only this endpoint:** while it was limited, `/corpaction/{slug}` (480 dividends of 2026), `/insider/company/majorholder`
+  (50 movements a page), `/emitten/catalog` (20 groups), the broker directory (112) and `/order-trade/broker/activity`
+  answered in full on both hosts. The event, insider and stock-list steps of a round are not affected.
+- **Same data from the other side:** `/order-trade/broker/activity` (per broker, one date, one investor type and board,
+  every symbol with value, lot, average price and frequency, 1,000 a page; the user's IHSG daily script's endpoint) gave
+  20 of 20 asks back to back, and with 2 asks at a time all 672 filters of 2026-11-09 (112 brokers x 2 x 3) in 108 s.
+  Compared with the 22,733 stored rows of 2026-11-09: every row found, buy and sell value and frequency equal on every row;
+  lots and average price differ on 5 RDTX rows by a factor 20, the stock split 1:20 ex 2026-11-24 (Stockbit corpaction):
+  both endpoints answer today on the post-split basis (`/marketdetectors/RDTX` 9 Nov, AZ: 480 lots, 603.33; stored 24
+  lots, 12,066.67, fetched on 9 Nov), so the difference is the day of the fetch, not the endpoint. 9 further rows (PLAS,
+  Nego) are a symbol outside the round's universe (no price, no universe row). With 4 asks at a time 117 of 672 answered
+  empty: this endpoint is limited too, far higher.
+- **General class:** a source that throttles by answering success with an empty body; a loader that cannot tell "throttled"
+  from "no data" either stores wrong zeros or stops; the per-symbol design needs 909 x 6 asks per date (131,000 for this
+  gap), which at 4 a minute would take weeks.
+- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades.
+- **Fix (EXEC-STOCKBIT-ACTIVITY, the user's go 2026-12-13), commit `04613df9`:** the importer reads broker-first
+  (`apps/stockbit-updater/activity_fetch.py`, 2 asks at a time, an answer without the date asked again after 5, 10, 20, 40,
+  60 s, then the date stops naming the filter); VERIFY tolerates an average's last digits (1e-12). Tested before the change
+  from this session's container (fake Stockbit 14 tests, VERIFY 2026-11-09 22,733 = 22,733, two new dates against history
+  and price volume) and after it (79 updater tests with the database tests on a local PostgreSQL 16; the real fetch of
+  2026-12-11: 21,003 rows).
+- **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
+  with 0 throttled asks. Tested by its author only (ledger `errors/M1066`).
+
+### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
+
+- **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
+  12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
+- **Root cause (VERIFIED):** `BrokerImport.pending_dates` (`apps/stockbit-updater/broker_import.py:99-107`) reads price
+  dates with `date >= current_date - GAP_LOOKBACK_DAYS` (30); on 2026-12-13 that is from 13 Nov. `symbols()` had the same
+  window.
+- **General class:** any loader whose catch-up is bounded by a calendar window rather than by its own newest loaded date
+  loses the oldest part of a gap longer than the window (a token not renewed for a month, a long outage).
+- **Fix (`edecb9e4`):** the price dates and the price symbols start at `least(newest broker date, current_date - 30)`, so
+  every price date after the newest broker date is planned whatever its age; the window still bounds the search for
+  holes before it. Test `test_a_gap_older_than_the_lookback_window_is_planned_whole` (fails on the old code: 2 of 7 dates);
+  the updater's database tests 22 passed on a local PostgreSQL 16.
+- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M1066's fix): round `ba6fb701` planned all 24 dates of the gap
+  (2026-11-10 … 12-11) and loaded them (DATABASE_CHANGELOG 2026-12-13).
+- **Lesson:** a catch-up starts from what was loaded, not from today.
+
 ### M919 — The beta's image build of the M4 deploy stopped at the Alerts page's stage: the page imported a Terminal source its stage does not copy (found 2026-12-18 by the deploy of `90aac7ff`, edge-bff deployment `f3147bdc`; fixed in `57f3f3bd`, on the beta since `4de55dc4` (2026-12-18, M4); tested by its author only)
 
 - **Symptom:** the edge-bff deployment `f3147bdc-f787-4374-8d57-0d9bf37d3759` of `90aac7ff` (the M4 deploy, the user's "Deploy M4 sekarang") failed at BUILD_IMAGE: `src/model.ts(7,41): error TS2307: Cannot find module '../../terminal/src/app/alertModel.ts'` in `[alerts 9/9] RUN npm run build`. The beta kept serving `05453e2b` (nothing broken for the admin); the alert-worker upload of the same commit (`f06802b6`) reached SUCCESS. Another session's branch (`claude/optimistic-maxwell-h5bpj6`, `451761c5`) turned its image build red after merging `main`.
@@ -10777,6 +10954,29 @@ in its staleness check.
 - **General class:** any join of two sources by ticker alone.
 - **Solution:** `discover.py` `match`: else the same full name (or CoinMarketCap slug) with a price within 10 %, one candidate only. None of the 532 earlier matches changed. A coin with another name, ticker and slug on both sites is still missed.
 - **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1041`.
+
+### M1042 — A run of the crypto cron with a cutoff inside a day called seven exchanges down (found 2026-12-24 by its author on the first manual run of asset-price-cron; fixed in `e88c30a5`; tested by its author only)
+
+- **Symptom:** run `20261224T073710` (cutoff 07:00 UTC) stored its 15,909 candles without a failure, but its Telegram report named BINANCE,
+  BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX as exchanges without data, and no silent coin was asked about.
+- **Root cause (VERIFIED, `daily.py` `find_silent`):** an exchange counted as active when the newest daily candle opened within 24 hours of
+  the cutoff. At a midnight cutoff that is yesterday's candle; at 07:00 yesterday's candle opened 31 hours before. The scheduled runs
+  (cutoff 00:00 UTC) were never affected; the prices were right.
+- **General class:** a rule on whole days measured from a moment that is not the start of a day (the same slip was found in the report's
+  "yesterday" before this run). Every other day rule of `daily.py` divides by whole days.
+- **Solution:** the comparison starts at the day of the cutoff. Test `test_a_cutoff_inside_a_day_takes_no_exchange_for_down` (hours 0, 7
+  and 23; red at 7 without the fix). Ledger `errors/M1042`.
+- **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
+
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on the branch; tested by its author only)
+
+- **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
+  `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
+- **Root cause (VERIFIED):** the new service folder was added with its tests but without a job in `.github/workflows/backend-tests.yml`.
+- **General class:** a new folder under `apps/` with tests needs a workflow job in the same commit; the coverage test exists for this and
+  was not run before the push, because the targeted tests were chosen from the files changed, not from the folder added.
+- **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
+- **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

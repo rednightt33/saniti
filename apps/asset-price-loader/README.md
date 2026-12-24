@@ -14,7 +14,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | Step | What it does |
 |---|---|
 | `migrate` | applies new files of `database/asset_migrations/` |
-| `seed` | writes the manifest; later only activates coins that were skipped and now have a price |
+| `seed` | writes the manifest; later only activates coins that were skipped and now have a price, and takes out those marked `DROPPED` |
 | `backfill` | reads every series not yet complete up to `LOADER_CUTOFF`; safe to run again |
 | `derive` | builds 1W and 1M from 1D |
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
@@ -34,6 +34,9 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 The token lasts a few hours. The job checks its expiry and that it gives the deep history (more than 9,000 5m candles), stops
 before it expires, and continues with a new one. A log line never holds the token. Without a token `backfill` refuses
 to run, since an anonymous session gives a shorter history; `daily` needs none.
+
+Taking a coin out: add it to `DROPPED` in `discover.py`, mark it in the manifest (`skip` `DROPPED`, no pairs), commit, then run
+`seed,quality,report`. Its candles are deleted.
 
 Adding coins or another class: change the lists in `discover.py`, run it, commit the manifest, then run `seed,backfill,derive,quality,report`.
 

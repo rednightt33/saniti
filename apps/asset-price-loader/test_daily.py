@@ -87,6 +87,16 @@ def test_it_joins_the_backfill_and_an_outage_closes_itself(world):
     assert weeks == world.db.execute("SELECT count(*) FROM asset_price WHERE timeframe = '1W'").fetchone()[0]
 
 
+def test_a_cutoff_inside_a_day_stores_the_closed_candles_only(world, monkeypatch):
+    world.now = D0 + 10 * DAY + 7 * 3600 + 600
+    monkeypatch.setenv("DAILY_CUTOFF", datetime.fromtimestamp(D0 + 10 * DAY + 7 * 3600, timezone.utc).isoformat())
+    daily.run(URL, world.db, "noon")
+    assert world.sent[-1]["updated"] == 2 and spans(world.db, "CRYPTO:AAA")[-1][3] == D0 + 10 * DAY + 7 * 3600 - 300
+    assert spans(world.db, "CRYPTO:AAA", "1D")[-1][3] == D0 + 9 * DAY
+    world.day(11)
+    assert whole(world.db, D0 + 11 * DAY)
+
+
 def test_a_second_run_changes_and_reads_nothing(world):
     world.day(11)
     before, calls = world.db.execute("SELECT count(*), max(ingestion_time) FROM asset_price WHERE timeframe NOT IN ('1W', '1M')").fetchone(), world.calls
@@ -185,6 +195,21 @@ def test_an_exchange_that_is_down_asks_about_no_coin(world):
     assert out["down"] == ["GATE"] and not out["silent"] and out["updated"] == 1
 
 
+def test_a_cutoff_inside_a_day_takes_no_exchange_for_down(world):
+    """ERRORS M1042: yesterday's daily candle is the newest one whatever the hour of the cutoff."""
+    for i in range(5):
+        world.db.execute("INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, calendar, cmc_id, history_since, status) "
+                         "SELECT 'CRYPTO:G' || %s, 'CRYPTO', 'G' || %s, 'G', '24/7 UTC', 100 + %s, history_since, 'active' FROM asset_catalog WHERE symbol = 'BBB'", (i, i, i))
+        world.db.execute("INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role) SELECT asset_key, 'GATE', %s, 'USDT', 'primary' "
+                         "FROM asset_catalog WHERE symbol = %s", (f"GATE:G{i}USDT", f"G{i}"))
+        world.pairs[f"GATE:G{i}USDT"] = [D0, None, 1.0]
+    for hour in (0, 7, 23):
+        cutoff = datetime.fromtimestamp(D0 + 10 * DAY + hour * 3600, timezone.utc)
+        world.now = int(cutoff.timestamp()) + 600
+        daily.run_assets(URL, daily.assets(world.db), cutoff, f"h{hour}")
+        assert daily.find_silent(world.db, daily.assets(world.db), cutoff, set()) == [], hour
+
+
 def test_the_message_and_the_buttons_login(world, monkeypatch):
     import psycopg
     monkeypatch.undo()
@@ -202,6 +227,7 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
     assert daily.notify("20261225T001000", summary)
     assert sent[0]["source_table"] == "Asset_Price_Daily" and sent[0]["details"]["failed"]["n"] == 30 and len(sent[0]["details"]["failed"]["names"]) == 20
     monkeypatch.setenv("ASSET_DECIDER_PASSWORD", "p" * 32)
+    monkeypatch.setenv("ASSET_LIVE_PASSWORD", "q" * 32)
     daily.prepare(world.db)
     daily.prepare(world.db)
     with psycopg.connect(URL, autocommit=True) as c:
@@ -210,6 +236,10 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
         for bad in ("UPDATE asset_silence SET result = 'moved'", "SELECT 1 FROM asset_price", "DELETE FROM asset_silence", "UPDATE asset_venue SET role = 'primary'"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 c.execute(bad)
+        c.execute("RESET ROLE; SET ROLE asset_live_login")
+        assert c.execute("SELECT count(*) > 0 FROM asset_price").fetchone()[0]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            c.execute("DELETE FROM asset_price")
 
 
 def test_a_real_run_speaks_the_shape_the_telegram_services_accept(world, monkeypatch):

@@ -103,9 +103,18 @@ def migrate(conn) -> None:
         say("migrated", name=path.name, sha256=sha)
 
 
+def drop(conn, key: int) -> int:
+    """Takes a coin out: its candles, pairs, load log and questions go, its catalog row stays as skipped. Returns the candles removed."""
+    gone = conn.execute("DELETE FROM asset_price WHERE asset_key = %s", (key,)).rowcount
+    for table in ("asset_load_log", "asset_silence", "asset_venue"):
+        conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
+    conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
+    return gone
+
+
 def seed(conn, manifest: dict) -> None:
-    """The first time everything; later only the coins the manifest found a price for that were skipped before. An active coin is
-    never changed here."""
+    """The first time everything; later only the coins the manifest found a price for that were skipped before, and the ones the
+    user dropped. Any other active coin is never changed here."""
     cls = manifest["asset_class"]
     with conn.transaction():
         before = {r[0]: r[1:] for r in conn.execute("SELECT cmc_id, asset_key, status FROM asset_catalog WHERE asset_class = %s", (cls,))}
@@ -118,10 +127,13 @@ def seed(conn, manifest: dict) -> None:
                                   c["quotes"][0]["price"], c["quotes"][0]["marketCap"], c.get("circulatingSupply"),
                                   "coinmarketcap data-api v3 listing") for c in manifest["cmc"]])
         ids = asset_ids(manifest["assets"], cls)
-        added = []
+        added, dropped = [], {}
         for a in manifest["assets"]:
             if a["cmc_id"] in before:
                 key, status = before[a["cmc_id"]]
+                if status == "active" and a["skip"] == "DROPPED":
+                    dropped[a["symbol"]] = drop(conn, key)
+                    continue
                 if status == "active" or a["skip"]:
                     continue
                 conn.execute("UPDATE asset_catalog SET status = 'active', status_reason = NULL, tv_id = %s WHERE asset_key = %s", (a["tv_id"], key))
@@ -142,7 +154,7 @@ def seed(conn, manifest: dict) -> None:
                     "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
                      a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
-    say("seeded", added=len(added), first=added[:20], **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
+    say("seeded", added=len(added), first=added[:20], dropped=dropped, **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
 
 
 UPSERT = """

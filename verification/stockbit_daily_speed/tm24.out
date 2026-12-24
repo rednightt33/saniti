@@ -1,0 +1,2 @@
+f02 from=2026-11-10 batch=10 at_once=4 work_mem=16MB tickers=861 rows=516868 wall=98.5s sum_ms=393156 max_ms=10125 errors=0
+f06 from=2026-11-10 batch=30 at_once=4 work_mem=16MB tickers=861 rows=22636 wall=34.4s sum_ms=136853 max_ms=9447 errors=0

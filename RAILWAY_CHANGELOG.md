@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
+
+- **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push
+  of `main` after the backfill: "Boleh, deploy keduanya".
+- **New, private, without a domain:** `Postgres-Assets` (`a23c7d85`, 2 GB memory, 50 GB volume); `asset-price-loader` (`a8baf355`, one-shot);
+  `asset-price-cron` (`72e7a163`, `10,50 0 * * *` UTC). The two apps are CLI uploads (`apps/asset-price-loader/deploy.sh`), restart `NEVER`.
+- **Loader runs:** `74d16660` (pilot), `a34a497a` (all coins), `ed50e5f4` (7 more coins): `verification/asset_door/README.md`. Its
+  `TV_AUTH_TOKEN` was deleted after the last run (read back: the name is gone).
+- **Sync (07:12 UTC):** `origin/main` `9f1244f9` merged; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests on the merged result:
+  telegram-monitor 75, telegram-trigger 20, loader and cron 28, records 14.
+- **Push:** `main` `9f1244f9` → `8bc0de2a` (07:14 UTC, fast-forward): **telegram-monitor `b01dc694`**, **telegram-trigger `fd45ef34`**, both
+  started and healthy, then asleep. No other service watches the changed paths; the beta and the live site stay.
+- **Variables:** `ASSET_DATABASE_URL` on telegram-trigger (a reference to `ASSET_DECIDER_PASSWORD` of asset-price-cron; redeploy `958401a2`);
+  on asset-price-cron references to Postgres-Assets and to telegram-monitor's secret, a generated password for the buttons' login.
+- **Cron, two manual runs:** `c4c3f35c` (07:36 UTC, cutoff 07:00 UTC, migration 002): 530 coins, 15,909 new candles, 0 failed, 0 holes, 486
+  seconds; its report wrongly called seven exchanges down (ERRORS M1042, fixed in `e88c30a5`). `d52427ad` (07:48 UTC, with the schedule; Run
+  Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
+  scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
+- **asset-price-loader `1e21dc4d`** (08:06 UTC, `LOADER_STEPS=migrate,seed,quality,report`): takes out the 12 coins the user dropped (UD558);
+  **`ec3d645e`** six more (UD559).
+- **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
+  Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
+- **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD546 A (ERRORS M1032): the beta (`edge-bff`) on `bee62d13`
 
 - **The user's words (2026-12-24):** "Perbaiki dan deploy", to the question whether to fix the drawings on the Line chart and deploy
@@ -31,6 +55,26 @@
   between columns, Watchlist 41, Broker summary 49 to 55, Pattern Scan 34 to 41 but its Pattern column (84); an alert on FL18: title, note and the
   date sent all 05 Dec 2025. The sign-in was checked with a test account here, not with the user's.
 - **Rollback:** redeploy edge-bff `d0cc46de` (`69a5c110`).
+
+## 2026-12-24 — stockbit-updater `52272a02`: INDEX_STAGE_MODE=ON (the INDEX steps write with the new path)
+
+- **Why:** the user 2026-12-24: "Nyalakan indeks", after shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored
+  route), all 77 entities, 0 differing rows (EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `INDEX_STAGE_MODE` SHADOW -> ON with no round running; Railway redeployed the same code (commit
+  `4d61ea535`): `52272a02` SUCCESS 09:08 UTC; read back `FEATURE_BATCH_MODE=ON`, `INDEX_STAGE_MODE=ON`. No round ran.
+- **Job the same day:** orc-test-runner `cbcb7602` (08:51-08:59 UTC, the stored-route dry run, nothing written,
+  `DATABASE_URL` removed after it).
+- **Way back:** `INDEX_STAGE_MODE=OFF` or `SHADOW`, `FEATURE_BATCH_MODE=OFF`.
+
+## 2026-12-24 — stockbit-updater `6d61ec6c`: FEATURE_BATCH_MODE=ON (Feature 02/06 written by the batch functions), INDEX_STAGE_MODE stays SHADOW
+
+- **Why:** the user 2026-12-24: "Nyalakan Feature 02 06", after two shadow rounds with 0 differing rows (`5440ef95`,
+  `fadcb7a7`; EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `FEATURE_BATCH_MODE` SHADOW -> ON, set after round `fadcb7a7` had ended; Railway redeployed the same
+  code (commit `4d61ea535`): `6d61ec6c` SUCCESS 08:26 UTC, the variables read back. A cron service: no round ran. With ON the
+  Radar's per-ticker step also runs on the pool of 4 connections (not exercised by the shadow rounds).
+- **Earlier the same day:** `111acb25` (06:05 UTC), the redeploy of the user's new `STOCKBIT_TOKEN` (name only).
+- **Way back:** `FEATURE_BATCH_MODE=SHADOW` or `OFF`; the one-ticker functions are unchanged.
 
 ## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
 
@@ -1301,6 +1345,54 @@
 - **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration; the screener-worker watch
   paths (UD272 open).
 
+## 2026-12-15 — stockbit-updater `ad6165e0` (commit `4d61ea535`), then `3473c629` with INDEX_STAGE_MODE=SHADOW (B3)
+
+- **Why:** the user 2026-12-15: "Oke, jalankan." (the second shadow round: Feature 02/06 and now the INDEX steps).
+- **What:** `apps/stockbit-updater/deploy.sh` from a clean `git archive` of `4d61ea535` (deployment `ad6165e0` SUCCESS
+  19:24 UTC). The variable `INDEX_STAGE_MODE=SHADOW` could not be set before it (Railway API "error sending request"), so
+  it was set afterwards with a redeploy of the same code: `3473c629` SUCCESS 19:26 UTC; read back `INDEX_STAGE_MODE=SHADOW`,
+  `FEATURE_BATCH_MODE=SHADOW`. A cron service: no round ran.
+- **Way back:** `INDEX_STAGE_MODE` unset (OFF: the INDEX path before B3, with the M1061 fix).
+
+## 2026-12-15 — stockbit-updater `8b123793` (commit `8fa6c84b6`): events and stock lists beside the round (P2), FEATURE_BATCH_MODE=SHADOW (B2)
+
+- **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD588: the old path writes the
+  public tables, the new path the shadow tables, compared in `features.batch_shadow`).
+- **What:** variable `FEATURE_BATCH_MODE=SHADOW` (set with `--skip-deploys`, read back), then `apps/stockbit-updater/deploy.sh`
+  run from a clean `git archive` of `8fa6c84b6` (so the B3 work in progress was not uploaded). Deployment `8b123793`
+  SUCCESS 15:17 UTC; a cron service, so the upload ran no round. Replaces `72bb9a05` (2026-12-13).
+- **Before the next round:** `STOCKBIT_TOKEN` is the expired one (2026-12-14); the user replaces it, then Run Now.
+- **Way back:** `FEATURE_BATCH_MODE` unset (or `OFF`) gives the old path without a new upload; the side steps return only with
+  an upload of an older commit.
+
+## 2026-12-15 — `main` `00516bf2` → `fa79c3783` with no deployment: broker-pnl-worker and its cache volume in the resources list of `.railway/railway.ts` (ERRORS M752), Postgres `cpu: 4` as live
+
+- **Why:** `railway config plan` read broker-pnl-worker and `broker-pnl-worker-cache` as "to destroy" (declared, not in
+  `resources`), so a `railway config apply` from `main` would have deleted them. The user: "Jalankan yang saya remark
+  untuk memperbaiki kondisi broker PNL yg bisa terphapus karena railway config apply", then the permission for this one
+  push (2026-12-15).
+- **What moved:** only `.railway/railway.ts` and `scripts/tests/test_railway_ts_patterns.py`. Read back 08:38 UTC: every
+  GitHub-connected service made a SKIPPED deployment for the commit (edge-bff, screener-worker, market-ai-orc, the price
+  crons and the others); the live site's `live` branch unchanged. `railway config plan` from `main`: 0 to destroy; its 4
+  remaining changes are the IDX Redis pilot's. Nothing applied.
+
+## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
+
+- **Who and why:** the user, in the Railway dashboard, after ERRORS M1065 (the limit script refuses from an agent session;
+  UD586 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
+  sementara sekarang"); the live limit read back is 4.
+- **Read back:** `serviceInstanceLimits` of Postgres `bb21a9f4`: `cpu: 4`, `memoryBytes: 2000000000` (unchanged);
+  deployment `96d9e595` SUCCESS (created 06:54:57 UTC); `pg_postmaster_start_time` 06:55:07 UTC; no Stockbit round was
+  running.
+- **Measured (read-only, pgweb, 06:57-07:10 UTC):** Feature 02 for the same 16 tickers as on 2026-12-14, seconds a ticker
+  at 1 / 2 / 4 calls at once: function as it runs (JIT on) 2.21 / 1.10 / 0.63; JIT off 1.78 / 0.95 / 0.50; the dropped
+  step-1 prototype with JIT off 0.70 / 0.39 / 0.22. CPU peak 2.21 vCPU; memory peak 0.47 GB of 2 GB. On 1 vCPU the same
+  test gave 1.74 / 1.57 / 1.65 (JIT off).
+- **Kept (the user, 2026-12-15: "Biarkan 4 vCPU"):** `.railway/railway.ts` set to `cpu: 4` (`f37f87a8c`); `railway
+  config plan` then shows no Postgres change. The same plan showed broker-pnl-worker and its cache volume as "to
+  destroy" (ERRORS M752): both added to the file's resources list, plan now 0 to destroy. Its 4 remaining changes are
+  the IDX Redis pilot's, left to that execution. Nothing applied.
+
 ## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
 
 - **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the
@@ -1614,6 +1706,28 @@
 - **What the live site sees:** nothing (edge-bff-live not deployed; the gateway answers 404 there before a session is read).
 - **Not changed:** no migration beyond the night's two (previous entries), terminal-publisher not uploaded (its break
   report waits for the next upload).
+## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
+
+- **The user's words (2026-12-13):** "Oke, proceed. Lakukan monitor." (EXEC-STOCKBIT-ACTIVITY); "Sudah oke, jalankan sesuai
+  business as usual ... cek publisher apakah membawa perubahan di front end yang terbaru"; "ok" to upload the publisher
+  from `main`; "ok" to the publisher's verify run; "Oke, kalau semua sudah cocok, matikan saja, kemudian cek apa yang
+  masih membuat Postgres memorinya stuck di 1,5 GB."
+- **stockbit-updater:** `STOCKBIT_TOKEN` replaced (the user's token; name only here) 11:00 UTC (`812182dc`, no round);
+  round `5950b830` FAILED (Stockbit's limit, ERRORS M1066); upload `9d36769c` from `9bf7228e` (broker-first fetch, M753 and
+  M1066) 13:21 UTC; round `e604ce5d` FAILED after 4 dates when Railway redeployed Postgres by itself (`bda4c8fc`,
+  `vuln-remediation`, ERRORS M1060); round `ba6fb701` (Run Now 13:49 UTC) SUCCESS 16:42 UTC, 24 dates
+  (DATABASE_CHANGELOG 2026-12-13).
+- **terminal-publisher:** the run the round triggered (`72a6fa0c`, 16:43-17:10 UTC): 1,599 files, 119 MB, 1,647 s,
+  `broker_behind_sessions` 0, no failed file. Then upload `5e0f77c0` from `main` `4b3f1fa7` (adds `424146d3`, the
+  sector-stocks weight history of the Sector windows page; rollback `72a6fa0c`) 17:21 UTC and one Run Now (17:24-17:44 UTC):
+  33 sector files rebuilt, nothing failed. The broker basis check: 9 actions measured, 1 unresolved (2 before the round).
+- **Verify:** `TERMINAL_PUBLISH_MODE=verify` (`1dc7d023`) and Run Now 17:48 UTC: every published file against SQL; it read
+  the files one by one from the bucket (about 4 MB a minute) and logged no mismatch, no bad object and no missing manifest
+  in 1 h 58 min, then was stopped on the user's word by `TERMINAL_PUBLISH_MODE=daily` (`858e12f3` SUCCESS 19:46 UTC) before
+  it finished (it logs each mismatch when found; its full count was not reached).
+- **Postgres memory:** postgres-memory-cron dropped the cache at 18:20, 18:50 and 19:20 UTC, and the memory stood at
+  0.99-1.50 GB right after each: the verify run read the tables again at once. With nothing running (19:47 UTC: no
+  statement, autovacuum or advisory lock), a Run Now of postgres-memory-cron dropped it 2.00 -> 0.25 GB in 2.2 s, no restart.
 
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT tahap 1 on dev: Redis and idx-redis-worker created; edge-bff's read-only Redis address set (no deploy of edge-bff yet)
 

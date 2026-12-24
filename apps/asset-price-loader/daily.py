@@ -123,6 +123,9 @@ def run_assets(url: str, todo: list[dict], cutoff: datetime, run_id: str) -> lis
                     loader.say("asset_error", asset=a["asset_id"], error=f"{type(e).__name__}: {e}"[:300])
                 with lock:
                     results.append(r)
+                    if len(results) % 50 == 0:
+                        loader.say("daily_progress", assets=len(results), of=len(todo), new=sum(x["new"] for x in results),
+                                   failed=sum(bool(x["failed"]) for x in results))
 
     threads = [threading.Thread(target=work) for _ in range(int(os.environ.get("LOADER_WORKERS", "8")))]
     [t.start() for t in threads]
@@ -173,7 +176,7 @@ def find_silent(conn, items: list[dict], cutoff: datetime, unread: set[str]) -> 
                          "ORDER BY bar_time DESC LIMIT 1", (a["asset_key"],)).fetchone()
         last[a["asset_key"]] = r[0] if r else None
         total[a["venue"]] = total.get(a["venue"], 0) + 1
-        active[a["venue"]] = active.get(a["venue"], 0) + bool(r and r[0] >= end - DAY)
+        active[a["venue"]] = active.get(a["venue"], 0) + bool(r and r[0] >= end - end % DAY - DAY)
     down = sorted(v for v, n in total.items() if n >= 5 and active[v] * 2 < n)
     for a in items:
         t = last[a["asset_key"]]
@@ -253,7 +256,7 @@ def run(url: str, conn, run_id: str) -> None:
     loader.quality(conn, cutoff, loader.ts(first))
     down = find_silent(conn, items, cutoff, set(failed))
     conn.execute("DELETE FROM asset_load_log WHERE mode = 'daily' AND status <> 'HELD' AND cutoff < %s", (cutoff - timedelta(days=LOG_DAYS),))
-    yesterday = cutoff - timedelta(days=1)
+    yesterday = cutoff.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
     summary = {
         "day": f"{yesterday:%Y-%m-%d}", "assets": len(items),
         "updated": conn.execute("SELECT count(*) FROM asset_price p JOIN asset_catalog c USING (asset_key) WHERE p.timeframe = '1D' AND p.bar_time = %s "
@@ -315,19 +318,25 @@ def notify(run_id: str, summary: dict) -> bool:
     return False
 
 
+# the logins of other services, each made once its password is set: the Telegram buttons, and the live worker (reads only)
+LOGINS = (("ASSET_DECIDER_PASSWORD", "asset_decider_login", "asset_decider"), ("ASSET_LIVE_PASSWORD", "asset_live_login", "asset_reader"))
+
+
 def prepare(conn) -> None:
-    """As the owner, before the run: next year's 5m partition, and the login of the Telegram buttons once its password is set."""
+    """As the owner, before the run: next year's 5m partition, and LOGINS."""
     year = (datetime.now(UTC) + timedelta(days=31)).year
     if not conn.execute("SELECT to_regclass(%s)", (f"asset_price_5m_{year}",)).fetchone()[0]:
         conn.execute(f"CREATE TABLE asset_price_5m_{year} PARTITION OF asset_price_5m FOR VALUES FROM ('{year}-01-01 00:00+00') TO ('{year + 1}-01-01 00:00+00')")
         loader.say("partition_added", year=year)
-    password = os.environ.get("ASSET_DECIDER_PASSWORD", "")
-    if password:
-        assert len(password) >= 24, "ASSET_DECIDER_PASSWORD is too short"
-        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'asset_decider_login'").fetchone():
-            conn.execute("CREATE ROLE asset_decider_login LOGIN IN ROLE asset_decider CONNECTION LIMIT 5")
+    for variable, login, role in LOGINS:
+        password = os.environ.get(variable, "")
+        if not password:
+            continue
+        assert len(password) >= 24, f"{variable} is too short"
+        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (login,)).fetchone():
+            conn.execute(f"CREATE ROLE {login} LOGIN IN ROLE {role} CONNECTION LIMIT 5")
         try:
-            conn.execute(psycopg.sql.SQL("ALTER ROLE asset_decider_login PASSWORD {}").format(psycopg.sql.Literal(password)))
+            conn.execute(psycopg.sql.SQL(f"ALTER ROLE {login} PASSWORD {{}}").format(psycopg.sql.Literal(password)))
         except psycopg.Error as e:
             raise SystemExit(f"the login could not be set: {type(e).__name__}") from None   # the statement holds the password
-        loader.say("decider_login_ready")
+        loader.say("login_ready", login=login)
