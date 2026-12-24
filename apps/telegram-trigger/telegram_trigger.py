@@ -197,7 +197,7 @@ ASSET_ACTION = re.compile(r"asset:(move|keep):(\d{1,18})")
 
 
 def extract_asset_action(update: dict) -> tuple[str, str, int, str | None] | None:
-    """(chat, decision, silence id, callback id) of the buttons under the daily crypto report (EXEC-ASSET-DOOR, UD553 C)."""
+    """(chat, decision, silence id, callback id) of the buttons under the daily crypto report (EXEC-ASSET-DOOR, UD556 C)."""
     callback = update.get("callback_query")
     if not isinstance(callback, dict):
         return None

@@ -2139,7 +2139,7 @@ class TelegramMonitor:
                 elif isinstance(summary, AlertWorkerHealth):     # EXEC-ALERT-LINE-GAP step 7: each warning and return, once
                     message_ids.append(self.send_message(self.token, self.chat_id,
                                                          build_alert_worker_health_message(summary)))
-                elif isinstance(summary, AssetDaily):            # UD554: one message every day, a clean one included
+                elif isinstance(summary, AssetDaily):            # UD557: one message every day, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_daily_message(summary),
                                                          asset_daily_markup(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included

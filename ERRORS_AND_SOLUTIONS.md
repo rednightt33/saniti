@@ -10603,37 +10603,37 @@ in its staleness check.
 - **Solution:** any change in the dialog (a choice, a typed character) hides it.
 - **Status:** fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`). Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1027`.
 
-### M1032 — A ticker used before by another coin put that coin's prices in the series (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+### M1038 — A ticker used before by another coin put that coin's prices in the series (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
 
 - **Symptom:** a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.
 - **Verified cause (data):** 94 of 4,637 pairs have a hole of 90 days or more with a price change of 3x or more; others change scale inside one candle (GATE:LUNAUSDT 426x on 2022-05-28). TradingView keys a pair by its symbol, not by the coin.
 - **General class:** any source that keys history by ticker: tokenized stocks, futures roots, delisted and reused stock tickers.
 - **Solution:** `discover.py` `own_start`: the history starts again at a lasting change of scale (the median close of 5 candles on each side) or after a hole of 90 days; a single bad print is ignored; a hole is kept when no other exchange has the days and CoinMarketCap knew the coin before it (TORN). It does not catch another coin at a similar price without a hole.
-- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_ticker_used_before_by_another_coin_is_cut_off` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1032`.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_ticker_used_before_by_another_coin_is_cut_off` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1038`.
 
-### M1033 — The daily candle of HTX does not open at 00:00 UTC (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+### M1039 — The daily candle of HTX does not open at 00:00 UTC (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
 
 - **Symptom:** HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.
 - **Verified cause (data):** read from the candle times of all 4,637 pairs. The exchange sets its own day.
 - **General class:** any source whose day follows an exchange session: FX, commodities, indices.
 - **Solution:** `tv.py` `fetch_daily`: when a daily candle does not open at 00:00 UTC, the days are built from the 4h candles.
-- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_day_that_opens_at_another_hour_becomes_utc_days` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1033`.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_day_that_opens_at_another_hour_becomes_utc_days` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1039`.
 
-### M1034 — TradingView lists leveraged tokens and an index as spot pairs (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+### M1040 — TradingView lists leveraged tokens and an index as spot pairs (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
 
 - **Symptom:** the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.
 - **Verified cause (data):** the scanner's type is `spot` for both; 264 symbols carry a suffix such as .3L, and 28 BINANCE USD pairs are an index.
 - **General class:** any instrument list whose type field is wider than the thing we want.
 - **Solution:** `discover.py` `spot_pairs`: letters and digits only, and the accepted quotes are set per exchange (Binance: USDT, USDC).
-- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_only_plain_spot_pairs_count` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1034`.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_only_plain_spot_pairs_count` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1040`.
 
-### M1035 — Renamed coins were reported as absent from TradingView (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `77e5d864`; tested by its author only)
+### M1041 — Renamed coins were reported as absent from TradingView (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `77e5d864`; tested by its author only)
 
 - **Symptom:** seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.
 - **Verified cause (data):** the match asked for the same ticker and a like market cap. TradingView keeps the old ticker of a renamed coin (Sanctum: CLOUD, ONEchain: CROSS), and the two sites count some supplies differently.
 - **General class:** any join of two sources by ticker alone.
 - **Solution:** `discover.py` `match`: else the same full name (or CoinMarketCap slug) with a price within 10 %, one candidate only. None of the 532 earlier matches changed. A coin with another name, ticker and slug on both sites is still missed.
-- **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1035`.
+- **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1041`.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

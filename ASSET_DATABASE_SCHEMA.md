@@ -1,7 +1,7 @@
 # Asset database (Postgres-Assets)
 
 The prices of every asset class except IDX stocks, crypto first (EXEC.md, EXEC-ASSET-DOOR; the user 2026-12-24: "Go F0 sampai
-F2"). A PostgreSQL of its own on Railway, apart from the IDX database (UD550); `DATABASE_SCHEMA.md` does not cover it. This file
+F2"). A PostgreSQL of its own on Railway, apart from the IDX database (UD553); `DATABASE_SCHEMA.md` does not cover it. This file
 is written by hand from `database/asset_migrations/` (the source of the exact types and constraints).
 
 - Service `Postgres-Assets`, private network only (`postgres-assets.railway.internal`), 2 GB memory, 50 GB volume.
@@ -33,7 +33,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Rules a reader must know
 
 - **Time:** `bar_time` is the open of the candle in UTC. A crypto day is 00:00 to 24:00 UTC. Only closed candles are stored.
-- **Timeframes:** 5m, 15m, 30m, 1h, 4h and 1D come from the source; 1W (from Monday) and 1M are built from 1D (UD548 A).
+- **Timeframes:** 5m, 15m, 30m, 1h, 4h and 1D come from the source; 1W (from Monday) and 1M are built from 1D (UD551 A).
 - **Depth:** TradingView gives about 21,000 5m candles (2.5 months), 15m from 2026-05, 30m from 2025-01, 1h from 2024-01, 4h
   and 1D for the whole life of a pair, at most 10 years. Older 5m history cannot be read again once it is lost.
 - **Volume** is in coins, on the row's own exchange only. It jumps where the exchange changes, so do not compare it across
@@ -43,7 +43,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **A missing candle** means no trade in that period on that exchange. It is not filled.
 - **The switch between exchanges** (`asset_venue.used_to` of the prefix) is at 00:00 UTC of the primary's first full day. A coin that
   the user moved later has one more switch (`former`, `used_to`). `stitch_status`: `ok` gap up to 2 %, `flagged` above 2 % and used, `held` above 50 % and not loaded.
-- **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1032). For coins that changed their
+- **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1038). For coins that changed their
   name (S, A, KAIA, POL) the older history is the coin's own and stays.
 
 ## Changing it

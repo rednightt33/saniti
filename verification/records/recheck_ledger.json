@@ -46350,15 +46350,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1032",
+   "key": "errors/M1038",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "run": "",
-   "finding_id": "M1032",
+   "finding_id": "M1038",
    "title": "A ticker used before by another coin put that coin's prices in the series",
-   "finding": "ERRORS M1032 symptom: a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.",
+   "finding": "ERRORS M1038 symptom: a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.",
    "errors": [
-    "M1032"
+    "M1038"
    ],
    "fix_commits": [
     "ee26ddf9"
@@ -46371,21 +46371,21 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1032",
+   "evidence": "ERRORS M1038",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M1033",
+   "key": "errors/M1039",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "run": "",
-   "finding_id": "M1033",
+   "finding_id": "M1039",
    "title": "The daily candle of HTX does not open at 00:00 UTC",
-   "finding": "ERRORS M1033 symptom: HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.",
+   "finding": "ERRORS M1039 symptom: HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.",
    "errors": [
-    "M1033"
+    "M1039"
    ],
    "fix_commits": [
     "ee26ddf9"
@@ -46398,21 +46398,21 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1033",
+   "evidence": "ERRORS M1039",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M1034",
+   "key": "errors/M1040",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "run": "",
-   "finding_id": "M1034",
+   "finding_id": "M1040",
    "title": "TradingView lists leveraged tokens and an index as spot pairs",
-   "finding": "ERRORS M1034 symptom: the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.",
+   "finding": "ERRORS M1040 symptom: the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.",
    "errors": [
-    "M1034"
+    "M1040"
    ],
    "fix_commits": [
     "ee26ddf9"
@@ -46425,21 +46425,21 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1034",
+   "evidence": "ERRORS M1040",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M1035",
+   "key": "errors/M1041",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "run": "",
-   "finding_id": "M1035",
+   "finding_id": "M1041",
    "title": "Renamed coins were reported as absent from TradingView",
-   "finding": "ERRORS M1035 symptom: seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.",
+   "finding": "ERRORS M1041 symptom: seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.",
    "errors": [
-    "M1035"
+    "M1041"
    ],
    "fix_commits": [
     "77e5d864"
@@ -46452,7 +46452,7 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1035",
+   "evidence": "ERRORS M1041",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

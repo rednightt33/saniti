@@ -1,5 +1,5 @@
 -- EXEC-ASSET-DOOR F3, the daily cron (the user 2026-12-24: "Go, cek manual"). A silent coin is moved to another exchange only
--- when the user says so (UD553 C); one Telegram message a day (UD554 A). Expand-only.
+-- when the user says so (UD556 C); one Telegram message a day (UD557 A). Expand-only.
 -- Size (Part A 25): asset_silence a few rows a month, asset_run at most two rows a day.
 
 ALTER TABLE asset_venue DROP CONSTRAINT asset_venue_role_check;

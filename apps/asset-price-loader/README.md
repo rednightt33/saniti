@@ -46,7 +46,7 @@ crypto day closes at 07:00 WIB). The second run takes only what failed in the fi
   same read closes the hole, as far back as an anonymous session reaches (5m: about 24 days).
 - An asset whose price scale changed more than 3x is `HELD`: none of its timeframes is written, and the message names it.
 - A coin with no candle for 3 full UTC days goes into `asset_silence` with its evidence and the message asks: **Pindah** or
-  **Biarkan** (UD553 C). Nothing moves without the user's answer. When less than half of an exchange's coins traded, the exchange
+  **Biarkan** (UD556 C). Nothing moves without the user's answer. When less than half of an exchange's coins traded, the exchange
   is reported and none of its coins is asked about.
 - **Pindah**: the next run first checks that the old pair is still silent and that the prices agree within 50 %, then reads the new
   pair from the day after the last candle; the old pair stays as `former`. **Biarkan**: asked again when the silence is twice as long.

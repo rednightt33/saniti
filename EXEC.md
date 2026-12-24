@@ -17447,15 +17447,15 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
   | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
-  | UD546 | (answered 2026-12-24: "A — Simpan semua timeframe asli.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR storage: crypto prices in all native timeframes grow about 12-13 GB a year (5m about 55 million rows); keep all, build 15m/30m/1h/4h from 5m after the backfill (about 8 GB), or keep 5m rolling | 2026-12-17 | F1 table design (partitions, retention) | before F1 |
-  | UD547 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
-  | UD548 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
-  | UD549 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
-  | UD550 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
-  | UD551 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
-  | UD552 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD547 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
-  | UD553 | (answered 2026-12-24: C, "Go, cek manual") (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD549's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD549 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
-  | UD554 | (answered 2026-12-24: every day, by "Go, cek manual" on the question that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
+  | UD549 | (answered 2026-12-24: "A — Simpan semua timeframe asli.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR storage: crypto prices in all native timeframes grow about 12-13 GB a year (5m about 55 million rows); keep all, build 15m/30m/1h/4h from 5m after the backfill (about 8 GB), or keep 5m rolling | 2026-12-17 | F1 table design (partitions, retention) | before F1 |
+  | UD550 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
+  | UD551 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
+  | UD552 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
+  | UD553 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
+  | UD554 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
+  | UD555 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD550 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
+  | UD556 | (answered 2026-12-24: C, "Go, cek manual") (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD552's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD552 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
+  | UD557 | (answered 2026-12-24: every day, by "Go, cek manual" on the question that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28542,13 +28542,13 @@ yang ada tidak diubah dan tidak dipindah.
 dengan bar harian yang lebih tua, bursa dengan riwayat tertua (seri: kasta lebih tinggi) menjadi `prefix` dan dipakai
 sampai sehari sebelum bar pertama `primary`. Paling banyak satu sambungan per aset, sama untuk semua timeframe.
 - Cek titik sambung: pada hari-hari yang tumpang tindih, selisih close `prefix` vs `primary`; di atas ambang (usulan 2 %,
-  UD547) sambungan ditandai di katalog dan dilaporkan, tidak diam-diam dipakai.
+  UD550) sambungan ditandai di katalog dan dilaporkan, tidak diam-diam dipakai.
 - Volume beda per bursa: catatan di `Column_Catalog`, dan `venue_symbol` di setiap baris menunjukkan sumbernya.
 
 **R4. Timeframe (5).** 5m, 15m, 30m, 1h, 4h dan 1D ditarik langsung dari TradingView (riwayat tiap timeframe berbeda
 dalamnya, jadi tidak dibentuk dari yang lebih kecil saat backfill). 1W dan 1M dibentuk dari 1D yang sudah disambung
 (minggu Senin 00:00 UTC, bulan kalender), supaya konsisten dengan sambungan; dicocokkan dengan 1W/1M asli TradingView pada
-periode tanpa sambungan (UD548).
+periode tanpa sambungan (UD551).
 
 **R5. Backfill (sukses tahap ini, bagian 1).** Satu job (`scripts/onboarding/run_job.sh`, `declare_job.py`,
 `"large_write": true`): per aset per timeframe, semua bar yang tersedia dari `prefix` lalu `primary`, 10 tahun untuk 1D
@@ -28572,7 +28572,7 @@ redis:8.2). Lingkup dibaca dari `asset_catalog` (aktif), tanpa daftar di kode.
 **R8. Ukuran (Part A 25, diukur dari sampel sebelum tabel dibuat).** Perkiraan dari ukuran baris IDX intraday (±145
 byte per baris termasuk indeks): backfill ±25 juta baris ≈ 3,6 GB; bertambah per tahun 5m ±55 juta, 15m ±18 juta, 30m ±9
 juta, 1h ±4,6 juta, 4h ±1,1 juta, 1D ±0,2 juta = ±88 juta baris ≈ **12-13 GB per tahun**. Ini menyentuh disk dan memori
-Postgres (batas 2 GB): UD546.
+Postgres (batas 2 GB): UD549.
 
 ### Fase
 
@@ -28601,12 +28601,12 @@ Per aset aktif, dicatat di `verification/asset_door/`:
    R6 (sampel per timeframe).
 Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
 
-### Jawaban user 2026-12-24 (UD546-UD549; nomor semula UD342-UD345, diganti karena `main` sudah memakainya)
+### Jawaban user 2026-12-24 (UD549-UD552; nomor semula UD342-UD345, diganti karena `main` sudah memakainya)
 
-- **UD546 A:** "Simpan semua timeframe asli." Tidak ada retensi bergulir dan tidak ada turunan dari 5m.
-- **UD547 A:** "Sambungan tetap dipakai." Selisih di atas 2 % ditandai dan dilaporkan.
-- **UD548 A:** 1W dan 1M "dibentuk dari data harian yang sudah disambung, supaya konsisten".
-- **UD549 A:** "Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan." Karena itu `asset_venue` boleh punya lebih
+- **UD549 A:** "Simpan semua timeframe asli." Tidak ada retensi bergulir dan tidak ada turunan dari 5m.
+- **UD550 A:** "Sambungan tetap dipakai." Selisih di atas 2 % ditandai dan dilaporkan.
+- **UD551 A:** 1W dan 1M "dibentuk dari data harian yang sudah disambung, supaya konsisten".
+- **UD552 A:** "Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan." Karena itu `asset_venue` boleh punya lebih
   dari satu sambungan per aset (R3 "paling banyak satu" hanya untuk backfill awal). Ambang "tidak ada bar baru" diusulkan 3
   hari UTC berturut-turut, dan hanya bila aset lain di bursa yang sama tetap ber-bar (gangguan bursa bukan delisting).
 
@@ -28648,10 +28648,10 @@ dijelaskan; dibaca sebagai harga live (R7) dan ditanyakan ke user. Batas A dibac
 **Ukuran terukur di Postgres sekarang (Railway get-database-stats, 2026-12-24):** database 68,0 GB; harga 5m IDX 151 byte per
 baris termasuk indeks; Feature 01 + 04 intraday 5m bersama 686 byte per baris. Untuk ±67 juta baris crypto: harga ±10 GB,
 Feature 01 + 04 semua timeframe ±46 GB; per tahun (±88 juta baris) ±13 GB dan ±60 GB.
-- **UD550** database sendiri (usulan: ya). **UD551** fitur crypto yang disimpan (usulan: 1D dulu).
+- **UD553** database sendiri (usulan: ya). **UD554** fitur crypto yang disimpan (usulan: 1D dulu).
 
-Nomor keputusan: UD543-UD549 menjadi UD546-UD552 pada merge `main` 2026-12-24 (nomor 543-545 terpakai di sana). Migrasi
-`20261224_001_asset_door.sql` sudah berjalan dan tetap menyebut UD547 (sekarang UD550).
+Nomor keputusan: UD543-UD552 menjadi UD549-UD555 pada merge `main` 2026-12-24 (nomor 543-545 terpakai di sana). Migrasi
+`20261224_001_asset_door.sql` sudah berjalan dan tetap menyebut UD550 (sekarang UD553).
 
 ### Rencana implementasi F0-F2 (ditulis 2026-12-24, user: "Ok, buat plan dulu"; go user 2026-12-24: "Go F0 sampai F2", termasuk layanan Postgres baru dan layanan loader di Railway)
 
@@ -28703,7 +28703,7 @@ dari katalog, bukan ditulis di kode. Tes: identitas koin (ONE), pilihan bursa da
 5. **F2c:** 1W dan 1M dari 1D; baris kualitas; laporan.
 
 Titik pindah bursa: 00:00 UTC pada hari penuh pertama bursa utama (hari listing biasanya tidak penuh), sama untuk semua
-timeframe. Selisih > 2 %: dipakai dan dilaporkan (UD547 A). Selisih > 50 %: bagian bursa awal ditahan dan didaftar (UD552).
+timeframe. Selisih > 2 %: dipakai dan dilaporkan (UD550 A). Selisih > 50 %: bagian bursa awal ditahan dan didaftar (UD555).
 
 **P5. Cek kelulusan per koin.** Bar pertama = bar pertama sumber; hari hilang dan bar intraday hilang dihitung; OHLC sah;
 tanpa duplikat; harga > 0; 1D dibanding gabungan 1h pada masa bersama; harga terakhir dibanding CMC; titik sambung; volume
@@ -28716,13 +28716,13 @@ bar karena tidak ada transaksi dicatat sebagai sepi, tidak diisi.
 **P7. Risiko.** Akun: izin akses otomatis TradingView belum dipastikan (UD2). Sambungan: pembatasan laju TradingView; mulai
 4 sambungan, naik ke 8 bila bersih. Mundur: hapus layanan loader dan `Postgres-Assets`; tidak ada yang lain bergantung padanya.
 
-**P8. Tidak termasuk.** Fitur (UD551, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
+**P8. Tidak termasuk.** Fitur (UD554, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
 
 ### Rencana implementasi F3 = "B", cron harian crypto (ditulis 2026-12-24, user: "sambil nunggu, buat plan untuk cron B dulu"; go user 2026-12-24: "Go, cek manual", jawaban atas "Apakah saya boleh membangun cron B sesudah F2 selesai, dengan koin yang diam Anda putuskan sendiri dan satu pesan Telegram setiap hari?")
 
 Menggantikan R6. Tujuan (kata user): "menyambung data live, melihat crypto price feed tidak break". Sudah diputuskan: sekali
 sehari ("terus ditambah setiap hari", Q3A; "candle selesai disimpan ke Postgres setiap hari", Q4A), tarik lalu cek lalu tulis
-langsung ke tabel (diterima dengan go F0-F2), semua timeframe asli (UD546 A), pindah bursa otomatis (UD549 A). Harga di dalam
+langsung ke tabel (diterima dengan go F0-F2), semua timeframe asli (UD549 A), pindah bursa otomatis (UD552 A). Harga di dalam
 hari berjalan adalah bagian C (Redis), bukan cron ini.
 
 **Fakta yang menentukan rancangan (diukur 2026-12-24, tanpa token)**
@@ -28732,7 +28732,7 @@ hari berjalan adalah bagian C (Redis), bukan cron ini.
 - Data tidak tertunda: candle 5m terbaru dibuka 2,3 menit sebelum dibaca (median).
 - 5m tanpa token menjangkau sekitar 24 hari: cron boleh mati selama itu tanpa kehilangan 5m.
 - Pasangan yang sepi tetapi hidup: dalam sekitar enam bulan, 26 dari 530 koin pernah sehari atau lebih tanpa candle, 10 di
-  antaranya 3 hari atau lebih (TSLAon 3, TORN 6, ARDR 8, FIDD 9). Batas tetap 3 hari (usulan di UD549) akan memindahkan koin yang
+  antaranya 3 hari atau lebih (TSLAon 3, TORN 6, ARDR 8, FIDD 9). Batas tetap 3 hari (usulan di UD552) akan memindahkan koin yang
   hidup. 489 koin punya pasangan lain; 41 tidak.
 - Pembersih memori Postgres IDX berhenti 45 menit di sekitar jadwal cron layanan lain mana pun (`scripts/restart_postgres.py`
   `crons_due`). Cron per jam akan mematikannya terus; jadwal di dalam 00:00-01:45 UTC tidak menambah larangan, karena jam itu
@@ -28752,20 +28752,20 @@ beres di jalan pertama; bila semua beres ia selesai dalam hitungan detik.
 2. Buang candle yang belum tutup pada 00:00 UTC hari ini.
 3. Cek sebelum tulis: ada tumpang tindih dengan yang tersimpan (bila tidak, tarik mundur lagi; tetap tidak ada = lubang,
    dicatat); OHLC sah; skala sama. Candle bersama yang beda lebih dari 3x berarti koin lain memakai kode yang sama atau
-   redenominasi (ERRORS M1032): seri ditahan, tidak ditulis, dilaporkan.
+   redenominasi (ERRORS M1038): seri ditahan, tidak ditulis, dilaporkan.
 4. Tulis satu seri dalam satu transaksi, hanya baris yang baru atau berubah. Candle lama yang direvisi sumber dihitung.
 
 **B4. Sesudah semua seri.** 1W dan 1M hanya untuk minggu dan bulan yang tersentuh; baris kualitas hanya untuk hari yang tersentuh;
 partisi 5m tahun berikutnya dibuat sendiri mulai Desember.
 
-**B5. Koin yang diam: diputuskan user (UD553 C, 2026-12-24; menggantikan pindah otomatis UD549 A).** Cron tidak pernah memindahkan
+**B5. Koin yang diam: diputuskan user (UD556 C, 2026-12-24; menggantikan pindah otomatis UD552 A).** Cron tidak pernah memindahkan
 koin sendiri.
 1. Koin yang tidak punya candle 3 hari UTC penuh dilaporkan di Telegram sekali, dengan bukti: candle terakhir, berapa koin lain di
    bursa itu yang tetap ber-candle, diam terpanjang koin itu sebelumnya, dan pasangan pengganti (harga, volume, selisih harga
    pada hari bersama terakhir).
 2. User mengecek pengumuman bursa, lalu menekan **Pindah** atau **Biarkan**. Koin tanpa pasangan pengganti hanya dilaporkan.
 3. **Pindah:** jalan cron berikutnya menarik bursa pengganti sejak candle terakhir bursa lama, jadi hari yang kosong terisi. Selisih
-   di atas 50 % tidak dipindah, hanya dilaporkan (UD552). Bursa lama tetap tercatat sebagai `former`.
+   di atas 50 % tidak dipindah, hanya dilaporkan (UD555). Bursa lama tetap tercatat sebagai `former`.
 4. **Biarkan:** tidak dilaporkan lagi sampai diamnya dua kali lebih lama dari saat dijawab. Koin yang ber-candle lagi kembali biasa.
 Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261224_002_asset_daily.sql`: peran `former`, lebih dari satu
 sambungan per aset, dan tabel keputusan.
@@ -28802,8 +28802,8 @@ baris 5m). Volume 50 GB cukup sekitar 3 tahun.
 **B10. Risiko.** TradingView membatasi laju: ulangan per seri dan jalan kedua. Izin akses otomatis belum dipastikan (UD2). Mundur:
 kosongkan jadwal; data yang sudah masuk tetap sah, dan loader dapat melanjutkannya.
 
-**B11. Tidak termasuk.** Redis C, fitur (UD551), terminal-api, halaman EDGE, koin baru di luar 600 (2B: daftar dibekukan). Koin sepi yang harganya
+**B11. Tidak termasuk.** Redis C, fitur (UD554), terminal-api, halaman EDGE, koin baru di luar 600 (2B: daftar dibekukan). Koin sepi yang harganya
 beda jauh dari CMC ditanyakan bersama laporan F2.
 
 **Yang ditanyakan ke user:** go untuk B, termasuk dua layanan yang disentuh (`asset-price-cron` baru, `telegram-monitor`), dan
-UD553 (batas pindah bursa B5) serta UD554 (pesan harian B6).
+UD556 (batas pindah bursa B5) serta UD557 (pesan harian B6).

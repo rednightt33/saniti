@@ -27,7 +27,7 @@ import tv
 UTC = timezone.utc
 DAY = 86400
 OVERLAP_DAYS = {"1D": 7}              # days read again behind the last stored candle; 2 for the others
-SILENT_DAYS = 3                       # UD553: a coin is reported after this many full UTC days without a candle
+SILENT_DAYS = 3                       # UD556: a coin is reported after this many full UTC days without a candle
 ASK_AGAIN = 2                         # after "keep": asked again when the silence is this many times longer
 LOG_DAYS = 90                         # daily rows of asset_load_log kept (3,180 a day)
 ASK_MAX = 10                          # coins asked about in one message; the others follow the next day

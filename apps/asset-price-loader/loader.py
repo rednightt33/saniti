@@ -36,7 +36,7 @@ import tv
 HERE = pathlib.Path(__file__).parent
 MIGRATIONS = next(p for p in (HERE / "asset_migrations", HERE.parent.parent / "database" / "asset_migrations") if p.exists())
 STEPS = ("5m", "15m", "30m", "1h", "4h", "1D")
-FLAG_PCT, HOLD_PCT = 2.0, 50.0        # UD547 A, UD552
+FLAG_PCT, HOLD_PCT = 2.0, 50.0        # UD550 A, UD555
 ANONYMOUS_5M_BARS = 9000              # BTCUSDT 5m: 6,975 bars anonymous, 21,087 with a token (2026-12-24)
 UTC = timezone.utc
 
