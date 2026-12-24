@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ALERT-TELEGRAM UD548 (the alert box opened from an indicator; ERRORS M1034-M1037): the beta (`edge-bff`) on `9f1244f9`
+
+- **The user's words (2026-12-24):** "Go, bangun sesuai gambar" for the build; "ok" to the question naming the deploy to the beta alone.
+- **What moved:** an alert opened from an indicator opens as the price against its line, lists that indicator alone, takes its
+  Deviation bands and follows them; long names on two lines; `alerts.py` takes `src[].bands`; the personal-data records name the
+  Telegram tables and `t.me`. No migration, no variable, no worker.
+- **Sync (07:04 UTC):** `origin/main` `bee62d13`, merged into the session branch in `4286a139` (ids renumbered: UD548, M1034-M1037);
+  the beta `/version` `bee62d13`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged result: the dialog's,
+  drawings' and crosshair's vitest (48), `test_alerts.py`, `test_alert_output_kinds.py` and `test_contract_records.py` (42),
+  `from_indicator_check.mjs` (29 indicators), `look_check11` (red only in the "IB" label boxes, d1440 and s1280, as before), the record tests.
+- **Push:** `main` `bee62d13` → `9f1244f9` (fast-forward, 07:06 UTC): **`edge-bff` (the beta) `606ed510`** SUCCESS; screener-worker,
+  pattern-worker and market-ai-orc SKIPPED; nothing else started.
+- **Checks (after):** the beta `/version` `9f1244f9`, `/ready` 200, its log `telegram_bot_ready`; the Terminal's script and style served by
+  the beta are byte for byte the build tested. The box itself was not opened on the beta: it asks for a sign-in.
+- **Rollback:** redeploy edge-bff `4a1b39bf` (`bee62d13`).
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD546 A (drawings on the Line chart; ERRORS M1032): the beta (`edge-bff`) on `bee62d13` (made by another session, recorded here from what was read)
+
+- **The user's words (2026-12-24, in `EXEC.md` UD546):** "Perbaiki dan deploy".
+- **What moved:** `10f481e14`: a hidden series reads prices on the axis shown. No migration, no variable, no worker.
+- **Push:** `main` `3a0617d3` → `bee62d13` (06:44 UTC): **`edge-bff` (the beta) `4a1b39bf`** SUCCESS; screener-worker SKIPPED.
+- **Checks (after), read at 07:04 UTC:** the beta `/version` `bee62d13`; the live site `6c739f7f`.
+- **Rollback:** redeploy edge-bff `38653ec4` (`3a0617d3`).
+
 ## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
 
 - **The user's words (2026-12-24):** "1A 2A 3A 4A 5B", then "Go, bangun dan deploy", to the question naming the three items, the deploy to

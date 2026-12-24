@@ -46364,7 +46364,7 @@
     "10f481e14"
    ],
    "fix_note": "ERRORS M1032",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: crosshair.test.ts (2 new), look_check11.mjs UD546 A, multichart_check.mjs Sync Crosshair on the Line chart",
    "status": "waiting",
    "open_row": "",
@@ -46393,7 +46393,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertPick.ts fitNames; alertDialog.ts nameOf; terminal.css .al-two, .al-pop",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; KNOWN SLOP probe, 80 states, no FAIL",
    "status": "waiting",
    "open_row": "",
@@ -46422,7 +46422,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertModel.ts openingOn, channelPair, followed; alertDialog.ts scope, fillGap, fillChannel; alerts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60",
    "status": "waiting",
    "open_row": "",
@@ -46451,7 +46451,7 @@
     "cbbecbf8"
    ],
    "fix_note": "shared/alert-output-kinds.json price_levels, one_way; alertModel.ts crossOff; alertDialog.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; test_alert_output_kinds.py 5",
    "status": "waiting",
    "open_row": "",
@@ -46505,7 +46505,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertModel.ts, alertDialog.ts, alerts.ts; shared/alert-words.ts bandWords, bandTestOf; app/alerts.py checked_src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; the band equal to the drawn one on every bar (dialog-contract.test.ts)",
    "status": "to_check",
    "open_row": "",
