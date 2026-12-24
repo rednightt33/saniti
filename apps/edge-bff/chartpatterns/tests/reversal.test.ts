@@ -290,6 +290,10 @@ test('a triple\'s second way: one the profile\'s limits refuse passes by a secon
   /* what passes the first way is reported as before, with the first way's limits */
   const even = triples(scan(TRIPLE, second)), alone = triples(scan(TRIPLE, null));
   assert.deepEqual(even, alone); assert.deepEqual([lim(even[0], 'every_bottoms_apart'), lim(even[0], 'prior_trend')], [5, 1.5]);
+  /* the mark (CP170, the user 2026-12-24: "yg baru terdetect ... pake cara barusan result ini masuk ke lower TF ya"): only
+     the triple that passes by the second way carries it; one the first way takes, and a double, do not */
+  assert.equal(near[0].flags.lowerTimeframe, true); assert.equal(even[0].flags.lowerTimeframe, undefined);
+  assert.ok(confirmed(scan(NEAR, second)).filter(p => p.type !== 'triple_bottom').every(p => p.flags.lowerTimeframe === undefined));
   /* a way that ends sooner than the candidate lives states its own limit (the candidate lives by the loosest of its
      ways): NEAR passes both ways' static checks, so it lives by the first way's 150 bars and the second way's shorter
      limit is a check of its own. With the second way alone (the first refuses the move into it), that limit ends the

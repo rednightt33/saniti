@@ -300,8 +300,22 @@ describe('the pole\'s start the person sets (PS-R2)', () => {
 
 /* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"; the screenshot: "resistance" found no
    pattern): the search box reads every column as the table shows it. */
-import { rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
+import { lowerTfNote, rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
 import { cell } from '../src/table.ts';
+/* CP170 (the user 2026-12-24: a triple the engine reads by its second way "masuk ke lower TF"): the tag's sentence says
+   what the row is. A box keeps its bars; any other pattern is named by its own name, so no type is listed here. */
+describe('the Lower TF tag says why the row carries it (CP36, CP129, CP170)', () => {
+  it('a box by its bars, a triple top or bottom and a continuation by their own names', () => {
+    expect(lowerTfNote(row({ type: 'resistance_breakout', lower_tf: true, box_bars: 22 }))).toBe('a box of 22 bars: may read as a sideways channel on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'triple_top', dir: -1, lower_tf: true }))).toBe('a small triple top: may read as a triple top on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'triple_bottom', lower_tf: true }), true)).toBe('A small triple bottom: it may read as a triple bottom on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'continuation_up', lower_tf: true }))).toBe('a small continuation up: may read as a continuation up on a lower timeframe');
+  });
+  it('the table\'s tag carries that sentence, and only on a row with the mark', () => {
+    expect(cell(row({ type: 'triple_top', dir: -1, lower_tf: true }), 'pat')).toContain('title="A small triple top: it may read as a triple top on a lower timeframe">Lower TF</span>');
+    expect(cell(row({ type: 'triple_top', dir: -1 }), 'pat')).not.toContain('Lower TF');
+  });
+});
 describe('the search reads every column as shown (CP81)', () => {
   const F = defaultFilters();
   const rs = row({ type: 'resistance_breakout', dir: 1, stage: 'confirmed', t_confirmed: '2026-12-01', textbook: true, tf: '4h', close: 1234, breakout: 1780, to_target: -0.097, progress: 0.36 });

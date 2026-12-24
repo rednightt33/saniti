@@ -31,7 +31,7 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
-  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, ownTarget, parseKey, patOf, pglyph, placeBox,
+  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, lowerTfNote, ownTarget, parseKey, patOf, pglyph, placeBox,
   endOf, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
@@ -488,7 +488,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     E.lv.innerHTML = lv.map(x => `<span>${x}</span>`).join('');
     const mk: string[] = [];
     if (r.textbook) mk.push(`<span><span class="tag tb">Textbook</span> meets the strict published standard of a ${esc(p.n.toLowerCase())}</span>`);
-    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> a box of ${r.box_bars ?? '—'} bars: may read as a sideways channel on a lower timeframe</span>`);
+    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> ${lowerTfNote(r)}</span>`);
     else if (r.box_bars != null) mk.push(`<span>Box <b>${r.box_bars} bars</b></span>`);
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);
     E.mk.innerHTML = mk.join('');

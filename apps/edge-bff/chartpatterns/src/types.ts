@@ -55,7 +55,9 @@ export interface Pattern {
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
   flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
     /** a confirmed sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
-        channel of a lower timeframe (the user 2026-12-16, CP36) */
+        channel of a lower timeframe (the user 2026-12-16, CP36); a confirmed triple top or bottom that passes only by
+        its second way (`reversal.tripleSecond`): small after a large move, a triple of a lower timeframe (the user
+        2026-12-24, CP170) */
     lowerTimeframe?: boolean;
     /** a confirmed flag or pennant of a type the profile's `volumeDriesUpMax` names: the consolidation's average
         volume is at most that share of the pole's (the user 2026-12-17, CP43: a mark from results, never a rule) */

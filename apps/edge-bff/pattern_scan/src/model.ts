@@ -503,3 +503,12 @@ export function placeBox(tries: [number, number][], w: number, h: number, occ: B
 /* ---------- summaries ---------- */
 export const stocksOf = (rows: Row[]) => new Set(rows.map(r => r.ticker)).size;
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+/* why a row carries Lower TF, one sentence for the table's tooltip and the chart's line: a box says its bars (a short
+   sideways channel, CP36); any other pattern is a small one of its own kind, named by its own name (a triple top or
+   bottom small after a large move, the engine's second way: the user 2026-12-24, CP170; a short continuation, CP129) */
+export const lowerTfNote = (r: Pick<Row, 'type' | 'dir' | 'box_bars'>, capital = false): string => {
+  const a = capital ? 'A' : 'a', may = capital ? 'it may' : 'may', n = patOf(r.type, r.dir).n.toLowerCase();
+  return r.box_bars != null ? `${a} box of ${r.box_bars} bars: ${may} read as a sideways channel on a lower timeframe`
+    : `${a} small ${esc(n)}: ${may} read as a ${esc(n)} on a lower timeframe`;
+};
