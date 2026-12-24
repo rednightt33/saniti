@@ -17470,7 +17470,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD566 | (answered 2026-12-24: "ok drop keluarkan", the 23; done) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, the audit: coins thin on every exchange (41, of which 23 below 10 % of the day's candles, DAI and LEO among them): drop the 23, drop all, or keep | 2026-12-24 | the coin list | before the features |
   | UD567 | (answered 2026-12-24: "Boleh, isi riwayat lama dari arsip Binance"; done the same day, run `d2e23fc6`: 157.9 million candles of 276 coins; the other exchanges are UD568) (asked 2026-12-24 with context) EXEC-ASSET-DOOR: TradingView's own limit cuts the 5m history of 469 of the 486 coins, 15m 429, 30m 299, 1h 233 (`depth_20261224.md`); paging further gives nothing. May the older part come from the exchange's own public archive, the 277 Binance pairs first (at most 160 million candles, about 24 GB of the 50 GB disk), then KuCoin, OKX, Coinbase and Bitget? | 2026-12-24 | the older 5m-1h history | before a feature needs intraday history older than the stored one |
   | UD568 | (open; told to the user 2026-12-24, not asked for a decision) EXEC-ASSET-DOOR: after Binance, 5m is still cut on 355 coins, 15m 331, 30m 234, 1h 187 (`depth_20261224.md`): the time on the ten other exchanges. Fill it from their own public data, KuCoin, OKX, Coinbase and Bitget first (29 % of the missing 5m), then Gate and Bybit (48 %), or leave it? Proposal: leave it until a feature needs it | 2026-12-24 | the older 5m-1h history of the time outside Binance | before a feature needs that history |
-  | UD614 | (scope answered 2026-12-24: "hanya untuk crypto": the choice touches coins only, a share's chart keeps WIB; WIB or UTC itself is still open and asked again the same day) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES: the hours on a coin's chart: WIB (proposal; the daily candle keeps the UTC day, which starts at 07:00 WIB) or UTC | 2026-12-24 | step T2 (the Terminal) | before T2 |
+  | UD614 | (answered 2026-12-24: "hanya untuk crypto", then "UTC ok": a coin's chart shows UTC hours; a share's chart keeps WIB) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES: the hours on a coin's chart: WIB (proposal; the daily candle keeps the UTC day, which starts at 07:00 WIB) or UTC | 2026-12-24 | step T2 (the Terminal) | before T2 |
   | UD615 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: the crypto Screener's default limits. Proposal: no minimum price, 20-day average value at least USD 1 million (137 of 274 Binance coins pass), stablecoins and tokenized assets hidden | 2026-12-24 | step S2 | with the S2 mockup |
   | UD616 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: one main category per coin out of CoinMarketCap's many tags. Proposal: the first tag of an order kept as data | 2026-12-24 | step S1 | before S1 |
   | UD617 | (answered 2026-12-24: "Tanpa Backtest dulu") EXEC-CRYPTO-PAGES B1, the Backtest for coins: set aside. What it needs is measured and written there (facts 7, D10): fractional quantities, the 35 % jump rule, 365 days a year | 2026-12-24 | the Backtest for coins | when the user asks for it; offered again once the crypto Terminal and Screener run on the beta |
@@ -28942,13 +28942,14 @@ Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-
 
 
 
-## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; belum go)
+## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; langkah lain belum go)
 
 Lanjutan EXEC-ASSET-DOOR (tabel, cron dan harga live 486 koin sudah jalan). Kata user 2026-12-24: "Sekarang saya mau tanya ... apakah kondisi
 existing sudah cukup? ... apakah kita perlu membuat data tambahan lagi, seperti table fitur"; "kalau screener bagaimana, apakah data sekarang
 sudah cukup?"; lalu "Susun rencananya". Sesudah rencana ditulis: "bagaimana screener dan backtest? sudah ready juga? tapi pasti indikator flow dan
 fundamental tidak bisa and thats OK." (Flow dan fundamental tidak dibuat untuk koin: disetujui; Backtest diusulkan sebagai langkah B1.) Atas pertanyaan "dengan Backtest ikut
-sebagai langkah terakhir?" user menjawab "Tanpa Backtest dulu" (2026-12-24): B1 ditunda sampai user memintanya (UD617); belum ada go untuk T0. Persetujuan menulis rencana bukan perintah jalan. Kode yang dibaca: `origin/main` `52da14b7`.
+sebagai langkah terakhir?" user menjawab "Tanpa Backtest dulu" (2026-12-24): B1 ditunda sampai user memintanya (UD617).
+Go T0 2026-12-24: "UTC ok", jawaban atas "Boleh saya mulai langkah 1, dan jam di chart koin memakai WIB atau UTC?". Persetujuan menulis rencana bukan perintah jalan. Kode yang dibaca: `origin/main` `52da14b7`.
 
 **Jawaban atas pertanyaan itu.** Tabel fitur tidak perlu: Terminal dan Screener menghitung indikator dari candle, dengan rumus yang sama
 (`apps/edge-bff/terminal/src/calc/indicators.ts`). Yang belum ada adalah jalannya: file yang dibaca halaman, harga live dari Redis-Assets, dan
@@ -29055,7 +29056,7 @@ sudah ada (EXEC-FI-TERMINAL). Tes memakai satu aset buatan di luar crypto untuk 
 
 ### Keputusan user
 
-- **UD614** jam di chart koin: WIB atau UTC. Kata user: "hanya untuk crypto" (chart saham tetap WIB; pilihannya sendiri belum dijawab). Hari koin berganti 00:00 UTC = 07:00 WIB. Usulan: WIB untuk jam candle, tanggal harian tetap hari UTC (seperti bursa).
+- **UD614** jam di chart koin: WIB atau UTC. **Dijawab 2026-12-24: UTC** ("hanya untuk crypto", lalu "UTC ok"); chart saham tetap WIB. Hari koin berganti 00:00 UTC = 07:00 WIB. Usulan: WIB untuk jam candle, tanggal harian tetap hari UTC (seperti bursa).
 - **UD615** batas bawaan Screener crypto. Usulan: tanpa harga minimum, nilai transaksi 20 hari minimal USD 1 juta, stablecoin dan aset tokenisasi disembunyikan.
 - **UD616** kategori utama per koin, karena CMC memberi banyak tag. Usulan: satu tag menurut urutan yang disimpan sebagai data dan bisa diubah.
 - UD615 dan UD616 ditanyakan bersama gambar contoh Screener; T0 sampai T3 tidak menunggu keduanya.
