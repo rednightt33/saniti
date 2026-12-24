@@ -37,6 +37,27 @@ median was high. The stock's normal day does not move with the broker's own regi
 - **By eye:** the inventory lines of 14 found pairs and 6 others, drawn from the rows: the found ones are flat with jumps, the
   others move a little every day.
 
+## A case the rule does not find (the user's second example, 2026-12-24)
+
+The user showed AALI with the inventory lines of ZP and BK, 2024-06-25 to 2025-05-22 (218 sessions), and asked whether the rule
+finds them. It does not: neither broker is a staircase over the whole period, nor in any window of 60 sessions (176 end dates)
+or 120 sessions (116). The rows read (`pull_one.py`) give the picture's lines: ZP +Rp 16.2 bn, BK +Rp 18.7 bn.
+
+- **The rupiah floor.** The stock's normal day is Rp 1.9 to 6.6 bn, so a step of Rp 1 bn is a quarter of a day, not 5 %. Days at
+  the floor or above: ZP 19 with 46 % of its movement, BK 9 with 32 % (80 % is needed).
+- **Quiet days.** ZP traded on 212 of the 218 sessions: 23 % of its days are quiet, BK 40 % (50 % is needed).
+- **Each part switched:** without the floor BK is a staircase on 15 of the 176 end dates and ZP on none (quiet 47 % at most).
+  Without the floor the whole market's list of 60 sessions to 2026-12-23 goes from 534 pairs to 8,647 (6,942 in stocks under
+  Rp 1 bn a day, a median step net of Rp 52 million), so the floor cannot simply leave.
+- **Against other brokers of the same stock:** by day ZP moves as the large retail brokers do (the top tenth of its days carry
+  48 % of its movement, theirs 40 and 42 %; its net is 21 % of its movement, theirs 25 and 21 %), and by blocks of five sessions
+  too (34 % against 33 and 34 %). BK differs more (net 49 % of movement). Drawn at the same eleven months, the retail brokers'
+  lines also show flat stretches and steep ones.
+- **The class:** the rule judges flat and jump by day against the stock's daily value and a rupiah floor; a long view of a thin
+  stock shows stairs by weeks against the broker's own total. Stocks with a normal day under Rp 5 bn (683 of 852, 135 of the 534
+  pairs), long windows and brokers that trade every day fall on this side. Asked to the user (UD619): what marks these two as
+  block money.
+
 ## Not covered, open
 
 - A run of step days in a row inside a window that is mostly quiet is counted (the user 2026-12-24, after checking the list in
