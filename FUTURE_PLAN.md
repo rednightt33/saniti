@@ -1790,7 +1790,9 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
 - **The definition is confirmed (the user 2026-12-24, after the check in the Terminal: "Benar, hitung beruntun"):** the rule of
   `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
 - **Open (pending-decisions register):** UD616 a mark in the Terminal. Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
-- **Trigger and owner:** the user's go for an execution plan (asked 2026-12-24); the main agent then proposes the definition with its evidence, as
+- **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
+  di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
+- **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as
   the user's rules for a proposal ask (root cause is not the case here: the general class, what it covers and does not, how it is
   verified).
 
