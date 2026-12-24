@@ -17475,6 +17475,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD588 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) STOCKBIT-DAILY-SPEED design study (`verification/stockbit_daily_speed/REPORT.md`): Feature 02 takes about 33 of the round's 58 feature minutes because each of 894 calls recomputes 312 sessions for every broker pair and keeps only the newest date. Asked: go or no-go to build the Feature 02 and 06 batch functions (same formulas; equal to the stored rows for every ticker on 1 and 24 dates) and the runner change (4 reused connections, batches of about 10 tickers); about 36 of the 58 minutes, the measured part | 2026-12-15 in the report | the batch functions and the runner change | before the next build of STOCKBIT-DAILY-SPEED |
   | UD589 | (answered 2026-12-24: "Nyalakan indeks"; ON in `52272a02`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: may the INDEX steps write with the new path (`INDEX_STAGE_MODE=ON`, a redeploy of stockbit-updater)? Proof: shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored route), all 77 entities, 0 differing rows; 6 dates in 4 minutes against about 47 | 2026-12-24 in chat | the INDEX part of the faster round | before the next trading day's round |
   | UD590 | (answered 2026-12-24: "Dorong ke main"; `main` `1d7e2e18d`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: push this branch (the round's new path, migrations 20261215_010/_020/_030 already applied, records) to `main` as a fast-forward; no service's watch paths are touched. Until then an upload of stockbit-updater from `main` brings the old path back | 2026-12-24 in chat | the new path on `main` | before anyone uploads stockbit-updater |
+  | UD591 | (asked 2026-12-24 with context) EXEC-STOCKBIT-FLOW: the table `IDX_Stock_Flow_Daily` (buy and sell value, lots and frequency a stock and date, Regular board, full day, from 2023-09-01) and the step of the Stockbit round that keeps it current | holds the migration, the load of the pulled files and the runner step | before the next round that should carry it |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -29263,3 +29264,24 @@ Belum teruji di round: penulisan indeks oleh jalur baru (di lokal 0 beda) dan la
 ulang; `FEATURE_BATCH_MODE=ON` tetap. Belum selesai sampai round hari bursa berikutnya (token baru dari user) diperiksa:
 status, rekonsiliasi, tulisan indeks cara baru (dibandingkan dengan hitungan cara lama dari data mentah), Radar, dan waktu
 tiap langkah.
+
+## EXEC-STOCKBIT-FLOW — flow harian per saham dari Stockbit (beli dan jual menurut sisi yang ordernya datang belakangan): riwayat dan pembaruan harian lewat runner (backfill go user 2026-12-24; tabel dan langkah runner menunggu UD591)
+
+**The user's words, 2026-12-24.** "kalau tradeflow daily saja gimana, per saham, 5 tahun kebelakang" (a table Date, Ticker,
+Flow Buy, Flow Sell); "apakah bisa per date saja"; on the full-day version from 2023-09-01: "ini kita lock dulu"; then "versi
+ini saja deh, kita backfil dulu" and "tapi nanti harus di update dengan stockbit runner juga...". The version without the
+pre-opening and closing sessions is not built (how it is computed: `verification/stockbit_intraday_flow/README.md`).
+
+**Source.** `GET /order-trade/top-stock`, one date for every code, 12-15 pages. Verified 2026-12-21 on 857 of 857 stocks: buy +
+sell equals Feature 05's Regular value, lots and frequency. Its `foreign_value` is the total foreign buy or sell, equal to
+Feature 05 on 857 of 857, so it is not stored again. Five years do not exist at Stockbit.
+
+| Step | What | State |
+|---|---|---|
+| F1 | Pull 792 dates to files (`pull_full_day.py`: only whole dates, newest first, stops after 5 failures in a row) | started 2026-12-24 10:24 UTC |
+| F2 | Compare every stock and date with Feature 05 (`reconcile_full_day.py`); list the differences | after F1 |
+| F3 | Migration: `IDX_Stock_Flow_Daily` (`trade_date`, `ticker`, `buy_value`, `sell_value`, `buy_lots`, `sell_lots`, `buy_freq`, `sell_freq`, `loaded_at`; key `ticker`, `trade_date`; about 0.9 million rows), its catalogs (ERRORS Part A), then the load and a read-back | UD591 |
+| F4 | A step of the Stockbit round after the broker load: the broker table's Regular dates since 2023-09-01 the flow table lacks are read (about 3 s a date), checked against that date's broker data and stored whole. A failure is a warning of the round; the next round fills the date | UD591, then the upload's own confirmation |
+
+**Limits known before the load.** In September 2023 about 21-26 small stocks a date are missing or partial at the source (three
+dates read); F2 says until when. `net` is not stored (buy minus sell).
