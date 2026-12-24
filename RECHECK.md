@@ -226,7 +226,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp167-second-way` | A triple top or bottom passes by a second set of derived limits (small or tight after a large move); answers on pictures another judge chose set that second way only | `3e5d8677` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
 
-## Menunggu uji ulang: 856 item
+## Menunggu uji ulang: 857 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -497,6 +497,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: continuation (type A) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: tests of the worker and the Terminal | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: the Terminal build | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2679,11 +2680,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1021` | The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build | `0051206` | branch | M1021 | 0 |
 
+### Chart patterns: continuation (the pause after a pole) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `feature/chart-patterns-cp175-continuation-hand-over` | A pause of 21 bars or more that is no level box is shown by one of the two continuation readings (the hand-over is a rule, not an end) | `9d9b1ac8` | branch | M1028 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 856 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 857 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2693,7 +2700,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 200 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1617** |
+| **Total** | | **1618** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

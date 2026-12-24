@@ -434,7 +434,7 @@ names what to measure.
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
 - **Examples.** M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1028 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
 
 ## E. Access, accounts and services
 
@@ -1013,6 +1013,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M995 | A drawing with an alert offered Add alert again on right-click and Alt+A (found by the user) | KS-24 |
 | M996 | An alert's worker state dropped by edge-bff's edit guard and never sent again | KS-22 |
 | M997 | CI red: a document's line pointer into the Screener registry moved by a change whose targeted tests left out the pointer check | KS-30, KS-29 |
+| M1028 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

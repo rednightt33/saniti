@@ -43539,6 +43539,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp175-continuation-hand-over",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "",
+   "finding_id": "CP175",
+   "title": "A pause of 21 bars or more that is no level box is shown by one of the two continuation readings (the hand-over is a rule, not an end)",
+   "finding": "To check (the user 2026-12-24 on HYPEUSDT 15m: \"ini yang saya maksud 1 dan 2 harusnya ter-detect\"; ERRORS M1028 as its symptom: the engine saw both pauses 5 candles after the pole and dropped them at the 22nd candle with 'correction long enough for a box', hours before the user's marks B and C, although the box reading refused them for depth and lean): (1) wave.ts: with type A on, at every bar of a correction that lives (above the pole's start, at most wave.maxBars) exactly one of the two readings lists it as shown, for a pause leaning against the pole, a pause deeper than box.maxBoxDepth, a level box, and their mirrors; never both, never neither; the ending 'correction long enough for a box' is given nowhere. (2) The check box_reading_shows_it is the box reading's own verdict on the same bars (boxShows runs boxGates), with no figure of its own: moving a box limit in the profile moves the hand-over. (3) The Lower TF mark is on a confirmed reading whose correction was shorter than box.minBoxBars at its breakout, and on no longer one. (4) Look-ahead: boxShows and the gate read only bars up to the bar judged (a scan of the bars up to t lists what the scan of all bars listed at t). (5) The same mechanism elsewhere: sideways.ts short boxes against the rectangle, reversal.ts first and second way, flag against tight flag: no case that passes one reader's threshold and fails the other's rules is left to nobody. (6) Collateral: Pattern Scan rows (lower_tf, stage, ids), the Terminal's I68 drawing and alerts for continuations that now stay shown past 21 bars; with wave.box.on 0 the engine reports what it did before.",
+   "errors": [
+    "M1028"
+   ],
+   "fix_commits": [
+    "9d9b1ac8"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 8 of 8 (a leaning pause and a sideways box: exactly one reading shown at every bar from the box's minimum to the breakout, the mirror, causal cuts), tests/outcome.test.ts and tests/review.test.ts (17 of 17 together); apps/edge-bff/terminal tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/patternscan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; verification/chart_patterns/pullback_cases.ts: the two HYPEUSDT cases shown at B and C in Strict and Loose (bars outside Git). Not run: the look-ahead gate and the whole engine, worker, Terminal and page suites (the user: after the fine-tune, CP171).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original failure on the commit before (e72227c6) with a leaning or deep pause of more than 21 bars, then on the fix; run the look-ahead gate; look for the same hand-over hole in the other families.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1028; EXEC.md EXEC-CHART-PATTERNS CP175; apps/edge-bff/chartpatterns/src/wave.ts (boxShows, gates, over, marks); apps/edge-bff/chartpatterns/tests/wave.test.ts; verification/chart_patterns/labels/pullback.json (cases)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
