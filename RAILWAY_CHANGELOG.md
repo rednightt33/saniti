@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD613 (the check by ten agents; ERRORS M1097 to M1109, M1115): the beta (`edge-bff`) on `0dc5ba13`
+
+- **The user's words (2026-12-24):** "jalakan 10 subagets sonnet 5.6 high to check keseluruhan.. kamu verified dan fix it then re-deploy."
+- **What moved:** 69 of the 80 findings of the check (`19deaaa68`) and a gap the CI found (`743875565`), on every page of EDGE: speed (the drawing tools' copies of the candles, hidden pages laid out again, two lists), figures (the Leaderboard's
+  orders and broker filter, the Backtest's stricter luck test, the Terminal's months, "5D", coming events and axis, Broker P&L's past holders, the Radar's days), use (the ticker search, an indicator lost between two tabs, the phone's legend,
+  a page for a wrong address). edge-bff forwards terminal-api's `/state` (the Alerts page's broker date). No migration, no variable, no worker, no terminal-api.
+- **Sync (18:40 UTC):** `origin/main` `aaef6f9e`, contained in the session branch; the beta `/version` `aaef6f9e`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `aaef6f9e` → `0dc5ba13`** (fast-forward, 18:40 UTC): **`edge-bff` (the beta) `4242efcd-d809-4fbe-b976-f3f0fa2ca9b2`** SUCCESS (`/version` 18:42 UTC); screener-worker, pattern-worker and market-ai-orc SKIPPED. Rollback: redeploy
+  `05a26f02` (`aaef6f9e`).
+- **Checks before:** the unit tests of every changed page, `look_check11`, `kept_view_check` (34), `ticker_switch_check`, `multichart_sync_check` (24), the look checks of Corporate Actions, Pattern Scan and Leaderboard, the shell's, the alerts'
+  and the rights' browser tests. **After, on the beta** (as admin, every write blocked): twelve pages without an error, BUMI and MEGA first in their own search, "Broker data to" on the Alerts page; at a 4x slower processor the 5M chart with the
+  user's drawings 50 to 85 ms a block on hover and none on a drag; Corporate Actions sorts 200 rows in 69 to 92 ms; the Pattern Scan list 17 ms a frame.
+- **CI (read when it ended):** five of six runs green; Backend tests red on two tests that lacked a sample of the newly forwarded `/state` (tests only, fixed in `a752d6d65`; no fault of the site), and one browser test red at its first try, green at
+  its second (ERRORS M1116).
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD612 (D27 to D30; ERRORS M1094, M1095, M1096): the beta (`edge-bff`) on `aaef6f9e`
+
+- **The user's words (2026-12-24):** "once done feel free langsung deploy.", while the build was being finished.
+- **What moved (`482be09ed`):** a chart opens as it was left (per layout, ticker and timeframe, on the account; Alt+R forgets it); a click keeps a band candle's distance label; a click on a broker's line highlights it; the picked period's
+  days as blue pills with the year; a drag no longer rewrites two unchanged legends; a setting changed as the tab closes is kept. No migration, no variable, no worker, no terminal-api.
+- **Sync (16:31 UTC):** `origin/main` `52da14b7`, contained in the session branch; the beta `/version` `52da14b7`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `52da14b7` → `aaef6f9e`** (fast-forward, 16:33 UTC): **`edge-bff` (the beta) `05a26f02-5950-4c3a-9aff-00d6614705f0`** SUCCESS (`/version` 16:34 UTC). Rollback: redeploy `de792247` (`52da14b7`).
+- **Checks before:** `look_check11`, `kept_view_check` (33), `ticker_switch_check`, `tf_switch_parity`, `multichart_check`, `multichart_sync_check` (24), the browser tests of the sign-in, the account tabs, the alert charts and the lab
+  pages; the Terminal's unit tests. **After, on the beta** (as admin, every write blocked, the user's layout): the zoom and the price axis back after a reload, a click on a line highlights its broker, no page error.
+- **CI (read 18:16 UTC):** five of the six runs of `aaef6f9e` green; Backend tests red: two edge-bff tests that did not know the kept zoom's new setting, one of them a true gap (ERRORS M1115), fixed with UD613. Two
+  browser tests were red at their first try and green at the second.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD608 (ERRORS M1093): the beta (`edge-bff`) on `52da14b7`
 
 - **The user's words (2026-12-24):** "Pasang ke beta", to "Boleh saya pasang perbaikan tombol "Show tabs" ke beta?".

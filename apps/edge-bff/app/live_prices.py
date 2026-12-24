@@ -13,7 +13,8 @@ holds a queue.
 
 The stream (GET /api/v1/live/bars, main.py), text/event-stream:
 - `retry: 2000`;
-- `event: snapshot`, data {tf, since, bars, delay_s: {ticker: seconds or null}, worker, live, generation}: the bars Redis
+- `event: snapshot`, data {tf, since, bars, delay_s: {ticker: seconds or null},
+  at_ms: {ticker: when the feed gave its newest bar, or null}, worker, live, generation}: the bars Redis
   holds for the tickers from `since` on (at most SNAPSHOT_BARS a ticker, the newest);
 - `event: bars`, data [bar, ...], `id` the newest seq sent;
 - `event: ping`, data {worker, live}, after PING_SECONDS without bars;
@@ -364,7 +365,7 @@ class LiveHub:
                 for ticker, b in wanted:
                     pipe.hgetall(bar_key(tf, ticker, b))
                 rows = await pipe.execute()
-        bars, delay = [], {ticker: None for ticker in tickers}
+        bars, delay, at = [], {ticker: None for ticker in tickers}, {ticker: None for ticker in tickers}
         newest = {}
         for (ticker, b), fields in zip(wanted, rows):
             bar = bar_of_hash(tf, ticker, b, fields)
@@ -377,8 +378,9 @@ class LiveHub:
                     delay[ticker] = int(fields['feed_delay_s'])
                 except (KeyError, TypeError, ValueError):
                     delay[ticker] = None
+                at[ticker] = _int_or_none(fields.get('received_at_ms'))
         bars.sort(key=lambda bar: (bar['t'], bar['b']))
-        return {'tf': tf, 'since': since, 'bars': bars, 'delay_s': delay, 'worker': await self.read_worker(force=True),
+        return {'tf': tf, 'since': since, 'bars': bars, 'delay_s': delay, 'at_ms': at, 'worker': await self.read_worker(force=True),
                 'live': self.connected, 'generation': generation}
 
     async def hourly(self, tickers, now_s):

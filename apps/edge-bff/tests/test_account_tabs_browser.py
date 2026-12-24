@@ -84,13 +84,17 @@ def kept(store):
     return (json.loads(rows[0]['value']), rows[0]['version']) if rows else (None, 0)
 
 
-def wait_kept(store, right, seconds=12):
+def wait_kept(store, right, seconds=12, page=None, puts=None):
     for _ in range(seconds * 10):
         value, _v = kept(store)
         if value and right(value):
             return value
         time.sleep(0.1)
-    raise AssertionError(kept(store))
+    # red at its first try and green at its second in two runs of the CI (2026-12-24, ERRORS M1116), never here: what the browser holds
+    # and what became of its writes say where the change stopped
+    said = page and page.evaluate("""() => ({ held: localStorage.getItem('edge-workspace-account'), tabs: localStorage.getItem('edge-workspace-tabs'),
+        base: localStorage.getItem('edge-prefs-base'), at: location.href })""")
+    raise AssertionError(f'kept {kept(store)}; the browser holds {said}; its writes {puts}')
 
 
 def test_the_tabs_come_back_at_the_next_sign_in(beta):
@@ -144,8 +148,11 @@ def test_the_tabs_come_back_at_the_next_sign_in(beta):
             assert other.evaluate("JSON.parse(localStorage.getItem('edge-workspace-tabs')).recent") == []
 
             # two browsers at once: a change in one never moves the other; the last one saved is the next sign-in's
+            wrote = []
+            other.on('requestfinished', lambda r: wrote.append((r.method, r.response().status)) if '/api/v1/preferences/' in r.url else None)
+            other.on('requestfailed', lambda r: wrote.append((r.method, r.failure)) if '/api/v1/preferences/' in r.url else None)
             rail(other, 'screener')                                          # the active tab shows the Screener now
-            wait_kept(beta.store, lambda v: [t['page'] for t in v['tabs']] == ['radar', 'screener', 'screener'])
+            wait_kept(beta.store, lambda v: [t['page'] for t in v['tabs']] == ['radar', 'screener', 'screener'], page=other, puts=wrote)
             assert page.evaluate(TABS) == before
             page.reload()
             page.wait_for_selector('.edge-ws[data-ws="on"] .ws-tab.on')

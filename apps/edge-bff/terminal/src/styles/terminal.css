@@ -1185,6 +1185,10 @@ html.fit .rp-count{display:inline-block;padding:0 7px;border-radius:999px;backgr
      row ends with an ellipsis before the right axis instead of running off the chart (V5) */
 html.fit .chart-legend{right:72px}
 html.fit .ind-row{background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-left:-4px;max-width:100%;box-sizing:border-box}
+/* the legend's first line and the chart's notes stand on the same veil: a pattern's name under them was read through their text
+   (ERRORS M1108) */
+html.fit .flow-tip:not(:empty){background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-left:-4px;box-sizing:border-box}
+html.fit .tf-note:not(:empty){background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-right:-4px}
 html.fit .ind-row.in-pane{max-width:calc(100% - var(--ax-l,94px) - 72px)}
 html.fit .ind-row .ind-k{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* - Flow settings dialogs: every select as wide as the multi-selects, labels on one line, the date field and its
@@ -1249,7 +1253,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .tf-notes{position:absolute;top:calc(6px + var(--chart-top,0px));right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
   align-items:flex-end;gap:2px;pointer-events:none}
 .tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}
+@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.chart-wrap.ev-rail>.tf-notes{bottom:58px}.tf-note{font-size:10px}}
 /* EXEC-REFINE-17DEC RF21: where the chart has notes at its top right, its legend ends before them (app/flow.ts --tfn-w); a
    phone has them at the foot (above) */
 @media(min-width:901px){.chart-wrap.has-tfn>.chart-legend{right:calc(var(--ax-r,0px) + 12px + var(--tfn-w,0px) + 12px)}}
@@ -1626,6 +1630,31 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
   html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) > b .flow-nodata-tip{white-space:nowrap}
   html.ind-narrow .ind-row.flt-open .ind-fltnote:not(:empty){display:block;flex-basis:100%;order:-1;padding:0 2px 8px;margin-bottom:2px;border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-2);white-space:normal;line-height:1.4}
   html.ind-narrow .ind-actbtn{height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:var(--fs-xs);color:var(--text);cursor:pointer}
+
+/* a phone (the check of 2026-12-24, KS-01, KS-08, ERRORS M1103): five buttons a row left a pane's name 0 px (MACD, RSI, Stochastic) and
+   its values ran over the axis; nine rows on the price chart covered the panes under it. A row keeps its "…", whose menu
+   holds what the other buttons do (indicators.ts openRowMenu); a pane's name and values share its line, each ending in "…";
+   the names on the price chart end with that chart and scroll in it (`--p0-h`, `lg-scroll`: indicators.ts legendRoom) */
+html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:none!important}
+/* a pane too narrow for its name and values (a chart of a grid): the name gives way first, down to a few letters, then the values, and
+   neither runs over the axis (ERRORS M1103) */
+html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1000 auto;min-width:min(96px,40%)}
+html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){
+  html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:grid!important}
+  html .ind-row > .ind-eye:not(.ind-more),html.fit .ind-row > .ind-eye:not(.ind-more){display:none!important}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)),html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)){flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1 auto;min-width:56px;max-width:55%}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k{flex:1 1 0;min-width:calc(100% - 96px);line-height:1.35}
+  html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{flex-basis:100%;order:3}
+  .chart-legend{max-height:calc(var(--p0-h,60vh) - 12px);overflow:hidden}
+  .chart-legend.lg-scroll{overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
+  .chart-legend.lg-scroll > .legend-fold{position:sticky;bottom:0}
+  /* the chart's note (its delay) stands on the line above the legend, not over the dates or the last pane's marks (ERRORS M1108) */
+  .chart-wrap > .tf-notes,.chart-wrap.ev-rail > .tf-notes{top:calc(4px + var(--chart-top,0px));bottom:auto;right:calc(var(--ax-r,0px) + 8px)}
+  .chart-wrap.has-tfn > .chart-legend{top:calc(20px + var(--chart-top,0px));max-height:calc(var(--p0-h,60vh) - 26px)}
+}
 
 /* QA H2 (phone check 2026-11-06): the legend over the price chart stays inside its column; a long name shortens */
 @media(max-width:1024px){

@@ -923,8 +923,8 @@ threshold (`x_field`, e.g. `test.value`; 20 % steps of its base, cells the valid
 yes/no condition, the first numeric setting of what it reads whose columns change it on the run's data (`x_param`
 `setting`, `x_label`; or `none`, the stop axis only; section 7, EXEC-SENSITIVITY-FLAGS and its re-check of 2026-11-25). K6 a:
 `meta.trials.owner {total, days}` and `robustness.deflated_owner`, a deflated Sharpe over the owner's distinct trials of
-the last 90 days across every line, beside the line's; the new page (Stage D) is to show the stricter of the two, and the
-page today does not read `deflated_owner` yet. `ANCHOR_INSIDE_PERIOD` reads the enabled conditions only.
+the last 90 days across every line, beside the line's; the page shows the stricter of the two and says whose trials it
+counts (`src/api/adapt.ts strictest`, since 2026-12-24, ERRORS M1107; until then it showed the line's only). `ANCHOR_INSIDE_PERIOD` reads the enabled conditions only.
 
 **13.6 Hashes (section 7).** K7 a: the worker hashes the request's hash form (`apps/backtest-worker/src/canonical.ts`):
 parameters completed; a grammar condition equal to an indicator condition written as that condition; `window_bars` only

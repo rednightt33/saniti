@@ -729,6 +729,8 @@ svg .lc-hit{cursor:crosshair}
    One set of tokens drives text, candles, bars, heatmaps and fills.
    ===================================================================== */
 :root{--up:#089981;--dn:#f23645;--navy-c:#17348c;--bench:#a1a1a1}
+/* the dark theme's navy (design.css --navy): the strategy's line read 1.5:1 on the dark panel (ERRORS M1107) */
+:root.dark,:root[data-theme="dark"]{--navy-c:var(--navy)}
 
 /* =====================================================================
    v12 — collapse setup panel, full-screen results

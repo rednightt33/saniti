@@ -104,7 +104,7 @@ export type EntryParam = Omit<CatalogParam, 'type'> & {
   /** EXEC-FL-SD-REF: a flow parameter shown only with another's choices (the registry's `when`: the reference line's
       numbers); the reference line's choice carries each line's words in a condition (`lines`) and its band choices
       (`bands`); `pinned`: a condition of the entry sets it (it is no field of the card) */
-  when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[]; pinned?: boolean;
+  when?: Record<string, string[]>; /** as `when`, for what a card shows alone: the definition still sends it (scopeWhen) */ shownWith?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[]; pinned?: boolean;
   /** UD306, UD308 (the Backtest page only, its catalog's `filled`): the number a run takes for this parameter when a
       request leaves it out at the default setup, where it differs from what the card may show (forms.ts flowRef states
       it unless the card is at its default setup and shows exactly this). The Screener's catalog never sets it. */
@@ -116,12 +116,14 @@ export const LIST_SEP = ',';
 export const listOf = (v: unknown): string[] => typeof v === 'string' && v ? v.split(LIST_SEP).filter(Boolean) : [];
 /** EXEC-FL-SD-REF: whether a parameter shown only with another field's choices (`when`) is shown at these parameters */
 export const whenHolds = (p: EntryParam, params: ParamMap, all: readonly EntryParam[]): boolean =>
-  !p.when || Object.entries(p.when).every(([k, vs]) => vs.includes(String(params[k] ?? all.find(x => x.key === k)?.default)));
+  holds(p.when, params, all);
+const holds = (w: Record<string, string[]> | undefined, params: ParamMap, all: readonly EntryParam[]): boolean =>
+  !w || Object.entries(w).every(([k, vs]) => vs.includes(String(params[k] ?? all.find(x => x.key === k)?.default)));
 /** The parameters a card shows as fields at these parameters: not one its condition sets (pinned: the Reference line of
     a reference condition), nor one shown only with a choice that is not made (the Percentile's numbers while the line is
     the Average). Every card, Add a condition and the Backtest's condition window show these. */
 export const shownParams = (e: Entry, params: ParamMap, reads: readonly string[] = []): EntryParam[] =>
-  e.params.filter(p => !p.pinned && whenHolds(p, params, e.params) && (!p.of || p.of.some(k => reads.includes(k))));
+  e.params.filter(p => !p.pinned && whenHolds(p, params, e.params) && holds(p.shownWith, params, e.params) && (!p.of || p.of.some(k => reads.includes(k))));
 /* EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): a parameter that changes only some outputs (`of`:
    the smoothing's on SMA, EMA, RSI, CCI, OBV) is a field and a word of a card only where the card reads one of them, so
    an RSI card reads "Relative Strength Index (14, close)" as before; the definition still states it (normalization). */
@@ -337,6 +339,15 @@ const words = (k: string) => cap(k.replace(/_/g, ' '));
 /** a flow output's words: the Terminal's own (the catalog's label, "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the user
     2026-12-06: "font FA harusnya CAPS."), else its key's ("Buy", "Net") */
 const outWords = (f: CatalogFlow, k: string) => f.outputs.find(o => o.key === k)?.label || words(k);
+/** the choice of brokers a parameter belongs to, as the Terminal shows them (flowIndicators.ts topnOnly): Top N and its ranking
+    with the Top-N cohort, the broker list with the selected ones. A card named "Top N 3" over all brokers, which no top 3
+    decides (ERRORS M1107) */
+function scopeWhen(f: CatalogFlow, key: string): Record<string, string[]> | undefined {
+  const m = /^(.*?)(top|rank|ranking|brokers)$/.exec(key), scope = m && f.params.find(q => q.key === `${m[1]}scope`);
+  if (!m || !scope || (m[1] && !m[1].endsWith('_'))) return undefined;
+  const want = m[2] === 'brokers' ? 'selected' : 'topn', has = (scope.options || []).some(o => String(Array.isArray(o) ? o[0] : o) === want);
+  return has ? { [scope.key]:[want] } : undefined;
+}
 /** A flow indicator's condition parameters as the page edits them (the kinds that only draw are not among them). */
 function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): EntryParam[] {
   const out: EntryParam[] = [];
@@ -344,7 +355,7 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
     if (!q.condition || q.default === undefined) continue;
     const filled = (q as { filled?: unknown }).filled;   // the Backtest page's (EntryParam.filled)
     const label = q.label || q.key, base = { key:q.key, label, exclusive_min:false, integer:false,
-      ...(q.when ? { when:q.when } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}),
+      ...(q.when ? { when:q.when } : {}), ...(scopeWhen(f, q.key) ? { shownWith:scopeWhen(f, q.key) } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}),
       ...(typeof filled === 'number' || typeof filled === 'string' || typeof filled === 'boolean' ? { filled } : {}) };
     const opts = (q.options || []) as (string | [string, string])[];
     const values = opts.map(o => String(Array.isArray(o) ? o[0] : o));

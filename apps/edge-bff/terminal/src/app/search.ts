@@ -5,6 +5,7 @@ import type { Ctx } from './context';
 import { $, hasLogos, logoFinal, logoHtml, onLogos, rememberLogo } from './context';
 import { askLocked, lockMark } from './locked';
 import { pickTicker } from './pick';
+import { rankInstruments } from '../data/searchRank';
 
 export function initSearch(ctx: Ctx) {
   const { SYMBOL, INSTRUMENTS } = ctx;
@@ -41,7 +42,7 @@ export function initSearch(ctx: Ctx) {
     document.body.appendChild(layer);
     const input = layer.querySelector('input'), results = layer.querySelector('.gp-results'), toggle = layer.querySelector('.gp-toggle');
     const esc = t => t.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
-    const matches = () => { const n = query.trim().toLowerCase(); return INSTRUMENTS.filter(r => `${r[0]} ${r[1]} ${r[2]} ${r[4]?.market || ''} ${r[4]?.place || ''}`.toLowerCase().includes(n)) };
+    const matches = () => rankInstruments(INSTRUMENTS, query);
     let shown = [];
     const tagOf = use.tag || (t => t === SYMBOL ? 'Current' : '');
     if(use.label) layer.querySelector('.gp-dialog').setAttribute('aria-label', use.label);

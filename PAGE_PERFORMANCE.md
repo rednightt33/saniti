@@ -33,7 +33,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | A frame of a chart's glide, on **every chart that glides** (C15 of CHART_INTERACTIONS.md: a wheel's zoom, a throw, a reset; adopted by the user 2026-12-18, CP75: "Berlaku untuk semua chart yang beranimasi", "tambahkan aturan ni juga ke page_performance"; first measured on the Pattern Scan chart, EXEC-CHART-PATTERNS PS-B2, 2026-12-18: each animation frame that moved the view, at a 4x slower processor, `pattern_scan/tests/look/check.mjs` G1, the best of three glides) | nine frames in ten ≤ 16.7 ms (one 60 Hz frame), none over 33.4 ms; the same svg; nothing measured while the view moves (rule 3) | median 5.9-7.6 ms, max 9-13 ms (1.2-2.0 ms median at full speed) | max 28-84 ms, 15 of 18 frames over 25 ms; a new svg and hover layer each frame, 448 getBBox in a notch's glide |
 | The Terminal: a drag or a wheel zoom of a chart, every frame (lightweight-charts; EXEC-REFINE-17DEC RF44, ERRORS M1006, the user 2026-12-19: "15M layoutnya lag"; measured on the beta's data, the user's layout of two charts, AALI D and 15M with Sync Crosshair, at a 4x slower processor; `view_work_check.mjs` W1-W5 counts the work per frame on the fixture) | the glide-frame budget above; no work that follows the view while it moves (it is made at rest, and only where it shows) | 15M drag median 16.7 ms, nine in ten within 33.4 ms (not yet 16.7: open item below), max 66.6 ms, no long task; 15M wheel median 16.7 ms, max 33.4 ms, no long task; 1D drag 0-10 long tasks (the charts' own canvases are the rest) | 15M drag median 33 ms, 63 of 140 over 33 ms, 8 long tasks; 1D drag 42 long tasks (2.4 s), hover 52 |
 | The Terminal: a timeframe switch, a ticker switch and a live price change (EXEC-REFINE-17DEC RF49, ERRORS M1012, the user 2026-12-19: "15 M 5 M jadi lebih ga smooth dibanding daily/ weekly", "1 jam juga jadi lama"; measured on the beta's data, the user's layout with Chart Patterns, AALI, the processor at normal speed; `view_work_check.mjs` W6/W7 hold the rule on the fixture) | no computation that grows with the candles held on the page for a frame or more: it runs in the Web Worker (rule 9); a live price change no long task | longest block: switch to 1H 172 ms, 15M 140, 5M 116, D 78, W 72; a live change 0 on every timeframe; a 15M ticker switch 212 ms; the Terminal opened again 90 ms | switch to 1H 653 ms, 15M 571, 5M 594, D 253, W 224; a live change 378-434 ms on 1H/15M/5M, 199 on D; a 15M ticker switch 764 ms; opened again 422 ms |
-| The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
+| The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms; to and from the Terminal, which hides the left menu, 240-315 ms at a 4x slower processor (2026-12-24, ERRORS M1109; it was 475-616, 101-131 ms at full speed: the hidden pages laid themselves out too) | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
 
@@ -74,7 +74,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    events layer or right panel, a folded panel draws when it opens (ERRORS M1006). A drag sends the crosshair on every frame too: what
    answers the crosshair writes nothing while its candle is the same, and never reads a width or a height after writing; the browser
    says when a size changed (ResizeObserver). Two legends that did took a third of a drag's work (ERRORS M1095;
-   `kept_view_check.mjs` 9). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
+   `kept_view_check.mjs` 9). A library that asks for the data on every move gets one copy, made again only when the series
+   changes (`terminal/src/data/barsOnce.ts`, ERRORS M1109: the drawing tools copied 6,103 candles about 14 times a pointer move).
+   A page that is hidden keeps its size, so a room that changes under another page does not lay it out
+   (`shared/workspace-tabs.ts` `holdWidth`, M1109). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
    untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.
    A drag of a control is such a view change on every frame too (a table's column border, a splitter, a panel's or a
    window's edge or corner; ERRORS M972, the user 2026-12-19 on the Corporate Actions column drag: "masukan ini ke page
@@ -88,7 +91,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    pinned page's room given once at the end, since moving the Terminal's frame every frame measured 24-29 ms a move).
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
-   (M599).
+   (M599). A scroll writes only the rows that come and go: the rows that stay keep their elements and the columns their widths
+   (ERRORS M1109: the Pattern Scan list wrote 50 rows and every column each frame, 31-42 ms a frame; now 17). A shorter list may draw
+   the rows in view first and the others right after that picture, one empty row standing for them (Corporate Actions, 200 rows).
 5. **Measure at the real size.** Timings and guards run on data of the production size (for Broker P&L 849 stocks, not
    a 312-stock fixture; the user, 2026-12-06: "take this account di page performance"). A fixture that is smaller than
    production does not prove a budget.
@@ -165,6 +170,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   drag on the beta's data before and after RF49, a little more with RF48's taller candles on a machine without a graphics card;
   the open item above). Owner: the main agent; trigger: the next Terminal performance round, or a Flow indicator measured at a
   frame or more in a browser's `ml.calc.cost`.
+  Measured again on 2026-12-24 (the check A1-F4, the user's layout, ANTM, full speed): the longest block of a switch to 5M 247-303 ms,
+  1H 253-272, 15M 196-199, D 148-168 (390-447, 211-386 and 201-345 before the drawing tools stopped copying the candles). A profile
+  shows no single cost: the whole chart is built again. The next step is a timeframe switched in place, as the ticker is (UD604).
 
 - **The glide-frame budget on the other gliding charts (CP75, 2026-12-18):** measured on the Pattern Scan chart only. Not
   measured yet: the Terminal's main chart, Flow Timeline and asset Flow Timelines (`smooth-nav`), the hand-drawn charts of

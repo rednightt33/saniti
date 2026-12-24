@@ -1,6 +1,6 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
 import { holdView, nextFrameOnce } from './firstView';
-import { periodsPerYear, UNIT } from '../data/timeframe';
+import { monthReturns, periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
 import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
@@ -116,7 +116,7 @@ export function initStats(ctx: Ctx) {
   /* ---- series derived once over the full history ---- */
   /* EXEC-TERMINAL-WM: weekly and monthly candles annualise with 52 and 12 periods and say weeks / months; the weekday
      seasonality has no meaning there and is switched off; daily (and the fixture) keep the reference's words */
-  const TF = ctx.M.tf || 'D', U = UNIT[TF], PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear);   // intraday: the manifest's bars per year
+  const TF = ctx.M.tf || 'D', U = UNIT[TF], ONE = TF === 'D' ? 'session' : U.one, PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear);   // intraday: the manifest's bars per year
   if(TF !== 'D'){
     const small = (sec: string, text: string) => { const el = document.querySelector(`#statsPanel .st[data-sec="${sec}"] .st-head small`); if(el) el.textContent = text };
     // EXEC-INTRADAY-FEATURES C3: an intraday candle is a bar of its timeframe ("20-bar annualized", "Volume / 20 bars")
@@ -264,13 +264,18 @@ export function initStats(ctx: Ctx) {
     let rows: { k: string; v: number | null; n: number; unit: string }[] = [];
     if(seasMode === 'month'){
       // month return = last close of month / last close of previous month, using months that END inside the visible window
+      const buckets: number[][] = Array.from({length:12},()=>[]);
+      const D = TF === 'W' ? ctx.M.dailyClose : undefined, from = dates[a].slice(0,10), to = String(ctx.endDates[b]).slice(0,10);
+      // a weekly candle spans two months: its months come from the daily closes (ERRORS M1098)
+      if(D) monthReturns(D.d, D.c).forEach(m => { if(m.end >= from && m.end <= to) buckets[m.month].push(BPS ? m.to-m.from : m.to/m.from-1) });
+      else {
       const byMonth = new Map<string, { first: number; last: number }>();
       for(let i=1;i<N;i++){ const k = monthKey(i); const m = byMonth.get(k) || {first:i,last:i}; m.last = i; byMonth.set(k,m) }
-      const buckets: number[][] = Array.from({length:12},()=>[]);
       byMonth.forEach(m => {
         if(m.last < a || m.last > b || m.first-1 < 0) return;
         buckets[+dates[m.last].slice(5,7)-1].push(BPS ? closes[m.last]-closes[m.first-1] : closes[m.last]/closes[m.first-1]-1);
       });
+      }
       const names = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
       rows = buckets.map((x,i)=>({k:names[i], v:x.length ? avgOf(x)*100 : null, n:x.length, unit:'monthly observations'}));
     } else {
@@ -281,7 +286,7 @@ export function initStats(ctx: Ctx) {
     }
     const mx = Math.max(.05, ...rows.map(r=>Math.abs(r.v||0)));
     el.innerHTML = rows.map(r => {
-      if(r.v === null) return `<div class="sz-row" data-tip="${r.k}|no data in range"><span class="k">${r.k}</span><div class="sz-track"></div><span class="sz-v">${BPS ? '0.0 bp' : '+0.0%'}</span></div>`;
+      if(r.v === null) return `<div class="sz-row" data-tip="${r.k}|no data in range"><span class="k">${r.k}</span><div class="sz-track"></div><span class="sz-v">—</span></div>`;
       const w = Math.abs(r.v)/mx*50, left = r.v>=0 ? 50 : 50-w, c = r.v>=0 ? 'var(--up)' : 'var(--down)';
       return `<div class="sz-row" data-tip="${r.k}|avg ${chg(r.v,2)} · ${r.n} ${r.unit}"><span class="k">${r.k}</span><div class="sz-track"><div class="sz-bar" style="left:${left}%;width:${w}%;background:${c}"></div></div><span class="sz-v ${cls(r.v)}">${chg(r.v,1)}</span></div>`;
     }).join('');
@@ -308,11 +313,11 @@ export function initStats(ctx: Ctx) {
       const h = histogram(rets, 10, () => 'rgba(23,52,140,.9)', v=>chg(v,2), U.many, {v:rets.at(-1)!, label:'Current'});
       $('distChart').innerHTML = h.svg;
       $('distAxis').innerHTML = axisLabels(h.lo, h.hi, v=>chg(v,1), 0, {lo:h.clipLo, hi:h.clipHi});
-      $('distStats').innerHTML = row('Mean', chg(avgOf(rets)), cls(avgOf(rets)), `Average session ${word} in the visible range`)
-        + row('Median', chg(median(rets)), cls(median(rets)), `Middle session ${word}; less affected by outliers`)
+      $('distStats').innerHTML = row('Mean', chg(avgOf(rets)), cls(avgOf(rets)), `Average ${ONE} ${word} in the visible range`)
+        + row('Median', chg(median(rets)), cls(median(rets)), `Middle ${ONE} ${word}; less affected by outliers`)
         + row(BPS ? `${U.many[0].toUpperCase() + U.many.slice(1)} up` : `Positive ${U.many}`, (rets.filter(x=>x>0).length/rets.length*100).toFixed(1)+'%', '', BPS ? `Share of ${U.many} the yield rose` : `Share of ${U.many} that closed up`)
-        + row('Observations', rets.length, '', 'Number of sessions counted');
-    } else { $('distChart').innerHTML = ''; $('distAxis').innerHTML = ''; $('distStats').innerHTML = empty('Not enough sessions in range') }
+        + row('Observations', rets.length, '', `Number of ${U.many} counted`);
+    } else { $('distChart').innerHTML = ''; $('distAxis').innerHTML = ''; $('distStats').innerHTML = empty(`Not enough ${U.many} in range`) }
 
     /* 2 · Seasonality */
     renderSeasonality(a,b);
@@ -332,9 +337,9 @@ export function initStats(ctx: Ctx) {
       const lo = Math.min(...vv), hi = Math.max(...vv), dp = hi-lo>5 ? 0 : 1;
       const u = BPS ? ' bp' : '%', vd = BPS ? 0 : 1;
       lineChart($('volChart'), { series:[{vals:vv,color:'#0070f3'}], idx:vi, lo, hi, ticks:[hi,(hi+lo)/2,lo], fmtY:(v: number)=>v.toFixed(BPS ? 0 : dp)+u, tipFn:(k: number)=>`${vv[k].toFixed(vd)}${u} annualized` });
-      $('volStats').innerHTML = row('Current', vv.at(-1)!.toFixed(vd)+u, '', `Latest 20-session annualized volatility${BPS ? ' of the yield, in bp' : ''}`) + row('Median', median(vv).toFixed(vd)+u, '', 'Middle volatility reading in the visible range')
+      $('volStats').innerHTML = row('Current', vv.at(-1)!.toFixed(vd)+u, '', `Latest 20-${ONE} annualized volatility${BPS ? ' of the yield, in bp' : ''}`) + row('Median', median(vv).toFixed(vd)+u, '', 'Middle volatility reading in the visible range')
         + row('Range', `${lo.toFixed(vd)}${u}–${hi.toFixed(vd)}${u}`, '', 'Lowest to highest reading in the visible range');
-    } else { $('volChart').innerHTML = ''; $('volStats').innerHTML = empty('Not enough sessions in range') }
+    } else { $('volChart').innerHTML = ''; $('volStats').innerHTML = empty(`Not enough ${U.many} in range`) }
 
     /* 5 · Relative performance vs IHSG (both rebased to the first visible session); not for a bond (hidden) */
     if(FI){ /* hidden */ } else if(!ihsgSeries.length){
@@ -358,7 +363,7 @@ export function initStats(ctx: Ctx) {
         fmtY:(v: number)=>Number(v.toFixed(rdp))===0 ? '0%' : (v>0?'+':'')+v.toFixed(rdp)+'%', tipFn:(k: number)=>`${SYMBOL} ${pct(mp[k],1)} · IHSG ${pct(ip[k],1)} · Δ ${(mp[k]-ip[k]).toFixed(1)} pp` });
       const diff = mp.at(-1)!-ip.at(-1)!;
       $('relStats').innerHTML = `<div class="st-legend"><span><i style="border-color:#0070f3"></i>${SYMBOL}</span><span><i style="border-color:#a1a1a1;border-top-style:dashed"></i>IHSG</span></div>`
-        + row(SYMBOL, pct(mp.at(-1)!,1), cls(mp.at(-1)!), `${SYMBOL} return since the first visible session`) + row('IHSG', pct(ip.at(-1)!,1), cls(ip.at(-1)!), 'IHSG return since the first visible session')
+        + row(SYMBOL, pct(mp.at(-1)!,1), cls(mp.at(-1)!), `${SYMBOL} return since the first visible ${ONE}`) + row('IHSG', pct(ip.at(-1)!,1), cls(ip.at(-1)!), `IHSG return since the first visible ${ONE}`)
         + row('Difference', `${diff>=0?'+':''}${diff.toFixed(1)} pp`, cls(diff), `${SYMBOL} minus IHSG, in percentage points`);
     }
 
@@ -368,9 +373,9 @@ export function initStats(ctx: Ctx) {
       const h = histogram(vr, 10, () => 'rgba(0,112,243,.72)', v=>v.toFixed(2)+'×', U.many, {v:vr.at(-1)!, label:'Current'}), cur = vr.at(-1)!;
       $('vdChart').innerHTML = h.svg;
       $('vdAxis').innerHTML = axisLabels(h.lo, h.hi, v=>v.toFixed(1)+'×', 1, {lo:h.clipLo, hi:h.clipHi});
-      $('vdStats').innerHTML = row('Current', cur.toFixed(2)+'×', '', 'Latest volume ÷ its 20-day average') + row('Median', median(vr).toFixed(2)+'×', '', 'Middle volume ratio in the visible range')
-        + row('Percentile', Math.round(vr.filter(x=>x<=cur).length/vr.length*100), '', 'Share of sessions with a volume ratio at or below the current one') + row('Observations', vr.length, '', 'Number of sessions counted');
-    } else { $('vdChart').innerHTML = ''; $('vdAxis').innerHTML = ''; $('vdStats').innerHTML = empty('Not enough sessions in range') }
+      $('vdStats').innerHTML = row('Current', cur.toFixed(2)+'×', '', `Latest volume ÷ its 20-${U.one} average`) + row('Median', median(vr).toFixed(2)+'×', '', 'Middle volume ratio in the visible range')
+        + row('Percentile', Math.round(vr.filter(x=>x<=cur).length/vr.length*100), '', `Share of ${U.many} with a volume ratio at or below the current one`) + row('Observations', vr.length, '', `Number of ${U.many} counted`);
+    } else { $('vdChart').innerHTML = ''; $('vdAxis').innerHTML = ''; $('vdStats').innerHTML = empty(`Not enough ${U.many} in range`) }
   };
   const scheduleStats = ctx.scheduleStats = nextFrameOnce(renderStats);
   chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleStats);

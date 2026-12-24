@@ -153,7 +153,9 @@ ETF dan kode indeks tidak dihitung.
 ### Warna "Performance"
 
 - Nilai = return saham pada periode pilihan: 1D = `return_1d_pct`, 5D = `return_5d_pct`, 1M = `return_20d_pct`
-  (Feature 01).
+  (Feature 01). 5D dan 1M menghitung **5 dan 20 hari terakhir saham itu sendiri bertransaksi**, bukan sesi bursa (dipertahankan
+  user 2026-12-24, UD615 B): saham yang lama disuspensi mundur jauh lebih lama. Contoh 23 Des: TRUK 1M +333% dihitung dari 18
+  September. Halaman menulisnya di Top Movers dan peta ("own last 20 trading days"). Rentang Custom menghitung sesi bursa.
 - Nilai dibagi **pembagi periode** (1D: 1, 5D: 2, 1M: 4), lalu masuk ke langkah warna:
 
 | Hasil bagi | Warna |

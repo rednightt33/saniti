@@ -181,6 +181,8 @@ export interface IndSurface {
   alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
   okToRemoveAll?: () => Promise<boolean>;           // ERRORS I2-01: asks before every indicator goes when pane lines have alerts
   saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
+  settleRight?(): void; rightUsed?(): boolean;   // one unit on the price chart's right axis (ERRORS M1102)
+  changedElsewhere?(): boolean;           // another tab changed the shared list since this page wrote it (ERRORS M1101)
 }
 
 export interface HistEntry { undo(): void; redo(): void }
@@ -236,6 +238,7 @@ export interface Ctx {
   tipHtml: (s: string) => string;
   volCtl: VolCtl;
   Ind: IndSurface;
+  rightTaken?(): boolean;                 // an added asset's price is on the price chart's right axis (app/assets.ts)
   IND_REG: any[];
   /** the compare lines' colours (app/assets.ts), offered beside the indicators' in a colour box */
   assetColors?: () => string[];
@@ -255,6 +258,7 @@ export interface Ctx {
   pushRange: (from: LWC.IChartApi, to: LWC.IChartApi) => void;
   syncAxisWidths: () => void;
   /* data that arrives after the first draw (live, EXEC-TERMINAL-UI-1026 U5) */
+  flowFirst?: number;                     // the first candle with broker rows, once they are read
   setFlowData: (combos: Combo[], flowFrom: number, more?: boolean, flowTo?: number) => void;
   setBrokerPanelData: (broker: MarketData['broker']) => void;
   refreshFlowIndicators: () => void;

@@ -23138,7 +23138,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
 - **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
 
-### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
   stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
@@ -23155,7 +23155,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `tests/data/view_keep.test.ts`; `kept_view_check.mjs` 1-5 on made-up bars; `test_layout_sign_in_browser.py` `test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again` (EDGE whole, a second device);
   `ticker_switch_check.mjs`, `tf_switch_parity.mjs`, `look_check11.mjs`.
 
-### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom:** the Terminal feels less smooth. Measured with the user's own 1H layout (five panes) on the beta's data, without a graphics card, one version against another.
 - **Not the last deploys (measured, work per frame at a 4x slower processor, hover / wheel / drag):** 23 December `f19fa3c4` 58 / 125 / 107 ms, `2d0e8307f` 58 / 117 / 106 ms, the beta 53 / 140 / 89 ms and 53 / 113 / 109 ms: the same within the
@@ -23170,7 +23170,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `kept_view_check.mjs` 9 (a drag writes no legend over itself and reads no width after a write); a new width and a taller line still give the legend its room (`look_check11.mjs`).
 - **Lesson:** "it feels slower" is measured version against version with the reader's own layout frozen: the layout had two more indicators than the day before.
 
-### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom (by the code, and a browser test that fails without the fix):** a Terminal, Screener or Watchlist setting changed and the tab closed or reloaded within about a second is back at its older value.
 - **Verified cause:** `shared/edge-session.ts` `preferences()` sends a change to the account one second after the last one; a page that ends first never sends it, and the next opening writes the account's copy over the browser's newer one (`load`).
@@ -23180,3 +23180,201 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   sent. The account moved on: another device wrote, its value wins as before. After a 409 a value that moved on meanwhile is sent, not written over. Only for the same account (`uploadLocal`); a sign-out clears the record with the settings.
 - **Not covered:** a change never sent is on a second device only after this browser opens EDGE again.
 - **Checked:** `edge_session_phase1.test.ts` (unsent change, another device, unknown identity, two tabs), `test_storage_registry.py`, `test_layout_sign_in_browser.py`, `test_account_tabs_browser.py`.
+
+### M1097 — Leaderboard: seven figures or words that said something else (found 2026-12-24 by the check agents_20261224-all-r1, area 5, A5-F1 to F8, F10, F11; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Most consistent buying" put 13 of 20 buy days over 19 of 20 (F1); a stock foreigners only sold (ratio 0) drew a full bar and shrank every other bar to 2 px (F2); one suspended stock blanked its whole sector's "÷ value" (F3); four date labels
+  over each other and two sectors with one name at 390 px (F4, F5); a dot's label over a corner word (F6); "+60T" on an axis of plain values (F7); a chosen broker counted the whole Nego row: BB traded Rp 294 thousand of BBCA's Rp 78.7B and showed all of it
+  (F8); a Custom range named itself as "the one before" (F10); a net, a ratio and a score headed "Value" (F11).
+- **Verified cause:** F1: `shared/table-sort.ts` adds the ranks of the reader's clicked columns (UD250), and the page's own two-key orders went through the same rule. F2: `log10(0)` is minus infinity and became the scale. F3: `vals.every(fin) ? sum : null`. F8:
+  `nrPerStock` summed a row's value whenever the row held a chosen broker. F7, F10, F11: one format or label for two meanings.
+- **General class (KS-21, KS-14):** a figure or a word made for one meaning used for another. Others with the mechanism: every two-key default order (Participants, Nego rows; the Pattern Scan table already compares key by key), every log scale over a value
+  that may be 0, every sum that asks each part to exist. Not: the rank sums of columns the reader clicked, which the user chose.
+- **Solution (permanent, at the owner of each rule):** `orderInTurn` for an own order; a ratio of 0 stands at the end of its scale; a stock that did not trade adds nothing and only an all-empty sector has no value; `nrOwn` counts the chosen brokers' own part of
+  a row (the larger of bought and sold); `rpAxis` takes whether the axis is a net; `prevLabel`; each ranked measure names its column; labels that do not fit give way.
+- **Checked:** `leaderboard/tests/check24.test.ts`, 133 unit tests, the page on the beta's data at 1440 and 390. `LEADERBOARD_FORMULAS.md` 5.3, 5.6, 5.7. **Not covered:** the universe "IHSG" (M1113).
+
+### M1098 — Terminal: a coming dividend stood on yesterday's candle, a month was not a month on the weekly chart, and "updated" was the hour the page opened (found 2026-12-24 by the check agents_20261224-all-r1, area 3, A3-F2, F3, F5 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** BBRI's dividend of 4 January 2027 under the candle of 23 December (F2); Seasonality of September −3.54% on D and −9.02% on W (F3); "+0.0%" for months without data (F5); "Delayed 10 min · updated 23:56" on a day without a session (F6); "20-session"
+  in a weekly chart's tooltips (F7).
+- **Verified cause:** `candleOf` gave the last candle for every later date; the months were summed from the chart's own candles, and a weekly candle belongs to the month it starts in; an empty sum printed as 0; `changedAt` was set by the first snapshot, whatever the
+  age of its bar.
+- **General class (KS-21, KS-14):** a value worked out from what the page holds instead of from what the word says. Others: every event of the future (rights, meetings), every calendar figure read from W and M candles. Not: a chart's own candle statistics.
+- **Solution (permanent):** an event of the future stands past the last candle, as many sessions ahead as it is, and reads "Upcoming" (`slotsAhead`); a month's return is read from the daily closes on every timeframe (`monthReturns`); a month without data shows a dash;
+  the live snapshot carries its bar's time (`at_ms`, `app/live_prices.py`) and the note says that time, with its day when it is not today; the words follow the timeframe.
+- **Checked:** `timeframe`, `events`, `live_candles` unit tests, `test_live_prices.py`; on the beta's data September is −3.5% and October −4.4% on D and W, the dividend stands past the last candle. **Not covered:** the Backtest and the Screener have no calendar returns.
+
+### M1099 — Sector and Overview: a rank for a stock without a return, "Net buy" over a net sale, a line that starts with a separator (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F3, F5, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** SURE has no 5D return and read "36 › 78, ▼42"; the Foreign net card said "Net buy · Regular" over −Rp 153.4B; the Rotation map's foot began "· names not shown".
+- **Verified cause:** `rankOf` puts a missing value last, and the Rank change window read that place as a rank (`xv-rs.ts`); two fixed texts.
+- **General class (KS-14, KS-21, KS-01):** the place a sort gives to "nothing" is not a figure. Others: every column that numbers the rows of a sort holding missing values; not looked for
+  beyond these two pages.
+- **Solution (permanent):** no rank and no change without a return on both dates; "Buy − sell · Regular"; the separator only between two parts.
+- **Checked:** the Sector's 193 and the Overview's 30 tests.
+
+### M1100 — Broker P&L: brokers that sold out disappeared from the past, small figures drawn at Rp 100M, an axis with another column's name (found 2026-12-24 by the check agents_20261224-all-r1, area 6, A6-F2 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Who holds the inventory" says its height is the lots held at each session, and lacked 24% of MMIX's on 13 October (F6); 490 stocks under Rp 100M all on the bottom line (F2); the x axis said "Close vs avg cost" and drew Depth (F3); the stock window's
+  last column cut by 14 px (F4); "118 brokers" for 87 brokers on 118 sides (F5); a Custom period of 2025 without its year (F7).
+- **Verified cause:** only broker-sides still holding at the period's end were stacked (`model.ts`); the scale keeps four decades and pinned the rest without saying so; labels written for another figure; the window's table wider than its box.
+- **General class (KS-18, KS-21):** a history made only from today's survivors. Others: any stacked history whose members are chosen by its last day; not looked for beyond this page.
+- **Solution (permanent):** sides that sold out are a layer of their own ("sold out since"), so each past day's height is all the lots then held; the bottom mark reads "≤Rp 100M"; "Avg depth below cost"; "broker-sides"; the table fits its box; a year other than the
+  data's is written.
+- **Checked:** `broker_pnl/tests/model_check24.test.ts`, 194 unit tests, the page on the beta's data.
+
+### M1101 — An indicator added in one Terminal tab was erased by the next change in another tab (found 2026-12-24 by the check agents_20261224-all-r1, area 10, A10-F1; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptom:** FL34 added in the MIKA tab was gone from the saved list after FL31 was added in the ANTM tab, from the layout saved on the account too.
+- **Verified cause:** chart 1 has one list for every tab (UD438 A), but each tab wrote the whole list it held from when it was opened (`app/indicators.ts` `save`).
+- **General class (KS-11, KS-12):** a page that writes back a whole shared record from an old copy. Others: the drawings already go one by one (M1003); the kept views go entry by entry (`data/viewKeep.ts`). Not: the list of a chart of the grid, which only its frame writes.
+- **Solution (permanent, in the one place that saves):** the list is read again before it is written and only this tab's changes go into it (`data/savedList.ts` `mergeSaved`); a tab shown again takes what the others changed, and does nothing when nothing changed. A pick
+  or colour the page chose by itself does not count as a change.
+- **Checked:** `tests/data/saved_list.test.ts`; two tabs in EDGE on the beta's data. **Not covered:** two browsers at once: the later save wins, as for every setting.
+
+### M1102 — Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, and starts that did not say or keep their day (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F4, A4-F1 to F3, F6, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** with Net buy (rupiah) added, the five Broker Inventory lines (lots) lay flat (F1); "5D" on 1H showed one day's net, with the sign turned (F2); Loaders on IHSG compared an average buy of 294 with an index of 5,189: "+1,661.8%" (F3); Net buy cumulative said
+  Rp 5.4T on 1D and Rp 1.7T on 1H under one title (F6); "from 04 Jan 2016" over values from 2018 (F7); "from 28 Dec 2026, to 23 Dec 2026" (F9, A2-F4).
+- **Verified cause:** both drew on the main chart's right axis; the change counted candles; FL51 missing from `SINGLE_SECURITY`; the sum starts at the chart's first candle and the title did not say so; a start was held to the first broker day, not to the chart's
+  first candle, and moved even when the end came before it.
+- **General class (KS-21):** a figure whose unit, length or start depends on the chart, under words that do not. Others with the first mechanism: any two overlay indicators in different units, and a compared ticker beside one. Not: indicators in panes of their own.
+- **Solution (permanent):** the right axis belongs to the first shown indicator with a unit of its own; another unit takes a scale of its own, without labels (`settleRight`); days are counted by sessions on every timeframe; FL51 has nothing to show on an index; a
+  cumulative title says its first day; a start is moved to the chart's first candle, never past the end.
+- **Checked:** the Terminal's 2,242 unit tests, the beta's data on D and 1H.
+
+### M1103 — Terminal on a phone and in a grid: the legend covered the chart and names of indicators were gone (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F2, A2-F7, A4-F4, A4-F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** at 390 px the legend of the user's layout ran from the top over the price pane, both lower panes and the dates, its fold button out of reach; the lower panes showed figures without a name; in a two-chart grid the same on "EDGE Extract", its values under
+  the axis.
+- **Verified cause:** the legend had no height of its own; a pane's name was allowed to shrink to nothing while its values and buttons were not.
+- **General class (KS-08, KS-01):** in a row that is too narrow, what identifies the row must be the last to go. Others with it: every pane row in a grid of three or four charts.
+- **Solution (permanent):** the legend ends with the price pane and scrolls, its fold button always in view; a name keeps at least a third of its row, the values end in "…"; on a phone a row's actions are behind one "…" button.
+- **Checked:** the user's layout at 390 px and in two charts on the beta's data (pictures in the scratchpad), `look_check11.mjs`.
+
+### M1104 — Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F1, F3, F6, F8; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** adding several tickers failed and the page said "No new stock added" (F1); a box "seen forming" on its breakout day, after it was complete (F3); "To target ≥ 20%" kept 651 patterns that had reached theirs (F6); "Alt+A" white on white in the dark theme (F8).
+- **Verified cause:** the caller wrote its own message over the refusal's; `t_seen` is the breakout for a pattern announced only then; the filter asked active rows only; a fixed colour on a button that turns light.
+- **General class (KS-21, KS-24):** a result that has no answer is given one. Others checked: the single add, remove, rename and new list keep their errors.
+- **Solution (permanent):** a failed add returns "failed", not "none added"; the line stands only when the pattern was seen before its breakout; a closed pattern never answers a filter on the way left; the key hint takes the button's own ink.
+- **Checked:** `pattern_scan` 80 and `watchlist` 32 unit tests, the pages on the beta's data.
+
+### M1105 — Radar: the days counted every stock while the list showed one index, and later days could not be chosen without saying so (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F5, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** with LQ45 chosen the candidates said 0 stocks and the day's bar 7; on a past result date the later bars looked like the others and did nothing; "stayed · avg 0.0 days" when none stayed.
+- **Verified cause:** the bars read `radar-days`, which counts every stock (`app.ts` `counts`), the list read the chosen universe.
+- **General class (KS-24, KS-14):** a filter that reaches one part of the page only. Others: any universe picker over several cards; the Leaderboard's was checked by area 5 (the figures of every card
+  followed it).
+- **Solution (permanent):** within a universe the days are counted from the filter's own file (`model.ts` `countsIn`), the same rows the list reads; later days are faded and not clickable; no average without a stock.
+- **Checked:** `radar/tests/model.test.ts` (the counts equal the members listed on each day). **Not covered:** the days before the filter's file starts have no count within a universe.
+
+### M1106 — Alerts and addresses: "1.25e+11" in a message, the broker date never shown, a ticker typed in lower case opened another stock, an unknown address answered raw code (found 2026-12-24 by the check agents_20261224-all-r1, areas 1 and 10, A1-F5, A10-F2 to F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** as the title; a wrong address showed `{"error":{"code":"NOT_FOUND"…}}`; an unknown ticker (`?s=ZZZZ`) opened MAPI without a word.
+- **Verified cause:** the message format was `,.10g`; terminal-api's `/state` was not on edge-bff's list of forwarded addresses, and the page swallowed the refusal; `tabSymbol` accepted capitals only; the 404 of an address and of the API were one answer.
+- **General class (KS-24):** a refusal nobody sees. Others checked: the pages ask five of terminal-api's addresses (cut, logo, reference, state, and bundle as a POST), all on
+  the list now.
+- **Solution (permanent):** `figure()` writes every number of a message and an email the same way; `state` is forwarded (terminal-api answers each caller's own view, no file, no quota); a ticker is read in any case, an unknown one is named in a note; an address that names no
+  page gives a page with a way back, the API its JSON.
+- **Checked:** `tests/test_check24.py`, `test_terminal_access.py`, `test_two_users_every_route.py`, `tab.test.ts`.
+
+### M1107 — Backtest and Screener: a lenient luck test, results of no trades shown as zero, days left out without saying, conditions that hid half their settings (found 2026-12-24 by the check agents_20261224-all-r1, area 9, A9-F1 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Deflated Sharpe 42.0%" with 1 variant tried while the same result holds 0.00% over the owner's 1,213 (F2, the part of M457 never built); 0 trades out of sample shown as a win rate of 0.0% (F3); a histogram of 55 of 915 days (F1); "SMA (50): Golden cross"
+  without its 200 (F4); "state (kept as saved)" on a preset EDGE ships (F6); "Top N 3" on a condition that does not use it, "Foreign" never said (F7); a removed column left as "Column ↑" in the order (F8); a cut foot at 1152 px (F9); the strategy's line dark on dark
+  (F5); an axis 0, 1, 1, 2, 2 (F10).
+- **Verified cause:** `adapt.ts` read `robustness.deflated` only; an empty group filled with zeros; flat days dropped before the shares were worked out; one naming function that read the first indicator only and every setting whether used or not; the sort list not
+  cleaned; two colour variables, one outside the theme's layer.
+- **General class (KS-31, KS-14, KS-21):** a page that says less than the result it holds. Others with F3's mechanism: the in-sample, long and short groups without trades (the same function, fixed with it). Not: the worker's
+  figures, which hold null where nothing was measured.
+- **Solution (permanent):** the stricter of the two tests with whose trials it counts (K6 a); "—" without trades; the flat days said and counted; a condition on two of one indicator shows both, a kept comparison is written in words, a setting that has no part in the
+  condition is not named; a key whose column is gone goes too; the foot takes the lines it needs; whole steps on a count's axis.
+- **Checked:** `backtest/tests/check24.test.ts` and 154 unit tests, `screener/tests/page/forms.test.ts`, both pages on the beta's data at 1152 and 1440.
+
+### M1108 — Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, and a kept view that came back different (found 2026-12-24 by the check agents_20261224-all-r1, area 2, A2-F1, F3, F5, F6, F8 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** 95 of 975 instruments are not the first row of their own search (F1); a price axis set on Return was fitted again after a reload (F3); "16 Jan '19" on January 2026 (F5), two dates over each other; "Targe" at the price axis (F6); 52 candles shown, 68 after a
+  reload once a panel was opened (F8); the delay note over the dates on a phone (F9); "Undefined" as an index's sector (F10).
+- **Verified cause:** the rows kept the list's order, whatever matched, and Enter takes the first; the kept axis is in % and was compared with prices; the drawing library gives a line far to the left a label at the edge; the view is a count of candles and was not
+  written again when only the plot's width changed.
+- **General class (KS-04, KS-10, none):** a search without an order of its own (the Watchlist's puts a ticker that starts with the words first already); a mark for something out of view; a kept value compared in another unit.
+- **Solution (permanent):** the ticker typed whole first, then tickers it starts, then names, then the rest (`data/searchRank.ts`); the candles are read in % on Return; labels only for dates in view, side by side when close (`data/axisPills.ts`, the rule of the picked days);
+  the Target label stays inside the plot; the count follows the width; the note has a line of its own; the first line of the legend and the notes stand on the same veil as the other lines, so a pattern's name under them no longer mixes with their text.
+- **Checked:** `search_rank.test.ts`, `kept_view_check.mjs` (34), `ticker_switch_check.mjs`, the beta's data at 1440 and 390.
+
+### M1109 — Slow by work nobody needed: the candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found 2026-12-24 by the check agents_20261224-all-r1, area 1, A1-F1 to F3, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** a 5M chart with the user's 13 drawings: 0.6 to 0.8 s without an answer while the pointer moves on a laptop four times slower (F1); a click to or from the Terminal's tab 0.5 s there (F2); a sort in Corporate Actions 119 to 325 ms (F3); the Pattern Scan list 31 to
+  42 ms a frame while scrolled (F6).
+- **Verified cause:** F1: `lightweight-charts-drawing` copies the series each time it asks for the bars, about 14 times a move, because EDGE gave it no `bars` of its own (435 copies of 6,103 candles in 30 moves; 0 with one copy kept). F2: the Terminal hides the left menu, so
+  every kept page changed its width, and the hidden ones refitted their tables. F3: 200 rows laid out, measured and laid out again. F6: 50 rows and every column written for the two or three rows that changed.
+- **General class (KS-13):** work that grows with what is held, not with what changed. Others with F1's mechanism: the drawing layers of the lower panes and of the Flow chart (fixed with it: one maker of the layer, `drawings.ts` `manager`). With F2's: every page of the shell.
+  With F6's: other windowed lists; the Broker P&L's was measured at 17 ms a frame. Not: a first drawing, which has to write everything.
+- **Solution (permanent):** one copy of the candles until the series changes (`data/barsOnce.ts`); a hidden page keeps the width it was shown at (`shared/workspace-tabs.ts`); a list in the same room takes the heights already measured (`table-fit.ts` `refillList`) and draws the
+  rows in view first; a scroll writes only the rows that come and go.
+- **Measured** (the beta's data, before → after): 5M hover at a 4x slower processor, longest 578-806 → 71-106 ms; 15M drag 460-537 → no long task; to and from the Terminal's tab at 4x 475-616 → 239-314 ms; Corporate Actions, 200 rows, sort 139-170 → 64-88 ms, period to All
+  231-265 → 152 ms; Pattern Scan's frame 31-42 → 17 ms; a switch to 5M 390-447 → 247-303 ms.
+- **Checked:** `bars_once.test.ts`, `test_workspace_tabs_browser.py`, the pages' look checks. **Not covered:** a timeframe switch still builds the whole chart (A1-F4, PAGE_PERFORMANCE.md section 5).
+
+### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; kept by the user's choice, UD615 B; the words added in `3978a9560`, on the branch; tested by its author only)
+
+- **Symptom:** Overview, Top Movers 1M: TRUK +333.10%, BIKE +168.80%, IDEA +145.87%; Sector Analysis shows IDEA +37.1% and no figure for the other two. The Leaderboard and the Watchlist show the Overview's figures.
+- **Verified cause:** the Overview reads Feature 01 `return_5d_pct` and `return_20d_pct`, which count the stock's own trading days; TRUK's 20th day back is 18 September. The Sector page and the Custom ranges count the market's sessions.
+- **General class (KS-21):** one name for two countings. Every page that reads a return of Feature 01 has it; every figure over "own 20 days" (average value) is meant so and is not of the class.
+- **The user's choice (2026-12-24, "1 2 B"):** the counting stays, the pages say it. `shared/own-days.ts` holds the words once: the Overview's Top Movers ("By return · own last 20 trading days") and map, the Leaderboard's return columns and the f4 scatter, the Watchlist's 1M, 5D
+  and 3M (each with the whole sentence on hover).
+- **Not covered:** the figures themselves (TRUK still heads the list), and a stock whose days reach back is not marked one by one: the published files hold no date of their base.
+- **Checked:** `overview/tests/own-days.test.ts`, the three pages' unit tests, the Overview at nine widths and the Watchlist at three on the beta's data.
+
+### M1111 — PRDA's share count of 18 December divided by 5 instead of multiplied (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F4; open: with PRDA's price history, UD614)
+
+- **Symptom:** PRDA's market value is Rp 110.6B on 18 December, between Rp 2.87T and Rp 2.65T; its tile and its weight that day are 25 times too small.
+- **Verified cause:** `IDX_Shares_History` holds 187,500,002.8 shares on 18 December; 937.5 million before and 4,687.5 million after. The source is TradingView's row of that day.
+- **General class (KS-19):** a source's row on the day of a split. Any stock with a split on the day it is read; the price has a guard for it (Telegram "Basis harga lawan data broker"), the share count has none.
+- **Proposed solution:** the row corrected with PRDA's price history (UPDATE_TABLE.md part C), and a guard in the shares' loader: a day whose count moves against its split's ratio is held back and reported.
+
+### M1112 — 21 funds count in the Radar's Broad and Liquid cuts (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F2; open: asked, UD616)
+
+- **Symptom:** the Broad cut of 23 December is Rp 918.9M over 852 instruments; over the 831 stocks alone it is Rp 993.2M, and Liquid Rp 12.30B instead of 12.06B. GOLD (S1) and PEGE (S2, S7) are listed only because of it.
+- **Verified cause:** `Radar_Measure.g2_eligible` takes every instrument of `IDX_Stock_Universe`, funds included (`database/migrations/20261114_005`); the Radar's documents say "saham".
+- **General class (KS-19):** a percentile over a population that is not the one named. The Screener's liquidity uses a fixed amount and is not of the class.
+- **Proposed solution (permanent):** the gate takes stocks only (Security Type), in a migration, then the Radar's days are worked out again.
+
+### M1113 — The stock list "IHSG" is described as every listed stock, and the index no longer is that: BEI took 381 stocks out of it (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; the list is right, its description is not; open: asked again, UD617)
+
+- **Symptom:** with the universe "IHSG" the Leaderboard says "287 of 376 stocks match", and BREN, that day's largest foreign net sale, is not in it (nor DSSA, BYAN, BRIS, BNGA, BDMN, PANI, DCII).
+- **Verified cause (2026-12-24, after the user's "4 A cek apa root cause"):** the exchange changed the index, not our loader. BEI leaves stocks of high shareholding concentration (HSC: ten holders with 92.5 % or more) out of the IHSG since 2 November 2026: 82 on that day, 296
+  on 13 November (Peng-00219/BEI.POP/11-2026), AUTO, DGIK and NSSS in December. Our list followed on 2026-12-13 (`Stock_List_Load_Log` run 3: 962 → 558, 404 out; run 4 put ANDA and BUAT back). All 383 codes BEI published are among the 404; with the three of December and
+  18 companies that no longer trade (SRIL, COWL, TELE, ...) that is every one of them. 560 members are left; BEI counts 522 less three: about 41 more in ours, most likely the Acceleration Board, which BEI never counted (not checked by name).
+- **Other lists of the same round, the same cause:** ISSI −266 (BEI: 266 on 1 December), DBX −271, MBX −129. Their descriptions ("every sharia stock listed") have the same fault.
+- **General class (KS-19):** a list taken from a source and described by what it was on the day it was seeded (`semantic_review_status` INFERRED, seeded 2026-11-09, a week after the first change). Not of the class: IHSG's own flow and turnover, which sum every symbol of the
+  broker summary (`Feature_Index_Entity` ALL_SOURCE_SYMBOLS), never this list.
+- **What option A would do (every listed stock under the name "IHSG"):** the choice would no longer be the index of that name, and every page has "All stocks" for it already. Not built; asked again with these facts.
+- **Proposed solution:** the four descriptions say what the lists hold (a forward migration of `Stock_List.definition` and `definition_en`); the members stay as the source gives them.
+
+### M1114 — A bearish tight flag whose "Fails at" is below its breakout (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F4; open: asked, UD618)
+
+- **Symptom:** NCKL: breakout 808, invalidation 805, so the pattern fails before it breaks; 35 stored tight flags, 5 of them in play.
+- **Verified cause:** `chartpatterns/src/tightflag.ts` fits the flag's lower edge and extends it; when the edge climbs past the pull-back's high, it lies above the level that ends the pattern. The rule is followed as written.
+- **General class (none):** two levels of one pattern from two rules, never compared. Only the tight flags were counted.
+- **Proposed solution:** such a flag is not a pattern (it ends when its edge passes its own high). It changes which patterns are found, so CHART_PATTERNS.md section 6 applies: measured first, then the user's choice.
+
+### M1115 — A Terminal that leaves after a sign-out could write the last account's zoom back for the next one (found 2026-12-24 by the CI of `aaef6f9e`, two tests of edge-bff; fixed in `743875565`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptom:** the Backend tests of `aaef6f9e` were red on `test_c2_pagehide_reset` and `test_rights_first_paint_browser` (`ml.view`), the setting D27 brought. No case seen on the beta.
+- **Verified cause:** `app/keptView.ts` writes the view once more as the page closes. When another tab signs out, the browser's settings are cleared first and the page reloads after, so that last write came after the clean-up; the page had no `onReset`.
+- **General class (KS-28, KS-12):** a setting of the account written by a page that is already leaving. The other two writers of the kind (the drawings, the Screener's last screen) drop theirs on a reset; the test lists them all.
+- **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
+- **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
+
+### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the branch, tests only; the second open)
+
+- **Symptom:** Backend tests red: two tests of `test_decisions_small.py`, "GET state: add a sample path". `test_the_tabs_come_back_at_the_next_sign_in` red at its first try and green at its second, for the second run in a row.
+- **Verified cause (the first):** M1106 let edge-bff forward terminal-api's `/state`, and the walk that plants private values into every relayed answer names a sample per address; it was not run before the push. With the sample the walk passes: no private key or internal
+  address of that answer reaches a page.
+- **The second, not explained:** a tab changed in a second browser is not on the account within 12 s (the account stays on its first version). Not reproduced here in seven runs, three of them with the processor kept busy by 10 to 24 other programs. The test now says what the browser
+  holds and what became of its writes, so the next red names the step; the suspects are a write refused or lost once and not sent again (`shared/edge-session.ts` `put`: only the next change sends it) and a wait begun anew by each event (`workspace-tabs.ts` `accountSoon`).
+- **General class (KS-29, KS-12):** a gate that lists its cases, and an address added without its case; targeted tests chosen by the file changed miss a walk over the routes.
+- **Owner and trigger (the second):** the main agent; the next run of the CI that shows it red.

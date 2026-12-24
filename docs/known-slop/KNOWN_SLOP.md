@@ -313,7 +313,10 @@ names what to measure.
   A press: count the layouts the browser made for it (`Performance.getMetrics` `LayoutCount`, the same check's M1089): more than a
   handful means a width or a height was read between two writes. A press that waits for a file: is the file known before it (the row
   or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
-- **Examples.** M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  A move of the pointer: count what a library reads per move (wrap the chart series' `data()`): a third-party tool that asks for the
+  whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
+  the hidden pages' own layouts count too.
+- **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -758,8 +761,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M289 | EXEC-MU-RUNTIME: terminal-api got a Railway healthcheck without `PORT` while its port is fixed | KS-27 |
 | M308 | Pencarian web selalu gagal: web-governor memakai kunci OpenRouter lama dari deploy 2026-10-18 | KS-27 |
 | M311 | Terminal Broker panel: the second render stopped at "Cannot read properties of null (reading 'closest')" | KS-12 |
+| M328 | RVOL shows two settings its calculation does not read (open) | KS-21 |
 | M408 | UI audit 2026-11-08: 27 frontend defects found by five auditors | KS-04, KS-05, KS-08, KS-10 |
 | M417 | Screener smoke run did not start since 2026-11-08 (a quote in a step name); five steps fail once it runs | KS-29 |
+| M450 | Broker prices as traded beside prices adjusted for a split or a rights issue (the Terminal's Broker Inventory window; open) | KS-19 |
 | M471 | Every EDGE front-end reads any 403 as a CSRF or session failure | KS-26 |
 | M473 | Sign-out leaves account data in browser storage | KS-12 |
 | M477 | EXEC-MU-ACCOUNTS Phase 0: findings of the independent checkers C1 and C2 | KS-12, KS-23, KS-25, KS-26, KS-27 |
@@ -840,6 +845,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M636 | UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble… | KS-15, KS-16, KS-21, KS-24 |
 | M637 | UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and s… | KS-11, KS-24 |
 | M638 | Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on… | KS-13, KS-30, KS-31 |
+| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18; open) | KS-19 |
 | M684 | Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted | KS-01, KS-03, KS-08, KS-10, KS-11, KS-21 |
 | M685 | Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject | KS-11 |
 | M686 | Sector Analysis (K2): a click on a window scatter did nothing after a zoom | KS-11 |
@@ -1126,6 +1132,26 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1094 | The Terminal forgets the zoom: a chart closed and opened again shows its default view (found by the user on the beta) | KS-10, KS-12 |
 | M1095 | A drag of the Terminal's chart wrote two unchanged legends and read the page's sizes after them on every frame (found by the main agent after the user's question on lag) | KS-13 |
 | M1096 | A setting changed in the last second before a tab closes was written over by the account's older copy (found by the main agent) | KS-12 |
+| M1097 | Leaderboard: rank sums under words that promise an order, a broker given the whole Nego row, one empty stock blanking a sector, a ratio of 0 breaking the bars (found by a checker, 2026-12-24) | KS-21, KS-14, KS-08, KS-01 |
+| M1098 | Terminal: a coming dividend on the last candle, a weekly month that was not a month, "updated" at the hour the page opened (found by a checker, 2026-12-24) | KS-21, KS-14 |
+| M1099 | Sector and Overview: a rank without a return, "Net buy" over a net sale, a stray separator (found by a checker, 2026-12-24) | KS-14, KS-21, KS-01 |
+| M1100 | Broker P&L: brokers that sold out missing from the past, small figures drawn at the floor, an axis with another figure's name (found by a checker, 2026-12-24) | KS-18, KS-21, KS-04 |
+| M1101 | An indicator added in one Terminal tab erased by another tab's save (found by a checker, 2026-12-24) | KS-11, KS-12 |
+| M1102 | Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, reversed or unsaid starts (found by a checker, 2026-12-24) | KS-21 |
+| M1103 | Terminal on a phone and in a grid: the legend over the chart, pane names gone (found by a checker, 2026-12-24) | KS-08, KS-01 |
+| M1104 | Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found by a checker, 2026-12-24) | KS-21, KS-24, KS-06 |
+| M1105 | Radar: the days counted every stock while the list showed one index (found by a checker, 2026-12-24) | KS-24, KS-14 |
+| M1106 | Alerts and addresses: "1.25e+11" in a message, a refused read nobody saw, raw code at a wrong address (found by a checker, 2026-12-24) | KS-21, KS-24 |
+| M1107 | Backtest and Screener: the lenient luck test, no trades shown as zero, conditions that hid half their settings, a ghost sort key (found by a checker, 2026-12-24) | KS-31, KS-14, KS-21, KS-35, KS-11, KS-01 |
+| M1108 | Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, a kept view that came back different (found by a checker, 2026-12-24) | KS-04, KS-10, KS-08, KS-21 |
+| M1109 | The candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found by a checker, 2026-12-24) | KS-13 |
+| M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (kept by the user, the words added) (found by a checker, 2026-12-24) | KS-21, KS-19 |
+| M1111 | PRDA's share count divided by its split ratio instead of multiplied (open) (found by a checker, 2026-12-24) | KS-19 |
+| M1112 | 21 funds count in the Radar's Broad and Liquid cuts (open) (found by a checker, 2026-12-24) | KS-19 |
+| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24; open) | KS-19 |
+| M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
+| M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
+| M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 
 ### Checker findings with no ERRORS entry
@@ -1144,7 +1170,7 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-10**: `check/C1207/C1207-D04`, `check/C1207/C1207-D05`, `check/C1207/C1207-E03`, `check/C1207/C1207-F05`, `check/C1207/C1207-H07`
 - **KS-11**: `check/C1207/C1207-H02`, `check/C1207/C1207-H06`, `check/C1207/C1207-I02`, `check/C1207/C1207-I04`
 - **KS-12**: `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `a2-3e/wf_0f14e7f0-edd/SHELL-2`, `example-mode/wf_33a88511-3e1/pages-shell-example-no-reread`, `example-mode/wf_33a88511-3e1/pages-shell-backtest-panel-state`, `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`, `round-2026-11-22/round:C3-6`
-- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`
+- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`, `agents_20261224-all-r1/A1-F4`
 - **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`
 - **KS-15**: `check/C1207/C1207-A01`, `check/C1207/C1207-B02`, `check/C1207/C1207-D10`, `check/C1207/C1207-G01`, `check/C1207/C1207-G03`
 - **KS-16**: `check/C1207/C1207-A06`, `check/C1207/C1207-B04`, `check/C1207/C1207-C04`, `check/C1207/C1207-G02`

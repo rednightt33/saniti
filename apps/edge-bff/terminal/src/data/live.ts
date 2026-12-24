@@ -6,7 +6,7 @@ import { fromShell, keepAsk } from '../../../shared/opening-ask';
 import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
-import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
+import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe, slotsAhead } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
 import { inCell } from '../app/gridHooks';
@@ -497,7 +497,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      common share, e.g. 'etf' -> ETF; 'common' and 'Undefined' (no detail) keep the type word */
   const detail = (i?: string | null) => i && i !== 'common' && i !== 'Undefined' ? i.toUpperCase() : '';
   const sectorOf = (t: typeof tickers[number]) => t.sector && t.sector !== 'Undefined' ? t.sector
-    : detail(t.instrument) || t.sector || (t.type === 'index' ? 'Index' : 'Other');
+    : detail(t.instrument) || (t.type === 'index' ? 'Index' : t.sector === 'Undefined' || !t.sector ? 'Other' : t.sector);
   /* track guest: every ticker of the list is searchable; one the plan does not hold is marked (search.ts opens the box) */
   const lockedOf = (t: string) => locks.ticker(t) ? { locked:true } : {};
   const instruments: Instrument[] = [...tickers.map(t => [t.ticker, t.name || t.ticker, sectorOf(t), 0,
@@ -642,14 +642,16 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const loadEvents = async (): Promise<MarketEvent[]> => (await job.events).flatMap((r: any, k) => {
     const type = r.family === 'CORPORATE_ACTION' ? EVENT_TYPE[r.type] : undefined;
     if (!type || r.d < (intraday ? ends[0] : sessions[0])) return [];
-    // the marker sits on the candle that holds the first session on or after the date
-    const at = barOf(r.d) ?? undefined;
+    // the marker sits on the candle that holds the first session on or after the date; a date still to come has no candle:
+    // it stands after the last one (it was drawn on the last candle, as if it had happened that day: ERRORS M1098)
+    const ahead = N ? slotsAhead(r.d, ends[N - 1], tf, intraday ? Math.max(1, Math.round(N / Math.max(1, sessions.length))) : 1) : 0;
+    const at = ahead ? undefined : barOf(r.d) ?? undefined;
     /* T9 (user 2026-10-26): the published detail rows; a value the source leaves blank shows "Unavailable" */
     const rows: [string, string][] = Array.isArray(r.detail)
       ? r.detail.map(([label, value, kind]: [string, unknown, string]) => [label, detailText(value, kind)] as [string, string])
       : [[roleLabel(r.role || 'Date'), longDates(r.d)]];
     if (r.instrument) rows.push(['Instrument', r.instrument]);
-    return [{ id:`${SYMBOL}-${type}-${r.d}-${k}`, type, date:r.d, label:longDates(r.d), at, title:r.title || EVENT_TITLE[type], rows }];
+    return [{ id:`${SYMBOL}-${type}-${r.d}-${k}`, type, date:r.d, label:longDates(r.d), at, ...(ahead ? { ahead } : {}), title:r.title || EVENT_TITLE[type], rows }];
   });
 
   /* EXEC-TERMINAL-FLOW-IND: Insider Net Change reads the insider rows of the same events file; Institutional vs Retail
@@ -680,7 +682,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     // the daily figures, the session each candle shows (dayOf) and the timeframe's bars per year
     timeframes:Object.keys(files.timeframes || {}),
     // a locked timeframe is not "not published": the page opens the lock box instead (main.ts lockedPage)
-    ...(want && !intraday && !(files.locked || []).includes('intraday') ? { note:`No ${want.toUpperCase()} data is published for ${SYMBOL}; showing the daily chart.` } : {}),
+    // a ticker asked for (an address typed or kept) that no list holds: the chart in its place says so (ERRORS M1106)
+    ...(stored && !known.has(stored) && stored !== SYMBOL ? { note:`${stored} is not a ticker in EDGE; showing ${SYMBOL}.` }
+      : want && !intraday && !(files.locked || []).includes('intraday') ? { note:`No ${want.toUpperCase()} data is published for ${SYMBOL}; showing the daily chart.` } : {}),
     lockedData:files.locked || [], ...(files.history ? { history:files.history } : {}),
     // a principal without the broker data has no Flow input at all (as a bond): no Flow Timeline, readout or broker panel
     ...((files.locked || []).includes('broker') ? { later:undefined } : {}),

@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-WM (user 2026-10-27: weekly and monthly candles from the daily sessions; "G1", "K1").
 import { describe, expect, it } from 'vitest';
-import { aggregateRows, bucketKey, buckets, candleOf, PERIODS_PER_YEAR } from '../../src/data/timeframe';
+import { aggregateRows, bucketKey, buckets, candleOf, PERIODS_PER_YEAR, monthReturns, slotsAhead } from '../../src/data/timeframe';
 import { onCandles } from '../../src/app/drawings';
 
 const row = (d: string, o: number, h: number, l: number, c: number, v: number | null = 10) => ({ d, o, h, l, c, v });
@@ -44,5 +44,24 @@ describe('drawings on weekly candles (G1)', () => {
     const json = JSON.stringify([{ id:'a', kind:'trend-line', points:[{ time:'2026-10-01', price:12 }, { time:{ year:2026, month:10, day:5 }, price:13 }, { time:'2026-12-01', price:14 }] }]);
     const out = JSON.parse(onCandles(json, d => candleOf(d, b, s), '2026-10-05'));
     expect(out[0].points.map((p: any) => p.time)).toEqual(['2026-09-28', '2026-10-05', '2026-12-01']);
+  });
+});
+
+describe('what is ahead of the last candle, and calendar months (ERRORS M1098)', () => {
+  it('counts the candles to a coming date: weekdays, weeks, months, bars; none for a date already reached', () => {
+    expect(slotsAhead('2026-12-23', '2026-12-23', 'D')).toBe(0);
+    expect(slotsAhead('2026-12-24', '2026-12-23', 'D')).toBe(1);
+    expect(slotsAhead('2027-01-04', '2026-12-23', 'D')).toBe(8);            // Thu Fri, Mon-Fri, Mon
+    expect(slotsAhead('2026-12-27', '2026-12-25', 'D')).toBe(1);            // a Sunday after a Friday: the next candle
+    expect(slotsAhead('2026-12-25', '2026-12-23', 'W')).toBe(0);            // this week's candle is still open
+    expect(slotsAhead('2027-01-04', '2026-12-23', 'W')).toBe(2);
+    expect(slotsAhead('2027-01-04', '2026-12-23', 'M')).toBe(1);
+    expect(slotsAhead('2026-12-24', '2026-12-23', '1h', 7)).toBe(7);
+  });
+  it('gives each month its last close over the last close of the month before, whatever the week', () => {
+    const d = ['2026-08-28', '2026-08-31', '2026-09-01', '2026-09-30', '2026-10-01'], c = [100, 110, 120, 99, 108.9];
+    const r = monthReturns(d, c).map(m => [m.month, m.end, +(m.to / m.from - 1).toFixed(6)]);
+    expect(r).toEqual([[8, '2026-09-30', -0.1], [9, '2026-10-01', 0.1]]);
+    expect(monthReturns([], [])).toEqual([]);
   });
 });

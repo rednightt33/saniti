@@ -89,6 +89,20 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     let tb = t.tBodies[0]; if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb) }
     tb.innerHTML = html;
   }
+  /* a scroll or a key moves the window: the rows that stay keep their nodes and the columns their widths, only the rows that come
+     and go are written (ERRORS M1109: the 50 rows and every column were written anew each frame of a scroll, 31 to 42 ms a frame) */
+  function slide() {
+    const [a, b] = range(), tb = t.tBodies[0];
+    if (a === i0 && b === i1) return;
+    if (!tb || a > i1 || b < i0) { body(); return }
+    tb.querySelectorAll(':scope > tr.vsp').forEach(x => x.remove());
+    for (let i = i0; i < a; i++) tb.firstElementChild?.remove();
+    for (let i = i1; i > b; i--) tb.lastElementChild?.remove();
+    const some = (x: number, y: number) => (y > x ? rows.slice(x, y).map(rowHtml).join('') : '');
+    tb.insertAdjacentHTML('afterbegin', spacer(a * RH) + some(a, i0));
+    tb.insertAdjacentHTML('beforeend', some(i1 + 1, b + 1) + spacer((rows.length - 1 - b) * RH));
+    [i0, i1] = [a, b];
+  }
   /* T1: every column at least as wide as its widest cell and its header on one line with the room of the widest sort mark
      (CP77); the width left over goes into the gaps so that a typical row shows equal gaps. Narrower than the columns: the
      name line and the padding give way in turn, then the table's dense size, then the pattern's name (CP77, above;
@@ -216,7 +230,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     tw.style.height = rows.length ? (headH() + k * RH + Math.max(0, sb)) + 'px' : '';
   }
   let rq = 0;
-  tw.addEventListener('scroll', () => { if (!virt || rq) return; rq = requestAnimationFrame(() => { rq = 0; const [a, b] = range(); if (a !== i0 || b !== i1) { body(); apply() } }) }, { passive: true });
+  tw.addEventListener('scroll', () => { if (!virt || rq) return; rq = requestAnimationFrame(() => { rq = 0; slide() }) }, { passive: true });
   t.addEventListener('click', e => {
     const th = (e.target as Element).closest('th[data-k]') as HTMLElement | null;
     if (th) { sort(th.dataset.k as string); return }
@@ -235,7 +249,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const j = Math.max(0, Math.min(rows.length - 1, Number.isFinite(step) ? i + step : step > 0 ? rows.length - 1 : 0)); if (j === i) return;
     const top = j * RH, vis = tw.clientHeight - headH();
     if (top < tw.scrollTop) tw.scrollTop = top; else if (top + RH > tw.scrollTop + vis) tw.scrollTop = top + RH - vis;
-    if (virt) { const [a, b] = range(); if (a !== i0 || b !== i1) { body(); apply() } }
+    if (virt) slide();
     const k = rowKey(rows[j]); mark(k); hooks.select(rows[j], 'key');
     (t.querySelector(`tbody tr[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
   });

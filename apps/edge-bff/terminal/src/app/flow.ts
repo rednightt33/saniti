@@ -702,7 +702,7 @@ export function initFlow(ctx: Ctx) {
   /* live: the broker files read by the worker after the first draw (EXEC-TERMINAL-UI-1026 U5) */
   ctx.setFlowData = (combos, from, more = false, to = N - 1) => {
     const wasAll = flt.brokers.size === allBrokers().length;   // a broker choice the user made survives the full history
-    ctx.COMBOS = combos; flowFrom = from; flowTo = to; flowLoading = false; flowMore = more;
+    ctx.COMBOS = combos; flowFrom = ctx.flowFirst = from; flowTo = to; flowLoading = false; flowMore = more;
     if(wasAll){ flt.brokers.clear(); allBrokers().forEach(b=>flt.brokers.add(b)) }
     if(keptBrokers && combos.length && !brokerTouched) {     // the kept broker choice, on this ticker's brokers
       const have = new Set(allBrokers()), mine = keptBrokers.filter(b => have.has(b));

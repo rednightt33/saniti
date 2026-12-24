@@ -83,7 +83,8 @@ The Terminal's charts open as they were left (the user 2026-12-24, UD609 A, ERRO
 set by hand, on the account, the 200 looked at last. A view with the newest candle in it follows new candles, one in the past
 stays on its dates; an axis no candle stands in any more fits itself. Never zoomed, a chart opens on the default view; the reset
 (Alt + R, the timeframe pressed again, a double-click on the dates) gives the default back and forgets the kept view. A panel
-opened or a window resized is no zoom. The axes of the panes below and the right axis always fit themselves.
+opened or a window resized is no zoom: the candles keep their width, and a kept view holds as many as show in the new room
+(ERRORS M1108: it opened with the candles of the wider room, each narrower). The axes of the panes below and the right axis always fit themselves.
 Exception the user set (EXEC-CHART-PATTERNS PS-R4, CP64, 2026-12-18: "di fill ada tulisan reset zoom. Ini tidak perlu ada.
 Fungsi reset zoom kita bisa pindahkan dengan cara mengklik area chart, klik kanan, dan akan muncul pop-up tulisan reset chart
 view", then "Pattern Scan saja"): the Pattern Scan chart has no "Reset zoom" button. A right-click on it, a press held 550 ms
@@ -159,11 +160,18 @@ Terminal: `ctx.onCross`, `flow.ts`), never to one chart's own event: a crosshair
 **C9. Axes.** A value axis is drawn as a line with tick labels and light grid lines at nice steps (1, 2, 2.5, 5 × 10ⁿ);
 at the default view a chart keeps its own step and labels, zoomed or stretched it takes the window's (`winTicks`;
 `atAxis` tells the default view exactly). Axis titles say the unit. A tick label never sits under another label.
+One axis has one unit (ERRORS M1102): on the Terminal's main chart the right axis belongs to the first shown indicator with a unit of
+its own; an indicator in another unit, or a compared ticker, takes a scale without labels, and its legend row gives its values.
+A date on the time axis stands under its own day: a line, a picked day or an event out of view has no label there, and two dates
+closer than their labels stand side by side, each whole (`terminal/src/data/axisPills.ts`, ERRORS M1108). An event of the future
+(an announced dividend, a meeting) stands past the last candle at its own distance in sessions, never on the last candle (M1098).
 
 **C10. Labels on the plot.** A label of a point (a ticker, a date, "now") takes the first of several places around its
 point that covers no other point, no label placed before it and no fixed name (a quadrant's), inside the plot; one that
 fits nowhere is left out and counted in the chart's note. A request for labels on one surface (a window) is gated to that
 surface (ERRORS M643).
+On a phone the legend stays inside the price pane (it scrolls when it is longer), a pane's name keeps at least a third of its row
+with its actions behind "…", and the chart's note takes a line of its own above the legend (ERRORS M1103, M1108).
 
 **C11. Controls are not drawn again by a view change.** A zoom, a move, a hover or a selection redraws the chart's
 drawing only; the panel's controls, its table and the page stay (`PAGE_PERFORMANCE.md` rule 3). A layer that depends
