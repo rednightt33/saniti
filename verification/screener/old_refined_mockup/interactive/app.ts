@@ -18,9 +18,10 @@ import { store } from '../../../../apps/edge-bff/screener/src/storage.ts';
 import { orderRows, sortClick, sortMark } from '../../../../apps/edge-bff/shared/table-sort.ts';
 import { onTimeframe } from '../../../../apps/edge-bff/shared/bar-words.ts';
 import '../../../../apps/edge-bff/shared/focus-modality.ts';
+import { equalColumns } from './columns.ts';
+import { bindOld, escapeOld, filtersChanged, oldOpen, openAddCondition, openFilters } from './oldwin.ts';
 import { engine } from './dummy.ts';
-import { BARS, type BarModel, type Filt, type Pre } from './bars.ts';
-import FLOW from '../../../../apps/edge-bff/terminal/src/data/flowTexts.json';
+import { barHtml, type BarModel, type Filt, type Pre } from './bars.ts';
 
 const { S, ctx, ui } = St; type Card = Fo.Card; type Entry = En.Entry; type Row = St.Row;
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -32,7 +33,7 @@ ctx.api = { run: async (r: any) => ({ body: eng.run(r.definition, r.options) }) 
 const LIM = (n: string) => cat.limits.find(l => l.name === n)?.value ?? 20, WMAX = LIM('within_max'), CMAX = LIM('max_conditions'), FMAX = LIM('max_metric_filters');
 ctx.saved = store.get<any[]>('scrmock.saved', []); ctx.metrics = store.get<any[]>('scrmock.metrics', []); ctx.watch = new Set(store.get<string[]>('scrmock.watch', []));
 const keepLists = () => { store.set('scrmock.saved', ctx.saved); store.set('scrmock.metrics', ctx.metrics); store.set('scrmock.watch', [...ctx.watch!]) };
-const V = { tab: 'cond', hide: false, rename: false, detail: true, open: new Set<string>(), win: null as null | string, fav: new Set(store.get<string[]>('scrmock.fav', [])), fgrp: 'sector', fset: false, onlySec: true, addView: 'all', addQ: '', iq: '', fit: 13, fold: false, pcat: 'All', bar: Math.min(BARS.length, Math.max(1, store.get<number>('scrmock.bar', 1))), gal: false, cz: '', order: store.get<string[]>('scrmock.order', []) };
+const V = { tab: 'cond', hide: false, rename: false, detail: true, open: new Set<string>(), win: null as null | string, fit: 13, fold: false, pcat: 'All', order: store.get<string[]>('scrmock.order', []) };
 
 /* ---- small parts ---- */
 // the page's own action icons (screener/src/icons.ts) stand in the sprite as a-<name> (build.mjs)
@@ -127,7 +128,7 @@ function load(def: any, name: string, source: St.Source, dirty = false) {
   s.cards.forEach(c => { colorOf(c.id); check(c) }); V.open.clear(); V.tab = 'cond'; ctx.refused = null; ctx.runError = null;
 }
 const edited = () => { S.dirty = true; ctx.refused = null };
-Object.assign(ui, { markDirty: edited, refresh: () => all(), renderResults: () => results(), renderHeader: () => head(), renderConds: () => builder(), renderUniverse: () => bar(), schedule: () => {}, toast });
+Object.assign(ui, { markDirty: edited, refresh: (level?: string) => { ctx.stale = pending(); all(); filtersChanged(level) }, renderResults: () => results(), renderHeader: () => head(), renderConds: () => builder(), renderUniverse: () => bar(), schedule: () => {}, toast });
 
 /* ---- header ---- */
 const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
@@ -186,19 +187,13 @@ function barModel(): BarModel {
 function bar() {
   const host = $('bar'), m = barModel(); host.classList.toggle('folded', V.fold);
   if (V.fold) return draw(host, `<div class="r"><button type="button" class="sumr" data-a="fold" title="Show the filters and presets"><span class="lb">Filters</span>${m.f.map(f => `<span class="${f.on ? 'on' : ''}">${f.l} <b>${esc(f.v)}</b></span>`).join('')}${m.cur ? `<span class="on">${ic('a-star')}<b>${esc(m.cur.name)}</b></span>` : ''}</button><span class="n" id="cnt">${count()}</span><button type="button" class="iconbtn fd" data-a="fold" aria-expanded="false" aria-label="Show the filters and presets" title="Show the filters and presets">${ic('chev')}</button></div>`);
-  draw(host, `<div class="bx v${V.bar}">${BARS[V.bar - 1].h(m)}</div>`);
+  draw(host, `<div class="bx">${barHtml(m)}</div>`);
   // a preset in use that the one-line list would cut off stands first
   const h = $('pfl'), on = h?.querySelector<HTMLElement>('.pcx.on'); if (h && on && m.cur && on.offsetTop - h.offsetTop >= h.clientHeight - 4 && pfirst !== m.cur.id) { pfirst = m.cur.id; bar() }
   const cd = host.querySelector<HTMLElement>('.bx-cards'), co = cd?.querySelector<HTMLElement>('.on'); if (cd && co && lastCur !== m.cur?.id) cd.scrollLeft = Math.max(0, co.offsetLeft - cd.offsetLeft - 40);
   lastCur = m.cur?.id ?? '';
 }
 let lastCur = '';
-/** the page of all ten, side by side in one look; what stands in it is a picture, the button opens the option in the page */
-function gallery() {
-  const g = $('gal'), m = barModel(); g.hidden = !V.gal; $('app').hidden = V.gal; $('optb').innerHTML = optH(); if (!V.gal) { g.innerHTML = ''; return }
-  g.innerHTML = `<header><h1>10 opsi bar filter dan preset</h1><p>Isinya sama di semua opsi: filter, filter yang aktif, preset dengan jumlah sahamnya, penjelasan preset, dan yang belum tersedia. Yang berbeda hanya susunannya. Semua angka data buatan. Gambar di halaman ini diam; tekan "Coba di halaman" untuk memakainya.</p></header>${BARS.map((b, i) => `<article data-o="${i + 1}"><div class="gh"><b>${i + 1}</b><div><h2>${esc(b.name)}<small>Acuan: ${esc(b.by)}</small></h2><p>${esc(b.note)}</p></div><button type="button" class="btn" data-a="bar:${i + 1}">Coba di halaman</button></div><div class="card tb" inert><div class="bx v${i + 1}">${b.h(m).replace(/ id="/g, ' data-id="').replace(/ data-a="/g, ' data-g="')}</div></div></article>`).join('')}`;
-}
-const optH = () => `<span>Bar filter</span><div class="seg sm" role="group" aria-label="Pilih opsi bar filter">${BARS.map((b, i) => `<button type="button" data-a="bar:${i + 1}"${!V.gal && V.bar === i + 1 ? ' class="on"' : ''} aria-pressed="${!V.gal && V.bar === i + 1}" title="${esc(b.name)}">${i + 1}</button>`).join('')}</div><b>${V.gal ? '' : esc(BARS[V.bar - 1].name)}</b><button type="button" class="btn" data-a="gal">${V.gal ? 'Kembali ke halaman' : 'Lihat 10 opsi sekaligus'}</button>`;
 const cntOf = new Map<string, number | null>();
 /** how many stocks a saved screen matches now */
 const countOf = (s: any) => { const k = St.canonical(s.definition); if (!cntOf.has(k)) { let n: number | null = null; try { n = eng.run(s.definition).match_count } catch { /* no count */ } cntOf.set(k, n) } return cntOf.get(k)! };
@@ -292,11 +287,11 @@ function lite(c: Card) {
   el.querySelectorAll<HTMLInputElement>('input[type=number]').forEach(i => { const d = i.dataset, k = d.k || (d.p ? d.p : d.p2 ? '2.' + d.p2 : d.o ? 'o.' + d.o : d.oa ? 'o.a.' + d.oa : ''); er[k] || er['p!' + k] ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid') });
   const g = el.querySelectorAll('.ed .seg button'), cus = Fo.isCustom(e, c) || S.open.has(c.id); g.forEach((b, i) => { b.classList.toggle('on', !!i === cus); b.setAttribute('aria-pressed', String(!!i === cus)) });
   }
-  if (!drafts.has(c.id)) { head(); staleBar() }
+  head(); staleBar()
 }
 const shortOf = (e: Entry) => e.short.length > 12 || /^[A-Z]{1,2}\d+$|_/.test(e.short) || e.short.toLowerCase() === e.label.toLowerCase() ? '' : e.short;
 function field(el: HTMLInputElement | HTMLSelectElement, typing: boolean) {
-  const d = el.dataset, c = S.cards.find(x => x.id === d.c) ?? drafts.get(d.c!); if (!c) return; const own = drafts.has(c.id), edited_ = () => { if (!own) edited() }, all_ = () => own ? drawAdd() : (all(), popK.startsWith('hc:') && drawPop()); const e = St.entryOf(c)!, num = (x: string) => x.trim() === '' ? '' : Number(x), done = (l = typing) => { check(c); edited_(); l ? lite(c) : all_() };
+  const d = el.dataset, c = S.cards.find(x => x.id === d.c); if (!c) return; const edited_ = () => edited(), all_ = () => (all(), popK.startsWith('hc:') && drawPop()); const e = St.entryOf(c)!, num = (x: string) => x.trim() === '' ? '' : Number(x), done = (l = typing) => { check(c); edited_(); l ? lite(c) : all_() };
   if (d.p || d.p2) {
     const key = (d.p || d.p2)!, p = e.params.find(x => x.key === key)!, v = paramFieldValue(p, el), k = 'p!' + (d.p2 ? '2.' : '') + key, m = En.paramError(p, v as any), errs = (S.errors[c.id] ||= {});
     if (m) { errs[k] = m[0].toUpperCase() + m.slice(1); edited_(); return typing ? lite(c) : all_() } delete errs[k];
@@ -308,7 +303,7 @@ function field(el: HTMLInputElement | HTMLSelectElement, typing: boolean) {
     else if (d.o === 'output') { const nx = { ...o, output: v }, sec = Op.secondOptions(e, v, P); if (!sec.some(x => x.key === nx.by)) nx.by = sec[0]?.key ?? ''; const ms = Op.measuresFor(ops, e, v, P); c.op = Op.withMeasure(ops, e, nx, ms.some(x => x.fn === nx.measure) ? nx.measure : Op.plainOffered(ops, e, v, P) ? 'none' : ms[0]?.fn ?? 'none', P) }
     else c.op = { ...o, [d.o]: num(v) } as any; return done() }
   const k = d.k!;
-  if (k === 'tf') { if (own) { c.tf = el.value; return drawAdd() } Tf.setCardTf(c, el.value); if (popK.startsWith('hc:')) drawPop(); return }
+  if (k === 'tf') { Tf.setCardTf(c, el.value); if (popK.startsWith('hc:')) drawPop(); return }
   if (k === 'op') {
     if (el.value === 'operator') { c.op = Op.defaultOp(e.ops!, e, undefined, c.params); return done() }
     delete c.op; c.opt = el.value; c.params = En.withPins(e, c.params, c.opt); const o = Fo.optOf(e, c); if (o?.pick) c.pick = String(o.pick.default ?? ''); else delete c.pick;
@@ -358,7 +353,8 @@ ${rows.map(r => `<tr class="${r.ticker === S.pick && V.detail ? 'on' : ''}${r.st
 /** whole rows only: the table is as tall as the window takes, at least 10 rows */
 const RH = 36, HH = 37;   // a row and the head, px (page.css)
 function fitRows() {
-  const w = $('tw'); if (!w) return; const phone = $('app').clientWidth <= 760; if (phone) { w.style.height = ''; $('det').style.maxHeight = ''; return }
+  const w = $('tw'); if (!w) return; const phone = $('app').clientWidth <= 760; if (phone) { equalColumns(w.querySelector('table')); w.style.height = ''; $('det').style.maxHeight = ''; return }
+  equalColumns(w.querySelector('table'));
   const top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 48 - 24 - HH) / RH)); V.fit = n;
   const x = w.offsetHeight - w.clientHeight; w.style.height = `${n * RH + HH + x}px`; const d = $('det'), b = $('res'); d.style.maxHeight = $('app').clientWidth > 1220 ? b.offsetHeight + 'px' : '';
 }
@@ -415,104 +411,25 @@ let dlg: { t: string; b: string; ok?: string; go?: () => string | void; p?: stri
 const ask = (d: NonNullable<typeof dlg>) => { dlg = d; openWin('dlg') };
 function drawWin(first = false) {
   const h = $('layer'); h.hidden = false;
-  if (V.win === 'add') { if (first) h.innerHTML = addShell(); drawAdd(); if (first) { ($('imSearch') as HTMLInputElement).focus(); bindAdd() } return }
-  if (V.win === 'more') { draw(h, moreWin()); if (first) { const s = h.querySelector<HTMLElement>(`[data-fs="${V.fgrp}"]`), l = h.querySelector<HTMLElement>('.fsc')!; if (s) l.scrollTop = s.offsetTop - l.offsetTop; bindSpy(l); h.querySelector<HTMLElement>('.nav button.on')?.focus() } return }
   if (V.win === 'dlg' && dlg) { draw(h, `<div class="ov"><div class="dialog sm" style="--w:440px" role="dialog" aria-modal="true" aria-label="${esc(dlg.t)}"><div class="dialog-head"><strong>${esc(dlg.t)}</strong>${xb('Close', 'close')}${dlg.p ? `<p>${esc(dlg.p)}</p>` : ''}</div>${dlg.b ? `<div class="dialog-body">${dlg.b}</div>` : ''}<div class="dialog-foot"><span class="gr"></span>${dlg.ok ? `<button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn primary" data-a="ok">${esc(dlg.ok)}</button>` : '<button type="button" class="btn primary" data-a="close">Done</button>'}</div></div></div>`); if (first) { const i = h.querySelector<HTMLInputElement>('.dialog-body input'); i ? (i.focus(), i.select()) : h.querySelector<HTMLElement>('.dialog-foot .primary')!.focus() } }
 }
 
-/* the Terminal's Indicators window, for the Screener */
+/* what "Not available yet" lists */
 const SEC: [string, string][] = [['EDGE', 'EDGE'], ['Trend', 'Trend'], ['Momentum', 'Momentum'], ['Volatility', 'Volatility'], ['Volume', 'Volume'], ['PriceVolume', 'Price and volume'], ['Technical', 'Price signals'], ['Candlestick', 'Candlestick patterns'], ['Flow', 'Broker and foreign flow'], ['Fundamental', 'Fundamentals']];
-const inSec = (k: string) => ctx.entries.filter(e => k === 'EDGE' ? e.collections?.includes('EDGE') : e.group === k), STAR = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.6 5.2 17.1l.9-5.4L2.2 7.9l5.4-.8z"/></svg>', CHART = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 11l3.5-4 3 2.5L14 4"/></svg>', TUNE = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="1.8"/><circle cx="6" cy="11" r="1.8"/></svg>';
-const addShell = () => `<div class="im"><div class="im-box" role="dialog" aria-modal="true" aria-label="Indicators"><div class="im-head"><div class="t"><h3>Indicators</h3><p>Set the timeframe, condition and numbers on the row, then press Add. Press Remove to take it off again. The window stays open until you close it.</p></div><button type="button" class="im-x" data-a="close" aria-label="Close indicators">×</button></div>
-<label class="im-search"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg><input id="imSearch" type="text" placeholder="Search by name or what it measures" aria-label="Search indicators" autocomplete="off" spellcheck="false" value="${esc(V.addQ)}"></label>
-<div class="im-body"><nav class="im-nav" id="imNav" aria-label="Groups"></nav><div class="im-split" role="separator" aria-orientation="vertical" aria-label="Width of the groups" tabindex="0"></div><div class="im-main"><div class="im-cols"><span></span><span>Indicator</span><span>Timeframe</span><span>Condition</span><span class="bl1">Numbers <i>blue = you can change it</i></span><span></span></div><div class="im-list" id="imList" role="list"></div></div></div>
-<div class="im-foot"><span>/ to search · ↑ ↓ to move · Enter to add · Esc to close</span><b class="im-count" id="imCount"></b></div><div class="im-toast" role="status"></div><div class="im-rz im-rz-r"></div><div class="im-rz im-rz-b"></div><div class="im-rz im-rz-c"></div></div></div>`;
-/** the row's one line: a flow indicator's list line as the Terminal's window shows it, else the first sentence */
-const line1 = (e: Entry) => (FLOW as any).indicators[e.key]?.list || (e.desc.match(/^.*?[.;](?=\s|$)/s)?.[0] ?? e.desc).replace(/;$/, '.');
-const onScreen = (e: Entry) => S.cards.filter(c => c.entry === e.key).length;
-/** the rule a row adds: a card of its own until Add is pressed */
-const drafts = new Map<string, Card>(), draftId = (e: Entry) => 'd.' + e.key;
-const draftOf = (e: Entry) => { let c = drafts.get(draftId(e)); if (!c) { c = Fo.newCard(e, []); c.id = draftId(e); if (!Fo.optOf(e, c) && e.ops) c.op = Op.defaultOp(e.ops, e, undefined, c.params); if (!Tf.dailyOnlyOf(c)) c.tf = 'daily'; drafts.set(c.id, c) } return c };
-const sigOf = (e: Entry | undefined, c: Card) => { try { return Tf.condSig(Fo.toWire(e, c).test, Tf.cardTf(c)) } catch { return '' } };
-const imRow = (e: Entry, s: string, sigs: Map<string, string>) => { const n = onScreen(e), sh = shortOf(e), f = V.fav.has(e.key), sd = Tx.sideOf(e), k = esc(e.key), ok = e.available;
-  let mid = '<span></span><span></span><span></span>', cz = '', on = '';
-  if (ok) { const c = draftOf(e), reads = Fo.cardReads(e, c), ps = En.shownParams(e, c.params, reads), two = twoOf(e, c), easy = !c.op && !two && ps.length <= 2 && ps.every(p => !p.options && !En.isFlowType(p) && p.type !== 'boolean'), o = c.op ? undefined : Fo.optOf(e, c), more = c.op || !!o?.pick || ps.length > 0 && !easy, ch = ps.filter(p => !En.isDefP(p, c.params[p.key])).length; on = sigs.get(sigOf(e, c)) || '';
-    const line = c.op ? '' : (easy ? ps.map(p => pfield(e, c, p)).join('') : '') + (o?.pick ? '' : valsH(e, c));
-    mid = `${tfSel(c)}${condSel(e, c)}<div class="nums">${line}${more ? `<button type="button" class="btn sm czb" data-a="cz:${k}" data-s="${s}" aria-expanded="${V.cz === s + e.key}">${ic('a-gear')}Customize${ps.length ? `<i>${ps.length}</i>` : ''}${ch ? '<em>changed</em>' : ''}</button>` : line ? '' : '<span class="nt">Nothing to set</span>'}</div>`;
-    if (more && V.cz === s + e.key) cz = `<div class="im-cz" data-card="${esc(c.id)}">${!easy && ps.length ? `<div class="pgrid">${ps.map(p => pfield(e, c, p)).join('')}${two ? En.shownParams(e, c.second, reads).map(p => pfield(e, c, p, true)).join('') : ''}</div>` : ''}${c.op ? opPanel(e, c) : o?.pick ? valsH(e, c) : ''}</div>` }
-  return `<div class="im-row${ok ? '' : ' locked'}${on ? ' in' : ''}" role="listitem" tabindex="0" data-a="${ok ? 'addi' : 'nop'}:${k}" data-s="${s}"${ok ? ` data-card="${esc(draftId(e))}"` : ''}><button type="button" class="im-star${f ? ' on' : ''}" data-a="fav:${k}" data-s="${s}" aria-pressed="${f}" aria-label="${f ? `Remove ${esc(e.label)} from` : `Add ${esc(e.label)} to`} favorites" tabindex="-1">${STAR}</button><div><div class="nm"><span class="nmt">${esc(e.label)}</span>${sh ? `<small>${esc(sh)}</small>` : ''}${sd ? `<small class="sd ${sd.side}">${esc(sd.word)}</small>` : ''}${n ? `<em>${n} on this screen</em>` : ''}</div><div class="pa" title="${esc(ok ? e.desc : e.reason || '')}">${esc(ok ? line1(e) : 'No data yet')}</div></div>${mid}${on ? `<button type="button" class="im-add rm" data-a="del:${esc(on)}" data-s="${s}" aria-label="Remove ${esc(e.label)}">Remove</button>` : `<button type="button" class="im-add" data-a="${ok ? 'addi' : 'nop'}:${k}" data-s="${s}"${ok ? '' : ' disabled'} aria-label="Add ${esc(e.label)}">Add</button>`}</div>${cz}` };
-let spyHold = 0;
-function drawAdd() {
-  const nav = (k: string, t: string, c = '', i = '', q = '') => `<button type="button" class="${q}${V.addView === k ? ' on' : ''}" data-a="nav:${k}"${V.addView === k ? ' aria-current="true"' : ''}>${i}<span class="lab">${t}</span>${c}</button>`, cnt = (n: number) => `<span class="cnt">${n}</span>`, ti = (t: string) => `<div class="im-title">${t}</div>`, g = (k: string) => nav(k, SEC.find(s => s[0] === k)![1]);
-  draw($('imNav'), nav('on', 'On this screen', cnt(S.cards.length), CHART, 'q-on') + nav('my', 'My metrics', cnt(ctx.metrics!.length), TUNE) + nav('fav', 'Favorites', cnt(V.fav.size), STAR.replace('<svg', '<svg class="ico"'), 'q-my') + '<div class="im-sep"></div>' + nav('all', 'All indicators') + g('EDGE') + ti('Technical') + ['Trend', 'Momentum', 'Volatility', 'Volume', 'PriceVolume', 'Technical', 'Candlestick'].map(g).join('') + ti('Flow') + g('Flow') + ti('Fundamental') + g('Fundamental'));
-  const sigs = new Map(S.cards.map(c => [sigOf(St.entryOf(c), c), c.id])); sigs.delete('');
-  const q = V.addQ.trim(), L = $('imList'), top = L.scrollTop; let h = '';
-  if (V.addView === 'on') h = S.cards.map(c => { const e = St.entryOf(c), n = Fo.cardName(e, c); return `<div class="im-row" role="listitem" tabindex="0" data-a="nop" data-card="${c.id}"><i class="sq" style="background:${colorOf(c.id)};justify-self:center"></i><div><div class="nm"><span class="nmt">${esc(n)}</span></div><div class="pa">${esc(ct(e, c, Tf.cardTf(c)))}</div></div>${e && !c.raw ? tfSel(c) + condSel(e, c) : `<span class="tfx">${Tf.tfName(Tf.cardTf(c))}</span><span></span>`}<div class="nums">${e && !c.raw && !c.op && !Fo.optOf(e, c)?.pick ? valsH(e, c) : ''}</div><button type="button" class="im-add rm" data-a="del:${c.id}" aria-label="Remove ${esc(n)}">Remove</button></div>` }).join('') || '<div class="im-empty">Nothing on this screen yet. Choose All indicators to add one.</div>';
-  else if (V.addView === 'my') h = ctx.metrics!.map((m: any) => `<div class="im-row" role="listitem" tabindex="0" data-a="addm:${m.item_id}"><span></span><div><div class="nm"><span class="nmt">${esc(m.name)}</span></div><div class="pa">${esc(metricSub(m))}</div></div><span></span><span></span><span></span><button type="button" class="im-add" data-a="addm:${m.item_id}" aria-label="Add ${esc(m.name)}">Add</button></div>`).join('') || '<div class="im-empty">No metrics saved yet. Open a condition, choose Custom, change its numbers, then press Save as My metric.</div>';
-  else if (V.addView === 'fav') h = ctx.entries.filter(e => V.fav.has(e.key)).map(e => imRow(e, 'fav', sigs)).join('') || '<div class="im-empty">No favorites yet. Press the star beside an indicator.</div>';
-  else h = SEC.map(([k, t]) => { const xs = inSec(k).filter(e => !q || En.matches(e, q)); return xs.length && !(q && k === 'EDGE') ? `<div class="im-sec" data-sec="${k}">${t}<span class="im-sec-n">${xs.length}</span></div>${xs.map(e => imRow(e, k, sigs)).join('')}` : '' }).join('') || `<div class="im-empty">No indicator found for “${esc(q)}”. Try a shorter word.</div>`;
-  draw(L, h); L.scrollTop = top; $('imCount').textContent = `${S.cards.length} of ${CMAX} conditions on this screen`;
-}
-const VIEWS = ['on', 'my', 'fav'];
-function navTo(k: string) {
-  const L = $('imList'), was = VIEWS.includes(V.addView); if (VIEWS.includes(k)) { V.addView = k; V.addQ = ''; ($('imSearch') as HTMLInputElement).value = ''; drawAdd(); L.scrollTop = 0; return }
-  if (V.addQ && !L.querySelector(`[data-sec="${k}"]`)) { V.addQ = ''; ($('imSearch') as HTMLInputElement).value = '' }
-  V.addView = k; if (was || !L.querySelector('[data-sec]')) { drawAdd() } drawAdd(); spyHold = Date.now() + 250; const s = k === 'all' ? null : L.querySelector<HTMLElement>(`[data-sec="${k}"]`); L.scrollTop = s ? secTop(L, s) : 0;
-}
-const secTop = (L: HTMLElement, s: HTMLElement) => { const n = s.nextElementSibling as HTMLElement; return n.offsetTop - L.offsetTop - s.offsetHeight };
-function bindAdd() {
-  const L = $('imList'), box = document.querySelector<HTMLElement>('.im-box')!, inp = $('imSearch') as HTMLInputElement;
-  inp.oninput = () => { V.addQ = inp.value; V.addView = 'all'; drawAdd(); L.scrollTop = 0 };
-  L.onscroll = () => { if (Date.now() < spyHold || VIEWS.includes(V.addView)) return; let k = 'all'; for (const s of L.querySelectorAll<HTMLElement>('[data-sec]')) if (secTop(L, s) <= L.scrollTop + 4) k = s.dataset.sec!; if (L.scrollTop < 4) k = 'all'; if (k !== V.addView) { V.addView = k; document.querySelectorAll<HTMLElement>('#imNav button').forEach(b => { const o = b.dataset.a === 'nav:' + k; b.classList.toggle('on', o); o ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current') }) } };
-  const drag = (el: HTMLElement, mv: (dx: number, dy: number, r: DOMRect) => void) => { el.onpointerdown = ev => { if ((ev.target as HTMLElement).closest('button,input')) return; const r = box.getBoundingClientRect(), x = ev.clientX, y = ev.clientY; el.setPointerCapture(ev.pointerId); el.onpointermove = e => mv(e.clientX - x, e.clientY - y, r); el.onpointerup = () => { el.onpointermove = null }; ev.preventDefault() } };
-  const at = (l: number, t: number) => { box.style.position = 'absolute'; box.style.left = Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, l)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - box.offsetHeight - 8, t)) + 'px' };
-  const size = (r: DOMRect, w: number, h: number) => { at(r.left, r.top); box.style.width = Math.max(560, Math.min(innerWidth - r.left - 8, w)) + 'px'; box.style.height = Math.max(400, Math.min(innerHeight - r.top - 8, h)) + 'px' };
-  drag(document.querySelector('.im-head')!, (dx, dy, r) => at(r.left + dx, r.top + dy)); drag(document.querySelector('.im-rz-r')!, (dx, _d, r) => size(r, r.width + dx, r.height)); drag(document.querySelector('.im-rz-b')!, (_d, dy, r) => size(r, r.width, r.height + dy)); drag(document.querySelector('.im-rz-c')!, (dx, dy, r) => size(r, r.width + dx, r.height + dy));
-  const sp = document.querySelector<HTMLElement>('.im-split')!, body = document.querySelector<HTMLElement>('.im-body')!, setN = (w: number) => body.style.setProperty('--im-nav', Math.max(160, Math.min(320, w)) + 'px'); drag(sp, (() => { let w0 = 210; sp.addEventListener('pointerdown', () => { w0 = $('imNav').offsetWidth }); return (dx: number) => setN(w0 + dx) })());
-  sp.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setN($('imNav').offsetWidth + (e.key === 'ArrowLeft' ? -16 : 16)) };
-}
-
-/* More filters */
 const NODATA: [string, string][] = [['Free float', 'no free-float data yet'], ['Board (Main, Development, Acceleration)', 'no board data yet'], ['Special notations (UMA, suspension)', 'no notation data yet'], ['Fundamentals (PER, PBV, ROE, dividend yield)', 'no financial statements yet']];
-const tri = (g: string, c: { v: string; t: string; n: number }) => { const s = stOf(g, c.v); return `<button type="button" class="btn pc${s === 'in' ? ' on' : s === 'out' ? ' ex' : ''}" data-a="tri:${g}:${esc(c.v)}" aria-pressed="${s ? 'true' : 'false'}" aria-label="${esc(c.t)}: ${s === 'in' ? 'included' : s === 'out' ? 'excluded' : 'no filter'}">${s ? ic(s === 'in' ? 'check' : 'x') : ''}${esc(c.t)} <i>${nf(c.n)}</i></button>` };
-function moreWin() {
-  const u = U(), un = rowsU.filter(r => !r.sector).length, hc = hiddenCounts(rowsU), hint = '<span>Click to include, again to exclude, again to clear</span>';
-  const ind = () => { const secs = lst('sectors_in'); let xs = choices('industry'); if (V.onlySec && secs.length) { const ok = new Set(rowsU.filter(r => secs.includes(r.sector!)).map(r => r.industry)); xs = xs.filter(x => ok.has(x.v) || stOf('industry', x.v)) } return `<div class="wrp">${xs.map(c => tri('industry', c)).join('')}</div>` };
-  const vals = ctx.entries.filter(e => e.available && e.key !== Cap.CAP_ENTRY && e.opts.some(o => o.kind === 'value' && !o.disabled)), gs = SEC.filter(s => s[0] !== 'EDGE');
-  const mrow = (f: Card) => { const i = S.universe.filters.indexOf(f), e = ctx.byKey.get(f.entry!)!, o = Fo.optOf(e, f), os = e.opts.filter(x => x.kind === 'value' && !x.disabled); return `<div class="mf"><select class="sel" data-f="${i}" data-fk="key" aria-label="Metric">${gs.map(([k, t]) => { const xs = vals.filter(x => x.group === k); return xs.length ? `<optgroup label="${t}">${optsH(xs.map(x => [x.key, x.label]), f.entry!)}</optgroup>` : '' }).join('')}</select><select class="sel" data-f="${i}" data-fk="op" aria-label="Comparison">${optsH(os.map(x => [x.key, x.label]), f.opt!)}</select><span class="vrow"><input class="inp" type="number" step="any" data-f="${i}" data-fk="value" value="${esc(f.value)}" aria-label="${o?.between ? 'From' : 'Value'}">${o?.between ? unit('–') + `<input class="inp" type="number" step="any" data-f="${i}" data-fk="value2" value="${esc(f.value2)}" aria-label="To">` : ''}${unit(Fo.displayUnit(o?.unit))}</span>${xb('Remove this filter', 'fdel:' + i)}</div>` };
-  const B: Record<string, () => string> = {
-    sector: () => `<div class="wrp">${choices('sector').map(c => tri('sector', c)).join('')}</div>${un ? `<label class="one"><input type="checkbox" data-u="unc"${u.include_unclassified ? ' checked' : ''}>Keep the ${pl(un, 'stock')} without a sector</label>` : ''}`,
-    industry: ind, index: () => `<div class="wrp">${choices('index').map(c => tri('index', c)).join('')}</div>`, group: () => `<div class="wrp">${choices('group').map(c => tri('group', c)).join('')}</div><p class="nt">Groups as listed by Stockbit. They do not prove who owns or controls a company.</p>`,
-    liq: () => `<div class="fr"><span>Value traded a day, 20-session average</span>${advRow()}<span>Price</span><div class="vrow cr">${unit('At least Rp')}<input class="inp" type="number" min="0" step="any" data-u="price" value="${u.price_min ?? ''}" placeholder="any" aria-label="Price, at least"></div><span>Price history</span><div class="vrow cr">${unit('At least')}<input class="inp" type="number" min="1" step="1" data-u="hist" value="${u.min_history_bars ?? ''}" placeholder="any" aria-label="Daily bars, at least">${unit('daily bars')}</div><span>Only these stocks</span><input class="inp" type="text" data-u="tickers" value="${esc((u.tickers || []).join(', '))}" placeholder="BBCA, TLKM" aria-label="Only these stocks"></div>`,
-    cap: () => { const r = Cap.capRangeOf(S.universe.filters), b = Cap.bucketOf(r); return `<div class="wrp">${Cap.CAP_BUCKETS.map(x => `<button type="button" class="btn pc${b === x.name ? ' on' : ''}" aria-pressed="${b === x.name}" data-a="cap:${x.name}">${x.name} <i>${esc(Cap.capRangeText(x))}</i></button>`).join('')}</div>${capRow(r)}` },
-    metric: () => `${mfs().map(mrow).join('')}<button type="button" class="btn sm" data-a="fadd"${mfs().length >= FMAX ? ` disabled title="At most ${FMAX} metric filters"` : ''}>${ic('plus')}Add a metric filter</button>`,
-    quality: () => `<div class="tg"><span>Hide stocks without a trade on ${day(ED)}<small>${pl(hc.stale, 'stock')}. Shown with a remark while this is off.</small></span>${sw(!!u.traded_on_eval_date, 'Hide stale stocks', 'uq:traded_on_eval_date')}</div><div class="tg"><span>Hide stocks with a price break<small>${pl(hc.breaks, 'stock')} with a split or another jump that distorts the history.</small></span>${sw(!!u.exclude_price_breaks, 'Hide price breaks', 'uq:exclude_price_breaks')}</div>` };
-  const gsS = F_GROUPS.filter(g => !V.fset || g[2]());
-  return `<div class="ov"><div class="dialog" style="--w:980px" role="dialog" aria-modal="true" aria-label="More filters"><div class="dialog-head"><strong>More filters</strong>${xb('Close', 'close')}<p>Which stocks take part, before any indicator is checked.</p></div><div class="win2 fw"><nav class="nav" aria-label="Filter groups">${F_GROUPS.map(([k, t, s]) => `<button type="button" data-a="fg:${k}"${k === V.fgrp ? ' class="on" aria-current="true"' : ''}><span>${t}</span><small>${esc(s() || 'All stocks')}</small></button>`).join('')}<hr><button type="button" data-a="fg:na"${V.fgrp === 'na' ? ' class="on" aria-current="true"' : ''}><span>Not available yet</span><i>${NODATA.length}</i></button></nav>
-<div class="lst fsc" data-sc="f">${gsS.map(([k, t]) => `<div class="sect" data-fs="${k}"><h3>${t} ${['sector', 'industry', 'index', 'group'].includes(k) ? hint : ''}${k === 'industry' ? `<span class="sw">Only in the chosen sectors${sw(V.onlySec, 'Only in the chosen sectors', 'onlysec')}</span>` : ''}</h3>${B[k]()}</div>`).join('') || '<div class="sect"><p class="nt">No filter is set.</p></div>'}${V.fset ? '' : `<div class="sect" data-fs="na"><h3>Not available yet</h3>${NODATA.map(([a, b]) => `<p class="na"><b>${a}</b> ${b}</p>`).join('')}</div>`}</div></div>
-<div class="dialog-foot"><button type="button" class="btn" data-a="ureset">${ic('a-reset')}Reset filters</button><label class="one"><input type="checkbox" data-u="fset"${V.fset ? ' checked' : ''}>Show only filters that are set</label><span class="gr"></span><span id="fcnt">${count()}</span><button type="button" class="btn primary" data-a="close">Done</button></div></div></div>`;
-}
-function bindSpy(l: HTMLElement) { l.onscroll = () => { if (Date.now() < spyHold) return; const L = document.querySelector<HTMLElement>('.fsc')!; let k = ''; L.querySelectorAll<HTMLElement>('[data-fs]').forEach(s => { if (s.offsetTop - L.offsetTop <= L.scrollTop + 24) k = s.dataset.fs! }); if (L.scrollTop + L.clientHeight >= L.scrollHeight - 2) k = 'na'; if (k && k !== V.fgrp) { V.fgrp = k; document.querySelectorAll<HTMLElement>('.nav button').forEach(b => { const o = b.dataset.a === 'fg:' + k; b.classList.toggle('on', o); o ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current') }) } } }
+
 const uLite = () => { edited(); const c = count(); if ($('cnt')) $('cnt').innerHTML = c; if ($('fcnt')) $('fcnt').innerHTML = c; head(); staleBar() };
 function ufield(el: HTMLInputElement, typing: boolean) {
   const k = el.dataset.u!, u = U(), n = el.value.trim() === '' ? null : Number(el.value), ok = n == null || (Number.isFinite(n) && n >= 0);
-  if (k === 'unc') { u.include_unclassified = el.checked; return edited(), redraw() } if (k === 'fset') { V.fset = el.checked; return drawWin() }
-  if (k === 'tickers') { if (typing) return; const xs = el.value.toUpperCase().split(/[\s,;]+/).filter(Boolean), bad = xs.filter(x => !byTk.has(x)); u.tickers = xs.filter(x => byTk.has(x)); if (!u.tickers.length) u.tickers = null; edited(); redraw(); if (bad.length) toast(`Not an IDX stock here: ${bad.join(', ')}`); return }
   if (!ok) { el.setAttribute('aria-invalid', 'true'); return } el.removeAttribute('aria-invalid');
-  if (k === 'adv') u.adv20_min_idr = n ? n * 1e9 : null; if (k === 'price') u.price_min = n || null; if (k === 'hist') u.min_history_bars = n ? Math.round(n) : null;
+  if (k === 'adv') u.adv20_min_idr = n ? n * 1e9 : null;
   if (k === 'capmin' || k === 'capmax') { const r = { ...Cap.capRangeOf(S.universe.filters), [k === 'capmin' ? 'min' : 'max']: n }; if (r.min != null && r.max != null && r.min > r.max) { el.setAttribute('aria-invalid', 'true'); return } S.universe.filters = Cap.withCapRange(S.universe.filters, r) }
   if (typing) return uLite(); edited(); redraw();
 }
-function ffield(el: HTMLInputElement, typing: boolean) {
-  const f = S.universe.filters[Number(el.dataset.f)], k = el.dataset.fk!; if (!f) return;
-  if (k === 'key') { const e = ctx.byKey.get(el.value)!; S.universe.filters[Number(el.dataset.f)] = mfOf(e, f.id) } else if (k === 'op') { f.opt = el.value; const o = Fo.optOf(ctx.byKey.get(f.entry!)!, f); if (o?.between && f.value2 === '') f.value2 = f.value } else (f as any)[k] = el.value.trim() === '' ? '' : Number(el.value);
-  if (typing) return uLite(); edited(); redraw();
-}
-const mfOf = (e: Entry, id?: string) => { const o = e.opts.find(x => x.key === e.def.opt && x.kind === 'value' && !x.disabled) || e.opts.find(x => x.kind === 'value' && !x.disabled)!; const c = Fo.newCard(e, S.universe.filters.map(f => f.id), { opt: o.key }); if (c.value === '') c.value = 0; if (id) c.id = id; return c };
 
 /* ---- actions ---- */
-const all = () => { head(); bar(); builder(); results(); detail(); if (V.win === 'add') drawAdd() };
-const redraw = () => { all(); if (V.win === 'more') drawWin(); if (popK) drawPop() };
+const all = () => { head(); bar(); builder(); results(); detail() };
+const redraw = () => { ctx.stale = pending(); all(); filtersChanged(); if (popK) drawPop() };
 const run = (f: () => void) => { f(); edited(); redraw() };
 const download = (t: string, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) };
 const framed = (() => { try { return window.self !== window.top } catch { return true } })();   // a viewer's frame may not start a download
@@ -528,23 +445,18 @@ const ACT: Record<string, (a: string, el: HTMLElement) => void> = {
   delm: id => { const m = ctx.metrics!.find((x: any) => x.item_id === id) as any; ask({ t: `Delete ${m.name}?`, p: 'Conditions that already use it keep their numbers.', b: '', ok: 'Delete metric', go: () => { ctx.metrics = ctx.metrics!.filter((x: any) => x !== m); S.cards.forEach(c => { if (c.metric?.item_id === id) delete c.metric }); keepLists(); toast(`${m.name} deleted`) } }) },
   dels: id => { const m = ctx.saved!.find((x: any) => x.item_id === id) as any; ask({ t: `Delete ${m.name}?`, p: 'The saved screen is removed. What is open now stays.', b: '', ok: 'Delete screen', go: () => { ctx.saved = ctx.saved!.filter((x: any) => x !== m); if (S.source?.kind === 'saved' && S.source.item_id === id) S.source = null; keepLists(); toast(`${m.name} deleted`) } }) },
   tab: k => { V.tab = k; builder() }, hide: () => { V.hide = !V.hide; builder(); fitRows() }, rename: () => { V.rename = true; head() }, fold: () => { V.fold = !V.fold; bar(); fitRows() }, pcat: k => { V.pcat = k; bar(); fitRows() },
-  bar: k => { V.bar = Number(k); V.gal = V.fold = false; store.set('scrmock.bar', V.bar); closePop(); gallery(); bar(); fitRows(); scrollTo(0, 0) }, gal: () => { V.gal = !V.gal; closePop(); gallery(); if (!V.gal) { bar(); fitRows() } scrollTo(0, 0) },
   uclr: k => run(() => { U()[k] = k === 'tickers' ? [] : null }), fdelid: id => run(() => { S.universe.filters = S.universe.filters.filter(q => q.id !== id) }),
-  hdone: () => { const a = popA; closePop(); a?.focus() }, hrun: () => { closePop(); if (pending()) screenNow() }, cz: k => { const e = [...document.querySelectorAll<HTMLElement>('.czb')].find(x => x === document.activeElement), s = (e?.dataset.s || '') + k; V.cz = V.cz === s ? '' : s; drawAdd() },
+  hdone: () => { const a = popA; closePop(); a?.focus() }, hrun: () => { closePop(); if (pending()) screenNow() },
   dups: id => { const s = ctx.saved!.find((x: any) => x.item_id === id) as any; let n = s.name + ' copy', i = 2; while (ctx.saved!.some((x: any) => x.name === n)) n = `${s.name} copy ${i++}`; ctx.saved = [{ ...s, item_id: nid(), name: n, when: now() }, ...ctx.saved!]; keepLists(); all(); toast(`${n} saved`) },
   logic: k => run(() => { S.logic = k as any; if (k === 'at_least') S.atLeast = Math.max(1, Math.min(S.atLeast, St.activeCards().length || 1)) }),
   clear: () => { const old = S.cards, on = [...V.open]; run(() => { S.cards = []; S.errors = {}; V.open.clear() }); toast('Conditions cleared', () => run(() => { S.cards = old; old.forEach(check); on.forEach(x => V.open.add(x)) })) },
   card: id => { V.open.has(id) ? V.open.delete(id) : V.open.add(id); builder() }, on: id => run(() => { const c = S.cards.find(x => x.id === id)!; c.on = !c.on }),
   del: id => { const i = S.cards.findIndex(c => c.id === id), c = S.cards[i], n = Fo.cardName(St.entryOf(c), c); run(() => { S.cards = S.cards.filter(x => x !== c); delete S.errors[id]; Tf.rebase() }); toast(`${n} removed`, V.win ? undefined : () => run(() => { S.cards.splice(i, 0, c); check(c) })) },
   mode: a => { const [id, m] = a.split(':'), c = S.cards.find(x => x.id === id)!, e = St.entryOf(c)!; if (m === 'c') { S.open.add(id); return builder() } S.open.delete(id); const cus = Fo.isCustom(e, c) || S.errors[id]; c.params = En.withPins(e, En.defaultParams(e), c.opt); Fo.syncMetric(c); S.errors[id] = {}; check(c); if (cus) edited(); all() },
-  add: () => { V.addQ = ''; V.addView = 'all'; openWin('add') }, quick: k => { const e = ctx.byKey.get(k)!; if (addCard(e)) { all(); toast(`${e.label} added`) } },
-  addi: k => { const e = ctx.byKey.get(k)!, { id: _i, ...d } = draftOf(e); if (S.errors[draftId(e)]) return toast('Fix the marked field first.'); if (addCard(e, structuredClone(d))) { if (V.win) V.open.delete(S.cards[S.cards.length - 1].id); all(); toast(`${e.label} added`); const l = $('condList'); if (l) l.scrollTop = l.scrollHeight } }, nop: () => {},
-  fav: k => { V.fav.has(k) ? V.fav.delete(k) : V.fav.add(k); store.set('scrmock.fav', [...V.fav]); drawAdd() }, nav: k => navTo(k),
-  menu: (k, el) => { if (k.startsWith('hc:')) V.tab = 'cond'; menu(k, el) }, more: g => { if (g) V.fgrp = g; else V.fgrp = 'sector'; V.fset = false; openWin('more') }, close: () => closeWin(), undo: () => { const f = undoFn; $('toast').innerHTML = ''; f?.() },
-  fg: k => { V.fgrp = k; if (V.fset) { V.fset = false; drawWin() } spyHold = Date.now() + 250; const L = document.querySelector<HTMLElement>('.fsc')!, s = L.querySelector<HTMLElement>(`[data-fs="${k}"]`); document.querySelectorAll<HTMLElement>('.nav button').forEach(b => { const o = b.dataset.a === 'fg:' + k; b.classList.toggle('on', o) }); if (s) L.scrollTop = s.offsetTop - L.offsetTop },
-  tri: a => { const i = a.indexOf(':'); run(() => cycle(a.slice(0, i), a.slice(i + 1))) }, lclear: g => run(() => { for (const k of LISTS[g]) U()[k] = [] }), ureset: () => run(() => { S.universe = St.freshUniverse() }), uq: k => run(() => { U()[k] = !U()[k] }), onlysec: () => { V.onlySec = !V.onlySec; drawWin() },
+  add: () => { closePop(); V.tab = 'cond'; openAddCondition() }, quick: k => { const e = ctx.byKey.get(k)!; if (addCard(e)) { all(); toast(`${e.label} added`) } },
+  menu: (k, el) => { if (k.startsWith('hc:')) V.tab = 'cond'; menu(k, el) }, more: g => { closePop(); openFilters(g || undefined) }, close: () => closeWin(), undo: () => { const f = undoFn; $('toast').innerHTML = ''; f?.() },
+  lclear: g => run(() => { for (const k of LISTS[g]) U()[k] = [] }), ureset: () => run(() => { S.universe = St.freshUniverse() }), uq: k => run(() => { U()[k] = !U()[k] }),
   cap: n => run(() => { S.universe.filters = n ? Cap.toggleBucket(S.universe.filters, n) : Cap.withCapRange(S.universe.filters, { min: null, max: null }) }), adv: v => { run(() => { U().adv20_min_idr = Number(v) || null }); closePop() }, tf: t => { closePop(); Tf.setBase(t) },
-  fadd: () => run(() => { S.universe.filters.push(mfOf(ctx.byKey.get('I13')!)) }), fdel: i => run(() => { S.universe.filters.splice(Number(i), 1) }),
   csv: () => { closePop(); csv(shown()) }, bulkcsv: () => csv(shown().filter(r => S.sel.has(r.ticker))), dup: () => { closePop(); S.name = S.name + ' copy'; S.source = null; S.dirty = false; all(); toast('Duplicated. Save it to keep it.') }, method: () => ask({ t: 'Method and sources', b: `<p class="nt">${esc(Tx.methodText(ED))}</p>` }),
   bulkw: () => { S.sel.forEach(t => ctx.watch!.add(t)); keepLists(); const n = S.sel.size; S.sel.clear(); results(); toast(`${pl(n, 'stock')} added to the watchlist`) }, clearsel: () => { S.sel.clear(); results() },
   watch: t => { const w = ctx.watch!; w.has(t) ? w.delete(t) : w.add(t); keepLists(); results(); toast(w.has(t) ? `${t} added to the watchlist` : `${t} removed from the watchlist`) },
@@ -559,6 +471,7 @@ const ACT: Record<string, (a: string, el: HTMLElement) => void> = {
 const themeH = () => `<span id="thm">${seg([['light', 'Terang'], ['dark', 'Gelap']], document.documentElement.classList.contains('dark') ? 'dark' : 'light', 'Tema', 'theme')}</span>`;
 let dragged = false, downOn: EventTarget | null = null, upOn: EventTarget | null = null; document.addEventListener('pointerdown', ev => { downOn = ev.target }, true); document.addEventListener('pointerup', ev => { upOn = ev.target }, true);
 document.addEventListener('click', ev => {
+  if ((ev.target as HTMLElement).closest?.('.oldwin')) return;
   const t = ev.target as HTMLElement, a = t.closest<HTMLElement>('[data-a]');
   if (popK && t.isConnected && !t.closest('.mn,.bpk-pop') && !(popK === 'look' && t.closest('.lk')) && !(a && a.dataset.a === 'menu:' + popK)) closePop();
   if (t.classList.contains('ov') || t.classList.contains('im')) return downOn === t && upOn === t ? closeWin() : undefined;   // not at the end of a drag
@@ -568,30 +481,30 @@ document.addEventListener('click', ev => {
 const isNum = (e: any) => e.type === 'number';
 document.addEventListener('input', ev => {
   const el = ev.target as HTMLInputElement, d = el.dataset;
-  if (isNum(el)) { if (d.c) return field(el, true); if (d.u) return ufield(el, true); if (d.fk) return ffield(el, true); if (el.id === 'atl') { const v = Number(el.value), ok = Number.isInteger(v) && v >= 1 && v <= Math.max(1, St.activeCards().length); ok ? el.removeAttribute('aria-invalid') : el.setAttribute('aria-invalid', 'true'); if (ok) { S.atLeast = v; edited(); head(); staleBar() } } return }
+  if (el.closest('.oldwin')) return;
+  if (isNum(el)) { if (d.c) return field(el, true); if (d.u) return ufield(el, true); if (el.id === 'atl') { const v = Number(el.value), ok = Number.isInteger(v) && v >= 1 && v <= Math.max(1, St.activeCards().length); ok ? el.removeAttribute('aria-invalid') : el.setAttribute('aria-invalid', 'true'); if (ok) { S.atLeast = v; edited(); head(); staleBar() } } return }
   if (el.id === 'fq') { S.q = el.value; S.page = 1; results() } if (el.id === 'pq') { popQ = el.value; drawPop() } if (el.id === 'lkq') { popQ = el.value; if (!popQ.trim()) return closePop(); popK = 'look'; popA = el.closest('.srch'); drawPop() }
   if (el.id === 'sn' || el.id === 'mn') { const has = (el.id === 'sn' ? ctx.saved : ctx.metrics)!.some((x: any) => x.name === el.value.trim()); $('snn').className = 'nt'; $('snn').textContent = has ? `A ${el.id === 'sn' ? 'screen' : 'metric'} with this name exists. Saving replaces it.` : '' }
 });
 document.addEventListener('change', ev => {
   const el = ev.target as HTMLInputElement, d = el.dataset;
+  if (el.closest('.oldwin')) return;
   if (d.m) { const i = d.m.indexOf(':'), k = d.m.slice(0, i), v = d.m.slice(i + 1); if (k === 'uq') return ACT.uq(v, el); if (k === 'col') { const c = Xc.chosenColumns(); Xc.setColumns(el.checked ? [...c, v] : c.filter(x => x !== v)); return redraw() } return run(() => { const [a, o] = LISTS[k]; U()[o] = lst(o).filter(x => x !== v); U()[a] = lst(a).filter(x => x !== v); if (el.checked) U()[a].push(v) }) }
   if (d.uq) return ACT.uq(d.uq, el);
   if (d.sel) { el.checked ? S.sel.add(d.sel) : S.sel.delete(d.sel); return results() } if (el.id === 'selall') { const rows = [...document.querySelectorAll<HTMLElement>('tr[data-tk]')].map(r => r.dataset.tk!); rows.forEach(t => el.checked ? S.sel.add(t) : S.sel.delete(t)); return results() }
   if (el.id === 'per') { S.perPage = Number(el.value); S.page = 1; return results() } if (el.id === 'rn') return;
-  if (isNum(el)) return; if (d.c) return field(el, false); if (d.u) return ufield(el, false); if (d.fk) return ffield(el, false);
+  if (isNum(el)) return; if (d.c) return field(el, false); if (d.u) return ufield(el, false);
 });
 const endRename = (keep: boolean) => { const i = $('rn') as HTMLInputElement; if (!V.rename || !i) return; V.rename = false; const n = i.value.trim(); if (keep && n && n !== S.name) { S.name = n; if (S.source) S.dirty = true } all() };
 document.addEventListener('focusout', ev => { if ((ev.target as HTMLElement).id === 'rn') setTimeout(() => endRename(true)) });
 document.addEventListener('keydown', ev => {
   const t = ev.target as HTMLElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && !['checkbox'].includes((t as HTMLInputElement).type);
   if (t.id === 'rn' && (ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); return endRename(ev.key === 'Enter') }
-  if (ev.key === 'Escape') { if (document.querySelector('.bpk-pop')) return; if (popK) { const a = popA; closePop(); a?.focus(); return } if (V.win) return closeWin() }
+  if (ev.key === 'Escape') { if (document.querySelector('.bpk-pop')) return; if (ev.defaultPrevented) return; if (escapeOld()) { ev.preventDefault(); return } if (popK) { const a = popA; closePop(); a?.focus(); return } if (V.win) return closeWin() }
+  if (oldOpen()) return;
   if ((t.id === 'sn' || t.id === 'mn') && ev.key === 'Enter') { ev.preventDefault(); return ACT.ok('', t) }
   if (t.id === 'lkq' && ev.key === 'Enter') { const b = $('pop').querySelector<HTMLElement>('[data-a^="look:"]'); if (b) b.click(); return }
   if (popK && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !isNum(t) && t.tagName !== 'SELECT') { const xs = [...$('pop').querySelectorAll<HTMLElement>('.menu-item:not([disabled]),.menu-item input:not([disabled])')].filter(x => x.tagName !== 'LABEL'), i = xs.indexOf(t); if (xs.length) { ev.preventDefault(); xs[(i + (ev.key === 'ArrowDown' ? 1 : -1) + xs.length) % xs.length].focus() } return }
-  if (V.win === 'add') { const rows = [...document.querySelectorAll<HTMLElement>('.im-row')], i = rows.indexOf(t.closest('.im-row') as HTMLElement);
-    if (ev.key === '/' && t.id !== 'imSearch') { ev.preventDefault(); return $('imSearch').focus() } if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !(t.tagName === 'SELECT' || isNum(t))) { if (t.classList.contains('im-split')) return; ev.preventDefault(); const n = i + (ev.key === 'ArrowDown' ? 1 : -1); return (n < 0 ? $('imSearch') : rows[Math.min(n, rows.length - 1)])?.focus() }
-    if (ev.key === 'Enter' && t.classList.contains('im-row')) { ev.preventDefault(); return t.click() } if (ev.key === 'Enter' && t.id === 'imSearch' && V.addQ.trim()) { ev.preventDefault(); return rows[0]?.click() } }
   if (V.win && ev.key === 'Tab') { const f = [...$('layer').querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"]),input:not([disabled]),select,[tabindex="0"]')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1]; if (ev.shiftKey && t === a) { ev.preventDefault(); z.focus() } else if (!ev.shiftKey && t === z) { ev.preventDefault(); a.focus() } return }
   if (V.win) return;
   if ((ev.altKey && ev.code === 'KeyS') || ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter')) { ev.preventDefault(); if (pending()) screenNow(); return }
@@ -628,8 +541,10 @@ document.addEventListener('pointerdown', ev => {
     g3.append(g) }
   let f = 0; const ro = new ResizeObserver(() => { f ||= requestAnimationFrame(() => { f = 0; place() }) }); [g3, host.lw, host.rw].forEach(x => ro.observe(x)); addEventListener('resize', apply); new MutationObserver(apply).observe(g3, { attributes: true, attributeFilter: ['class'] }); apply() }
 const theme = () => { document.documentElement.classList.toggle('dark', document.documentElement.dataset.theme === 'dark'); $('thm').outerHTML = themeH() };
-gallery(); theme(); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-(window as any).__m = { S, ctx, V, eng, load, screenNow, pending, all, byKey: ctx.byKey, addCard, colorOf, ACT };
+theme(); bindOld(); bar();
+// the columns are evened again when the results box changes its width (a panel dragged, a side closed)
+let wide = 0; new ResizeObserver(() => { const x = $('res').clientWidth; if (x !== wide) { wide = x; requestAnimationFrame(fitRows) } }).observe($('res')); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+(window as any).__m = { openAddCondition, openFilters, S, ctx, V, eng, load, screenNow, pending, all, byKey: ctx.byKey, addCard, colorOf, ACT };
 const first = St.presetOf('bavg')!; load(first.definition, first.name, { kind: 'preset', id: 'bavg' }); V.open.add(S.cards[S.cards.length - 1].id); screenNow(true); requestAnimationFrame(() => { fitRows(); $('app').dataset.ready = '1' });
 // a new version of the page keeps the screen that is open (claude.ai viewer)
 const hot = (window as any).claude?.hot; hot?.snapshot?.(() => ({ def: St.definitionOf(), name: S.name, source: S.source })); hot?.ready?.((d: any) => { if (d?.def) { load(d.def, d.name, d.source); screenNow(true) } });

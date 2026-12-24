@@ -40,3 +40,10 @@ export function rebase() {
 /** a card's timeframe: the base clears its own */`],
 ];
 export const cardTf = { name: 'card-tf', setup(b) { b.onLoad({ filter: /screener\/src\/timeframes\.ts$/ }, a => ({ loader: 'ts', contents: tfEdits.reduce((s, [x, y]) => swap(s, x, y), rd(a.path)) })) } };
+// the Add window keeps the timeframe picked on a row, whichever is shorter (both options)
+export const addEdits = [
+    ['import { capAllowsAdd,', 'import { rebase, capAllowsAdd,'],
+    ['  const own = ownTf(r.tf);\n  if (own && !dailyOnlyOf(c)) c.tf = own;', '  if (r.tf && r.tf !== S.timeframe && !dailyOnlyOf(c)) c.tf = r.tf;'],
+    ["own = ownTf(el.value); if (own) r.tf = own; else delete r.tf }", "own = el.value; if (own) r.tf = own }"],
+    ['    S.cards.push(c);\n  }', '    S.cards.push(c); const was = S.timeframe; rebase(); if (S.timeframe !== was) ui.refresh("all");\n  }'],
+];

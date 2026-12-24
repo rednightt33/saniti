@@ -677,7 +677,8 @@ names what to measure.
 - **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
   two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
-  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
+  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed); M1067 (a
+  mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1").
 
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
@@ -711,7 +712,8 @@ names what to measure.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
-  tables before the fix, and the Pattern Scan's heads 3 px beside their figures).
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
+  table left `width:100%` with automatic layout: a wide strip after Stock).
 
 ## Index
 
@@ -1070,6 +1072,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
 | M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
+| M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
 
 ### Checker findings with no ERRORS entry
 

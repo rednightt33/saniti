@@ -1,6 +1,6 @@
 /* The changes of option A to the page's own sources, written into the bundle only (apps/edge-bff is not touched). Each
    one replaces a line that must be there exactly once, so the build stops when the page changes. */
-import path from 'node:path'; import { E, rd, swap, tfEdits } from '../shared.mjs';
+import path from 'node:path'; import { addEdits, E, rd, swap, tfEdits } from '../shared.mjs';
 const SRC = path.join(E, 'screener/src');
 const L = {
   // the stock panel without a chart: "Why it passed" is the first view, "Stock vs IHSG" the second
@@ -14,12 +14,7 @@ const L = {
   ],
   'layout/panes.ts': [['<span class="rail-t rail-l">Display chart</span>', '<span class="rail-t rail-l">Stock detail</span>'], ["rRail.title = 'Display chart';", "rRail.title = 'Stock detail';"], ['`Display chart${S.pick', '`Stock detail${S.pick'], ["'Resize the chart panel'", "'Resize the stock panel'"]],
   'timeframes.ts': tfEdits,
-  'add-condition.ts': [
-    ['import { capAllowsAdd,', 'import { rebase, capAllowsAdd,'],
-    ['  const own = ownTf(r.tf);\n  if (own && !dailyOnlyOf(c)) c.tf = own;', '  if (r.tf && r.tf !== S.timeframe && !dailyOnlyOf(c)) c.tf = r.tf;'],
-    ["own = ownTf(el.value); if (own) r.tf = own; else delete r.tf }", "own = el.value; if (own) r.tf = own }"],
-    ['    S.cards.push(c);\n  }', '    S.cards.push(c); const was = S.timeframe; rebase(); if (S.timeframe !== was) ui.refresh("all");\n  }'],
-  ],
+  'add-condition.ts': addEdits,
   // a daily-only card says why under its rule, when it is open
   'builder.ts': [
     ['import { cardTf, cardTfHtml,', 'import { dailyOnlyOf, tfLive, cardTf, cardTfHtml,'],

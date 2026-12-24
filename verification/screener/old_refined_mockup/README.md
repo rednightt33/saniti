@@ -86,3 +86,16 @@ The user chose option B: "Opsi B tapi dengan catatan yang saya SS 1 di OPSI B di
 Checked by the author only: each of the ten by mouse (every menu, a preset, a tick, remove, reset, the "Not available yet" list, fold), light and
 dark, no page error, no request to another host, no sideways scroll at 360 to 1536 px. Font sizes, weights, colours and row heights of the table read
 the same as in the attached file. Bar heights at 1384 px: 152, 216, 160, 148, 190, 58, 212, 166, 152, 334 px (options 1 to 10).
+
+## Option B after the user's second review (2026-12-24)
+
+The user, with four screenshots: "pake opsi 1", "more filters (di SS) pakai modelan old screener saja, di sesuaikan font
+dll mengikuti yang baru", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1
+dengan yang ada di OLD screener saat ini". Built in `interactive/` (ERRORS M1067):
+
+- One filter bar, number 1 ("two rows"); the other nine and their switch are gone.
+- "Add a condition" and "More filters" are the current page's own code (`oldwin.ts` mounts `add-condition.ts` and
+  `universe-ui.ts`), its `screener.css` scoped to the two windows (`scope.mjs`) with the mockup's colours and type sizes.
+- The results table shares its free width into equal gaps (`columns.ts`, `UI_TABLES_LAYOUT.md` T1); a long company name
+  ends in "…" (whole in its title) where it alone would widen the gap after "Stock".
+- Open: the user's review; the page itself is unchanged.

@@ -21929,3 +21929,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   runs on the stand-in server (`serve.mjs`: drawings kept in memory).
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
+
+### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-24, with screenshots of the interactive mockup: "more filters (di SS) pakai modelan old
+  screener saja", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan
+  yang ada di OLD screener saat ini".
+- **Root cause (VERIFIED in the mockup's source and in the browser):**
+  1. The windows "Add a condition" and "More filters" were written by hand in `interactive/app.ts` (after the Terminal's
+     Indicators window and from memory), although the mockup already ran on the page's own `state.ts`, so the page's
+     `add-condition.ts` and `universe-ui.ts` could be mounted as they are. A redrawn window drifts in its title, columns,
+     rows and footer.
+  2. The results table had no `UI_TABLES_LAYOUT.md` T1 step (`width:100%` with automatic layout, T1's own wrong example),
+     and the gaps were not measured before the file was sent.
+- **Solution:** `interactive/oldwin.ts` mounts the page's two windows; the page's `screener.css` is scoped to them
+  (`interactive/scope.mjs`); `interactive/columns.ts` shares the free width into equal gaps with `shared/table-fit.ts`
+  `gapSpread`. Found by the author while fixing it: the first `scope.mjs` cut `:root` off `:root:not(.dark)…`, so a
+  light-theme rule of the page also held in the dark theme (white group bands); the root part is now kept.
+- **Verified by the author:** every element of both windows compared with the page's (box, font, colour, border):
+  "Add a condition" 224 elements, no difference in light and dark; "More filters" 203 elements, 5 differences, all from
+  the mockup's type scale (two notes 12 px instead of 11.5 px). The median row's gaps are equal at 1152, 1366, 1384, 1536
+  and 1920 px, within 9 px at 1280 px (the columns near their narrowest); 22 clicks through both windows without an error.
+- **Lesson:** a mockup of a window that exists mounts the page's own code instead of redrawing it; a mockup's table gets
+  its T1 step and is measured before it is sent. KNOWN SLOP KS-38, KS-40.
