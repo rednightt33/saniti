@@ -27,11 +27,14 @@ const bpk = scr.split('\n').filter(l => /^(div)?\.(bpk|seg\.bpk)/.test(l)).map(l
 if (!im.includes('.im-rz-c') || !bpk.includes('.bpk-pop')) throw new Error('build.mjs: the Terminal window or the broker picker moved in its stylesheet');
 const css = []; for (const t of [rd(path.join(DS, 'spec-v1.2.css')), rd(path.join(DS, 'edge-canonical.css')), im, bpk, rd(path.join(E, 'shared/broker-row.css')), rd(path.join(here, '../refined.css')), rd(path.join(here, 'page.css'))]) css.push((await esbuild.transform(t, { loader: 'css', minify: true })).code);
 const font = fs.readFileSync(path.join(E, 'static/fonts/inter-latin-wght-normal.woff2')).toString('base64');
+// the action icons of the page itself (24-unit drawings; the stroke scaled to the sprite's 1.6 px at 16 px), and a play mark
+const src = rd(path.join(E, 'screener/src/icons.ts')), own = n => { const m = src.match(new RegExp(`\\b${n}:'([^']+)'`)); if (!m) throw new Error('build.mjs: no icon ' + n); return m[1] };
+const acts = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[...['copy', 'terminal', 'reset', 'save', 'export'].map(n => [n, own(n)]), ['play', '<path d="M7 4.5v15l12-7.5Z"/>']].map(([n, d]) => `<symbol id="i-a-${n}" viewBox="0 0 24 24"><g stroke-width="2.2">${d}</g></symbol>`).join('')}</defs></svg>`;
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Screener · contoh interaktif (data buatan)</title>
 <meta name="claude:search" content="Interactive mockup of a stock screener page, on made-up data. A person combines indicators and filters, presses Screen now, sorts the results, and reads why a stock passed. Light and dark look. Also called: stock scanner, screener mockup.">
 <style>@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${font}) format('woff2')}</style>${css.map(c => `<style>${c}</style>`).join('')}</head><body>
-${rd(path.join(DS, 'icons.svg'))}
+${rd(path.join(DS, 'icons.svg'))}${acts}
 <div class="mock" lang="id"><span><b>Contoh tampilan.</b> Semua harga, volume, dan angka broker di sini data buatan, bukan data pasar.</span><span id="thm"></span></div>
 <div class="board" id="app"><main class="pg"><header class="head" id="head"></header><div class="g3" id="g3"><section class="card bl" id="bld" aria-label="Screen builder"></section><section class="card tb" id="bar" aria-label="Filters and presets"></section><section class="card rs" id="res" aria-label="Results"></section><aside class="card dt" id="det" aria-label="Stock detail"></aside></div></main></div>
 <div id="layer" hidden></div><div id="pop"></div><div id="toast"></div><div id="live" class="vh" aria-live="polite"></div>

@@ -8,8 +8,17 @@ body{background:var(--bg)}
 button{cursor:pointer}button[disabled]{cursor:default}
 /* the builder and the detail take the height of the bar and the table beside them, and scroll inside */
 .g3>.bl{height:0;min-height:100%}.g3>.dt{align-self:start}
+/* the borders of the two side panels: drag, arrow keys, double-click (screener.css .gutter, panes.ts) */
+.g3{position:relative}.gutter{position:absolute;z-index:5;width:12px;margin-left:-6px;cursor:col-resize;touch-action:none}.gutter[hidden]{display:none}
+.gutter::after{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:2px;background:transparent;transition:background .12s}
+.gutter:hover::after,.gutter:focus-visible::after{background:var(--border-2)}.gutter.drag::after{background:var(--text-3)}.gutter:focus-visible{outline:0}
+body.resizing{cursor:col-resize;user-select:none}
+/* a narrow results panel keeps the icons of its buttons and drops their words (the title names them) */
+.rs.nar .rs-h{gap:8px 10px}.rs.nar .rs-h .srch{min-width:112px}.rs.nar .rs-h .tx{display:none}
+/* the detail's actions: Copy takes the width, the two that open another page are square icons (the user's picture, 2026-12-24) */
+.g3>.dt .dt-f{grid-template-columns:minmax(0,1fr) 32px 32px}.btn.sq{width:32px;padding:0;justify-content:center}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.g3.nod{grid-template-columns:280px minmax(0,1fr)}.g3.nob{grid-template-columns:44px minmax(0,1fr) 324px}.g3.nob.nod{grid-template-columns:44px minmax(0,1fr)}
+.g3.nod{grid-template-columns:var(--lw,280px) minmax(0,1fr)}.g3.nob{grid-template-columns:44px minmax(0,1fr) var(--rw,324px)}.g3.nob.nod{grid-template-columns:44px minmax(0,1fr)}
 .scr{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
 .bl.rail{align-items:center;padding:8px 0;gap:12px}.vt{writing-mode:vertical-rl;font-size:var(--fs-12);color:var(--text-2);font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttl{display:block;flex:1;min-width:0;height:32px;padding:0;border:0;background:none;box-shadow:none;text-align:left;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -41,11 +50,16 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 .pf{display:grid;gap:3px;min-width:0;align-content:start}.pf.wd{grid-column:1/3}
 .pf>span:first-child{font-size:var(--fs-sm);color:var(--text-2);font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf>.inp,.pf>.sel,.pf .bpk-btn{width:100%;max-width:none;height:30px;font-size:var(--fs-base);padding-left:var(--s-4)}.pf>.inp{padding-right:var(--s-4)}
-.pf>small{font-size:var(--fs-xs);color:var(--text-3)}.pf>small b{font-weight:var(--fw-medium)}
-.pf.chg>.inp,.pf.chg>.sel,.pf.chg .bpk-btn{color:var(--blue-tag);border-color:var(--blue-tag);font-weight:var(--fw-semibold)}.pf.chg>small{color:var(--blue-tag)}
+.pf>small{font-size:var(--fs-xs)}.pf>small b{font-weight:var(--fw-medium)}
+/* every number a person can edit reads blue, default or changed (the user 2026-12-24; screener.css 1068-1070, .rr .inp);
+   a parameter's choice and its default line too; a changed parameter is bolder */
+input[type=number]:not([aria-invalid=true]),.pf>.inp:not([aria-invalid=true]),.pf>.sel:not([aria-invalid=true]),.pf .bpk-btn{color:var(--blue)}
+input[type=number]{font-weight:var(--fw-semibold)}input[type=number]::placeholder{color:var(--text-3);font-weight:var(--fw-regular,400)}
+.pf>.inp,.pf>.sel{font-weight:var(--fw-medium)}.pf>small{color:var(--blue-tag)}
+.pf.chg>.inp,.pf.chg>.sel,.pf.chg .bpk-btn{font-weight:var(--fw-semibold)}
 .pf .bpk{display:flex}
 .msel{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.mopt{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-12);color:var(--text-2)}.mopt input{margin:0;width:14px;height:14px}
-.inp[aria-invalid=true],.sel[aria-invalid=true]{border-color:var(--red)}
+.inp[aria-invalid=true],.sel[aria-invalid=true]{border-color:var(--red);color:var(--red-tag)}
 .ferr{font-size:var(--fs-12);line-height:1.4;color:var(--red-tag)}.ferr:empty{display:none}.ferr.full{grid-column:2/5}
 .mm{display:flex;align-items:center;gap:8px;justify-content:flex-end}.mm .pill{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 .opp{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:10px}.opp{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4) var(--s-5)}.ol.wd{grid-column:1/3}.ol{display:grid;align-content:start;gap:3px;font-size:var(--fs-12);color:var(--text-2)}.ol .sel{width:100%;max-width:none;height:28px;font-size:var(--fs-12)}
@@ -108,7 +122,7 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 .im-row .nm em{color:var(--green-tag);background:var(--green-bg)}.im-star{color:var(--border-2)}.im-row{outline:0}.im-row:hover,.im-row:focus-visible{background:var(--hover)}
 .im-row.locked{cursor:default}.im-row.locked .im-add{color:var(--text-3);background:var(--surface-2)}
 .im .im-add{padding:0}.im-search input,.im-search input:focus{box-shadow:none;border:0;padding:0}
-@container (max-width:1240px){.g3.nod{grid-template-columns:272px minmax(0,1fr)}.g3.nob{grid-template-columns:44px minmax(0,1fr) 308px}.g3.nob.nod{grid-template-columns:44px minmax(0,1fr)}}
+@container (max-width:1240px){.g3.nod{grid-template-columns:var(--lw,272px) minmax(0,1fr)}.g3.nob{grid-template-columns:44px minmax(0,1fr) var(--rw,308px)}.g3.nob.nod{grid-template-columns:44px minmax(0,1fr)}}
 @container (max-width:1330px){.rs .tbl th:nth-last-child(2),.rs .tbl td:nth-last-child(2){padding-right:12px}}
 @container (max-width:1220px){.stale .btn{display:inline-flex}.g3.nob{grid-template-columns:44px minmax(0,1fr)}.g3>.dt{height:auto;min-height:0}.g3>.dt .dt-b{overflow:visible}}
 @container (min-width:761px) and (max-width:1220px){.dt-b>.why2{grid-row:1/5}}
@@ -124,3 +138,4 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
   .ov .dialog{max-height:calc(100vh - 24px)}.dialog-foot .one{flex:1 1 100%}.toast{white-space:normal;width:max-content;max-width:calc(100vw - 32px)}
 }
 @media (max-width:760px){.mock{padding:6px 14px}.im .im-box{height:calc(100vh - 32px)}.im-row .pa{white-space:normal}}
+@container (max-width:372px){.pg .head .actions>.btn:not(.sn) .ic{display:none}}
