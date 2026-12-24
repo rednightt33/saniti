@@ -18,11 +18,13 @@ EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Termina
 import json
 import re
 
-from playwright.sync_api import Error as PlaywrightError
+import pytest
 
 from e2e_people import browser_context, sign_in, signed_in_workspace, terminal_drawn
 from test_phase3a_gates import paid_user
 from test_rights_first_paint_browser import chromium, chromium_tabs, live, live_tabs  # noqa: F401 (fixtures)
+
+PlaywrightError = pytest.importorskip('playwright.sync_api').Error
 
 # the frame's first script: what its window does while the shell holds it
 HELD = r"""

@@ -75,6 +75,14 @@ def test_every_generator_has_a_check_or_a_reason():
                          'with the reason it cannot be checked')
 
 
+def test_no_test_module_needs_a_browser_to_be_read():
+    """ERRORS M1085: this workflow reads every test module of a folder to find the marked ones, without the browser library.
+    A module that imports it at its top stops them all; `pytest.importorskip('playwright.sync_api')` skips that module alone."""
+    needs = [str(p.relative_to(ROOT)) for p in tracked('*test_*.py', '*conftest.py', '*e2e_*.py')
+             if re.search(r'^(?:from|import) playwright', p.read_text(errors='replace'), re.M)]
+    assert not needs, f"{needs}: import it with pytest.importorskip('playwright.sync_api')"
+
+
 def test_every_exemption_names_a_generator_that_exists():
     stale = sorted(set(EXEMPT) - set(generators()))
     assert not stale, f'EXEMPT names scripts that are gone or no longer generators: {stale}; remove them'
