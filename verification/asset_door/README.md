@@ -18,7 +18,7 @@ The user: "Go F0 sampai F2". Service `asset-price-loader`, cutoff 2026-12-24 05:
   291 coins begin on an older exchange.
 
 **After this report the user took 12 coins out** (USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP; UD558, 2026-12-24): 862,990 candles
-deleted, 518 coins stay. The table, the counts above and the list below are from before that.
+deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241 candles; 512 coins stay. The table, the counts above and the list below are from before that.
 
 ## The 14 FAIL
 

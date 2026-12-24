@@ -12,7 +12,8 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   6.7 GB. 70 coins skipped. Verdicts per coin, joins and the skipped list: `verification/asset_door/`.
 - **12 coins taken out the same day** (the user, UD558: "drop saja coin2 itu, tidak perlu ada"): USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP. Run
   `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
-  (status_reason `DROPPED`). To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+  (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
+  (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
