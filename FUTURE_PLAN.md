@@ -1781,11 +1781,16 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   broker's cumulative net in one stock stands still for many days, jumps by a large net in one direction within a few days,
   stands still again. Block money in is a step up, block money out a step down; a stock's figure is the steps in minus the
   steps out of all its brokers over the user's window.
-- **Not done:** no formula, no measurement, no query (the user's instruction). The definition is written after the answers.
-- **Open (pending-decisions register):** UD614 the shape (a flat part without any trade or with a net near zero; a long steep
-  rise without flat parts), UD615 the data (daily, Regular board only), UD616 the output (rupiah net or broker count; a mark in
-  the Terminal).
-- **Trigger and owner:** the user's answers to UD614-UD616; the main agent then proposes the definition with its evidence, as
+- **The user's answers 2026-12-24:** the flat part is a net near zero ("(b)"); daily data ("Ya, pakai data harian"); the net
+  in rupiah of the steps of every staircase broker ("Iya benar"). Then: "Coba kamu refine dulu rumusnya, dan get back to me.
+  Kemudian assume rumus kamu sudah di-apply, kasih tickernya biar saya cek di terminal, bener nggak? Kalau bisa sama periodenya
+  sekalian, dan nama broker yang tangga tersebut during that period."
+- **Done 2026-12-24 (a study, nothing built):** the rule as tried, its evidence on the user's example and on every stock, and
+  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD617).
+- **Open (pending-decisions register):** UD614 a run of step days in a row (count it, or five sessions at most), UD616 a mark
+  in the Terminal, UD617 the user's check of the list and the design values. Answered: UD615, and the other halves of UD614
+  and UD616.
+- **Trigger and owner:** the user's answers to UD614, UD616 and UD617; the main agent then proposes the definition with its evidence, as
   the user's rules for a proposal ask (root cause is not the case here: the general class, what it covers and does not, how it is
   verified).
 
