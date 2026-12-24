@@ -1901,6 +1901,7 @@ class Publisher:
         self.intraday_state, self.intraday_stamps = {}, {}
         self.edge_algo_failed = []                          # FUTURE_PLAN EDGE-ALGO-FLOW: ['edge_algo'] when its step failed
         self.trade_flow_failed = []                         # EXEC-TRADE-FLOW-IND: ['trade_flow'] when its step failed
+        self.trade_stamp, self.trade_unchanged = None, False   # the digest of the table's stamps; equal to the last run's
         self.trade_first_year = None                        # the first year of the trade flow table, once read
 
     def step(self, name):
@@ -2156,12 +2157,17 @@ class Publisher:
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
-    def xsection_tradeflow(self, kind):
+    def xsection_tradeflow(self, kind, previous=None, present=None):
         """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc): the newest BROKER_DAY_SESSIONS dates of the
         trade flow table, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
         20261224_100 or while the table is empty."""
         if not trade_flow.available(self.conn):
             raise XsectionSkipped(trade_flow.UNAVAILABLE)
+        # a daily run on a table whose stamps are the last run's keeps the file it indexed (its object still listed):
+        # nothing is read or encoded again
+        e = (previous or {}).get(trade_flow.XSECTION)
+        if self.trade_unchanged and e and (present is None or e['key'][len(PREFIX) + 1:] in present):
+            raise XsectionSkipped('unchanged since the last run')
         dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (BROKER_DAY_SESSIONS,)).fetchall()]
         if not dates:
             raise XsectionSkipped('the trade flow table has no row')
@@ -2229,7 +2235,7 @@ class Publisher:
         elif name == 'mcap':
             doc, rows, as_of, info = self.xsection_mcap(kind)
         elif name == trade_flow.XSECTION:
-            doc, rows, as_of, info = self.xsection_tradeflow(kind)
+            doc, rows, as_of, info = self.xsection_tradeflow(kind, previous, present)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
         body, sha = encode(doc)
@@ -2894,7 +2900,7 @@ class Publisher:
         touched |= self.publish_edge_algo(mode, kind, todo, through, start_from, only)
         # EXEC-TRADE-FLOW-IND: the stocks' trade flow years, before the manifests that name them
         self.step('trade_flow')
-        touched |= self.publish_trade_flow(mode, kind, through, only)
+        touched |= self.publish_trade_flow(mode, kind, through, only, state)
         # EXEC-SCREENER: the xsection files after the files and packs (a pack the price file finds stale is republished
         # here, so its manifest is saved below) and before state.json, which indexes them. A file whose rebuild fails
         # keeps its previous entry; the Terminal's and the Backtest's publication goes on.
@@ -2967,6 +2973,10 @@ class Publisher:
             # EXEC-TRADE-FLOW-IND: the trade flow table's newest date as this run read it (None before the table exists);
             # a mode that does not maintain the files keeps the date of the run that last did
             'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY else state.get('trade_flow_through')),
+            # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
+            # file failed or was not built by this run, so the next daily run builds it)
+            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
+                                 and trade_flow.XSECTION not in self.xsection_failed else state.get('trade_flow_stamp')),
             'broker_behind_sessions': self.broker_behind,
             'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
             'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
@@ -3015,7 +3025,7 @@ class Publisher:
             log('trade_flow_unreadable', error=type(e).__name__)
             return None, None
 
-    def publish_trade_flow(self, mode, kind, through, only=None):
+    def publish_trade_flow(self, mode, kind, through, only=None, state=None):
         """The trade flow years of every stock whose source stamp differs from its manifest (every year in the modes
         backfill and trade_flow), and the removal of a year the table no longer holds. -> the tickers whose manifest
         changed. A failure is logged and the run goes on (trade_flow_failed: a partial publication, exit 3)."""
@@ -3031,6 +3041,12 @@ class Publisher:
             for ticker, year, n, last, ingested, total in self.conn.execute(trade_flow.STAMPS_SQL).fetchall():
                 if ticker in stocks and year >= self.dataset_first_year(trade_flow.DATASET):
                     stamps[(ticker, year)] = trade_flow.stamp(n, last, ingested, total)
+            # the digest of every stamp: the Screener's file is built from the same rows, so a daily run whose digest is
+            # the one state.json holds builds nothing again (xsection_tradeflow); kept in state.json only once that file
+            # is in the index of this run (run: 'trade_flow_stamp')
+            self.trade_stamp = hashlib.sha256(json.dumps(sorted((t, y, s) for (t, y), s in stamps.items()),
+                                                         separators=(',', ':')).encode()).hexdigest()[:16]
+            self.trade_unchanged = mode == 'daily' and only is None and (state or {}).get('trade_flow_stamp') == self.trade_stamp
             touched, written = set(), 0
             for (ticker, year), stamp in sorted(stamps.items()):
                 current = self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files', {}).get(str(year), {})

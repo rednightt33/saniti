@@ -1825,3 +1825,46 @@ di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: age
 
 Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
 chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
+
+## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: usulan percepatan publisher (diminta user 2026-12-24; usulan, belum disetujui; UD636, menggantikan UD584)
+
+**The user, 2026-12-24:** "lakukan pengecekan dari sisi bagaimana data Postgres dipindahkan ke storage business as usual.
+Karena proses pemindahan data dari Postgres ke terminal atau storage lama Feel free to suggest cara-cara agar kita bisa
+membuat perpindahan data dari Postgres ke storage lebih cepat. Arahnya adalah ketika run stock-based selesai, maka data bisa
+terbit secepat mungkin, baik di beta ataupun di main."
+
+**Measured (terminal-publisher's log on dev, 2026-12-21 to 2026-12-24, 20 runs; read-only).** The beta and the live site
+read one bucket, so one run serves both.
+
+| Run | Total | Where the time went |
+|---|---|---|
+| After the Stockbit round, 24 Dec 08:24 UTC (1,788 files planned, 130 MB) | 25.7 min | plan 199 s (event stamps 163 s), files 319 s, packs about 55 s, intraday 338 s (0 of 3,424 series changed), EDGE algo 102 s, cross-section files 246 s (price 55 s and four intraday files 177 s, all with the same bytes as before), Radar 42 s, Broker P&L 225 s, Leaderboard 17 s, manifests 24 s |
+| Nothing new (10 runs) | 7.9 to 10.9 min | intraday 4 to 5.5 min, cross-section files 3 to 4 min, manifests read 26 s |
+| Nothing new, 24 Dec 12:02 (5 intraday series planned) | 4.9 min | cross-section files 219 s (price 73 s, three intraday files 140 s, none uploaded) |
+
+- The broker files of 24 Dec were in the bucket at 08:33; the manifests that make the Terminal read them are written after
+  every cross-section file and every page (`publisher.py` run: `PAGES`, then `manifests`, then `state`), at 08:50.
+- Runs are one at a time: a round's signal that arrives during a run with nothing new waits for it.
+
+**General class.** A step of the publisher that has no cheap way to see that its source did not change does its whole
+work again on every run; and one publication at the end makes the fast data wait for the slow pages. The same would hold
+for every new dataset (trade flow, cross-asset, macro): each step needs a stamp read at planning, and the order needs the
+readers' data first.
+
+| | Root cause (verified unless said) | Proposed fix and its layer | Saves | Does not cover | Risk and cost | How it is verified |
+|---|---|---|---|---|---|---|
+| P1 | ERRORS M1064: the intraday watermark never passes the last load, so every run plans all 3,424 series; and a timeframe's cross-section file is rebuilt when a series of it is planned, not when one was written | Publisher: each series remembers in its ticker's manifest the change time it was published for, and a planned row not newer than that is dropped without a statement (the 6-hour overlap stays for rows committed late); a timeframe's file is rebuilt when one of its series was written or its stamp moved | 5 to 9 minutes of every run | the first run after an intraday load still reads the changed series one by one (about 5 minutes for all of them; a batch statement is a later step) | a missed late row: kept safe by the overlap; one manifest field more | tests of two runs in a row and a late row; on dev the second run logs `series 0` and no intraday file built |
+| P2 | the `price` cross-section file (1.5 M rows, 13.7 MB) is built on every daily run: `uploaded false` in the four runs of 24 Dec read line by line | Publisher: a digest of the price stamps the plan already read; equal to the last run's and the object still listed: the file is kept. The 07:30 run still builds it (its check of every pack against the table) | 55 to 73 s of every run without a price change | a day with new prices builds it once, as now | a pack the stamps missed is repaired at 07:30 instead of at the next run | test; on dev `xsection_skipped price` on a run without prices |
+| P3 | ERRORS M1117: the event table is deleted and written whole by every round, and the events stamp reads the write time | Publisher: the stamp by the content digest alone. Later, database: `refresh_idx_event_annotation` writes only rows that differ | about 3 minutes of the run after a round (to be confirmed: part of it is the broker basis of 364 stocks) | the broker basis measured when a broker date arrives | low (the digest already covers every published column); one run rewrites the stamps | test; the run after a round logs `changed` near the number of tickers whose events changed |
+| P4 | the manifests and state.json are written after all pages: the Terminal's, Screener's and Backtest's data wait for Radar, Sector, Broker P&L (225 s) and the others | Publisher: two publications in a run: the per-stock files, cross-section files, manifests and state.json first; the pages and state.json again after | about 5 minutes for the Terminal, the Screener and the Backtest on a broker day | the pages themselves (Broker P&L's refresh is the database's work) | medium: the workers see two publications a run (the second with the same data files), and a page is a few minutes behind the chart; the contract of state.json is read by terminal-api and three workers | tests of the order; on dev the times of the manifests and of `done` |
+| P5 | suspected: the 901 broker year files cost 0.29 s each, read and encoded one after the other on one connection (the timing is measured, the split between the statement and the encoding is not) | Publisher: several reading connections for the files step; or EXEC-BROKER-DELTA (accepted 2026-11-07, not executed: the last 5 sessions and the changed dates instead of the whole year), which removes most of the work and changes the three readers | 3 to 4 minutes of a broker day | | more load on Postgres while it runs (2 GB limit: measured first); BROKER-DELTA is a larger change | the files step's seconds before and after |
+| P6 | every run reads 951 manifests one by one (26 s on 16 threads) | Publisher: one index object of the manifests, the single ones still written | about 25 s of every run | | one more object to keep in step | the planning line's seconds |
+
+**Expected after P1 to P3** (the publisher only, no reader changes): a run with nothing new about 1 to 2 minutes instead of 5
+to 12; the run after a Stockbit round about 13 minutes instead of 25.7. **With P4:** the broker data on the chart about 8
+minutes after the run starts; **with P5** about 5.
+
+**Not measured here:** the time from the end of the round to the publisher's start (the feature refresh, the signal, the
+container's start), and from state.json to each page (terminal-api's cache, the workers' refresh). Proposed as the next
+measurement when P1 to P3 run.
+

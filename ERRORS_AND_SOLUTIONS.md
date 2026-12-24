@@ -9043,6 +9043,12 @@ in its staleness check.
   `previous - INTRADAY_CHANGE_OVERLAP` (6 h) and `seen` is `max(previous, changed_at of the rows)`, so with no newer change the
   watermark stays and the same rows are read again on every run.
 - **General class:** an overlap window applied to a watermark that only moves on new data re-reads the overlap forever.
+- **Seen again 2026-12-24 (publisher log, three runs):** `series 3424` with `seen_before` 2026-12-23T10:43 at 08:24,
+  10:06 and 10:42 UTC, 5.2 to 5.6 minutes each with 0, 0 and 5 series changed; and each of them rebuilt the four
+  intraday cross-section files (36 to 124 s each, `uploaded false`), because `intraday_xsection_plan`
+  (`publisher.py`, `changed = {tf for _, tf, _ in series}`) takes a timeframe as changed when a series of it is
+  planned, not when one was written: the 12:03 run planned 5 series, wrote none and rebuilt three files. Proposed
+  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD636).
 - **Solution:** not built; options in UD584 (track the newest processed change id or its read time).
 
 ### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
@@ -22892,3 +22898,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the import; and a test of the whole path, `tests/run.test.ts` "EXEC-TRADE-FLOW-IND: a trade flow condition through the worker" (a fake terminal-api with the dataset, the run's condition on exactly the days the formula gives). The three workers' sources were scanned once with the type checker for names used and not defined (a scratch `tsconfig` over their `src`): none besides this one.
 - **Not built, proposed:** that scan as a CI check of the three workers (names not defined and wrong argument counts only, since the workers' sources are not written to pass a full type check: 173 other messages today, most of them Node's own types). It needs the user's go (a new check that can turn a push red).
 - **Lesson:** a new path through a worker gets a test that runs the worker's own entry point (`runJob`, `runSignals`, the server's route), not only its parts.
+
+### M1117 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open, proposed as PUBLISHER-SPEED-2 P3, UD636)
+
+- **Symptom:** the run after the Stockbit round of 2026-12-24 spent 163 s in "event stamps read" (`changed 864`, `basis_measured 364`) and wrote the 864 event files' documents again (most with the same bytes, so not uploaded); the runs without a round read the same stamps in 4 to 8 s (`changed 0`). The study of 2026-12-16 saw the same after a round (18.8 minutes then).
+- **Verified cause:** `public.refresh_idx_event_annotation` deletes every row of `idx_event_annotation` and inserts them all again (`database/migrations/20261026_002_event_annotation_terms.sql:79-80`), so every row gets a new `ingestion_time`: on 2026-12-24 all 128,332 rows of all 1,024 tickers carry the hour 06:00 UTC (read from dev). The publisher's stamp of a ticker's events holds `max(ingestion_time)` beside a digest of the content (`apps/terminal-publisher/publisher.py` `EVENT_STAMPS_SQL`), so it changes for every ticker whether or not an event changed.
+- **Not separated yet:** how much of the 163 s is the broker basis measured again for 364 stocks (needed when a broker date arrives) and how much the stamps alone cause; the run after the fix shows it.
+- **General class:** a change stamp that reads when a row was written, on a table whose loader writes every row again: the publisher sees a change where there is none. A new source loaded by "delete all, insert all" (a reference list, cross-asset or macro series) would behave the same; a loader that writes only new or different rows (as `load_full_day.py` and the price loaders do) does not.
+- **Proposed solution:** the stamp by the content digest alone (publisher), and the function writing only the rows that differ (database, a later migration: less write-ahead log and no table rewrite a round). Not built: UD636.
+- **Lesson for new data (Part A):** a loader keeps a row it does not change; a publisher's stamp reads the content, or a write time only where the loader keeps that rule.

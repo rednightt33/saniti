@@ -73,6 +73,34 @@ def test_a_daily_run_writes_only_the_year_whose_stamp_changed(no_wait, offline):
     assert after['files']['2026']['key'] != before['files']['2026']['key'] and docs['2026']['bv'] == [350]
 
 
+def test_a_daily_run_on_an_unchanged_table_builds_nothing_again_and_a_changed_one_does(no_wait, offline, capsys):
+    """The step is cheap when nothing changed (the publisher runs daily several times a day): the stamps are read, no
+    file is written and the Screener's file is kept without being read or encoded again; a changed row builds both."""
+    _, conn, bucket = publish()
+    state = bucket.get_json('state.json')
+    assert state['trade_flow_stamp'] and state['xsection'][TF.XSECTION]
+    capsys.readouterr()
+    p, _, _ = publish(conn=conn, bucket=bucket, mode='daily')
+    lines = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.startswith('{')]
+    assert [l for l in lines if l['event'] == 'trade_flow'][0]['published'] == 0
+    assert [(l['name'], l['reason']) for l in lines if l['event'] == 'xsection_skipped' and l['name'] == TF.XSECTION] == [
+        (TF.XSECTION, 'unchanged since the last run')]
+    assert not [l for l in lines if l['event'] == 'xsection' and l['name'] == TF.XSECTION]
+    after = bucket.get_json('state.json')
+    assert after['xsection'][TF.XSECTION] == state['xsection'][TF.XSECTION] and after['trade_flow_stamp'] == state['trade_flow_stamp']
+    # a new session: the year's file and the Screener's file are built, and the digest moves
+    conn.trade.append(('BBCA', '2026-01-05', 10.0, 20.0, 1.0, 2.0, 1, 1, '2026-01-05 10:00:00+00'))
+    publish(conn=conn, bucket=bucket, mode='daily')
+    moved = bucket.get_json('state.json')
+    assert moved['trade_flow_stamp'] != state['trade_flow_stamp'] and moved['xsection'][TF.XSECTION]['as_of'] == '2026-01-05'
+    assert moved['xsection'][TF.XSECTION]['key'] != state['xsection'][TF.XSECTION]['key']
+    # the indexed object gone from the bucket (deleted by hand): built again though the table did not change
+    del bucket.objects[moved['xsection'][TF.XSECTION]['key'][3:]]
+    publish(conn=conn, bucket=bucket, mode='daily')
+    again = bucket.get_json('state.json')['xsection'][TF.XSECTION]
+    assert again == moved['xsection'][TF.XSECTION] and again['key'][3:] in bucket.objects
+
+
 def test_a_year_the_table_no_longer_holds_leaves_the_manifest(no_wait, offline):
     _, conn, bucket = publish()
     conn.trade = [r for r in conn.trade if not r[1].startswith('2025')]
