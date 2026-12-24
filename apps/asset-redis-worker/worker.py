@@ -601,7 +601,14 @@ async def check(worker: Worker, day: int, read=read_day) -> dict:
             result = compare(stored.get((tf, a), {}), live)
             for k, n in result.items():
                 totals[k] += n
-            examples += [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
+            found_here = [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
+            examples += found_here
+            if found_here and len(examples) <= 30:         # both sides in the log: who changed it, TradingView or us?
+                old = stored.get((tf, a), {})
+                for t in sorted(old.keys() | live.keys()):
+                    if any(compare({t: old[t]} if t in old else {}, {t: live[t]} if t in live else {})[k] for k in KINDS):
+                        LOG.info("check_bar %s %s %s stored=%s live=%s", a, tf, datetime.fromtimestamp(t, timezone.utc).strftime("%d %H:%M"),
+                                 old.get(t), live.get(t) and live[t][:6])
     return {**totals, "assets": len(ids), "examples": examples[:10], "error": None}
 
 

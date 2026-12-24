@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 
+import psycopg
 import pytest
 
 import discover
@@ -249,3 +250,20 @@ def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
     assert db.execute("SELECT DISTINCT status, status_reason FROM asset_catalog").fetchall() == [("active", None)]
     after = db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall()
     assert after[:-1] == venues and after[-1][3] == "GATE:OLDCUSDT"
+
+
+def test_the_cache_is_dropped_after_a_run_and_never_fails_it(db, monkeypatch, capsys):
+    """UD562 A: twice when nothing works, waits while a job holds an advisory lock, and only the owner may call it."""
+    waits = []
+    monkeypatch.setattr(loader.time, "sleep", waits.append)
+    loader.evict(db)
+    assert waits == [75] and capsys.readouterr().out.count('"evicted":true') == 2
+    with psycopg.connect(URL, autocommit=True) as job:
+        job.execute("SELECT pg_advisory_lock(1)")
+        loader.evict(db, wait=-1)
+        assert '"reason":"job"' in capsys.readouterr().out
+        job.execute("SET ROLE asset_loader")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            job.execute("SELECT public.evict_file_cache()")
+        loader.evict(job)
+    assert '"cache_failed"' in capsys.readouterr().out

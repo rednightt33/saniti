@@ -448,6 +448,24 @@ def report(conn) -> None:
     say("report_end", verdicts=verdicts, database_mb=round(size / 1e6), rows=exact, partitions={r[0]: round(r[1] / 1e6, 1) for r in parts})
 
 
+def evict(conn, wait: int = 600) -> None:
+    """UD562 A: the page cache this run filled, dropped (evict_file_cache, migration 004). Twice, 75 s apart: autovacuum starts within a
+    minute after a load and reads the tables again. Never fails a run: the data is stored already."""
+    end, done = time.monotonic() + wait, 0
+    try:
+        if not conn.execute("SELECT to_regprocedure('public.evict_file_cache()')").fetchone()[0]:
+            return
+        while True:
+            r = conn.execute("SELECT public.evict_file_cache()").fetchone()[0]
+            say("cache", **r)
+            done += r["evicted"]
+            if done == 2 or time.monotonic() > end:
+                return
+            time.sleep(75 if r["evicted"] else 30)
+    except psycopg.Error as e:
+        say("cache_failed", error=type(e).__name__)
+
+
 def main() -> None:
     import daily                                                # it reads this module
 
@@ -486,6 +504,7 @@ def main() -> None:
                     {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report}[step](conn)
                 conn.execute("RESET ROLE")
             say("step_done", step=step, seconds=round(time.monotonic() - t0, 1))
+        evict(conn)
     say("JOB_DONE")
 
 
