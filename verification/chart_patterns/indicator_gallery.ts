@@ -57,6 +57,13 @@
 
      --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
 
+     --picks <file>     with --family reversal: the pictures a list names, [{ ticker, patternId, cut, class }], each drawn as
+                        --again draws one (the limits the answers set opened, so a picture the limits refuse is drawn too),
+                        yet as new pictures: nothing stands for an earlier answer. For pictures a judge other than the
+                        engine's limits chose (R12, CP166: the agent's own eye on triple-top candidates, the user
+                        2026-12-24: "kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed
+                        triple top"). The key keeps each picture's class; the page does not show it
+
      --set test         with --family reversal: the final test period (breakouts from test_from on), from every stock,
                         for the close of the fine-tune (F1, CP155). The key says set: test and the tag starts with F;
                         reversal_labels.ts keeps these answers out of the labels, so they never set a limit
@@ -77,7 +84,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM))), THIRDS = opt('--thirds'), CLOSE = Number(opt('--close', '0')), CLOSE_TO = Number(opt('--close-to', '8')), NEAR = Number(opt('--near', String(CLOSE)));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), PICKS = opt('--picks'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM))), THIRDS = opt('--thirds'), CLOSE = Number(opt('--close', '0')), CLOSE_TO = Number(opt('--close-to', '8')), NEAR = Number(opt('--near', String(CLOSE)));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const TEST = WEDGE || opt('--set') === 'test';
 if(!WEDGE && TEST !== /^F\d+$/.test(TAG)) throw new Error('indicator_gallery: a double or triple gallery of the final test period has a tag F<n>, and only that one (reversal_labels.ts keeps F tags out of the labels)');
@@ -95,7 +102,7 @@ const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), cou
    its end; a random half of the stocks is far more than 24 pictures need */
 const shuffled = (draw: () => number): string[] => manifest.tickers.map((x: { ticker: string }) => [draw(), x.ticker] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).map((x: [number, string]) => x[1]);
 /* --close reads every stock: a triple with two tops or bottoms a few bars apart is rare (6 in a random half, R8) */
-const tickers = AGAIN ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE || THIRDS || (TEST && !WEDGE) ? shuffled(r) : shuffled(r).slice(0, 150);
+const tickers = AGAIN || PICKS ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE || THIRDS || (TEST && !WEDGE) ? shuffled(r) : shuffled(r).slice(0, 150);
 for(const ticker of tickers){
   const all = load(ticker); if(all.dropped) continue;
   const split = all.T.findIndex(t => t >= manifest.split.test_from); if(split < 0) continue;
@@ -154,22 +161,26 @@ if(THIRDS){
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count, pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
 const picked: Item[] = [], used = new Set<string>();
 /* --again: the picture by its key, on the bars up to the bar it was cut at, as the engine draws that pattern today */
-if(AGAIN){
+if(AGAIN || PICKS){
+  if(PICKS && (WEDGE || AGAIN)) throw new Error('indicator_gallery: --picks goes with --family reversal and without --again');
   const w = cfg.consolidation.wedge, opened = { ...cfg, consolidation: { ...cfg.consolidation, wedge: { ...w, minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
     maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1 } } };
   /* a double or triple: the limits its answers set, opened; then the same of Loose, for a picture of a Loose gallery
      (R1 to R3) that Strict does not read even so. The key keeps which profile found it (reversal_labels.ts reads it) */
   const tries: [typeof cfg, string][] = WEDGE ? [[cfg, 'strict'], [opened, 'strict']] : [[cfg, 'strict'], [openedReversal(cfg), 'strict'], [openedReversal({ ...FLAG_V0_LOOSE, families: cfg.families }), 'loose']];
-  for(const ref of AGAIN.split(',')){
-    const [tag, old] = ref.split(':'), it = (JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, `key-${tag}.json`), 'utf8')).items as { id: string; ticker: string; patternId: string; cut?: number; cut_date_index?: number }[]).find(x => x.id === old);
+  type Named = { ticker: string; patternId: string; cut?: number; cut_date_index?: number; class?: string };
+  const named: [string, Named | undefined][] = PICKS ? (JSON.parse(fs.readFileSync(PICKS, 'utf8')) as Named[]).map((x, n) => [`pick${n}`, x])
+    : AGAIN.split(',').map(ref => { const [tag, old] = ref.split(':'); return [ref, (JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, `key-${tag}.json`), 'utf8')).items as (Named & { id: string })[]).find(x => x.id === old)] });
+  for(const [ref, it] of named){
     if(!it) throw new Error(`indicator_gallery: ${ref} is in no key`);
+    if(PICKS && seen.has(it.ticker + ' ' + it.patternId)) throw new Error(`indicator_gallery: ${ref} was shown before`);
     const all = load(it.ticker), f = firstBar(all.T, it.patternId), c = it.cut_date_index ?? it.cut, a = Math.max(0, f - 450), b = Math.min(all.T.length, typeof c === 'number' && c >= f ? c + 1 : f + 700);
     const st: Stock = { ...all, T: all.T.slice(a, b), O: all.O.slice(a, b), H: all.H.slice(a, b), L: all.L.slice(a, b), C: all.C.slice(a, b), V: all.V.slice(a, b) };
     const hit = tries.map(([k, name]) => ({ name, p: (scanPatterns(st, k).patterns as Pattern[]).find(x => x.id === it.patternId) })).find(x => x.p), p = hit?.p;
     if(!p) throw new Error(`indicator_gallery: ${ref} is not found by the engine`);
     const cut = p.times.confirmed ?? st.T.length - 1;
     stocks.set(ref, st);
-    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, profile: hit!.name, group: 'again', floorFall: null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
+    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, ...(PICKS ? {} : { from: ref }), profile: hit!.name, group: PICKS ? it.class ?? 'pick' : 'again', floorFall: null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
   }
 }
 const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long_flat -1']?.length ?? 0));
@@ -204,7 +215,7 @@ for(let k = 0; k < svgs.length; k += 12){
 await browser.close();
 const BTN = WEDGE ? [['Y', 'Ya, wedge'], ['G', 'Bukan: garis tidak pas'], ['S', 'Bukan: tidak menyempit'], ['O', 'Bukan: pola lain'], ['N', 'Bukan pola'], ['R', 'Ragu']]
   : [['Y', 'Ya, layak'], ['P', 'Bukan: titik salah'], ['L', 'Bukan: neckline salah'], ['O', 'Bukan: pola lain'], ['N', 'Bukan pola'], ['R', 'Ragu']];
-const WHAT = WEDGE ? 'wedge' : 'double / triple top-bottom', ASK = WEDGE ? 'Apakah ini wedge yang layak dilaporkan?' : 'Apakah pola yang disebut mesin ini layak dilaporkan?';
+const WHAT = WEDGE ? 'wedge' : 'double / triple top-bottom', ASK = WEDGE ? 'Apakah ini wedge yang layak dilaporkan?' : PICKS ? 'Apakah ini pola yang benar dan layak dilaporkan?' : 'Apakah pola yang disebut mesin ini layak dilaporkan?';
 const MARKS = WEDGE ? 'Dua garis hitam = garis pola, digambar sampai candle saat harga keluar dari wedge; titik biru = titik pembentuk; garis merah = level breakout; segitiga ungu = candle breakout.'
   : 'Titik biru = titik pembentuk pola; garis hitam = neckline (level breakout); segitiga ungu = candle breakout.';
 const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri ${WHAT} (${TAG})</title>
@@ -214,7 +225,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian${AGAIN ? '. Semua gambar ini pernah Anda nilai di galeri sebelumnya; di sini digambar ulang oleh mesin terbaru. Nilai lagi seperti melihatnya pertama kali: jawaban baru menggantikan jawaban lama.' : `, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict.`} ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.${WEDGE ? '' : ' Jawaban "Ragu" dihitung menolak untuk profil Strict (keputusan Anda 24 Des 2026).'}${TIDY ? ' Tanda RAPI di judul = jarak antartitik (A ke C, B ke D, C ke E) hampir sama panjang; tanda ini tidak menolak apa pun.' : ''}</p>
+<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian${PICKS ? ', sebelum 2025, tidak ada yang pernah Anda lihat. Gambar-gambar ini BUKAN hasil batas mesin Strict: dipilih oleh mata AI sendiri dari kandidat yang bisa dibaca mesin dengan batas dibuka.' : AGAIN ? '. Semua gambar ini pernah Anda nilai di galeri sebelumnya; di sini digambar ulang oleh mesin terbaru. Nilai lagi seperti melihatnya pertama kali: jawaban baru menggantikan jawaban lama.' : `, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict.`} ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.${WEDGE ? '' : ' Jawaban "Ragu" dihitung menolak untuk profil Strict (keputusan Anda 24 Des 2026).'}${TIDY ? ' Tanda RAPI di judul = jarak antartitik (A ke C, B ke D, C ke E) hampir sama panjang; tanda ini tidak menolak apa pun.' : ''}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${ASK}</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
@@ -223,7 +234,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;pad
 <script>const ITEMS=${JSON.stringify(items.map((x, i) => ({ id: x.id, dir: x.dir, img: imgs[i] })))},KEY='cp-ind-${TAG}',TAG='${TAG}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
 try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
 function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}
-function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · mesin menyebut ini: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
+function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · ${PICKS ? 'AI menyebut ini' : 'mesin menyebut ini'}: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
  for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('nt').value=N[it.id]||'';$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
  $('ta').value=text();const all=ITEMS.every(x=>A[x.id]);$('fin').classList.toggle('done',all);$('ft').textContent=all?'Selesai. Salin teks ini lalu tempel ke chat:':'Jawaban Anda (terisi sendiri)'}
 function ans(v){A[ITEMS[i].id]=v;try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}if(i<ITEMS.length-1){i++;show()}else{show();$('fin').scrollIntoView({behavior:'smooth'});$('ta').focus();$('ta').select()}}
