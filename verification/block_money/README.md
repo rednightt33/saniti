@@ -58,6 +58,30 @@ or 120 sessions (116). The rows read (`pull_one.py`) give the picture's lines: Z
   pairs), long windows and brokers that trade every day fall on this side. Asked to the user (UD619): what marks these two as
   block money.
 
+## The rule by stretches and the neutral list (the user's drawings, 2026-12-24)
+
+The user drew the detection as three measures: **A** the height of a broker's net jump, **B** how long the line stays flat
+after it, **C** how far it moves while flat, in % of A. Two kinds: a very tall A with a short B, and a small A with a long B.
+B is not fixed: it comes from the distribution of proven cases, and the proven cases are the ones the user marks on a neutral
+list ("Tandai daftar netral", "Siapkan daftarnya"). Nothing is judged yet; no curve is derived.
+
+- **`neutral.py`** lists every jump without a pass rule, from the 2026 rows already read (236 sessions): an anchor day with a net
+  of 5 % of the stock's normal day or more, joined by the days beside it of the same sign and a quarter of its size or more
+  (across one smaller day at most); A is the net change over the jump; kept when A is 10 % of the normal day or more in a stock
+  with a normal day of Rp 1 bn or more. Per jump: the flat sessions after and before it while the inventory stays within 10, 20
+  and 30 % of A, and the largest drift after 5, 10 and 20 sessions. Result: 115,968 jumps in 470 stocks; 100,861 with 60
+  sessions before and 30 after.
+- **The sample to mark:** 48 jumps, two from each of 24 cells (A small 10-30 %, middle 30-100 %, tall 100 % and more of the
+  normal day; flat after at 20 %: 0-1, 2-5, 6-14, 15 sessions and more; normal day under or from Rp 5 bn), seed 20261224, 48
+  stocks, 27 brokers, shown in a random order without its cell. Six reference cards: the two largest jumps of ZP in MIKA and
+  of ZP and BK in AALI, inside the periods the user showed.
+- **`neutral_page.py`** writes the marking page (one inventory line per jump, 60 sessions before and 40 after, two buttons, the
+  answer as one line); **`neutral_page_check.mjs`** checks it in a browser at 1440, 1152, 390 and 360 px (no sideways scroll, no
+  card or text cut, charts of a row on one line, buttons 36 px, the answer line follows the marks): all pass. The page and the
+  sample hold market data and stay in `BLOCK_DIR`.
+- **Next, on the user's marks:** the B needed per size of A and the width C, from the marked jumps; then the test the user
+  ordered for later (AALI, MIKA, the December list, retail brokers as the contrast).
+
 ## Not covered, open
 
 - A run of step days in a row inside a window that is mostly quiet is counted (the user 2026-12-24, after checking the list in

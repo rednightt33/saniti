@@ -1802,7 +1802,9 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   rises, the curve derived per size of A from marked cases.
 - **Proven cases (the user 2026-12-24: "Tandai daftar netral"):** the user marks a sample of a neutral list of jumps; the
   list is prepared only on the user's go (UD623).
-- **Open (pending-decisions register):** UD623 (the go to prepare the list), UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
+- **The neutral list is prepared (2026-12-24, "Siapkan daftarnya"):** 48 jumps and six reference jumps on a marking page given
+  to the user; how it was made is in `verification/block_money/README.md`.
+- **Open (pending-decisions register):** UD624 (the user's marks), UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
   UD621 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
