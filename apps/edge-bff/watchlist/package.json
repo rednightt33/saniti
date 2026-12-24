@@ -9,7 +9,8 @@
     "build:fixture": "vite build --mode fixture",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "look": "node tests/look/check.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -2460,6 +2460,28 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
       && !F.alert.untouched && F.alert.changed && F.alert.one === 1 && !F.alert.esc, F.alert);
   await ctx.close();
 }
+/* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1, KNOWN SLOP KS-40, ERRORS
+   M1031): Broker summary's net buyers and net sellers stand on one set of columns, with the same gap between every two on a
+   typical row of the two tables, nothing cut, at the panel's width and at another one. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud540 ' + e.message));
+  await p.addInitScript(() => { localStorage.setItem('ml.broker.collapsed', '0') });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  await p.waitForSelector('#bsBody table.rp-t.evg', { timeout:15000 }).catch(() => {}); await p.waitForTimeout(300);
+  const read = () => p.evaluate(() => { const ts = [...document.querySelectorAll('#bsBody table.rp-t')], rg = document.createRange(), rows = ts.flatMap(t => [...t.tBodies[0].rows]).filter(r => r.cells.length === 4);
+    if (ts.length < 2 || !rows.length) return null;
+    const ink = c => { const x = c.querySelector('.bk') || c; if (x !== c) return x.getBoundingClientRect(); rg.selectNodeContents(c); return rg.getBoundingClientRect() };
+    const med = v => { const s = [...v].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 };
+    const w = [0, 1, 2, 3].map(i => med(rows.map(r => ink(r.cells[i]).width))), first = rows[0], at = w.map((v, i) => { const q = ink(first.cells[i]); return i ? [q.right - v, q.right] : [q.left, q.left + v] });
+    return { gaps:at.slice(1).map((x, i) => +(x[0] - at[i][1]).toFixed(1)), cols:ts.map(t => [...t.querySelectorAll('col')].map(c => c.getBoundingClientRect().width.toFixed(1)).join(' ')),
+      off:ts.map(t => +(t.getBoundingClientRect().width - t.parentElement.clientWidth).toFixed(1)), cut:[...document.querySelectorAll('#bsBody table.rp-t :is(th,td)')].filter(c => c.scrollWidth > c.clientWidth + 1).length } });
+  const F = R.ud540 = { one:await read() }, even = q => !!q && Math.max(...q.gaps) - Math.min(...q.gaps) <= 1 && q.cols[0] === q.cols[1] && q.off.every(x => Math.abs(x) <= 1) && q.cut === 0;
+  await p.evaluate(() => { document.getElementById('bsBody').style.width = '360px' }); await p.waitForTimeout(250);
+  F.wide = await read();
+  check('UD540 A Broker summary: the buyers and the sellers on the same columns, the same gap between every two on a typical row, nothing cut, again at another width',
+    even(F.one) && even(F.wide) && F.wide.gaps[0] > F.one.gaps[0], F);
+  await p.locator('#bsBody').screenshot({ path:`${SP}/look11_ud540_bs.png` });
+  await ctx.close();
+}
 
 /* RF27 (UD484 B, the user 2026-12-18: "ini kondisi full screen benar, tapi termasuk juga kondisi full screen as a result double
    klik kiri mouse di chart"): in Full screen and in the pane maximised by a double-click the right rail stays at the window's

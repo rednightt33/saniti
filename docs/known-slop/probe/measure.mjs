@@ -295,7 +295,7 @@ export function measure(opts = {}) {
     const head = [...t.tHead.rows].pop();
     if (rows.length < 3 || !head || rows.some(r => r.cells.length !== head.cells.length) || [...head.cells].some(c => c.colSpan > 1) || getComputedStyle(head).display !== 'table-row') continue;
     // a pill, a badge or a circle is drawn to its own edge, not to its text's
-    const boxed = n => { const c = getComputedStyle(n), bg = rgba(c.backgroundColor); return (bg && bg.a > 0.02) || (parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none' && (rgba(c.borderLeftColor)?.a ?? 0) > 0.02) };
+    const boxed = n => { const c = getComputedStyle(n), bg = rgba(c.backgroundColor); return (bg && bg.a > 0.02) || (parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none' && (rgba(c.borderLeftColor)?.a ?? 0) > 0.02) || (/inset/.test(c.boxShadow) && parseFloat(c.borderRadius) > 0) };
     const ink = (cell, marks) => {
       let l = Infinity, r = -Infinity;
       const w = document.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -304,14 +304,18 @@ export function measure(opts = {}) {
           if (!n.textContent.trim() || !n.parentElement || getComputedStyle(n.parentElement).visibility === 'hidden' || (marks && /^\s*[▲▼↑↓]\s*\d?\s*$/.test(n.textContent))) continue;
           const g = document.createRange(); g.selectNodeContents(n);
           if (marks) { const m = n.textContent.search(/\s*[▲▼↑↓]\s*\d?\s*$/); if (m > 0) g.setEnd(n, m) }
-          for (const q of g.getClientRects()) if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) }
+          // as drawn: a name cut with "…" ends at its own box, not where its whole text would (UD540 A)
+          let L = -Infinity, R = Infinity;
+          for (let e = n.parentElement; e && e !== cell; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).display !== 'inline') { const q = e.getBoundingClientRect(); L = Math.max(L, q.left); R = Math.min(R, q.right) }
+          for (const q of g.getClientRects()) if (q.width > 0.5 && Math.min(q.right, R) > Math.max(q.left, L)) { l = Math.min(l, Math.max(q.left, L)); r = Math.max(r, Math.min(q.right, R)) }
         } else if (!marks && (n instanceof SVGSVGElement || n instanceof HTMLImageElement || n instanceof HTMLCanvasElement || boxed(n))) { const q = n.getBoundingClientRect(); if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) } }
       }
       const b = cell.getBoundingClientRect();
       return l < r ? [Math.max(l, b.left), Math.min(r, b.right)] : null;
     };
     const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
-    const cols = [...head.cells].map((h, k) => ({ h, x:rows.map(r => (r.cells[k] && r.cells[k].offsetWidth > 1 ? ink(r.cells[k]) : null)) })).filter(c => c.x.filter(Boolean).length >= 3);
+    // a column of buttons (its head marked data-action, UI_TABLES_LAYOUT T1) holds no text
+    const cols = [...head.cells].map((h, k) => ({ h, x:h.dataset.action !== undefined ? [] : rows.map(r => (r.cells[k] && r.cells[k].offsetWidth > 1 ? ink(r.cells[k]) : null)) })).filter(c => c.x.filter(Boolean).length >= 3);
     const gaps = cols.slice(1).map((c, k) => med(c.x.map((q, i) => (q && cols[k].x[i] ? q[0] - cols[k].x[i][1] : null)).filter(v => v !== null).concat([]))).filter(v => v !== undefined);
     if (gaps.length >= 2) {
       const d = Math.max(...gaps) - Math.min(...gaps);

@@ -19,6 +19,7 @@ import { isAside, markFloating } from '../ui/aside';
 import { dailyCloses } from '../data/invWindow';
 import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, EASE_MS, type DWin } from '../../../shared/chart-zoom';
 import { smoothDraw } from '../../../shared/smooth-scatter';
+import { evenTable } from '../../../shared/table-fit';
 /* the refresh icon of a right-panel chart that zoomed: back to the main chart's view (CHART_INTERACTIONS.md) */
 const REFRESH_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3.2h-3.2"/></svg>';
 
@@ -500,6 +501,13 @@ export function initBroker(ctx: Ctx) {
 
   /* ---- Broker summary ---- */
   const bsRange = makeRange($('bsRange'), { key:'bs', presets:[1,5,20], def:1, nav:true, onChange:() => renderBS() });
+  /* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1): the buyers' and the
+     sellers' columns stand under each other with the same gap between every two (it was 40 to 76 px); again when the panel
+     opens or changes its width */
+  const evenBS = () => { const ts = [...$('bsBody').querySelectorAll('table.rp-t')] as HTMLTableElement[]; if (!ts.length) return;
+    evenTable(ts, Math.floor(ts[0].parentElement!.clientWidth - 2 * (parseFloat(getComputedStyle(ts[0].parentElement!).paddingLeft) || 0)), { sides: [...ts[0].tHead!.rows[0].cells].map((_, i) => (i ? 'r' : 'l')), solid: '.bk', lead: 0, tail: 0 }) };
+  let bsW = 0;
+  if (typeof ResizeObserver === 'function') { new ResizeObserver(() => { const w = $('bsBody').clientWidth; if (w && w !== bsW) { bsW = w; evenBS() } }).observe($('bsBody')) }
   function renderBS(){
     const list = bkAggRange(bsRange.bf, bsRange.bt, RS.inv, RS.board);
     const totBuy = list.reduce((s,o)=>s+o.bv,0);
@@ -533,6 +541,7 @@ export function initBroker(ctx: Ctx) {
       <div class="rp-sub"><span>${gross?'Top sellers · gross':'Top net sellers'}</span><span>${sellers.length} brokers</span></div>
       <table class="rp-t">${head('s')}<tbody>${rowsHtml(sellers,'s')}</tbody></table>
       ${can?`<button class="rp-more" id="bsMore">${RS.more?'Show less':'Show top 10'}</button>`:''}`;
+    evenBS();
     $('bsHint').textContent = (gross ? 'Gross' : 'Net') + ' · ' + bsRange.text() + (live && RS.board !== 'All' ? ` · ${RS.board}` : '');   // QA round 3 (F3)
     const mb = $('bsMore'); if(mb) mb.onclick = () => { RS.more = !RS.more; renderBS() };
     $('bsBody').querySelectorAll('tr[data-b]').forEach(tr => tr.onclick = e => selectBroker(tr.dataset.b, e));

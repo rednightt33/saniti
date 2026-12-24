@@ -7,6 +7,7 @@ import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (decision 1A)
+import { evenTable, type Side } from '../../shared/table-fit.ts';   // UD540 A: equal column gaps (T1)
 import type { RadarFile, StocksFile, WList, WatchlistApi, WatchlistIndex } from './types.ts';
 import { tap } from '../../shared/touch-words.ts';
 import { pollQuotes, quoteFigures, quoteWords, type LiveQuote, type QuoteFigures } from '../../shared/live-quote.ts';   // A7 (UD334 B)   // UD81: touch words on a touch screen
@@ -150,7 +151,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   function sth(k: string, label: string, unit: string, cl = '') {
     const mk = sortMark(TSORT, k), on = !!mk;
     SLAB[k] = label;
-    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl">${esc(label)}${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
+    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl"><span class="thb">${esc(label)}</span>${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
   }
   /** T9 as the Leaderboard's tables: "Ranked by 1D ↓ + Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
       with one (its header mark names it), "In list order" with none */
@@ -172,9 +173,20 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const cols = 7 + ks.length;
     const empty = tk(l).length ? `<tr class="norow"><td colspan="${cols}" class="empty">${noMatch(l)}</td></tr>` : `<tr class="norow"><td colspan="${cols}" class="empty"><strong>${esc(l.name)} is empty</strong><button class="btn sm" data-act="open-add" style="margin-left:8px">${ic('plus')}Add stock</button></td></tr>`;
     const asof = BD === RD ? `<span>Foreign flow and Radar as of ${BD} (broker data)</span>` : `<span>Foreign flow as of ${BD} (broker data)${DOT}Radar as of ${RD}</span>`;
-    return `<div class="card tcard"><div class="tbl-wrap"><table class="tbl o1 padat"><thead><tr>${sth('t', 'Stock', '', 'l')}<th class="l" title="Last ${F.dates.length} closes">Trend</th>${sth('last', 'Last', '')}${sth('r1d', '1D', '')}${sth('r1m', '1M', '')}${ks.map(k => sth(k, INFO(k).short, M.brokerDated(INFO(k)) ? BD : '')).join('')}<th class="l">Events · Radar</th><th class="act"></th></tr></thead><tbody>${rows || empty}</tbody></table></div>
+    return `<div class="card tcard"><div class="tbl-wrap"><table class="tbl o1 padat"><thead><tr>${sth('t', 'Stock', '', 'l')}<th class="l" title="Last ${F.dates.length} closes">Trend</th>${sth('last', 'Last', '')}${sth('r1d', '1D', '')}${sth('r1m', '1M', '')}${ks.map(k => sth(k, INFO(k).short, M.brokerDated(INFO(k)) ? BD : '')).join('')}<th class="l">Events · Radar</th><th class="act" data-action></th></tr></thead><tbody>${rows || empty}</tbody></table></div>
   <div class="lgd"><span><span class="lg2"></span>No value on that date</span>${asof}<span class="sp"></span><span>Prices to ${PD}${DOT}corporate actions loaded ${M.dateLabel(F.events_loaded)}</span></div></div>`;
   }
+  /* UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1, KNOWN SLOP KS-40): every gap of a typical
+     row is equal (shared/table-fit.ts); before, the columns took their free room by their widest text and the gaps ran from
+     22 to 135 px. The company's name gives way first ("…"). Read from all the rows, so a sort never moves a column; again
+     when the box's width or the font changes. A live quote is written in place and moves no column. */
+  function evenCols() {
+    const t = PAGE.querySelector<HTMLTableElement>('table.tbl'), box = t?.parentElement; if (!t || !box) return;
+    const n = t.tHead!.rows[0].cells.length - 1;         // its last column holds the row's menu button
+    evenTable(t, box.clientWidth, { sides: [...Array(n).keys()].map((i): Side => (i < 2 || i === n - 1 ? 'l' : 'r')), cap: { col: 0, min: 140, max: 260 }, solid: 'svg,img,.lg,.vp,.pill', headMin: 22, lead: 12, tail: 8, open: 16 });
+  }
+  document.fonts?.ready.then(evenCols);
+  if (typeof ResizeObserver === 'function') { let w0 = 0; new ResizeObserver(() => { const w = PAGE.clientWidth; if (w !== w0) { w0 = w; evenCols() } }).observe(PAGE) }
   /* ---------- live quotes (A7) ---------- */
   const sigOf = (l: WList | undefined) => JSON.stringify(l ? tk(l).map(t => { const x = S(t); return [t, x.last, x.r1d] }) : []);
   function syncQuotes(l: WList | undefined) {
@@ -210,6 +222,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     PAGE.removeAttribute('aria-busy');
     const warn = FILE_ERR ? `<div class="card fileerr" role="status"><strong>Figures unavailable</strong><span>${esc(FILE_ERR)}</span><button class="btn sm" data-act="retry-file">Try again</button></div>` : '';
     PAGE.innerHTML = head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l));
+    evenCols();
     liveSig = sigOf(l); syncQuotes(l);
     if (FLASH) { const el = PAGE.querySelector(`[data-t="${CSS.escape(FLASH)}"]`); if (el && !reduceMotion()) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); FLASH = null }
   }
