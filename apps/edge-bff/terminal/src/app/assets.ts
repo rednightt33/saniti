@@ -209,6 +209,7 @@ export function initAssets(ctx: Ctx) {
       if (o.scale === 'own') chart.priceScale(scaleId(a)).applyOptions({ scaleMargins:{ top:0, bottom:0 } });   // the room is ownRoom's
       a.series.setData(dataOf(a));
     }
+    ctx.Ind?.settleRight?.();
     paintRow(a);
     setPane(a, a.opts.flow);
   }
@@ -235,6 +236,7 @@ export function initAssets(ctx: Ctx) {
       paintRow(a);
     }, () => {});
   };
+  ctx.rightTaken = () => assets.some(a => !!a.series && a.opts.visible && a.opts.scale === 'right');
   ctx.tipHooks.push(i => assets.forEach(a => { paintRow(a, i); if (a.pane) paneTip(a, i) }));
 
   function add(ticker: string, saved?: Partial<AssetOpts>, slot = assets.length) {
@@ -243,7 +245,7 @@ export function initAssets(ctx: Ctx) {
     const used = new Set(others.map(o => o.color));
     const opts: AssetOpts = { ...defaultOpts(slot, others), ...savedDefaults(), ...(saved || {}) };
     if (!saved && used.has(opts.color)) opts.color = ASSET_COLORS.find(c => !used.has(c)) || opts.color;
-    if (!saved && opts.scale === 'right' && others.some(o => o.scale === 'right')) opts.scale = 'own';
+    if (!saved && opts.scale === 'right' && (others.some(o => o.scale === 'right') || ctx.Ind?.rightUsed?.())) opts.scale = 'own';   // an indicator's lots or rupiah are on it (M1102)
     const bond = !!ctx.M.isBond?.(ticker);
     if (bond) opts.flow = false;                           // a bond has no broker data: no Flow Timeline
     const a: Asset = { ticker, name:nameOf(ticker), opts, bars:[], at:new Map(), series:null, row:null as any, state:'loading', pane:null, bond };

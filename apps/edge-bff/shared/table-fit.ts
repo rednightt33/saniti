@@ -181,8 +181,20 @@ export function listMetrics(sc: HTMLElement, o: ListRows & { total?: number } = 
 
 /** a scrolling list `sc` of height h: whole rows, each stretched (at most 1.5x, on the layout's grid) to fill h; the list
     ends on the foot of its last whole row as the browser lays it out, so no sliver of the next row shows under it (R28) */
-export function fillList(sc: HTMLElement, h: number, o: ListRows & { total?: number } = {}): void {
-  const m = listMetrics(sc, o), f = rowFit(h - m.fr, m.head, m.row, m.n, m.first), grown = f.rh !== m.row;
+export function fillList(sc: HTMLElement, h: number, o: ListRows & { total?: number } = {}): ListFit {
+  const fit = { h, m:listMetrics(sc, o) }; placeList(sc, fit, o); return fit;
+}
+/** what fillList measured: the room and the rows as they are when they are not grown */
+export interface ListFit { h: number; m: ReturnType<typeof listMetrics> }
+/** the same list drawn again in the same room, its rows of the same kind (a sort, another period): the heights follow from what
+    was measured, so the rows are laid out once, not three times (ERRORS M1109) */
+export function refillList(sc: HTMLElement, fit: ListFit, n: number, o: ListRows = {}): void {
+  const m = { ...fit.m, n };
+  if (m.head + m.first + n * m.row + m.fr <= fit.h + 0.01) { sc.style.height = ''; sc.style.maxHeight = ''; return }
+  placeList(sc, { h:fit.h, m }, o);
+}
+function placeList(sc: HTMLElement, { h, m }: ListFit, o: ListRows & { total?: number }): void {
+  const f = rowFit(h - m.fr, m.head, m.row, m.n, m.first), grown = f.rh !== m.row;
   if (o.setRow) o.setRow(grown ? f.rh : null);
   else if (grown) bodyRows(sc, o).forEach(r => (r.style.height = f.rh + 'px'));
   sc.style.maxHeight = 'none'; sc.style.height = f.height + m.fr + 'px';

@@ -179,7 +179,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   function order() {
     const q = S.q.get(o.id) ?? '';
     const f = q ? rows.filter(r => matches(q, o.key(r), o.name?.(r))) : rows;
-    const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
+    const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get, !ks.length) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
     // the header's marks (the chosen order, else the table's own: C1207-E08, T9 "the table's default order shows its mark
     // from the start") and, while a sort is chosen, the note "Ranked by … · Clear sort" (T9: the order is named with two

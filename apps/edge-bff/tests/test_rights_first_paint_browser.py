@@ -59,7 +59,7 @@ RECORD = r"""
       layout: vis(id('layoutBtn')) ? id('layoutBtn').textContent.trim() : 'hidden',
       style: document.querySelector('#styleGroup .active')?.dataset.style || '', mode: document.querySelector('#modeGroup .active')?.dataset.mode || '',
       legend: document.querySelector('.chart-legend')?.innerText || '',
-      chart: !!document.querySelector('#chart canvas'), dates: dates(),
+      chart: !!document.querySelector('#chart canvas'), dates: dates(), candles: dates().split(' to ').map(Number).reduce((a, b) => Math.round(b - a), 0),
     };
   };
   // the dates on the chart, as the first and last candle's place
@@ -152,6 +152,8 @@ STATES = {
         'ml.ind.v1': json.dumps(IND), 'ml.ind.filters': '0', 'ml.assets.v1': '[{"ticker":"TLKM","opts":{"flow":true}}]',
         'ml.assets.flow.h.TLKM': '140', 'ml.assets.defaults': '{}', 'ml.draw.magnet': '1'}, {}),
     'an indicator maximised': ({'ml.ind.v1': json.dumps(IND), 'ml.chart.max': '1'}, {}),
+    # EXEC-REFINE-23DEC D27: the dates and the price axis a chart was left on (data/viewKeep.ts: 60 candles, the last ten out of view)
+    'a chart left zoomed': ({'ml.view': json.dumps({'|0|BBRI|d': {'n': 60, 'e': -10}, '|0|TLKM|d': {'n': 60, 'e': -10}})}, {'candles': 60}),
 }
 # the settings that decide nothing of the first view, with the reason
 NO_VIEW = {
@@ -269,8 +271,9 @@ def recorded(page, who):
     return view
 
 
-def judge(view, who):
-    """KS-33: nothing but the ring before the page is shown; shown complete; nothing changes after. Returns the state."""
+def judge(view, who, own_view=False):
+    """KS-33: nothing but the ring before the page is shown; shown complete; nothing changes after. Returns the state.
+    `own_view`: the chart was left on dates of its own, so it does not open on what Reset chart view shows."""
     assert view['first'], f'{who}: the page was never shown (html.view-pending stayed)'
     assert view['frames'], f'{who}: the page was never pending: it was drawn from its first frame'
     assert not view['early'], f'{who}: seen before the page was ready: {view["early"]}'
@@ -279,7 +282,7 @@ def judge(view, who):
     assert first['chart'] and first['sym'] not in ('', 'hidden'), f'{who}: shown before it was complete: {first}'
     assert not view['changes'], f'{who}: shown, then changed (ms after it was shown, how many, which): {view["changes"]}'
     # the opening range was set while the chart was wider than it is shown: 225 days on the screen, 252 asked (M1080)
-    if view['reset']:
+    if view['reset'] and not own_view:
         opened = [float(v) for v in first['dates'].split(' to ')]
         assert all(abs(a - b) < 1 for a, b in zip(opened, view['reset'])), f'{who}: opened on the candles {opened}, Reset chart view shows {view["reset"]}'
     for legend, room, pane in view['rooms']:                # placeRow gives at most half of the pane
@@ -393,7 +396,7 @@ def test_the_page_opens_as_it_was_left(live, chromium, state):
     keys, expected = STATES[state]
     page = signed_in(chromium, live, 'kept_' + re.sub(r'\W+', '_', state.lower())[:16].strip('_'), paid=True)
     keep(page, keys)
-    first = judge(recorded(page, state), state)
+    first = judge(recorded(page, state), state, own_view='ml.view' in keys)
     assert {k: first[k] for k in expected} == expected, f'{state}: {first}'
 
 

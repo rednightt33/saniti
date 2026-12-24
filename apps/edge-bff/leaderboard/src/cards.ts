@@ -6,6 +6,7 @@ import * as P from './panels.ts';
 import { drawScatter, drawSessions, treemap, type ListRow } from './charts.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { drawTable, type Col } from './table.ts';
+import { sectorShort } from '../../shared/sector-names.ts';
 import { cls, dShort, esc, fin, int, pctNz, price, rp, rpAxis, rpCol, snum } from './fmt.ts';
 import { fullSum, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
 import type { NRRow, Num, Stock } from './types.ts';
@@ -142,7 +143,7 @@ function b1Body(_id: string, el: HTMLElement) {
    the previous or the latest window and draws only the chart again. */
 /** p2's two series: the window before (grey) and the latest (up/down) */
 export const P2_HID = new Set<string>();
-export const P2_SIDES = (id: string) => [{ key: 'prev', label: `${W.p2.prev} ${C.wLabel(P.wOf(id))}`, color: 'var(--lb-dim)' }, { key: 'last', label: `${W.p2.last} ${C.wLabel(P.wOf(id))}`, color: 'var(--up)' }];
+export const P2_SIDES = (id: string) => [{ key: 'prev', label: `${W.p2.prev} ${P.prevLabel(P.wOf(id))}`, color: 'var(--lb-dim)' }, { key: 'last', label: `${W.p2.last} ${C.wLabel(P.wOf(id))}`, color: 'var(--up)' }];
 export function p2Svg(rows: NonNullable<Exclude<ReturnType<typeof P.sectorSums>, string>>['rows'], w: number, sel: string | null, hid: Set<string> = P2_HID): string {
   const R = rows.filter(r => fin(r.last)).sort((a, b) => (b.last as number) - (a.last as number)), rh = 28, L = 112, Rr = 92, h = R.length * rh + 34;
   const showPrev = !hid.has('prev'), showLast = !hid.has('last');
@@ -181,7 +182,7 @@ export function p3Html(id: string, rows: NonNullable<Exclude<ReturnType<typeof P
   const R = rows.filter(r => fin(r.last)).sort((a, b) => (b.last as number) - (a.last as number)), mx = Math.max(1, ...R.map(r => Math.abs(r.last as number)));
   return `<div class="p3"><div class="p3h"><span>${esc(W.p3.cols.s)}</span><span></span><span>${esc(W.p3.cols.net)} ${esc(C.wLabel(P.wOf(id)))}</span><span>${esc(W.p3.cols.nv)}</span><span>${esc(W.p3.cols.p)}</span></div>${R.map(r => {
     const l = r.last as number, nv = fin(r.val) && r.val > 0 ? (l / r.val) * 100 : null;
-    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pctNz(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${int(r.pc)} of its own year` : ''}<div class="tipb">${esc(W.p3.bar)}</div>`)}"><b>${esc(r.sec)}</b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pctNz(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${int(r.pc)}` : '—'}</span></div>`;
+    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pctNz(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${int(r.pc)} of its own year` : ''}<div class="tipb">${esc(W.p3.bar)}</div>`)}"><b><span class="nl">${esc(r.sec)}</span><span class="ns">${esc(sectorShort(r.sec))}</span></b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pctNz(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${int(r.pc)}` : '—'}</span></div>`;
   }).join('')}</div>`;
 }
 function p3Body(id: string, el: HTMLElement) {

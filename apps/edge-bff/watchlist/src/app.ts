@@ -371,7 +371,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     q$('#adRecentH').hidden = q$('#adRecent').hidden = !AD.recent.length;
     q$('#adRecent').innerHTML = AD.recent.map(t => { const sx = adState(t); return `<button class="tog ${sx !== 'can' ? 'done' : ''}" data-act="ad-one" data-t="${esc(t)}" ${sx !== 'can' ? 'disabled' : ''} title="${esc(S(t).n)}">${logo(t, 16)}<b>${esc(t)}</b>${sx === 'can' ? ic('plus') : '✓'}</button>` }).join('');
   }
-  async function adAdd(ts: string[], quiet = false): Promise<string[]> {
+  async function adAdd(ts: string[], quiet = false): Promise<string[] | null> {
     if (!AD) return [];
     const ad = AD, target = ad.target, l = L(target);
     ts = ts.filter(t => !ad.busy.has(t));
@@ -389,7 +389,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       return r.added;
     } catch (e) {
       toast(esc(msg(e, 'The stock was not added. Try again.')));
-      return [];
+      return null;                                           // said here: the caller adds no word of its own (ERRORS M1104)
     } finally { ts.forEach(t => ad.busy.delete(t)); renderAdd() }
   }
   function adKey(e: KeyboardEvent) {
@@ -407,7 +407,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const can = adMatches().filter(u => adState(u.t) === 'can').map(u => u.t), l = L(AD.target);
     if (!can.length) { toast('No new stock added'); return }
     const ok = await adAdd(can, true);
-    toast(ok.length ? `${ok.length} stocks added to ${esc(l.name)}: <b>${esc(ok.join(', '))}</b>` : 'No new stock added');
+    if (ok) toast(ok.length ? `${ok.length} stocks added to ${esc(l.name)}: <b>${esc(ok.join(', '))}</b>` : 'No new stock added');
   }
 
   /* new list */

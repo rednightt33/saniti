@@ -57,9 +57,11 @@ export interface ListRow { t: string; v: number; txt: string; tag?: string; tagC
 /** one ranked list column: its head, then rank, ticker, bar, value, tag (the bar's length is |bar| ÷ max) */
 export function listCol(head: string, sub: string, rows: ListRow[], opts: { start?: number; empty?: string; sel?: string | null; log?: boolean; max?: number } = {}): string {
   const mag = (r: ListRow) => { const b = Math.abs(r.bar ?? r.v); return opts.log ? Math.log10(1 + b) : b };
-  const mx = Math.max(1e-12, opts.max ?? 0, ...rows.map(mag));
+  // a side that is zero has a ratio without a finite bar (0× on the log scale): its own bar is whole, and it is no other row's
+  // scale (ERRORS M1097)
+  const mx = Math.max(1e-12, opts.max ?? 0, ...rows.map(mag).filter(Number.isFinite)), part = (r: ListRow) => { const m = mag(r); return Number.isFinite(m) ? Math.max(2, (m / mx) * 100) : 100 };
   return `<div class="lbc"><div class="lbh"><b>${esc(head)}</b><span>${esc(sub)}</span></div>${rows.length ? rows.map((r, i) =>
-    `<div class="lbr${r.t === opts.sel ? ' on' : ''}" data-t="${esc(r.t)}" tabindex="0" role="button" aria-pressed="${r.t === opts.sel}"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}><span class="rk">${(opts.start ?? 0) + i + 1}</span><b class="tk">${esc(r.t)}</b><span class="br"><i class="${r.tone}" style="width:${Math.max(2, (mag(r) / mx) * 100).toFixed(1)}%"></i></span><span class="vl ${r.tone === 'nv' ? '' : r.tone}">${esc(r.txt)}</span>${r.tag !== undefined ? `<span class="lv"><span class="tg ${r.tagCls ?? ''}">${esc(r.tag)}</span></span>` : ''}</div>`).join('') : `<div class="lbe">${esc(opts.empty ?? W.noRows)}</div>`}</div>`;
+    `<div class="lbr${r.t === opts.sel ? ' on' : ''}" data-t="${esc(r.t)}" tabindex="0" role="button" aria-pressed="${r.t === opts.sel}"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}><span class="rk">${(opts.start ?? 0) + i + 1}</span><b class="tk">${esc(r.t)}</b><span class="br"><i class="${r.tone}" style="width:${part(r).toFixed(1)}%"></i></span><span class="vl ${r.tone === 'nv' ? '' : r.tone}">${esc(r.txt)}</span>${r.tag !== undefined ? `<span class="lv"><span class="tg ${r.tagCls ?? ''}">${esc(r.tag)}</span></span>` : ''}</div>`).join('') : `<div class="lbe">${esc(opts.empty ?? W.noRows)}</div>`}</div>`;
 }
 
 /* ============================== the treemap (f1 Map) ============================== */
@@ -125,7 +127,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     k.axis('y', { ticks: yt.map(t => t[0]), fmt: v => yl.get(v) ?? o.yChip(v), at: L - 6, grid: 'var(--chart-grid)' });
     k.axis('x', { ticks: xt.map(t => t[0]), fmt: v => xl.get(v) ?? o.xChip(v), at: T + ih + 15 });
     P = o.dots.filter(d => full || (d.x >= z.x0 && d.x <= z.x1 && d.y >= z.y0 && d.y <= z.y1)).map(d => ({ ...d, px: X(Math.max(z.x0, Math.min(z.x1, d.x))), py: Y(Math.max(z.y0, Math.min(z.y1, d.y))) }));
-    const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1), boxes: Box[] = [], labelled = new Set<string>();
+    const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1), boxes: Box[] = (o.quads ?? []).map((t, i): Box => { const tw = textW(t, 10.5) + 4; return [i ? L + iw - 4 - tw : L + 4, T + ih - 17, tw, 14] }), labelled = new Set<string>();
     k.clip(() => {
       for (const v of o.refX ?? []) k.line(X(v), T, X(v), T + ih, { c: 'var(--chart-base)' });
       for (const v of o.refY ?? []) k.line(L, Y(v), L + iw, Y(v), { c: 'var(--chart-base)' });
@@ -133,6 +135,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
       for (const d of P.slice().sort((a, b) => order(a) - order(b))) k.dot(d.px, d.py, k.r(d.r), { fill: DOT[d.tone], op: d.tone === 'mute' ? 0.85 : 1, stroke: 'var(--surface)', sw: 1, sop: 1, n: d.t, tag: 'dt ' + d.tone });
       // labels: the marked dots, then (zoomed in) every dot in view, never over another label (UD169, the user 2026-12-09:
       // "zoom in seharusnya reveal zoomed in tickers": the grey dots get their ticker too, the marked and the larger first)
+      // the corners' words keep their place too (`boxes` starts with them; ERRORS M1097)
       const rank = (d: Dot) => (d.label ? 2 : 0) + (d.tone !== 'mute' ? 1 : 0);
       const want = full ? P.filter(d => d.label) : P.slice().sort((a, b) => rank(b) - rank(a) || b.r - a.r).slice(0, 120);
       for (const d of want) {
@@ -303,10 +306,12 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
     const x0 = X(i), x1 = X(i + 1), xm = X(i + 0.5);
     return `<rect class="dsb" fill="${DAY_BAND}" x="${x0.toFixed(1)}" y="${T}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${ih}"/><line class="dsl" x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T}" y2="${T + ih}"/>`;
   };
+  // two sides (net buy, net sell) = a signed figure; a value traded has none
+  const net = !!o.sides;
   function paint() {
     const fullY = atAxis(z as never, F as never, 'y'), bw = Math.max(1, (iw / (z.x1 - z.x0)) * 0.7);
     let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
-    for (const v of (fullY ? yt.out : winTicks(z.y0, z.y1, 4).out).filter(v => v >= z.y0 - 1e-9 && v <= z.y1 + 1e-9)) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="${v === 0 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(rpAxis(v))}</text>` }
+    for (const v of (fullY ? yt.out : winTicks(z.y0, z.y1, 4).out).filter(v => v >= z.y0 - 1e-9 && v <= z.y1 + 1e-9)) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="${v === 0 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(rpAxis(v, net))}</text>` }
     s += `<g clip-path="url(#${cid})">`;
     if (o.band && n > o.band.n) { const x = X(n - o.band.n); s += `<rect class="band" x="${x}" y="${T}" width="${Math.max(0, L + iw - x)}" height="${ih}"/>` }
     s += `<g class="dsel">${dayMark()}</g>`;
@@ -344,7 +349,7 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
     const rv = yIn && o.right && rr && show('r') ? (z.r0 as number) + ((T + ih - (my as number)) / ih) * ((z.r1 as number) - (z.r0 as number)) : null;
     ax?.show({ lines: [[x, T, x, T + ih], ...(yIn ? [[L, my as number, L + iw, my as number] as [number, number, number, number]] : [])],
       chips: [{ ax: 'x', x, y: T + ih + 15, a: 'middle', t: dShort(o.dates[i]) },
-        ...(yIn ? [{ ax: 'yl' as const, x: L - 6, y: (my as number) + 3.5, a: 'end' as const, t: rpAxis(yv) }] : []),
+        ...(yIn ? [{ ax: 'yl' as const, x: L - 6, y: (my as number) + 3.5, a: 'end' as const, t: rpAxis(yv, net) }] : []),
         ...(rv !== null && o.right ? [{ ax: 'yr' as const, x: L + iw + 6, y: (my as number) + 3.5, a: 'start' as const, t: o.right.fmt(rv) }] : [])] });
     if (!tip) return;
     tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col ? `<i style="background:${col}"></i>` : ''}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
@@ -398,7 +403,9 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   if (!zs || zs.n !== n) { zs = { n, z0: 0, z1: n }; DISTZ.set(host, zs) }
   const Z = zs, MIN = Math.min(n, 8);
   const f = (v: number) => (o.log ? Math.sign(v) * Math.log10(1 + Math.abs(v) / 1e6) : v);
-  const vals = o.rows.map(r => f(r.v)), clip = `dc${++DUID}`;
+  // a value without a finite place on the scale (a ratio of 0) stands at the scale's end, its own figure in its chip
+  const ends = o.rows.map(r => f(r.v)).filter(Number.isFinite), hiAll = Math.max(0, ...ends), loAll = Math.min(0, ...ends);
+  const vals = o.rows.map(r => Math.max(loAll, Math.min(hiAll, f(r.v)))), clip = `dc${++DUID}`;
   host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="${L}" y="0" width="${iw}" height="${h}"/></clipPath></defs><g class="db"></g><g class="dax"></g><g class="dm"></g><rect class="dr" x="0" y="${T}" width="0" height="${ih}" visibility="hidden"/></svg><button type="button" class="zrs" hidden style="top:2px;right:${Rr}px">${esc(W.resetZoom)}</button>`;
   const svg = host.querySelector('svg') as SVGSVGElement, db = svg.querySelector('.db') as SVGGElement, dax = svg.querySelector('.dax') as SVGGElement;
   const dm = svg.querySelector('.dm') as SVGGElement, dr = svg.querySelector('.dr') as SVGRectElement, rst = host.querySelector('.zrs') as HTMLButtonElement;

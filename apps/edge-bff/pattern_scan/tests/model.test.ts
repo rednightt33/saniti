@@ -368,3 +368,11 @@ describe('the search reads every column as shown (CP81)', () => {
     expect(searchHit(rs, '   ')).toBe(true);
   });
 });
+
+describe('To target (ERRORS M1104)', () => {
+  it('never answers with a closed pattern: its target is met or gone', () => {
+    const F = { ...defaultFilters(), tgt: '10' }, closed = { ...F, st: 'closed' }, gone = { stage: 'failed' as const, t_outcome: '2026-12-01' };
+    expect(match(row(), F)).toBe(true); expect(match(row({ to_target: 0.05 }), F)).toBe(false);
+    expect(match(row(gone), { ...closed, tgt: '0' })).toBe(true); expect(match(row(gone), closed)).toBe(false);
+  });
+});

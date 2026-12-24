@@ -4,7 +4,7 @@
    a made-up figure. */
 import { S, baseGroup, type Tab } from './state.ts';
 import * as C from './ctx.ts';
-import { buyDays, endIdx, f5Scores, nrKeep, nrPerSession, nrPerStock, nrFNet, nrPrem, nrPx, nrStockSeries, ownAvgRatio, pctlOwn, sellDays, sides, streak, sumRange, tbLevel, type Ranked } from './model.ts';
+import { buyDays, endIdx, f5Scores, nrKeep, nrOwn, nrVal, nrPerSession, nrPerStock, nrFNet, nrPrem, nrPx, nrStockSeries, ownAvgRatio, pctlOwn, sellDays, sides, streak, sumRange, tbLevel, type Ranked } from './model.ts';
 import { cls, dShort, esc, fin, int, num, pctNz, price, rp, snum, times } from './fmt.ts';
 import { levelTag, listCol, symlog, symTicks, unsymlog, linTicks, logTicks, type Dot, type ListRow } from './charts.ts';
 import type { Col } from './table.ts';
@@ -43,7 +43,8 @@ export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true,
     read as the close of those days) */
 export const colClose = (w = 72): Col<Item> => ({ k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` });
 const colR = (w: string): Col<Item> => ({ k: 'r', label: w === '20' ? '1M' : w === '1' ? '1D' : '5D', tip: W.table.r(w === '20' ? '1M' : w === '1' ? '1D' : '5D'), w: 60, get: r => (w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5), html: r => { const v = w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5; return `<td class="${cls(v)}">${pctNz(v)}</td>` } });
-const colV: Col<Item> = { k: 'v', label: 'Value', w: 96, get: r => r.v, html: r => `<td class="${cls(r.v)}"><b>${esc(r.txt)}</b></td>` };
+/** the ranked measure itself, under its own name (it read "Value" over a net, a ratio and a score: ERRORS M1097) */
+const colV = (label: string): Col<Item> => ({ k: 'v', label, w: 96, get: r => r.v, html: r => `<td class="${cls(r.v)}"><b>${esc(r.txt)}</b></td>` });
 const colX = (k: string, label: string, f: (v: any) => string, w = 96, colour = false, tip?: string): Col<Item> => ({ k, label, w, tip, get: r => r.x[k] as any, html: r => `<td class="${colour ? cls(r.x[k] as Num) : ''}">${esc(f(r.x[k]))}</td>` });
 const colTag: Col<Item> = { k: 'tag', label: W.table.tag, w: 100, text: true, get: r => r.tag ?? null, html: r => `<td>${r.tag ? `<span class="tg ${r.tagCls ?? ''}">${esc(r.tag)}</span>` : '—'}</td>` };
 
@@ -131,7 +132,7 @@ export const boardWord = () => W.bar.boards[S.blk.board];
 export function nrRows(full = false): { rows: NRRow[]; sessions: string[]; E: number; nr: NonReg } | string {
   const nr = C.nonreg(full); if (typeof nr === 'string') return nr;
   const f = { board: S.blk.board, brokers: S.blk.brk === 'sel' ? S.blk.sel : [], cls: S.blk.cls, clsOf: C.clsOf() };
-  const rows = nr.rows.filter(r => nrKeep(r, f));
+  const rows = nr.rows.filter(r => nrKeep(r, f)).map(r => nrOwn(r, f));
   const sessions = nr.sessions.length ? nr.sessions : [...new Set(nr.rows.map(r => r.d))].sort();
   return { rows, sessions, E: endIdx(sessions, C.base().brokerDate), nr };
 }
@@ -176,14 +177,14 @@ function b2Items(w: string): Items {
   const out: Item[] = [], b = C.base();
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
-    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null;
+    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.all + rv)) * 100 : null;
     out.push({ s, v: o.v, txt: rp(o.v), tag: fin(sh) ? `${pctNz(sh, 1, false)} of value` : undefined, x: { rows: o.rows, sh, nego: o.nego, cash: o.cash, prem: nrPrem(o), fnr: nrFNet(o) } });
   }
   return out;
 }
 
 /* ============================== the registry ============================== */
-const rankCols = (extra: (w: string) => Col<Item>[]) => (w: string) => [colT, colS, colClose(76), colR(w), colV, ...extra(w)];
+const rankCols = (measure: string, extra: (w: string) => Col<Item>[]) => (w: string) => [colT, colS, colClose(76), colR(w), colV(measure), ...extra(w)];
 export const PANELS: Record<string, Panel> = {
   f1: {
     id: 'f1', tab: 'flow', title: () => W.f1.title(flowWord()).replace('  ', ' '), sub: () => `${W.f1.short(wOf('f1'), C.custLabel(), cap(flowWord()) || 'Group')}${baseGroup() ? '' : ' · ' + gDesc()}`,
@@ -191,21 +192,21 @@ export const PANELS: Record<string, Panel> = {
     notes: () => (S.who.inv === 'D' && baseGroup() ? [W.domMirror] : []),
     ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('f1')), pctNz(it.x.nv as Num, 1, false)),
     rank: { bar: () => W.f1.bar(flowWord() || 'group'), tile: () => W.f1.tile(flowWord() || 'group'), items: f1Items, split: 'sign', sideHead: W.f1.sides as [string, string], sideSub: W.f1.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
-      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colV5, colTag]) },
+      cols: rankCols('Net', () => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colV5, colTag]) },
   },
   f2: {
     id: 'f2', tab: 'flow', title: () => W.f2.title(cap(flowWord()) || 'Group'), sub: () => `${W.f2.short(wOf('f2'), C.custLabel(), cap(flowWord()) || 'Group')}${baseGroup() ? '' : ' · ' + gDesc()}`,
     foot: () => W.f2.foot, read: W.f2.read, ctl: { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['c', W.win.custom]] },
     ex: it => W.f2.ex(it.s.t, rp(it.x.b as Num), rp(it.x.sl as Num), it.txt),
     rank: { bar: () => W.f2.bar, items: f2Items, split: 'ratio', sideHead: W.f2.sides as [string, string], sideSub: W.f2.sideSub as [string, string], dist: it => Math.log10(it.v), distFmt: v => times(Math.pow(10, v)), distLog: false, counts: ['buy > sell', 'sell > buy'],
-      cols: rankCols(() => [colX('b', 'Buy', v => rp(v), 96), colX('sl', 'Sell', v => rp(v), 96), colX('net', 'Net', v => rp(v, true), 96, true), colV5]) },
+      cols: rankCols('Buy ÷ sell', () => [colX('b', 'Buy', v => rp(v), 96), colX('sl', 'Sell', v => rp(v), 96), colX('net', 'Net', v => rp(v, true), 96, true), colV5]) },
   },
   f3: {
     id: 'f3', tab: 'flow', title: () => W.f3.title, sub: () => W.f3.short(wOf('f3'), C.custLabel()), foot: () => W.f3.foot, read: W.f3.read, notes: ncb,
     ctl: { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['10', '10D'], ['c', W.win.custom]] },
     ex: it => W.f3.ex(it.s.t, it.txt, String(it.x.b3)),
     rank: { bar: () => W.f3.bar, items: f3Items, split: 'sign', sideHead: W.f3.sides as [string, string], sideSub: W.f3.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['acc', 'dist'],
-      cols: rankCols(w => [colX('b3', `Top 3 buyers (${C.wLabel(w)})`, v => String(v), 120), colX('s3', `Top 3 sellers (${C.wLabel(w)})`, v => String(v), 120), colTag]) },
+      cols: rankCols('Score', w => [colX('b3', `Top 3 buyers (${C.wLabel(w)})`, v => String(v), 120), colX('s3', `Top 3 sellers (${C.wLabel(w)})`, v => String(v), 120), colTag]) },
   },
   f4: {
     id: 'f4', tab: 'flow', title: () => W.f4.title(flowWord()).replace('  ', ' '), sub: () => `${W.f4.short(flowWord() || 'group')}${baseGroup() ? '' : ' · ' + gDesc()}`, foot: () => W.f4.foot, read: W.f4.read,
@@ -214,24 +215,24 @@ export const PANELS: Record<string, Panel> = {
     id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => W.f5.short(wOf('f5'), C.custLabel()), foot: () => W.f5.foot, read: W.f5.read, notes: ncb, ctl: WIN,
     ex: it => W.f5.ex(it.s.t, it.x.k as number, Math.round(it.x.cr3 as number), it.txt),
     rank: { bar: () => W.f5.bar, items: f5Items, split: 'top', sideHead: W.f5.sides as [string, string], sideSub: W.f5.sideSub as [string, string], dist: it => it.v, distFmt: v => num(v, 2), distLog: false, counts: ['', ''],
-      cols: rankCols(() => [colX('k', 'Buyers k', v => int(v), 76), colX('cr3', 'CR3', v => pctNz(v, 0, false), 64), colX('p', 'Pctl', v => int(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
+      cols: rankCols('CR3 − 3/k', () => [colX('k', 'Buyers k', v => int(v), 76), colX('cr3', 'CR3', v => pctNz(v, 0, false), 64), colX('p', 'Pctl', v => int(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
   },
   f6: {
     id: 'f6', tab: 'flow', title: () => W.f6.title, sub: () => W.f6.short(wOf('f6'), C.custLabel()), foot: () => W.f6.foot, read: W.f6.read, notes: ncb,
     ctl: { label: W.win.label, opts: [['20', '1M'], ['5', '5D'], ['c', W.win.custom]] },
     ex: it => W.f6.ex(it.s.t, it.txt),
     rank: { bar: () => W.f6.bar, items: f6Items, split: 'sign', sideHead: W.f6.sides as [string, string], sideSub: W.f6.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['inst', 'retail'],
-      cols: rankCols(() => [colX('inst', 'Top inst. broker', v => String(v), 100), colX('share', 'Its share', v => pctNz(v, 1, false), 76), colV5]) },
+      cols: rankCols('Score', () => [colX('inst', 'Top inst. broker', v => String(v), 100), colX('share', 'Its share', v => pctNz(v, 1, false), 76), colV5]) },
   },
   p1: { id: 'p1', tab: 'who', title: () => W.p1.title, sub: () => `${W.p1.short(+wOf('p1'))} · ${gDesc()}`, foot: () => `${C.uniStocks().length && S.uni.sec.length + S.uni.ind.length + S.uni.idx.length ? W.p1.footUni : ''}${W.p1.foot}`, read: W.p1.read,
     notes: () => [...(S.uni.sec.length + S.uni.ind.length + S.uni.idx.length ? [] : [W.wholeMarket]), ...(S.who.inv === 'D' && baseGroup() ? [W.domMirror] : [])], ctl: { label: W.win.sessions, opts: [['20', '20'], ['60', '60'], ['120', '120']] } },
-  p2: { id: 'p2', tab: 'who', title: () => W.p2.title(cap(flowWord()) || 'Group'), sub: () => W.p2.short(wOf('p2'), C.custLabel()), foot: () => W.p2.foot, read: W.p2.read, notes: () => [W.everySector], ctl: WIN },
+  p2: { id: 'p2', tab: 'who', title: () => W.p2.title(cap(flowWord()) || 'Group'), sub: () => W.p2.short(wOf('p2'), C.custLabel(), prevLabel(wOf('p2'))), foot: () => W.p2.foot, read: W.p2.read, notes: () => [W.everySector], ctl: WIN },
   p3: { id: 'p3', tab: 'who', title: () => W.p3.title, sub: () => W.p3.short(wOf('p3'), C.custLabel()), foot: () => W.p3.foot, read: W.p3.read, notes: () => [W.everySector], ctl: WIN },
   p4: {
     id: 'p4', tab: 'who', title: () => W.p4.title, sub: () => W.p4.short(wOf('p4'), C.custLabel()), foot: () => W.p4.foot, read: W.p4.read, ctl: WIN,
     ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('p4')), pctNz(it.x.nv as Num, 1, false)),
     rank: { bar: () => W.p4.bar, items: p4Items, split: 'sign', sideHead: W.p4.sides as [string, string], sideSub: W.p4.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
-      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colX('pc', W.table.pctl, v => int(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
+      cols: rankCols('Net', () => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colX('pc', W.table.pctl, v => int(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
   },
   p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(C.wLabel(wOf('p5'))), foot: () => W.p5.foot, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '1M']] } },
   p6: { id: 'p6', tab: 'who', title: () => W.p6.title, sub: () => W.p6.short, foot: () => W.p6.foot, read: W.p6.read, ctl: { label: W.win.order, opts: [['buy', W.p6.order.buy], ['sell', W.p6.order.sell]] } },
@@ -241,7 +242,7 @@ export const PANELS: Record<string, Panel> = {
   b2: {
     id: 'b2', tab: 'blk', title: () => W.b2.title, sub: () => W.b2.short(boardWord(), wOf('b2'), C.custLabel()), foot: () => '', info: () => W.b2.info(boardWord()), read: W.b2.read, ctl: WIN, notes: () => regNote('b2'),
     rank: { bar: () => W.b2.bar(boardWord()), items: b2Items, split: 'top', sideHead: W.b2.sides as [string, string], sideSub: W.b2.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v), distLog: true, counts: ['', ''],
-      cols: rankCols(() => [colX('rows', 'Rows', v => int(v), 56), colX('sh', 'Share of value', v => pctNz(v, 1, false), 96), colX('prem', 'Premium', v => pctNz(v), 84, true), colX('fnr', 'Foreign net (non-reg)', v => rp(v, true), 120, true)]) },
+      cols: rankCols('Value', () => [colX('rows', 'Rows', v => int(v), 56), colX('sh', 'Share of value', v => pctNz(v, 1, false), 96), colX('prem', 'Premium', v => pctNz(v), 84, true), colX('fnr', 'Foreign net (non-reg)', v => rp(v, true), 120, true)]) },
   },
   b4: { id: 'b4', tab: 'blk', info: () => [[W.b4.cols.t, W.b4.info.t], [W.b4.cols.prem, W.b4.info.prem], [W.b4.cols.buy, W.b4.info.buy], [W.b4.cols.sell, W.b4.info.sell]], title: () => W.b4.title, sub: () => W.b4.short(boardWord(), wOf('b4'), C.custLabel()), foot: () => '', read: W.b4.read, ctl: WIN },
   b6: { id: 'b6', tab: 'blk', info: () => [[W.b6.cols.nr, W.b6.info.nr(boardWord())], [W.b6.cols.reg, W.b6.info.reg], [W.b6.cols.tot, W.b6.info.tot], [W.b6.cols.dir, W.b6.info.dir]], title: () => W.b6.title, sub: () => W.b6.short(boardWord(), wOf('b6'), C.custLabel()), foot: () => '', read: W.b6.read, ctl: WIN, notes: () => b6Note() },
@@ -305,10 +306,19 @@ export function sectorSums(w: string): { rows: { sec: string; n: number; last: N
   const rows = [...by].map(([sec, st]) => {
     const series: Num[] = d.dates.map(() => null);                      // no stock with a value: no figure (C1207-A05)
     for (const s of st) { const a = d.get(s.t); if (!a) continue; for (let i = 0; i <= E; i++) { const v = a[i]; if (fin(v)) series[i] = (series[i] ?? 0) + v } }
+    // a stock that did not trade in the window has no value and adds nothing; no value at all = not known (ERRORS M1097)
     const vals = st.map(s => (w === 'c' ? C.custFig(false).c?.byT.get(s.t)?.value ?? null : regValue(s, w)));
-    return { sec, n: st.length, last: sumRange(series, E - n + 1, E), prev: sumRange(series, E - 2 * n + 1, E - n), val: vals.every(fin) ? (vals as number[]).reduce((a, b) => a + b, 0) : null, pc: pctlOwn(series, E, n), picked: S.uni.sec.includes(sec) };
+    return { sec, n: st.length, last: sumRange(series, E - n + 1, E), prev: sumRange(series, E - 2 * n + 1, E - n), val: vals.some(fin) ? (vals as Num[]).reduce<number>((a, b) => a + (fin(b) ? b : 0), 0) : null, pc: pctlOwn(series, E, n), picked: S.uni.sec.includes(sec) };
   });
   return { rows };
+}
+/** the window before the chosen one, by name: the same words for a preset ("5D"), its own dates for a Custom range (the
+    chosen range's stood for both, ERRORS M1097) */
+export function prevLabel(w: string): string {
+  const g = C.group(), d = g.wait ? null : g.daily(), r = w === 'c' && d && typeof d !== 'string' ? C.winOf(d.dates, w) : null;
+  if (!r || typeof d === 'string' || !d) return C.wLabel(w);
+  const n = r[1] - r[0] + 1, a = r[0] - n, b = r[0] - 1;
+  return b < 0 ? '—' : `${dShort(d.dates[Math.max(0, a)])}${n > 1 ? ` – ${dShort(d.dates[b])}` : ''}`;
 }
 /** the per-stock day figures of the group from its daily series (p5, p6, sp-net, sp-cons), with the dates of that series:
     a chart of a stock reads `a`, `E` and `dates` from one object, so its bars, dates and closes always belong to one group
@@ -379,11 +389,11 @@ export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   // each stock's value per session: the recent file's series, or the rows' sums under a broker filter (the same numbers
   // without one: tests/split.test.ts)
   const per = C.blkBrokers() ? (() => { const m = new Map<string, number[]>(), at = new Map(r.sessions.map((d, i) => [d, i]));
-    for (const x of r.rows) { if (!a.m.has(x.t)) continue; let p = m.get(x.t); if (!p) m.set(x.t, (p = r.sessions.map(() => 0))); const i = at.get(x.d); if (i !== undefined) p[i] += x.v }
+    for (const x of r.rows) { if (!a.m.has(x.t)) continue; let p = m.get(x.t); if (!p) m.set(x.t, (p = r.sessions.map(() => 0))); const i = at.get(x.d); if (i !== undefined) p[i] += nrVal(x) }
     return m })() : nrStockSeries(r.nr, a.m.keys(), S.blk.board);
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
-    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0, B3_BACK);
+    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.all + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0, B3_BACK);
     if (!fin(sh) || !fin(ratio) || ratio <= 0) continue;
     const y = Math.log10(ratio);
     dots.push({ t, x: sh, y, r: 3.4, tone: ratio >= 5 ? 'nv' : 'mute', label: ratio >= 5, tip: `<span class="d">${esc(t)} · ${esc(s.name)}</span><div class="r"><span>${esc(boardWord())}</span><b>${rp(o.v)}</b></div><div class="r"><span>Share of its value</span><b>${pctNz(sh, 1, false)}</b></div><div class="r"><span>× own 1Y average</span><b>${times(ratio)}</b></div>` });

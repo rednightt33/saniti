@@ -7,7 +7,7 @@ export const TICKER = /^[A-Z0-9]{1,12}$/;
 
 /** the tab's own ticker (`s` of the page's address), or null outside a workspace tab or for a value that is no ticker */
 export function tabSymbol(search: string = location.search): string | null {
-  const s = new URLSearchParams(search).get('s');
+  const s = new URLSearchParams(search).get('s')?.trim().toUpperCase();   // typed by hand: ?s=bbri is BBRI (ERRORS M1106)
   return s && TICKER.test(s) ? s : null;
 }
 

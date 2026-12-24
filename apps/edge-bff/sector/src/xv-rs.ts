@@ -117,7 +117,9 @@ export const rbWin: XDef = { mode: 'table', leftW: 500, open(x) {
     const chosen = chosenOf(st), S2 = stocksOf(x, chosen), ihN = M.ret(D.IH, E, st.n);
     const rk = (sec: string, i: number) => M.rankOf(S2.list.filter(s => s.sec === sec).map(s => s.t), t => M.ret((S2.list.find(s => s.t === t) as { c: N[] }).c, i, st.n));
     const RA = Object.fromEntries(chosen.map(sec => [sec, rk(sec, P0)])), RB = Object.fromEntries(chosen.map(sec => [sec, rk(sec, E)]));
-    const rows = S2.list.map(s => { const r = M.ret(s.c, E, st.n), th = RA[s.sec]?.[s.t] ?? null, nw = RB[s.sec]?.[s.t] ?? null; return { ...s, then: th, now: nw, ch: fin(th) && fin(nw) ? th - nw : null, r0: M.ret(s.c, P0, st.n), r, ex: M.minus(r, ihN), vs: M.minus(r, M.ret(D.sec(s.sec), E, st.n)) } });
+    const rows = S2.list.map(s => { const r = M.ret(s.c, E, st.n), r0 = M.ret(s.c, P0, st.n);
+      // a stock without a return on a date has no rank there (rankOf puts it last), so no change either (ERRORS M1099)
+      const th = fin(r0) ? RA[s.sec]?.[s.t] ?? null : null, nw = fin(r) ? RB[s.sec]?.[s.t] ?? null : null; return { ...s, then: th, now: nw, ch: fin(th) && fin(nw) ? th - nw : null, r0, r, ex: M.minus(r, ihN), vs: M.minus(r, M.ret(D.sec(s.sec), E, st.n)) } });
     x.el.tbt.textContent = `Stocks in ${chosen.map(q => D.short(q)).join(' + ')}`; x.el.tbs.textContent = S2.note || `${rows.length} · rank inside the sector by ${st.n}D return`;
     table(x, x.el.tw, { id: 'rb-r', key: r => r.t, def: { k: 'now', dir: 1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, stkSec(D, st),

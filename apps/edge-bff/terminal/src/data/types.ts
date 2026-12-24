@@ -42,7 +42,9 @@ export type BrokerRow = [string, string, string, number, number, number, number]
 /** `at`: the session the marker sits on when the event date is not a session (live data); the tooltip shows `date` */
 export interface MarketEvent { id: string; type: string; date: string; at?: string; title: string; rows: [string, string][];
   /** the date as the tooltip writes it (live: "03 December 2025"); the fixture shows `date` as the reference does */
-  label?: string }
+  label?: string;
+  /** a date after the last candle (a coming ex date): how many candles ahead (timeframe.ts slotsAhead); it has no `at` */
+  ahead?: number }
 
 /** EXEC-TERMINAL-ASSETS: an added asset's broker flow on the chart's sessions, the recent years first (as LateBroker) */
 export interface AssetFlowPart { combos: Combo[]; flowFrom: number; flowTo: number }

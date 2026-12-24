@@ -85,6 +85,9 @@ function sortLabel(k: string): string {
   const c = screenedCards().find(x => x.id === k.slice(2));
   return c ? shortParts(entryOf(c), c).base : 'Column';
 }
+/** whether a sort key's column is in the table: a condition removed since leaves its key behind, which orders nothing and was
+    named "Column" (ERRORS M1107) */
+const inTable = (k: string) => !k.startsWith('c:') || (k.startsWith('c:x:') ? chosenColumns().includes(k.slice(4)) : screenedCards().some(x => x.id === k.slice(2)));
 /** T9 as the Leaderboard's tables: "Ranked by Last ↓ + 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
     with one (its header mark names it) */
 function sortLine(): string {
@@ -155,6 +158,7 @@ export function renderResults() {
   const pages = Math.max(1, Math.ceil(rows.length / S.perPage)); S.page = Math.min(Math.max(1, S.page), pages);
   const pr = rows.slice((S.page - 1) * S.perPage, S.page * S.perPage);
   const conds = screen ? A.filter(c => R!.run!.conditions.some(s => s.id === c.id)) : [];
+  if (R && !ctx.running && S.sort.some(x => !inTable(x.k))) S.sort = S.sort.filter(x => inTable(x.k));
   const shownSort = S.sort.length ? S.sort : DEFAULT_SORT;
   const th = (key: string, label: string, cls = '', title = '', chip = '') => {
     // T9: ▼ or ▲ after the label (with its rank when two keys or more sort), nothing on an unsorted header
