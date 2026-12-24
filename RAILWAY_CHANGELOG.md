@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD603, UD604, UD605, UD607 (ERRORS M1084 to M1091): the beta (`edge-bff`) on `41eca0a9`
+
+- **The user's words (2026-12-24):** "Bangun keempatnya", to "Boleh saya bangun perbaikan Terminal, Screener, Leaderboard, dan Corporate Actions, lalu
+  deploy ke beta?", with the empty page of M1084 already waiting on the branch (UD603).
+- **What moved:** a ticker built in place, the chart in view kept until the new one stands; the Screener's preview read ahead; the Leaderboard's tabs
+  read at the pointer; Corporate Actions laid out once; EDGE's bare address opens the last tab; the Terminal's memory given back at every
+  switch. No migration, no variable, no worker, no terminal-api.
+- **Sync (14:55 UTC):** `origin/main` `2d0e8307`, contained in the session branch; the beta `/version` `2d0e8307`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `2d0e8307` → `41eca0a9`** (fast-forward, 14:58 UTC): **`edge-bff` (the beta) `ceb7d46e-9c02-4219-9b30-9a442369c4a9`** SUCCESS (`/version` 14:59 UTC). Rollback: redeploy
+  `17b26f46` (`2d0e8307`).
+- **Checks (after, on the beta as admin, every write blocked):** the Terminal's new candles on 1D 0.9-1.3 s and 0.6 s for a ticker opened before, on 15M 1.3-1.6 and 0.7-0.8 s; the
+  Screener's chart 0.013-0.016 s after a rest on the row, 0.01-0.2 s at once; a Leaderboard tab 0.14-0.16 s (one 0.29); Corporate Actions 0.07-0.24 s; memory over twelve timeframes 72 to 69 MB;
+  the bare address filled in three of three openings. `look_check11.mjs` passed whole (it ended after the push).
+- **Found after it:** ERRORS M1093 (the shell's button in the Terminal's rail gone after a switch), fixed on the branch, its deploy asked.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD600, UD601 (ERRORS M1080, M1081): terminal-api, then the beta (`edge-bff`) on `2d0e8307`
 
 - **The user's words (2026-12-24):** "Bangun semuanya" (the build), "Deploy ke beta", to the question naming terminal-api's upload, what it

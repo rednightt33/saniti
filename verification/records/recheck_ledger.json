@@ -47022,7 +47022,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Shell: alamat dan tab",
    "fix_commits": [
@@ -47047,7 +47047,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "CI dan dokumen",
    "fix_commits": [
@@ -47100,7 +47100,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: ganti ticker (UD604)",
    "fix_commits": [
@@ -47125,7 +47125,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Screener: pratinjau (UD605)",
    "fix_commits": [
@@ -47150,7 +47150,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Leaderboard: tab (UD607)",
    "fix_commits": [
@@ -47175,7 +47175,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Corporate Actions: tabel (UD607)",
    "fix_commits": [
@@ -47200,7 +47200,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: multi-chart (UD604)",
    "fix_commits": [
@@ -47225,13 +47225,38 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: ganti ticker (UD604)",
    "fix_commits": [
     "b92721740"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1091"
+  },
+  {
+   "key": "errors/M1093",
+   "finding_id": "M1093",
+   "title": "EDGE's own controls over the Terminal stopped after a ticker or timeframe switch",
+   "errors": [
+    "M1093"
+   ],
+   "finding": "Found by the main agent on the beta after the deploy of 41eca0a91: the button at the top of the Terminal's right rail (Show tabs) is there on opening and gone after the first ticker or timeframe chosen; the window's edges do not show the menu and the tabs from the Terminal, a press in the chart does not close a tab's menu, Alt + W does not close the tab. A reload brings all back.",
+   "fix_note": "apps/edge-bff/terminal/src/app/life.ts (trackLives)",
+   "author_test": "By its author only: tests/data/life.test.ts, test_terminal_room_browser.py (test_the_shell_still_hears_the_terminal_after_a_switch_in_place), the button on the beta's data with the user's layout.",
+   "recheck_action": "Inside EDGE, after a ticker, a timeframe and a live rebuild in turns, with one, two and four charts: the rail's button, the left and top edges, a tab's menu, Alt + W, a dialog of the shell closed by Escape over the chart, an alert's sound. After many switches nothing answers twice.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: ganti ticker (UD604)",
+   "fix_commits": [
+    "4f9e87bf4"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1093"
   }
  ]
 }

@@ -123,7 +123,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 
 ## 5. Access, accounts and services
-
+- [ ] **[KS-24]** A page that builds itself again is tried in its frame, inside EDGE: after the build the shell's button in it, the
+  window's edges, the tabs' keys and menus still work (M1093).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended

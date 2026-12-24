@@ -243,7 +243,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581) | `7c66ee4ed` | beta |
 | Terminal: pembukaan halaman (UD600, UD601) | `feature/UD601-opening-ahead` | The Terminal's opening travels with the shell (UD601 steps 2 to 4) | `f09f9f089`, `d6a50e529`, `c64cd592f` | beta |
 
-## Menunggu uji ulang: 951 item
+## Menunggu uji ulang: 952 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -537,13 +537,13 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
-| Shell: alamat dan tab | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI dan dokumen | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: ganti ticker (UD604) | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
-| Screener: pratinjau (UD605) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Leaderboard: tab (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Corporate Actions: tabel (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: multi-chart (UD604) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Shell: alamat dan tab | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI dan dokumen | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: ganti ticker (UD604) | EXEC-REFINE-23DEC | 3 | 0 | 2 | 1 | 0 | 0 |
+| Screener: pratinjau (UD605) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: tab (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: tabel (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: multi-chart (UD604) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2932,50 +2932,51 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1084` | EDGE opened at the site's own address showed an empty page until another menu item was pressed | `6d28a0ecf` | branch | M1084 | 0 |
+| `errors/M1084` | EDGE opened at the site's own address showed an empty page until another menu item was pressed | `6d28a0ecf` | beta | M1084 | 0 |
 
 ### CI dan dokumen (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1085` | Three CI runs red on main: a browser test read without the browser library, a document's line pointers, a test of the lab documents' first reads | `1e0989364`, `23360d703` | branch | M1085 | 0 |
+| `errors/M1085` | Three CI runs red on main: a browser test read without the browser library, a document's line pointers, a test of the lab documents' first reads | `1e0989364`, `23360d703` | beta | M1085 | 0 |
 
-### Terminal: ganti ticker (UD604) (2)
+### Terminal: ganti ticker (UD604) (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1086` | Another ticker in the Terminal shows its candles later than before the deploy of 2026-12-24 | `29c58b299` | branch | M1086 | 0 |
-| `errors/M1091` | The Terminal's memory grew at every timeframe switch and was never given back | `b92721740` | branch | M1091 | 0 |
+| `errors/M1086` | Another ticker in the Terminal shows its candles later than before the deploy of 2026-12-24 | `29c58b299` | beta | M1086 | 0 |
+| `errors/M1091` | The Terminal's memory grew at every timeframe switch and was never given back | `b92721740` | beta | M1091 | 0 |
+| `errors/M1093` | EDGE's own controls over the Terminal stopped after a ticker or timeframe switch | `4f9e87bf4` | branch | M1093 | 0 |
 
 ### Screener: pratinjau (UD605) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1087` | The Screener's chart is empty for a quarter of a second at every row picked | `553fa730e` | branch | M1087 | 0 |
+| `errors/M1087` | The Screener's chart is empty for a quarter of a second at every row picked | `553fa730e` | beta | M1087 | 0 |
 
 ### Leaderboard: tab (UD607) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1088` | The Leaderboard's tabs wait 0.4 s for their file at the first press | `a707475fb` | branch | M1088 | 0 |
+| `errors/M1088` | The Leaderboard's tabs wait 0.4 s for their file at the first press | `a707475fb` | beta | M1088 | 0 |
 
 ### Corporate Actions: tabel (UD607) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1089` | Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget | `2f9ee837c` | branch | M1089 | 0 |
+| `errors/M1089` | Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget | `2f9ee837c` | beta | M1089 | 0 |
 
 ### Terminal: multi-chart (UD604) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1090` | In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 | `29c58b299` | branch | M1090 | 0 |
+| `errors/M1090` | In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 | `29c58b299` | beta | M1090 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 951 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 952 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2985,7 +2986,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 217 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1752** |
+| **Total** | | **1753** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

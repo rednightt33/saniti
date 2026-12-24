@@ -1122,6 +1122,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1090 | The Terminal built again in place ended an observer that belongs to the whole page: the grid no longer noticed a menu or window opened in chart 2 (found by the main agent) | KS-24, KS-12 |
 | M1091 | Every timeframe switch of the Terminal kept the ended page in memory: 71 to 564 MB after twelve (found by the main agent) | KS-12 |
 | M1092 | Eleven steps of the Screener's smoke fail on every version; it is not run in CI (found by the main agent) | KS-29 |
+| M1093 | A ticker or timeframe built in place ended what EDGE's shell listens for in the Terminal's frame: its "Show tabs" button was gone (found by the main agent on the beta) | KS-24, KS-12 |
 
 ### Checker findings with no ERRORS entry
 

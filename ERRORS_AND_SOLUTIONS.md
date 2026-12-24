@@ -22457,7 +22457,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open; owner: the main agent; trigger: the next change of the Terminal's legend rows or its phone layout (`FUTURE_PLAN.md`,
   TERMINAL-PHONE-NOTE).
 
-### M1084 — EDGE opened at the site's own address showed an empty page until another menu item was pressed (found 2026-12-24 by the user on the beta, two screenshots; fixed in `6d28a0ecf`, on the branch, not deployed; tested by its author only)
+### M1084 — EDGE opened at the site's own address showed an empty page until another menu item was pressed (found 2026-12-24 by the user on the beta, two screenshots; fixed in `6d28a0ecf`, on the beta since `41eca0a91`; tested by its author only)
 
 - **Symptom:** "baru pertama kali dibuka kalau terminal jadi seperti di SS, harus klik watchlist/ sector analysis etc baru terbuka": the
   beta at its bare address, signed in: the menu with Terminal marked, and nothing beside it, no tab strip and no page. Every time, not
@@ -22482,7 +22482,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   Monitor last, the bare address opens the last tab; after a sign-out from the Monitor, the Monitor (as D11 decided).
 - **Lesson:** a change of where a sign-in lands is tested at every address that asks where to land, the bare site address first.
 
-### M1085 — Three CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, a document's line pointers, and a test of the lab documents' first reads (found 2026-12-24 by CI; fixed in `1e0989364` and `23360d703`, on the branch; tested by its author only)
+### M1085 — Three CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, a document's line pointers, and a test of the lab documents' first reads (found 2026-12-24 by CI; fixed in `1e0989364` and `23360d703`, on `main` since `41eca0a91`; tested by its author only)
 
 - **Symptom:** "Generated files are current" stopped at collecting (`ModuleNotFoundError: No module named 'playwright'`), so none of
   edge-bff's generated files was compared; "Backtest look-ahead gate" red in the screener-worker's suite, 6 pointers of
@@ -22501,7 +22501,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
   `apps/screener-worker/tests/onboarding_pointers.test.ts`; a change of how a page loads also runs `tests/test_3f_lab_pages.py`.
 
-### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; fixed in `29c58b299`, on the branch, not deployed; tested by its author only)
+### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
 
 - **Symptom:** a pick in the symbol search until the new candles are on the screen (the beta's data, the user's layout, a container without
   a graphics card, a screen recording). 1D: a ticker not opened before 2.0-2.2 s, one opened before 1.8 s, where `9f1244f9` (the beta until
@@ -22532,7 +22532,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   chart 2). With three of its parts taken out the check fails on exactly those paths. Limit: a saved layout opened from the Layout menu still loads the page (it replaces every setting).
 - **Lesson:** a rule on how the page opens is measured at everything that loads the page, a ticker first; M1080 was measured at a reload only.
 
-### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; the chart fixed in `553fa730e`, on the branch, not deployed, tested by its author only; the worker's start left, UD606)
+### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; the chart fixed in `553fa730e`, on the beta since `41eca0a91`, tested by its author only; the worker's start left, UD606)
 
 - **Symptom (measured on the beta, the user's 1h screen, 12 picks):** the chart goes at once and the new one comes 0.24-0.30 s later, for a stock
   already seen too. The first chart after the worker started took 2.2 and 3.0 s (the user's own, 09:33 and 08:23 UTC).
@@ -22557,7 +22557,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   this change as well: it looked for a hint on the page that `8224f7703` moved to a tooltip (KS-29); the step reads the tooltip now. The smoke is not
   in CI, which is why nobody saw it (PAGE_PERFORMANCE.md section 5).
 
-### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; the tabs fixed in `a707475fb`, on the branch, not deployed, tested by its author only; the stocks left, UD141)
+### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; the tabs fixed in `a707475fb`, on the beta since `41eca0a91`, tested by its author only; the stocks left, UD141)
 
 - **How it was compared (the user: "dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga"):** the beta's data and pages
   with the shell of `9f1244f9` and of `2d0e8307f` side by side, 2-3 rounds each, from the press to the last change drawn. Between
@@ -22578,7 +22578,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `tests/data.test.ts`, the look check's M1088 step (crossing, resting, the press with no "Loading" in the first frame).
 - **Left:** a stock on Broker P&L and Pattern Scan (UD141: a decision on who reads ahead for everyone).
 
-### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; fixed in `2f9ee837c`, on the branch, not deployed; tested by its author only)
+### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; fixed in `2f9ee837c`, on the beta since `41eca0a91`; tested by its author only)
 
 - **Symptom (measured on the beta):** 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s: one task that holds the page, no request.
 - **Verified cause (a processor profile of one press, 359 ms):** 261 ms are `getClientRects` and `getBoundingClientRect` in
@@ -22599,7 +22599,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   px (periods, a sort, a sort after a scroll, a search, no result, more rows); look check 85 steps with the new M1089 (the page
   before fails it: 32 layouts).
 
-### M1090 — In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 (found 2026-12-24 by the main agent while UD604 was built; fixed in `29c58b299`, on the branch, not deployed; tested by its author only)
+### M1090 — In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 (found 2026-12-24 by the main agent while UD604 was built; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
 
 - **Symptom (in the browser, made-up bars; not reported by a reader):** two charts; chart 1's timeframe changed; the Events menu opened in chart 2: the grid
   does not see it, so it neither lifts the frames over the side panels nor keeps the pointer in that frame until the menu closes. A reload brings it back.
@@ -22612,7 +22612,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `ticker_switch_check.mjs` path 7 (fails without the fix).
 - **Lesson:** a part kept over a build in place names itself so where it is made.
 
-### M1091 — The Terminal's memory grew at every timeframe switch and was never given back: 71 to 564 MB after twelve (found 2026-12-24 by the main agent while the ticker switch of M1086 was measured; fixed in `b92721740`, on the branch, not deployed; tested by its author only)
+### M1091 — The Terminal's memory grew at every timeframe switch and was never given back: 71 to 564 MB after twelve (found 2026-12-24 by the main agent while the ticker switch of M1086 was measured; fixed in `b92721740`, on the beta since `41eca0a91`; tested by its author only)
 
 - **Symptom (measured on the beta, the user's own layout, after a garbage collection):** twelve timeframe switches: 71 to 564 MB, 5,638 to 70,613 elements,
   923 to 8,401 listeners, and one "Object is disposed" error. On the look checks' small page 4.6 MB a switch. A long session on one tab therefore gets slower and
@@ -22640,3 +22640,22 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   "90 instruments", a file name from the preset). **Not verified:** that all eleven are old expectations and none a defect of the page; each is to be read against the page.
 - **General class (KS-29):** a check nobody runs stops holding what it claims (as M1087's "Flow (P5c)"). The Backtest's smoke runs in CI (`backtest-page-smoke.yml`) and does not have this.
 - **Proposal:** read the eleven steps, repair the steps or the page, then run the smoke in CI as the Backtest's. Open item in PAGE_PERFORMANCE.md section 5; owner: the main agent; trigger: the next change of the Screener page, or the user's go.
+
+### M1093 — After a ticker or a timeframe chosen in the Terminal, EDGE's own controls over it stopped: the "Show tabs" button of the right rail was gone (found 2026-12-24 by the main agent on the beta after the deploy of `41eca0a91`; fixed in `4f9e87bf4`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout):** the button at the top of the right rail (EXEC-REFINE-17DEC RF43) is there on opening and gone after the first ticker or
+  timeframe. By the code (and, for the menu, the browser test without the fix) with it went what EDGE's shell hears inside the Terminal: the window's left and top edges no longer show the menu and the tabs from there, a press in the chart does not
+  close a tab's menu, Alt + W does not close the tab, and a click there does not switch an alert's sound on. A reload of the page brings all back.
+- **Since when:** a timeframe switch since each of those listeners exists (the button: `0ea9b962f`, 2026-12-19), not on the live site for the button. A ticker loaded the page again until `41eca0a91`, and the
+  shell listened again at every load; since then a ticker does it too, which made it common.
+- **Verified cause:** `app/life.ts` gives every listener added to the page's window, document, `<body>` or `<html>` the build's own signal, so that the end of a build takes its listeners down. It took
+  the listeners of EDGE's shell, another window, for its own.
+- **General class (KS-24, KS-12):** a page that builds itself again takes down what another owner put on it. The owners: the shell's room (`static/edge-app.js` `listen`), the tabs (`shared/workspace-tabs.ts`
+  `watchFrame`: keys, menus, the ring of a reload), a dialog of the shell (`onAllDocuments`) and the alerts' sound (`hook`). Not the same: the grid, whose listeners on charts 2 to 4 carry a signal of their own;
+  observers and timers, which another window makes with its own constructors (M1090 was the page's own observer).
+- **Solution (permanent), in the one place that takes listeners down:** a listener is the build's only when its function was made in this window (`fn instanceof Object`: another window has its own). No
+  list of the shell's listeners is needed, so one added later is covered.
+- **Checked:** `tests/data/life.test.ts` (a function of another realm stays); `test_terminal_room_browser.py` `test_the_shell_still_hears_the_terminal_after_a_switch_in_place` (EDGE whole, a timeframe, then a ticker: the
+  button, the left edge, a tab's menu, Alt + W; it fails without the fix, at the tab's menu: there the shell had reached the frame before the Terminal's script for the button); on the
+  beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`.
+- **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.

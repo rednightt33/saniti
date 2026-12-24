@@ -245,7 +245,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   and 0.6-0.9 s for one opened before, on 15M 2.0-3.0 s | 1.3-1.5 and 0.7-0.8 s; the Screener's chart 0.23-0.25 s, empty meanwhile |
   0.015 s when the pointer rested on the row or the row is next, 0.11-0.15 s when not, never empty; a Leaderboard tab opened first
   0.36-0.48 s | 0.13-0.18 s; Corporate Actions 3M to 1Y 0.35-0.60 s | 0.12-0.25 s. The Terminal's memory over twelve timeframes
-  71 to 564 MB | 71 to 68 MB (M1091). Work beside the page (rule 9) was looked at for the other pages the same day (longest block at opening):
+  71 to 564 MB | 71 to 68 MB (M1091). On the beta since `41eca0a91` and measured there again: 0.9-1.3 s, 0.6 s, 1.3-1.6 s, 0.7-0.8 s;
+  0.01-0.2 s; 0.14-0.29 s; 0.07-0.24 s; 72 to 69 MB. Work beside the page (rule 9) was looked at for the other pages the same day (longest block at opening):
   Overview 14 ms, Leaderboard 56, Radar 70, Broker P&L 105, Pattern Scan 224, Sector, Watchlist, Screener, Backtest and Alerts none. The two
   largest are drawing, not a computation (a CPU profile: no function over 33 ms), so a worker would not shorten them.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
