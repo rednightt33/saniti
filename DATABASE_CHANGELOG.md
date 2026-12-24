@@ -27,6 +27,9 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   skipped, 48,924,261 candles, no FAIL verdict left.
   **23 more** (UD566, "ok drop keluarkan"; thin on every exchange: `verification/asset_door/audit_20261224.md`): 1,317,409 candles; run `4825de2b`, read back
   09:46 UTC: 486 active, 114 skipped, 47,606,852 candles.
+  **42 moved to the exchange that really trades** (UD565, "ok"), history and all: run `d7ba8a3a` (42 moved, 0 kept), TRAC again in `dfba1753` (Gate has its
+  4h candles only since 2025-11). Read back 10:21 UTC: 47,842,971 candles, 486 active, no FAIL; no 1h, 4h or 1D history begins later than before, the 444 others are unchanged,
+  and the empty 5m share of the 42 fell from 44.6 % to 8.0 % (median).
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)
