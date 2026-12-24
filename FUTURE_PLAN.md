@@ -1749,4 +1749,8 @@ about 6 million, so Broker Flow needs a chosen list of stocks or brokers.
 saja"):** one read of about 12 pages gives every stock's buy and sell of one date, from 2023-09-01 (README, last section);
 about 40 minutes for the whole history. Five years do not exist at Stockbit.
 
+**Decided by the user 2026-12-24:** the full day per date from 2023-09-01 ("ini kita lock dulu"); not a command to pull yet.
+**Second version, without the auctions, as the user's screen:** computed from the raw trades, exact on 6 of 6 stocks,
+about 2.5 minutes a date, from 2025-10-01 (README, last section).
+
 **Open:** what to pull first and where to keep it; a table needs the checks of ERRORS_AND_SOLUTIONS.md Part A first.

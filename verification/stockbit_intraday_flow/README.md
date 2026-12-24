@@ -57,3 +57,24 @@ figure that equals Feature 05's traded value.
 Which source can leave the auctions out: Trade Flow can, for a range from 2026-07-01 (one request a stock) and for a single date
 from 2025-01-02 (one request a stock and date); `top-stock` (the whole market per date) ignores `data_mode`, so it always gives the
 full day.
+
+## Without the auctions, the whole market for one date (the user 2026-12-24: "cari cara agar bisa tarik juga per hari, tapi exclude pre dan post, agar nilainya persis spt layar saya")
+
+The user locked the full day per date from 2023-09-01 ("ini kita lock dulu"). For the second version:
+
+- **No single read gives it:** `top-stock` ignored every option tried (`data_mode` under four names, `mode`, session and
+  exclude flags, clock times); the trade-book table ignores `data_mode` too.
+- **It is computed:** the full day (`top-stock`) minus the raw trades of the pre-opening and the closing from
+  `GET /order-trade/running-trade` (`date`, `order_by=RUNNING_TRADE_ORDER_BY_TIME`, `limit` at most 100, `sort` ASC for the
+  pre-opening until 09:00:00, DESC for the closing until before 15:50:00, next page = `trade_number` of the last row,
+  Regular = `market_board` RG, side = `action`). Other cursors and clock filters are ignored.
+- **Proof, 2026-12-21:** BBRI, GOTO, BREN, ANTM, CDIA, ZATA equal the widget's figure to the rupiah, buy and sell; no
+  stock of 859 falls below zero (`without_auctions_proof.py`).
+- **Cost:** 217 + 283 pages, 118 s and 151 s side by side: about 2.5 minutes a date. **History: from 2025-10-01**
+  (2025-09-30 is empty).
+- **How a trade gets its side:** the order that came later (the larger order number) is the side; 200 of 200 trades of the
+  auctions and 80 of 80 of the regular session (ZATA, AADI, CDIA).
+- **Trap, the chart address (`trade-book/chart`):** after heavy use on 2026-12-24 (about 1,000 good reads and a faulty
+  script of this session that repeated a refused request for five minutes) it answered **200 "Successfully loaded" with no
+  rows**; later 2-3 filled answers a minute. Suspected: a quota; not confirmed. An empty answer is never "no trade": check it against
+  `top-stock`. The range of one date needs `date` and `1m`; `from` = `to` with `1d` is refused.
