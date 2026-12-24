@@ -197,10 +197,11 @@ export interface FlagConfig {
   tight: TightFlagConfig;
   base: BaseConfig;
   /** the continuation wave (wave.ts): the correction lasts minBars to maxBars; its low stays above the pole's start.
-      minCorrPole (CP177, the user 2026-12-24: "kepala cangkul itu panjang enough, baru ke titik dia terdetek"): main's
-      reading shows a correction only once its bars are at least this share of the pole's bars; derived from the user's
-      answers (calibration.ts WAVE_PULLBACK_LIMITS), 0 none */
-  wave: { minBars: number; maxBars: number; minCorrPole: number;
+      minReach (CP177, the user 2026-12-24: "kepala cangkul itu panjang enough, baru ke titik dia terdetek"; CP179 "A: lama
+      dan dalam"): main's reading shows a correction only once its reach is at least this: its bars over the pole's bars
+      and its depth over the pole's height, the two as one distance (a short correction counts once it is deep, a
+      shallow one once it has lasted); derived from the user's answers (calibration.ts WAVE_PULLBACK_LIMITS), 0 none */
+  wave: { minBars: number; maxBars: number; minReach: number;
     /** type A of the user's continuation (CP111, CP112; the user 2026-12-20: "Tipe A kuncinya ada dalam menentukan panjang
         poll dan menentukan titik konsolidasi di kotak hitamnya"): on (1), wave.ts reads the pole from the start of the
         whole move (the lowest low since the price was last above the pole's top, the latest of the lows within eqTol of

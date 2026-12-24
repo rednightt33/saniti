@@ -41,10 +41,16 @@
    showed it. --states-out <file> writes the states of the sets read and stops; --states-in <files> draws from them (the
    sets are read in several processes).
 
-   --around (gallery P3, CP177): the pictures lie around the limit of the blade's length against the pole
-   (wave.minCorrPole of Strict, derived from the answers): the engine is read with that one limit opened, and the
-   lengths are four bands of the correction's bars over the pole's bars, two under the limit and two over it (0.4, 0.7,
-   1, 1.3 and 1.6 times the limit), so that the next answers can place the limit inside what is now a gap.
+   --around (galleries P3 and P4, CP177 to CP180): the pictures lie around the limit of the blade's length
+   (wave.minReach of Strict, derived from the answers): the engine is read with that one limit opened, and the pictures
+   are spread over four bands of the correction's reach, two under the limit and two over it (0.4, 0.7, 1, 1.3 and 1.6
+   times the limit), by three kinds of reach (mostly bars, both, mostly depth: thirds of the angle between the two), so
+   that the next answers test the limit where it stands. Gallery P3 was drawn with the first figure of that limit (the
+   correction's bars over the pole's bars alone, by three depths), before CP179 replaced it.
+
+   --outcomes-out <file> (CP180): for every pole of the sets read, with that limit opened, how its correction ended and
+   the figures at each bar it was shown (the correction's bars over the pole's and its depth over the pole's height),
+   for measuring how often a continuation shown at a given reach goes on.
 
        ... pullback_gallery.ts --engine --tag P2 --out verification/chart_patterns/out/gallery_P2.html \
          --sets idx_1h_300,idx_4h_300,idx_1d_300,binance_15m_40,binance_30m_40,binance_1h_40,binance_4h_40 [--old <dir>] */
@@ -63,8 +69,8 @@ const ENGINE = process.argv.includes('--engine'), OLD_DIR = opt('--old'), STATES
 if(!target && !STATES_OUT) throw new Error('pullback_gallery: --out <file.html> (or --states-out <file.json>)');
 const box = FLAG_V0.wave.box, LEVEL = box.maxBoxSlope;
 /* --engine: the continuation reader alone, Strict; the lengths' edges from the profile (the header) */
-const AROUND = process.argv.includes('--around'), LIMIT = FLAG_V0.wave.minCorrPole;
-const SHOWS = (AROUND ? { ...FLAG_V0, wave: { ...FLAG_V0.wave, minCorrPole: 0 } } : FLAG_V0) as typeof FLAG_V0;
+const AROUND = process.argv.includes('--around'), LIMIT = FLAG_V0.wave.minReach, OUTCOMES = opt('--outcomes-out');
+const SHOWS = (AROUND || OUTCOMES ? { ...FLAG_V0, wave: { ...FLAG_V0.wave, minReach: 0 } } : FLAG_V0) as typeof FLAG_V0;
 const WAVE = { ...SHOWS, families: ['wave'] } as typeof FLAG_V0;
 const SHARES = [0.4, 0.7, 1, 1.3, 1.6].map(x => x * LIMIT);
 const A0 = FLAG_V0.wave.minBars + 1, A1 = box.minBoxBars + 1, A2 = FLAG_V0.wave.maxBars + 1;
@@ -89,6 +95,7 @@ function leanAt(cl: (x: number) => number, h1: number, t: number, lowAt: number,
   return (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / P;
 }
 
+const outcomes: { set: string; d: number; pb: number; end: string; n: number; sh: number[][] }[] = [];
 const r = rng(seed + (STATES_OUT ? [...SETS.join(',')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) : 0)), stocks = new Map<string, Stock>(), cells = new Map<string, { list: State[]; seen: number }>(), counts = { poles: 0, states: 0 };
 const manifests: Record<string, { snapshot_id: string; test_from: string; timeframe: string; cls: Cls }> = {};
 const stockOf = (set: string, ticker: string) => stocks.get(`${set}|${ticker}`) ?? stocks.set(`${set}|${ticker}`, loadFrom(path.join(HERE, 'datasets', set), ticker)).get(`${set}|${ticker}`)!;
@@ -170,9 +177,10 @@ for(const set of STATES_IN ? [] : SETS){
         counts.poles++;
         const lows: number[] = [], lowAts: number[] = []; let low = Infinity, lowAt = -1;
         for(let t = i1 + 1; t <= shown[shown.length - 1]; t++){ if(lo(t) < low){ low = lo(t); lowAt = t } lows[t] = low; lowAts[t] = lowAt }
+        if(OUTCOMES) outcomes.push({ set, d, pb: i1 - i0, end, n: endAt - i1, sh: shown.map(t => [t - i1, Math.round(1e4 * (top - lows[t]) / P) / 1e4]) });
         const pick = new Map<string, { t: number; X: number; lean: number; seen: number }>();
         for(const t of shown){
-          const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), len = AROUND ? bandOf(SHARES, (t - 1 - i1) / (i1 - i0)) : bandOf(BARS, t - i1), depth = bandOf(THIRDS, X);
+          const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), cp = (t - 1 - i1) / (i1 - i0), len = AROUND ? bandOf(SHARES, Math.hypot(cp, X)) : bandOf(BARS, t - i1), depth = AROUND ? Math.min(2, Math.floor(Math.atan2(X, cp) / (Math.PI / 6))) : bandOf(THIRDS, X);
           if(len < 0 || depth < 0) continue;
           const k = `${cls}|${len}|${depth}`, had = pick.get(k), seen = (had?.seen ?? 0) + 1;
           if(!had || r() < 1 / seen) pick.set(k, { t, X, lean, seen }); else had.seen = seen;
@@ -196,6 +204,7 @@ for(const set of STATES_IN ? [] : SETS){
     stocks.set(`${set}|${ticker}`, s);
   }
 }
+if(OUTCOMES) fs.writeFileSync(OUTCOMES, JSON.stringify(outcomes));
 if(STATES_OUT){
   fs.mkdirSync(path.dirname(STATES_OUT), { recursive: true });
   fs.writeFileSync(STATES_OUT, JSON.stringify({ manifests, counts, cells: [...cells] }));
@@ -306,7 +315,7 @@ picked.forEach((q, i) => {
   key.push({ id, pole_reader: q.src, set: q.set, timeframe: q.tf, ticker: q.ticker, dir: q.dir, form: q.form, cell: { length: q.len, depth: q.depth }, pole_start: q.l0, pole_end: q.h1, pole_end_known: q.known, pole_bars: q.poleBars, cut: q.t,
     keys: { pole_start: s.T[q.l0], pole_end: s.T[q.h1], cut: s.T[q.t] }, A: q.A, a_ratio: +q.ratio.toFixed(4), X: +q.X.toFixed(4), lean: +q.lean.toFixed(4),
     after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: pr ? pr.now : reported(scanPatterns, FLAG_V0, s, q), corr_bars: q.A - 1, corr_pole: (q.A - 1) / q.poleBars,
-    ...(AROUND ? { strict_shows_it: (q.A - 1) / q.poleBars >= LIMIT } : {}),
+    ...(AROUND ? { reach: Math.hypot((q.A - 1) / q.poleBars, q.X), strict_shows_it: reported(scanPatterns, FLAG_V0, s, q) } : {}),
     ...(q.cls ? { class: q.cls, engine_id: q.id } : {}),
     ...(pr?.old ? { engine_before: pr.old, before_showed_it: pr.old.some(p => (p.type === 'continuation_up' || p.type === 'continuation_down') && SHOWN.has(p.stage) && p.anchors.includes(q.h1)) } : {}) });
 });

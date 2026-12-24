@@ -281,9 +281,10 @@ export const wave: Detector = {
     let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     const g = [
       check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
-      /* the blade is long enough against its handle (CP177): a correction is shown only once its bars are this share
-         of the pole's; one that breaks out sooner is no continuation of this reading (the flag family reads it) */
-      check('correction_to_pole', (u - 1 - h1.x) / (h1.x - l0.x), '>=', k.minCorrPole),
+      /* the blade is long enough against its handle (CP177, CP179): the correction's reach is its bars over the pole's
+         bars and its depth over the pole's height, as one distance; a correction is shown only once that reaches the
+         limit, and one that breaks out sooner is no continuation of this reading (the flag family reads it) */
+      check('correction_reach', Math.hypot((u - 1 - h1.x) / (h1.x - l0.x), (h1.p - c.p4) / c.data.P), '>=', k.minReach),
       check('correction_holds_above_the_pole_start', (l0.p - c.p4) / c.data.P, '<', 0),
       check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
     ];

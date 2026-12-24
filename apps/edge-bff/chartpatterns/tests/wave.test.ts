@@ -176,28 +176,33 @@ test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles tak
     for(const [k, v] of Object.entries(d)) assert.equal((cfg.wave.box as unknown as Record<string, number>)[k], v, k);
 });
 
-test('a correction is shown only once it is long enough against its pole (wave.minCorrPole, CP177); Loose has no such limit', () => {
-  const B = fromCloses(DEEP), cfg = (minCorrPole: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minCorrPole } });
-  const free = scanPatterns(B, cfg(0)), p0 = confirmed(free)[0], l0 = p0.anchors[0].index, h1 = p0.anchors[1].index, pole = h1 - l0, t = p0.times.confirmed!;
+test('a correction is shown only once its reach (bars and depth against the pole) is enough (wave.minReach, CP177, CP179); the limit comes from the answers', () => {
+  const B = fromCloses(DEEP), cfg = (minReach: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minReach } });
+  const free = scanPatterns(B, cfg(0)), p0 = confirmed(free)[0], a = Object.fromEntries(p0.anchors.map(x => [x.role, x])), l0 = a.pole_start.index, h1 = a.pole_end.index, t = p0.times.confirmed!;
   const seen = (r: ScanResult) => r.events.find(e => e.id === p0.id && e.type === 'seen')?.t ?? null;
   assert.equal(seen(free), h1 + FLAG_V0.wave.minBars + 1, 'with no limit: from the shortest correction');
-  /* a share the correction reaches before its breakout: first shown at the first bar that has that many bars behind it,
-     at no cut before it (the bars up to the cut alone), and the breakout is the same */
-  const share = 1, r = scanPatterns(B, cfg(share)), first = h1 + Math.ceil(share * pole) + 1;
-  assert.ok(first > h1 + FLAG_V0.wave.minBars + 1 && first < t, 'the fixture tells the two limits apart');
-  assert.equal(seen(r), first, show(r));
+  /* the reach at bar u, from the bars up to u alone: the correction's bars over the pole's, and the lowest low since
+     the pole's end below its top over the pole's height */
+  const P = a.pole_end.price - a.pole_start.price, reach = (u: number) => Math.hypot((u - 1 - h1) / (h1 - l0), (a.pole_end.price - Math.min(...B.L.slice(h1 + 1, u + 1))) / P);
+  const at = h1 + FLAG_V0.wave.minBars + 4, limit = reach(at);
+  assert.ok(reach(at - 1) < limit && at < t, 'the fixture tells the two limits apart');
+  const r = scanPatterns(B, cfg(limit));
+  assert.equal(seen(r), at, show(r));
   for(let u = h1 + 1; u < t; u++){
-    const at = scanPatterns(head(B, u + 1), cfg(share)).patterns.filter(p => p.id === p0.id);
-    assert.equal(at.length, u >= first ? 1 : 0, `cut ${u}`);
-    if(at.length) assert.ok(at[0].checks.some(c => c.rule === 'correction_to_pole' && c.pass && Math.abs(c.value - (u - 1 - h1) / pole) < 1e-12));
+    const got = scanPatterns(head(B, u + 1), cfg(limit)).patterns.filter(p => p.id === p0.id);
+    assert.equal(got.length, u >= at ? 1 : 0, `cut ${u}`);
+    if(got.length) assert.ok(got[0].checks.some(c => c.rule === 'correction_reach' && c.pass && Math.abs(c.value - reach(u)) < 1e-12), `the figure at ${u}`);
   }
   assert.deepEqual(confirmed(r).map(p => [p.id, p.times.confirmed]), [[p0.id, t]]);
-  /* a share the correction never reaches: the breakout comes while the rule fails, and this reading names no continuation */
-  const never = scanPatterns(B, cfg((t - h1) / pole + 1));
-  assert.equal(never.patterns.filter(p => p.id === p0.id).length, 0, show(never));
-  assert.equal(seen(never), null);
-  /* the mirror, and the profiles: Strict carries the limit derived from the user's answers, Loose none */
-  const m = scanPatterns(mirror(B, 260), cfg(share));
-  assert.equal(m.events.find(e => e.type === 'seen' && e.id.startsWith('continuation_down:'))?.t, first);
-  assert.ok(FLAG_V0.wave.minCorrPole > 0 && FLAG_V0_LOOSE.wave.minCorrPole === 0);
+  /* depth counts beside the bars: the same correction made half as deep reaches the same limit later or not at all */
+  const shallow = scanPatterns(fromCloses(DEEP.map((c, i) => i > h1 && i < t ? 130 - (130 - c) / 2 : c)), cfg(limit));
+  const s0 = seen(shallow) ?? Infinity;                                 // the same pole, so the same id
+  assert.ok(s0 > at, `shallower: later (${s0}) than ${at}`);
+  /* a limit the correction never reaches: the breakout comes while the rule fails, and this reading names no continuation */
+  const never = scanPatterns(B, cfg(reach(t) + 1));
+  assert.equal(never.patterns.filter(p => p.id === p0.id).length, 0, show(never)); assert.equal(seen(never), null);
+  /* the mirror, and the profiles: both carry the limit derived from the user's answers */
+  const m = scanPatterns(mirror(B, 260), cfg(limit)), md = confirmed(m).find(p => p.type === 'continuation_down' && p.times.confirmed === t)!;
+  assert.equal(m.events.find(e => e.type === 'seen' && e.id === md.id)?.t, at);
+  assert.ok(FLAG_V0.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach <= FLAG_V0.wave.minReach);
 });

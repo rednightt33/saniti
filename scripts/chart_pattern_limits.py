@@ -356,14 +356,14 @@ BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth
 # drawn on the box reading's pole (`move`, from the start of the whole move) measures the pause against another pole and
 # is the box reading's (its own minBoxPole). Every "Bukan" letter refuses; an unsure answer counts against a picture in
 # Strict only and Strict follows the majority (CP159, CP164, applied here as for the doubles and triples: the user's
-# unsure pictures are the shortest pauses against their pole). Loose keeps its own split.
+# unsure pictures are the pauses of the smallest reach). Loose keeps its own split.
 LABELS_P = ROOT / 'verification/chart_patterns/labels/pullback.json'
 READERS_P = {'engine', 'flag'}
 LIMITS_P = [
-    ('minCorrPole', 'corr_pole', 'min', False, None, "the pause against the pole (its bars over the pole's) before main's reading shows it"),
+    ('minReach', 'reach', 'min', False, None, "the pause's reach before main's reading shows it: its bars over the pole's bars and its depth over the pole's height, as one distance (CP179, the user: \"A: lama dan dalam\")"),
 ]
 REFUSE_P = {'P', 'L', 'D', 'T', 'N'}
-BASE_P = {p: {'minCorrPole': 0} for p in ('strict', 'loose')}
+BASE_P = {p: {'minReach': 0} for p in ('strict', 'loose')}
 
 
 def pullback_items(doc):

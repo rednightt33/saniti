@@ -1,5 +1,5 @@
 {
- "about": "The user's answers to the pullback galleries of the continuation (EXEC-CHART-PATTERNS CP173 to CP176: the hoe, shown while the pause forms), with the figures each picture was drawn with: A the pause's length in bars at the cut, a_ratio A over the pole's bars, X the pullback's depth as a share of the pole's height, corr_bars the pause's bars as the engine counts them at that bar (A - 1: the bars after the pole's end before the bar judged), corr_pole corr_bars over the pole's bars (the figure of the limit wave.minCorrPole), lean the slope of the pause's closes as a share of the pole (negative: against the pole). A gallery picture carries no stock, date or price (market data stays out of Git; the key is in out/pullback_gallery/, outside Git). A case the user named is named. Answer letters: Y a hoe, worth marking here; P the blade too short (A); L the blade too long (A); D the pullback too deep (X); T wrong pole; N no pattern; R unsure.",
+ "about": "The user's answers to the pullback galleries of the continuation (EXEC-CHART-PATTERNS CP173 to CP176: the hoe, shown while the pause forms), with the figures each picture was drawn with: A the pause's length in bars at the cut, a_ratio A over the pole's bars, X the pullback's depth as a share of the pole's height, corr_bars the pause's bars as the engine counts them at that bar (A - 1: the bars after the pole's end before the bar judged), corr_pole corr_bars over the pole's bars (the first figure tried for the limit, CP177; CP179 replaced it), reach the pause's bars over the pole's bars and its depth over the pole's height as one distance, as the engine's check correction_reach states it at that bar (the figure of the limit wave.minReach; for gallery P1, drawn before that check, from the tool's own depth), lean the slope of the pause's closes as a share of the pole (negative: against the pole). A gallery picture carries no stock, date or price (market data stays out of Git; the key is in out/pullback_gallery/, outside Git). A case the user named is named. Answer letters: Y a hoe, worth marking here; P the blade too short (A); L the blade too long (A); D the pullback too deep (X); T wrong pole; N no pattern; R unsure.",
  "galleries": [
   {
    "tag": "P1",
@@ -22,7 +22,8 @@
      "X": 0.68,
      "lean": 0.15,
      "corr_bars": 18,
-     "corr_pole": 0.27692307692307694
+     "corr_pole": 0.27692307692307694,
+     "reach": 0.7342250271766446
     },
     {
      "id": "p02",
@@ -37,7 +38,8 @@
      "X": 0.63,
      "lean": -0.42,
      "corr_bars": 19,
-     "corr_pole": 0.7916666666666666
+     "corr_pole": 0.7916666666666666,
+     "reach": 1.012746103972319
     },
     {
      "id": "p03",
@@ -52,7 +54,8 @@
      "X": 0.09,
      "lean": 0.0,
      "corr_bars": 2,
-     "corr_pole": 0.08
+     "corr_pole": 0.08,
+     "reach": 0.11819052415485769
     },
     {
      "id": "p04",
@@ -67,7 +70,8 @@
      "X": 0.45,
      "lean": 0.06,
      "corr_bars": 2,
-     "corr_pole": 0.16666666666666666
+     "corr_pole": 0.16666666666666666,
+     "reach": 0.4798726682962656
     },
     {
      "id": "p05",
@@ -82,7 +86,8 @@
      "X": 0.69,
      "lean": -0.15,
      "corr_bars": 11,
-     "corr_pole": 1.5714285714285714
+     "corr_pole": 1.5714285714285714,
+     "reach": 1.7152387603777035
     },
     {
      "id": "p06",
@@ -97,7 +102,8 @@
      "X": 0.58,
      "lean": -0.39,
      "corr_bars": 10,
-     "corr_pole": 0.7142857142857143
+     "corr_pole": 0.7142857142857143,
+     "reach": 0.9202369921018461
     },
     {
      "id": "p07",
@@ -112,7 +118,8 @@
      "X": 0.48,
      "lean": -0.23,
      "corr_bars": 18,
-     "corr_pole": 0.47368421052631576
+     "corr_pole": 0.47368421052631576,
+     "reach": 0.6747273384871396
     },
     {
      "id": "p08",
@@ -127,7 +134,8 @@
      "X": 0.67,
      "lean": -0.42,
      "corr_bars": 24,
-     "corr_pole": 1.263157894736842
+     "corr_pole": 1.263157894736842,
+     "reach": 1.4283055545071617
     },
     {
      "id": "p09",
@@ -142,7 +150,8 @@
      "X": 0.41,
      "lean": -0.37,
      "corr_bars": 4,
-     "corr_pole": 0.13793103448275862
+     "corr_pole": 0.13793103448275862,
+     "reach": 0.4361827716376289
     },
     {
      "id": "p10",
@@ -157,7 +166,8 @@
      "X": 0.34,
      "lean": -0.04,
      "corr_bars": 23,
-     "corr_pole": 0.14375
+     "corr_pole": 0.14375,
+     "reach": 0.3696923349218915
     },
     {
      "id": "p11",
@@ -172,7 +182,8 @@
      "X": 0.51,
      "lean": -0.45,
      "corr_bars": 17,
-     "corr_pole": 0.22077922077922077
+     "corr_pole": 0.22077922077922077,
+     "reach": 0.5570219244588851
     },
     {
      "id": "p12",
@@ -187,7 +198,8 @@
      "X": 0.9,
      "lean": -0.3,
      "corr_bars": 4,
-     "corr_pole": 0.5714285714285714
+     "corr_pole": 0.5714285714285714,
+     "reach": 1.0660818975317505
     },
     {
      "id": "p13",
@@ -202,7 +214,8 @@
      "X": 0.41,
      "lean": -0.05,
      "corr_bars": 20,
-     "corr_pole": 1.0526315789473684
+     "corr_pole": 1.0526315789473684,
+     "reach": 1.130315213114125
     },
     {
      "id": "p14",
@@ -217,7 +230,8 @@
      "X": 0.59,
      "lean": -0.09,
      "corr_bars": 11,
-     "corr_pole": 0.7333333333333333
+     "corr_pole": 0.7333333333333333,
+     "reach": 0.9388334345227474
     },
     {
      "id": "p15",
@@ -232,7 +246,8 @@
      "X": 0.24,
      "lean": -0.35,
      "corr_bars": 2,
-     "corr_pole": 0.09090909090909091
+     "corr_pole": 0.09090909090909091,
+     "reach": 0.2522509718711057
     },
     {
      "id": "p16",
@@ -247,7 +262,8 @@
      "X": 0.2,
      "lean": -0.04,
      "corr_bars": 30,
-     "corr_pole": 0.8571428571428571
+     "corr_pole": 0.8571428571428571,
+     "reach": 0.8794229742001402
     },
     {
      "id": "p17",
@@ -262,7 +278,8 @@
      "X": 0.45,
      "lean": -0.45,
      "corr_bars": 3,
-     "corr_pole": 0.6
+     "corr_pole": 0.6,
+     "reach": 0.748682068704734
     },
     {
      "id": "p18",
@@ -277,7 +294,8 @@
      "X": 0.67,
      "lean": -0.41,
      "corr_bars": 2,
-     "corr_pole": 0.11764705882352941
+     "corr_pole": 0.11764705882352941,
+     "reach": 0.6770005320897665
     },
     {
      "id": "p19",
@@ -292,7 +310,8 @@
      "X": 0.22,
      "lean": -0.06,
      "corr_bars": 2,
-     "corr_pole": 1.0
+     "corr_pole": 1.0,
+     "reach": 1.0243890081409504
     },
     {
      "id": "p20",
@@ -307,7 +326,8 @@
      "X": 0.44,
      "lean": -0.39,
      "corr_bars": 5,
-     "corr_pole": 0.5555555555555556
+     "corr_pole": 0.5555555555555556,
+     "reach": 0.7114304852258174
     },
     {
      "id": "p21",
@@ -322,7 +342,8 @@
      "X": 0.22,
      "lean": -0.33,
      "corr_bars": 3,
-     "corr_pole": 0.42857142857142855
+     "corr_pole": 0.42857142857142855,
+     "reach": 0.48274870210882503
     },
     {
      "id": "p22",
@@ -337,7 +358,8 @@
      "X": 0.38,
      "lean": -0.05,
      "corr_bars": 12,
-     "corr_pole": 0.4444444444444444
+     "corr_pole": 0.4444444444444444,
+     "reach": 0.5877482660098036
     },
     {
      "id": "p23",
@@ -352,7 +374,8 @@
      "X": 0.24,
      "lean": -0.17,
      "corr_bars": 5,
-     "corr_pole": 0.4166666666666667
+     "corr_pole": 0.4166666666666667,
+     "reach": 0.4798986571257635
     },
     {
      "id": "p24",
@@ -367,7 +390,8 @@
      "X": 0.91,
      "lean": -0.69,
      "corr_bars": 21,
-     "corr_pole": 0.525
+     "corr_pole": 0.525,
+     "reach": 1.0498037006983734
     }
    ]
   },
@@ -394,7 +418,8 @@
      "lean": 0.0,
      "corr_bars": 20,
      "corr_pole": 0.8333333333333334,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.8913970227140491
     },
     {
      "id": "p02",
@@ -411,7 +436,8 @@
      "lean": -0.05,
      "corr_bars": 27,
      "corr_pole": 0.7714285714285715,
-     "engine_before_cp175_showed_it": false
+     "engine_before_cp175_showed_it": false,
+     "reach": 0.8222244246919198
     },
     {
      "id": "p03",
@@ -428,7 +454,8 @@
      "lean": -0.32,
      "corr_bars": 6,
      "corr_pole": 0.42857142857142855,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.7142857142857142
     },
     {
      "id": "p04",
@@ -445,7 +472,8 @@
      "lean": -0.07,
      "corr_bars": 31,
      "corr_pole": 2.3846153846153846,
-     "engine_before_cp175_showed_it": false
+     "engine_before_cp175_showed_it": false,
+     "reach": 2.5302898774459273
     },
     {
      "id": "p05",
@@ -463,7 +491,8 @@
      "corr_bars": 24,
      "corr_pole": 0.75,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 0.8010003511235186
     },
     {
      "id": "p06",
@@ -480,7 +509,8 @@
      "lean": -0.15,
      "corr_bars": 7,
      "corr_pole": 0.4117647058823529,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.805506122781685
     },
     {
      "id": "p07",
@@ -498,7 +528,8 @@
      "corr_bars": 36,
      "corr_pole": 1.5,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 1.636455003003099
     },
     {
      "id": "p08",
@@ -516,7 +547,8 @@
      "corr_bars": 39,
      "corr_pole": 1.1142857142857143,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 1.1534473154419977
     },
     {
      "id": "p09",
@@ -533,7 +565,8 @@
      "lean": -0.18,
      "corr_bars": 26,
      "corr_pole": 2.0,
-     "engine_before_cp175_showed_it": false
+     "engine_before_cp175_showed_it": false,
+     "reach": 2.156016496893881
     },
     {
      "id": "p10",
@@ -550,7 +583,8 @@
      "lean": 0.04,
      "corr_bars": 10,
      "corr_pole": 1.6666666666666667,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 1.6786237749352229
     },
     {
      "id": "p11",
@@ -568,7 +602,8 @@
      "corr_bars": 43,
      "corr_pole": 2.388888888888889,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 2.552800447245493
     },
     {
      "id": "p12",
@@ -585,7 +620,8 @@
      "lean": -0.03,
      "corr_bars": 36,
      "corr_pole": 1.3333333333333333,
-     "engine_before_cp175_showed_it": false
+     "engine_before_cp175_showed_it": false,
+     "reach": 1.3731146322877699
     },
     {
      "id": "p13",
@@ -603,7 +639,8 @@
      "corr_bars": 23,
      "corr_pole": 2.3,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 2.3434288665454313
     },
     {
      "id": "p14",
@@ -621,7 +658,8 @@
      "corr_bars": 28,
      "corr_pole": 4.666666666666667,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 4.69187554663641
     },
     {
      "id": "p15",
@@ -639,7 +677,8 @@
      "corr_bars": 36,
      "corr_pole": 1.565217391304348,
      "engine_before_cp175_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 1.6449469832132213
     },
     {
      "id": "p16",
@@ -657,7 +696,8 @@
      "corr_bars": 10,
      "corr_pole": 0.5263157894736842,
      "engine_before_cp175_showed_it": true,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 0.8414997328498428
     },
     {
      "id": "p17",
@@ -675,7 +715,8 @@
      "corr_bars": 6,
      "corr_pole": 1.5,
      "engine_before_cp175_showed_it": true,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 1.535064627767487
     },
     {
      "id": "p18",
@@ -693,7 +734,8 @@
      "corr_bars": 9,
      "corr_pole": 0.6,
      "engine_before_cp175_showed_it": true,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 1
     },
     {
      "id": "p19",
@@ -710,7 +752,8 @@
      "lean": -0.23,
      "corr_bars": 55,
      "corr_pole": 5.0,
-     "engine_before_cp175_showed_it": false
+     "engine_before_cp175_showed_it": false,
+     "reach": 5.08487361246801
     },
     {
      "id": "p20",
@@ -727,7 +770,8 @@
      "lean": -0.27,
      "corr_bars": 6,
      "corr_pole": 0.20689655172413793,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.3876908143458278
     },
     {
      "id": "p21",
@@ -744,7 +788,8 @@
      "lean": -0.09,
      "corr_bars": 11,
      "corr_pole": 0.4074074074074074,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.7929381676277529
     },
     {
      "id": "p22",
@@ -762,7 +807,8 @@
      "corr_bars": 8,
      "corr_pole": 0.38095238095238093,
      "engine_before_cp175_showed_it": true,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 0.7878762424330256
     },
     {
      "id": "p23",
@@ -779,7 +825,8 @@
      "lean": -0.22,
      "corr_bars": 17,
      "corr_pole": 0.6538461538461539,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.8437767698531718
     },
     {
      "id": "p24",
@@ -796,7 +843,8 @@
      "lean": -0.14,
      "corr_bars": 4,
      "corr_pole": 0.125,
-     "engine_before_cp175_showed_it": true
+     "engine_before_cp175_showed_it": true,
+     "reach": 0.3909956620088644
     }
    ]
   },
@@ -806,7 +854,6 @@
    "register": "CP178",
    "tool": "verification/chart_patterns/pullback_gallery.ts --engine --around --tag P3 (seed 6)",
    "what": "candidates of main's reading around the limit wave.minCorrPole (0.38 when drawn), that limit opened: 2 classes x 4 bands of corr_pole x 3 depths",
-   "held": "CP179: the answers say the figure of the limit is in question (a short pause that is deep is accepted, a longer one that is shallow is called too short), so they set no limit until the user decides what 'long enough' measures; released by CP179's answer",
    "as_pasted": "P3 p01=P p02=N p03=Y p04=R p05=P p06=P p07=P p08=Y p09=Y p10=Y p11=Y p12=Y p13=Y p14=R p15=Y p16=Y p17=Y p18=P p19=P p20=Y p21=P p22=Y p23=Y p24=P",
    "items": [
     {
@@ -824,7 +871,8 @@
      "lean": 0.02,
      "corr_bars": 6,
      "corr_pole": 0.25,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.3446606479823695
     },
     {
      "id": "p02",
@@ -841,7 +889,8 @@
      "lean": -0.09,
      "corr_bars": 5,
      "corr_pole": 0.35714285714285715,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.8831295965561842
     },
     {
      "id": "p03",
@@ -858,7 +907,8 @@
      "lean": -0.0,
      "corr_bars": 12,
      "corr_pole": 0.4444444444444444,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.5273178359738762
     },
     {
      "id": "p04",
@@ -875,7 +925,8 @@
      "lean": -0.28,
      "corr_bars": 4,
      "corr_pole": 0.5714285714285714,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.9943562661257225
     },
     {
      "id": "p05",
@@ -892,7 +943,8 @@
      "lean": 0.12,
      "corr_bars": 5,
      "corr_pole": 0.19230769230769232,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.408144886677158
     },
     {
      "id": "p06",
@@ -909,7 +961,8 @@
      "lean": 0.08,
      "corr_bars": 5,
      "corr_pole": 0.3125,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.4541070006500225
     },
     {
      "id": "p07",
@@ -926,7 +979,8 @@
      "lean": -0.09,
      "corr_bars": 8,
      "corr_pole": 0.34782608695652173,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.5227554783628046
     },
     {
      "id": "p08",
@@ -943,7 +997,8 @@
      "lean": -0.13,
      "corr_bars": 8,
      "corr_pole": 0.36363636363636365,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.5816352966035301
     },
     {
      "id": "p09",
@@ -961,7 +1016,8 @@
      "corr_bars": 8,
      "corr_pole": 0.5714285714285714,
      "strict_showed_it": true,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 0.7658243728887197
     },
     {
      "id": "p10",
@@ -978,7 +1034,8 @@
      "lean": -0.23,
      "corr_bars": 4,
      "corr_pole": 0.25,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.7850559673186408
     },
     {
      "id": "p11",
@@ -995,7 +1052,8 @@
      "lean": -0.39,
      "corr_bars": 4,
      "corr_pole": 0.36363636363636365,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.850416349477523
     },
     {
      "id": "p12",
@@ -1013,7 +1071,8 @@
      "corr_bars": 5,
      "corr_pole": 0.18518518518518517,
      "strict_showed_it": false,
-     "said": "sangat layak"
+     "said": "sangat layak",
+     "reach": 0.7173250247921726
     },
     {
      "id": "p13",
@@ -1030,7 +1089,8 @@
      "lean": -0.15,
      "corr_bars": 5,
      "corr_pole": 0.17857142857142858,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.35763172537641663
     },
     {
      "id": "p14",
@@ -1047,7 +1107,8 @@
      "lean": 0.25,
      "corr_bars": 4,
      "corr_pole": 0.5714285714285714,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.6353669066547757
     },
     {
      "id": "p15",
@@ -1064,7 +1125,8 @@
      "lean": -0.59,
      "corr_bars": 4,
      "corr_pole": 0.5,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.984848484848485
     },
     {
      "id": "p16",
@@ -1081,7 +1143,8 @@
      "lean": -0.69,
      "corr_bars": 6,
      "corr_pole": 0.42857142857142855,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.9876438873728325
     },
     {
      "id": "p17",
@@ -1098,7 +1161,8 @@
      "lean": -0.03,
      "corr_bars": 7,
      "corr_pole": 0.4375,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.5759593631586221
     },
     {
      "id": "p18",
@@ -1115,7 +1179,8 @@
      "lean": 0.01,
      "corr_bars": 5,
      "corr_pole": 0.3125,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.3615440515893872
     },
     {
      "id": "p19",
@@ -1132,7 +1197,8 @@
      "lean": -0.06,
      "corr_bars": 14,
      "corr_pole": 0.4,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.5011343487104613
     },
     {
      "id": "p20",
@@ -1149,7 +1215,8 @@
      "lean": -0.3,
      "corr_bars": 7,
      "corr_pole": 0.5833333333333334,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.8549285220284664
     },
     {
      "id": "p21",
@@ -1166,7 +1233,8 @@
      "lean": -0.03,
      "corr_bars": 6,
      "corr_pole": 0.42857142857142855,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.7071631490595046
     },
     {
      "id": "p22",
@@ -1183,7 +1251,8 @@
      "lean": -0.54,
      "corr_bars": 5,
      "corr_pole": 0.4166666666666667,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.8492414916330402
     },
     {
      "id": "p23",
@@ -1200,7 +1269,8 @@
      "lean": -0.02,
      "corr_bars": 14,
      "corr_pole": 0.5,
-     "strict_showed_it": true
+     "strict_showed_it": true,
+     "reach": 0.5901047585215917
     },
     {
      "id": "p24",
@@ -1217,9 +1287,11 @@
      "lean": -0.23,
      "corr_bars": 5,
      "corr_pole": 0.22727272727272727,
-     "strict_showed_it": false
+     "strict_showed_it": false,
+     "reach": 0.4679831882266819
     }
-   ]
+   ],
+   "released": "CP179 answered 2026-12-24 (\"A: lama dan dalam\"): the answers judge the limit on the reach (wave.minReach)"
   }
  ],
  "cases": [
@@ -1237,7 +1309,8 @@
    "X": 0.73,
    "said": "the pole from a, the blade to the line B (Wed 23 Dec 02:00 on the chart, UTC+7)",
    "corr_bars": 33,
-   "corr_pole": 2.5384615384615383
+   "corr_pole": 2.5384615384615383,
+   "reach": 2.641902582882613
   },
   {
    "case": "HYPEUSDT 15m, pattern 2 (the same message)",
@@ -1253,7 +1326,8 @@
    "X": 0.79,
    "said": "the pole from B, the blade to the line C (Wed 23 Dec 13:15 on the chart, UTC+7)",
    "corr_bars": 29,
-   "corr_pole": 1.3181818181818181
+   "corr_pole": 1.3181818181818181,
+   "reach": 1.5364163643233664
   }
  ]
 }
