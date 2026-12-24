@@ -140,22 +140,27 @@ describe('the badge', () => {
   const at = Date.parse('2026-12-10T03:42:13Z');                     // 10:42:13 WIB
   it('says the delay and the time of the last change, and live only without a delay (SY14 A)', () => {
     expect(wibTime(at)).toBe('10:42:13');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Delayed 10 min · updated 10:42 WIB');
-    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Delayed 10 min');
-    expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · updated 10:42:13 WIB');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min · updated 10:42 WIB');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min');
+    expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live · updated 10:42:13 WIB');
   });
   it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
-    expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live data paused · last update 10:42:13 WIB');
-    expect(badgeText({ status:'paused', delay:{ BBRI:null }, changedAt:{} }, 'BBRI')).toBeNull();
-    expect(badgeText({ status:'off', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBeNull();
-    expect(badgeText({ status:'connecting', delay:{}, changedAt:{} }, 'BBRI')).toBeNull();
+    expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live data paused · last update 10:42:13 WIB');
+    expect(badgeText({ status:'paused', delay:{ BBRI:null }, changedAt:{} }, 'BBRI', null, '', '', at)).toBeNull();
+    expect(badgeText({ status:'off', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBeNull();
+    expect(badgeText({ status:'connecting', delay:{}, changedAt:{} }, 'BBRI', null, '', '', at)).toBeNull();
     // solution B: the live bars do not join the stored candles
     const live = { status:'live' as const, delay:{ BBRI:600 }, changedAt:{ BBRI:at } };
     expect(badgeText(live, 'BBRI', 'behind', '2026-12-09')).toBe('Live off · stored prices end Wed 09 Dec; back after the next price update');
     expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45')).toBe('Live off · live feed missed bars; back after the next price update');
-    expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45', '2026-12-11T09:15'))
+    expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45', '2026-12-11T09:15', at))
       .toBe('Live stopped at Fri 11 Dec 09:15 · live feed missed bars; back after the next price update');
-    expect(badgeText({ ...live, status:'retrying' }, 'BBRI', 'gap')).toBe('Live data paused · last update 10:42:13 WIB');
+    expect(badgeText({ ...live, status:'retrying' }, 'BBRI', 'gap', '', '', at)).toBe('Live data paused · last update 10:42:13 WIB');
+  });
+  it('names the day when the feed last changed on another one: a page opened on a holiday does not read as current (ERRORS M1098)', () => {
+    const next = Date.parse('2026-12-11T02:00:00Z');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', next)).toBe('Delayed 10 min · updated 10 Dec 10:42 WIB');
+    expect(badgeText({ status:'paused', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', next)).toBe('Live data paused · last update 10 Dec 10:42:13 WIB');
   });
 });
 
@@ -205,6 +210,18 @@ describe('the feed', () => {
     await settle();
     expect(g.calls[1]).toContain('tickers=BBRI%2CIHSG%2CGOTO');
     f.stop();
+  });
+  it('dates a snapshot by the feed (at_ms), a change that follows by the page (ERRORS M1098)', async () => {
+    const at = Date.parse('2026-12-23T09:14:00Z'), now = Date.parse('2026-12-24T16:39:00Z');
+    const snap = ev('snapshot', { tf:'D', bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 1)], delay_s:{ BBRI:600 }, at_ms:{ BBRI:at, IHSG:null }, worker:true, live:true });
+    const quiet = gateway([{ status:200, hold:true, events:[snap] }]), f = new LiveFeed({ fetch:quiet.fetch as any, sleep:quiet.sleep, now:() => now });
+    f.chart('D', 'BBRI'); await f.ready(1000); await settle();
+    expect(badgeText(f.state, 'BBRI', null, '', '', now)).toBe('Delayed 10 min · updated 23 Dec 16:14 WIB');
+    f.stop();
+    const busy = gateway([{ status:200, hold:true, events:[snap, ev('bars', [wire('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 2)])] }]), h = new LiveFeed({ fetch:busy.fetch as any, sleep:busy.sleep, now:() => now });
+    h.chart('D', 'BBRI'); await h.ready(1000); await settle();
+    expect(h.state.changedAt.BBRI).toBe(now);
+    h.stop();
   });
   it('stops for good on a refusal: the account or the site has no live prices', async () => {
     const g = gateway([{ status:403 }]);

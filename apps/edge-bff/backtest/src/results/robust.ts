@@ -5,7 +5,7 @@
 import type { PageCell } from '../api/adapt.ts';
 import { API } from '../env.ts';
 import { $, esc, PAL, pctf, pctfu } from '../format.ts';
-import { cls, num } from '../../../shared/fmt.ts';
+import { cls, int, num } from '../../../shared/fmt.ts';
 import { S } from '../state.ts';
 import { catOf } from '../reg.ts';
 import { histogram, lineChart, quant, TT, ttH } from './svg.ts';
@@ -47,8 +47,8 @@ export const tabRobust = (el: HTMLElement) => {
       ${mc?`<div class="legend"><span>Backtest max DD <b>${pctf(R.st.mdd)}</b></span><span>Median MC max DD <b>${pctf(quant(mdd,.5))}</b></span><span>95% worst <b class="down">${pctf(quant(mdd,.05))}</b></span></div>`:''}</div></div>
   <div class="grid2" style="margin-top:16px"><div class="panel"><h4>Parameter sensitivity</h4><div class="sub">${gridSub}</div>${heat}</div>
     <div class="panel"><h4>Is the edge real? (overfitting checks)</h4><div class="sub">The more variants you try, the higher the Sharpe you get by luck alone</div>
-      <table class="mt"><tbody><tr><td data-tip="${esc(TIPS['PSR'])}">Probabilistic Sharpe (vs 0)</td><td><b>${pctfu(R.st.psr(0),1)}</b></td></tr><tr><td>Variants tried ${esc(API.texts.trials)}</td><td><b>${S.trials}</b></td></tr><tr><td>Sharpe expected from luck</td><td><b>${num(R.ds.sr0)}</b></td></tr><tr><td data-tip="${esc(TIPS['Deflated Sharpe'])}">Deflated Sharpe ratio</td><td><b class="${R.ds.dsr>.95?'up':R.ds.dsr>.8?'':'down'}">${pctfu(R.ds.dsr,1)}</b></td></tr>
-      ${R.oos?`<tr><td>Sharpe in-sample → out-of-sample</td><td><b>${num(R.ins.sharpe)} → <span class="${R.oos.sharpe>=R.ins.sharpe*.5?'up':'down'}">${num(R.oos.sharpe)}</span></b></td></tr><tr><td>Win rate in-sample → out-of-sample</td><td><b>${pctfu(R.tsIn.wr,0)} → ${pctfu(R.tsOut.wr,0)}</b></td></tr>`:''}</tbody></table>
+      <table class="mt"><tbody><tr><td data-tip="${esc(TIPS['PSR'])}">Probabilistic Sharpe (vs 0)</td><td><b>${pctfu(R.st.psr(0),1)}</b></td></tr><tr><td>Variants tried ${R.ds.owner ? `across your strategies, last ${R.ds.owner} days` : esc(API.texts.trials)}</td><td><b>${int(R.ds.trials)}</b></td></tr><tr><td>Sharpe expected from luck</td><td><b>${num(R.ds.sr0)}</b></td></tr><tr><td data-tip="${esc(TIPS['Deflated Sharpe'])}">Deflated Sharpe ratio</td><td><b class="${R.ds.dsr>.95?'up':R.ds.dsr>.8?'':'down'}">${pctfu(R.ds.dsr,1)}</b></td></tr>
+      ${R.oos?`<tr><td>Sharpe in-sample → out-of-sample</td><td><b>${num(R.ins.sharpe)} → <span class="${R.oos.sharpe>=R.ins.sharpe*.5?'up':'down'}">${num(R.oos.sharpe)}</span></b></td></tr><tr><td>Win rate in-sample → out-of-sample</td><td><b>${R.tsIn.n ? pctfu(R.tsIn.wr,0) : '—'} → ${R.tsOut.n ? pctfu(R.tsOut.wr,0) : '—'}</b></td></tr>`:''}</tbody></table>
       <div class="gauge"><i style="left:${num(R.ds.dsr*100,0)}%"></i></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)"><span>Likely luck</span><span>95% = significant</span></div>
       <div class="warnbox">${esc(API.texts.robustnessWarning(R.raw))}</div></div></div>`;
   const lg = $('mcLg'); if (lg && mc) wireLegend(lg, (k, on) => { if (on) mcHidden.delete(k); else mcHidden.add(k); $('mcCh').innerHTML = mcChart() });

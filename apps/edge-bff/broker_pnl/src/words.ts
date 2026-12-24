@@ -110,7 +110,7 @@ export const W = {
   scatter: {
     uw: 'Depth vs size', pf: 'Gain vs size',
     uwSub: 'How far below cost (x) and how much is stuck (y)', pfSub: 'How far above cost (x) and how much (y)',
-    xUw: 'Close vs avg cost  ← deeper underwater', xPf: 'Close vs avg cost  → further in profit',
+    xUw: 'Avg depth below cost  ← deeper underwater', xPf: 'Avg gain above cost  → further in profit',
     yUw: 'Unrealized loss (Rp, log)', yPf: 'Unrealized gain (Rp, log)',
     quadUw: ['Deep and large', 'Shallow and large'], quadPf: ['Small gain, large', 'Big gain, large'],
     loss: 'Underwater loss', gain: 'Paper gain', depth: 'Avg depth', gainPct: 'Avg gain', sides: 'Broker-sides',
@@ -190,7 +190,7 @@ export const W = {
     runs: 'Big-day arrows', runsTip: 'One arrow per run of big buy or sell days of the lots pane (the brokers clicked in the table, else the group), on the biggest day of the run. Label = total lots of the run · number of days.',
     cum: 'Cumulative net', cost: 'Cost lines', hideT: (l: string) => `Hide ${l.toLowerCase()}`, showT: (l: string) => `Show ${l.toLowerCase()}`,
     pnl: (t: string) => `Broker P&L in ${t}`, pnlS: (h: number, uw: number, p: string) => `${h} holders · ${uw} underwater · ${p}`,
-    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} brokers`,
+    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} broker-sides`,
     split: 'Resize tables', splitTip: 'Drag to resize · double-click to reset', vsplit: 'Resize chart and tables',
     collapse: 'Collapse table', expandT: 'Expand table',
     // EXEC-TERMINAL-REFINE R16: a table of the stock window takes the whole right panel (the Sector windows' "Enlarge table")

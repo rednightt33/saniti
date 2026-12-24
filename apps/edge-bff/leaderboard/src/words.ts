@@ -167,7 +167,7 @@ export const W = {
     cols: { d: 'Session', net: 'Net', share: 'Share of value', buy: 'Group buy', run: 'Running total' },
   },
   p2: {
-    title: (g: string) => `${g} sector rotation`, short: (w: string, c: string) => `Group net by sector · last ${wl(w, c)} vs the ${wl(w, c)} before`,
+    title: (g: string) => `${g} sector rotation`, short: (w: string, c: string, p: string) => `Group net by sector · ${w === 'c' ? `${c} vs ${p} before` : `last ${wl(w, c)} vs the ${wl(w, c)} before`}`,
     foot: 'Net = sum of the group\'s net over the sector\'s stocks in the liquidity universe · grey = the window before',
     read: 'Grey dot = the window before, coloured dot = the latest window. A line pointing right means the group moved money into that sector; pointing left, out of it. Click a sector to list its stocks.',
     prev: 'previous', last: 'last', netSell: 'Net sell', netBuy: 'Net buy',

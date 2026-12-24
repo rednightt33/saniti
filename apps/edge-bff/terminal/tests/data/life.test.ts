@@ -129,7 +129,8 @@ describe('a build of the page is a life', () => {
         joined++; if (/^\s/.test(line)) expect(line, `${f}: joins a list of the page and never leaves it`).toMatch(/(?:const|let) \w+ = |onDispose\(/);
       }
     }
-    expect(tools).toBeGreaterThan(2); expect(joined).toBeGreaterThan(3);
+    expect(tools).toBe(1);                      // every drawing layer is made in one place (drawings.ts manager)
+    expect(joined).toBeGreaterThan(3);
   });
 
   it('runs an animation frame of an ended life with its error kept quiet', async () => {

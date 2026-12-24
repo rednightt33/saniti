@@ -127,6 +127,9 @@ helper is `apps/edge-bff/shared/table-sort.ts` (`sortClick`, `sortRows`, `sortNo
   comparison (how a value is read, where a missing one goes).
 - **Single.** A click on another column replaces the order (one key), a second click turns it round, a third gives the
   table's default order back. A table takes single only when the user asks for it for that table.
+- The rank sums above are for the columns the reader clicked. A table's own order goes by its keys in turn: the first decides, the
+  next one only parts equal values (`shared/table-sort.ts` `orderInTurn`, ERRORS M1097: "Buy days" put 4 of 5 days over 5 of 5).
+- A sort key whose column left the table goes with it, and is never named "Column" (ERRORS M1107).
 - The table's default order shows its mark from the start; tables shown together for one thing (the two broker groups of
   the Institutional vs Retail window) follow one order.
 - Check: a click on each header gives the order its mark says (the first rows compared), the columns' left edges do not

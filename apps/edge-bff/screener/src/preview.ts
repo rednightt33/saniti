@@ -19,7 +19,7 @@ import { headLogo, logo } from './logos.ts';   // the issuer logo of the head an
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
 import { dataChanged, screenedCards, screenedDefinition } from './run.ts';
-import { condText, formatOfCard, optOf, shortName } from './forms.ts';
+import { condText, formatOfCard, optOf, shortName, shortPv } from './forms.ts';
 import { brokerDataText, cellTitle, dayWord, eventText, flowDateTitle, methodText, remarkText, remarkTitle, T } from './texts.ts';
 import { colorOf } from './builder.ts';
 import { toast } from './dialogs.ts';
@@ -286,7 +286,7 @@ export function renderDetails() {
 const legend = (a: PreviewResponse) => {
   const A = screenedCards(), over = new Set(candleOverlays(a.overlays).map(o => o.condition_id));
   const drawnBy = A.filter(c => over.has(c.id) || a.markers.some(m => m.condition_id === c.id && m.bars.length));
-  return drawnBy.length ? legendHtml(drawnBy.map(c => ({ key:c.id, label:shortName(entryOf(c), c), color:colorOf(c), on:!pvHidden.has(c.id) })), 'Conditions on the chart')
+  return drawnBy.length ? legendHtml(drawnBy.map(c => ({ key:c.id, label:[shortName(entryOf(c), c), shortPv(entryOf(c), c)].filter(Boolean).join(' '), color:colorOf(c), on:!pvHidden.has(c.id) })), 'Conditions on the chart')
     : `<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over ${esc(chartSpan(a))}.</span>`;
 };
 /** What the chart's window covers, said from what it draws (ERRORS M632): the last CHART_BARS daily bars are about

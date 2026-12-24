@@ -6,7 +6,7 @@
 import type {
   ConditionDef, IndicatorRef, MetricRef, ParamMap, ParamValue, Side, Test, TestOp, ValueTest,
 } from './core/contract.ts';
-import { defaultParams, displayScale, flowSessions, flowSetupErrors, formatOfOpt, isDefP, LIST_SEP, listOf, OPLABEL, optionText, shownParams, testTakes, whenHolds, withPins, type Entry, type Opt } from './entries.ts';
+import { defaultParams, displayScale, flowSessions, flowSetupErrors, formatOfOpt, isDefP, LIST_SEP, listOf, OPLABEL, optionText, shownParams, testTakes, whenHolds, withPins, type Entry, type EntryParam, type Opt } from './entries.ts';
 import type { ValueFormat } from './format.ts';
 import { GAP_N, GAP_UNITS, type GapUnit } from '../../shared/alert-words.ts';   // EXEC-ALERT-LINE-GAP: the units and sessions the alert dialog offers
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
@@ -520,8 +520,13 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
 /** the parameters a card's name shows: every one (an indicator's few, as the Terminal names them); a flow indicator's
     numbers by their labels and its other settings only where they differ from the default (it has many: Top 3, Rolling
     days 10, Nego) */
-const pv = (e: Entry, c: Card) => e.flow
-  ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
+/* a default that leaves some investors out is said too: "Net Flow Streak" counts the foreign ones alone (ERRORS M1107) */
+const narrowed = (p: EntryParam, v: unknown) => p.key.endsWith('investors') && listOf(v).length > 0 && listOf(v).length < (p.options?.length ?? 0);
+/** a condition on two settings of one indicator (a 50 against a 200 average): the second set in words, '' for any other */
+const twoSets = (e: Entry | undefined, c: Card) => !!e && !c.op && /_instance$/.test(optOf(e, c)?.form ?? '');
+const pv = (e: Entry, c: Card): string => { const a = pvOf(e, c); return twoSets(e, c) ? `${a}) vs (${pvOf(e, { ...c, params:c.second })}` : a };
+const pvOf = (e: Entry, c: Card): string => e.flow
+  ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key]) || narrowed(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
   : e.params.filter(p => !p.of || p.of.some(k => cardReads(e, c).includes(k))).map(p => optionText(p, c.params[p.key])).join(', ');   // UD338 B': a scoped setting only where its line is read
 /** the card's name (a My metric's name, else the entry's label) */
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
@@ -560,7 +565,21 @@ function rawText(t: any, u = 'session'): string {
   if (t.kind === 'state' && t.pattern) return 'detected';
   // a window in words (it read "state"): its inner test, counted as the window counts it
   if (t.kind === 'window') return `${rawText(t.test, u)} ${t.mode === 'at_least' ? `on ${t.count} of the last ${t.length} ${u}s` : t.mode === 'streak' ? `for ${t.length} ${u}s in a row` : `at least once in the last ${t.length} ${u}s`}`;
+  // one side against another ("state" was the last word for all of them: ERRORS M1107)
+  const s = t.kind === 'state' ? t : t.kind === 'event' ? t.signal : null;
+  if (s?.op && s.lhs && s.rhs) return `${sideText(s.lhs)}${sideText(s.lhs) ? ' ' : ''}${({ gt:'above', lt:'below' } as Record<string, string>)[s.op] ?? OPLABEL[s.op] ?? s.op} ${sideText(s.rhs, s.lhs, u)}`.trim();
   return 'state';
+}
+/** a side of a raw comparison: an indicator's settings, the same line some sessions ago or its average, the close, a number */
+function sideText(x: any, other?: any, u = 'session'): string {
+  if (x == null) return '';
+  if (typeof x.value === 'number' && !x.kind) return String(x.value);
+  if (x.kind === 'price') return `the ${x.field ?? 'close'}`;
+  if (x.kind === 'indicator') { const v = Object.values(x.params ?? {}).filter(v => typeof v === 'number' || typeof v === 'string'); return v.length ? `(${v.join(', ')})` : '' }
+  if (isTr(x, 'lag')) return `${other && JSON.stringify(x.of) === JSON.stringify(other) ? 'its value' : sideText(x.of)} ${x.args?.bars} ${u}${x.args?.bars === 1 ? '' : 's'} ago`;
+  if (isTr(x, 'ma')) return `${other && JSON.stringify(x.of) === JSON.stringify(other) ? 'its' : sideText(x.of)} ${x.args?.length}-${u} ${x.args?.ma ?? 'EMA'}`;
+  if (isTr(x, 'change')) return `the change of ${other && JSON.stringify(x.of) === JSON.stringify(other) ? 'its value' : sideText(x.of) || 'its line'} over ${x.args?.bars} ${u}${x.args?.bars === 1 ? '' : 's'}`;
+  return 'another line';
 }
 /** "Rule only" (the prototype's condRule): the text after the name. */
 export function condRule(e: Entry | undefined, c: Card): string {
@@ -578,4 +597,4 @@ export const shortName = (e: Entry | undefined, c: Card) => {
 };
 /** the header's two lines (user 2026-11-08, option 2): the name, and the rule (an operator's measure and test) */
 export const shortParts = (e: Entry | undefined, c: Card) => ({ base:c.metric?.name || (e ? e.short : cardName(e, c)), rule:c.op && e?.ops ? opShort(e.ops, c.op, e) : '' });
-export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';
+export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') + (twoSets(e, c) ? ` vs ${shownParams(e, c.second, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.second[p.key]).join('/')}` : '') : '';

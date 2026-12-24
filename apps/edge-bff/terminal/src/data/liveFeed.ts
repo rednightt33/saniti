@@ -49,7 +49,7 @@ export interface LiveState {
   status: LiveStatus;
   /** the feed delay of each ticker's newest bar (seconds; 600 for IDX), null when the snapshot had none */
   delay: Record<string, number | null>;
-  /** the page's clock (ms) of the last change of each ticker's bars */
+  /** when each ticker's newest bar last changed (ms): the feed's own time in a snapshot (`at_ms`), then the page's clock */
   changedAt: Record<string, number>;
   /** the hourly candle (HOURLY_URL): the cut it stands at and when the next one comes (Unix seconds); absent when streamed */
   hourly?: { asOf: number; nextAt: number } | null;
@@ -340,6 +340,10 @@ export class LiveFeed {
     if (e.event === 'snapshot') {
       const changed = this.accept(Array.isArray(data?.bars) ? data.bars : []);
       const delay: Record<string, number | null> = {};
+      // a snapshot repeats what the feed already gave: its time is the feed's, not the moment the page opened (ERRORS M1098)
+      const changedAt = { ...this.state.changedAt };
+      for (const [t, at] of Object.entries(data?.at_ms || {})) if (num(at)) changedAt[t] = at as number;
+      this.state = { ...this.state, changedAt };
       for (const [t, s] of Object.entries(data?.delay_s || {})) delay[t] = num(s) ? s as number : null;
       this.setState({ status:data?.worker && data?.live !== false ? 'live' : 'paused', delay:{ ...this.state.delay, ...delay } });
       this.settleFirst();

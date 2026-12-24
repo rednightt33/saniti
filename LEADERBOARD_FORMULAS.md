@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=8ce7ae94faf25a33d1644981e19c48d9, page/cards.ts=adf40d03ae5ee51f521ff8a1191f7377 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=83c21cbb85e644581e9fa44e6a578a45, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=66db303ec254d4d5c0363d90268c0e37, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -262,8 +262,11 @@ publisher dan worker.
   fungsinya menulis ulang file Leaderboard. Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
   Basic Materials −Rp 575,89 M (55 saham).
 - **Net ÷ nilai sektor** = net sektor ÷ jumlah nilai transaksi saham-sahamnya di sesi yang sama × 100. Financials 5D:
-  415,36 ÷ 13.854,83 × 100 = **3,00%**.
-- **Rotasi** (p2) = net sektor N sesi terakhir dibanding N sesi sebelumnya. **Persentil sektor** (p3) = 5.2 pada seri
+  415,36 ÷ 13.854,83 × 100 = **3,00%**. Saham yang tidak bertransaksi di jendela itu menyumbang 0 dan tidak mengosongkan
+  sektornya (ERRORS M1097: satu saham yang disuspensi membuat "Net ÷ nilai" seluruh sektor hilang); kosong hanya bila tidak
+  satu pun saham sektor itu punya nilai.
+- **Rotasi** (p2) = net sektor N sesi terakhir dibanding N sesi sebelumnya. Untuk rentang Custom, legenda "Previous"
+  menulis tanggal jendela sebelumnya sendiri (contoh: rentang 1-5 Des memakai "Previous 24 Nov – 28 Nov", ERRORS M1097). **Persentil sektor** (p3) = 5.2 pada seri
   net harian sektor.
 - Seri harian sektor pada sesi yang tidak satu pun sahamnya bertransaksi kosong (bukan 0), sama dengan aturan per saham.
 - Jendela dicari pada tanggal seri itu sendiri (cek C1207-E01): seri grup dari worker memegang 312 tanggal broker, seri
@@ -296,8 +299,13 @@ publisher dan worker.
 ### 5.6 Nego + Cash per saham (b2, b3, b5, b6)
 
 Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos filter papan dan broker:
-- **Nilai** = jumlah nilai baris. **Porsi nilai** (b2, b3) = nilai non-regular ÷ (nilai non-regular + nilai Regular di
-  sesi yang sama) × 100.
+- **Nilai** = jumlah nilai baris. **Porsi nilai** (b2, b3) = nilai non-regular ÷ (nilai non-regular semua broker + nilai
+  Regular di sesi yang sama) × 100.
+- **Dengan filter broker (Chosen atau kelas), setiap angka hanya bagian broker itu sendiri** (ERRORS M1097): nilai satu
+  baris = yang lebih besar antara jumlah yang dibeli dan jumlah yang dijual broker itu di baris itu (broker yang
+  mempertemukan dua kliennya membeli dan menjual saham yang sama: dihitung sekali), net asingnya hanya klien asing broker itu,
+  dan porsi nilainya terhadap seluruh nilai saham itu. Contoh: di satu baris Nego BBCA senilai Rp 78,7 M, broker BB hanya
+  membeli Rp 294 ribu; dengan BB dipilih angkanya Rp 294 ribu (dulu Rp 78,7 M, nilai seluruh baris).
 - **Premi tertimbang** (b5) = Σ(premi × nilai) ÷ Σ nilai, setiap baris terhadap close harinya sendiri; kosong bila satu
   baris tanpa premi. **Harga rata-rata** = Σ nilai ÷ Σ(nilai ÷ harga). **Nilai ÷ harian** = nilai ÷ rata-rata nilai 20
   sesi. Kolom close di sebelahnya adalah close **tanggal broker** (judulnya "Close 9 Nov"), jadi untuk jendela beberapa
@@ -347,6 +355,11 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
   dijumlah, lalu urut dari jumlah terkecil; jumlah sama diurut menurut kolom pertama. Contoh: Net 5D ↓ lalu Ticker ↑,
   saham A peringkat 1 dan 40 (jumlah 41), saham B peringkat 5 dan 3 (jumlah 8): B di atas A. Catatan di bawah judul:
   "Ranked by Net 5D ↓ + Ticker ↑". Angka tabel tidak berubah, hanya urutannya.
+- **Urutan awal tabel** (sebelum header diklik) memakai kuncinya satu per satu, bukan jumlah peringkat (ERRORS M1097):
+  kunci pertama menentukan, kunci kedua hanya memisahkan angka yang sama. Contoh Buy days: 5 dari 5 hari selalu di atas 4
+  dari 5, dan sesama 5 dari 5 diurut menurut net terbesar.
+- **Nama kolom angka yang diperingkat** di jendela besar mengikuti ukurannya (Net, Buy ÷ sell, Score, CR3 − 3/k, Value);
+  dulu semuanya "Value" (ERRORS M1097).
 
 ## 6. Ukuran file (dev, data 9 Nov 2026)
 
@@ -420,9 +433,9 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 |---|---|
 | `leaderboard.py` | `249526a69ce12f92cea1f363eef29f00` |
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
-| `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
+| `page/model.ts` | `83c21cbb85e644581e9fa44e6a578a45` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
-| `page/panels.ts` | `8ce7ae94faf25a33d1644981e19c48d9` |
-| `page/cards.ts` | `adf40d03ae5ee51f521ff8a1191f7377` |
+| `page/panels.ts` | `66db303ec254d4d5c0363d90268c0e37` |
+| `page/cards.ts` | `ba2dbc8976ed12a1484b731e2014de74` |
 
 <!-- leaderboard-live:end -->

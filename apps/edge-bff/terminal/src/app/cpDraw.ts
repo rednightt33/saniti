@@ -185,7 +185,9 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
           const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = ys.find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
           const eb = cpBadge(c, ex, ey, t, col); used.push(eb); prim.edges.push([pt.g, eb]); entry.labs.push(eb) }
       } else {
-        const ex = x1 !== null ? x : x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx = ex - CP_TARGET_INSET - bw;
+        const ex = x1 !== null ? x : x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx0 = ex - CP_TARGET_INSET - bw,
+          // whole inside the plot sideways too, while its line is in view (ERRORS M1108: "Targe" at the price axis)
+          tx = x0 <= w && ex >= 0 ? Math.max(2, Math.min(tx0, w - 4 - bw)) : tx0;
         /* over its line (under it, bearish), kept whole inside the plot (a target near the edge of a short pane: the room above
            it is 8 % of the pane); on the other side of the line where that place is taken (a widened axis puts a target at
            the top, where the chart's notes are) */

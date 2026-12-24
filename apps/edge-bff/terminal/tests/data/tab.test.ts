@@ -22,7 +22,8 @@ describe('the tab\'s own ticker', () => {
   it('reads s= when it is a ticker, else nothing', () => {
     expect(tabSymbol('?in=edge&s=BBRI')).toBe('BBRI');
     expect(tabSymbol('?in=edge')).toBeNull();
-    for (const bad of ['?s=bbri', '?s=BB%20RI', '?s=' + 'A'.repeat(13), '?s=<x>']) expect(tabSymbol(bad)).toBeNull();
+    expect(tabSymbol('?s=bbri')).toBe('BBRI');               // typed by hand (ERRORS M1106)
+    for (const bad of ['?s=BB%20RI', '?s=' + 'A'.repeat(13), '?s=<x>']) expect(tabSymbol(bad)).toBeNull();
   });
   it('opens on the tab\'s ticker first, on ml.symbol outside a tab', () => {
     page('https://e.example/terminal-app/?in=edge&s=TLKM');

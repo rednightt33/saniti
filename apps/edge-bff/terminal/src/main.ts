@@ -520,6 +520,15 @@ async function liveRebuild(): Promise<boolean> {
   }
 }
 
+/* The indicators of chart 1 are one list for every open tab (UD438 A). A tab shown again, in EDGE (its frame is no longer
+   `inert`, shared/workspace-tabs.ts) or in the browser, is built again on the list when another tab changed it meanwhile
+   (ERRORS M1101); nothing is built while it is hidden, nor when the list is the one it shows. */
+const shownAgain = () => { if (liveCtx?.Ind.changedElsewhere?.()) void liveRebuild() };
+if (!inCell()) {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAgain() });
+  try { const frame = window.frameElement; if (frame) new MutationObserver(() => { if (!frame.hasAttribute('inert')) shownAgain() }).observe(frame, { attributes:true, attributeFilter:['inert'] }) } catch { /* another origin holds no page of this site */ }
+}
+
 /* EXEC UD601 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and
    reads and asks nothing until the shell lets it go (shared/opening-ask.ts); every other page starts at once */
 whenLetGo(boot);
