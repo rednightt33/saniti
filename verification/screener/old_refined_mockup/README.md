@@ -55,3 +55,20 @@ Checked by its author only, 2026-12-24: 147 indicators and 14 presets run; 1,182
 wrong (84 "Sell" conditions ask for Side first, as today's page does); 90 mouse and keyboard checks; menus at 1384, 1064, 390
 and 360 px; the slop probe at 360 to 1536 px, light and dark: one kind of row left, a long indicator name shown in full on two
 lines (KS-01, kept on purpose instead of cutting the name); no request to another host. The test scripts were scratch files.
+
+## Two options in two files (`option_a/`, `interactive/`, 2026-12-24)
+
+The user, 2026-12-24: "Ini sepertinya masalah struktural, di mana HTML yang kamu generate in terms of design tidak konsisten",
+then, on the list of 18 differences and the options: "Coba kasih opsi A dan B dalam HTMl terpisah". Still mockups: no change of
+`apps/edge-bff`, no deploy. `shared.mjs` holds what both builds use; both read the test fixture's made-up data.
+
+| | Option A (`node option_a/build.mjs <output.html>`) | Option B (`node interactive/build.mjs <output.html>`) |
+|---|---|---|
+| Base | the Screener page's own code and style sheet, with small edits applied in the bundle (`option_a/patches.mjs`, `theme.css`); an edit whose text moved stops the build | the simpler layout above, with every difference 1-18 added |
+| Layout | today's | controls above the table, one add window in the Terminal's look with favourites |
+| Both | a timeframe on every card (broker conditions: Daily, with the reason), the screen's own timeframe follows the shortest card; no price chart, "Stock vs IHSG" stays; every number a person can change is blue; data dates as pills | |
+
+Checked by their author only, 2026-12-24: 10 scenarios on A and 17 on B by mouse and keyboard (presets, timeframe 4h, an RSI at 1h
+beside daily conditions, header edit, column drag, save and duplicate, empty, dark), no page error, no request to another host on B or
+in A's scenarios; no sideways scroll at 360 to 1536 px. The slop probe still names, in A: a long condition name cut in a narrow column
+head (its whole name in the tooltip) and the last table row cut by the footer, as on today's page.

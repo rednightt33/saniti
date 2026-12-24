@@ -1673,7 +1673,9 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
     Revisi user pada hari yang sama: panel saham tanpa chart ("hanya why it passed"), HTML yang bisa diklik dengan data dummy,
-    kolom angka mengikuti Screener lama, jendela Add indicator mengikuti Terminal. Versi interaktif dikirim 2026-12-24
+    kolom angka mengikuti Screener lama, jendela Add indicator mengikuti Terminal. Versi interaktif dikirim 2026-12-24; opsi A
+    (kode halaman asli, tema dirapikan) dan B (tata letak ringkas, fitur dilengkapi) dikirim sebagai dua HTML pada hari yang sama,
+    pilihan A atau B belum dijawab
     (`old_refined_mockup/interactive/`); menunggu tinjauan.
   - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
     ya: biaya hitung ulang diukur dulu (belum diukur).
