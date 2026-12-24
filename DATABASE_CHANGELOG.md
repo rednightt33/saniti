@@ -30,6 +30,12 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   **42 moved to the exchange that really trades** (UD565, "ok"), history and all: run `d7ba8a3a` (42 moved, 0 kept), TRAC again in `dfba1753` (Gate has its
   4h candles only since 2025-11). Read back 10:21 UTC: 47,842,971 candles, 486 active, no FAIL; no 1h, 4h or 1D history begins later than before, the 444 others are unchanged,
   and the empty 5m share of the 42 fell from 44.6 % to 8.0 % (median).
+- **The older history from Binance's own archive** (UD567, "Boleh, isi riwayat lama dari arsip Binance"): migration `20261224_005_older_history.sql` (11:29 UTC, yearly
+  5m partitions 2016-2025) and run `d2e23fc6` (11:29-12:51 UTC). Source: `data.binance.vision`, monthly spot files up to 2026-11. **Written: 157,924,842 candles**, 879 series
+  of 276 coins, 0 failed; 2 held (币安人生, 5m and 15m: no file under its name). 7,428,859 candles both sources have: 0 unequal, 0 on one side only.
+  1,598 of 1,151,166 days differ more than 0.1 % from the stored daily candle (at most 2 % of one series).
+  Read back 12:50 UTC: 205,767,813 candles (5m 119,211,718; 15m 43,445,722; 30m 25,010,852; 1h 13,337,367; 4h, 1D, 1W and 1M unchanged), 27.6 GB, no FAIL; the 206
+  coins of other exchanges unchanged, no series shorter or later. Every Binance pair but that one now goes back to its first day there. What stays cut: `verification/asset_door/depth_20261224.md`.
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)

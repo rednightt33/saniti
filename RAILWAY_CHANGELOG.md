@@ -40,6 +40,9 @@
 - **asset-redis-worker `008dded6`** (10:41 UTC, SUCCESS, commit `f8672957`, the user's "Ok"): a coin without an answer is asked for again (ERRORS M1068), the daily check
   tells above a limit (UD563 A). `RESNAPSHOT_S` 900 -> 21600 and `CHECK_ON_START` true -> false (the test's values taken back). 486 of 486 ready 48 s after the start.
   Rollback: redeploy `4dfcb67e`.
+- **asset-price-loader `d2e23fc6`** (11:29-12:51 UTC, SUCCESS, commit `646fb581`, "Boleh, isi riwayat lama dari arsip Binance"): `LOADER_STEPS=migrate,archive,quality,report`,
+  `LOADER_WORKERS=4`, `ARCHIVE_MAX_GB=40` (new). The cache was dropped at the end. Back afterwards and read back: `migrate,seed,quality,report`, 8. The full `quality`
+  (18 minutes) and `report` (32 minutes) are slower on 205.8 million candles; the daily cron runs neither over the whole history.
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.

@@ -46686,7 +46686,7 @@
    "run": "",
    "finding_id": "F0-F2",
    "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
-   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back. The choice of the exchange (UD565): that `traded` picks an exchange that really trades, and that a coin after the step `move` holds one exchange per period, no hole at the switch and no shorter history. ERRORS M1067.",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back. The choice of the exchange (UD565): that `traded` picks an exchange that really trades, and that a coin after the step `move` holds one exchange per period, no hole at the switch and no shorter history. ERRORS M1067. The older history from Binance's archive (UD567): that a filled series equals Binance's own candles in an old month, that the unit changes (SUN, SNDKB) and the renamed pairs (RENDER, XNO, FRAX) join without a jump, and that a second run writes nothing.",
    "errors": [],
    "fix_commits": [
     "ee26ddf9",
@@ -46697,11 +46697,12 @@
     "2a26b439",
     "598b4239",
     "f81f8d5e",
-    "f8672957"
+    "f8672957",
+    "646fb581"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: test_loader.py and the loader's own report",
+   "author_test": "By its author only: test_loader.py, test_archive.py and the loader's own report",
    "status": "to_check",
    "open_row": "",
    "recheck": [],

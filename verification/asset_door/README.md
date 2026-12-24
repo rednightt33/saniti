@@ -18,7 +18,7 @@ The user: "Go F0 sampai F2". Service `asset-price-loader`, cutoff 2026-12-24 05:
   291 coins begin on an older exchange.
 
 **After this report the user took 12 coins out** (USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP; UD558, 2026-12-24): 862,990 candles
-deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241 candles. Then INIT, USDY and MX (UD564): 292,554 candles; 509 coins stay. Their audit (`audit_20261224.md`) took 23 more out (UD566): 486 coins; 42 of them moved to another exchange (UD565). How far each history goes and what the limit cut: `depth_20261224.md`. The table, the counts above and the list below are from before that.
+deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241 candles. Then INIT, USDY and MX (UD564): 292,554 candles; 509 coins stay. Their audit (`audit_20261224.md`) took 23 more out (UD566): 486 coins; 42 of them moved to another exchange (UD565). The older 5m-1h history of 276 coins was then filled from Binance's own archive (UD567): 157.9 million candles. How far each history goes now: `depth_20261224.md`. The table, the counts above and the list below are from before that.
 
 ## The 14 FAIL
 
