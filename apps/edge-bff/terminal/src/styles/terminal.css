@@ -2603,7 +2603,7 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-dlg .idlg-head h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;min-width:0}
 .al-dlg .al-onsym{display:inline-flex;align-items:center;gap:7px;min-width:0;height:30px;padding:0 8px 0 5px;border-radius:999px;font-size:13px;font-weight:600}
 .al-dlg .al-onsym .al-sym{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px}
+.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px;padding-bottom:5px;margin-bottom:-5px}   /* 5 px under the last row for the keyboard's ring, which the scrolling box cut (found 2026-12-24, ERRORS M1032) */
 .al-grid{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
 .al-l{padding-top:8px;font-size:13px;line-height:1.5;font-weight:400;color:var(--text-3)}
 .al-l.mid{padding-top:0;align-self:center}

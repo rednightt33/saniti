@@ -80,9 +80,8 @@ try {
   await step('box 1: Above By 2 Std dev on FL43, the condition list, the list on RSI', async () => {
     await fresh();
     await pickOpt('.al-dlg .al-op', 'Above By');
-    await pickOpt('.al-dlg .al-line', 'VWAP');
+    await pickOpt('.al-dlg .al-line', 'Rolling');                                    // UD546: a line's row is its output, under its indicator's heading; 2 Std dev filled in
     await page.locator('.al-dlg .al-pair.al-pn input').first().fill('2');
-    await pickOpt('.al-dlg .al-gapunit', 'Std dev');
     await page.mouse.move(2, 895); await el(page, '.al-dlg', 'build_s1_0');
     await page.locator('.al-dlg .al-op').first().click(); await page.waitForTimeout(250); await el(page, '.al-pop', 'build_s1_1'); await esc();
     await pickOpt('.al-dlg .al-src', 'RSI');

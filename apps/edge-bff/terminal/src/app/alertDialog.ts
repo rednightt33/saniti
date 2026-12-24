@@ -702,7 +702,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
       // box 5: and where the line stays (its level does not follow the pane's settings)
       const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? valueWords(d.now, byId.get(conds[0].src)?.unit) : '';
-      (n.lastChild as HTMLElement).textContent = !o.edit && !srcFlow()
+      // an edited one says what the created one said (the server's `line_alert`: the price on the live bar against the line; found 2026-12-24)
+      (n.lastChild as HTMLElement).textContent = (o.edit ? !!o.edit.line_alert : !srcFlow())
         // EXEC-ALERT-LINE-GAP decisions 6 and 7: the price on the live bar against the line as last published, then the day's line
         ? 'Checked through the day against the Flow line as last published (the day before), and again when the day’s broker data is in.'
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;

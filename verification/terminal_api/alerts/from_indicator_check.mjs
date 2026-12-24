@@ -68,7 +68,7 @@ async function terminal(inds, scale = 1, width = 1440) {
   await page.route('**/api/v1/alerts**', r => { const u = new URL(r.request().url()), m = r.request().method();
     if (u.pathname.endsWith('/settings')) return r.fulfill({ json: { settings: { notify: { toast: true, browser: true, email: false, sound: 'chime' }, schedule: { mode: '24/7' } } } });
     if (u.pathname.endsWith('/log')) return r.fulfill({ json: { events: [], unread: 0 } });
-    if (m === 'POST') { const b = JSON.parse(r.request().postData()); net.posts.push(b); const a = { ...b, alert_id: `a_${net.posts.length}`, revision: 1, status: 'active' }; net.alerts.push(a); return r.fulfill({ status: 201, json: a }) }
+    if (m === 'POST') { const b = JSON.parse(r.request().postData()); net.posts.push(b); const a = { ...b, alert_id: `a_${net.posts.length}`, revision: 1, status: 'active', created_at: '2026-12-17T03:00:00Z', line_alert: /"kind":"flow"/.test(JSON.stringify(b.conditions)) }; net.alerts.push(a); return r.fulfill({ status: 201, json: a }) }
     if (m === 'PATCH') { const b = JSON.parse(r.request().postData()), a = net.alerts.find(x => u.pathname.endsWith(x.alert_id)); net.patches.push(b); Object.assign(a, b, { revision: a.revision + 1 }); return r.fulfill({ json: a }) }
     return r.fulfill({ json: { alerts: net.alerts, held: net.alerts.length, line_held: 0, unread: 0, limits: { alerts: 25, line_alerts: 25, emails_day: 20, conditions: 5, plan_limited: true } } }) });
   await page.route('**/api/v1/live/quotes**', r => r.fulfill({ json: { live: true, worker: null, quotes: [] } }));
@@ -158,6 +158,11 @@ async function bands() {
   await page.click('#alertBtn'); await page.waitForTimeout(400); const all = await listOf(page, SRC), av = await listOf(page, VS);
   check('the toolbar lists every indicator on the chart', ['Price', 'SMA', 'Buy VWAP · Rolling'].every(x => headsOf(all.l).some(y => nameOf(y) === x)) && ['SMA', 'Buy VWAP · Rolling'].every(x => headsOf(av.l).some(y => nameOf(y) === x)) && !all.c.length && !av.c.length, [headsOf(all.l), headsOf(av.l), all.c, av.c]);
   await page.locator(VS).click(); await page.waitForTimeout(200); await page.mouse.move(5, 5); await shot(page, 'g', ['.al-pop']); await page.keyboard.press('Escape'); await closeBox(page);
+  /* edited: its condition whole in the fixed box, the same sentence as when it was made */
+  await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(500); await page.locator('.side.right button[title="Edit"],.side.right button[aria-label="Edit"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
+  const ec = await cut(page), et = await page.locator('.al-dlg .al-body').textContent(); await page.mouse.move(5, 5); await shot(page, 'i');
+  check(`${W}: an edited alert's condition reads whole, and is checked through the day as when it was made`, !ec.length && /Checked through the day against the Flow line/.test(et), [ec, et.slice(0, 200)]); await closeBox(page);
+  await page.click('#rpRail [data-view="alerts"]'); await page.waitForTimeout(300);
   /* the bands changed on the chart: Std dev 2 to 2.5, the length 20 to 60; the alerts on the bands follow, the person's own stays */
   const setBands = async set => { await page.locator('.ind-row', { hasText: 'Buy VWAP · Rolling' }).locator('[data-act="cfg"]').first().evaluate(b => b.click()); await page.waitForTimeout(500);
     for (const [label, v] of Object.entries(set)) { const ok = await page.evaluate(([label, v]) => { const d = [...document.querySelectorAll('.idlg:not(.al-dlg)')].at(-1), row = [...d.querySelectorAll('label,.idlg-l,.idlg-row,div')].filter(e => e.textContent.trim().startsWith(label)).at(-1);

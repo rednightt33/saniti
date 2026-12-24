@@ -68,8 +68,8 @@ try {
     await fresh();
     await page.locator('.al-dlg .al-op').first().click(); await page.waitForTimeout(250); await el(page, '.al-pop', 'ops'); await esc();
     await pickOpt('.al-dlg .al-op', 'Above or Below By');
-    await pickOpt('.al-dlg .al-line', 'VWAP');
-    await pickOpt('.al-dlg .al-gapunit', 'Std dev');
+    // UD546: the line's heading is its indicator, its row its output; a Flow line comes with 2 Std dev over 20 bars
+    eq('UD546: a Flow line comes with 2 Std dev', await page.locator('.al-dlg .al-pair.al-pn .al-pick-t').first().textContent(), 'Std dev');
     const amount = page.locator('.al-dlg .al-pair.al-pn input').first();
     await amount.fill('0'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(200);
     eq('an amount of 0 is not sent', [sent, /more than 0/.test((await texts('.al-dlg .al-err')).join(' '))], [null, true]);
