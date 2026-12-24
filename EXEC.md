@@ -28730,6 +28730,7 @@ Waktu cara lama indeks = waktu langkah (IHSG 799,5, entitas 4.153,9 detik) dikur
 belum pernah jalan di round: `index_stage` baru terisi di round ini (77 entitas x 336 tanggal). Radar 124,3 detik.
 
 **Keputusan user 2026-12-24: "Nyalakan Feature 02 06".** Sesudah round selesai: `FEATURE_BATCH_MODE=ON`, deployment `6d61ec6c`
-SUCCESS 08:26 UTC, `INDEX_STAGE_MODE=SHADOW` tetap. Round berikutnya (data 24 Desember) menguji: tulisan cara baru Feature
+SUCCESS 08:26 UTC, `INDEX_STAGE_MODE=SHADOW` tetap. Bursa tutup 24 Desember (user: "hari ini bursa tutup"), jadi round
+berikutnya menunggu hari bursa berikutnya dan token baru; ia menguji: tulisan cara baru Feature
 02/06 di tabel asli, langkah Radar per saham lewat 4 koneksi, dan jalur tersimpan indeks (hasil dan waktu). Sesudah itu
 ditanyakan: `INDEX_STAGE_MODE=ON`.
