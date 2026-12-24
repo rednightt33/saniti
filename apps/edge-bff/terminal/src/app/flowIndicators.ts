@@ -816,6 +816,22 @@ export function initFlowIndicators(ctx: Ctx) {
         const last = !!byKey.end && (p.end ?? 'view') === 'view';
         return first || last ? `${first ? a : ''}:${last ? b : ''}` : null;
       },
+      /* ERRORS M1026: this indicator's settings as an alert keeps them (Ind.alertSources). A start that follows the view (an
+         anchor on "view", Broker Inventory's first candle) is the date the numbers on screen are counted from: an alert reads
+         the same date every day, and does not move as the chart is scrolled. A growing broker list (FL23) is the rule's while
+         the user has touched nothing, else the brokers drawn now. `moves`: the settings that change with the view alone,
+         which an alert does not follow (alerts.ts followIndicators) */
+      alertParams:(p: any) => {
+        const q = { ...p }, moves: string[] = [], dq = r.params.find(x => x.kind === 'date' && x.key !== 'end');
+        const key = dq ? dq.key : fixedStart ? 'start' : null, from = key ? startOf(p) : null;
+        if (key && from) { q[key] = from; if (!dq || (p[key] ?? 'view') === 'view') moves.push(key) }
+        const tok = byKey.brokers?.default as string;
+        if (tok in GROW_CAP) {
+          const l = growOf(p, ctx.SYMBOL); delete q.brokers_auto;
+          if (l.saved.length || l.auto.off.length || !autoOn(l)) { q.brokers = growDrawn(p, tok); if (autoOn(l)) moves.push('brokers') } else q.brokers = tok;
+        }
+        return { params:q, moves };
+      },
       ...(byKey.end ? { box:loadersBox } : brokerLines && ownAxis ? { box:inventoryBox, boxGrow:true } : {}),   // boxGrow: UD452 d
       /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) takes the rule's brokers of each period it reads: the view as it
          last settled, or the date picked; `autoKey` names that period, `autoPicks` gives the rule's brokers for it (null

@@ -1,0 +1,38 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261223_010_edge_bff_alert_telegram.sql"
+ ],
+ "probes": [
+  [
+   "alert_owners",
+   null,
+   "SELECT count(DISTINCT owner_key) FROM edge_bff.alerts"
+  ],
+  [
+   "alert_owners_with_an_account",
+   null,
+   "SELECT count(*) AS owner_rows FROM edge_bff.users u WHERE u.owner_key IN (SELECT DISTINCT owner_key FROM edge_bff.alerts)"
+  ],
+  [
+   "alert_owners_without_an_account",
+   null,
+   "SELECT count(DISTINCT a.owner_key) FROM edge_bff.alerts a WHERE NOT EXISTS (SELECT 1 FROM edge_bff.users u WHERE u.owner_key=a.owner_key)"
+  ],
+  [
+   "telegram_tables",
+   null,
+   "SELECT table_name FROM information_schema.tables WHERE table_schema='edge_bff' AND table_name LIKE 'telegram%' ORDER BY 1"
+  ],
+  [
+   "telegram_grants",
+   null,
+   "SELECT table_name, grantee, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE table_schema='edge_bff' AND table_name LIKE 'telegram%' GROUP BY 1,2 ORDER BY 1,2"
+  ],
+  [
+   "alerts",
+   null,
+   "SELECT count(*) FROM edge_bff.alerts"
+  ]
+ ]
+}

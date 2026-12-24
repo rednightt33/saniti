@@ -6,6 +6,7 @@
    contrast colour of the candles above the line or outside the band. */
 import { REF_SKIP, percentileOfLast, refOf, refRead } from '../calc/flow';
 import type { RefChoice } from '../calc/flow';
+import { refLineWords } from '../../../shared/alert-words';
 
 export { REF_SKIP, percentileOfLast, refOf };
 export type { RefChoice };
@@ -39,8 +40,9 @@ export function addRefLines(o: Record<string, any>, p: any, keys: readonly strin
    the band is chosen (its style is made with the others when the indicator is added). Pure, so the tests read it. */
 export interface RefOpts { refKeys: readonly string[]; p: any; ink: boolean; fmt: (v: number) => string; band?: boolean }
 export const CONTRAST = '#ffa500', CONTRAST_GREY = '#b0b8b4';
-/** a number of standard deviations as the legend writes it (1, 1.5, 2.25) */
-const sdWord = (k: number) => String(Math.round(k * 100) / 100);
+/** a Reference line's choice as the settings that name it, its numbers inside their rules (refOf) */
+export const refParams = (c: RefChoice): Record<string, unknown> => c.kind === 'avg' ? { ref:'avg', ref_avg:c.n }
+  : c.kind === 'pctl' ? { ref:'pctl', ref_pct:c.q, ref_window:c.n } : { ref:'sd', ref_sd:c.k ?? 1, ref_sd_len:c.n };
 
 export function refOutputs(list: any[], { refKeys, p, ink, fmt, band }: RefOpts): any[] {
   if (!refKeys.length) return list;
@@ -53,8 +55,8 @@ export function refOutputs(list: any[], { refKeys, p, ink, fmt, band }: RefOpts)
       Object.assign(x, { contrast:true, paletteFrom:o.k + '_hit', palette:[CONTRAST_GREY, CONTRAST], paletteLabels:sd ? ['Inside the band', 'Outside the band'] : ['Below the line', 'Above the line'] }) }
     return x;
   });
-  const word = !c ? 'Reference' : c.kind === 'avg' ? `Average ${c.n}` : c.kind === 'pctl' ? `Percentile ${c.q} (${c.n})` : `+${sdWord(c.k ?? 1)} SD (${c.n})`;
-  const lower = sd ? `−${sdWord(c!.k ?? 1)} SD (${c!.n})` : 'Lower line', many = refKeys.length > 1;
+  // one wording with the alerts on this line (shared/alert-words.ts refLineWords)
+  const words = c && refLineWords(refParams(c)), word = words?.line ?? 'Reference', lower = words?.lower ?? 'Lower line', many = refKeys.length > 1;
   for (const k of refKeys) {
     const down = k === 'sell' && mirrorSell ? { mirror:true } : {};
     out.push({ k:k + '_ref', refOf:k, label:many ? `${word} ${k}` : word, r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', hidden:!c, ...down });

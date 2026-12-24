@@ -29,8 +29,8 @@
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
 export const TRIGGERS: readonly Trigger[] = ['once', 'bar', 'bar_close', 'minute'];
 /** The message placeholders a firing carries (CONTRACT 2.5): the bar's close, the first condition's subject and its
-    other side, the bar's time (WIB, the bar's key). */
-export interface Values { close: number | null; value: number | null; target: number | null; time: string }
+    other side, the bar's time (WIB, the bar's key); `label`: what the subject is when it is not the close (readingLabel). */
+export interface Values { close: number | null; value: number | null; target: number | null; time: string; label?: string }
 export interface Evaluated {
   keys: readonly string[];
   closeMs: readonly (number | null)[];

@@ -11,7 +11,9 @@ import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi'
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
-import { alertParams, followed, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { justLinked } from '../../../shared/telegram-link';
+import type { TelegramState } from '../../../shared/telegram-link';
+import { alertParams, followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -100,6 +102,7 @@ export function alertButtonFirst(): void {
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
+  let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];
   const refresh = async () => {
     try { alerts = (await alertsApi.list(ticker)).alerts } catch { alerts = [] }      // no account, no plan: no marks
@@ -108,6 +111,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
+  alertsApi.telegram().then(s => { telegram = s }, () => {});
+  const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
   function sources(): AlertSourceOption[] {
     const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
@@ -132,7 +137,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}),
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
         // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
@@ -186,8 +191,10 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
         if (c.kind !== 'drawing' || !c.drawing.set_id.startsWith('pane_') || srcOf(c).some(r => r.at === 'subject')) return c;
         const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
         const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
-        if (!cur || JSON.stringify(cur.source) === JSON.stringify(subject)) return c;
-        changed = true; return { ...c, subject: cur.source };
+        // ERRORS M1026: compared on the settings the alert holds (the worker keeps no setting that only draws the pane)
+        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, cur.source.params) : null;
+        if (!params) return c;
+        changed = true; return { ...c, subject: { ...subject, params } };
       });
       if (!changed) continue;
       try { await alertsApi.patch(a.alert_id, { conditions: conditions as Alert['conditions'] }, a.revision); patched++ } catch { /* refused or gone: read again below */ }
@@ -207,7 +214,9 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       if (!x.iid) continue;
-      const params = alertParams(x.flowId, x.params);
+      // ERRORS M1022: the settings a condition reads; M1026: one that moves with the chart's view (a start date on "view") is not
+      // the user's change
+      const params = Object.fromEntries(Object.entries(alertParams(x.flowId, x.params)).filter(([k]) => !x.moves?.includes(k)));
       const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
@@ -247,7 +256,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
   refresh();
-  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
+  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also

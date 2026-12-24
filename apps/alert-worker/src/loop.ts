@@ -12,7 +12,7 @@
      computed when its alerts are read (conditions.ts releaseCalc). */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
-import { dataDaysOf, readCondition, releaseCalc } from './conditions.ts';
+import { dataDaysOf, readCondition, readingLabel, releaseCalc } from './conditions.ts';
 import type { ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import type { AlertState, Evaluated, Values } from './engine.ts';
@@ -77,9 +77,9 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
     signal = new Uint8Array(n);
     for (let i = from; i < n; i++) { let on = 1; for (let k = 0; k < reads.length; k++) if (reads[k].signal[i] !== 1) { on = 0; break } signal[i] = on }
   }
-  const first = reads[0], C = c.bars.C;
+  const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
-  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i] });
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}) });
   return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };
 }
 

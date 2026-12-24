@@ -21,8 +21,8 @@
    - a drawing condition: its subject checked as the left side of a test, its op against the drawing's kind (the
      geometry edge-bff hands with it), a fib retracement's level.
    Refusals name the field and how to pass (AGENTS.md "Gates and evidence"). */
-import { CHANNEL_OPS, channel, compare } from '../../edge-bff/backtest/src/core/conditions.ts';
-import type { Calc, ChannelOp, Op } from '../../edge-bff/backtest/src/core/conditions.ts';
+import { CHANNEL_OPS, Calc, channel, compare } from '../../edge-bff/backtest/src/core/conditions.ts';
+import type { ChannelOp, Op } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { bindCondition, conditionSignal } from '../../edge-bff/screener/src/core/condition.ts';
 import type { BoundCondition } from '../../edge-bff/screener/src/core/condition.ts';
@@ -35,7 +35,10 @@ import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/cor
 import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef, trimFlowShare } from '../../backtest-worker/src/grammar.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
-import { isD } from '../../backtest-worker/src/pit/spec.ts';
+import { D_SPECS, isD } from '../../backtest-worker/src/pit/spec.ts';
+import { SBY_ID } from '../../edge-bff/screener/src/core/registry.ts';
+import { refOf, refRead } from '../../edge-bff/terminal/src/calc/flow.ts';
+import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
@@ -220,13 +223,54 @@ export function appearsOf(t: unknown): unknown {
     ? { kind: 'state', lhs: g.lhs, op: 'gt', rhs: { value: 0.5 } } : t;
 }
 
+/* ERRORS M1026: the Terminal hands an indicator's settings as its chart holds them, the ones that only draw it included
+   (how it is plotted, its guide levels, the contrast colour of its reference line, a note). A condition has no such setting
+   and refused the alert, on 35 of the 47 Flow indicators the dialog offers (and on ADR and RVOL). A setting the chart's
+   own registry marks as drawing only, or the calculation does not read, changes no value: it is left out here, so the
+   alert reads what the chart draws. Derived per indicator from the registries; a setting that does change a value and a
+   condition does not take (FL49's window), or one no registry names, is still refused by name. */
+const DRAWN_KINDS = new Set(['levels', 'button', 'fixed']);
+interface FlowParam { key: string; kind: string; terminal_only?: boolean }
+const CHART_PARAMS = new Map<string, Map<string, FlowParam>>((FLOWS as unknown as { indicators: { id: string; params: FlowParam[] }[] }).indicators
+  .map(r => [r.id, new Map(r.params.map(p => [p.key, p]))]));
+/** Whether setting `key` of indicator or Flow `id` only draws it (see above). */
+export function onlyDraws(kind: 'indicator' | 'flow', id: string, key: string): boolean {
+  if (kind === 'indicator') return !!SBY_ID[id]?.hidden_params.some(h => h.key === key);
+  const p = CHART_PARAMS.get(id)?.get(key);
+  if (!p) return false;
+  // a point-in-time version (pit/spec.ts) names what it takes; a switch it does not take only shows or hides a line (FL23's total)
+  if (isD(id)) return !!D_SPECS[id] && !D_SPECS[id].keys.includes(key) && (DRAWN_KINDS.has(p.kind) || p.kind === 'bool' || !!p.terminal_only);
+  if (p.terminal_only) return true;                                     // the chart's plot, contrast colour and STD band (flowRegistry.json)
+  const q = (FLOW_BY_ID[id] as unknown as { params?: { key: string; condition?: boolean; display_only?: boolean }[] } | undefined)?.params?.find(x => x.key === key);
+  return !!q && !q.condition && (DRAWN_KINDS.has(p.kind) || !!q.display_only);
+}
+/** A condition without the settings that only draw its indicators (a copy where one is left out, the same object otherwise). */
+export function withoutDrawing(x: unknown): unknown {
+  if (Array.isArray(x)) { const y = x.map(withoutDrawing); return y.some((v, i) => v !== x[i]) ? y : x }
+  if (!isObj(x)) return x;
+  const id = x.kind === 'indicator' ? x.indicator : x.kind === 'flow' ? x.metric : null;
+  let out: Record<string, unknown> = x;
+  for (const [k, v] of Object.entries(x)) {
+    if (k === 'params' && typeof id === 'string') {
+      if (!isObj(v)) continue;
+      const kept = Object.entries(v).filter(([q]) => !onlyDraws(x.kind as 'indicator' | 'flow', id, q));
+      if (kept.length < Object.keys(v).length) out = { ...out, params: Object.fromEntries(kept) };
+      continue;
+    }
+    if (k === 'geometry') continue;                                     // the drawing edge-bff hands: no reference in it
+    const y = withoutDrawing(v);
+    if (y !== v) out = { ...out, [k]: y };
+  }
+  return out;
+}
+
 /** The conditions of an alert checked (CONTRACT 2.1): 1-5 conditions, each a test or a drawing condition. */
 export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS): Checked {
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS)
     bad('conditions', `conditions is a list of 1 to ${MAX_CONDITIONS} conditions, all read on the same bar.`);
   let flow = false, bars = false;
-  const out = (conditions as unknown[]).map((c, k): AlertCondition => {
-    const field = `conditions[${k}]`;
+  const out = (conditions as unknown[]).map((given, k): AlertCondition => {
+    const field = `conditions[${k}]`, c = withoutDrawing(given);
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
       const test = checkAlertTest(appearsOf(c.test), field, limits);
@@ -325,6 +369,60 @@ export function signalReach(b: BoundCondition): number {
 const sliced = (s: ArrayLike<number | null | undefined>, start: number): ArrayLike<number | null | undefined> =>
   Array.isArray(s) ? s.slice(start) : Array.prototype.slice.call(s, start);
 
+/** EXEC-ALERT-TELEGRAM: what the value of a firing is (Reading.value, the first condition's subject), in the words of a short
+    message ("RSI 28.6", "High 4,350"): the price field, or the indicator's name with its output where that says more. null
+    when the close says it: the close itself, a price's distance from a line, a change, a signal or state (0 and 1). */
+export function readingLabel(cond: AlertCondition | undefined): string | null {
+  if (!cond) return null;
+  const t = (cond.kind === 'test' ? (cond as { test: unknown }).test : null) as Record<string, unknown> | null;
+  const r = (cond.kind === 'drawing' ? cond.subject : t?.kind === 'value' ? t.metric : t?.kind === 'state' ? t.lhs
+    : t?.kind === 'event' ? (t.signal as Record<string, unknown> | undefined)?.lhs : t?.kind === 'channel' ? t.of : null) as Record<string, unknown> | null | undefined;
+  if (!isObj(r)) return null;
+  if (r.kind === 'price') return typeof r.field === 'string' && r.field !== 'close' ? r.field[0].toUpperCase() + r.field.slice(1) : null;
+  const id = String(r.kind === 'flow' ? r.metric : r.indicator), flow = r.kind === 'flow';
+  if (!flow && r.kind !== 'indicator') return null;
+  type Out = { key: string; label: string; ref?: { of: string } };
+  const e = (flow ? FLOW_BY_ID[id] : SBY_ID[id]) as unknown as { name: string; short?: string; outputs?: readonly Out[] } | undefined;
+  const ref = e?.outputs?.find(o => o.key === r.output)?.ref, key = ref ? ref.of : r.output;
+  const kind = KIND_OF[flow ? 'flows' : 'indicators'][id]?.[String(key)];
+  if (!e || (kind !== undefined && kind !== 'value')) return null;
+  const own = (e.outputs ?? []).filter(o => !o.ref), out = own.find(o => o.key === key), name = e.short || e.name;
+  return out && own.length > 1 && out.label && out.label !== name ? `${name} ${out.label}` : name;
+}
+
+/** UD545: what a test on a Flow indicator's Reference line reads (`<series>_above`, `_below`, `_out`: calc/flow.ts
+    withRefTests), for the alert's message: the series, and the line it is past (above: the line or a band's upper one;
+    below: the line or the lower one; outside: the one nearer the value). null for any other series.
+    Read on the chart's own days (a Calc that carries nothing), then each bar takes the last day the test itself was read
+    on, as the test does (T-07): the three are of one day. A line that contradicts the test there is left out (the message
+    writes a dash): after a session without broker rows an indicator that reads the prices (FL28) keeps its line while the
+    series here starts it again. */
+type Values = ArrayLike<number | null | undefined>;
+const PLAIN = new WeakMap<Calc, Calc>();
+function refReading(c: Calc, r: ResolvedSeries, field: string, limits: GrammarLimits, shared: Map<string, Values>): { value: Values; target: Values } | null {
+  const lhs = r.ref as unknown as { kind?: string; metric?: string; output?: string; params?: Record<string, unknown> };
+  if (lhs.kind !== 'flow') return null;
+  const o = (FLOW_BY_ID[String(lhs.metric)] as { outputs?: readonly { key: string; ref?: { of: string; test: string } }[] } | undefined)?.outputs?.find(x => x.key === lhs.output)?.ref;
+  const choice = o && refOf(lhs.params ?? {});
+  if (!o || !choice) return null;
+  const keys = [`${r.key}|value`, `${r.key}|line`], kept = keys.map(k => shared.get(k));
+  if (kept[0] && kept[1]) return { value: kept[0], target: kept[1] };
+  let plain = PLAIN.get(c);
+  if (!plain) PLAIN.set(c, plain = new Calc(c.bars, undefined, { ...c.meta, carryFlow: undefined }));
+  const x = Array.from(seriesOfRef(plain, { ...lhs, output: o.of }, field, limits), v => typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const test = seriesOfRef(plain, lhs, field, limits), g = refRead(x, choice), n = c.n;
+  const value: (number | null)[] = new Array(n).fill(null), line: (number | null)[] = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    if (typeof test[i] !== 'number') { if (i) { value[i] = value[i - 1]; line[i] = line[i - 1] } continue }
+    const v = x[i], hi = g.line[i], lo = g.lower?.[i] ?? null, own = o.test === 'above' ? g.above[i] : o.test === 'below' ? g.below[i] : g.out?.[i];
+    value[i] = v;
+    if (own !== test[i]) continue;
+    line[i] = lo === null || hi === null || v === null || o.test === 'above' ? hi : o.test === 'below' || Math.abs(v - lo) < Math.abs(v - hi) ? lo : hi;
+  }
+  shared.set(keys[0], value); shared.set(keys[1], line);
+  return { value, target: line };
+}
+
 /** A condition on every bar of the Calc (its dates are the timeframe's bar keys). */
 const BOUND = new Map<string, BoundCondition>(), BOUND_MAX = 50_000;
 const SERIES_OF = new WeakMap<Calc, Map<string, ArrayLike<number | null | undefined>>>();
@@ -387,7 +485,9 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const rhs = t.kind === 'state' ? t.rhs : t.kind === 'event' ? t.signal?.rhs : undefined;
     const value = b.series.length ? full(b.series[0]) : null;
     const target = rhs && typeof rhs.value === 'number' ? rhs.value : b.series.length > 1 ? full(b.series[1]) : null;
-    return { signal, value, target };
+    // UD545: a Flow value against its own Reference line is a 0/1 output; the message says the value and the line it is past
+    const ref = b.series.length ? refReading(c, b.series[0], field, limits, shared) : null;
+    return { signal, ...(ref ?? { value, target }) };
   }
   // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
   // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)

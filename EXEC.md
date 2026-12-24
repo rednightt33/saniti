@@ -17445,8 +17445,11 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD538 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D11: after a sign-in the open tabs come back from the account, but the mark of which saved Terminal layout was open does not, so drawings kept in a layout show only after that layout is chosen again. A the mark comes back with the tabs (recommended); B as built (the Terminal opens without a layout chosen) | 2026-12-23 in the chat with context | D11's last part | after the user has used it |
   | UD539 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D17: an alert opened from the Alerts page opens its layout and sets the alert's timeframe; with Autosave on that timeframe is saved into the layout, as pressing the timeframe button does. A as built (recommended: the same rule as the button); B the timeframe an alert sets is not saved into the layout | 2026-12-23 in the chat with context | D17's last part | after the user has used it |
   | UD540 | (asked with the report) EXEC-REFINE-23DEC D20: the new rule of equal gaps between columns (KNOWN SLOP KS-40) holds for the tables of this order (Leaderboard, the Loaders and Broker Inventory boxes, the Broker inventory window). Older tables measured uneven: Corporate Actions (gaps 14-88 px), Pattern Scan (6-90), Watchlist (22-135), the Terminal's right-panel tables. A apply it to them too (recommended); B leave them | 2026-12-23 in the report of the beta deploy | those tables | before a page-wide audit |
-  | UD541 | (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
+  | UD541 | (answered 2026-12-24 in EXEC-REFINE-23DEC's session: A; built as ERRORS M1026, on the beta since `69a5c110`) (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
   | UD542 | (asked with the report) EXEC-REFINE-23DEC D19: Alt+B picks the period of the right panel's Broker summary; the period of the Broker Inventory lines on the chart is picked by "Select on chart" in their box or the legend's icon. A Alt+B sets both when the lines are on the chart (recommended: the mockup's title said "Select on chart (Alt+B)"); B as now, apart | 2026-12-23 in the report of the beta deploy | D19's last part | after the user has used it |
+  | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
+  | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
+  | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27962,6 +27965,112 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata menunggu user menautkan Telegram)
+
+**Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
+di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
+lakukan research dan inspect current architecture how we can get this done." Riset saja; belum ada kode. Lanjutan dari
+keputusan 2026-12-17 ("Telegram per pengguna (nantinya)", UD325, UD332). Bot yang ada tidak dipakai: ia bot operasional admin.
+
+**Keadaan sekarang (dibaca di `main` `c65e5bda`, 2026-12-23):**
+- Titik kirimnya satu: `apps/edge-bff/app/alerts.py` `AlertStore.apply` (bunyi langsung) dan `deliver_due` (bunyi yang ditahan
+  sampai jadwal buka, UD467). Keduanya menulis hasil tiap kanal di `alert_events.sent`; alert-worker tidak perlu berubah.
+- Alert dan log dimiliki `owner_key` (unik per akun di `edge_bff.users`), jadi tautan Telegram memakai kunci yang sama.
+- Antrean email tidak bisa dipakai ulang: `edge_bff.email_outbox` dibaca kode situs live tanpa menyaring jenisnya
+  (`origin/live` `mailer.py:105`), jadi baris Telegram di sana akan dicoba dikirim sebagai email. Perlu antrean sendiri.
+- Beta tidak menjalankan pengirim email (`main.py:404` hanya bila `multiuser`): email alert beta dikirim situs live. Pengirim
+  Telegram harus dijalankan beta sendiri.
+- Bot operasional (`telegram-trigger`, `telegram-monitor`) hanya menerima satu chat id dan bisa menjalankan job harga dan
+  me-restart Postgres; satu bot hanya punya satu webhook. Bot alert harus bot terpisah.
+- Pintu webhook luar sudah ada: `app/hooks.py` `HOOK_ROUTES` + `signed` (dipakai Resend), diuji `tests/test_route_table.py`.
+- Pembuat QR sudah ada di shell (`static/qrcode-generator.js`).
+- Nama kanal (toast, browser, email) tertulis terpisah di `alerts.py`, halaman Alerts, dialog dan panel Terminal: kanal baru
+  yang ditambah di satu tempat saja akan tertinggal di tempat lain (KS-24).
+
+**Aturan Telegram (dokumentasi resmi, dibaca 2026-12-23):** tautan `https://t.me/<bot>?start=<kode>` membawa kode sampai 64
+karakter (A-Z a-z 0-9 _ -) dan memang dianjurkan untuk menghubungkan akun; webhook dengan `secret_token` di header
+`X-Telegram-Bot-Api-Secret-Token`, port 443, tanpa IPv6; sekitar 1 pesan/detik per chat dan 30 pesan/detik gratis per bot, lebih
+dari itu 429; `my_chat_member` memberi tahu bila pengguna memblokir bot; id chat sampai 52 bit (bigint); pesan yang belum
+diterima webhook disimpan paling lama 24 jam.
+
+**Desain:**
+- T1 Bot baru khusus alert, dibuat user di @BotFather. Token hanya sebagai variabel Railway edge-bff (`TELEGRAM_ALERT_BOT_TOKEN`,
+  dengan rahasia webhook dan nama bot). Izin mengirim melekat pada bot, jadi beta dan live masing-masing satu bot dan tautan
+  menyimpan bot-nya.
+- T2 Migrasi expand-only: `telegram_links` (owner_key, bot, chat_id bigint, nama Telegram, status linked/blocked, waktu; terhapus
+  bersama akun; satu chat satu akun per bot), `telegram_link_codes` (hash kode, kedaluwarsa 10 menit, sekali pakai),
+  `telegram_outbox` (pola `email_outbox`: kunci unik, percobaan, lease).
+- T3 Menautkan: tombol Connect Telegram di Notification settings membuat kode, menampilkan tombol dan QR; pengguna menekan Start;
+  webhook `/api/v1/hooks/telegram/alerts` (di `HOOK_ROUTES`) mencocokkan kode, hanya chat pribadi. EDGE lalu menampilkan nama
+  Telegram yang tersambung, Send test dan Disconnect. `/stop` di bot memutus tautan.
+- T4 Mengirim: kanal `telegram` di `apply` dan `deliver_due` (jadwal, terlambat, paket habis dan Once only mengikuti aturan
+  email); pengirim di edge-bff yang mematuhi `retry_after`, berhenti pada 403 (status blocked, Log menulis alasannya).
+- T5 Satu daftar kanal bersama untuk server dan halaman, dengan tes yang gagal bila satu tempat tidak memuatnya.
+- T6 Isi pesan: nama alert, ticker, pesan pengguna, tanggal data (`data_words`), tombol Open chart. Satu arah; tanpa perintah.
+
+**Tidak dicakup pilot:** grup dan channel, webhook URL, Web Push, tombol Pause di Telegram, hak dan batas per paket untuk live
+(ditanyakan sebelum rilis live). Keterlambatan harga ~10 menit tetap.
+
+**Urutan setelah go:** mockup kotak pengaturan dan pesan → migrasi (DRYRUN, APPLY) → kode dan tes dengan Telegram tiruan → user
+mengisi token di Railway → deploy beta (edge-bff saja) dengan konfirmasi → tes nyata akun admin.
+
+**Jawaban user 2026-12-23:** UD543 A (dipilih per alert, baris "Send to Telegram" di layar Notifications; belum tertaut: "link your
+Telegram") dan UD544 A (digabung satu pesan). Mockup v1: `verification/terminal_api/alerts/ALERT_TELEGRAM_MOCKUP.html` (baris di dialog
+dalam empat keadaan, layar Link Telegram, Notification settings, pesan di Telegram). **Mockup v1 disetujui 2026-12-23:** "ini sudah
+cocok, tapi nanti build sekalian dengan alert keluar band". **Go 2026-12-23:** "Go, bangun keduanya" (Telegram dan alert keluar band,
+UD545). Deploy tetap menunggu konfirmasi, dengan gambar mockup di samping hasil build.
+
+**Alert keluar band (UD545), dibaca dan dicoba di mesin alert 2026-12-23:**
+- Nilai Flow terhadap garis acuannya sendiri (Average, Percentile, SD band; 28 indikator Flow): alert-worker sudah menerima keluaran
+  `<key>_above`, `<key>_below` (dan `<key>_out` hanya untuk SD); sama dengan hitungan terpisah pada data buatan (FL14, persentil 90
+  dari 40 sesi). Dialog belum menawarkannya: `Ind.alertSources` hanya memuat `outs`, dan `shared/alert-output-kinds.json` tidak
+  memuat keluaran itu. Bila hari tanpa data broker memutus deret, garis persentil mulai lagi dari awal, sama seperti di chart.
+- Harga terhadap FL17 dalam std dev: sudah bisa (Above By, Below By; 1D). Dua sisi sekaligus butuh dua alert; mesin sudah menerima
+  satu kondisi (`channel` atas `gap`, `outside`, 2 dan −2), hasilnya sama dengan gabungan keduanya. Usul: pilihan ketiga
+  "Above or Below By".
+- Data broker terakhir di database saat dicek: 2026-12-15, jadi alert nilai Flow menunggu data itu terbit.
+
+**Dibangun di branch 2026-12-23 (`98241564`), belum di-deploy:**
+- Nilai Flow terhadap garis acuannya: dialog menawarkan Above, Below, dan (SD) Outside, dengan angka garisnya; alert mengikuti
+  pengaturan garis; pesan menyebut nilai dan garisnya. "Above or Below By": satu alert untuk kedua sisi garis.
+- Ditemukan saat mencoba dialog asli: dengan pengaturan bawaan chart, 35 dari 47 indikator Flow yang ditawarkan, ADR dan RVOL ditolak
+  saat disimpan (ERRORS M1026); diperbaiki. Pesan merah dialog yang menetap: M1027.
+- Alat: `verification/terminal_api/alerts/flow_save_check.mjs` (setiap output yang ditawarkan disimpan lewat dialog asli) dan
+  `ref_line_shots.mjs`. Hasil: 47/47 Flow, 84/84 nilai terhadap garis acuan, 60/60 indikator lain diterima mesin.
+- Batas yang diketahui, sama dengan Backtest: FL18, FL19, FL20, FL23, FL44 dan FL45 menolak daftar broker dengan jenis investor
+  ("AK:F") atau grup; FL19 dan FL20 yang diurutkan selain menurut net buyer ditolak. Dialog menampilkan alasannya.
+
+**Telegram dibangun 2026-12-23 (`5e979bdd`), di beta sejak 2026-12-24 (`69a5c110`).** Aturan lengkap: `apps/edge-bff/alerts/CONTRACT.md`
+bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
+- Server: `apps/edge-bff/app/telegram_alerts.py`; migrasi `20261223_010` (tiga tabel baru, diterapkan 2026-12-24); kanal `telegram`
+  di `app/alerts.py`. Rahasianya hanya satu, `TELEGRAM_ALERT_BOT_TOKEN`; nama bot, webhook dan rahasia webhook diturunkan
+  darinya. Tanpa token, tidak ada pilihan Telegram di halaman mana pun.
+- Tampilan: baris "Send to Telegram", layar Link Telegram (QR, Open Telegram), grup Telegram di Notification settings (Send
+  test, Disconnect, Turn on for all my alerts), ikon dan alasan di Log.
+- Beda dari desain awal: alert-worker berubah sedikit (nama nilai yang dibaca, untuk "RSI 28.6"), jadi ikut di-upload; nama bot
+  dan rahasia webhook (T1) tidak perlu variabel sendiri.
+- Beda dari mockup: Notification settings tetap memuat Sound dan izin browser, yang tidak digambar di mockup; layar
+  Notifications kini selebar mockup (452 px, sebelumnya 372 px).
+- Diuji pembuatnya saja: `test_telegram_alerts.py` 24 (Telegram tiruan, juga dengan peran `edge_bff_runtime`),
+  `test_alerts.py` 34, `telegram_pairs.mjs` (mockup di samping build, setiap keadaan dan interaksi, 1440/390/360, gelap).
+- Dicek ulang di hasil akhir: 191 alert dari setiap indikator tersimpan (`flow_save_check.mjs`), `page_check`, `rail_check`,
+  `layouts_check`, `line_gap_pairs` dan `mockup_pairs` lolos.
+- Pemisahan antar pengguna: `test_two_users_every_route.py` kini menautkan Telegram pengguna A lalu memanggil setiap rute sebagai
+  pengguna B; tidak ada data A yang terbaca atau berubah. `look_check11` di build ini dan di `main` memberi temuan merah yang
+  sama (label kotak di chart, sudah lama diketahui), ditambah M947 yang acak (tidak berulang dalam 18 putaran di tiap build).
+- Yang diperlukan untuk deploy: (1) bot baru di @BotFather oleh user, tokennya hanya di variabel Railway edge-bff; (2) DRYRUN
+  lalu APPLY migrasi, sekaligus membaca apakah akun admin beta punya baris di `edge_bff.users`; (3) `main` maju (edge-bff
+  beta) dan upload alert-worker; (4) variabel baru dicatat di `.railway/railway.ts`; (5) tes nyata di akun admin.
+- 2026-12-24: user membuat bot **EDGE Alerts** (@EDGEAlertsPublicBot) dan memasang `TELEGRAM_ALERT_BOT_TOKEN` di edge-bff
+  (dibaca ada dan bentuknya benar; edge-bff-live tidak punya). Kode beta yang berjalan belum membacanya. `main` `f19fa3c4`
+  (EXEC-REFINE-23DEC) digabung ke branch dan diuji ulang; nomor milik branch ini diganti (M1026, M1027, UD543-UD545). Hasil
+  gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
+  dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
+  User 2026-12-24: "Sync dulu, deploy." Di beta sejak `69a5c110` (edge-bff `d0cc46de`, alert-worker `e8eead8b`); bot tersambung
+  (`telegram_bot_ready`). Sisa: tes nyata, menunggu user menautkan Telegram-nya di Notification settings.
+- Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
+  itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
+
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 
 **Permintaan user 2026-12-19:** "Multi layout sudah dibuat. Coba kamu cek latest kondisi main dan comeup dengan plan. Design
@@ -28084,9 +28193,8 @@ Gelombang 3 (L5) menunggu go.
   Mark all read di halaman Alerts kini tombol berbingkai dengan ikon centang seperti Export CSV (ERRORS M1004); klik baris
   Log yang belum dibaca menandai bunyi itu sudah dibaca (halaman Alerts dan panel Alerts Terminal; `POST /log/read {ids}`
   yang sudah ada). Baris di tab Alerts (daftar alert) tidak berubah: kliknya tetap membuka chart.
-- **Temuan di luar lingkup:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators pada `main` `fd772493` (juga tanpa
-  perubahan ini). Pemilik: sesi yang berikutnya mengubah tampilan Terminal (EXEC-REFINE-17DEC); pemicu: perubahan tampilan
-  Terminal berikutnya.
+- **Temuan di luar lingkup, selesai 2026-12-23:** ERRORS M1001, `look_check11.mjs` berhenti di jendela Indicators karena
+  dijalankan tanpa folder datanya; Terminal tidak salah. Cek itu kini menyebut data yang kurang dan tidak mulai (`712b4db0`).
 
 ## EXEC-ALERT-LINE-GAP — kondisi Above By / Below By: harga sekian di atas atau di bawah sebuah garis (go user 2026-12-18; dijalankan di branch sesi)
 
@@ -28186,6 +28294,10 @@ screener-worker, pattern-worker, telegram-monitor) dan upload alert-worker `b3d9
   apply, DATABASE_CHANGELOG) sebelum edge-bff yang membaca kolomnya; alert-worker (yang melaporkan `line_gap`) sebelum
   edge-bff, kalau tidak alert garis baru tercatat bukan alert garis. Dialog dan halaman Alerts menampilkan hitungannya
   (langkah 5). Pemicu: deploy ALERT-LINE-GAP.
+- Std dev pada saham yang baru tercatat: sebaran dipakai sejak 2 bar tersedia (`transforms.ts` `gap`, `count >= 2`), walau N 20,
+  jadi pada awal riwayat sebuah garis alert lebih mudah berbunyi (diukur 2026-12-23 pada bar buatan: beda dengan hitungan tangan
+  hanya di bar yang jendela N-nya belum penuh). Usul: minta N bar penuh; aturan yang sama dipakai Screener dan Backtest.
+  Pemicu: keputusan user, atau perubahan `gap` berikutnya.
 - Mockup UI (langkah 5-6): `verification/terminal_api/alerts/ALERT_LINE_GAP_MOCKUP.html` v1 (2026-12-18): menu kondisi,
   isian jumlah/satuan/N bar, batas 5 alert garis (pesan dialog, baris bawah halaman Alerts), Screener dan Backtest.
   Disetujui user 2026-12-18: "aight G thats good"; dibangun 1:1 dengan mockup ini, pembandingan berdampingan sebelum deploy.

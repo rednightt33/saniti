@@ -8,7 +8,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/* ERRORS M1001: a folder without the rows a check reads left the page without a price, and the check waited 30 s for a menu
+   that could not open. A check that needs more than TICKER's prices names its files here before it starts. */
+export function needFiles(DATA, files) {
+  const none = files.filter(f => !existsSync(join(DATA, f)));
+  if (none.length) throw new Error(`no ${none.join(', ')} in ${DATA}: give the folder of the exported rows (the DATA argument or $LOOK_DATA; real rows stay out of Git)`);
+}
 export async function serve(DATA, TICKER) {
+  needFiles(DATA, [`px_${TICKER}.json`]);
   const brokerCodes = [...new Set((JSON.parse(existsSync(join(DATA, `bk_${TICKER}.json`)) ? readFileSync(join(DATA, `bk_${TICKER}.json`), 'utf8') : '{"rows":[]}').rows).map(r => r[1]))].sort();
   /* TERMINAL_BUILD (EXEC-PINE-INDICATORS checkers): another built Terminal folder laid out as static/terminal-app, e.g. a
      copy of static/ whose terminal-app holds the lab build's index.html with its lab/ assets (the lab items offline) */

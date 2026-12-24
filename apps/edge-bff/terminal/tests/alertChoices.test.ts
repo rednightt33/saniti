@@ -66,7 +66,7 @@ describe('the alert dialog choices', () => {
 
 /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP boxes 1-2, the user 2026-12-18 "aight G thats good"): Above By and Below By
    close Cross & compare, read a price (not the volume) against a line, and send the shared grammar's transform gap. */
-import { GAP_OFF, GAP_NO_LINE, LINE_GROUPS, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps } from '../src/app/alertModel';
+import { GAP_OFF, GAP_NO_LINE, LINE_GROUPS, drawingOps, gapBars, gapLineLabel, justBelow, lineCondition, lineName, lineOps } from '../src/app/alertModel';
 
 describe('Above By and Below By', () => {
   const close = { kind: 'price' as const, field: 'close' as const }, low = { kind: 'price' as const, field: 'low' as const };
@@ -74,17 +74,17 @@ describe('Above By and Below By', () => {
   const fl43 = { kind: 'flow' as const, metric: 'FL43', output: 'vwap', params: {} };
   const label = (s: any) => s.kind === 'price' ? s.field : s.kind === 'flow' ? 'VWAP Rolling (20)' : 'SMA (20, close)';
 
-  it('close Cross & compare, seven in all, after Less Than', () => {
-    expect(LINE_GROUPS[0].ops.map(o => o.label)).toEqual(['Crossing', 'Crossing Up', 'Crossing Down', 'Greater Than', 'Less Than', 'Above By', 'Below By']);
+  it('close Cross & compare, eight in all, after Less Than (UD545: Above or Below By)', () => {
+    expect(LINE_GROUPS[0].ops.map(o => o.label)).toEqual(['Crossing', 'Crossing Up', 'Crossing Down', 'Greater Than', 'Less Than', 'Above By', 'Below By', 'Above or Below By']);
   });
 
   it('are offered on a price with a line on the price chart, off with the reason elsewhere', () => {
     const off = (s: any, unit: string | null, lines = true) => Object.fromEntries(lineOps(s, unit, lines).filter(o => o.op.endsWith('_by')).map(o => [o.op, o.off]));
-    expect(off(close, 'price')).toEqual({ above_by: null, below_by: null });
-    expect(off(low, 'price')).toEqual({ above_by: null, below_by: null });
-    expect(off({ kind: 'price', field: 'volume' }, 'raw_volume')).toEqual({ above_by: GAP_OFF, below_by: GAP_OFF });
-    expect(off({ kind: 'indicator', indicator: 'I13', output: 'rsi', params: {} }, 'index_0_100')).toEqual({ above_by: GAP_OFF, below_by: GAP_OFF });
-    expect(off(close, 'price', false)).toEqual({ above_by: GAP_NO_LINE, below_by: GAP_NO_LINE });
+    expect(off(close, 'price')).toEqual({ above_by: null, below_by: null, either_by: null });
+    expect(off(low, 'price')).toEqual({ above_by: null, below_by: null, either_by: null });
+    expect(off({ kind: 'price', field: 'volume' }, 'raw_volume')).toEqual({ above_by: GAP_OFF, below_by: GAP_OFF, either_by: GAP_OFF });
+    expect(off({ kind: 'indicator', indicator: 'I13', output: 'rsi', params: {} }, 'index_0_100')).toEqual({ above_by: GAP_OFF, below_by: GAP_OFF, either_by: GAP_OFF });
+    expect(off(close, 'price', false)).toEqual({ above_by: GAP_NO_LINE, below_by: GAP_NO_LINE, either_by: GAP_NO_LINE });
   });
 
   it('send the transform gap: at least the amount above, at most minus it below, the bars only for Std dev', () => {
@@ -93,6 +93,18 @@ describe('Above By and Below By', () => {
     expect(lineCondition({ source: low, op: 'below_by', target: sma, amount: 3, gapUnit: 'pct' })).toEqual({ kind: 'test', test: { kind: 'value',
       metric: { kind: 'transform', fn: 'gap', of: sma, args: { unit: 'pct', base: 'low' } }, op: 'le', value: -3 } });
     expect((lineCondition({ source: close, op: 'below_by', target: sma, amount: -150, gapUnit: 'price' }).test as any).value).toBe(-150);   // the sign is the op's
+  });
+
+  /* UD545 (the user 2026-12-23: "ketika price sudah keluar dari 2 standard deviation dari indikator by VWAP rolling ini";
+     "Go, bangun keduanya"): the distance on either side of the line, in one alert */
+  it('Above or Below By sends the distance outside the amount on both sides, the amount itself included', () => {
+    const t = (lineCondition({ source: close, op: 'either_by', target: fl43, amount: 2, gapUnit: 'sd', gapN: 20 }).test as any);
+    expect(t.metric).toEqual({ kind: 'transform', fn: 'gap', of: fl43, args: { unit: 'sd', base: 'close', length: 20 } });
+    expect([t.kind, t.op, t.value]).toEqual(['value', 'outside', -t.value2]);
+    expect(t.value2 < 2 && 2 - t.value2 < 1e-12).toBe(true);                    // `outside` is past its bounds: 2 itself is met
+    expect(justBelow(100)).toBe(99.99999999999999); expect(justBelow(0)).toBe(0);
+    expect(lineName({ source: close, op: 'either_by', target: fl43, amount: 2, gapUnit: 'sd', gapN: 20 }, label)).toBe('Close Above or Below By 2 std dev VWAP Rolling (20)');
+    expect(lineName({ source: close, op: 'either_by', target: sma, amount: 3, gapUnit: 'pct' }, label)).toBe('Close Above or Below By 3% SMA (20, close)');
   });
 
   it('keep the bars of Std dev whole and from 5 to 250, 20 when not given', () => {

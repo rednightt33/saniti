@@ -1,5 +1,49 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
+
+- **The user's words:** "Go, bangun keduanya" (2026-12-23); the bot made by the user ("EDGEAlertsPublicBot / EDGE Alerts"); the
+  deploy, to the question naming the three tables, the alert-worker upload and the push of `main`: "Sync dulu, deploy."
+- **What moved:** the channel "Send to Telegram" (link, one message for alerts that fire together, Notification settings, Log);
+  "Above or Below By"; a Flow value against its own Reference line (28 indicators); ERRORS M1026 and M1027, UD541 A.
+- **Variable:** `TELEGRAM_ALERT_BOT_TOKEN` on edge-bff, set by the user in the dashboard (edge-bff redeployed `699fa0ff` on
+  `f19fa3c4`, 05:01 UTC); added by name to `.railway/railway.ts`. Not verified: `railway config plan` ("Failed to get data from
+  GraphQL response", twice; the session's access cannot link the project).
+- **Sync (05:28 UTC):** `origin/main` `f19fa3c4`, contained in the session branch since `a9e59155`; the beta `/version`
+  `f19fa3c4`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged result: EXEC-ALERT-TELEGRAM, 2026-12-24.
+- **Order:** the migration (DATABASE_CHANGELOG.md 2026-12-23); **alert-worker `e8eead8b`** SUCCESS (CLI upload of
+  `git archive 69a5c110` of its image's files; it now shows the EDGE names too); `main` `f19fa3c4` → `69a5c110` (fast-forward,
+  05:33 UTC): **`edge-bff` (the beta) `d0cc46de`** SUCCESS. The push touches no watched path of another service.
+- **Checks (after):** the beta `/version` `69a5c110`, `/ready` 200; its log `telegram_bot_ready` for EDGEAlertsPublicBot (the token
+  taken and the webhook set); the hook answers 401 without its secret; alert-worker took the beta's feed (1 alert, 0 unreadable).
+  The live site stays `6c739f7f` and has no such hook (404). A real message waits for the user's own link.
+- **Rollback:** redeploy edge-bff `699fa0ff` (`f19fa3c4`) and alert-worker `9cfab84c`; the three tables may stay. Telegram alone
+  off: remove the variable.
+
+## 2026-12-23 — EXEC-REFINE-23DEC (25 items, D1-D26 without D8; ERRORS M1014-M1025): the beta (`edge-bff`), pattern-worker and screener-worker on `f19fa3c4`
+
+- **The user's words (2026-12-23):** "Jangan lupa nantikan juga slope MD, page interaction, dan lain sebagainya. Ensure hal-hal yang
+  di slope MD tidak ada ketika nanti kita deploy. Go and deploy to beta", then "Sebelum deploy, lakukan sync dulu to main."
+- **What moved:** the open tabs kept on the account (D11); an alert opens its layout (D17); Broker inventory: panel, window, box and
+  the picked period's end (D3, D4, D7, D9, D12, D19, D21, D22); deviation bands and band candles on the Flow averages and the
+  Bollinger family (D25, D26, lab: the beta only); the "Alpha" indicators named EDGE (D24, names only); Pattern Scan's first view and
+  smooth chart (D5, D6); Leaderboard Nego + Cash (D15, D16, D18); small Terminal fixes (D1, D2, D10, D13, D14, D23); 54 fixes of the
+  check round `agents_20261223-refine-r1` (seven checkers, 62 findings). No migration, no variable.
+- **Sync:** `origin/main` `c65e5bda` contained in the session branch (fetched again right before the push); the beta `/version`
+  `2d674bc5` (recorded), the live site `6c739f7f`; nothing WAITING or BUILDING. Uploads of orc-test-runner (17:18-17:28 UTC) and a
+  redeploy of terminal-publisher (2026-12-22 10:43 UTC) by others, not touched by this push. Tests on the head: Terminal vitest
+  2,133 and tsc, every page's vitest, backtest-worker server test 30, the browser and server tests of alerts, layouts, admin page,
+  releases, Screener, Backtest and Pattern Scan, `look_check11` (two failures, both on `origin/main` too: UD427 A, codes in boxes at
+  1,440 px), the KNOWN SLOP probe at 1,440, 1,152 and 390 px.
+- **Push:** `main` `c65e5bda` → `f19fa3c4` (fast-forward, 22:01 UTC): **`edge-bff` (the beta) `5f690a18`**, **pattern-worker
+  `2311708d`**, **screener-worker `dd9fc0cd`**, all SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `f19fa3c4`, `/ready` 200; on the beta itself (the admin, every write blocked in the test
+  browser): eleven pages opened without a page error, the probe's marks only those of before (Screener's builder head, Broker P&L's
+  two-line heads); D12, D19, D22, D25, D26 and D18 pictured beside their mockups. The live site stays `6c739f7f`.
+- **Not moved:** backtest-worker and alert-worker (CLI uploads; the project token is refused): their figures are the same, they show
+  the "Alpha" names until their next upload.
+- **Rollback:** redeploy edge-bff `ffa460e3`, pattern-worker `ed071366` and screener-worker `6e786e36` (`2d674bc5`).
+
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP95 (Strict | Loose over the Pattern Scan matrix, I68 without Textbook only): the beta (`edge-bff`), pattern-worker and screener-worker on `2d674bc5`
 
 - **The user's words (2026-12-20):** "A" (Textbook a tag on the Pattern Scan page), "Bagian terminal fully remove di bagian
