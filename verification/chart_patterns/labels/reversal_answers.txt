@@ -39,3 +39,19 @@ R8 r01=R r02=R r03=R r04=Y r05=Y r06=R r07=R r08=Y r09=R r10=Y r11=Y r12=Y r13=R
 # and 3; 13 or more, 5 and 3 of 8. The claim fixed before the answers lands in between (at least 6 of the 10 close ones not
 # accepted: 8, holds; at least 6 of the 8 apart ones accepted: 5, does not): no limit is built from it. The sketch's lengths
 # are figures of the engine and of the limits from here on (CP159).
+R9 r01=Y r02=R r03=R r04=Y r05=Y r06=Y r07=R r08=Y r09=O r10=R r11=R r12=O r13=O r14=O r15=N r16=R r17=Y r18=O r19=O r20=O r21=N r22=O r23=Y r24=O
+# R9 (CP160, 24 triples the Strict engine reports after CP159, none shown before, in thirds by the evenness of the two
+# distances between neighbouring tops or bottoms): 7 accepted, 6 unsure, 9 another pattern, 2 no pattern. Each of the nine is
+# named a double: r09, r12, r14, r24 "double bottom"; r13, r18, r20 "double top"; r19 "falling wedge/ double bottom"; r22
+# "penant, double bottom". On screenshots of r14, r19, r22 and r24 the user marked the two bottoms read as the double (r14 the
+# first and the third, the others the first and the second). With a hand sketch of two tops between two dashed lines A (above
+# them) and B (below them): "triple top, on equal footing dfengan fingerprint lain, mesti diperhatikan titik A, karena kalau
+# bisa titiknya sejajar jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri. paham gak maksud saya?"
+# Both claims fixed before the answers fail: at least 16 accepted (7); the even third accepted in 3 pictures of 8 more than
+# the uneven third (accepted 2, 3 and 2 of 8 from uneven to even), so nothing is built on evenness beyond the script's own
+# rule (two refused pictures lie beyond every accepted triple: dtMinPairRatio 0.222 Strict, 0.212 Loose).
+# The band of the sketch is a figure from here on (`band`: a triple's highest top or bottom against its lowest, a share of
+# the height; the engine's check bottoms_in_band against dtMaxBand, ERRORS M1022). In R9 the accepted triples have 0.08 to
+# 0.116 (six of seven; r06 0.222) and the refused 0.125 to 0.209 (nine of eleven; r18 0.125, r20 0.057). In R1 to R8 the
+# user accepted 26 of 37 triples above 0.125, 20 of them at 0.159 or more: the derivation, which keeps every accepted
+# picture, finds no cut, and dtMaxBand stays open (1). Gallery R10 shows those 20 and the 4 most level again (CP161).

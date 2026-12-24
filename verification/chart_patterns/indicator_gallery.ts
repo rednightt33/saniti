@@ -49,8 +49,9 @@
 
      --again <list>     pictures answered before, drawn again by the engine as it is, to be judged again (I8, CP148): a list
                         of gallery and picture, "S1:w20,K1:k01". Each is read from its key (stock, pattern id, the bar it was
-                        cut at); a picture the limits refuse today is still drawn (the wedge's limits opened). The key says
-                        which earlier picture each one is (`again`): its new answer stands for the old one
+                        cut at); a picture the limits refuse today is still drawn (the wedge's limits opened; for a
+                        double or triple the limits of reversal_open.ts, R10, CP161). The key says which earlier picture
+                        each one is (`again`): its new answer stands for the old one (reversal_labels.ts leaves the old out)
 
      --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
 
@@ -60,10 +61,11 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { rng } from './items.ts';
 import { firstBar } from './replay.ts';
+import { openedReversal } from './reversal_open.ts';
 import { renderSvg } from './render.ts';
 import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
@@ -79,7 +81,7 @@ const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
 const r = rng(seed);
-type Item = Pattern & { ticker: string; slot?: string; from?: string; group: string; floorFall: number | null; firstLeg: number | null; legShare: number | null; closer?: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+type Item = Pattern & { ticker: string; slot?: string; from?: string; profile?: string; group: string; floorFall: number | null; firstLeg: number | null; legShare: number | null; closer?: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
@@ -144,16 +146,19 @@ const picked: Item[] = [], used = new Set<string>();
 if(AGAIN){
   const w = cfg.consolidation.wedge, opened = { ...cfg, consolidation: { ...cfg.consolidation, wedge: { ...w, minHeightAtr: 0, minBars: 1, maxBars: 5000, minOpenWidth: 0, maxOneSide: 1, containTol: 1, minLastLeg: 0, minAnchorSpan: 0, minConverge: 0,
     maxDrift: 20, minLegBars: 1, minLastLegBars: 1, maxLastLowAbove: 5, maxWaitBars: 500, maxWaitShare: 5000, maxEmptyRun: 1 } } };
+  /* a double or triple: the limits its answers set, opened; then the same of Loose, for a picture of a Loose gallery
+     (R1 to R3) that Strict does not read even so. The key keeps which profile found it (reversal_labels.ts reads it) */
+  const tries: [typeof cfg, string][] = WEDGE ? [[cfg, 'strict'], [opened, 'strict']] : [[cfg, 'strict'], [openedReversal(cfg), 'strict'], [openedReversal({ ...FLAG_V0_LOOSE, families: cfg.families }), 'loose']];
   for(const ref of AGAIN.split(',')){
     const [tag, old] = ref.split(':'), it = (JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, `key-${tag}.json`), 'utf8')).items as { id: string; ticker: string; patternId: string; cut?: number; cut_date_index?: number }[]).find(x => x.id === old);
     if(!it) throw new Error(`indicator_gallery: ${ref} is in no key`);
     const all = load(it.ticker), f = firstBar(all.T, it.patternId), c = it.cut_date_index ?? it.cut, a = Math.max(0, f - 450), b = Math.min(all.T.length, typeof c === 'number' && c >= f ? c + 1 : f + 700);
     const st: Stock = { ...all, T: all.T.slice(a, b), O: all.O.slice(a, b), H: all.H.slice(a, b), L: all.L.slice(a, b), C: all.C.slice(a, b), V: all.V.slice(a, b) };
-    const p = [cfg, opened].map(k => (scanPatterns(st, k).patterns as Pattern[]).find(x => x.id === it.patternId)).find(x => x);
+    const hit = tries.map(([k, name]) => ({ name, p: (scanPatterns(st, k).patterns as Pattern[]).find(x => x.id === it.patternId) })).find(x => x.p), p = hit?.p;
     if(!p) throw new Error(`indicator_gallery: ${ref} is not found by the engine`);
     const cut = p.times.confirmed ?? st.T.length - 1;
     stocks.set(ref, st);
-    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, group: 'again', floorFall: null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
+    picked.push({ ...p, times: { ...p.times, confirmed: cut }, ticker: it.ticker, slot: ref, from: ref, profile: hit!.name, group: 'again', floorFall: null, firstLeg: null, legShare: null, redrawn: false, grown: false, moved: false, offset: a, ema20_ref: 0, sma50_e: null, lt: Math.min(cut, p.anchors[0].index + ((p.fingerprint.bars_inside as number) ?? 0)) });
   }
 }
 const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long_flat -1']?.length ?? 0));
@@ -173,7 +178,7 @@ picked.forEach((p, i) => {
   const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
   svgs.push(renderSvg(stocks.get(p.slot ?? p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
   items.push({ id, dir: NAME[p.type] + (TIDY && p.flags.tidy ? ' · tanda RAPI' : '') });   // the mark as a page would show it (the user 2026-12-23: "coba pasang tanda rapi dan kirimkan lagi sample")
-  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, closer_pair_bars: p.closer ?? null, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, ...(p.profile ? { profile: p.profile } : {}), redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, closer_pair_bars: p.closer ?? null, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
 fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, ...(THIRDS ? { thirds: THIRDS, thirds_up_to: cuts } : {}), items: key }, null, 1));

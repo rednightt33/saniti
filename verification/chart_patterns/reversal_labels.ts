@@ -22,15 +22,13 @@ import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { indicatorFigures, type Row } from './indicator_figures.ts';
 import { firstBar, loadFrom, type Stock } from './replay.ts';
+import { openedReversal } from './reversal_open.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HERE, 'labels'), DATASETS = path.join(HERE, 'datasets');
 /* the profile the gallery was drawn from (its key says; Loose for the cases) with every limit derived from the answers
    opened, and legs passing over swings: the profiles' other rules (swings, containment) differ, so a pattern is looked
    up where it was seen */
-const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['reversal'], reversal: { ...P.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
-  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000, extremumTol: 1,
-  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0 } });
-const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
+const OPEN = { loose: openedReversal(FLAG_V0_LOOSE), strict: openedReversal(FLAG_V0) };
 const datasetOf = new Map<string, string>();               // snapshot id -> dataset folder
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
 const scans = new Map<string, { st: Stock; ps: Pattern[] }>();
@@ -72,6 +70,9 @@ function figures(p: Pattern, st: Stock, seenAt?: string) {
        closest two neighbouring bottoms and the two distances against each other (A, B; a triple), the narrowest hump and
        the two humps against each other (X1, X2); Y is the two legs above */
     pair_min: val(p, 'every_bottoms_apart'), pair_ratio: r3(val(p, 'bottoms_apart_ratio')), hump: val(p, 'hump_bars'), hump_ratio: r3(val(p, 'hump_ratio')),
+    /* the user's sketch on R9 (a band between two lines A and B, no top or bottom alone outside it): a triple's highest
+       bottom against its lowest, a share of the height */
+    band: r3(val(p, 'bottoms_in_band')),
     skip: (p.fingerprint as Record<string, number>).skipped_points ?? 0, confirmed: p.times.confirmed !== null };
 }
 const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');
@@ -82,6 +83,14 @@ function row(source: string, kind: string, answer: string, whole: Stock, st: Sto
   rows.push({ source, kind, type: p.type, answer, set, figures: figures(p, st, seenAt), indicators: indicatorFigures(whole, st, p, ref) });
 }
 const text = fs.readFileSync(path.join(LABELS, 'reversal_answers.txt'), 'utf8');
+/* a picture judged again (indicator_gallery.ts --again; its key names the earlier picture in `again`): the new answer
+   stands for the old one, which is left out (CP161) */
+const keyOf = (tag: string) => { const f = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null };
+const replaced = new Set<string>();
+for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
+  const [tag, ...rest] = line.trim().split(/\s+/), answered = new Set(rest.map(a => a.split('=')[0]));
+  for(const x of (keyOf(tag)?.items ?? []) as { id: string; again?: string | null }[]) if(x.again && answered.has(x.id)) replaced.add(x.again.replace(':', ' '));
+}
 for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`);
   if(!fs.existsSync(keyFile)) throw new Error(`reversal_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
@@ -92,7 +101,8 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
     if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
-    const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId, (it as { cut?: number }).cut), p = ps.find(q => q.id === it.patternId);
+    if(replaced.has(`${tag} ${id}`)) continue;
+    const { st, ps } = scan(dataset, it.ticker, ((it as { profile?: string }).profile ?? key.profile) === 'strict' ? 'strict' : 'loose', it.patternId, (it as { cut?: number }).cut), p = ps.find(q => q.id === it.patternId);
     if(!p) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
     /* an unsure answer (R) is kept with its figures: it counts for neither side in Loose and against the picture in
        Strict (CP159, the user 2026-12-24: "Strict tolak ragu"; scripts/chart_pattern_limits.py) */

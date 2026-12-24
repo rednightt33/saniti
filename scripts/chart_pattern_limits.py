@@ -71,6 +71,7 @@ LIMITS = [
     ('dtMinPairRatio', 'pair_ratio', 'min', False, TRIPLES, "a triple's shorter distance between neighbouring tops or bottoms against the longer"),
     ('dtMinHumpBars', 'hump', 'min', True, None, 'the narrowest hump between two tops or bottoms (bars across its upper half)'),
     ('dtMinHumpRatio', 'hump_ratio', 'min', False, TRIPLES, "a triple's narrower hump against the wider"),
+    ('dtMaxBand', 'band', 'max', False, TRIPLES, "a triple's three tops or bottoms, the highest against the lowest (share of the height)"),
 ]
 
 
@@ -79,10 +80,10 @@ LIMITS = [
 # pictures past a value is no answer against it)
 BASE = {'strict': {'minSeparation': 10, 'maxLastPast': 0.15, 'maxLastShort': 0.15, 'necklineTol': 0.25, 'extremumTol': 0.15, 'dtMinPriorTrend': 1.5,
                    'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000,
-                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0},
+                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0, 'dtMaxBand': 1},
         'loose': {'minSeparation': 7, 'maxLastPast': 0.25, 'maxLastShort': 0.25, 'necklineTol': 0.4, 'extremumTol': 0.25, 'dtMinPriorTrend': 1.2,
                   'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000,
-                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0}}
+                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0, 'dtMaxBand': 1}}
 
 
 def looser(lim, a, b):

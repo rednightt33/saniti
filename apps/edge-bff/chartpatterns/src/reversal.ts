@@ -213,6 +213,12 @@ export const reversal: Detector = {
           check('every_bottoms_apart', Math.min(...sp.pairs), '>=', r.dtMinPairBars),
           check('bottoms_apart_ratio', proportion(sp.pairs), '>=', r.dtMinPairRatio),
           check('hump_ratio', proportion(sp.humps), '>=', r.dtMinHumpRatio),
+          /* the user's sketch on gallery R9 (2026-12-24: a band between two lines A and B, "kalau bisa titiknya sejajar
+             jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri"; on four screenshots the two level
+             bottoms marked as a double bottom, the third left out): the three bottoms lie in one band, the highest
+             against the lowest. middle_bottom_alike reads the middle one against each neighbour and
+             last_bottom_not_short the last against the lowest before it; neither reads the three together */
+          check('bottoms_in_band', M > 0 ? (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M : 0, '<=', r.dtMaxBand),
         ] : []),
         check('hump_bars', Math.min(...sp.humps), '>=', r.dtMinHumpBars),
       );

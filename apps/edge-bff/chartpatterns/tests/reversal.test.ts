@@ -21,7 +21,7 @@ function path(from: number, legs: [number, number][]): number[] {
 /* the mechanics are tested on fixed limits: the profiles' limits of doubles and triples are derived from the user's
    answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000,
-  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0 };
+  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0, dtMaxBand: 1 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
@@ -213,6 +213,30 @@ test('the lengths of the user\'s sketch: every two bottoms of a triple apart, th
   assert.equal(fig(d, 'hump_bars'), d.fingerprint.hump_bars_min); assert.equal(d.fingerprint.hump_bars_ratio, null);
   assert.equal(d.fingerprint.bottoms_apart_min, d.fingerprint.last_two_bottoms_apart);
   assert.equal(confirmed(scanPatterns(fromCloses(DOUBLE), { ...ONLY, reversal: { ...ONLY.reversal, dtMinHumpBars: (fig(d, 'hump_bars') as number) + 1 } })).filter(p => p.type === 'double_bottom').length, 0);
+});
+
+test('the band of the user\'s sketch: a triple\'s three bottoms within one band of the height; the double of the level two is what is left (gallery R9)', () => {
+  /* the sketch: two lines A and B, "kalau bisa titiknya sejajar jangan ada yang lebih dari A sendiri, atau lebih rendah
+     dari B sendiri". TRIPLE is level (its bottoms 0.4 apart on a height of 12.4). In LONE the first two bottoms are level
+     and the third stands 1.2 above the second, 1.6 above the first */
+  const LONE = path(130, [[100, 12], [112, 5], [100.4, 5], [111.4, 5], [101.6, 5], [114, 5], [134, 8]]);
+  const at = (c: number[], rule: object) => confirmed(scanPatterns(fromCloses(c), { ...ONLY, reversal: { ...ONLY.reversal, ...rule } })).filter(p => p.type === 'triple_bottom');
+  const fig = (p: ScanResult['patterns'][number], rule: string) => p.checks.find(c => c.rule === rule)!.value as number;
+  const near = (v: number, w: number) => assert.ok(Math.abs(v - w) < 1e-9, `${v} is not ${w}`);
+  const M = 12.4, even = at(TRIPLE, {})[0], lone = at(LONE, {})[0];
+  near(fig(even, 'bottoms_in_band'), 0.4 / M); near(fig(lone, 'bottoms_in_band'), 1.6 / M); near(lone.fingerprint.bottoms_spread as number, 1.6 / M);
+  assert.deepEqual([TRIPLE, LONE].map(c => at(c, { dtMaxBand: 0.12 }).length), [1, 0]); assert.equal(at(LONE, { dtMaxBand: 0.13 }).length, 1);
+  /* what is left where the triple is refused. In TWO the rise after the second bottom stops 4 under the first neckline
+     high and falls back to a third bottom 1.2 above the second: a swing within maxInnerRebound, so the double of the two
+     level bottoms is reported (the user on R9 r13, r22, r24: "double bottom"). In LONE that swing is a whole third leg
+     (over maxInnerRebound): the double's own rule reads a further bottom there, and nothing is left (R9 r09, r12) */
+  const TWO = path(130, [[100, 12], [112, 5], [100.4, 5], [108, 5], [101.6, 5], [114, 5], [134, 8]]);
+  const shown = (c: number[], rule: object) => confirmed(scanPatterns(fromCloses(c), { ...ONLY, reversal: { ...ONLY.reversal, necklineTol: 0.35, ...rule } })).map(p => p.type).sort();
+  assert.deepEqual(shown(TWO, {}), ['double_bottom', 'triple_bottom']); assert.deepEqual(shown(TWO, { dtMaxBand: 0.12 }), ['double_bottom']);
+  assert.deepEqual(shown(LONE, { dtMaxBand: 0.12 }), []);
+  /* a double has two bottoms: last_bottom_not_short and the limit on passing the first are its band */
+  const d = confirmed(scanPatterns(fromCloses(DOUBLE), ONLY)).find(p => p.type === 'double_bottom')!;
+  assert.equal(d.checks.some(c => c.rule === 'bottoms_in_band'), false);
 });
 
 test('a double\'s two legs keep a proportion: no sliver of a first leg, no last leg far longer than the pattern is tall (CP132)', () => {
