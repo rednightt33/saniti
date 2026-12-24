@@ -29145,6 +29145,9 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
   - Uji coba data asli (`verification/asset_door/publisher_trial/`): 1.695.676 candle Binance (BTC semua timeframe, PEPE, ZIL) di database lokal. Publikasi
     78 file, 8,6 MB, 7-8 s; `verify` 435.882 candle, 0 selisih. Hari berikutnya untuk BTC: 7 file, 4.318 candle dibaca, 0,4 s. Chart BTC dibuka dengan
     sekitar 15.000-17.500 candle (308-379 KB) per timeframe.
+  - Sesudah digabung dengan `main` `0dc5ba13` (nomor M1097 dan UD614-UD619 sudah dipakai sesi lain; milik sesi ini menjadi M1116 dan UD620-UD624):
+    tes Terminal 2.245 lulus, worker 717 lulus, hasil beku Screener tidak berubah; tiga tes batas memori gagal seperti sebelum perubahan. Kedua
+    daftar dibangun ulang (`registry_version` `6208dc3fa8df2640`).
 - **Belum terpenuhi dari "lulus bila":** "jumlah dan harga setiap file sama dengan database" baru terbukti di database lokal; di Postgres-Assets baru bisa
   dibuktikan setelah layanan dibuat dan `verify` dijalankan. "File saham tidak berubah" dijaga kode dan tes; saat dipasang, daftar `v1/` dibandingkan
   sebelum dan sesudah.
