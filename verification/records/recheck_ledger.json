@@ -46263,6 +46263,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1067",
+   "execution": "EXEC-SCREENER",
+   "area": "Contoh tampilan Screener (mockup, belum di aplikasi)",
+   "run": "",
+   "finding_id": "M1067",
+   "title": "Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven",
+   "finding": "ERRORS M1067 symptom (the user 2026-12-24): \"more filters (di SS) pakai modelan old screener saja\", \"jarak kolomnya terlalu jauh\", \"bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan yang ada di OLD screener saat ini\".",
+   "errors": [
+    "M1067"
+   ],
+   "fix_commits": [
+    "ba6e395f7"
+   ],
+   "fix_note": "verification/screener/old_refined_mockup/interactive: oldwin.ts, scope.mjs, columns.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: computed box and style of every element of both windows against the page's, gaps at 1152-1920 px, 22 clicks without an error",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1067",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
