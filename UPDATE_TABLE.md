@@ -424,6 +424,17 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    menjalankan, pastikan baris antrean keempat-empatnya sudah `REPAIR_REQUIRED` (bukan `PENDING`/`PROCESSING`).
    Cara lama (`verification/price_gap_0917/jobs/f04_job.py` dengan worker dihentikan lalu di-deploy ulang) adalah
    deploy dan perlu konfirmasi user.
+   **Angka sektor (Feature 08) sesudahnya.** `feature-04-worker` menghitung ulang Sector Analysis hanya sesudah sebuah run
+   harian selesai, dan `f04_job.py` tidak menutup run seperti itu (ERRORS M1117). Bila tanggal ex ada di dalam rentang Feature 08, hitung ulang dari hari pasar
+   sebelum ex sampai hari terakhir: `verification/sector_analysis/db/backfill/backfill_job.py`, params `{"mode": "DRYRUN", "from":
+   hari pasar sebelum ex, "sample_dates": 5}` lalu `{"mode": "APPLY", "from": sama, "check_dates": [tanggal ex, hari sesudahnya]}`
+   (extra `verification/sector_analysis/db/validate_feature_08.py`). Kalau tidak, hari ex tetap mencatat jatuhnya harga yang tidak
+   terjadi, dan level indeks sektornya bergeser untuk semua hari sesudahnya.
+   **Jumlah saham hari ex.** Lihat baris `IDX_Shares_History` DAILY saham itu di sekitar tanggal ex. TradingView bisa memberi jumlah
+   yang dihitung terbalik pada hari itu (PRDA 2026-12-18: 187,5 juta, sebelumnya 937,5 juta, sesudahnya 4.687,5 juta; M1111).
+   Betulkan dengan `verification/price_gap_0917/jobs/shares_row_job.py`, params `{"tickers": [kode], "dry_run": ...}`: job hanya
+   menulis baris yang polanya tepat terbalik, dan kapitalisasi serta free float hari itu di tabel harga ikut dibetulkan. Kerjakan
+   sebelum angka sektor, karena bobot sektor memakai kapitalisasi.
 5. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
    saham itu (otomatis, P9); Market Overview diterbitkan ulang bila tanggal lama berubah (`AGENTS.md`, Postgres memory
    butir 4: variabel mode, upload CLI, Run Now, lalu kembali ke `daily` dan upload lagi; kedua upload = deploy, tanya
