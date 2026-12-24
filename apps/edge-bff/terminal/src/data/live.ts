@@ -2,7 +2,8 @@
    gateway (FRONTEND_HANDOFF.md). The page asks for presigned URLs and downloads the gzip JSON files itself.
    Everything is mapped into the reference page's own shapes (types.ts). */
 import { openingTicker } from '../../../shared/opening-ticker';
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, Rights, VolumePoint } from './types';
+import { fromShell, keepAsk } from '../../../shared/opening-ask';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
@@ -81,11 +82,19 @@ const SIGN_IN = 'Sign in to EDGE first, then open the Terminal tab again.';
 const NO_TICKER = 'No ticker of your EDGE plan is published yet. Upgrade the plan to open others; you are still signed in.';
 /* 3c check C3-9: the same for a visitor without an account, who has no plan and is not signed in */
 const NO_TICKER_VISITOR = 'No ticker open to visitors is published yet. Sign in or create an EDGE account to open others.';
-async function api(path: string, _csrf: string, body?: unknown) {
+/* ERRORS M1081 (the user 2026-12-24, UD601 step 1): a request the data service could not answer in time (503: two openings of the
+   same account, or a busy moment) is asked once more by itself after this long, instead of ending the opening with a message
+   and a reload. Every request here only reads, and a grant refused with 503 was rolled back, so nothing counts twice. */
+export const AGAIN_MS = 500;
+/* `early`: the answer the shell asked for with this very text before the page ran (shared/opening-ask.ts); null when it has
+   none or the service refused it, and the page then asks itself */
+async function api(path: string, _csrf: string, body?: unknown, early: Promise<Response | null> | null = null) {
+  const ask = () => edge.send(API + path, body === undefined ? {}
+    : { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
   let res: Response;
   try {
-    res = await edge.send(API + path, body === undefined ? {}
-      : { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    res = (early && await early) || await ask();
+    if (res.status === 503) { await new Promise(ok => setTimeout(ok, AGAIN_MS)); res = await ask() }
   } catch (e) { throw sessionFailure(e) }
   let data: any = null;
   try { data = await res.json() } catch(e) {}
@@ -138,9 +147,14 @@ function sessionFailure(e: unknown): unknown {
 type Dataset = 'price' | 'broker' | 'events' | 'yield';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
-async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string, algo = false) {
+/* UD601 step 1: `lists`, the reference lists the page still needs, answered in the same transaction as the ticker's files: an
+   opening used to ask five things of the data service, which it answers one at a time per account (ERRORS M1081) */
+const bundleBody = (ticker: string, datasets: Dataset[], timeframe?: string, algo = false, lists: readonly string[] = []) =>
   /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (algoHooks.algo) also asks its EDGE algo parts */
-  const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}) });
+  ({ ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}), ...(lists.length ? { references:lists } : {}) });
+async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string, algo = false, lists: readonly string[] = [],
+                      early: Promise<Response | null> | null = null) {
+  const answer = await api('/bundle', csrf, bundleBody(ticker, datasets, timeframe, algo, lists), early);
   // EXEC-MU-RUNTIME T7: each file with the sha256 and size /bundle announces; the worker draws only bytes that match both
   const refs = (name: Dataset): FileRef[] => (answer.datasets?.[name]?.files || []).map((f: any) =>
     ({ url:f.url, sha:f.sha256, bytes:f.bytes, name:`${name}/${f.pack || f.year || 'all'}` }));
@@ -162,7 +176,9 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
            yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
-           algo:answer.datasets?.algo as AlgoRef | undefined };
+           algo:answer.datasets?.algo as AlgoRef | undefined,
+           // each list's announcement, as GET /reference/<name> answers it ({unavailable:true}: that route says why)
+           lists:(answer.references || {}) as Record<string, any> };
 }
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a bond's files as a price job reads them: the chosen metric's files (the yield by
@@ -350,6 +366,10 @@ function alignBars(keys: string[], rows: PriceRow[]): Bar[] {
    buka/expand the panel"): the page draws as soon as the price is read; the broker data (Flow, Broker activity) and
    the events follow through `later`, IHSG (Statistics, Relative performance) only when that panel asks for it. */
 const REFERENCES = new Map<string, Promise<any[]>>();      // the reference lists this page read (liveData)
+/** the reference lists a page's load reads (liveData `reference`); tests/test_first_reads.py compares */
+export const LISTS = ['tickers', 'brokers', 'logos', 'fixed_income'] as const;
+type ListName = typeof LISTS[number];
+const OPENING_SETS: Dataset[] = ['price', 'broker', 'events', 'yield'];
 /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`) takes the
    files and the worker's answers of the last load of the same ticker, timeframe and metric, for REUSE_MS after they were
    read: only the page is built again, with the live candles, never the downloads and the broker parsing. Later, a new
@@ -366,10 +386,11 @@ function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number):
   return { ...b, combos:b.combos.map(c => c.net.length < n ? { ...c, net:grow(c.net, k => new Float64Array(k)) } : c),
     ...(b.flow && b.flow.N < n ? { flow:{ ...b.flow, N:n, has:grow(b.flow.has, k => new Uint8Array(k)) } } : {}) };
 }
-/* `onRights` (ERRORS M821): called once the ticker the rights chose answered its /bundle, before any file is read, with
-   what the page may draw already (main.ts paintRights); not on a rebuild in place (reuse) */
+/* what the opening page hears while it loads (not on a build in place): `asked`, the ticker the rights chose, as its /bundle
+   is asked for (main.ts askEarly); `known` (ERRORS M821), that answer, before any file is read (main.ts tickerKnown) */
+export interface Opening { asked?: (ticker: string) => void; known?: (r: Known) => void }
 export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false,
-                               onRights?: (r: Rights) => void): Promise<MarketData> {
+                               opening: Opening = {}): Promise<MarketData> {
   const asked = tf;
   const csrf = await session();
   mark('session');
@@ -379,15 +400,45 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      index describes, read as it comes */
   const refFile = (a: any, name: string): string | FileRef => a && (a.sha256 != null || a.bytes != null)
     ? { url:a.url, sha:a.sha256, bytes:a.bytes, name:`ref/${name}` } : a?.url;
-  /* EXEC-TERMINAL-SESSION-TOGGLE item 2: a timeframe built in place (main.ts switchTimeframe, `again`) takes the reference
+  /* EXEC-TERMINAL-SESSION-TOGGLE item 2: a timeframe or a ticker built in place (main.ts switchTo, `again`) takes the reference
      lists the page's last load read; a load of the page reads them (a failed read is asked again next time) */
-  const reference = (name: string) => {
+  const lists = LISTS.filter(name => !(again && REFERENCES.has(name)));
+  /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */
+  const planTickers = edge.limit('terminal.tickers');
+  const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
+  const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
+  const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
+  const reusing = reuse && LAST && LAST.stored === stored && LAST.tf === asked && LAST.metric === bondMetric && Date.now() - LAST.at < REUSE_MS ? LAST : null;
+  /* the files of the remembered ticker and the reference lists are asked for in one request (UD601), which needs nothing but
+     the session: before the catalog of a plan is read (the locks below). The remembered ticker's first answer also asks for a
+     bond's yield files, so a bond needs no second /bundle (a stock has none) */
+  const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
+  /* UD601 step 2: what a load of this page asks, as a text: the shell sent it already when the last opening of this tab asked
+     the same (shared/opening-ask.ts); a timeframe built in place has the lists, and what the next load asks is kept all the same */
+  const opens = JSON.stringify(bundleBody(guess, OPENING_SETS, want, algo, LISTS));
+  const guessP = reusing ? Promise.resolve(reusing.first)
+    : bundle(guess, OPENING_SETS, csrf, want, algo, lists, again || inCell() ? null : fromShell(opens))
+      .then(f => { if (!inCell()) keepAsk(opens); return f })
+      // a terminal-api from before the lists refuses them (400), and one from before the bonds refuses `yield`: as before
+      .catch((e: any) => e?.status === 400 ? bundle(guess, OPENING_SETS, csrf, want, algo) : Promise.reject(e))
+      .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
+  guessP.catch(() => {});
+  opening.asked?.(guess);
+  const reference = (name: ListName) => {
     let rows = again ? REFERENCES.get(name) : undefined;
-    if (!rows) { rows = once(async () => rowsOf(await download(refFile(await api(`/reference/${name}`, csrf), name)))); rows.catch(() => REFERENCES.delete(name)) }
+    if (!rows) {
+      /* the announcement that came with the ticker's files, for the first try only: a file that fails its check is announced
+         again by its own route, as is a list the answer does not hold (another ticker's refusal, an older terminal-api) */
+      let given = reusing ? null : guessP.then(f => f.lists[name], () => null);
+      rows = once(async () => {
+        const with_ = await given; given = null;
+        return rowsOf(await download(refFile(with_?.url ? with_ : await api(`/reference/${name}`, csrf), name)));
+      });
+      rows.catch(() => REFERENCES.delete(name));
+    }
     REFERENCES.set(name, rows);
     return rows;
   };
-  /* the ticker list, the broker list and the files of the remembered ticker are asked for together */
   const tickersP = reference('tickers'), brokerRefP = reference('brokers');
   /* EXEC-TERMINAL-LOGO: ticker → logo version (sha256 prefix); a ticker without one shows its monogram */
   const logosP = reference('logos').then(rows => Object.fromEntries(rows.map((r: any) => [r.ticker, String(r.sha256).slice(0, 12)])), () => ({}));
@@ -395,11 +446,6 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      refusal of it meanwhile would otherwise be an unhandled rejection besides the error liveData throws (fix-int2, M490) */
   brokerRefP.catch(() => {}); tickersP.catch(() => {});
   const locks = await locksP;
-  /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */
-  const planTickers = edge.limit('terminal.tickers');
-  const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
-  const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
-  const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
      LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD215) */
   /* ERRORS M819: an item key is never in the session answer, so the catalog decides (locks.dataset), '*' holding all */
@@ -411,15 +457,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
     if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
   askLive(tf, guess, false);
-  const reusing = reuse && LAST && LAST.stored === stored && LAST.tf === asked && LAST.metric === bondMetric && Date.now() - LAST.at < REUSE_MS ? LAST : null;
-  /* EXEC-FI-TERMINAL: the government bonds (ref/fixed_income), a group of their own in the search; the remembered
-     ticker's first answer also asks for a bond's yield files, so a bond needs no second /bundle (a stock has none) */
+  /* EXEC-FI-TERMINAL: the government bonds (ref/fixed_income), a group of their own in the search */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
-  // a terminal-api from before the bonds refuses `yield` (400): the stock datasets alone, as before
-  const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
-  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want, algo)
-    .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
-  guessP.catch(() => {});
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
   type Answer = Awaited<ReturnType<typeof bundle>>;
   const asBond = (f: Answer) => ({ ...f, price:metric === 'yield' ? f.yieldFiles : f.price, broker:[], events:[],
@@ -443,14 +482,10 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
   const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
-  /* ERRORS M821: the first paint of the rights, from this same answer (the ticker below is `guess` whenever it is
-     published: the same candidates in the same order). brokerLater: MarketData.later's own condition below (no broker
-     data comes later for a bond or when the server answered broker data as locked) */
-  if (onRights && !reusing) Promise.all([guessP, early]).then(([f, r]) => {
-    const bond = isBondAnswer(f), locked = r.files.locked || [];
-    onRights({ symbol:guess, bond, locked, brokerLater:!bond && !locked.includes('broker'),
-      timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf });
-  }, () => {});
+  /* ERRORS M821: from this same answer (the ticker below is `guess` whenever it is published: the same candidates in the
+     same order) */
+  if (opening.known && !reusing) Promise.all([guessP, early]).then(([f, r]) =>
+    opening.known!({ symbol:guess, bond:isBondAnswer(f), timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf }), () => {});
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
@@ -470,16 +505,19 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument)];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
   /* ERRORS M821: the candidates of `guess`, in its order (the plan's first ticker included), so the ticker drawn first
-     (onRights) is the ticker loaded whenever it is published */
+     (opening.known) is the ticker loaded whenever it is published */
   const SYMBOL = [stored, 'MAPI', firstHeld].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
   if (!SYMBOL) throw new TerminalError(edge.guest ? NO_TICKER_VISITOR : NO_TICKER);
   const bond = bondOf.get(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW
-  const ready = SYMBOL === guess && (await guessP.then(f => isBondAnswer(f) === !!bond, () => false)) ? await early
+  /* the ticker's own request failed, its repeat too (api, AGAIN_MS): that is the message; asked again here it would be the same
+     question for a third and a fourth time (M1081) */
+  const first = SYMBOL === guess ? await guessP : null;
+  const ready = first && isBondAnswer(first) === !!bond ? await early
     : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond), !!bond);
   const { files, intraday, job } = ready;
   tf = ready.tf;
-  if (SYMBOL === guess) LAST = { stored, tf:asked, metric:bondMetric, first:await guessP, ready, at:reusing ? reusing.at : Date.now() };
+  if (first) LAST = { stored, tf:asked, metric:bondMetric, first, ready, at:reusing ? reusing.at : Date.now() };
   const feedTf = askLive(tf, SYMBOL, !!bond);
 
   mark('ticker list and bundle');

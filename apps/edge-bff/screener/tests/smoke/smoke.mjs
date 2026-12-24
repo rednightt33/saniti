@@ -548,14 +548,16 @@ await at('Flow (P5c): a flow indicator with its Terminal parameters (a board lis
   expect(await row.locator('.qpop [data-ao="measure"]').inputValue() === 'percentile' && Number(await len.inputValue()) <= Math.floor(left / 2) && await len.getAttribute('max') === String(sessions),
     `the percentile does not open within half of the ${left} broker sessions left, or its field is not capped at the ${sessions} held: ` + JSON.stringify({ v:await len.inputValue(), max:await len.getAttribute('max') }));
   await row.locator('.qpop [data-ao="test"]').selectOption('ever'); await page.waitForTimeout(150);
+  // a flow panel has no column of defaults: a field's hint is its line's tooltip (8224f7703, add-condition.ts popHtml)
+  const tipOf = async f => await row.locator(`.qpop .qpl:has(${f})`).getAttribute('title') ?? '';
   const n = row.locator('.qpop [data-ao="n"]'), hint = left - Number(await len.inputValue());
-  expect(await n.getAttribute('max') === String(sessions) && new RegExp(`about ${hint} sessions of broker data left`).test(await row.locator('.qpop').innerText()),
-    'N does not take the broker sessions held with the hint of what the setup leaves: ' + await row.locator('.qpop').innerText());
+  expect(await n.getAttribute('max') === String(sessions) && new RegExp(`about ${hint} sessions? of broker data left`).test(await tipOf('[data-ao="n"]')),
+    'N does not take the broker sessions held with the hint of what the setup leaves: ' + await tipOf('[data-ao="n"]'));
   // the percentile's sessions show what the setup leaves, never a default it does not open at (20-question test, item D),
   // and every label of the panel wraps with its full name as its title (QA5 unit B item 8)
-  const lenDef = await row.locator('.qpop .qpl:has([data-aoa="length"]) .def').innerText();
+  const lenDef = await tipOf('[data-aoa="length"]');
   expect(!/default/.test(lenDef) && /about \d+ sessions? of broker data left/.test(lenDef), 'the percentile\'s sessions show a default instead of what the setup leaves: ' + lenDef);
-  const labs = await row.locator('.qpop .qpl .lab').evaluateAll(ls => ls.map(l => ({ t:l.getAttribute('title'), cut:l.scrollWidth > l.clientWidth + 1, ws:getComputedStyle(l).whiteSpace })));
+  const labs = await row.locator('.qpop .qpl .lab').evaluateAll(ls => ls.map(l => ({ t:l.getAttribute('title') || l.closest('.qpl').getAttribute('title'), cut:l.scrollWidth > l.clientWidth + 1, ws:getComputedStyle(l).whiteSpace })));
   expect(labs.length > 0 && labs.every(l => l.t && !l.cut && l.ws !== 'nowrap'), 'a label of the panel is cut off or has no title: ' + JSON.stringify(labs));
   // one session too deep: not refused in place; the worker refuses it on its card at Screen now
   await n.fill(String(hint + 1)); await n.dispatchEvent('change'); await page.waitForTimeout(150);
@@ -693,11 +695,16 @@ await at('preview: the ring while a new ticker loads, never the previous candles
   await rows.nth(0).click();
   await page.waitForSelector('#dChart canvas', { timeout:8000 });
   const first = await rows.nth(0).getAttribute('data-tk'), second = await rows.nth(1).getAttribute('data-tk');
-  await rows.nth(1).click();
-  await page.waitForTimeout(200);
-  expect(await page.locator('#dChart canvas').count() === 0, 'the previous ticker\'s chart stayed while the next one loads');
-  expect(new RegExp(`Loading ${second}`).test(await text('#dChart')), 'no ring with the new ticker\'s name');
-  await page.waitForSelector('#dChart canvas', { timeout:8000 });
+  // UD605: the panel in view stays whole for a moment (its own name over its own candles), then the ring under the new name;
+  // at no frame candles of one ticker under the name of another, nor an empty panel
+  const drawn = () => page.evaluate(() => { const f = window.__film = []; const go = () => { const h = document.querySelector('#dtb .preview-head strong')?.textContent || '', c = document.querySelector('#dChart canvas') ? document.getElementById('dChart').getAttribute('aria-label')?.split(':')[0] || '?' : null;
+    f.push({ h, c, ring:document.querySelector('#dChart .ml-boot')?.textContent || '', t:Math.round(performance.now()) }); if (window.__film === f) setTimeout(go, 15) }; go() });
+  await page.mouse.move(5, 5); await page.waitForTimeout(100); await drawn();
+  await page.evaluate(() => document.querySelectorAll('#resPane tbody tr')[1].click());
+  await page.waitForFunction(t => document.getElementById('dChart')?.getAttribute('aria-label')?.startsWith(t), second, { timeout:8000 });
+  const film = await page.evaluate(() => { const f = window.__film; window.__film = null; return f }), rings = film.filter(x => x.ring);
+  expect(film.every(x => x.c ? x.h.startsWith(x.c) : new RegExp(`Loading ${second}`).test(x.ring) && x.h.startsWith(second)), 'a frame shows candles under another name, or an empty panel: ' + JSON.stringify(film.filter(x => x.c ? !x.h.startsWith(x.c) : !x.ring).slice(0, 3)));
+  expect(film.filter(x => x.c === first).length >= 5 && rings.length >= 5 && rings[0].t - film[0].t < 500, 'the panel in view did not stay for a moment and then give way to the ring: ' + JSON.stringify([film.length, rings.length, rings[0]?.t - film[0].t]));
   expect(new RegExp(second).test(await text('#dtb .preview-head')), `preview shows ${first} instead of ${second}`);
   expect(/why it/i.test(await page.locator('#dtb').textContent()), 'no "why it passed" list');
   // no Fundamentals section while the catalog offers no fundamental with data (user 2026-11-07, EXEC-SCREENER-TIDY)
@@ -705,6 +712,20 @@ await at('preview: the ring while a new ticker loads, never the previous candles
   await page.click('[data-pvv="perf"]');
   expect(/vs IHSG/.test(await text('#dtb')), 'Stock vs IHSG view missing');
   await page.click('[data-pvv="chart"]');
+});
+await at('preview read before the click (UD605): the row under the pointer and the rows beside the shown stock are drawn at the click, without a ring; the ticker being read is not asked twice', async () => {
+  await fresh('?slow=preview:300'); await ready();
+  await page.click('[data-open="p:minervini"]'); await screen();
+  const rows = page.locator('#resPane tbody tr[data-tk]'), tk = i => rows.nth(i).getAttribute('data-tk');
+  await rows.nth(0).click(); await page.waitForSelector('#dChart canvas', { timeout:8000 }); await page.waitForTimeout(1300);
+  const press = async i => { const t = await tk(i), n0 = (await counters()).preview; const ms = await page.evaluate(([i, t]) => new Promise(ok => { const t0 = performance.now(); document.querySelectorAll('#resPane tbody tr[data-tk]')[i].click();
+    const see = () => document.getElementById('dChart')?.getAttribute('aria-label')?.startsWith(t) ? ok(Math.round(performance.now() - t0)) : performance.now() - t0 > 4000 ? ok(-1) : setTimeout(see, 5); see() }), [i, t]); return { ms, asked:(await counters()).preview - n0 } };
+  const beside = await press(1); expect(beside.ms >= 0 && beside.ms < 200, 'the next row was not ready at the click: ' + JSON.stringify(beside));
+  await page.waitForTimeout(1300); const n = Math.min(await rows.count() - 1, 6);
+  await rows.nth(n).hover(); await page.waitForTimeout(700); const over = await press(n); expect(over.ms >= 0 && over.ms < 200, 'the row under the pointer was not ready at the click: ' + JSON.stringify(over));
+  // a click while its own row is still being read takes that answer: one request for it, not two
+  await page.waitForTimeout(1300); const m = n - 3; if (m > 2) { await rows.nth(m).hover(); await page.waitForTimeout(120); const c0 = (await counters()).preview; const t = await tk(m); await rows.nth(m).click();
+    await page.waitForFunction(t => document.getElementById('dChart')?.getAttribute('aria-label')?.startsWith(t), t, { timeout:4000 }); expect((await counters()).preview - c0 <= 1, 'the ticker being read was asked twice') }
 });
 await at('typed text survives a redraw (ERRORS M373): the lookup keeps what is typed while a preview answer redraws the panel; Enter still picks and empties it', async () => {
   // seen live on dev 2026-11-06: right after Screen now the preview answer redrew the panel while a ticker was typed in

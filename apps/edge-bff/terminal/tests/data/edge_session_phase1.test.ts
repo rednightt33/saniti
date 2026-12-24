@@ -109,6 +109,32 @@ describe('account preferences (contract 4b)', () => {
     await preferences(s, { delayMs:0 }).load({ uploadLocal:false });
     expect(s.calls.filter(c => c.method === 'PUT')).toEqual([]);
   });
+  /* ERRORS M1096: the tab closed right after a change, before the write went out */
+  it('a change the page ended before sending is sent at the next opening, not written over', async () => {
+    const s = server({ 'scr.last':{ value:'{"a":1}', version:3 }, 'ml.my':{ value:'[1]', version:2 } });
+    await preferences(s, { delayMs:0 }).load({ uploadLocal:true });
+    local.setItem('scr.last', '{"a":2}');                                     // no note: the page is gone
+    const p = preferences(s, { delayMs:0 }); await p.load({ uploadLocal:true });
+    expect(local.getItem('scr.last')).toBe('{"a":2}');
+    await vi.waitFor(() => expect(s.rows.get('scr.last')).toEqual({ value:'{"a":2}', version:4 }));
+    expect(s.calls.filter(c => c.method === 'PUT').map(c => c.key)).toEqual(['scr.last']);
+    // another device wrote since: its value wins, as in a 409
+    local.setItem('scr.last', '{"a":3}'); s.rows.set('scr.last', { value:'{"other":true}', version:9 });
+    await preferences(s, { delayMs:0 }).load({ uploadLocal:true }); expect(local.getItem('scr.last')).toBe('{"other":true}');
+    // a state of unknown identity is never sent
+    local.setItem('scr.last', '{"a":4}');
+    await preferences(s, { delayMs:0 }).load({}); expect(local.getItem('scr.last')).toBe('{"other":true}');
+  });
+  it('a 409 of a second tab does not write an older value over the newer one of this browser', async () => {
+    const s = server({ 'scr.last':{ value:'{"a":1}', version:3 } }), p = preferences(s, { delayMs:0 });
+    await p.load({ uploadLocal:true });
+    s.rows.set('scr.last', { value:'{"a":2}', version:4 });                   // the first tab's write
+    const send = s.send; let once = true;
+    (s as any).send = async (u: string, i: any) => { if (once && i?.method === 'PUT') { once = false; local.setItem('scr.last', '{"a":3}') } return send(u, i) };
+    local.setItem('scr.last', '{"a":2.5}'); p.note('scr.last');
+    await vi.waitFor(() => expect(s.rows.get('scr.last')).toEqual({ value:'{"a":3}', version:5 }));
+    expect(local.getItem('scr.last')).toBe('{"a":3}');
+  });
   it('a change is written a moment later with its version; a 409 takes the server value', async () => {
     const s = server({ 'scr.last':{ value:'{"a":1}', version:1 } });
     const p = preferences(s, { delayMs:0 });

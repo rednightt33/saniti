@@ -1060,11 +1060,6 @@ def create_app(settings=None, store=None, orc=None):
     async def terminal_read(path: str, request: Request, p: Principal = Depends(terminal_read_gate)):
         return await forward_terminal('GET', path, request, p)
 
-    # UD199 (the user 2026-12-11: "Go with option B"): the reference lists the Terminal page reads at every load
-    # (terminal/src/data/live.ts liveData `reference(...)`, tests/test_first_reads.py) start with its frame's document
-    for name in ('tickers', 'brokers', 'logos', 'fixed_income'):
-        shell_files.first_read(app, 'terminal', f'/api/terminal/v1/reference/{name}')
-
     @app.post('/api/terminal/v1/{path:path}')
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):
         return await forward_terminal('POST', path, request, p)

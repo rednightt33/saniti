@@ -35,6 +35,9 @@ export { COPY_EVENT, OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, TAB_ID, WIN_ID, WS_KEY, 
 export { accountPage } from './workspace-account.ts';
 /* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
+// EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
+import { HELD, letGo } from './opening-ask.ts';
+export { OPENING_KEY, askOpening, copyOpening, dropOpening, keptAsk, keptToken, takeOpening } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;
@@ -393,6 +396,49 @@ export interface WorkspaceApi {
   destroy(forget?: boolean): void;
 }
 
+/* EXEC UD601 step 3 (the user 2026-12-24, the go "Bangun semuanya"; it changes UD199's choice of 2026-12-11, hints only): the
+   page a reload opens on starts to load before the session read has answered. Its frame stands in the tabs' own place from
+   the start (an iframe moved in the document loads again), marked and invisible, and its page does nothing (shared/
+   opening-ask.ts whenLetGo) until the tabs, once mounted for the confirmed account, show that very tab: then the frame is
+   taken as the tab's (syncFrames) and let go. Everything else drops it: no session, another account, a plan without the
+   page, other tabs, the shell's own page (dropEarly). */
+interface EarlyFrame { host: HTMLElement; frame: HTMLIFrameElement; tab: string; src: string }
+let early: EarlyFrame | null = null;
+/** the tabs' place on the page: the strip and the stage the pages' frames stand in */
+function hostOf(doc: Document): HTMLElement {
+  const host = doc.createElement('div');
+  host.className = 'app edge-ws'; host.setAttribute('data-ws', 'off');
+  host.innerHTML = '<div class="ws-strip"></div><div class="ws-stage"></div>';
+  doc.body.appendChild(host);
+  return host;
+}
+/** the tab a page load at an address of `page` (with ticker `sym`, or none) will show, from the tabs this browser holds: as
+    WorkspaceApi.follow finds it; null when the load would open another one */
+export function tabAtLoad(saved: string | null, page: string, sym: string | null): { id: string; sym: string | null } | null {
+  try {
+    const m = new Workspace(() => true, p => p === page);
+    if (!saved || !m.restore(JSON.parse(saved))) return null;
+    const t = m.find(page, sym);
+    return t && !t.from ? { id:t.id, sym:t.sym } : null;      // a copy still takes its source's settings: started as before
+  } catch { return null }
+}
+/** starts the frame of tab `tab` at `src`, held; nothing when one is there already */
+export function openEarly(tab: string, src: string, doc: Document = document) {
+  if (early || doc.querySelector('.edge-ws')) return;
+  const host = hostOf(doc), frame = doc.createElement('iframe'), url = new URL(src, location.href).href;
+  frame.className = 'terminal-frame ws-frame'; frame.setAttribute(HELD, ''); frame.setAttribute('inert', ''); frame.setAttribute('aria-hidden', 'true');
+  frame.src = url;
+  host.querySelector('.ws-stage')!.appendChild(frame);
+  early = { host, frame, tab, src:url };
+}
+/** the early frame is not the page to show: its document goes, and its place when the tabs did not take it */
+export function dropEarly() {
+  if (!early) return;
+  early.frame.remove();
+  if (early.host.getAttribute('data-ws') === 'off' && !early.host.querySelector('.ws-tabs')) early.host.remove();
+  early = null;
+}
+
 /** mounts the tabs on the page (once per signed-in session), restored from this browser */
 export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const W = link.words;
@@ -402,16 +448,12 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const frameUrl = new Map<string, string>();        // the src a frame was created with (a new one replaces a changed one)
   let shown = false, destroyed = false;
 
-  const host = doc.createElement('div');
-  host.className = 'app edge-ws';
-  host.setAttribute('data-ws', 'off');
+  const host = early?.host ?? hostOf(doc);
   /* EXEC-REFINE-17DEC RF30 (UD486): the strip's pin at its right end, shown on the Terminal only (static/index.html
      html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
-  host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
+  host.querySelector('.ws-strip')!.innerHTML = `<div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
     <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
-    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ''}</button></div>
-    <div class="ws-stage"></div>`;
-  doc.body.appendChild(host);
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ''}</button>`;
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;
   /* ERRORS M648, UD192 option A (the user 2026-12-11: "A ya"): a tab's page shows a loading ring from the moment its frame
      starts until the page has painted, on a first open, after a reload of the browser, a Refresh or a reload of the page
@@ -547,8 +589,10 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     }
     const cur = model.current;
     if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
-      const f = doc.createElement('iframe'), src = srcOf(cur);
-      f.className = 'terminal-frame ws-frame'; f.src = src; f.title = link.frameTitle(cur.page);
+      const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
+      if (started) early = null;                             // UD601 step 3: its page is loading already
+      const f = started ?? doc.createElement('iframe');
+      f.className = 'terminal-frame ws-frame'; if (!started) f.src = src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;
       /* UD439 B: a copy's first page is told its source; once that page has loaded (it took the source's settings while it
          started, before its load event) the copy is its own tab, and the source is forgotten */
@@ -559,16 +603,20 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const offered = model.waiting(cur.page).filter(t => t.id !== cur.id);
       if (offered.length) f.dataset.copies = copyText(offered.map(t => [t.id, t.from!]));
       const id = cur.id; starting.add(id);
-      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id);
+      const loaded = () => { watchFrame(f, id); painted(f, id);
         if (!pageLoaded(f)) return;
         let changed = model.started(id);
         if (offered.length) { const took = !f.hasAttribute('data-copies'); f.removeAttribute('data-copies');
           if (took) for (const t of offered) changed = model.started(t.id) || changed;
           offered.length = 0 }
         if (giveCopies()) changed = true;                    // copies made while this page started
-        if (changed) persist() });
-      stage.appendChild(f); frames.set(cur.id, f); frameUrl.set(cur.id, src);
+        if (changed) persist() };
+      f.addEventListener('load', loaded);
+      if (!started) stage.appendChild(f);
+      frames.set(cur.id, f); frameUrl.set(cur.id, src);
+      if (started) { letGo(f); if (settled(f)) loaded() }     // its load event may have come before the tabs did
     }
+    if (shown) dropEarly();                                  // another tab, or the shell's own page, shows
     for (const [id, f] of frames) {
       const on = shown && id === model.active;
       f.classList.toggle('on', on);
@@ -592,6 +640,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const w = f.contentWindow, done = () => { if (frames.get(id) === f) { starting.delete(id); drawLoad() } };
     try { w!.requestAnimationFrame(() => w!.requestAnimationFrame(done)) } catch { done() }
   }
+  /** the page's load event has passed */
+  const settled = (f: HTMLIFrameElement) => { try { return pageLoaded(f) && f.contentDocument!.readyState === 'complete' } catch { return false } };
   /** the frame holds its page (not the blank document a frame starts with) */
   const pageLoaded = (f: HTMLIFrameElement) => { try { return f.contentWindow!.location.href !== 'about:blank' } catch { return true } };
   /* UD446 B (the user 2026-12-18, "B, karena itulah arti duplikat yang biasa"): a copy takes its source's settings as they
@@ -915,7 +965,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       if (!forget && accountTimer) keepOnAccount();           // the tabs taken down (a narrow window): what changed is kept
       destroyed = true; if (accountTimer) clearTimeout(accountTimer);
       removeEventListener('storage', onSetting); removeEventListener('pagehide', onHide);
-      closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
+      closeMenu(); host.remove(); frames.clear(); frameUrl.clear(); if (early?.host === host) early = null;
       view.removeEventListener('keydown', onKey);
       clearInterval(beatTimer); removeEventListener('pagehide', leave); removeEventListener('pageshow', onShow);
       doc.removeEventListener('visibilitychange', onVisible); doc.removeEventListener('resume', beat);

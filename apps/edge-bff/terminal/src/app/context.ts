@@ -21,7 +21,7 @@ const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {}
    a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
    workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
-const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
+const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs', 'ml.view']);   // ml.view: the entries name their chart (app/keptView.ts)
 export function setStoreSpace(prefix: string) { SPACE = prefix }
 const at = (k: string) => SPACE && k.startsWith('ml.') && !SHARED_KEYS.has(k) ? SPACE + k : k;
 export const store = {
@@ -31,7 +31,7 @@ export const store = {
 };
 /** ERRORS M821: a side panel's fold when a page starts: the person's own choice (kept), else folded while broker data
     comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
-    fixture). One rule for the first paint (main.ts paintRights) and the panels (stats.ts, broker.ts). */
+    fixture). One rule for main.ts drawRights and the panels (stats.ts, broker.ts). */
 /** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
     "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
     the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
@@ -149,6 +149,8 @@ export interface IndSurface {
   /** EXEC-IND-CARDS: an indicator as the chart has it, for its card */
   /** EXEC-INV-SYNC: a broker picked in the right panel (Broker Inventory indicators take it) */
   brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line?: boolean) => void;
+  /** whether the chart shows an indicator over broker data, which arrive after the candles (main.ts later) */
+  waitsForBroker?: () => boolean;
   /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
   periodPicked?: (from: string, to: string) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
@@ -306,6 +308,8 @@ export interface Ctx {
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
   invHL?: Set<string>;
+  /** D28, D29: a part that answers a click on the chart's panes (app/chartClick.ts) */
+  onChartClick?: (part: import('./chartClick').ClickPart, first?: boolean) => void;
   setInvHL?: (code: string | null, add?: boolean) => void;
   /** EXEC-IND-PRESETS: the owner's indicator presets (live only; presets.ts) */
   presets?: import('./presets').PresetsSurface | null;
@@ -328,9 +332,8 @@ export interface Ctx {
   liveAsset?: (ticker: string) => void;
   tfNote?: { el: HTMLElement; head: string };
   busyHooks?: (() => boolean)[];
-  /** the view the chart settled into after it opened (bars shown, distance of the right edge from the last candle), for
-      Reset chart view (drawings.ts); a build in place for live candles carries it to the new chart (main.ts) */
-  homeView?: { span: number; end: number } | null;
+  /** D27: the view this chart was left with (app/keptView.ts) */
+  keptView?: import('./keptView').KeptView;
   /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
   alerts?: import('./alerts').AlertsSurface;
   alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read

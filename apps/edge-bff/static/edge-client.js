@@ -50,13 +50,13 @@
   // (not a page load of a session still open, nor an authenticator changed inside the workspace) starts on the tabs the
   // account keeps, when its copy was read: this browser's own older ones, left by a session that ended with the page
   // closed, give way (shared/workspace-account.ts)
-  let entered = false;
+  let entered = false, firstRead = null;
   const TABS_KEY = 'edge-workspace-tabs', ACCOUNT_TABS_KEY = 'edge-workspace-account';
   const enter = () => { try { if (!entered && ES()?.prefs.state.has(ACCOUNT_TABS_KEY)) localStorage.removeItem(TABS_KEY); } catch { /* storage off */ } entered = true; };
   // a sign-in that waits for the admin's authenticator code (403 MFA_REQUIRED, a pending session): its CSRF token, when
   // the refusal carries one (details.csrf_token), for the /mfa page's enrol and verify writes
   const pending = {csrf:''};
-  const reset = () => { auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
+  const reset = () => { try { window.EdgeWorkspace?.dropOpening(); } catch { /* not loaded */ } auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
   async function api(path, body, method = body === undefined ? 'GET' : 'POST', retried = false) {
     const headers = method === 'GET' ? {} : { 'X-CSRF-Token':auth?.csrf_token || pending.csrf || '', ...(body === undefined ? {} : {'Content-Type':'application/json'}) };
     const res = await fetch('/api/v1' + path, { method, headers, credentials:'same-origin', ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
@@ -253,6 +253,9 @@
   window.Edge = {
     api,follow,terminal,conversations,messages,adaptRun,stateRun,statusLabel,statusTone,shortTitle,
     get auth() { return auth; },
+    // EXEC UD601: the page load's own session read, one for everything that waits for it (App's start and openingAhead in
+    // edge-app.js); a later read is session() or refresh()
+    firstSession: () => firstRead ||= Edge.session(),
     async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await ready(noted); entered = !auth.access?.next; } return auth; },
     async signin(login,password) { stopPrefs(); pending.csrf = '';
       try { auth = await api('/auth/sign-in',{login,password}); }

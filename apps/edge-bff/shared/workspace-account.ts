@@ -131,10 +131,12 @@ export function settingsBack(a: AccountTabs, ids: readonly string[], grid: strin
 }
 
 /** the page a sign-in shows again: the active tab's (else the first tab with a page), when the tabs were showing at the last
-    save and this account opens it; null: the sign-in lands where it always did */
-export function accountPage(text: string | null, opens: (page: string) => boolean): { page: string; sym: string | null } | null {
-  const a = readAccount(text);
+    save and this account opens it; null: the sign-in lands where it always did. `own`: the tabs this browser holds (the same
+    shape, workspace-tabs.ts WS_KEY); its active tab comes first, else the copy's (ERRORS M1084) */
+export function accountPage(text: string | null, opens: (page: string) => boolean, own: string | null = null): { page: string; sym: string | null } | null {
+  const a = readAccount(text), here = readAccount(own);
   if (!a?.on) return null;
-  const mine = a.tabs.filter(t => typeof t.page === 'string' && opens(t.page as string)), t = mine.find(t => t.id === a.active) || mine[0];
+  const open = (tabs: Record<string, unknown>[]) => tabs.filter(t => typeof t.page === 'string' && opens(t.page as string));
+  const mine = open(a.tabs), t = open(here?.tabs ?? []).find(t => t.id === here!.active) || mine.find(t => t.id === a.active) || mine[0];
   return t ? { page:t.page as string, sym:typeof t.sym === 'string' ? t.sym : null } : null;
 }

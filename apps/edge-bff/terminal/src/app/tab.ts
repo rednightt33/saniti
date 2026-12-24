@@ -44,7 +44,7 @@ export function tellTab(symbol: string, quote: TabQuote | null = null) {
   catch { /* not framed by this origin */ }
 }
 
-/** before a reload on a new ticker: the tab's address names it (a reload keeps the address), and the shell is told */
+/** the page goes to a new ticker (app/pick.ts, a layout): the tab's address names it, so a reload opens on it, and the shell is told */
 export function followTab(symbol: string) {
   if (tabSymbol() && TICKER.test(symbol)) {
     const u = new URL(location.href); u.searchParams.set('s', symbol);

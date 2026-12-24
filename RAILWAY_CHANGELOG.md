@@ -1,5 +1,55 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD608 (ERRORS M1093): the beta (`edge-bff`) on `52da14b7`
+
+- **The user's words (2026-12-24):** "Pasang ke beta", to "Boleh saya pasang perbaikan tombol "Show tabs" ke beta?".
+- **What moved:** the Terminal, built again in place, leaves alone what EDGE's shell listens for in its frame (`terminal/src/app/life.ts`), and the records of the deploy before. No migration, no
+  variable, no worker, no terminal-api.
+- **Sync (15:19 UTC):** `origin/main` `41eca0a9`, contained in the session branch; the beta `/version` `41eca0a9`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `41eca0a9` → `52da14b7`** (fast-forward, 15:20 UTC): **`edge-bff` (the beta) `de792247-74ab-4f8d-b5ea-aee33a067fcb`** SUCCESS (`/version` 15:20 UTC); screener-worker and pattern-worker
+  SKIPPED. Rollback: redeploy `ceb7d46e` (`41eca0a9`).
+- **Checks (after, on the beta as admin, every write blocked, the user's layout):** the "Show tabs" button there after a ticker and after a timeframe, and working; a tab's menu closed by a press in the chart; Alt + W
+  closed the tab; a new ticker on 1D 0.9-1.2 s (first of all 1.2), one opened before 0.4 s to the drawing, no page load, no page error.
+- **CI:** the Backend tests of `41eca0a9` were cancelled by this push (a newer commit replaces the run); all six runs of `52da14b7` on `main` are green (read 16:15 UTC), which covers both.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD603, UD604, UD605, UD607 (ERRORS M1084 to M1091): the beta (`edge-bff`) on `41eca0a9`
+
+- **The user's words (2026-12-24):** "Bangun keempatnya", to "Boleh saya bangun perbaikan Terminal, Screener, Leaderboard, dan Corporate Actions, lalu
+  deploy ke beta?", with the empty page of M1084 already waiting on the branch (UD603).
+- **What moved:** a ticker built in place, the chart in view kept until the new one stands; the Screener's preview read ahead; the Leaderboard's tabs
+  read at the pointer; Corporate Actions laid out once; EDGE's bare address opens the last tab; the Terminal's memory given back at every
+  switch. No migration, no variable, no worker, no terminal-api.
+- **Sync (14:55 UTC):** `origin/main` `2d0e8307`, contained in the session branch; the beta `/version` `2d0e8307`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `2d0e8307` → `41eca0a9`** (fast-forward, 14:58 UTC): **`edge-bff` (the beta) `ceb7d46e-9c02-4219-9b30-9a442369c4a9`** SUCCESS (`/version` 14:59 UTC). Rollback: redeploy
+  `17b26f46` (`2d0e8307`).
+- **Checks (after, on the beta as admin, every write blocked):** the Terminal's new candles on 1D 0.9-1.3 s and 0.6 s for a ticker opened before, on 15M 1.3-1.6 and 0.7-0.8 s; the
+  Screener's chart 0.013-0.016 s after a rest on the row, 0.01-0.2 s at once; a Leaderboard tab 0.14-0.16 s (one 0.29); Corporate Actions 0.07-0.24 s; memory over twelve timeframes 72 to 69 MB;
+  the bare address filled in three of three openings. `look_check11.mjs` passed whole (it ended after the push).
+- **Found after it:** ERRORS M1093 (the shell's button in the Terminal's rail gone after a switch), fixed on the branch, its deploy asked.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD600, UD601 (ERRORS M1080, M1081): terminal-api, then the beta (`edge-bff`) on `2d0e8307`
+
+- **The user's words (2026-12-24):** "Bangun semuanya" (the build), "Deploy ke beta", to the question naming terminal-api's upload, what it
+  carries of `main`, and the beta's page (UD602).
+- **What moved:** the Terminal is shown once, complete; one grant an opening with one more try after a 503; the opening's requests and
+  the tab's frame start before the session answered; repeated reads dropped. No migration, no variable, no worker.
+- **Sync (12:15 and 12:18 UTC):** `origin/main` `1d7e2e18`, contained in the session branch; the beta `/version` `9f1244f9`, the live site
+  `6c739f7f`; nothing WAITING or BUILDING. The beta's `9f1244f9` (edge-bff `606ed510`, 07:06 UTC, UD548: an alert opened from an
+  indicator) was another session's deploy, not recorded until now. Tests: terminal-api 221, Terminal vitest 2,202, the browser guards
+  25, 9 and 115, the look checks, the record tests.
+- **Order:**
+  1. **terminal-api `42922400`** SUCCESS 12:17 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 2d0e8307f apps/terminal-api`. Beside UD601 it carries what terminal-api-live runs since 2026-12-16: the intraday
+     window of a plan with a history cap and the two sites' own logins (EXEC-SYNC-15DES). Rollback: `ddc1472b`.
+  2. **`main` `1d7e2e18` → `2d0e8307`** (fast-forward, 12:18 UTC): **`edge-bff` (the beta) `17b26f46`** SUCCESS. Rollback: redeploy
+     `606ed510` (`9f1244f9`); the older page works with the new terminal-api, and the new page with the older one.
+- **Checks (after):** the beta `/version` `2d0e8307`, `/ready` 200; `/bundle` as the older page asks it 200 in 157 ms, with four reference
+  lists 170 ms, an unknown name answered "unavailable"; the page signed in as admin (every write blocked), 25 recorded reloads (ERRORS
+  M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
+- **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F4: Redis-Assets, asset-redis-worker (live crypto prices); the page-cache cleaner on Postgres-Assets
 
 - **The user's words:** "Go, Redis terpisah" (UD560 A); after the cost answer "Lanjut dengan keduanya" (UD561 A, UD562 A).
@@ -46,6 +96,21 @@
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD546 A (ERRORS M1032): the beta (`edge-bff`) on `bee62d13`
+
+- **The user's words (2026-12-24):** "Perbaiki dan deploy", to the question whether to fix the drawings on the Line chart and deploy
+  to the beta.
+- **What moved:** on the Terminal's Line chart a drawing stands, and is stored, at the price the axis reads; the shared crosshair of a
+  grid and a drawing in an indicator pane whose first line is off too. The records of M1032 and M1033. No migration, no variable, no worker.
+- **Sync (06:43 UTC):** `origin/main` `3a0617d3`, contained in the session branch; the beta `/version` `3a0617d3`, the live site `6c739f7f`;
+  nothing WAITING or BUILDING. The Stockbit round started 06:06 UTC was still refreshing Feature 02; no statement timeout since 06:29.
+  Tests: Terminal vitest 2,157 and tsc, `multichart_check`, `look_check11` (whole; two steps failed on a cut copy of the test data, as
+  on the build before, and pass on the full export), `look_check12`, `look_check13`, `smooth_nav`, `countdown_box_check`, the record tests.
+- **Push:** `main` `3a0617d3` → `bee62d13` (fast-forward, 06:44 UTC): **`edge-bff` (the beta) `4a1b39bf`** SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `bee62d13`, `/ready` 200; BBRI 1D and ANTM 15M on the beta (every write blocked): a drawing's price
+  equals the axis on candles and on Line.
+- **Rollback:** redeploy edge-bff `38653ec4` (`3a0617d3`).
 
 ## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
 

@@ -9140,7 +9140,7 @@ in its staleness check.
 - **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
   with 0 throttled asks. Tested by its author only (ledger `errors/M1066`).
 
-### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
+### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on `main`, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
   12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
@@ -10759,10 +10759,11 @@ in its staleness check.
 - **Lesson:** an approval that waits for a result ("after two shadow rounds") is asked when the result is there: two rounds had it on
   2026-12-15 and 2026-12-16.
 
-### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the branch; tested by its author only)
+### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the beta since `bee62d13` (2026-12-24, edge-bff `4a1b39bf`); tested by its author only)
 
 - **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stood where the axis
-  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right.
+  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right. On a chart with no drawing yet it was worse: a line drawn at 3,400 was
+  stored at 0.27 (the parked scale had nothing to fit).
 - **Verified cause (code, and measured):** `chartTime.ts` `parkHiddenSeries` (`f87d68167`, 2026-11-11, ERRORS M423) moves every
   hidden series to a scale of its own (`__hidden1`), so that an empty axis shows no crosshair price. That scale fits the hidden
   series alone, so a price turned into a height through it (`priceToCoordinate`, `coordinateToPrice`) stands elsewhere than on the
@@ -10792,7 +10793,9 @@ in its staleness check.
 - **Tests (each fails on the build before the fix):** `tests/data/crosshair.test.ts` (2 new); `look_check11.mjs` "UD546 A" (heights by
   pixels on candles, on Line and back; the stored price; MACD's pane with its first line off; the alert's mark on both styles and
   on Return); `multichart_check.mjs` "Sync Crosshair on the Line chart".
-- **Status:** fixed on the branch.
+- **Status:** fixed in `10f481e14`, on the beta since `bee62d13` (2026-12-24). Measured on the beta itself (every write blocked in the test
+  browser): BBRI 1D and ANTM 15M, a line drawn on candles and one on Line, the stored price equal to the axis on both styles
+  (3,257.0, 3,455.2; 2,661.6, 2,680.0). Tested by its author only.
 - **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone; a change of where a hidden thing sits
   lists who reads its position.
 
@@ -10814,7 +10817,7 @@ in its staleness check.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
-### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** in a box the name and its settings ended in "…"; an open list was wider than its panel and moved sideways; the
   output repeated the indicator's last word ("Buy VWAP · Rolling … Rolling"). At 390 px a name on two lines lost its second
@@ -10826,13 +10829,13 @@ in its staleness check.
 - **Solution:** a name that does not fit takes two lines, the name above and its settings in grey under it (`alertPick.ts`
   `fitNames`, measured after paint and after a resize); a list wraps and never moves sideways; an output that only repeats
   its indicator's name is left out (`alertModel.ts` `splitTitle`, `repeats`); the body keeps 5 px under its last row.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
   fails when a name is cut in a box or a list; the KNOWN SLOP probe finds no FAIL row in 80 states at 1440, 1152, 390 and
   360 px. The Message row still ends in "…", as in the agreed mockup: it is a summary that opens the whole message. Ledger
   `errors/M1034`.
 - **Lesson:** a box that shows a name built from settings is checked with the longest settings.
 
-### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom (the user):** Add alert on Buy VWAP · Rolling opened as "Buy VWAP Crossing [number]" ("ideally kondisi awalnya adalah
   price"); its lists held every indicator on the chart ("Seharunya hanya VWAP rolling saja, karena kita add alertnya dari
@@ -10849,11 +10852,11 @@ in its staleness check.
   the opener passes the indicator (`scope`) and the lists hold it and the price only; the Deviation bands are lines of the
   dialog (Upper band, Lower band), fill Above By, Below By, Above or Below By and the channels, and the alert follows them
   (`src[].bands`). From the toolbar, Alt+A and the panel's + the lists stay complete, to compare two indicators.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
   drawn), `test_alerts.py` `test_ud548`, `from_indicator_check.mjs`. Ledger `errors/M1035`, `feature/alert-from-indicator`.
 - **Lesson:** what the person pointed at decides the first choice, the lists and the numbers of the window it opens.
 
-### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** a price could be compared with a direction code, a colour index or a percentage of an indicator whose unit is
   price (SuperTrend's and Parabolic SAR's direction, EDGE KAMA's colour index, EDGE SMA Band's distance in percent), an alert that never or always holds; Close
@@ -10867,11 +10870,11 @@ in its staleness check.
   (`EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py`) and compared with it by that test; Crossing is off
   there with its reason and Upper opens as Crossing Up, Lower as Crossing Down; the edited alert's sentence follows the
   server's `line_alert`.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
   refused. Ledger `errors/M1036`.
 - **Lesson:** a unit belongs to an output, not to its indicator.
 
-### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
+### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24), no code change; tested by its author only)
 
 - **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
   `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
@@ -10883,7 +10886,7 @@ in its staleness check.
   sent to Telegram for a person who did not link it.
 - **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
 - **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
-- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
+- **Status:** the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24). `test_contract_records.py` 2 of 2.
   Ledger `errors/M1037`.
 - **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
   (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.
@@ -10965,7 +10968,7 @@ in its staleness check.
   and 23; red at 7 without the fix). Ledger `errors/M1042`.
 - **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
 
-### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on the branch; tested by its author only)
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on `main` since 2026-12-24; tested by its author only)
 
 - **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
   `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
@@ -22403,3 +22406,358 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   runs on the stand-in server (`serve.mjs`: drawings kept in memory).
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
+
+### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the beta since `2d0e8307f`; tested by its author only)
+
+- **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
+  terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya."
+  Reproduced on the beta with the same state (BULL, 1D, the price chart maximised, the Alerts panel): a recording of the reload
+  holds the user's picture at 978 ms.
+- **What changed after the first paint, measured:** EDGE's left menu and tab strip drawn, then slid away (395 to 445 ms); the
+  Flow Timeline's header without data from 602 to 1,318 ms; "Volume" and Broker activity's shipped sections (Bandar detector); the
+  drawing column empty until the chart; the candles at one price scale, then another when the average, the drawing and the
+  event marks arrived (about 0.5 s); the right panel Broker activity until 1,675 ms, then Alerts. Slower runs held the Flow Timeline
+  0.7 s and the wrong panel until 2.4 s.
+- **Verified cause (code):** M1007's fix paints a fixed list of parts first (`terminal/src/main.ts` `paintRights`, `chromeFirst`: folds,
+  rail, toolbar). The rest of the kept view is applied by its owner only when the chart is built: the maximised pane
+  (`app/indicators.ts` `MAX_KEY`, `setMax`), full screen (`ui/fullscreen.ts` `FULL_KEY`), the panels' widths and the Flow
+  Timeline's height (`app/broker.ts`, `app/stats.ts`, `app/flow.ts`). The last right panel is not in the browser at all: it is in
+  the account's alert settings, read after the chart (`app/rail.ts` `initRail`; `railFirst` always starts on `broker`). "Volume" and the
+  Bandar detector are sample text shipped in `index.html`. The shell's menu and tabs are hidden by `static/edge-app.js` `room.set`,
+  after their first paint.
+- **General class (KS-33):** a kept state applied after the first paint. Measured with other kept states on the same build: full
+  screen (the Flow Timeline drawn 346 px high, then hidden), panel widths (300 to 360 and 360 to 464 px), the Flow Timeline's height
+  (346 to 235 px).
+- **Why the guard did not catch it:** `tests/test_rights_first_paint_browser.py` records a fixed list (`CHROME`) in one kept state.
+- **Solution (UD600, the user 2026-12-24: "Bangun semuanya"):** not one more list of parts to paint first: the page is shown once.
+  `terminal/src/app/firstView.ts`: only the loading ring shows (`<html class="view-pending">`) until the page is built from every kept
+  setting and what its first picture shows has answered (the drawings, the events' rail, a broker line that rescales the prices, the
+  alerts' last panel, the logo, the text font), 600 ms after the build at most. Every part passes the same door (`holdView`,
+  `drawOnce`, `watchEvery`), so no list names them. The shell's menu and tab strip are hidden from the first frame of a page that
+  opens on the Terminal (`static/edge-app.js` `room`). The commits name this entry M1042 and UD558 (numbers `origin/main` had
+  taken for others; renumbered at the merge).
+- **Checked (by its author):** a screen recording of a reload on the beta's own answers through a stand-in (the user's layout): before 21 to
+  22 different pictures from the first chart on until 2,742 ms (median of 9), after one, complete, at 1,731 ms (PAGE_LOAD_ARCHITECTURE.md
+  section 2). The guard `apps/edge-bff/tests/test_rights_first_paint_browser.py` takes its states from the storage registry's kept view
+  keys and records every element of the page after it is shown (22 cases); `terminal/tests/data/first_view.test.ts`.
+- **Three more parts of it, found by comparing the settled pictures of the beta and the branch over 12 kept views (fixed in
+  `9530e2d82`):** a figure taken while the page still has a size that is not its last.
+  1. The opening dates. The chart opens on 252 sessions (104 weeks), set once while its box was not final; the chart library keeps a
+     candle's width, not the dates, when the box changes. The beta shows about 250 candles beside its panels, but about 450 on a chart
+     maximised or full screen over open panels, and "Reset chart view" gives 252; the branch first showed 225. The same on a timeframe
+     switch in place (the beta on a maximised chart: 179 weeks, 426 days). Now the dates are set again at each new width until the page
+     is shown, unless the person moved the view (`terminal/src/app/chart.ts` `homeDrawn`, `newWidth`). **Seen by the user:** a maximised or
+     full-screen chart over open panels opens on 252 sessions, not on about 450.
+  2. The Statistics panel followed those dates one frame after the page was shown (`app/stats.ts`; `firstView.ts` `nextFrameOnce`).
+  3. A pane's room above its lines was measured on its legend's one line before the values came; a legend that then took a second line
+     stood over the bars (Concentration HHI beside a second chart: 0.397 of the pane kept free, 0.5 needed). On the beta the same measure
+     came right only because later redraws repeated it. The legend row is now watched as the pane is (`app/indicators.ts` `placeRow`).
+  The guard compares the opened dates with Reset chart view, a pane's room with its legend, and a timeframe switch on a maximised chart
+  (25 cases; the date cases red on the code before `9530e2d82`, the legend case red without the watch).
+- **Not covered:** the ring stays while the data loads; an answer later than 600 ms after the build joins the shown page; an
+  intraday chart's live candle moves as prices come. An indicator computed beside the page (Chart Patterns) is waited for 150 ms only
+  (`BESIDE_MS`): on a busy computer its lines can join the shown chart, and the price axis then eases to take them in.
+- **Checked on the beta after the deploy (2026-12-24, its author, two kept layouts, every write blocked):** 25 recorded reloads: no
+  part of a closed view, one complete picture in 20, 252 sessions in all, 12 to 14 `/api/` requests, no page error; in the other 5 the
+  Chart Patterns lines came later (17 to 50 ms after the page in four, about 0.5 s in the first reload after the deploy) and the price
+  axis moved for about 0.3 s. Without the recorder loading the machine: none late in 28 reloads, 12 of them with the processor slowed
+  to a half. A wait of 350 ms was tried and not kept: 0 late of 10 against 0 of 10, no measured gain (`FUTURE_PLAN.md`
+  TERMINAL-LATE-INDICATOR).
+- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; on the beta since `2d0e8307f` (2026-12-24).
+- **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys. A view that is set
+  before the box has its last size is set again at that size, and a check compares the opened view with the reset one.
+
+### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the beta since `2d0e8307f`; tested by its author only)
+
+- **Symptom:** the user's own opening of the beta at 07:33:52 UTC: `/bundle` and three reference lists answered 503 after 2.05 to 2.18 s,
+  the fourth list was still running at 3.97 s when the page was opened again; the second opening answered in 175 to 383 ms. No other
+  browser asked in that minute. The same at 07:42, 07:49, 07:53 and 07:54 UTC under the main agent's measuring browser.
+- **Verified:** terminal-api logged `psycopg.errors.LockNotAvailable` for each, Postgres "canceling statement due to lock timeout".
+  Every grant takes the account's lock for its whole transaction (`apps/terminal-api/app/main.py` `grant`, `admit`; `store.py`
+  `lock_subscriber`; `lock_timeout` 2 s on the role). One opening makes five grants at once, the bundle and four reference lists,
+  so they run one after another and all wait for the slowest. The page does not ask again after such a 503 (`terminal/src/data/live.ts`
+  `api`). A Stockbit round was writing all that time (`stockbit-updater`, 06:06 to after 07:54 UTC).
+- **Suspected, not proven:** the first grant is slow because the round pushes its pages out of memory (M1033). The check: the time of
+  each step of a grant (lock, count, write, commit) logged when it passes 500 ms, read during the next round.
+- **General class:** several requests of one page load that take the same lock: their waits add up, and one slow holder fails the
+  others. It holds for every page of the account that asks terminal-api for more than one file at once (two charts side by side), and
+  not for the Leaderboard or the Overview, whose files edge-bff serves without a grant.
+- **Solution (UD601, the user 2026-12-24: "Bangun semuanya"):** one opening makes one grant: `/bundle` with `"references"` answers the
+  reference lists in the same transaction (`apps/terminal-api/app/main.py`; additive, an older page asks as before, and the page asks
+  an older terminal-api as before); the page asks once more after a 503 (`terminal/src/data/live.ts`); terminal-api logs the time of
+  each step of a grant that takes over 500 ms (`grant_slow`). The opening's requests leave with the shell and the tab's frame starts
+  held before the session answered (`shared/opening-ask.ts`), and one answer serves every part that reads the same address
+  (20 requests an opening before, 12 after). The commits name this entry M1043 and UD559 (renumbered at the merge).
+- **Not covered:** the lock itself: another request of the same account that is slow still holds the one grant (then the second try);
+  UD547 (the round's short read) is the other half. The cause of the slow first grant stays suspected until a round's `grant_slow` lines
+  are read (owner: the main agent; trigger: the first Stockbit round after terminal-api's upload).
+- **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; terminal-api `42922400` and the beta `2d0e8307f` since
+  2026-12-24. On the beta one `/bundle` with four reference lists answers in 170 ms (157 without them); no `grant_slow` line yet.
+- **Lesson:** a lock per account is counted per page load, not per request.
+
+### M1082 — Two look checks read a neighbour as the thing they measure: a wheel zoom "moved" one bar, a light badge "had" white text (found 2026-12-24 by the main agent; fixed in the checks, nothing to deploy)
+
+- **Symptom:** `smooth_nav.mjs` N1 red on the branch ("at0 1322, at1 1321") and green on the beta; `look_check11.mjs` "UD427 A" red on both
+  versions, for another colour in each.
+- **Verified cause:** N1 read the bar under the pointer with the library's `coordinateToLogical`, which rounds to a whole bar: the point
+  moved 0.08 of a bar (0.6 px) on both versions, across a rounding edge on one. "UD427 A" read a badge's rows down to its last one,
+  though the next price label covers its last 4 rows: the neighbour's own fill (#f9ca7b, luminance 206) counted as white text.
+- **General class (KS-29):** a check whose reading holds something else than what it judges: it goes red or green with the data.
+- **Solution:** N1 computes the place under the pointer from the visible range; the badge reader leaves out the rows another badge covers.
+  Proven on a drawn pair of overlapping badges: the right text reads 0 white pixels, white text on the light fill still 33.
+- **Status:** fixed in the checks. **Lesson:** run a red check on the version before the change too, before calling it a regression.
+
+### M1083 — On a phone the "No broker data yet" beside an indicator's name ends in "No broke…" (found 2026-12-24 by the main agent with the slop probe; open)
+
+- **Symptom:** at 390 and 360 px the legend row of a broker pane cuts the note 44 and 74 px short; the same on the beta (`9f1244f9`).
+- **Verified cause:** the legend's name, note and "Filters" button share one line of 186 px (`terminal/src/styles`, `.flow-nodata-tip` with
+  `text-overflow:ellipsis`). **Class:** KS-01. The full sentence stands at the chart's top.
+- **Status:** open; owner: the main agent; trigger: the next change of the Terminal's legend rows or its phone layout (`FUTURE_PLAN.md`,
+  TERMINAL-PHONE-NOTE).
+
+### M1084 — EDGE opened at the site's own address showed an empty page until another menu item was pressed (found 2026-12-24 by the user on the beta, two screenshots; fixed in `6d28a0ecf`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom:** "baru pertama kali dibuka kalau terminal jadi seperti di SS, harus klik watchlist/ sector analysis etc baru terbuka": the
+  beta at its bare address, signed in: the menu with Terminal marked, and nothing beside it, no tab strip and no page. Every time, not
+  now and then; also at `/login` and with Back to either. `/terminal` itself opened as it should.
+- **Verified cause:** two answers to "which page is this". What the shell draws comes from `landing()`; what the tabs follow comes from the
+  address. Since `e9e286d37` (EXEC-REFINE-23DEC D11, the tabs come back at the next sign-in) `landing()` answers with the account's last
+  tab, so at `/` the shell drew the Terminal's place, empty because the tabs fill it, while the tabs read `/`, a sign-in address, and
+  stayed hidden. Proven by serving the shell of `e9e286d37^` and of `e9e286d37` over the beta: the first shows the Monitor at the three
+  addresses, the second nothing. Not from the deploy of `2d0e8307f`: the files of `9f1244f9` are empty there too.
+- **General class (KS-24, KS-23):** a rule changed for one way in (the sign-in) that other ways in read too. It reaches every address
+  without a page of its own while signed in: `/`, `/login`, `/register`, `/forgot`, and Back or a reload on one of them. Not reached:
+  an address that names a page, a person who is not signed in, a phone and the live site as it runs today (both without the tabs).
+- **Why no test saw it:** the tests of D11 sign in or reload a page; none opened the site's own address with the session still open.
+- **Solution (permanent):** the shell, `static/edge-app.js` ("address"): signed in at an address without a page, the address itself
+  becomes the landing page's, in place, so the page drawn, the tabs, the menu's mark and the title read one answer. The routes are read
+  from the shell's own table, no address is named. A session still open here goes on with this browser's own active tab before the
+  account's copy, which another browser may have moved (`shared/workspace-account.ts` `accountPage`, `own`).
+- **Tested by its author only:** `tests/test_site_address_browser.py` 7 (all red on the code before), the shell's other browser suites 121,
+  the shell's files over the beta's real page: `/` and `/login` open AALI's chart, `/` after the Screener opens the Screener, 6 tabs before
+  and after; `/pattern_scan`, `/monitor`, `/leaderboard`, `/terminal?s=ANTM` keep their own address, `/mfa` and `/reset` lead to the
+  last tab. An address the server does not know never loads the shell (404, "not found"). With the session still open and the
+  Monitor last, the bare address opens the last tab; after a sign-out from the Monitor, the Monitor (as D11 decided).
+- **Lesson:** a change of where a sign-in lands is tested at every address that asks where to land, the bare site address first.
+
+### M1085 — Three CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, a document's line pointers, and a test of the lab documents' first reads (found 2026-12-24 by CI; fixed in `1e0989364` and `23360d703`, on `main` since `41eca0a91`; tested by its author only)
+
+- **Symptom:** "Generated files are current" stopped at collecting (`ModuleNotFoundError: No module named 'playwright'`), so none of
+  edge-bff's generated files was compared; "Backtest look-ahead gate" red in the screener-worker's suite, 6 pointers of
+  `SCREENER_ONBOARDING.md` into two `main.py`. The look-ahead tests themselves passed; nothing that runs is affected. "Backend tests", its
+  edge-bff job (read when it ended, 13:02 UTC): 1 failed, 1,843 passed, `test_3f_lab_pages.py` "the real lab builds are served whole".
+- **Verified cause:** `test_opening_ahead_browser.py` (`f09f9f089`) imported Playwright at its top, where the other browser tests use
+  `pytest.importorskip`; the marked tests are found by reading every module. The pointers name line numbers, and the change of the two
+  `main.py` moved the lines; the pointer test was not in the targeted tests run before the deploy. The third asked that the Terminal's
+  document names its first reads, which UD601 moved to the shell on purpose (PAGE_LOAD_ARCHITECTURE.md section 3); the page is right, the
+  test was not changed with it, and was not among the targeted tests either.
+- **General class (KS-29, KS-30):** a check that one file can stop for all, and a document that names lines of a file that changes.
+- **Solution (permanent):** the import skips its own module; `scripts/tests/test_generated_files.py`
+  `test_no_test_module_needs_a_browser_to_be_read` fails for any test module of the repository that imports it at its top. The pointers name the
+  lines as they are now. The third test now asks that the Backtest's document names its catalog and the Terminal's names nothing (run on
+  the real builds, passed).
+- **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`; a change of how a page loads also runs `tests/test_3f_lab_pages.py`.
+
+### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom:** a pick in the symbol search until the new candles are on the screen (the beta's data, the user's layout, a container without
+  a graphics card, a screen recording). 1D: a ticker not opened before 2.0-2.2 s, one opened before 1.8 s, where `9f1244f9` (the beta until
+  12:18 UTC that day) shows them after 1.4-1.5 and 0.9-1.1 s. 15M: 2.5-3.0 and 2.0-2.6 s. Every pick, on a chart tab, the watchlist or an alert.
+- **Verified cause, the regression:** the rule of M1080 (the page is shown once, complete; `d34c5a0bc`, on the beta since `2d0e8307f`). A pick
+  loads the whole page again (`location.reload()` in `app/search.ts`, `app/rail.ts`, `app/grid/coordinator.ts`), so the rule made for an
+  opening runs at each one: on 1D the chart is built after 0.7-1.3 s and stays hidden 0.8-1.1 s more. The cap (`HOLD_MS` 600) counts
+  only the waiting for answers, not the rounds of drawing after it.
+- **Verified cause, the older part:** the load itself. The screen goes blank, the script starts again, the session, the lists and 68 logos are asked
+  for again (73 requests to `/api/`), and the page is built from nothing. A timeframe has been changed in place since
+  EXEC-TERMINAL-SESSION-TOGGLE (`main.ts` `switchTimeframe`); a ticker never was.
+- **General class (KS-24, KS-13):** a change of what is shown made by loading the page again, so everything that belongs to an opening is paid at
+  every change. Same mechanism: the Return chart, a saved layout on another ticker, a cell of the chart grid. Not reached: a timeframe, a new live
+  candle (both built in place), the other EDGE pages (each draws its own change).
+- **Measured in a scratch copy, not in the repository:** the pick through `switchTimeframe`'s path with another symbol: 1D 1.1-1.5 s for a new
+  ticker and 0.6-0.7 s for one opened before, 15M 1.4-2.0 and 0.8-1.0 s; 6 requests instead of 73 for one opened before; the old chart stays with the
+  ring meanwhile. The broker lines join 0.3-1 s later, as after a timeframe switch. What is left for a new ticker is its files' answer: about
+  0.13 s for the links and 0.5 s for the store.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD604):** `terminal/src/main.ts` `switchTo(timeframe, ticker)` is the one
+  way both changes take. The new ticker's data is asked for while the old chart stays with the ring over it; then the parts are built again
+  in the same page, as after a timeframe switch. Every way to choose a ticker goes through it: the search, the Watchlist and Alerts panels, an
+  alert opened from EDGE, a cell of the grid (`app/pick.ts`), and a bond's Yield | Price. The newest pick wins; an older answer is dropped. A drawing not yet
+  sent is written first. The side panel's list keeps its rows, its prices and its place. Anything that fails stores the ticker and loads the page as before.
+  What an opening waits for stays M1080's. Not chosen: taking M1080 back for a pick, which gives the old times and the flash of parts again.
+- **Checked:** `tests/data/pick.test.ts` (one test of the class: `location.reload(` stands only in the three files that need it), `life.test.ts`,
+  `multichart_sync.test.ts`; in the browser `verification/terminal_api/terminal_look/ticker_switch_check.mjs` (seven paths: the page after a
+  switch equals a fresh load on the same ticker, node for node and listener for listener; the newest pick; full screen; a failure; a drawing;
+  chart 2). With three of its parts taken out the check fails on exactly those paths. Limit: a saved layout opened from the Layout menu still loads the page (it replaces every setting).
+- **Lesson:** a rule on how the page opens is measured at everything that loads the page, a ticker first; M1080 was measured at a reload only.
+
+### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; the chart fixed in `553fa730e`, on the beta since `41eca0a91`, tested by its author only; the worker's start left, UD606)
+
+- **Symptom (measured on the beta, the user's 1h screen, 12 picks):** the chart goes at once and the new one comes 0.24-0.30 s later, for a stock
+  already seen too. The first chart after the worker started took 2.2 and 3.0 s (the user's own, 09:33 and 08:23 UTC).
+- **Verified cause, every pick:** the worker computes a preview in 3-7 ms (its log). The rest is the page: a fixed 120 ms wait before it asks (made
+  for typed edits, `screener/src/preview.ts` `askPreview`), the way to the server and back (95-150 ms), and `renderDetails` that removes the
+  old chart before the answer is there. No answer is kept in the page.
+- **Verified cause, the first one:** the worker sleeps after about ten minutes without a request (EXEC-U4-WORKERS, the user's cost
+  decision). Six starts on 2026-12-23/24: 20 to 44 s until it can answer; the bars of an intraday timeframe are read at the first chart that
+  needs them (2.2-3.0 s) and dropped after 15 idle minutes (UD177). Not a defect: a price of the sleep, which the page tells.
+- **General class (KS-13):** what the person will ask next is known (the row under the pointer, the next row) and nothing is prepared. Same mechanism:
+  Pattern Scan's window of the next stock, the Watchlist's stock panel. Not the same: a Terminal ticker, whose files count in a plan's quota
+  (PAGE_PERFORMANCE.md rule 7).
+- **Measured in a scratch copy, not in the repository:** no wait for a click, answers kept, the row under the pointer and the next two asked for ahead:
+  the new chart after 11-18 ms when it was prepared (9 of 12 picks), 138-154 ms when not. To solve in the build: a request made
+  ahead must not push out the click's own (one 409 `PREVIEW_REPLACED` seen), so it needs an order of its own.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD605):** `screener/src/preview-ahead.ts`: the row under the pointer or the
+  focus, and after a pick the next two rows and the one before, are asked for ahead, one at a time and never while a click is being answered; a
+  click on the row being read takes that answer, on another it stops the reading. An answer is kept (40, about 50 KB each) by ticker, screen and
+  publication, and is checked against them again before it is drawn. The 120 ms wait stays for a typed change only. The old chart stays whole for up to
+  0.3 s and then under the ring, so a chart is never seen under another stock's name.
+- **Checked:** `tests/page/preview-ahead.test.ts` 5, the page's 1,564 tests, the smoke's new step. One step of that smoke ("Flow (P5c)") failed before
+  this change as well: it looked for a hint on the page that `8224f7703` moved to a tooltip (KS-29); the step reads the tooltip now. The smoke is not
+  in CI, which is why nobody saw it (PAGE_PERFORMANCE.md section 5).
+
+### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; the tabs fixed in `a707475fb`, on the beta since `41eca0a91`, tested by its author only; the stocks left, UD141)
+
+- **How it was compared (the user: "dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga"):** the beta's data and pages
+  with the shell of `9f1244f9` and of `2d0e8307f` side by side, 2-3 rounds each, from the press to the last change drawn. Between
+  the two commits no file of another module changed (`git diff`: the Terminal, the shell, `shared/smooth-nav.ts` with an option only the Terminal sets).
+- **Result, before | now, seconds:** opened from EDGE's menu 0.27-1.02 | 0.28-1.01; Overview, Watchlist, Backtest and Alerts presses under 0.1 | under 0.1
+  (one of six Backtest presses 0.5, not seen again); Sector tabs 0.11-0.14 | 0.11-0.14; Radar stock 0.20-0.22 | 0.18-0.25; Leaderboard tab, first time
+  0.37-0.44 | 0.36-0.48; Corporate Actions 3M to 1Y 0.44-0.48 | 0.35-0.60 (M1089); Pattern Scan stock, first time 0.76-0.77 | 0.62-1.52; Broker P&L stock, first
+  time 1.0-1.7 | 1.0-1.9. The last deploy slowed the Terminal's ticker switch only (M1086).
+- **Verified cause:** the file is asked for at the press. Leaderboard: about 0.1 s of the way, the rest its parsing and drawing (0.15-0.20 s when the
+  file is held). Broker P&L: the server waits 1.0-1.5 s for the stock's files in the storage, once per stock (0.16 s when it holds them). Pattern
+  Scan: 0.12 s for the grant, then 0.45-0.7 s for the storage. With the data there: 0.27-0.29 s and 0.01 s.
+- **General class (KS-13, as M1087):** what the person opens next is known and nothing is prepared. The Leaderboard's files are no Terminal ticker and may be
+  read when the pointer reaches the tab. Not the same: a stock of Broker P&L or Pattern Scan, whose bundle counts as a ticker of the
+  viewer's plan (PAGE_PERFORMANCE.md rule 7); a service account reading for everyone (UD141 C) is the way there, a decision.
+- **Solution, the tabs (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** the pointer resting 40 ms on a tab, the focus on it or a
+  finger down starts the file the tab reads (`leaderboard/src/data.ts` `ahead`, `app.ts` `readTab`); the press takes the same request, so a file is
+  read once. A pointer crossing the tabs reads nothing, and an error is not shown: the tab asks by itself.
+- **Checked:** `tests/data.test.ts`, the look check's M1088 step (crossing, resting, the press with no "Loading" in the first frame).
+- **Left:** a stock on Broker P&L and Pattern Scan (UD141: a decision on who reads ahead for everyone).
+
+### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; fixed in `2f9ee837c`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (measured on the beta):** 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s: one task that holds the page, no request.
+- **Verified cause (a processor profile of one press, 359 ms):** 261 ms are `getClientRects` and `getBoundingClientRect` in
+  `corp_actions/src/app.ts` (the row heights fitted to the panel, line 221) and what they force: the browser lays the 200 rows out again
+  for a figure read between two writes. A second profile (six presses, a readable build) corrected where: the row heights were the
+  smallest part (0.12 s of 1.7). The whole table of 200 rows was laid out for the new head over the old rows, for the texts of the columns
+  measured with every row still in the table (0.8 s), for the box's width, for the borders' handles (0.3 s: each handle written between two
+  readings) and for the rows' heights: 32 layouts a press in the look check's fixture.
+- **General class:** a measurement read between two writes, so the page is laid out more than once per drawing. Same mechanism to look for: every page that fits its rows
+  with `listMetrics`. Not the same: Sector's tabs, whose 0.11-0.14 s is drawing.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** `corp_actions/src/app.ts` `renderTable`: the box is read before the
+  first write, the columns are measured and written while the table's body is empty, and the rows are laid out once at those widths and once
+  more when they grow to whole rows; the texts measured for the last eight results are kept for the same file. `shared/col-borders.ts` reads
+  every column before it places a handle. 7 layouts a press.
+- **Measured on the beta's data, before | after, ms (the page's files from a local build, two rounds in turns):** 3M to 1Y the first time 349 | 244-249,
+  pressed again 299-519 | 115-129; 1Y to 3M 205-251 | 84-148; All 305-332 | 214-250.
+- **Checked:** every width, height, border and scroll place of the table equal before and after on the beta's data: 28 states at 1600, 1152 and 390
+  px (periods, a sort, a sort after a scroll, a search, no result, more rows); look check 85 steps with the new M1089 (the page
+  before fails it: 32 layouts).
+
+### M1090 — In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 (found 2026-12-24 by the main agent while UD604 was built; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (in the browser, made-up bars; not reported by a reader):** two charts; chart 1's timeframe changed; the Events menu opened in chart 2: the grid
+  does not see it, so it neither lifts the frames over the side panels nor keeps the pointer in that frame until the menu closes. A reload brings it back.
+- **Verified cause:** the grid outlives chart 1's builds, but the observer it notices a frame's menus and windows with was made while chart 1's page
+  life collects what it must end (`app/life.ts`), so the first build in place ended it (`app/grid/coordinator.ts`).
+- **General class (KS-24, KS-12):** something that belongs to the whole page, made inside a life that ends earlier. The same mechanism: every observer, timer and
+  listener of `src/app/grid`. Not the same: chart 1's own parts, which must end.
+- **Solution (permanent):** `pageLong(...)` takes such an observer out of the life; `tests/data/life.test.ts` fails for an observer of the grid
+  without it. With a ticker switched in place (M1086) it would have shown at every pick.
+- **Checked:** `ticker_switch_check.mjs` path 7 (fails without the fix).
+- **Lesson:** a part kept over a build in place names itself so where it is made.
+
+### M1091 — The Terminal's memory grew at every timeframe switch and was never given back: 71 to 564 MB after twelve (found 2026-12-24 by the main agent while the ticker switch of M1086 was measured; fixed in `b92721740`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout, after a garbage collection):** twelve timeframe switches: 71 to 564 MB, 5,638 to 70,613 elements,
+  923 to 8,401 listeners, and one "Object is disposed" error. On the look checks' small page 4.6 MB a switch. A long session on one tab therefore gets slower and
+  can stop. Every live rebuild of an intraday chart (`main.ts` `liveRebuild`) took the same path. A ticker did not: until M1086 it loaded the page again, which gave all back.
+- **Since when:** `cb6882502` (2026-11-24, a timeframe built in place). The live site's commit has it too, until it is promoted.
+- **Verified cause (memory pictures, the path from the browser's roots to each dead chart, one holder cut after another):** an ended build stays in memory when anything of it is in
+  a list that lives as long as the page. Three were: 1. the drawing library's own list of every drawing tool (`DrawingManager`: joined when made, left only at `destroy()`), which
+  `disposeLife` never called; 2. `data/drawingsApi.ts`: one "account ended" listener of `edge-session` per build; 3. `drawingScope`: the first build's reader kept after its one answer. A build
+  is one closure tree, so one entry keeps its charts, panes, rows, candles and broker rows.
+- **General class (KS-12):** a part that a rebuild makes again joins a list that outlives the build and never leaves it. Other places with the same mechanism, read the same day and
+  right already: `liveFeed.onBars`/`onState` (left at the end), `storeWatch`, `onLogos`, `invSpot` (emptied at every end), the grid's hooks. Not reached: the other EDGE pages, which never
+  build themselves again, and EDGE's tabs, whose frame goes whole.
+- **Solution (permanent), where the end of a build is owned:** `app/life.ts` `ownTool`: a drawing tool is ended with its build, before its chart. `drawingsApi.ts`: one listener for the module over the changes not yet sent of any
+  build; the reader is let go once it answered.
+- **Measured after, the same layout and data:** twelve timeframes 71 to 68 MB, elements 6,586; twelve tickers in place 107 MB after the 4th, the 8th and the 12th alike. The small page after 24 tickers: 13.9 MB (122 before).
+- **Checked:** `ticker_switch_check.mjs` path 8 (twelve builds hold no more than four, after a garbage collection); `tests/data/life.test.ts`: tools end before charts, and no part joins a page's list
+  without keeping the way out; vitest 2,209.
+- **Lesson:** "equal to a fresh load" was checked by what the page shows and by its window's listeners, never by what is still in memory. A page that builds itself again is also counted after a garbage collection.
+
+### M1092 — Eleven steps of the Screener's browser smoke fail on every version: it is not run in CI and has not followed the page (found 2026-12-24 by the main agent while M1087 was tested; OPEN, no fix yet)
+
+- **Symptom:** `node tests/smoke/smoke.mjs` in `apps/edge-bff/screener`: the same eleven steps fail with the change of M1087 and without it (`70ac4c0b7`), among them "boot", "preset run",
+  "CSV export", "P4"; one more is a long task whose place changes with the machine's load.
+- **What is verified:** the lists are equal on both versions, so M1087 did not cause them. The first ones look for words the page no longer shows ("IDX equities (94 listings) · close",
+  "90 instruments", a file name from the preset). **Not verified:** that all eleven are old expectations and none a defect of the page; each is to be read against the page.
+- **General class (KS-29):** a check nobody runs stops holding what it claims (as M1087's "Flow (P5c)"). The Backtest's smoke runs in CI (`backtest-page-smoke.yml`) and does not have this.
+- **Proposal:** read the eleven steps, repair the steps or the page, then run the smoke in CI as the Backtest's. Open item in PAGE_PERFORMANCE.md section 5; owner: the main agent; trigger: the next change of the Screener page, or the user's go.
+
+### M1093 — After a ticker or a timeframe chosen in the Terminal, EDGE's own controls over it stopped: the "Show tabs" button of the right rail was gone (found 2026-12-24 by the main agent on the beta after the deploy of `41eca0a91`; fixed in `4f9e87bf4`, on the beta since `52da14b7d`; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout):** the button at the top of the right rail (EXEC-REFINE-17DEC RF43) is there on opening and gone after the first ticker or
+  timeframe. By the code (and, for the menu, the browser test without the fix) with it went what EDGE's shell hears inside the Terminal: the window's left and top edges no longer show the menu and the tabs from there, a press in the chart does not
+  close a tab's menu, Alt + W does not close the tab, and a click there does not switch an alert's sound on. A reload of the page brings all back.
+- **Since when:** a timeframe switch since each of those listeners exists (the button: `0ea9b962f`, 2026-12-19), not on the live site for the button. A ticker loaded the page again until `41eca0a91`, and the
+  shell listened again at every load; since then a ticker does it too, which made it common.
+- **Verified cause:** `app/life.ts` gives every listener added to the page's window, document, `<body>` or `<html>` the build's own signal, so that the end of a build takes its listeners down. It took
+  the listeners of EDGE's shell, another window, for its own.
+- **General class (KS-24, KS-12):** a page that builds itself again takes down what another owner put on it. The owners: the shell's room (`static/edge-app.js` `listen`), the tabs (`shared/workspace-tabs.ts`
+  `watchFrame`: keys, menus, the ring of a reload), a dialog of the shell (`onAllDocuments`) and the alerts' sound (`hook`). Not the same: the grid, whose listeners on charts 2 to 4 carry a signal of their own;
+  observers and timers, which another window makes with its own constructors (M1090 was the page's own observer).
+- **Solution (permanent), in the one place that takes listeners down:** a listener is the build's only when its function was made in this window (`fn instanceof Object`: another window has its own). No
+  list of the shell's listeners is needed, so one added later is covered.
+- **Checked:** `tests/data/life.test.ts` (a function of another realm stays); `test_terminal_room_browser.py` `test_the_shell_still_hears_the_terminal_after_a_switch_in_place` (EDGE whole, a timeframe, then a ticker: the
+  button, the left edge, a tab's menu, Alt + W; it fails without the fix, at the tab's menu: there the shell had reached the frame before the Terminal's script for the button); on the
+  beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`. On the beta after the deploy, the same layout: the button there after a
+  ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
+- **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
+
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
+  stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
+- **Measured on the beta (2026-12-24):** a view set by hand (dates and price axis) is gone after a reload, and also after another ticker and back to the first.
+- **Verified cause:** the view is never stored. Every build of the chart sets its own opening range (`app/chart.ts` `home()`: 252 candles on 1D) and an axis that fits itself; no stored setting and no part of a
+  saved layout holds the dates or the price range (`app/layouts.ts` `LAYOUT_KEYS`, `shared/edge-session.ts` `STORAGE`). Not caused by the ticker switch of UD604: before it a ticker loaded the page again, with the same view.
+- **General class:** a state the user makes by hand that lives only in the drawn chart: lost at a reload, a closed tab, a ticker, a timeframe, a layout, and in charts 2 to 4 of a multi-chart layout alike.
+- **Solution (permanent; UD609 A, the user 2026-12-24: "1-3 = A"):** one place keeps the view of every chart (`terminal/src/app/keptView.ts`, the rule in `data/viewKeep.ts`): by layout, chart of the grid, ticker and
+  timeframe, in the account's settings (`ml.view`, the 200 looked at last), written when the chart has rested 0.6 s and at the end of the page or of the build. With the newest candle in view it is a distance from that candle (new candles come
+  in), otherwise its last date (it stays in the past, also when older candles are added); a price axis set by hand is kept in its unit and left to the auto-fit when no candle stands in it. A view equal to the default is not kept, so
+  Alt+R forgets it; a panel opened or a window resized changes neither the candles' width nor the right edge and is no zoom.
+- **Covers and does not:** a reload, a tab closed and opened, another ticker or timeframe and back, a saved layout, charts 2 to 4, a second device. Not kept: the axes of the indicator panes and the right axis (they fit themselves),
+  and the zoom of the other pages' charts.
+- **Checked:** `tests/data/view_keep.test.ts`; `kept_view_check.mjs` 1-5 on made-up bars; `test_layout_sign_in_browser.py` `test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again` (EDGE whole, a second device);
+  `ticker_switch_check.mjs`, `tf_switch_parity.mjs`, `look_check11.mjs`.
+
+### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the Terminal feels less smooth. Measured with the user's own 1H layout (five panes) on the beta's data, without a graphics card, one version against another.
+- **Not the last deploys (measured, work per frame at a 4x slower processor, hover / wheel / drag):** 23 December `f19fa3c4` 58 / 125 / 107 ms, `2d0e8307f` 58 / 117 / 106 ms, the beta 53 / 140 / 89 ms and 53 / 113 / 109 ms: the same within the
+  spread of two runs. Six ticker switches in the page do not make it heavier. Each indicator does: without any, 36 / 45 / 37 ms; the user's five against three of them, 24.2 against 18.8 ms a frame of a drag at normal speed (a frame of a 60 Hz screen allows 16.7).
+- **Verified cause of the waste (CPU profile of a drag):** a drag sends the crosshair on every frame. The chart's legend line (`app/flow.ts` `put`) read the page's sizes after writing its text each time, and the Broker inventory
+  panel (`app/broker.ts`) wrote its whole legend each time though the session under the pointer was the same; each made the browser lay the page out again, 0.5 s of a 3.8 s drag.
+- **General class (KS-13, PAGE_PERFORMANCE rule 3):** a listener of a per-frame event that writes the same thing again, or reads a size right after a write. It can come back with any legend, badge or table that follows the crosshair or the view
+  (Statistics, the Flow Timeline's figures, a synced chart of a grid).
+- **Solution (permanent):** the legend measures again only when the browser says that the width or its height changed (`ResizeObserver`); the panel writes only for another session.
+- **Effect:** the user's 1H layout, two runs each, the beta against the fix, work per frame: at normal speed a drag 22.7 to 18.2 ms, a wheel zoom 27.5 to 20.1 ms (its middle frame 33 to 17 ms), the layout part 3.4 to 0.6 ms; at a 4x slower processor a drag 111 to 87 ms, a wheel zoom 151 to 95 ms. Hover is the same (8.4 ms).
+- **Not covered:** the rest of a drag's work is the drawing of the panes, which grows with the indicators on. Measured, not changed: the grid reads its cell's box every frame (about 1.5 % of a drag).
+- **Checked:** `kept_view_check.mjs` 9 (a drag writes no legend over itself and reads no width after a write); a new width and a taller line still give the legend its room (`look_check11.mjs`).
+- **Lesson:** "it feels slower" is measured version against version with the reader's own layout frozen: the layout had two more indicators than the day before.
+
+### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (by the code, and a browser test that fails without the fix):** a Terminal, Screener or Watchlist setting changed and the tab closed or reloaded within about a second is back at its older value.
+- **Verified cause:** `shared/edge-session.ts` `preferences()` sends a change to the account one second after the last one; a page that ends first never sends it, and the next opening writes the account's copy over the browser's newer one (`load`).
+- **General class (KS-12):** two copies of one state and no record of which is ahead. Every setting that follows the account had it (the 24 keys of `STORAGE` with `sync`): the indicators, the ticker, the Screener's last screen. Its sibling: with two tabs open, the
+  second tab's refused write (409) could put the older value over the newer one of the same browser.
+- **Solution (permanent, in the one module every page uses):** the browser remembers the account's version it was last level with (`edge-prefs-base`). The account still on that version and another value here: this browser's is the unsent change; it stays and is
+  sent. The account moved on: another device wrote, its value wins as before. After a 409 a value that moved on meanwhile is sent, not written over. Only for the same account (`uploadLocal`); a sign-out clears the record with the settings.
+- **Not covered:** a change never sent is on a second device only after this browser opens EDGE again.
+- **Checked:** `edge_session_phase1.test.ts` (unsent change, another device, unknown identity, two tabs), `test_storage_registry.py`, `test_layout_sign_in_browser.py`, `test_account_tabs_browser.py`.

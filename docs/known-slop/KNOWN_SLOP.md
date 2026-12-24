@@ -145,7 +145,9 @@ names what to measure.
 - **Examples.** M921 part 1 (the Pattern Scan heatmap fitted its rows on the window's resize only: a wrapped filter row cut
   its last row), M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
   `.fw-r .fw-tab{flex:1}` beat `height:520px`), M580 class 1 (a page's own scroll box not measured), M575 class 1 (a chart
-  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's).
+  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's), M1080 (the
+  Terminal's opening dates set at a width that was not the last: about 450 candles on a maximised chart, 252 after Reset; a pane's
+  room measured on its legend before the values gave it a second line). Detect it: the opened view equals the view after Reset.
 - **Code.** M619, `apps/edge-bff/leaderboard/src/styles` narrow block (fix `57faca31`): the table box grew to its full height
   and never scrolled while `table.ts` `paint()` redrew only on the box's own scroll.
 
@@ -286,7 +288,8 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/terminal/tests/data/life.test.ts` (every `<html>` state decided: rebuilt or
   carried), `apps/edge-bff/tests/test_storage_registry.py` with `apps/edge-bff/shared/edge-session.ts` `STORAGE` (every
   browser key `browser` or `user`), a second render in the page test, sign out and sign in as another account in the
-  browser test.
+  browser test. A page that builds itself again: elements, listeners and memory after a garbage collection, once after a few
+  builds and once after many (`verification/terminal_api/terminal_look/ticker_switch_check.mjs` path 8, M1091: 41 MB a build).
 - **Examples.** M311, M473, M490, M477 (C1 M1, C2 #2/#3), M478 (C2 #2/#3), M506, M518 (SHELL-1); ledger
   `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `SHELL-2`,
   `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`. Also found by CI: M781 (`--mc-w` on `<html>` without its life decision).
@@ -307,7 +310,10 @@ names what to measure.
   A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
   slower processor (`corp_actions/tests/look/check.mjs` M972); a handler that sets a width and reads layout per move, or refits
   every row on each, is this class: gather the moves into one update per frame, measure the still parts at the start, fit at the end.
-- **Examples.** M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  A press: count the layouts the browser made for it (`Performance.getMetrics` `LayoutCount`, the same check's M1089): more than a
+  handful means a width or a height was read between two writes. A press that waits for a file: is the file known before it (the row
+  or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
+- **Examples.** M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -434,7 +440,8 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
+- **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
+  empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
 
@@ -549,6 +556,12 @@ names what to measure.
   own settings instead of the rights: the folded "Broker activity" label, the Flow Timeline open, no Alert or Layout button, then
   the icon rail, the folded Flow Timeline and the buttons once the chart was drawn; the user, 2026-12-19). Detect it the same way:
   the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
+  M1080 (the user, 2026-12-24: the same page again, for what that list did not name: a maximised chart opened with the Flow
+  Timeline's empty header, the Alerts panel opened as Broker activity, sample text of the shipped markup): take the states to
+  record from the list of kept view keys, never from the parts seen last time. Its fix paints nothing early at all: the page is shown
+  once, when it is built from everything kept (`terminal/src/app/firstView.ts`); a screen recording of a reload holds the ring,
+  then one picture. The same recording found a word of the class the fix itself had brought: "Loading earlier broker data"
+  for a tenth of a second behind a picture that was right without it, now said only after 600 ms (`sayWhenLate`).
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
   the first paint and the built page share, so the two cannot differ:
   ```ts
@@ -1097,6 +1110,22 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
 | M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
 | M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
+| M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user); its opening dates and a legend's room measured at a size that was not the last | KS-33, KS-05 |
+| M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
+| M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
+| M1084 | EDGE opened at the site's own address, signed in, showed an empty page: the page drawn and the page the tabs follow were two answers (found by the user) | KS-24, KS-23 |
+| M1085 | A browser test read without its library stopped the generated-files check; six line pointers of a document stale; a test kept asking what a page no longer does (found by CI) | KS-29, KS-30 |
+| M1086 | Another ticker in the Terminal loaded the whole page again, so the rule made for an opening (shown once, complete) held the candles back at every pick (found by the user) | KS-24, KS-13 |
+| M1087 | A row picked in the Screener emptied the chart, waited a fixed 120 ms and asked for what could have been prepared (found by the user) | KS-13 |
+| M1088 | A Leaderboard tab asked for its file only at the press (found by the main agent; a stock on Broker P&L and Pattern Scan still does: UD141) | KS-13 |
+| M1089 | Corporate Actions laid its table out 32 times for one period press, over the budget (found by the main agent) | KS-13 |
+| M1090 | The Terminal built again in place ended an observer that belongs to the whole page: the grid no longer noticed a menu or window opened in chart 2 (found by the main agent) | KS-24, KS-12 |
+| M1091 | Every timeframe switch of the Terminal kept the ended page in memory: 71 to 564 MB after twelve (found by the main agent) | KS-12 |
+| M1092 | Eleven steps of the Screener's smoke fail on every version; it is not run in CI (found by the main agent) | KS-29 |
+| M1093 | A ticker or timeframe built in place ended what EDGE's shell listens for in the Terminal's frame: its "Show tabs" button was gone (found by the main agent on the beta) | KS-24, KS-12 |
+| M1094 | The Terminal forgets the zoom: a chart closed and opened again shows its default view (found by the user on the beta) | KS-10, KS-12 |
+| M1095 | A drag of the Terminal's chart wrote two unchanged legends and read the page's sizes after them on every frame (found by the main agent after the user's question on lag) | KS-13 |
+| M1096 | A setting changed in the last second before a tab closes was written over by the account's older copy (found by the main agent) | KS-12 |
 
 ### Checker findings with no ERRORS entry
 

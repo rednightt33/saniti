@@ -965,6 +965,21 @@ await step('M972 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy")
   must(w > 100, `the column did not follow the drag: ${w}`);
 });
 
+/* the rows are measured by the browser, so the test counts what the browser did: PAGE_PERFORMANCE rule 3 (read first, write
+   after). Before (2d0e8307f) a period laid the 200 rows out for the new head, the measuring rows, the box's width, the
+   borders and the rows' heights, one after the other */
+await step('ERRORS M1089 (UD607): a longer period is drawn within its budget, and the browser works on the whole table once or twice, not at every reading', async () => {
+  await open(1440, 'light', { query: 'filler=19000' });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable');
+  const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+  const press = async p => { const m0 = await met(); const ms = await page.evaluate(p => new Promise(ok => { const t0 = performance.now(); document.querySelector(`#range [data-period="${p}"]`).click(); requestAnimationFrame(() => setTimeout(() => ok(performance.now() - t0), 0)) }), p); await settle(300); const m1 = await met(); return { ms, n:m1.LayoutCount - m0.LayoutCount, work:(m1.LayoutDuration + m1.RecalcStyleDuration - m0.LayoutDuration - m0.RecalcStyleDuration) * 1000 } };
+  await press('1y'); await press('3m');
+  const ys = []; for (let k = 0; k < 3; k++) { ys.push(await press('1y')); await press('3m') }
+  const best = ys.sort((a, b) => a.ms - b.ms)[0];
+  console.log(`     (M1089: 3M to 1Y ${best.ms.toFixed(0)} ms, ${best.n} layouts, ${best.work.toFixed(0)} ms of layout and style)`);
+  must(best.ms <= 250 && best.n <= 8, `3M to 1Y: ${best.ms.toFixed(0)} ms, ${best.n} layouts`);
+});
+
 await browser.close(); await barsB?.close(); local?.srv.close();
 console.log(done.join('\n'));
 console.log(`\n${done.length - fails.length} of ${done.length} steps passed`);

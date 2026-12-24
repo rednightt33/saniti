@@ -125,13 +125,14 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     el.innerHTML = `${ic('info')}<span>${esc(q && kw ? W.scope.both : kw ? W.scope.kw(kw) : W.scope.q(q))}</span>`
       + (more ? `<span>${esc(W.scope.more(M.count(more)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
   }
-  function renderHead() {
+  /** `fit`: false when renderTable follows: it writes the widths and places the borders (one layout for the drawing) */
+  function renderHead(fit = true) {
     $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}"${S.colw[k] ? ` style="width:${S.colw[k]}px"` : ''}>`).join('');
     $('#thr').innerHTML = COLS.map(([k, a]) => {
       const ks = M.shownSort(S.sort), mk = sortMark(ks, k), dir = mk ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none';
       return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span></th>`;
     }).join('');
-    fitTableWidth(); borders?.place();
+    if (fit) { fitTableWidth(); borders?.place() }
   }
   /* the columns' widths (UI-ENHANCE-BATCH item 9, the user 2026-12-12: "ketika kita klik kiri dan hold, maka lebar kolomnya
      juga bisa disesuaikan"; UD248, the user 2026-12-14: "dengan cara meng-hold seluruh kolom dari atas sampai bawah instead
@@ -158,10 +159,13 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
      gaps need, at least its box; narrower, it scrolls sideways as before. A name gives way in its column (NAME_W); an event's
      second line and a ratio's word leave out the part that does not fit (detailHtml). */
   const EVEN_ROWS = 160, NAME_W = 92, EVENT_W = 140;
-  let texts: ReturnType<typeof evenCols> | null = null, textsOf = '';
+  let texts: ReturnType<typeof evenCols> | null = null;
+  // the texts measured for the last results, by their events (a period pressed again measures nothing), for these rows only
+  const read = new Map<string, NonNullable<typeof texts>>(); let readOf: typeof rows | null = null;
   function readCols() {
-    const all = [...shown].sort((a, b) => a.i - b.i), key = `${all.length}|${all[0]?.i}|${all[all.length - 1]?.i}|${all.reduce((q, e) => (q * 31 + e.i) | 0, 7)}|${rows.length}`;
-    if (texts && key === textsOf) return texts;
+    const all = [...shown].sort((a, b) => a.i - b.i), key = `${all.length}|${all[0]?.i}|${all[all.length - 1]?.i}|${all.reduce((q, e) => (q * 31 + e.i) | 0, 7)}`;
+    if (readOf !== rows) { read.clear(); readOf = rows }
+    const was = read.get(key); if (was) return texts = was;
     let of = all;
     if (all.length > EVEN_ROWS) {
       const step = all.length / EVEN_ROWS, pickd = new Set<M.Ev>([...Array(EVEN_ROWS).keys()].map(i => all[Math.floor(i * step)]));
@@ -181,20 +185,22 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     if (!heads.some(x => x > 0)) return null;                         // not laid out (hidden): the widths stay
     const cap: Partial<Record<M.SortKey, number>> = { tk: 32 + NAME_W, ev: EVENT_W, val: Math.max(...figs) };
     texts = evenCols(ink, heads.map(x => x + mk), COLS.map(([, side]) => side), COLS.map(([k]) => cap[k]));
-    textsOf = key; return texts;
+    read.set(key, texts); if (read.size > 8) read.delete(read.keys().next().value!);
+    return texts;
   }
-  function even() {
+  /** `W` the box's width when it is known, and the borders then placed by the caller */
+  function even(W?: number) {
     const tb = $('#tb') as HTMLTableElement | null; if (!tb) return;   // the page was left before its next frame
     if (phone()) { tb.style.width = tb.style.minWidth = ''; return }
     const T = shown.length ? readCols() : texts; if (!T) return;
-    const box = ($('#wrap') as HTMLElement).clientWidth, need = evenGaps(T.cols, 0, T).need;
+    const box = W ?? ($('#wrap') as HTMLElement).clientWidth, need = evenGaps(T.cols, 0, T).need;
     // a box too narrow for Stock to Status at equal gaps (ca-check1 V-1): the gaps close together until those columns stand in
     // it, clear of its right edge's fade (24 px); the dates and the Period follow sideways
     let w = Math.max(box, need), g = evenGaps(T.cols, w, T);
     const lead = COLS.findIndex(([k]) => k === 'stat') + 1, ends = () => g.w.slice(0, lead).reduce((q, x) => q + x, 0) - g.pr[lead - 1];
     while (w > box && w > g.least && ends() > box - 24) g = evenGaps(T.cols, w -= 4, T);
     evenW = g.w.reduce((q, x) => q + x, 0);
-    setGaps(tb, g, COLS.map(([k]) => S.colw[k])); fitTableWidth(); borders?.place();
+    setGaps(tb, g, COLS.map(([k]) => S.colw[k])); fitTableWidth(); if (W === undefined) borders?.place();
   }
   let evenW = 0;
   function wireColResize() {
@@ -268,8 +274,15 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + dateCell('cum', W.cols.cum, e.cum) + dateCell('ex', W.cols.ex, e.ex) + dateCell('rec', W.cols.rec, e.rec) + dateCell('pay', W.cols.pay, e.pay)
       + `<td class="l two${p1 || p2 ? '' : ' nil'}" data-c="per" data-l="${esc(W.cols.per)}"${p1 || p2 ? ` title="${esc([p1, p2].filter(Boolean).join(' · '))}"` : ''}>${p1 ? `<b>${esc(p1)}</b>` : DASH}${p2 ? `<small>${esc(p2)}</small>` : ''}</td></tr>`;
   }
-  function renderTable() {
-    const body = $('#tbody');
+  /* ERRORS M1089 (UD607; PAGE_PERFORMANCE: a period change within 250 ms): one drawing laid the whole table out five times, each
+     time with its 200 rows: the new head over the old rows, the texts measured with every row in the table, the box's width,
+     the borders' places, the rows' heights. The columns are now read and written while the body is empty, so the rows are
+     laid out once, at their widths, and once more when they grow to fill the box. `at` is what update() read of the box
+     before its first write: its width and its place in the list, which the emptied body would lose. */
+  function renderTable(at: { w: number; l: number; t: number }) {
+    const body = $('#tbody'), x = $('#wrap');
+    body.innerHTML = '';
+    if (x.getClientRects().length) even(at.w); else even();
     if (waiting()) body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}">${restHtml('empty')}</td></tr>`;
     else if (!shown.length) {
       const sc = M.scopeOf(S.f), none = !rows.length;
@@ -278,9 +291,10 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
     roving();
     renderFooter();
-    even();
+    x.scrollLeft = at.l; x.scrollTop = at.t;
+    if (!phone() && x.clientWidth !== at.w) even(x.clientWidth);        // its scrollbar came or went with the rows
     fitRows();
-    cue();
+    borders?.place(); cue();
   }
   /** one row takes the Tab stop: the first of the selected stock, else the first */
   function roving() {
@@ -385,7 +399,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
 
   /* ---------- state -> rows -> page ---------- */
   function update(o: { scrollTop?: boolean } = {}) {
-    const wait = waiting();
+    const wait = waiting(), box = $('#wrap'), at = { w:box.clientWidth, l:box.scrollLeft, t:o.scrollTop ? 0 : box.scrollTop };
     shown = wait ? [] : M.sortRows(M.filterRows(rows, S.f, today), S.sort);
     // D6: the history follows the selected stock while it is in the results, else the first row's stock; none when empty.
     // EXEC-SELECT-HOVER UD108 A: one event is selected (its row alone takes the selected look); while it is in the results
@@ -396,7 +410,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       const e = shown.find(x => x.t === S.sel) || shown[0];
       S.sel = e.t; S.selI = e.i;
     }
-    renderStatus(); renderPeriod(); renderFacet(); renderScope(); renderHead(); renderSortControls(); renderTable(); renderPanel();
+    renderStatus(); renderPeriod(); renderFacet(); renderScope(); renderHead(false); renderSortControls(); renderTable(at); renderPanel();
     markOnTimeline();
     if (o.scrollTop) $('#wrap').scrollTop = 0;
   }

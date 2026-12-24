@@ -1,4 +1,5 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
+import { holdView, nextFrameOnce } from './firstView';
 import { periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
 import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
@@ -31,7 +32,7 @@ export function initStats(ctx: Ctx) {
      folded rail is dropped and EDGE's menu (which holds its Statistics button) hides on the Terminal (RF30), so the Terminal
      shows its own small opener at its left, above the drawing tools (index.html #statsOpen, shown with html.edge-rail only).
      It works the panel's own buttons (a lock or Full screen's hold sees the same click) and shows the panel's state, read from
-     the workspace's class whoever set it (this panel, the first paint's fold in main.ts paintRights); EDGE's button follows
+     the workspace's class whoever set it (this panel, the fold in main.ts drawRights); EDGE's button follows
      through tellEdge as for any change */
   function showOpener(open: boolean) {
     const opener = document.getElementById('statsOpen');
@@ -340,8 +341,9 @@ export function initStats(ctx: Ctx) {
       if(ctx.M.loadIhsg && !ihsgAsked){
         ihsgAsked = true;
         // ERRORS M565: IHSG without a close on this chart's candles is said, not drawn as NaN lines
-        ctx.M.loadIhsg().then(sr => { if (sr.some(p => Number.isFinite(p.value))) ihsgSeries = sr; else ihsgNone = true; scheduleStats() },
-          e => { if (e instanceof LockedData) ihsgLocked = e.item; else ihsgFailed = true; scheduleStats() });
+        // the panel open from the start: its comparison is in the page's first picture (ERRORS M1080)
+        holdView(ctx.M.loadIhsg().then(sr => { if (sr.some(p => Number.isFinite(p.value))) ihsgSeries = sr; else ihsgNone = true; scheduleStats() },
+          e => { if (e instanceof LockedData) ihsgLocked = e.item; else ihsgFailed = true; scheduleStats() }));
       }
       $('relChart').innerHTML = '';
       $('relStats').innerHTML = ihsgLocked ? `<div class="st-row st-lock-row"><span>IHSG comparison</span><button class="st-lock-btn" type="button">${lockMark('st-lock')}<span>${lockWord()}</span></button></div>`
@@ -370,10 +372,9 @@ export function initStats(ctx: Ctx) {
         + row('Percentile', Math.round(vr.filter(x=>x<=cur).length/vr.length*100), '', 'Share of sessions with a volume ratio at or below the current one') + row('Observations', vr.length, '', 'Number of sessions counted');
     } else { $('vdChart').innerHTML = ''; $('vdAxis').innerHTML = ''; $('vdStats').innerHTML = empty('Not enough sessions in range') }
   };
-  let statsRaf = 0;
-  const scheduleStats = ctx.scheduleStats = () => { cancelAnimationFrame(statsRaf); statsRaf = requestAnimationFrame(renderStats) };
+  const scheduleStats = ctx.scheduleStats = nextFrameOnce(renderStats);
   chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleStats);
   // live: closed until the user opens it (remembered); the fixture keeps the reference's open panel
-  setLeftCollapsed(foldedAtStart('stats', !!ctx.M.later));        // ERRORS M821: main.ts paintRights's rule
+  setLeftCollapsed(foldedAtStart('stats', !!ctx.M.later));        // ERRORS M821: main.ts drawRights's rule
   scheduleStats();
 }
