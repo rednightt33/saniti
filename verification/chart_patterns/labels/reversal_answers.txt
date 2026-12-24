@@ -104,3 +104,15 @@ F1 r01=Y r02=Y r03=Y r04=Y r05=Y r06=N r07=Y r08=Y r09=R r10=R r11=R r12=R r13=R
 # unsure, 1 no pattern: the claim (at least 9) is not met. Triple bottoms 6 of 7 (r12 unsure); triple tops 2 of 8 (r03,
 # r22 accepted; r10, r11, r13, r14, r20 unsure; r06 no pattern).
 # The user with the answers: "Coba kamu cari deh pattern-pattern yang memang proven triple top, dan kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed triple top. Kalau saya konfirmasi majority benar triple top, kita reverse engineer saja bagaimana kamu mendefine atau mencari triple top, itu kita aplikasikan ke mesin kita." (CP166).
+# HELD R12 r01=Y r02=R r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=Y r13=Y r14=Y r15=Y r16=Y r17=Y r18=R r19=Y r20=Y r21=Y r22=Y r23=Y r24=Y
+# r17: sangat layak
+# r20: sangat layak
+# R12 (2026-12-24, CP166): 24 triple tops the agent's own eye picked from candidates the limits refuse or hide (7 firm,
+# 17 near; the page did not say which). 22 accepted, 2 unsure (r02, r18): the firm picks 7 of 7, the near ones 15 of 17.
+# HELD: the line above is a comment on purpose, so reversal_labels.ts does not read it yet. A dry run of the derivation
+# with it (2026-12-24, nothing written) moved limits all four types share: minSeparation 12 to 4, dtMinHeightAtr 3.032 to
+# 1.645, dtMinPairBars 11 to 1, while dtMinPriorTrend stayed at 0.625; the pictures were chosen by an eye that asked for
+# a strong move before the first top, a condition no limit holds (ERRORS M1024, CP167). The line loses its "# HELD " when
+# the derivation can place these answers (CP167), in the same commit as the limits.
+# The user with the answers: "ini, dan apapun yang kamu lakukan, apakah bisa di embed ke mesin typescript kita, untuk
+# case double / triple top bottom?"

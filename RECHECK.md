@@ -222,7 +222,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp162-r11` | Gallery R11's answers: a triple's band limit derived (0.179); every "Bukan" answer of a double or triple is a refusal and an unknown answer letter stops the derivation | `c162cd2` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp164-majority` | Strict follows the majority where the answers are mixed (doubles and triples): a triple's neckline points within 0.308 of the height, its closest pair 11 bars | `6f82757` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp165-final-gallery` | A gallery of the final test period for doubles and triples (F1) whose answers never set a limit | `a6f01a9` | branch |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | branch |
 
 ## Menunggu uji ulang: 856 item
 

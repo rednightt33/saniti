@@ -378,6 +378,14 @@ before step 9.
      figure found on the answers is first shown on fresh pictures of the training set, the engine's triples in three
      equal parts by it (`--thirds <figure>`: a fingerprint figure, or `ema20_e`, the close at the last top or bottom
      against its 20-bar average in ATR; gallery R11, CP162), its claim written in EXEC.md before the answers.
+   - a gallery of pictures a judge other than the engine's limits chose (`indicator_gallery.ts --picks <list>`: the
+     agent's own eye, gallery R12; figures alone, `--by rule`, gallery R13; CP166) answers whether that judge sees what the
+     user sees. Before its answers enter the labels the derivation is run dry (`reversal_labels.ts`, then
+     `chart_pattern_limits.py` without `--write`) and every limit that moves is read: such pictures carry their size and
+     spacing into the limits and leave behind the condition they were chosen by, and they come without refusals beside
+     them (ERRORS M1024: R12 alone would have moved `minSeparation` 12 to 4 and the least height 3.032 to 1.645 ATR for
+     all four types). Until the derivation can place them, the answer line stays in `labels/reversal_answers.txt` as a
+     comment (`# HELD`), with the reason and the register row that releases it.
 7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked

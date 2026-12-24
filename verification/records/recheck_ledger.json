@@ -43467,14 +43467,15 @@
    "run": "",
    "finding_id": "CP166",
    "title": "A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates",
-   "finding": "To check (the user 2026-12-24, CP166: \"kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed triple top\"): indicator_gallery.ts --picks <file> draws the pictures a list names as new pictures (not as a second judgement of an earlier one), with the limits the answers set opened, keeps each picture's class in the key and never on the page, and refuses a picture shown before. Check that the page gives no hint of a picture's class (order, title, markup), that a pick already in another key is refused, that reversal_labels.ts reads R12's answers as it reads any training gallery (profile and cut from the key), and that labels/eye_triple_top.json holds figures and marks only (no stock, bar or pattern id).",
+   "finding": "To check (the user 2026-12-24, CP166: \"kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed triple top\"): indicator_gallery.ts --picks <file> draws the pictures a list names as new pictures (not as a second judgement of an earlier one), with the limits the answers set opened, keeps each picture's class in the key and never on the page, and refuses a picture shown before. Check that the page gives no hint of a picture's class (order, title, markup), that a pick already in another key is refused, that reversal_labels.ts reads R12's answers as it reads any training gallery (profile and cut from the key), and that labels/eye_triple_top.json holds figures and marks only (no stock, bar or pattern id). With --by rule (gallery R13: pictures drawn by figures alone) the page says the pictures were picked by numbers and are mixed on purpose, titles each \"kandidat\", and still gives no hint of a picture's band.",
    "errors": [],
    "fix_commits": [
-    "2e70c15c"
+    "2e70c15c",
+    "76fbbd8a"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: gallery R12 built from 24 picks (7 firm, 17 near; key classes read back, 24 stocks); its two overview sheets looked at; each picture scanned again on its own bars in Strict and Loose (none reported today) and with every limit opened but one (which limit refuses it).",
+   "author_test": "By its author only: gallery R12 built from 24 picks (7 firm, 17 near; key classes read back, 24 stocks); its two overview sheets looked at; each picture scanned again on its own bars in Strict and Loose (none reported today) and with every limit opened but one (which limit refuses it). Gallery R13 built with --by rule from 24 picks in three bands (key classes read back: 4 per band per type, 24 stocks); the page searched for the band names (none); its two overview sheets looked at.",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
