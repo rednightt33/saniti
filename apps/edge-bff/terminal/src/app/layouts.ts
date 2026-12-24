@@ -33,6 +33,8 @@ import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
 import { followTab } from './tab';
 import { FOCUS_KEY, HAND, HAND_MESSAGE, chartWith, chartsOf, type AlertChart } from '../../../shared/alert-open';
+import { CHART_HERE } from '../../../shared/workspace-account';
+import type { LAYOUT_WITH } from '../../../shared/workspace-account';
 export { chartWith, chartsOf };
 import { onDispose } from './life';
 import { askLocked } from './locked';
@@ -57,6 +59,19 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
 
 export const ACTIVE_KEY = 'ml.layout.active';      // read by the shell too (shared/alert-open.ts tabTicker), with GRID_BASE_KEY
 const AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
+/** EXEC-REFINE-23DEC UD538 A (the user 2026-12-24: "1A"), ERRORS M1029: chart 1's settings as the chart that has the layout
+    open left them, as one short text. The mark (ACTIVE_KEY) stays in the browser while those settings follow the account
+    (sync keys), so they can become another device's under this layout's name, and the next save would write them into it.
+    layoutAgainFirst compares the two before the page is built. Not in it: the timeframe, which EDGE's pages store for the
+    Terminal to open on, and the settings that never leave this browser (CHART_HERE). Stored with UNSAVED after it while the
+    chart holds a change the layout does not */
+const WITH_KEY = 'ml.layout.with' satisfies typeof LAYOUT_WITH, UNSAVED = '!';
+export function fingerprint(s: Record<string, string>): string {
+  const t = canonical(Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'ml.tf' && !(CHART_HERE as readonly string[]).includes(k))));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0;
+  return `${t.length.toString(36)}.${h.toString(36)}`;
+}
 /** RF36: the open layout's id in its mark (the stored text of ACTIVE_KEY, written when a layout is opened or saved), or null */
 export function activeLayoutId(mark: string | null): string | null {
   try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
@@ -126,6 +141,7 @@ const alertOn = (ask: AlertChart) => {
 const storeLayout = (state: Record<string, string>, a: Active, ask?: AlertChart) => {
   applyState(state, (k, v) => store.set(k, v), k => store.remove(k));
   store.set(ACTIVE_KEY, JSON.stringify(a)); store.set(BASE_KEY, canonical(state)); store.set(REBASE_KEY, '1');
+  store.set(WITH_KEY, fingerprint(state));
   if (ask) alertOn(ask);
 };
 /** how long a page that starts for an alert waits for the alert's layout before it is built without it */
@@ -133,6 +149,24 @@ const FIRST_WAIT_MS = 3000;
 /** a chart worth keeping with no layout open: indicators, or a chart type or mode of its own */
 const worthKeeping = (s: Record<string, string>) => { let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
   return n > 0 || (s['ml.chart.style'] || 'candle') !== 'candle' || (s['ml.chart.mode'] || 'price') !== 'price' };
+/** UD538 A (ERRORS M1029): the page starts on a layout whose chart settings came from another device since (WITH_KEY): the
+    layout as it is saved, before anything is loaded, so that device's chart is neither shown under its name nor saved into it.
+    The arrangement and charts 2-4 are this browser's and stay. Null in every other start, and with Autosave off: nothing is
+    saved by itself then, and what differs may be work not saved yet (the unsaved mark says so). A layout that is gone, or
+    no answer in time: no layout is open, as after a sign-in before UD538 */
+export function layoutAgainFirst(): Promise<void> | null {
+  const id = activeLayoutId(store.get(ACTIVE_KEY)), left = store.get(WITH_KEY)?.replace(UNSAVED, '');
+  if (!id || !left || store.get(AUTO_KEY) === '0' || left === fingerprint(snapshotOf(k => store.get(k)))) return null;
+  let done = false;
+  const none = () => { if (done) return; done = true; for (const k of [ACTIVE_KEY, WITH_KEY, BASE_KEY, GRID_BASE_KEY, REBASE_KEY]) store.remove(k); const n = document.querySelector('#layoutBtn .lay-name'); if (n) n.textContent = 'Layout' };
+  const read = layoutsApi.get(id).then(l => {
+    if (done) return;
+    done = true;
+    storeLayout(l.state, { id:l.layout_id, name:l.name, revision:l.revision });
+    if (store.get(GRID_BASE_KEY) === null && l.grid) store.set(GRID_BASE_KEY, gridCanonical(l.grid));
+  }).catch(none);
+  return Promise.race([read, new Promise<void>(end => setTimeout(() => { none(); end() }, FIRST_WAIT_MS))]);
+}
 /** the page starts for an alert that is in another layout: that layout, before anything is loaded, so the chart it would
     leave a moment later is never drawn nor read (KS-33: its name is not shown meanwhile either). Only with nothing to ask
     or save (the open layout as it was saved, or none and no chart worth keeping) and one chart before and after; null, or a
@@ -183,8 +217,13 @@ export function initLayouts(ctx: Ctx) {
      what the page holds once it settles, so a change made while the page restores itself still counts as a change */
   let base = store.get(BASE_KEY) || '';
   let settling = store.get(REBASE_KEY) === '1', switching = false;
-  const setActive = (a: Active | null) => { active = a; a ? store.set(ACTIVE_KEY, JSON.stringify(a)) : store.remove(ACTIVE_KEY); paint() };
-  const setBase = (s: Record<string, string>) => { base = canonical(s); store.set(BASE_KEY, base); paint() };
+  /* UD538 A: after a sign-in the browser holds the mark and not what the layout holds (shared/workspace-account.ts): until the
+     account said it, nothing counts as a change and nothing is saved (readSaved, below). `kept`: the chart was left with
+     every change saved */
+  let unread = !!active && store.get(BASE_KEY) === null;
+  const kept = !store.get(WITH_KEY)?.endsWith(UNSAVED);
+  const setActive = (a: Active | null) => { active = a; if (a) store.set(ACTIVE_KEY, JSON.stringify(a)); else { store.remove(ACTIVE_KEY); store.remove(WITH_KEY); unread = false } paint() };
+  const setBase = (s: Record<string, string>) => { base = canonical(s); store.set(BASE_KEY, base); left(); paint() };
   const now = () => snapshotOf(k => store.get(k));
   /* step 1.5: the grid's part of a layout. EXEC-SYNC-15DES SY6: it is the principal's only while the hook says so (held:
      terminal.multichart, and no more charts than the plan's number; app/grid/rights.ts). Not held (a chart frame has no
@@ -208,12 +247,14 @@ export function initLayouts(ctx: Ctx) {
   addEventListener('pointerdown', () => { gestureAt = Date.now() }, true); addEventListener('keydown', () => { gestureAt = Date.now() }, true);
   const baseObj = (): Record<string, string> => { try { return Object.fromEntries(JSON.parse(base || '[]')) } catch { return {} } };
   const changed = () => { const n = now(), b = baseObj(); return LAYOUT_KEYS.filter(k => (n[k] ?? null) !== (b[k] ?? null)) };
-  const dirty = () => !!active && (settling ? changed().some(k => touched.has(k)) || (gridTouched && gridChanged())
+  const dirty = () => !!active && !unread && (settling ? changed().some(k => touched.has(k)) || (gridTouched && gridChanged())
     : canonical(now()) !== base || gridChanged());
   /* QA round 4 (M4): another tab of this browser may open another layout (the settings are shared by the tabs); this tab
      then stops saving instead of writing that tab's chart into its own layout */
   let stale = false;
   const owns = () => { const a = read<Active | null>(ACTIVE_KEY, null); return !!active && !!a && a.id === active.id };
+  /** the settings as this page leaves them are the open layout's (WITH_KEY) */
+  const left = () => { if (active && !stale && owns()) store.set(WITH_KEY, fingerprint(now()) + ((unread ? !kept : dirty()) ? UNSAVED : '')) };
   /** QA round 3 (M4): with no layout open, a chart worth keeping (indicators, or a chart type or mode of its own) */
   const unsavedWork = () => worthKeeping(now()) || !!gridNow();
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -251,6 +292,7 @@ export function initLayouts(ctx: Ctx) {
       another tab or device, since it is what the user asked to keep; the stored name stays (QA round 3, M5) */
   const save = (loud: boolean) => chain = chain.then(async () => {
     clearTimeout(timer); timer = 0;
+    if (unread) { await readSaved(); if (unread) { if (loud) say('The layout could not be read, so nothing was saved. Try again in a minute; your chart is unchanged.', true); return } }
     if (!active) { await saveAs('Save layout', 'My layout'); return }
     if (stale || !owns()) { stale = true; paint(); say('Another tab opened a different layout. Reload this tab to work on it here; this tab no longer saves.', true); return }
     if (!dirty()) { if (loud) say(`“${active.name}” is already saved`); return }      // QA round 3 (L5): no write without a change
@@ -267,7 +309,7 @@ export function initLayouts(ctx: Ctx) {
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       if (loud) say(`Saved “${r.name}”`);
     } catch (e: any) {
-      if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); drawingScope.set(null, true); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
+      if (e instanceof LayoutApiError && e.status === 404) gone();
       else fail(e, 'The layout could not be saved. Try again in a minute; your chart is unchanged.');
     }
   }).catch(() => {});
@@ -284,10 +326,21 @@ export function initLayouts(ctx: Ctx) {
     });
     if (name) say(`Saved “${active!.name}”`);
   };
-  const schedule = () => { if (autosave && active && !stale && dirty()) { clearTimeout(timer); timer = setTimeout(() => save(false), AUTOSAVE_MS) } };
-  storeWatch.add(k => { if (!(LAYOUT_KEYS as readonly string[]).includes(k) || switching) return; if (Date.now() - gestureAt < GESTURE_MS) touched.add(k); paint(); schedule() });
+  const gone = () => { setActive(null); forgetBase(); drawingScope.set(null, true); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) };
+  /** UD538 A: what the open layout holds, once, after a sign-in: its name and revision now, its state to compare with. The
+      chart stays as it is. Left with every change saved, it settles as an opened layout does (what the page writes by itself
+      is no change); else the difference is the unsaved change it was. Not read (no connection): the next change asks again */
+  let reading: Promise<void> | null = null;
+  const readSaved = () => reading ||= layoutsApi.get(active!.id).then(l => {
+    if (!unread || active?.id !== l.layout_id) return;
+    unread = false; settling = kept; if (kept) store.set(REBASE_KEY, '1');
+    setGridBase(l.grid ?? null); setActive({ id:l.layout_id, name:l.name, revision:l.revision }); setBase(l.state);
+    if (kept) settle(); else schedule();
+  }, e => { if (unread && e instanceof LayoutApiError) { if (e.status === 404) gone(); else if (e.access) { setActive(null); forgetBase() } } }).finally(() => { reading = null });
+  const schedule = () => { if (unread) { readSaved(); return } if (autosave && active && !stale && dirty()) { clearTimeout(timer); timer = setTimeout(() => save(false), AUTOSAVE_MS) } };
+  storeWatch.add(k => { if (!(LAYOUT_KEYS as readonly string[]).includes(k) || switching) return; if (Date.now() - gestureAt < GESTURE_MS) touched.add(k); left(); paint(); schedule() });
   /* the grid changed (the arrangement, a switch, Maximise, a ticker, a setting of charts 2-4): as a setting of chart 1 above */
-  if (hook) { hook.watch(byUser => { if (switching) return; if (byUser) gridTouched = true; paint(); schedule() }); onDispose(() => hook.watch(null)) }
+  if (hook) { hook.watch(byUser => { if (switching) return; if (byUser) gridTouched = true; left(); paint(); schedule() }); onDispose(() => hook.watch(null)) }
   const forgetBase = () => { store.remove(BASE_KEY); base = ''; store.remove(GRID_BASE_KEY); gridBase = '' };
   addEventListener('storage', e => {
     if (e.key !== ACTIVE_KEY || !active || owns() || stale) return;
@@ -303,14 +356,16 @@ export function initLayouts(ctx: Ctx) {
     settling = false; store.remove(REBASE_KEY); setBase(merged); schedule();
   };
   /* settled: the page's parts are built (the Flow Timeline's data is read) and, in a grid, every chart frame is */
-  if (settling) { const t0 = Date.now(), wait = () => ((window as any).__flowAll && (!G() || hook!.ready())) || Date.now() - t0 > SETTLE_MAX_MS ? setTimeout(settled, 600) : setTimeout(wait, 250); setTimeout(wait, 1500) }
-  else if (dirty()) schedule();                                  // QA round 3 (L2): a change left unsaved by a reload
+  const settle = () => { const t0 = Date.now(), wait = () => ((window as any).__flowAll && (!G() || hook!.ready())) || Date.now() - t0 > SETTLE_MAX_MS ? setTimeout(settled, 600) : setTimeout(wait, 250); setTimeout(wait, 1500) };
+  if (settling) settle();
+  else if (unread || dirty()) schedule();                        // QA round 3 (L2): a change left unsaved by a reload
   /* a change still waiting for its autosave when the page goes away is sent on the way out */
   addEventListener('pagehide', () => {
     if (!timer || !active || stale || !owns() || !dirty()) return;
     layoutsApi.putOnLeave(active.id, { name:active.name, ...snap().body, revision:active.revision });
   });
 
+  left();
   if (active) layoutsApi.prime();                                 // QA round 4 (L1): the token is there for a save on leave
   /* ---- switching layouts: the page reloads on the same ticker with the layout's settings ---- */
   /* QA round 4 (M3): before leaving, a change is saved when Autosave is on; one still unsaved (Autosave off, or a save

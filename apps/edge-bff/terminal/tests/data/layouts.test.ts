@@ -1,7 +1,7 @@
 /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): what a chart layout holds, and that every stored setting of the page is placed
    on one side (part of a layout, or listed as not part of one) */
 import { describe, expect, it } from 'vitest';
-import { LAYOUT_KEYS, NOT_LAYOUT, applyState, canonical, chartsOf, gridCanonical, snapshotOf, summaryOf } from '../../src/app/layouts';
+import { LAYOUT_KEYS, NOT_LAYOUT, applyState, canonical, chartsOf, fingerprint, gridCanonical, snapshotOf, summaryOf } from '../../src/app/layouts';
 
 const SOURCES = import.meta.glob('../../src/**/*.ts', { query:'?raw', import:'default', eager:true }) as Record<string, string>;
 
@@ -31,6 +31,13 @@ describe('layout settings', () => {
   it('the unsaved-changes check ignores key order and non-layout keys', () => {
     expect(canonical({ 'ml.tf':'D', 'ml.ind.v1':'[]' })).toBe(canonical({ 'ml.ind.v1':'[]', 'ml.tf':'D', 'ml.symbol':'X' }));
     expect(canonical({ 'ml.tf':'D' })).not.toBe(canonical({ 'ml.tf':'W' }));
+  });
+  /* EXEC-REFINE-23DEC UD538 A, ERRORS M1029: the settings a layout's mark was left with, against those stored now */
+  it('the fingerprint changes with a setting that follows the account, and not with the timeframe or what only this browser keeps', () => {
+    const s = { 'ml.ind.v1':'[{"def":"FL12"}]', 'ml.tf':'D', 'ml.chart.style':'line', 'ml.flow.h':'200' }, f = fingerprint(s);
+    expect(fingerprint({ 'ml.chart.style':'line', 'ml.ind.v1':'[{"def":"FL12"}]' })).toBe(f);
+    expect(fingerprint({ ...s, 'ml.tf':'W', 'ml.flow.h':'90', 'ml.flow.collapsed':'1', 'ml.symbol':'BBCA' })).toBe(f);
+    for (const other of [{ ...s, 'ml.ind.v1':'[{"def":"FL13"}]' }, { ...s, 'ml.vol.on':'0' }, { 'ml.ind.v1':s['ml.ind.v1'] }]) expect(fingerprint(other)).not.toBe(f);
   });
   it('the summary names the timeframe and the number of indicators', () => {
     expect(summaryOf({})).toBe('D · 0 indicators');
