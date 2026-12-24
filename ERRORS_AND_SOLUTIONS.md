@@ -8996,7 +8996,7 @@ in its staleness check.
   left to that execution. `set_postgres_memory.py` was safe meanwhile: it applies only a plan of exactly its one change.
 - **Lesson for new data:** none (operations).
 
-### M1026 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD543)
+### M1033 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD552)
 
 - **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").
   The guards of the documented path (AGENTS.md "Postgres memory after large updates": `set_postgres_memory.py`, the
@@ -9012,7 +9012,7 @@ in its staleness check.
 - **General class:** a guard written for a once-a-day restart (cron margin) meets a frequent cron, and a check that
   needs a privileged view runs from a place without it; every path that restarts Postgres (memory, CPU, any later
   limit) shares both.
-- **Solution:** open. Options asked as UD543: run limit changes where the jobs can be read (postgres-memory-cron, like
+- **Solution:** open. Options asked as UD552: run limit changes where the jobs can be read (postgres-memory-cron, like
   the "Restart Postgres" button, which waits for running jobs) and skip its own eviction cron in the margin; or the user
   changes the limit in the Railway dashboard after the agent's read of what it can see.
 - **Lesson for new data:** none (operations).
@@ -9097,7 +9097,7 @@ in its staleness check.
   the long jobs should reconnect and retry the unit once on `AdminShutdown` instead of failing the round. To ask.
 - **Status:** OPEN.
 
-### M1027 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written; numbered M664 until the merge of `main` `00516bf2` on 2026-12-15)
+### M1034 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written; numbered M664 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
   FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
@@ -9137,7 +9137,7 @@ in its staleness check.
   and price volume) and after it (79 updater tests with the database tests on a local PostgreSQL 16; the real fetch of
   2026-12-11: 21,003 rows).
 - **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
-  with 0 throttled asks. Tested by its author only (ledger `errors/M1027`).
+  with 0 throttled asks. Tested by its author only (ledger `errors/M1034`).
 
 ### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
 
@@ -9152,7 +9152,7 @@ in its staleness check.
   every price date after the newest broker date is planned whatever its age; the window still bounds the search for
   holes before it. Test `test_a_gap_older_than_the_lookback_window_is_planned_whole` (fails on the old code: 2 of 7 dates);
   the updater's database tests 22 passed on a local PostgreSQL 16.
-- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M1027's fix): round `ba6fb701` planned all 24 dates of the gap
+- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M1034's fix): round `ba6fb701` planned all 24 dates of the gap
   (2026-11-10 … 12-11) and loaded them (DATABASE_CHANGELOG 2026-12-13).
 - **Lesson:** a catch-up starts from what was loaded, not from today.
 

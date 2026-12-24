@@ -1725,7 +1725,7 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   ticker on 1 date (20,141 rows) and 24 dates (516,868 rows), EXCEPT ALL both ways 0. The INDEX steps would take their
   warm-up from the stored `Feature_05_..._INDEX` rows instead of re-staging 18 months daily (needs one small internal
   table). The disk (about 37 MB/s) and the 2 GB memory, not the CPU, limit the rest: 8 vCPU adds about 1 min a round.
-  Decisions asked: UD545-UD548 (EXEC.md register).
+  Decisions asked: UD554, UD546-UD548 (EXEC.md register).
 - **On 4 vCPU (2026-12-15, the user raised the limit in the dashboard for the test):** the same 16 tickers at 1 / 2 / 4
   calls at once: 2.21 / 1.10 / 0.63 s a ticker as the function runs now (JIT on), 1.78 / 0.95 / 0.50 with JIT off;
   nearly linear, so with more CPU the parallel steps of the plan (B1-B4, per-ticker loops) do pay. Memory peak 0.47 GB.

@@ -1235,7 +1235,7 @@
 
 ## 2026-12-15 — stockbit-updater `8b123793` (commit `8fa6c84b6`): events and stock lists beside the round (P2), FEATURE_BATCH_MODE=SHADOW (B2)
 
-- **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD545: the old path writes the
+- **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD554: the old path writes the
   public tables, the new path the shadow tables, compared in `features.batch_shadow`).
 - **What:** variable `FEATURE_BATCH_MODE=SHADOW` (set with `--skip-deploys`, read back), then `apps/stockbit-updater/deploy.sh`
   run from a clean `git archive` of `8fa6c84b6` (so the B3 work in progress was not uploaded). Deployment `8b123793`
@@ -1257,8 +1257,8 @@
 
 ## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
 
-- **Who and why:** the user, in the Railway dashboard, after ERRORS M1026 (the limit script refuses from an agent session;
-  UD543 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
+- **Who and why:** the user, in the Railway dashboard, after ERRORS M1033 (the limit script refuses from an agent session;
+  UD552 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
   sementara sekarang"); the live limit read back is 4.
 - **Read back:** `serviceInstanceLimits` of Postgres `bb21a9f4`: `cpu: 4`, `memoryBytes: 2000000000` (unchanged);
   deployment `96d9e595` SUCCESS (created 06:54:57 UTC); `pg_postmaster_start_time` 06:55:07 UTC; no Stockbit round was
@@ -1592,8 +1592,8 @@
   from `main`; "ok" to the publisher's verify run; "Oke, kalau semua sudah cocok, matikan saja, kemudian cek apa yang
   masih membuat Postgres memorinya stuck di 1,5 GB."
 - **stockbit-updater:** `STOCKBIT_TOKEN` replaced (the user's token; name only here) 11:00 UTC (`812182dc`, no round);
-  round `5950b830` FAILED (Stockbit's limit, ERRORS M1027); upload `9d36769c` from `9bf7228e` (broker-first fetch, M753 and
-  M1027) 13:21 UTC; round `e604ce5d` FAILED after 4 dates when Railway redeployed Postgres by itself (`bda4c8fc`,
+  round `5950b830` FAILED (Stockbit's limit, ERRORS M1034); upload `9d36769c` from `9bf7228e` (broker-first fetch, M753 and
+  M1034) 13:21 UTC; round `e604ce5d` FAILED after 4 dates when Railway redeployed Postgres by itself (`bda4c8fc`,
   `vuln-remediation`, ERRORS M1028); round `ba6fb701` (Run Now 13:49 UTC) SUCCESS 16:42 UTC, 24 dates
   (DATABASE_CHANGELOG 2026-12-13).
 - **terminal-publisher:** the run the round triggered (`72a6fa0c`, 16:43-17:10 UTC): 1,599 files, 119 MB, 1,647 s,

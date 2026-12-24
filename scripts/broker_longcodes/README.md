@@ -1,6 +1,6 @@
 # Broker summary for codes that are not four letters (EXEC-UNIVERSE-BROKER S3, stage 1)
 
-> **Historical (2026-12-13, EXEC-STOCKBIT-ACTIVITY, ERRORS M1027):** this one-off backfill (done for 2026-09-01 …
+> **Historical (2026-12-13, EXEC-STOCKBIT-ACTIVITY, ERRORS M1034):** this one-off backfill (done for 2026-09-01 …
 > 2026-11-03) calls `broker_import.fetch_symbol_once`, the ticker-first fetch, which the updater no longer has: Stockbit
 > now answers the per-symbol broker summary about 2 times per 30 seconds per account. A new backfill reads broker-first
 > (`apps/stockbit-updater/activity_fetch.py`, which returns every code a broker traded, long codes included).

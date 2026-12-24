@@ -23,7 +23,7 @@ VARIANT = {'v': 0}
 
 
 LONG = {'codes': []}               # codes not four letters the fake market trades (L1)
-THROTTLE = {'left': 0}             # broker-first asks answered without the date (Stockbit's limit, ERRORS M1027)
+THROTTLE = {'left': 0}             # broker-first asks answered without the date (Stockbit's limit, ERRORS M1034)
 
 
 class FakeFetcher:
@@ -166,7 +166,7 @@ def test_long_codes_are_found_fetched_checked_and_loaded(pg):
 
 
 def test_a_filter_stockbit_never_answers_stops_the_date_and_writes_nothing(pg, monkeypatch):
-    """ERRORS M1027: Stockbit answers a throttled ask "200" without the date; asked again after each wait, then the date
+    """ERRORS M1034: Stockbit answers a throttled ask "200" without the date; asked again after each wait, then the date
     stops naming the filter, and nothing of it is written (never stored as a day with no trades)."""
     pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
     monkeypatch.setattr(bi.activity_fetch, 'WAITS', (0, 0))
