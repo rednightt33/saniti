@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continuation: definisi dan tampilan di Terminal (mockup v1)</title>
+<!-- EXEC-CHART-PATTERNS (the user 2026-12-19, screenshots of MAPA daily: "Saya bingung kenapa bentuknya ada segitiga yang
+     saya tanda merahin ya. Pattern continuation seharusnya seperti apa? Boleh kita sepakati dulu. In terms of how we
+     display pattern di terminal, sekarang seperti apa ya? Coba kasih saya HTML"). MADE-UP bars, no market data.
+     Hand-written, no generator. -->
+<style>
+  :root { --bg:#fafafa; --surface:#fff; --border:#eaeaea; --text:#171717; --text-2:#4d4d4d; --text-3:#6b6b6b; --tag:#e8f5ef; --tag-ink:#0a6b4d; --c:#7928ca }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif }
+  main { max-width:1240px; margin:0 auto; padding:28px 24px 60px }
+  h1 { font-size:22px; margin:0 0 4px } h2 { font-size:17px; margin:30px 0 6px }
+  .lead, .why { color:var(--text-2); max-width:900px; margin:0 0 14px }
+  .row { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(min(380px, 100%), 1fr)) }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px }
+  .card h3 { font-size:14px; margin:0 0 2px; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+  .card p, .card li { color:var(--text-2); font-size:13px } .card p { margin:8px 0 0 } .card ul { margin:8px 0 0; padding-left:18px }
+  .tag { font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--tag); color:var(--tag-ink) }
+  svg.ch { width:100%; height:auto; display:block; margin-top:8px; background:#fff }
+  table { border-collapse:collapse; font-size:13px; margin-top:8px; width:100% } td { padding:6px 8px; border-top:1px solid var(--border); vertical-align:top } td:first-child { font-weight:600; white-space:nowrap; width:150px }
+</style>
+</head>
+<body>
+<main>
+<h1>Continuation: apa artinya, dan bagaimana Terminal menggambarnya</h1>
+<p class="lead">Semua harga di halaman ini buatan, bukan data pasar. Bagian 1 adalah definisi yang dipakai mesin sekarang.
+Bagian 2 menunjukkan tampilan di Terminal sekarang, termasuk asal segitiga yang Anda tandai merah. Bagian 3 berisi pilihan
+tampilan untuk kita sepakati.</p>
+
+<h2>1. Definisi di mesin sekarang: Continuation Down</h2>
+<div class="row">
+  <div class="card"><h3>Kaki turun, koreksi, lalu turun lagi</h3>
+    <svg class="ch" id="def" viewBox="0 0 620 330"></svg></div>
+  <div class="card"><h3>Aturannya (<code>wave.ts</code>)</h3>
+    <table>
+      <tr><td>1. Tiang</td><td>Gerak turun yang tegas (aturan tiang yang sama dengan flag): dari titik tinggi ke titik rendah.</td></tr>
+      <tr><td>2. Koreksi</td><td>Harga naik atau bergerak menyamping, <b>bentuknya bebas</b> (bisa zig-zag, segitiga kecil, flag, apa saja),
+        4 sampai 60 candle, dan <b>tidak boleh melewati awal tiang</b> (kalau lewat, tiangnya batal).</td></tr>
+      <tr><td>3. Breakout</td><td>Penutupan candle di bawah ujung tiang (titik rendah tadi). Itu garis putus-putus horizontal.</td></tr>
+      <tr><td>4. Target</td><td>Ujung tiang dikurangi 0,8 × panjang tiang (aturan target tiang yang Anda setujui di CP69).</td></tr>
+      <tr><td>5. Batal</td><td>Harga melewati puncak koreksi (titik tertinggi selama koreksi).</td></tr>
+    </table>
+    <p>Di literatur, bentuk ini dikenal sebagai <i>measured move</i> atau impuls, koreksi, impuls. Pola yang terbentuk di dalam
+    koreksi (flag, segitiga, dan lainnya) dilaporkan terpisah dengan namanya sendiri. Continuation menangkap kelanjutan
+    gerak, apa pun bentuk koreksinya.</p></div>
+</div>
+
+<h2>2. Tampilan di Terminal sekarang, dan asal segitiganya</h2>
+<div class="row">
+  <div class="card"><h3>Seperti di screenshot Anda (MAPA daily)</h3>
+    <svg class="ch" id="now" viewBox="0 0 620 330"></svg></div>
+  <div class="card"><h3>Kenapa ada segitiga</h3>
+    <ul>
+      <li>Mesin hanya menyimpan dua titik untuk koreksi: <b>awalnya</b> (ujung tiang) dan <b>titik tertingginya</b>. Bentuk koreksi di
+      antara keduanya tidak disimpan, karena aturannya memang membebaskan bentuk koreksi.</li>
+      <li>Terminal menggambar koreksi sebagai <b>satu garis lurus</b> dari ujung tiang ke titik tertinggi itu.</li>
+      <li>Arsirannya mengikuti aturan umum untuk pola zig-zag (CP80): titik-titik pola ditutup ke garis breakout. Untuk pola yang
+      belum breakout, penutupnya berhenti di titik terakhir, jadi garisnya turun tegak lurus. Hasilnya segitiga: garis naik,
+      garis tegak, dan garis datar.</li>
+      <li>Jadi segitiga itu <b>bukan bentuk harga yang sebenarnya</b>. Itu hanya hasil cara menggambar. Aturan yang sama dipakai
+      untuk Tight Flag, tetapi koreksinya pendek, jadi segitiganya kecil.</li>
+    </ul></div>
+</div>
+
+<h2>3. Pilihan tampilan</h2>
+<p class="why">Keempat pilihan memakai harga yang sama. Tiang, garis breakout, dan target sama di semuanya. Yang berbeda hanya
+cara menggambar koreksinya.</p>
+<div class="row">
+  <div class="card"><h3>A. Seperti sekarang</h3><svg class="ch" id="optA" viewBox="0 0 620 330"></svg>
+    <p>Segitiga dari garis lurus koreksi. Memberi kesan koreksinya naik lurus, padahal bentuknya bebas.</p></div>
+  <div class="card"><h3>B. Kotak zona koreksi <span class="tag">Usulan</span></h3><svg class="ch" id="optB" viewBox="0 0 620 330"></svg>
+    <p>Kotak dari ujung tiang sampai candle breakout (atau candle terbaru), antara garis breakout di bawah dan puncak koreksi
+    di atas. Tepi atas kotak sekaligus level batalnya. Bentuk koreksi apa pun tetap jujur, dan cara ini sama dengan kotak
+    pada pola Base.</p></div>
+  <div class="card"><h3>C. Koreksi mengikuti swing-nya</h3><svg class="ch" id="optC" viewBox="0 0 620 330"></svg>
+    <p>Garis melewati titik-titik swing di dalam koreksi, tanpa arsiran. Lebih mirip harga, tetapi mesin perlu menyimpan titik
+    swing koreksi (sekarang hanya dua titik), dan chart jadi lebih ramai.</p></div>
+  <div class="card"><h3>D. Measured move (tiga kaki)</h3><svg class="ch" id="optD" viewBox="0 0 620 330"></svg>
+    <p>Kaki A (tiang), kaki B (koreksi, garis lurus), lalu kaki C putus-putus dari breakout ke target, sejajar dengan tiang.
+    Menunjukkan "turun lagi sepanjang tiang", tetapi koreksinya tetap digambar lurus.</p></div>
+</div>
+</main>
+
+<script>
+/* made-up bars of a continuation down: flat, a pole down, a correction of a free shape, a break below the pole's end */
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function bars(path, seed) { const r = rng(seed), out = []; let prev = path[0][1];
+  for (let k = 1; k < path.length; k++) { const [i0, v0] = path[k - 1], [i1, v1] = path[k];
+    for (let i = i0; i < i1; i++) { const c = v0 + (v1 - v0) * (i - i0 + 1) / (i1 - i0) + (r() - .5) * 9, o = prev; out.push({ o, c, h: Math.max(o, c) + r() * 5, l: Math.min(o, c) - r() * 5 }); prev = c } }
+  return out }
+/* the correction's own swings: up, a dip, up to its high, a drift (a free shape) */
+const PATH = [[0, 1000], [8, 1004], [12, 1012], [24, 822], [29, 868], [33, 846], [38, 884], [41, 870], [44, 879], [47, 852], [50, 818], [58, 790]];
+const B = bars(PATH, 5), POLE0 = 12, POLE1 = 24, HI = 38, BO = 49, END = 46;   // END: the newest bar while it waits (the screenshot's case)
+const pole0 = B[POLE0].h, pole1 = B[POLE1].l, corrHi = Math.max(...B.slice(POLE1, BO).map(b => b.h)), P = pole0 - pole1, TGT = pole1 - 0.8 * P;
+const NS = 'http://www.w3.org/2000/svg', COL = '#7928ca';
+function el(p, tag, at, text) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; p.appendChild(e); return e }
+function badge(s, x, y, t, col = COL, size = 12) { const w = t.length * size * 0.56 + 18; el(s, 'rect', { x, y, width: w, height: size + 12, rx: 4, fill: col }); el(s, 'text', { x: x + 9, y: y + size + 4.5, fill: '#fff', 'font-size': size, 'font-weight': 600, 'font-family': 'Inter, system-ui, sans-serif' }, t); return w }
+function note(s, x, y, t, anchor = 'start') { el(s, 'text', { x, y, fill: '#171717', 'font-size': 12, 'font-weight': 600, 'font-family': 'Inter, system-ui, sans-serif', 'text-anchor': anchor }, t) }
+function chart(id, upto, draw) {
+  const s = document.getElementById(id), L = 50, R = 612, T = 10, Bt = 318, n = 62, lo = 640, hi = 1080;
+  const X = i => L + (i + .5) / n * (R - L), Y = v => T + (hi - v) / (hi - lo) * (Bt - T);
+  for (let v = 700; v <= hi; v += 100) { el(s, 'line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: '#f2f2f2' }); el(s, 'text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: '#6b6b6b', 'font-size': 11, 'font-family': 'Inter, system-ui, sans-serif' }, v.toLocaleString('en-US')) }
+  const cw = (R - L) / n * .6;
+  B.slice(0, upto + 1).forEach((b, i) => { const c = b.c >= b.o ? '#089981' : '#f23645', x = X(i); el(s, 'line', { x1: x, x2: x, y1: Y(b.h), y2: Y(b.l), stroke: c }); el(s, 'rect', { x: x - cw / 2, y: Y(Math.max(b.o, b.c)), width: cw, height: Math.max(1, Math.abs(Y(b.o) - Y(b.c))), fill: c }) });
+  draw({ s, X, Y });
+}
+const dot = { 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' };
+function pole(c) { el(c.s, 'line', { x1: c.X(POLE0), y1: c.Y(pole0), x2: c.X(POLE1), y2: c.Y(pole1), stroke: COL, 'stroke-width': 2 }) }
+function brk(c, to) { el(c.s, 'line', { x1: c.X(POLE1), y1: c.Y(pole1), x2: c.X(to), y2: c.Y(pole1), stroke: COL, 'stroke-width': 2, ...dot }) }
+function target(c, at) { const x = c.X(at), y = c.Y(TGT); el(c.s, 'polyline', { points: `${x},${c.Y(pole1)} ${x},${y} ${x + 28},${y}`, fill: 'none', stroke: COL, 'stroke-width': 2, ...dot }); badge(c.s, x + 28 - 64, y + 6, 'Target') }
+function name(c) { badge(c.s, c.X(POLE0) - 8, Math.max(4, c.Y(pole0) - 34), 'Potential Continuation Down') }
+
+/* 1: the definition, annotated */
+chart('def', 57, c => { pole(c); brk(c, BO);
+  el(c.s, 'rect', { x: c.X(POLE1), y: c.Y(corrHi), width: c.X(BO) - c.X(POLE1), height: c.Y(pole1) - c.Y(corrHi), fill: 'none', stroke: '#9e9e9e', 'stroke-dasharray': '4 3' });
+  target(c, BO);
+  note(c.s, c.X(POLE0) + 4, c.Y((pole0 + pole1) / 2) + 26, '1. Tiang', 'end'); note(c.s, c.X(POLE0) + 4, c.Y((pole0 + pole1) / 2) + 42, '(turun tegas)', 'end');
+  note(c.s, c.X(POLE1) + 4, c.Y(corrHi) - 7, '2. Koreksi, bentuk bebas');
+  note(c.s, c.X(BO) - 6, c.Y(pole1) + 18, '3. Breakout: tutup di bawah ujung tiang', 'end');
+  note(c.s, c.X(BO) - 8, c.Y(TGT) + 4, '4. Target = ujung tiang − 0,8 × tiang', 'end');
+  el(c.s, 'line', { x1: c.X(POLE1), x2: c.X(BO), y1: c.Y(corrHi), y2: c.Y(corrHi), stroke: '#f23645', 'stroke-width': 1.5, 'stroke-dasharray': '6 3' });
+  note(c.s, c.X(POLE1) + 4, c.Y(corrHi) - 22, '5. Batal di atas puncak koreksi (garis merah)');
+  el(c.s, 'line', { x1: c.X(POLE0) - 10, x2: c.X(BO), y1: c.Y(pole0), y2: c.Y(pole0), stroke: '#9e9e9e', 'stroke-dasharray': '2 3' });
+  note(c.s, c.X(30), c.Y(pole0) - 6, 'koreksi tidak boleh melewati awal tiang') });
+/* 2 and A: today's drawing, the pattern still waiting at the newest bar (the screenshot's case) */
+function today(c, upto) { pole(c);
+  el(c.s, 'polygon', { points: `${c.X(POLE1)},${c.Y(pole1)} ${c.X(HI)},${c.Y(corrHi)} ${c.X(HI)},${c.Y(pole1)}`, fill: COL, 'fill-opacity': .18 });
+  el(c.s, 'line', { x1: c.X(POLE1), y1: c.Y(pole1), x2: c.X(HI), y2: c.Y(corrHi), stroke: COL, 'stroke-width': 2 });
+  brk(c, HI); target(c, HI); name(c) }
+chart('now', END, c => { today(c);
+  el(c.s, 'polygon', { points: `${c.X(POLE1)},${c.Y(pole1)} ${c.X(HI)},${c.Y(corrHi)} ${c.X(HI)},${c.Y(pole1)}`, fill: 'none', stroke: '#f23645', 'stroke-width': 3 });
+  note(c.s, c.X(POLE1) - 2, c.Y(pole1) + 30, 'segitiga = garis lurus koreksi,'); note(c.s, c.X(POLE1) - 2, c.Y(pole1) + 46, 'ditutup ke garis breakout') });
+chart('optA', END, c => today(c));
+/* B: the correction's zone, a box from the pole's end to the newest bar (the breakout bar once it breaks) */
+chart('optB', END, c => { pole(c);
+  el(c.s, 'rect', { x: c.X(POLE1), y: c.Y(corrHi), width: c.X(END) - c.X(POLE1), height: c.Y(pole1) - c.Y(corrHi), fill: COL, 'fill-opacity': .14 });
+  el(c.s, 'line', { x1: c.X(POLE1), x2: c.X(END), y1: c.Y(corrHi), y2: c.Y(corrHi), stroke: COL, 'stroke-width': 1.2, opacity: .6 });
+  brk(c, END); target(c, END); name(c) });
+/* C: the correction through its own swings, no area */
+chart('optC', END, c => { pole(c);
+  const sw = [[POLE1, pole1], [29, B[29].h], [33, B[33].l], [HI, corrHi], [41, B[41].l], [44, B[44].h], [END, B[END].l]];
+  el(c.s, 'polyline', { points: sw.map(([i, v]) => `${c.X(i)},${c.Y(v)}`).join(' '), fill: 'none', stroke: COL, 'stroke-width': 2 });
+  brk(c, END); target(c, END); name(c) });
+/* D: the measured move: leg C dashed from the breakout to the target, parallel to the pole */
+chart('optD', END, c => { pole(c);
+  el(c.s, 'line', { x1: c.X(POLE1), y1: c.Y(pole1), x2: c.X(HI), y2: c.Y(corrHi), stroke: COL, 'stroke-width': 2 });
+  brk(c, END);
+  const k = (POLE1 - POLE0) * 0.8, x0 = c.X(END), x1 = c.X(END + k);
+  el(c.s, 'line', { x1: x0, y1: c.Y(pole1), x2: x1, y2: c.Y(TGT), stroke: COL, 'stroke-width': 2, 'stroke-dasharray': '5 4' });
+  badge(c.s, x1 - 60, c.Y(TGT) + 6, 'Target'); name(c);
+  note(c.s, c.X(POLE0) - 4, c.Y(pole0) + 30, 'A', 'end'); note(c.s, c.X((POLE1 + HI) / 2) - 10, c.Y((pole1 + corrHi) / 2) - 6, 'B'); note(c.s, x0 + 18, c.Y((pole1 + TGT) / 2), 'C') });
+</script>
+</body>
+</html>

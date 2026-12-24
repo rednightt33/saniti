@@ -1653,6 +1653,100 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
 
+
+## STOCKBIT-DAILY-SPEED — the daily Stockbit round and publication faster (explore; asked 2026-12-13)
+
+**The user's words, 2026-12-13:** "Rencananya ini proses akan kita lakukan secara daily. Bagaimana kita bisa membuat
+proses menjadi lebih cepat? Apakah seharusnya kita memprioritaskan item-item yang directly ... terreflect ke front-end?";
+"Kenapa tidak fitur dihitung secara bersamaan? ... Ini kan data turunan yang bisa di calculate right."; "RAM atau memori
+di Postgres tidak apa-apa karena kan kita pada akhirnya cache itu bisa dibuang ... Ini akan kita explore further untuk
+proses efisiensi pengupdatean data daily pada run selanjutnya setelah kuota Cloud Weekly reset." Trigger: the next
+session after the user's weekly quota resets; nothing is built before the user's go.
+
+**Measured (round `ba6fb701`, 24 dates, and the daily rounds of 3-9 Nov, 1 date):** broker fetch 3.5 min a date (the
+only step that grows with dates); changed-date search in SHADOW mode 6.4 min (both plans every round); Feature 05 under
+1 min; Feature 02 about 33 min (894 per-ticker calls, about 2.2 s each, nearly the same for 1 or 24 dates); Features 03
+and 06 about 3-5 min; INDEX IHSG 5-8 min; the 76 indexes, sectors and groups about 15 min (9 min of it staging 18 months
+of warm-up); corporate actions and insider about 13 min (full reload); stock lists, Radar and table status about 8-10
+min; the publisher 12-20 min (a run with nothing new: 12.4 min, intraday check 6.5 min, cross-section rebuild 4.6 min).
+A daily round today: about 1.5-1.75 hours from Run Now to the pages.
+
+**Dependencies (the SQL functions):** F05 <- IDX_Broker_Summary; F02 <- F05; F06 <- F05; F03 <- F02. Corporate actions,
+insider and stock lists do not depend on the broker rows. Today every step runs one after the other (updater.py:306-340),
+Features only after every date is fetched.
+
+**Ideas, largest effect first (estimates, to measure):**
+1. Feature 02 set-based per date (one statement for every ticker) instead of 894 calls: about 25-30 min saved.
+2. Publish early: run the publisher once the broker rows and Features 02/06 are in (the broker pages), again at the end.
+3. Features per date as each date is committed, while the next date is fetched; F02 and F06 at the same time.
+4. Corporate actions, insider and stock lists from the start, beside the broker fetch (other endpoints, tested); then
+   loaded incrementally instead of in full.
+5. The changed-date search: BOUNDED instead of SHADOW once the two plans proved equal.
+6. The index/sector/group step without re-staging 18 months each day.
+7. The publisher skips the intraday check and the cross-section rebuild when their sources did not change.
+Estimated with 1+2+5: broker pages about 25-30 min after Run Now, everything about 60 min; with all: about 20-25 and
+40-45 min. Risk to measure: Postgres working memory (sorts, joins) with two heavy statements at once on 2 GB (the page
+cache is dropped by postgres-memory-cron; working memory above the limit restarts Postgres).
+
+**Measured 2026-12-14 (the user: "Oke, jalankan ketiga pengukurannya sekarang"; "Oke, lanjutkan pengukuran dan cek
+dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans:
+`/tmp/.../scratchpad/f02` of the session (not kept).**
+- **Postgres has 1 vCPU** (`.railway/railway.ts:20`, `limitOverride.cpu: 1`). Feature 02 for 16 tickers at 1, 2 and 4
+  calls at once: 1.74 / 1.57 / 1.65 s a ticker (JIT off); the work is CPU-bound, so parallel database steps share one
+  processor and gain at most about 10-20%. Parallel steps help only where a step waits on Stockbit: the event step
+  took 787 s on 2026-12-13, of which 694 s were Stockbit requests (corporate actions 31.5 s, insider ticker list 369.3 s,
+  insider pull 293.6 s) and about 90 s the database.
+- **Feature 02 per call (30 random tickers, 2026-12-11, EXPLAIN ANALYZE):** 2.14 s on average as it runs now (JIT on,
+  the server default; the updater does not turn it off), 1.85 s with JIT off. Of a large ticker's 9.0 s (BBRI), the JIT
+  took up to 2.8 s and the 252-session history (`array_agg`, `stddev_samp` over a 252-row window) about 5.9 s, computed
+  for all 312 sessions of every broker pair although only the rows from `p_from` are written.
+- **A prototype with the same formula** (history, day counts and largest buy only for the written rows, joined over
+  their own 252 and 60 sessions; the 60-day sums as three 20-day sums, since a 60-row numeric window recomputed its
+  frame): identical output to the stored function for 30 tickers on one date (EXCEPT ALL both ways, 0 rows) and for
+  4 tickers with 24 dates and a ticker with fewer than 311 sessions (row hashes equal). Time with JIT off: 0.80 s
+  against 2.14 s now (30 tickers), 0.68 s against 2.71 s per ticker for 16 tickers run in a row. With 24 dates it was
+  slower than the current function (BBRI 8.7 s against 6.4 s; ASLC passed pgweb's 30 s limit), so a build keeps the
+  window method for many dates or improves that join first. Estimated Feature 02 for a one-date round: about 33 min now,
+  about 10 min with the prototype and JIT off.
+- **Changed-date search:** one SHADOW comparison so far (2026-11-09 15:08: equal, bounded 0.1 s against full 364.5 s);
+  the other two rounds used the full plan by rule (no full plan in 7 days; `IDX_Stock_Universe` changed). For the round
+  of 2026-12-13, the dates stamped in `broker_summary_date_quality` since the previous watermark (25) held every one of
+  the 24 changed dates, so the bounded plan would have found them.
+- **Index dependencies (code):** the IHSG and 76-entity INDEX steps read `IDX_Broker_Summary`, the index prices and
+  `Stock_List` members and compute their own Feature 01-06 copies in temporary tables
+  (`scripts/backfill_index_features.py:79-201`, `scripts/backfill_index_entities.py:82-135`); neither reads the stocks'
+  Feature 02/03/05/06 nor the IHSG INDEX rows of the other. They can start once the broker rows and the changed-date plan
+  are in.
+- **Design study, 70-90% less feature time (2026-12-15; the user: "Consult a stronger model ... cut down perhitungan
+  fitur-fitur dan lainnya 70-90% dari waktu sekarang", "dari sisi waktu"):** `verification/stockbit_daily_speed/REPORT.md`.
+  Verdict: reachable with the same formulas; steps 3-8 of a 1-date round about 58 min -> about 6.5 min at 4 vCPU
+  (Feature 02 and 06 measured on all 861 tickers traded 2026-12-11; INDEX and Radar estimated). Batch functions for
+  Feature 02 and 06 (many tickers per statement, history only for the written rows) equal the stored rows for every
+  ticker on 1 date (20,141 rows) and 24 dates (516,868 rows), EXCEPT ALL both ways 0. The INDEX steps would take their
+  warm-up from the stored `Feature_05_..._INDEX` rows instead of re-staging 18 months daily (needs one small internal
+  table). The disk (about 37 MB/s) and the 2 GB memory, not the CPU, limit the rest: 8 vCPU adds about 1 min a round.
+  Decisions asked: UD588, UD580-UD582 (EXEC.md register).
+- **On 4 vCPU (2026-12-15, the user raised the limit in the dashboard for the test):** the same 16 tickers at 1 / 2 / 4
+  calls at once: 2.21 / 1.10 / 0.63 s a ticker as the function runs now (JIT on), 1.78 / 0.95 / 0.50 with JIT off;
+  nearly linear, so with more CPU the parallel steps of the plan (B1-B4, per-ticker loops) do pay. Memory peak 0.47 GB.
+  Estimated Feature 02 of a one-date round with 4 calls at once: about 9 min (JIT on) or 7.5 min (JIT off), from 33.
+- **JIT of the other calls (2026-12-15, EXEC-STOCKBIT-DAILY-SPEED P0):** Feature 06 per ticker halves without JIT
+  (2.87 -> 1.44 s for 12 tickers; the JIT fires on large tickers, 0.26-0.37 s); Feature 03 per date 165 -> 126 ms;
+  Feature 05 and the Radar per ticker never trigger the JIT. Feature 02 on 12 tickers 28.7 -> 21.1 s (-26%; 1.5-1.8 s of
+  JIT on large tickers). The INDEX steps (scripts, not functions) are not measured.
+
+## TERMINAL-LATE-INDICATOR — garis Chart Patterns menyusul di komputer yang sibuk (ERRORS M1080, 2026-12-24)
+
+Halaman menunggu hitungan berat paling lama 150 milidetik sesudah bagian lain siap. Di komputer yang sibuk garisnya bisa datang
+17 sampai 50 milidetik (sekali ±0,5 detik) sesudah chart tampil, lalu skala harga bergeser ±0,3 detik. Terjadi pada 5 dari 25 reload
+saat layar direkam, tidak pernah pada 28 reload tanpa perekam. Batas 350 milidetik dicoba: tidak terbukti lebih baik. Pemicu: user melihatnya
+di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: agen utama.
+
+## TERMINAL-PHONE-NOTE — tulisan "No broker data yet" terpotong di ponsel (ERRORS M1083, 2026-12-24)
+
+Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
+chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
+
 ## CHANNEL-PATTERN — pola channel (arah user 2026-12-23, belum ada go membangun)
 
 User 2026-12-23, galeri wedge I2 gambar i17: "mirip channel, tapi di catat saja spek ini karna nanti kita juga akan bentuk

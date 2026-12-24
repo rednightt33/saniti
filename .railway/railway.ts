@@ -32,6 +32,37 @@ export default defineRailway(() => {
   const marketAiConversationOutputs = bucket("market-ai-conversation-outputs", { region: "sjc" });
   const terminalDisplay = bucket("terminal-display", { region: "sin" });
   const marketAiAuditArtifacts = bucket("market-ai-audit-artifacts", { region: "sjc" });
+  // EXEC-ASSET-DOOR (user 2026-12-24: "Go F0 sampai F2"): the prices of every asset class but IDX stocks, apart from Postgres;
+  // private network only. The loader is a one-shot CLI upload (apps/asset-price-loader/deploy.sh), never started again by itself;
+  // TV_AUTH_TOKEN is on it only while a backfill runs.
+  const PostgresAssets = postgres("Postgres-Assets", { region: "sfo" });
+  PostgresAssets.networking = { privateNetworkEndpoint: "postgres-assets" };
+  PostgresAssets.deploy = { limitOverride: { containers: { cpu: 4, memoryBytes: 2000000000 } } };
+  const assetPriceLoader = service("asset-price-loader", {
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "NEVER" },
+    env: { DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
+  });
+  // EXEC-ASSET-DOOR F3: the same code, step `daily`: 07:10 WIB, and 07:50 WIB for what failed
+  const assetPriceCron = service("asset-price-cron", {
+    replicas: { "sfo": 1 },
+    deploy: { cronSchedule: "10,50 0 * * *", restartPolicyType: "NEVER" },
+    env: { ASSET_DECIDER_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+  });
+  // EXEC-ASSET-DOOR F4 (user 2026-12-24: "Go, Redis terpisah"): the live crypto prices. Redis-Assets saves nothing to disk and has no
+  // volume: asset-redis-worker (apps/asset-redis-worker, CLI upload) writes its three days again from TradingView in seconds.
+  // Private network only; the worker reads Postgres-Assets as asset_live_login.
+  const RedisAssets = service("Redis-Assets", {
+    source: image("redis:8.2"),
+    start: "/bin/sh -c \"exec docker-entrypoint.sh redis-server --requirepass $REDIS_PASSWORD --save '' --appendonly no --maxmemory 300mb --maxmemory-policy noeviction --hash-max-listpack-entries 1024 --hash-max-listpack-value 256\"",
+    replicas: { "sfo": 1 },
+    env: { REDIS_PASSWORD: preserve(), REDIS_URL: preserve() },
+  });
+  const assetRedisWorker = service("asset-redis-worker", {
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS" },
+    env: { DATABASE_URL: preserve(), REDIS_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+  });
   const orcTestRunner = service("orc-test-runner", {
     replicas: { "sfo": 1 },
     // ERRORS M322 / FUTURE_PLAN RUNNER-RETRY (user 2026-11-01: "OK"): a failed one-shot job is not started again
@@ -139,7 +170,7 @@ export default defineRailway(() => {
     healthcheckTimeout: 60,
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: true },
-    env: { COMMAND_COOLDOWN_SECONDS: preserve(), DATABASE_URL: preserve(), RAILWAY_DAILY_SERVICE_INSTANCE_ID: preserve(), RAILWAY_PG_RESTART_SERVICE_ID: preserve(), RAILWAY_PG_RESTART_SERVICE_INSTANCE_ID: preserve(), RAILWAY_PROJECT_TOKEN: preserve(), RAILWAY_RECOVERY_SERVICE_INSTANCE_ID: preserve(), TELEGRAM_ALLOWED_CHAT_ID: preserve(), TELEGRAM_BOT_TOKEN: preserve(), TELEGRAM_WEBHOOK_SECRET: preserve() },
+    env: { ASSET_DATABASE_URL: preserve(), COMMAND_COOLDOWN_SECONDS: preserve(), DATABASE_URL: preserve(), RAILWAY_DAILY_SERVICE_INSTANCE_ID: preserve(), RAILWAY_PG_RESTART_SERVICE_ID: preserve(), RAILWAY_PG_RESTART_SERVICE_INSTANCE_ID: preserve(), RAILWAY_PROJECT_TOKEN: preserve(), RAILWAY_RECOVERY_SERVICE_INSTANCE_ID: preserve(), TELEGRAM_ALLOWED_CHAT_ID: preserve(), TELEGRAM_BOT_TOKEN: preserve(), TELEGRAM_WEBHOOK_SECRET: preserve() },
   });
   const webGovernorTestRunner = service("web-governor-test-runner", {
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
@@ -340,7 +371,8 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS" },
     // 2026-11-22 (Phase 4 on the beta): EDGE_ADMIN_ORIGIN (the admin page's link in the support mail), TELEGRAM_NOTIFY_URL
     // (telegram-monitor's private /notify) and TELEGRAM_SUPPORT_SECRET (a reference to telegram-monitor's)
-    env: { ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), EDGE_LIVE_REDIS_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
+    // 2026-12-24 (EXEC-ALERT-TELEGRAM): TELEGRAM_ALERT_BOT_TOKEN, the token of EDGE's own alert bot, set by the user in the dashboard
+    env: { ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), EDGE_LIVE_REDIS_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_ALERT_BOT_TOKEN: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   // EXEC-MU-ACCOUNTS "Production environment" (user decisions 2026-11-19): the live website. A comment, not a
   // declaration, until its source is connected with the go for the live site; the service exists on Railway with its
@@ -469,6 +501,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

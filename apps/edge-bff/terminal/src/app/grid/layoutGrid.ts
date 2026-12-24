@@ -32,6 +32,11 @@ export function sizesOf(a: Arrangement, sz: Sizes | null | undefined): Sizes | n
   return c || r ? { ...(c ? { c } : {}), ...(r ? { r } : {}) } : null;
 }
 
+/** chart k's own settings in a saved grid kept as text (app/layouts.ts GRID_BASE_KEY); null when it holds none */
+export function layoutCell(raw: string | null, k: number): Record<string, string> | null {
+  try { const s = JSON.parse(raw || 'null')?.cells?.[k]?.state; return s && typeof s === 'object' && !Array.isArray(s) ? s : null } catch { return null }
+}
+
 /** the arrangement a layout's grid opens in: its own; one this build does not know opens as the first arrangement of as
     many charts (its id starts with their number), so no chart of the layout is dropped; at most MAX_CHARTS */
 export function arrangementOf(g: LayoutGrid | null): Arrangement {

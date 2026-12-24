@@ -8,7 +8,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/* ERRORS M1001: a folder without the rows a check reads left the page without a price, and the check waited 30 s for a menu
+   that could not open. A check that needs more than TICKER's prices names its files here before it starts. */
+export function needFiles(DATA, files) {
+  const none = files.filter(f => !existsSync(join(DATA, f)));
+  if (none.length) throw new Error(`no ${none.join(', ')} in ${DATA}: give the folder of the exported rows (the DATA argument or $LOOK_DATA; real rows stay out of Git)`);
+}
 export async function serve(DATA, TICKER) {
+  needFiles(DATA, [`px_${TICKER}.json`]);
   const brokerCodes = [...new Set((JSON.parse(existsSync(join(DATA, `bk_${TICKER}.json`)) ? readFileSync(join(DATA, `bk_${TICKER}.json`), 'utf8') : '{"rows":[]}').rows).map(r => r[1]))].sort();
   /* TERMINAL_BUILD (EXEC-PINE-INDICATORS checkers): another built Terminal folder laid out as static/terminal-app, e.g. a
      copy of static/ whose terminal-app holds the lab build's index.html with its lab/ assets (the lab items offline) */
@@ -156,11 +163,13 @@ export async function serve(DATA, TICKER) {
       if (row.revision !== body.revision) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
       Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
+    /* a reference list's announcement: its own route's answer, and the same inside a /bundle that asks for it (UD601) */
+    const refOf = name => { if (!REFS[name]) return null; const key = `/bucket/ref/${name}`; files.set(key, REFS[name]); return { url:origin + key, sha256:sha(REFS[name]), bytes:REFS[name].length, rows:1 } };
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
-    if (ref && REFS[ref[1]]) { const key = `/bucket/ref/${ref[1]}`; files.set(key, REFS[ref[1]]); return json({ url:origin + key, sha256:sha(REFS[ref[1]]), bytes:REFS[ref[1]].length, rows:1 }) }
+    if (ref && refOf(ref[1])) return json(refOf(ref[1]));
     if (path === '/api/terminal/v1/bundle' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;
-      const { ticker, datasets, timeframe, algo } = JSON.parse(body), out = {};
+      const { ticker, datasets, timeframe, algo, references } = JSON.parse(body), out = {};
       /* FUTURE_PLAN EDGE-ALGO-FLOW: with "algo": true, the ticker's EDGE algo parts from algo_<TICKER>_recent.json and
          _older.json in DATA (the publisher's documents: edge_algo.py parts), as terminal-api answers them (datasets.algo).
          ALGO.as serves another ticker's parts (a stock whose pick is not ok), ALGO.locked the lab lock, ALGO.none no file */
@@ -195,7 +204,8 @@ export async function serve(DATA, TICKER) {
             return { year:y.year, url:origin + key, sha256:sha(y.body), bytes:y.body.length, rows:y.rows } }) }; continue }
         out[d] = { files:[], data_through:null };
       }
-      return json({ ticker, datasets:out, ...(Object.keys(tfs).length ? { timeframes:tfs } : {}), expires_in_seconds:120 });
+      return json({ ticker, datasets:out, ...(Object.keys(tfs).length ? { timeframes:tfs } : {}), expires_in_seconds:120,
+        ...(references?.length ? { references:Object.fromEntries(references.map(n => [n, refOf(n) || { unavailable:true }])) } : {}) });
     }
     if (path.startsWith('/api/terminal/v1/logo/')) return json({ error:'no_logo' }, 404);
     if (files.has(path)) { res.writeHead(200, { 'Content-Type':'application/gzip', 'Access-Control-Allow-Origin':'*' }); return res.end(files.get(path)) }

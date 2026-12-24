@@ -22,48 +22,43 @@ D1, D2, OLD = TODAY - timedelta(days=3), TODAY - timedelta(days=2), TODAY - time
 VARIANT = {'v': 0}
 
 
-LONG = {'codes': [], 'disagree': False}   # codes not four letters the fake market trades (L1)
+LONG = {'codes': []}               # codes not four letters the fake market trades (L1)
+THROTTLE = {'left': 0}             # broker-first asks answered without the date (Stockbit's limit, ERRORS M1066)
 
 
 class FakeFetcher:
+    """Stockbit broker-first (EXEC-STOCKBIT-ACTIVITY): the broker directory and /order-trade/broker/activity. On the
+    Regular board YP buys and CC sells each of SYMS[:200] (both investor types, value 1000 + VARIANT, 1.5 lots, average
+    100, frequency 3), and each long code Domestic (value 1000, 2 lots, average 5, frequency 3)."""
     def __init__(self, *a):
         pass
 
-    def broker_directory(self):
-        return [{'code': 'YP'}, {'code': 'CC'}]
-
-    def activity(self, task):
-        """broker-first: YP buys and CC sells each long code on the Regular board, Domestic (as get_json below)."""
-        rows = []
-        if task.board == 'REGULER' and task.investor == 'DOMESTIC':
-            for sym in LONG['codes']:
-                v = '1001' if LONG['disagree'] and task.broker == 'YP' else '1000'
-                if task.broker == 'YP':
-                    rows.append((task.trade_date, sym, 'YP', 'Domestic', 'Regular', v, '0', '3', '0', 0, None))
-                else:
-                    rows.append((task.trade_date, sym, 'CC', 'Domestic', 'Regular', '0', '1000', '0', '3', 0, None))
-        return source.FilterResult(task, rows, 1, 1, 0, 0, 0, 0, '')
-
     def get_json(self, path):
-        sym = path.split('/')[2].split('?')[0]
-        q = dict(p.split('=') for p in path.split('?')[1].split('&'))
-        day, board = q['from'], q['market_board']
-        buys, sells = [], []
-        if board.endswith('REGULER') and q['investor_type'].endswith('DOMESTIC') and sym in LONG['codes']:
-            d = day.replace('-', '')
-            buys = [{'netbs_broker_code': 'YP', 'netbs_stock_code': sym, 'netbs_date': d, 'bval': Decimal(1000),
-                     'blot': Decimal(2), 'netbs_buy_avg_price': Decimal(5), 'freq': Decimal(3)}]
-            sells = [{'netbs_broker_code': 'CC', 'netbs_stock_code': sym, 'netbs_date': d, 'sval': Decimal(1000),
-                      'slot': Decimal(2), 'netbs_sell_avg_price': Decimal(5), 'freq': Decimal(3)}]
-        elif board.endswith('REGULER') and sym in SYMS[:200]:
-            v = Decimal(1000 + VARIANT['v'])
-            d = day.replace('-', '')
-            buys = [{'netbs_broker_code': 'YP', 'netbs_stock_code': sym, 'netbs_date': d, 'bval': v,
-                     'blot': Decimal('1.5'), 'netbs_buy_avg_price': Decimal(100), 'freq': Decimal(3)}]
-            sells = [{'netbs_broker_code': 'CC', 'netbs_stock_code': sym, 'netbs_date': d, 'sval': v,
-                      'slot': Decimal('1.5'), 'netbs_sell_avg_price': Decimal(100), 'freq': Decimal(3)}]
-        body = {'data': {'from': day, 'to': day, 'broker_summary': {'brokers_buy': buys, 'brokers_sell': sells}}}
-        return body, json.dumps(body, default=str).encode(), 1
+        from urllib.parse import parse_qs, urlparse
+        u = urlparse(path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path.endswith('/brokers'):
+            body = {'data': [{'code': 'YP'}, {'code': 'CC'}] if q['page'] == '1' else []}
+            return body, b'', 1
+        day, broker = q['from'], q['broker_code']
+        if THROTTLE['left'] > 0:
+            THROTTLE['left'] -= 1
+            body = {'data': {'from': '', 'to': '', 'broker_activity_transaction': {'brokers_buy': [], 'brokers_sell': []}}}
+            return body, b'', 1
+        side = 'brokers_buy' if broker == 'YP' else 'brokers_sell'
+        items = []
+        if q['market_board'].endswith('REGULER'):
+            for sym in SYMS[:200]:
+                items.append({'stock_code': sym, 'broker_code': broker, 'date': day, 'value': Decimal(1000 + VARIANT['v']),
+                              'lot': Decimal('1.5'), 'avg_price': Decimal(100), 'freq': Decimal(3)})
+            if q['investor_type'].endswith('DOMESTIC'):
+                for sym in LONG['codes']:
+                    items.append({'stock_code': sym, 'broker_code': broker, 'date': day, 'value': Decimal(1000),
+                                  'lot': Decimal(2), 'avg_price': Decimal(5), 'freq': Decimal(3)})
+        t = {'brokers_buy': [], 'brokers_sell': []}
+        t[side] = items
+        body = {'data': {'from': day, 'to': day, 'broker_activity_transaction': t}}
+        return body, b'', 1
 
 
 @pytest.fixture()
@@ -109,6 +104,22 @@ def test_dates_come_from_the_price_calendar_and_existing_rows_are_kept(pg):
     assert loader(pg, events).pending_dates() == [str(D1), str(D2)]
 
 
+def test_a_gap_older_than_the_lookback_window_is_planned_whole(pg):
+    """ERRORS M753: the newest broker date 40 days back, prices every day since: every price date after it is planned,
+    not only the last GAP_LOOKBACK_DAYS (the round of 2026-12-13 skipped the three oldest days of a 24-session gap)."""
+    newest = TODAY - timedelta(days=40)
+    gap = [TODAY - timedelta(days=k) for k in (38, 35, 31, 20, 1)]
+    pg.execute('DELETE FROM public."IDX_Broker_Summary"')
+    pg.execute('DELETE FROM public."Price_Stock_Indonesia_IDX"')
+    with pg.cursor() as cur:
+        cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s,%s,%s)',
+                        [(d, s, 'daily') for d in [newest, *gap] for s in SYMS[:3]])
+    pg.execute('''INSERT INTO public."IDX_Broker_Summary" VALUES (%s,'AAAA','YP','Domestic','Regular',1,0,1,1,0,1,
+                  1,NULL,1,0)''', (newest,))
+    assert bi.GAP_LOOKBACK_DAYS < 38
+    assert loader(pg, []).pending_dates() == [str(d) for d in sorted(gap)]
+
+
 def test_a_round_loads_the_missing_dates_once_and_leaves_other_symbols(pg):
     pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
     pg.execute('''INSERT INTO public."IDX_Broker_Summary" VALUES (%s,'AAAA-W','YP','Domestic','Regular',10,0,10,1,0,1,
@@ -151,18 +162,32 @@ def test_long_codes_are_found_fetched_checked_and_loaded(pg):
     stored = pg.execute('''SELECT count(*), count(DISTINCT "Symbol") FROM public."IDX_Broker_Summary"
         WHERE "Symbol" IN ('AAAABQCZ6A','BBBB-W')''').fetchone()
     assert stored == (8, 2)
-    assert any(e == 'long_codes_checked' for e, _ in events)
+    assert any(e == 'activity_date_fetched' and k['long_codes'] == 2 for e, k in events)
 
 
-def test_sources_that_disagree_stop_the_date(pg):
+def test_a_filter_stockbit_never_answers_stops_the_date_and_writes_nothing(pg, monkeypatch):
+    """ERRORS M1066: Stockbit answers a throttled ask "200" without the date; asked again after each wait, then the date
+    stops naming the filter, and nothing of it is written (never stored as a day with no trades)."""
     pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
-    LONG['codes'], LONG['disagree'] = ['AAAABQCZ6A'], True
+    monkeypatch.setattr(bi.activity_fetch, 'WAITS', (0, 0))
+    THROTTLE['left'] = 10 ** 6
     try:
-        with pytest.raises(ValueError, match='disagree'):
+        with pytest.raises(ValueError, match='not answered after 3 asks'):
             loader(pg, []).run()
     finally:
-        LONG['codes'], LONG['disagree'] = [], False
+        THROTTLE['left'] = 0
     assert pg.execute('''SELECT count(*) FROM public."IDX_Broker_Summary" WHERE "Date" = %s''', (D1,)).fetchone()[0] == 0
+    assert pg.execute("SELECT state FROM public.stockbit_full_broker_import_status WHERE trade_date = %s", (D1,)).fetchone()[0] == 'failed'
+
+
+def test_a_throttled_ask_answered_later_is_loaded(pg, monkeypatch):
+    pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
+    monkeypatch.setattr(bi.activity_fetch, 'WAITS', (0, 0, 0))
+    THROTTLE['left'] = 2
+    events = []
+    result = loader(pg, events).run()
+    assert result['rows'] == 2 * 800 and THROTTLE['left'] == 0
+    assert any(e == 'activity_date_fetched' and k['throttled'] == 2 for e, k in events)
 
 
 def test_switch_off_keeps_four_letter_symbols_only(pg, monkeypatch):

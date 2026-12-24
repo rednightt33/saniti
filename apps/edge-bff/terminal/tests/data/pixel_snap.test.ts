@@ -1,4 +1,4 @@
-/* Re-check wf_c2fe2424-bf4/terminal:NEW-1: the label boxes of Alpha Extract and Alpha Divergence (and a broker's tag at a
+/* Re-check wf_c2fe2424-bf4/terminal:NEW-1: the label boxes of EDGE Extract and EDGE Divergence (and a broker's tag at a
    line's end) on whole pixels of their canvas. At device scale 1.25 and 1.5 the bottom edge of 12 of 46 boxes was off
    the grid by 0.027-0.05 device px: the height was not snapped. Every edge (left, top, right, bottom) is now on the grid,
    at the device ratios 1, 1.25, 1.5, 2 and 3 and at a pane's own fractional ratios (135 rows for 135.19 media px). */

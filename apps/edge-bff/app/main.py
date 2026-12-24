@@ -388,6 +388,9 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-TERMINAL-ALERTS A4: the exchange with the alert-worker (none while ALERT_WORKER_URL is unset)
         if alerts.start_loop(auth.owner_principal):
             started['tasks'].append(asyncio.create_task(alerts.loop.run()))
+        # EXEC-ALERT-TELEGRAM: the site's own alert bot and its messages (none without TELEGRAM_ALERT_BOT_TOKEN)
+        if alerts.telegram.ready:
+            started['tasks'].append(asyncio.create_task(alerts.telegram.run()))
         # EXEC-ALERT-LINE-GAP step 7: the worker's reading time and live source read every minute and told to Telegram, by
         # the beta only (the worker serves both sites: one reader, one message per event; app/alert_health.py)
         if alert_watch.ready:
@@ -492,6 +495,7 @@ def create_app(settings=None, store=None, orc=None):
             backtests.loop.stop()
         if alerts.loop:
             alerts.loop.stop()
+        alerts.telegram.stop()
         alert_watch.stop()
         if pattern_scan.loop:
             pattern_scan.loop.stop()
@@ -519,6 +523,7 @@ def create_app(settings=None, store=None, orc=None):
         await support.aclose()
         await notices.aclose()
         await alert_watch.aclose()
+        await alerts.telegram.aclose()
         await sender.aclose()
         password_work.close()
 
@@ -530,6 +535,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
+    app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
@@ -832,6 +838,8 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/favicon-32.png')
     @app.get('/apple-touch-icon.png')
     @app.get('/edge-logo.svg')
+    @app.get('/brand-dark.svg')            # the user 2026-12-19: the top-left mark in the dark theme (logo B)
+    @app.get('/brand-light.svg')           # the user 2026-12-19: the light theme's top-left mark (logo A as drawn); the favicon's stripes larger
     async def favicon(request: Request):
         name = request.url.path.lstrip('/')
         media = 'image/svg+xml' if name.endswith('.svg') else 'image/png'
@@ -1051,11 +1059,6 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/api/terminal/v1/{path:path}')
     async def terminal_read(path: str, request: Request, p: Principal = Depends(terminal_read_gate)):
         return await forward_terminal('GET', path, request, p)
-
-    # UD199 (the user 2026-12-11: "Go with option B"): the reference lists the Terminal page reads at every load
-    # (terminal/src/data/live.ts liveData `reference(...)`, tests/test_first_reads.py) start with its frame's document
-    for name in ('tickers', 'brokers', 'logos', 'fixed_income'):
-        shell_files.first_read(app, 'terminal', f'/api/terminal/v1/reference/{name}')
 
     @app.post('/api/terminal/v1/{path:path}')
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):

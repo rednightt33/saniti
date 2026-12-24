@@ -17,6 +17,7 @@ import { asOf } from '../../../backtest/src/core/datafile.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { ema, isN, sma } from '../../../terminal/src/calc/indicators.ts';
 import type { Num } from '../../../terminal/src/calc/indicators.ts';
+import { spreadBefore } from '../../../terminal/src/calc/deviation.ts';
 import type { HistoryClass, IndicatorRef, MetricRef, ParamMap, PatternRef, PriceField, TransformRef } from './contract.ts';
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG, metricSpec, resolveCatalogParams, transformSpec } from './catalog.ts';
@@ -57,7 +58,8 @@ export type GapUnit = 'price' | 'pct' | 'sd';
       OPERATORS.md 1: today is set against the past spread and never widens it).
     null wherever base_t or x_t is missing. A value at t reads base_t, x_t and the N sessions before t only (no
     look-ahead). Each window is summed afresh, no running sum (the zScore rule): the value equals a brute-force reading,
-    and a window where the price sat on the line reads S_t exactly 0, so missing, never a huge value. */
+    and a window where the price sat on the line reads S_t exactly 0, so missing, never a huge value. The spread is
+    terminal/src/calc/deviation.ts spreadBefore, which the Terminal's deviation bands draw too (EXEC-REFINE-23DEC D25). */
 export function gap(base: In, x: In, close: In, unit: GapUnit, n: number): Series {
   whole(n, 'gap: length', 2);
   const N = base.length, o = nul(N);
@@ -66,9 +68,8 @@ export function gap(base: In, x: In, close: In, unit: GapUnit, n: number): Serie
     if (b === null || v === null) continue;
     if (unit === 'price') { o[t] = b - v; continue }
     if (unit === 'pct') { if (v !== 0) o[t] = (b / v - 1) * 100; continue }
-    let sq = 0, count = 0;
-    for (let j = Math.max(0, t - n); j < t; j++) { const c = at(close, j), w = at(x, j); if (c !== null && w !== null) { sq += (c - w) * (c - w); count++ } }
-    if (count >= 2 && sq > 0) o[t] = (b - v) / Math.sqrt(sq / count);
+    const spread = spreadBefore(close, x, t, n);
+    if (spread !== null) o[t] = (b - v) / spread;
   }
   return o;
 }
@@ -129,7 +130,7 @@ export const rollingMin = (x: In, n: number): Series => rollingExtreme(x, n, fal
 /** rising_run(x): the number of consecutive bars ending at i with x[t] > x[t - 1]; 0 when x[i] <= x[i - 1]; null when
     x[i] or x[i - 1] is missing. The legacy MACD "hup" is STATE rising_run(histogram) gt 2 (report 6.9.1). */
 /** in_categories(x, values): 1 where x is one of the values (the chosen categories' values), else 0; null where x is
-    missing (EXEC-PINE-INDICATORS, Alpha KAMA's colour). */
+    missing (EXEC-PINE-INDICATORS, EDGE KAMA's colour). */
 export function inCategories(x: In, values: ReadonlySet<number>): Series {
   const n = x.length, o = nul(n);
   for (let i = 0; i < n; i++) { const v = at(x, i); if (v !== null) o[i] = values.has(v) ? 1 : 0 }

@@ -18,7 +18,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 0. First pass with the probe (UI)
 
-- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
   a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
   run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
@@ -42,6 +42,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.
+- [ ] **[KS-40]** Each new or changed table with its real figures: the gaps between neighbouring columns are equal (within
+  1.5 px where the box has the room), every head ends or starts on the edge its figures share, and both still hold after a
+  sort by three columns and a scroll to the list's middle (no cell cut: the widths come from every row, not the drawn ones).
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
@@ -82,10 +85,16 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-12]** A part that is built again (a timeframe, a ticker, a live rebuild, a page of a list) leaves every list that
+  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091).
 - [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
-  nodes that show it; no file read that the loading rule does not list; a drag (column border, splitter, edge) applied once
+  nodes that show it; no file read that the loading rule does not list; the layouts of a press counted (M1089: a handful, not one
+  per reading); what a press will surely ask, and no plan counts, asked when the pointer rests on it (M1087, M1088); a drag (column border, splitter, edge) applied once
   per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
   rule 3).
+- [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
+  its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
+  has are filled in and followed; opened from a neutral button it is complete.
 
 ## 3. Figures and data
 
@@ -114,7 +123,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 
 ## 5. Access, accounts and services
-
+- [ ] **[KS-24]** A page that builds itself again is tried in its frame, inside EDGE: after the build the shell's button in it, the
+  window's edges, the tabs' keys and menus still work (M1093).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended

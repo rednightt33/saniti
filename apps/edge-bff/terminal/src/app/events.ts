@@ -4,6 +4,7 @@
    Fixture: the reference's mock list. Live: idx_event_annotation's corporate actions (data/live.ts). */
 import type { Ctx } from './context';
 import { $, keyOf, store } from './context';
+import { holdView, watchEvery } from './firstView';
 import type { MarketEvent } from '../data/types';
 
 export const EVENT_TYPES = [
@@ -75,14 +76,17 @@ export function initEvents(ctx: Ctx) {
   // Locked (main.ts lockedPage), and an empty 24 px rail under the dates would read as "no events"
   const eventsLocked = (ctx.M.lockedData || []).includes('events');
   let sig = '';
+  // RF44: a chart frame of the grid shows no events layer (grid.css), so it never lays one out
+  const inFrame = document.documentElement.classList.contains('ml-cell');
   function layout() {
     raf = 0;
+    if(inFrame) return;
     if(railed) wrapEl.classList.toggle('ev-rail', pref.on && !eventsLocked);
     const ts = chart.timeScale(), pane = chart.panes()[0];
     const left = chart.priceScale('left').width(), H = pane ? pane.getHeight() : 0, W = ts.width();
     const rng = ts.getVisibleLogicalRange();
     sig = [left, H, W, $('chart').clientHeight, rng && rng.from.toFixed(2), rng && rng.to.toFixed(2), pref.on, TYPES.map(t => +pref.types[t.id]).join(''), EVENTS.length].join('|');
-    layer.replaceChildren(); tip.hidden = true; marks = [];
+    layer.replaceChildren(); if(!tip.hidden) tip.hidden = true; marks = [];     // RF44: written only when it changes
     if(!pref.on || !H || eventsLocked) return;
     const pts = EVENTS.filter(e => pref.types[e.type]).map(e => ({ e, x:ts.timeToCoordinate((e.at || e.date) as any) })).filter(p => p.x != null && p.x >= 0 && p.x <= W).sort((a, b) => (a.x as number) - (b.x as number));
     const groups: { x: number; items: MarketEvent[] }[] = [];
@@ -112,12 +116,13 @@ export function initEvents(ctx: Ctx) {
   chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);
   chart.timeScale().subscribeSizeChange(schedule);
   addEventListener('resize', schedule);
-  setInterval(() => {                                   // axis width / pane height change without any chart event (indicator panes, panel collapse)
+  watchEvery(() => {                                    // axis width / pane height change without any chart event (indicator panes, panel collapse)
     const ts = chart.timeScale(), pane = chart.panes()[0], r = ts.getVisibleLogicalRange();
     const now = [chart.priceScale('left').width(), pane ? pane.getHeight() : 0, ts.width(), $('chart').clientHeight, r && r.from.toFixed(2), r && r.to.toFixed(2), pref.on, TYPES.map(t => +pref.types[t.id]).join(''), EVENTS.length].join('|');
     if(now !== sig) schedule();
   }, 300);
   (window as any).marketLabEvents = { types:TYPES.map(t => t.id), set:setEvents, get:() => EVENTS.slice(), preference:() => JSON.parse(JSON.stringify(pref)) };
   renderList();
-  loadEvents().then(setEvents).catch(() => setEvents([]));
+  const first = loadEvents().then(setEvents).catch(() => setEvents([]));
+  if(pref.on && !eventsLocked && !inFrame) holdView(first);      // the rail and its marks (ERRORS M1080)
 }

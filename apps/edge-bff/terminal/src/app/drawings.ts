@@ -9,16 +9,19 @@
 import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
-import { onDispose } from './life';
+import { onDispose, ownTool } from './life';
+import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { ACTIVE_KEY, activeLayoutId } from './layouts';
+import { learnScope } from './layoutScope';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
 import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
+import { inBox, onPane } from './pickBox';
+import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -174,9 +177,7 @@ export function initDrawings(ctx: Ctx) {
      ticker's drawings. Save layout, Make a copy or the open layout deleted change it in place (onChange below); opening a
      layout reloads the page. The guest's page memory and the fixture's browser keys are keyed by the layout as well
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
-  const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
-  drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : activeLayoutId(store.get(ACTIVE_KEY)));
+  learnScope(ctx);
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
      the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
@@ -192,7 +193,9 @@ export function initDrawings(ctx: Ctx) {
     : key.startsWith('pane.') ? [key.split('.')[1], 'pane_' + key.split('.')[2]] : [key, 'chart'];
   const repo = {
     key: (symbol: string) => localKey(drawingScope.layout(), symbol),
-    load: async (symbol: string) => {
+    /** a set as the chart shows it; the first view waits for the sets it opens with (ERRORS M1080) */
+    load: (symbol: string) => { const p = repo.read(symbol); holdView(p); return p },
+    read: async (symbol: string) => {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
       const json = acct ? await acct.load(...where(symbol), repo.key(symbol)) : keep.get(repo.key(symbol)) || '[]';
@@ -246,7 +249,7 @@ export function initDrawings(ctx: Ctx) {
     if(base.backgroundColor){ o.backgroundColor = INK; o.transparency = Math.max(base.transparency ?? 0, 85); if(base.textColor === '#ffffff') o.textColor = '#ffffff' }
     return o;
   });
-  const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
+  const dm = ownTool(new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false }));
   patternPreview(dm);
   /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
      holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
@@ -270,7 +273,7 @@ export function initDrawings(ctx: Ctx) {
   /* ---- history: one snapshot per finished gesture / command ---- */
   /* RF36: a step is the layout's it was taken in; after Make a copy, or the open layout deleted, it does nothing */
   let scopeGen = 0;
-  const push = layoutHistory(Hist, () => scopeGen);
+  const push = layoutHistory(oneStep(Hist), () => scopeGen);   // the surfaces of one gesture are one step (ERRORS M1021)
   let base = dm.exportJSON(), pressed = false, timer: any = 0;
   const setDrawings = (json: string) => { dm.importJSON(json); base = dm.exportJSON(); repo.save(SYMBOL, base); listeners.forEach(fn => fn(base)); syncRemove() };
   const settle = () => {
@@ -306,10 +309,11 @@ export function initDrawings(ctx: Ctx) {
     if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
     return yes;
   };
-  const allIds = () => [...dm.drawings().map((d: any) => d.id), ...[...hosts].flatMap(h => h.m.drawings().map((d: any) => d.id))];
+  const managers = (): DrawManager[] => [dm, ...[...hosts].map(h => h.m)];
+  const allIds = () => managers().flatMap(m => m.drawings().map((d: any) => d.id));
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if((e.key !== 'Delete' && e.key !== 'Backspace') || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
-    const owners = [dm, ...[...hosts].map(h => h.m)].filter(m => m.selection().length);
+    const owners = managers().filter(m => m.selection().length);
     const ids = owners.flatMap(m => m.selection().filter((id: string) => !m.get(id)?.locked));
     if(!alertedBy(ids)) return;                                       // the library removes them as before
     e.preventDefault(); e.stopImmediatePropagation();
@@ -329,7 +333,7 @@ export function initDrawings(ctx: Ctx) {
     markTip.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8))}px`;
   }
   function hideMarkTip() { markTip.hidden = true }
-  let marksFrame = 0;
+  let marksFrame = 0, flash: { key: string; until: number } | null = null;
   function paintMarks() {
     marksFrame = 0;
     const m = ctx.alerts?.byDrawing(); marks.innerHTML = '';
@@ -337,7 +341,7 @@ export function initDrawings(ctx: Ctx) {
     let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
     /* the price chart's drawings, and (ERRORS M845) each indicator pane's, on its own series below the pane's top */
     const top = container.getBoundingClientRect().top;
-    const places: { set: string; m: any; series: any; dy: number }[] = [{ set:'chart', m:dm, series:candle, dy:0 }];
+    const places: { set: string; m: any; series: any; dy: number }[] = ctx.displayMode === 'return' ? [] : [{ set:'chart', m:dm, series:candle, dy:0 }];   // on Return its drawings are hidden (M1032)
     for(const h of paneHosts.values() as Iterable<any>) {
       const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect?.();
       if(r && h.inst?.on !== false && !h.inst?.fold) places.push({ set:`pane_${h.inst.pid}`, m:h.m, series:h.series, dy:r.top - top });
@@ -348,6 +352,7 @@ export function initDrawings(ctx: Ctx) {
       if(x === null || y0 === null) continue;
       const y = y0 + pl.dy;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
+      if(flash && flash.key === `${pl.set}/${d.id}` && Date.now() < flash.until) b.classList.add('dr-flash');   // L4: just shown from the Alerts panel
       b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
       /* ALERTS_MOCKUP box 1 (ERRORS M911): "1 alert · Crossing · Once per bar": what each alert does with this line (its
          condition's operator), not its name (the name can be long and is in the dialog) */
@@ -362,10 +367,14 @@ export function initDrawings(ctx: Ctx) {
     }
   }
   const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
+  /* EXEC-ALERT-LAYOUTS L4: the price scale settles after the view moved (its autoscale, a glide of smoothNav), and no event says
+     so: the marks are placed once more after the moves end, so a mark stays on its line */
+  let settleT: unknown;
+  const marksOnRange = () => { queueMarks(); restTimers.clear(settleT); settleT = restTimers.set(queueMarks, 350) };
   if(ctx.alerts) {
     ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
-    chart.timeScale().subscribeVisibleLogicalRangeChange(queueMarks);
-    onDispose(() => { cancelAnimationFrame(marksFrame); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(queueMarks) } catch(e) { /* the chart is gone */ } });
+    chart.timeScale().subscribeVisibleLogicalRangeChange(marksOnRange);
+    onDispose(() => { cancelAnimationFrame(marksFrame); restTimers.clear(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
   }
   /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
   const valueNow = (d: any, level?: number): number | null => {
@@ -409,7 +418,22 @@ export function initDrawings(ctx: Ctx) {
       if(id && !m.selection().includes(id) && !m.get(id)?.locked) m.select([id]);
     }, true);
   }
+  // what is chosen on several surfaces is one choice (drawChoice.ts); before grabOnPress, which chooses the drawing pressed
+  choiceOnPress(container, managers, () => [dm, ...[...paneHosts.values()].map(h => h.m)]);
   grabOnPress(() => dm, container);
+  /* EXEC-REFINE-23DEC D13: a box drawn with Ctrl or Cmd held (shared/smooth-nav.ts) selects the drawings in it, on every pane
+     and Flow chart it covers; a box without any clears the selection. Hidden drawings and those of another timeframe's list
+     are the library's `shown`, the same rule its own pointer follows */
+  ctx.pickDrawings = r => [{ m:dm, el:container }, ...hosts].forEach(({ m, el }: any) => {
+    const pane = (() => { try { return m.series.getPane().getHTMLElement() } catch { return null } })(); if(!pane) return;
+    const { w, h } = m.paneSize(), at = { left:el.getBoundingClientRect().left + m.chart.priceScale('left').width(), top:pane.getBoundingClientRect().top, w, h };
+    const b = onPane(r, at), seen: string[] = [];
+    if(b) for(const d of m.drawings()) { if(!m.shown(d)) continue;
+      const pts = (d.points || []).map((q: any) => { const x = m.coords.timeToX(q.time), y = m.coords.priceToY(q.price); return x == null || y == null ? null : { x, y } });
+      const whole = pts.length > 0 && pts.every((q: any) => q);         // the library draws and hits a drawing only with all its points
+      if(whole && inBox(pts, b, p => !!LibAny.hitTestKind(d, pts, p, w, h, m.coords, false))) seen.push(d.id) }
+    if(seen.length || m.selection().length) m.select(seen);
+  });
 
   /* ---- text editor ---- */
   const input = document.createElement('input');
@@ -453,12 +477,9 @@ export function initDrawings(ctx: Ctx) {
   const magnet = button('Magnet', svg('<path d="M9 7v7a5 5 0 0 0 10 0V7"/><path d="M9 7h3.5v7a1.5 1.5 0 0 0 3 0V7H19"/>'), () => { prefs.magnet = !prefs.magnet; store.set('ml.draw.magnet', prefs.magnet ? '1' : '0'); syncMagnet() });
   separator();
   const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), async () => {
-    const fsel = [...hosts].filter(h => h.m.selection().length), sel = dm.selection();
-    const ids = fsel.length ? fsel.flatMap(h => h.m.selection()) : sel.length ? [...sel] : allIds();
-    if(!await okToRemove(ids)) return;                                  // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
-    if(fsel.length) fsel.forEach(h => h.m.selection().forEach((id: string) => h.m.remove(id)));
-    else if(sel.length) sel.forEach((id: string) => dm.remove(id));
-    else { dm.clear(); hosts.forEach(h => h.m.clear()) }
+    const c = chosenOf(managers());
+    if(!await okToRemove(c.length ? c.map(x => x.id) : allIds())) return;   // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
+    removeChosen(managers());
   });
   /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "toggle ... taruh di bawah trash ... pop-up yang kita tambahkan tadi bisa di-hide",
      "Q1 - A"): hides or shows the filters on every indicator row (names and values stay); kept, and part of a layout */
@@ -491,9 +512,9 @@ export function initDrawings(ctx: Ctx) {
     magnet.dataset.label = prefs.magnet ? 'Magnet on (snaps to candles)' : 'Magnet off';
   }
   function syncRemove() {
-    const sel = dm.selection().length > 0 || [...hosts].some(h => h.m.selection().length > 0), any = dm.drawings().length > 0 || [...hosts].some(h => h.m.drawings().length > 0);
+    const n = chosenOf(managers()).length, sel = n > 0, any = managers().some(m => m.drawings().length > 0);
     rm.disabled = !sel && !any;
-    rm.dataset.label = sel ? 'Remove selected drawing' : 'Remove all drawings'; rm.setAttribute('aria-label', rm.dataset.label);
+    rm.dataset.label = sel ? n > 1 ? `Remove ${n} selected drawings` : 'Remove selected drawing' : 'Remove all drawings'; rm.setAttribute('aria-label', rm.dataset.label);
   }
   const fitBar = () => { bar.style.bottom = chart.timeScale().height() + 'px' };
   new ResizeObserver(fitBar).observe(container); fitBar();
@@ -681,7 +702,7 @@ export function initDrawings(ctx: Ctx) {
   const FLOW_TOOLS = new Set([...LINES.map(l => l.id).filter(id => id !== 'parallel-channel'), 'brush', 'text']);
   function attachFlow(fchart: any, fseries: any, fEl: HTMLElement, fkey: string) {
     const fwrap = fEl.parentElement as HTMLElement;
-    const fdm = new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
+    const fdm = ownTool(new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false }));
     const finput = document.createElement('input');
     finput.className = 'dr-text'; finput.hidden = true; finput.placeholder = 'Text'; finput.setAttribute('aria-label', 'Drawing text');
     fwrap.appendChild(finput);
@@ -703,7 +724,7 @@ export function initDrawings(ctx: Ctx) {
     const onUp = () => { if(fpressed){ fpressed = false; fqueue() } };
     window.addEventListener('pointerup', onUp);
     dragFinish(fdm, fEl);
-    grabOnPress(() => fdm, fEl);
+    choiceOnPress(fEl, managers, () => [fdm]); grabOnPress(() => fdm, fEl);
     fdm.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
     fdm.on('selection', syncRemove);
     /* the Text tool's editor, as on the price chart */
@@ -774,16 +795,9 @@ export function initDrawings(ctx: Ctx) {
      pane moves every axis of that pane set by hand, and a press on a drawing still never moves the chart */
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
-  /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
-  const homeTimer = setTimeout(() => { if(ctx.homeView) return; const r = chart.timeScale().getVisibleLogicalRange(); if(r) ctx.homeView = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
-  onDispose(() => clearTimeout(homeTimer));
-  function resetView() {
-    if(ctx.nav){ ctx.nav.reset(); return }                // glides back (app/smoothNav.ts), the price axes to the auto-fit
-    const home = ctx.homeView;
-    if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
-    else chart.timeScale().resetTimeScale();
-    ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));
-  }
+  /* the default view (chart.ts home), never the one the chart was left with (D27): it glides back (app/smoothNav.ts), the
+     price axes to the auto-fit */
+  const resetView = () => ctx.nav!.reset();
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
@@ -799,7 +813,8 @@ export function initDrawings(ctx: Ctx) {
   function pickHovered(mgrs: any[]) {
     for(const m of mgrs) {
       const id = m.hoveredId?.(); if(!id || !m.get(id)) continue;
-      if(!(m.selection().length === 1 && m.selection()[0] === id)) { mgrs.forEach(o => { if(o !== m && o.selection().length) o.select([]) }); m.select([id]) }
+      managers().forEach(o => { if(o !== m && o.selection().length) o.select([]) });
+      if(!(m.selection().length === 1 && m.selection()[0] === id)) m.select([id]);
       return m;
     }
     return null;
@@ -826,6 +841,43 @@ export function initDrawings(ctx: Ctx) {
     return { setId:c.o.set, drawingId:d.id, ...(layoutId ? { layoutId } : {}), kind:d.kind, name:DRAWING_NAMES[d.kind] ?? 'drawing',
       now:valueNow(d, d.kind === 'fib-retracement' ? 0.618 : undefined), ...(d.kind === 'fib-retracement' ? { level:0.618 } : {}), ...(ends ? { ends } : {}) };
   }
+  /* EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: "ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert
+     linenya"): a click on an alert in the Alerts panel shows its line: the chart moves to it when it is outside the view (its
+     time, and its price on a plain price scale), the line is chosen and its alarm mark marked for a moment. */
+  const REACHES = new Set(['ray', 'extended-line', 'horizontal-line', 'horizontal-ray']);
+  ctx.revealDrawing = (setId: string, drawingId: string) => {
+    const host: any = setId === 'chart' ? { m:dm, series:candle } : setId.startsWith('pane_') ? [...paneHosts.values()].find((h: any) => `pane_${h.inst?.pid}` === setId) : null;
+    const d = host?.m.get(drawingId);
+    if(!host || !d) return false;
+    const keys = ctx.dates.map((t: any) => keyOfTime(t) ?? '');
+    const at = (t: unknown) => { const k = keyOfTime(t as any) ?? ''; if(!k) return -1; const i = keys.findIndex(x => x >= k); return i < 0 ? keys.length - 1 : i };
+    const idx = ((d.points ?? []) as any[]).map(p => at(p.time)).filter(i => i >= 0);
+    const ts = chart.timeScale(), r = ts.getVisibleLogicalRange();
+    if(idx.length && r) {
+      /* in view: a line that reaches right from its first point (where its mark is), with the newest bars at the right edge as
+         the chart's own view keeps them when both fit in four times the view; any other drawing whole. The view never ends
+         past the newest bars' place (no blank chart beside them, UI_TABLES_LAYOUT). */
+      const lo = Math.min(...idx), hi = Math.max(...idx), span = r.to - r.from, pad = Math.max(3, span * 0.08);
+      const end = keys.length - 1 + Math.max(1, ctx.navHome!().to - dates.length);
+      const show = (from: number, to: number) => { if(to > end) { from -= to - end; to = end } ts.setVisibleLogicalRange({ from, to }) };
+      if(REACHES.has(d.kind)) {
+        if(lo < r.from || lo > r.to) { const from = Math.min(lo - pad, end - span); if(end - from <= span * 4) show(from, end); else show(lo - span * 0.3, lo + span * 0.7) }
+      } else if(lo < r.from || hi > r.to) { const w = Math.max(span, (hi - lo) * 1.4 + 10), mid = (lo + hi) / 2; show(mid - w / 2, mid + w / 2) }
+    }
+    /* its price in the pane's view, read once the moved view is drawn (its own scale first: the candles of the new view);
+       still outside, the scale takes the line in (a plain price scale only: a log or percent scale keeps its own) */
+    const priceIn = () => { try {
+      const ps = host.series.priceScale(), prices = ((d.points ?? []) as any[]).map(p => p.price).filter((v: unknown) => typeof v === 'number' && Number.isFinite(v)) as number[];
+      const pane = host.series.getPane?.().getHTMLElement?.(), h = pane?.clientHeight || 0, vr = ps.getVisibleRange?.();
+      const out = prices.some(v => { const y = host.series.priceToCoordinate(v); return y === null || y < 0 || y > h });
+      if(out && vr && ps.options().mode === 0) { const lo = Math.min(vr.from, ...prices), hi = Math.max(vr.to, ...prices), pad = (hi - lo) * 0.08; ps.setVisibleRange({ from:lo - pad, to:hi + pad }) }
+    } catch(e) { /* the scale keeps its view */ } marksOnRange() };       // the marks placed on the scale as drawn now
+    if(setId !== 'chart' || ctx.displayMode !== 'return') requestAnimationFrame(() => requestAnimationFrame(priceIn));   // a percent scale never takes a price in (M1032)
+    [dm, ...[...paneHosts.values()].map((x: any) => x.m), ...[...hosts].map(x => x.m)].forEach((m: any) => { if(m !== host.m && m.selection().length) m.select([]) });
+    host.m.select([drawingId]);
+    flash = { key:`${setId}/${drawingId}`, until:Date.now() + 2400 }; queueMarks(); setTimeout(queueMarks, 2500);
+    return true;
+  };
   ctx.alertTarget = () => {
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
     const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
@@ -835,11 +887,12 @@ export function initDrawings(ctx: Ctx) {
     /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
     const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
-    const sel = chosen.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
+    const every = chosenOf(managers());                                  // what the box chose on the Flow Timelines too
+    const sel = every.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
     menuEl.innerHTML = '';
     // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
     // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
-    const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
+    const one = sel === 1 && chosen.length === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
     if(target) {
       // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
       // ERRORS M995: a drawing that already has an alert offers that alert to edit, not a second one
@@ -850,9 +903,9 @@ export function initDrawings(ctx: Ctx) {
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);
     menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, async () => {
-      const ids = sel ? chosen.map(c => c.d.id) : dm.drawings().map((d: any) => d.id);
+      const ids = sel ? every.map(c => c.id) : dm.drawings().map((d: any) => d.id);
       if(!await okToRemove(ids)) return;
-      if(sel) chosen.forEach(c => c.o.m.remove(c.d.id)); else dm.clear();
+      if(sel) every.forEach(c => c.m.remove(c.id)); else dm.clear();
     });
     // ERRORS I2-01: the same question as the legend's Remove when a pane's lines have alerts
     ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, async () => { if(!await (Ind.okToRemoveAll?.() ?? true)) return; volCtl.setRemoved(true); Ind.removeAll() });
@@ -909,13 +962,13 @@ export function initDrawings(ctx: Ctx) {
       const el = menu();
       el.innerHTML = ''; ctxItem(iconReset, 'Reset chart view', '', true, resetFlow, el);
       if(fdm){                                                // EXEC-TERMINAL-FRESH: the Flow chart's own drawings
-        const sel = fdm.selection().length, n = sel || fdm.drawings().length;
+        const every = chosenOf(managers()), sel = every.length, n = sel || fdm.drawings().length;
         el.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
         ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0,
           async () => {
-            const ids = sel ? [...fdm.selection()] : fdm.drawings().map((d: any) => d.id);
+            const ids = sel ? every.map(c => c.id) : fdm.drawings().map((d: any) => d.id);
             if(!await okToRemove(ids)) return;                         // EXEC-TERMINAL-ALERTS A6
-            sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear();
+            if(sel) every.forEach(c => c.m.remove(c.id)); else fdm.clear();
           }, el);
       }
       el.hidden = false;
@@ -957,7 +1010,7 @@ export function initDrawings(ctx: Ctx) {
     const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
   } });
   function paneManager(host: PaneHost, series: any) {
-    const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
+    const m = ownTool(new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false }));
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
     m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
@@ -1036,7 +1089,7 @@ export function initDrawings(ctx: Ctx) {
   syncTool(null); syncMagnet(); syncRemove(); syncLineButton(); applyCursor();
 
   /* drawings are price-based: hide them while the chart shows % returns */
-  ctx.onDisplayMode = () => dm.setDrawingsVisible(ctx.displayMode !== 'return');
+  ctx.onDisplayMode = () => { dm.setDrawingsVisible(ctx.displayMode !== 'return'); if(ctx.alerts) queueMarks() };
 
   const loadChart = () => { const g = scopeGen; repo.load(SYMBOL).then(json => { if(g !== scopeGen) return; dm.importJSON(json); base = dm.exportJSON(); syncRemove(); queueMarks() }) };
   loadChart();

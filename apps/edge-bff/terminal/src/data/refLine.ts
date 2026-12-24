@@ -6,6 +6,7 @@
    contrast colour of the candles above the line or outside the band. */
 import { REF_SKIP, percentileOfLast, refOf, refRead } from '../calc/flow';
 import type { RefChoice } from '../calc/flow';
+import { refLineWords } from '../../../shared/alert-words';
 
 export { REF_SKIP, percentileOfLast, refOf };
 export type { RefChoice };
@@ -30,7 +31,7 @@ export function addRefLines(o: Record<string, any>, p: any, keys: readonly strin
    takes the colour its line has (`lineInk`); a Sell bar points down (`mirror`: "kalau batangnya sel, dibuat saja turun ke
    bawah"), its figures still positive; the reference line chosen beside each series. The contrast (UD188, the user
    2026-12-10: "tidak sama seperti block money ... bar-bar yang tidak ada di average line akan di grayed out. Tolong
-   disamakan"): as Alpha Block Money, every candle above its line orange and every other grey (#b0b8b4), bars and lines
+   disamakan"): as EDGE Block Money, every candle above its line orange and every other grey (#b0b8b4), bars and lines
    alike, on Bar Y, Bar N and FL34's STD band (its band colours give way while the contrast is on); both colours are the
    Style tab's ("Below the line", "Above the line"). EXEC-FL-SD-REF (the user 2026-12-15): a Standard deviation band is two
    lines in one colour, "+k SD (n)" and "−k SD (n)", and the contrast takes every candle outside it, above or below ("atas
@@ -39,8 +40,9 @@ export function addRefLines(o: Record<string, any>, p: any, keys: readonly strin
    the band is chosen (its style is made with the others when the indicator is added). Pure, so the tests read it. */
 export interface RefOpts { refKeys: readonly string[]; p: any; ink: boolean; fmt: (v: number) => string; band?: boolean }
 export const CONTRAST = '#ffa500', CONTRAST_GREY = '#b0b8b4';
-/** a number of standard deviations as the legend writes it (1, 1.5, 2.25) */
-const sdWord = (k: number) => String(Math.round(k * 100) / 100);
+/** a Reference line's choice as the settings that name it, its numbers inside their rules (refOf) */
+export const refParams = (c: RefChoice): Record<string, unknown> => c.kind === 'avg' ? { ref:'avg', ref_avg:c.n }
+  : c.kind === 'pctl' ? { ref:'pctl', ref_pct:c.q, ref_window:c.n } : { ref:'sd', ref_sd:c.k ?? 1, ref_sd_len:c.n };
 
 export function refOutputs(list: any[], { refKeys, p, ink, fmt, band }: RefOpts): any[] {
   if (!refKeys.length) return list;
@@ -53,8 +55,8 @@ export function refOutputs(list: any[], { refKeys, p, ink, fmt, band }: RefOpts)
       Object.assign(x, { contrast:true, paletteFrom:o.k + '_hit', palette:[CONTRAST_GREY, CONTRAST], paletteLabels:sd ? ['Inside the band', 'Outside the band'] : ['Below the line', 'Above the line'] }) }
     return x;
   });
-  const word = !c ? 'Reference' : c.kind === 'avg' ? `Average ${c.n}` : c.kind === 'pctl' ? `Percentile ${c.q} (${c.n})` : `+${sdWord(c.k ?? 1)} SD (${c.n})`;
-  const lower = sd ? `−${sdWord(c!.k ?? 1)} SD (${c!.n})` : 'Lower line', many = refKeys.length > 1;
+  // one wording with the alerts on this line (shared/alert-words.ts refLineWords)
+  const words = c && refLineWords(refParams(c)), word = words?.line ?? 'Reference', lower = words?.lower ?? 'Lower line', many = refKeys.length > 1;
   for (const k of refKeys) {
     const down = k === 'sell' && mirrorSell ? { mirror:true } : {};
     out.push({ k:k + '_ref', refOf:k, label:many ? `${word} ${k}` : word, r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', hidden:!c, ...down });

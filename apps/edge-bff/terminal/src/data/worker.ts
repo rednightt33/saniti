@@ -85,20 +85,23 @@ export function brokerData(docs: Columnar[], dates: string[], groups: Buckets | 
     }
   }
   const all = [...byDate.keys()].sort();
-  return { combos:[...combos.values()], flowFrom, flowTo, dates:all, rows:all.map(t => byDate.get(t)!), flow:flowRowsOf(docs, idx, N) };
+  return { combos:[...combos.values()], flowFrom, flowTo, dates:all, rows:all.map(t => byDate.get(t)!), flow:flowRowsOf(docs, idx, N, !!groups) };
 }
 
 /* EXEC-TERMINAL-FLOW-IND (user go 2026-10-30): the raw broker rows for the Flow indicators (calc/flow.ts FlowRows), one
    typed array per column, on the chart's candles (a weekly or monthly candle holds its sessions' rows). bf/sf are NaN in
    a file published before the transaction counts (the formulas that need them then give null). */
-export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number): FlowRows {
+/* The check of 2026-12-23 (D19): on a weekly or monthly chart a candle holds several days, so its rows also carry their own
+   day (`day`, YYYYMMDD): a period picked on the chart counts its own days, not the whole candles it touches */
+export type DayRows = FlowRows & { day?: Int32Array };
+export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number, days = false): DayRows {
   let n = 0;
   const codes = new Set<string>();
   for (const doc of docs) for (let k = 0; k < doc.d.length; k++) if (idx.has(doc.d[k])) { n++; codes.add(doc.b[k]) }
   const brokers = [...codes].sort(), at = new Map(brokers.map((b, k) => [b, k]));
-  const R: FlowRows = { n, N, t:new Int32Array(n), b:new Uint16Array(n), inv:new Uint8Array(n), brd:new Uint8Array(n),
+  const R: DayRows = { n, N, t:new Int32Array(n), b:new Uint16Array(n), inv:new Uint8Array(n), brd:new Uint8Array(n),
     bv:new Float64Array(n), sv:new Float64Array(n), bl:new Float64Array(n), sl:new Float64Array(n), bf:new Float64Array(n), sf:new Float64Array(n),
-    brokers, has:new Uint8Array(N) };
+    brokers, has:new Uint8Array(N), ...(days ? { day:new Int32Array(n) } : {}) };
   let j = 0;
   for (const doc of docs) {
     const { d, b, i: inv, m, bv, sv, bl, sl, bf, sf } = doc;
@@ -107,14 +110,27 @@ export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number
       R.t[j] = t; R.b[j] = at.get(b[k])!; R.inv[j] = investorIndex(inv[k]); R.brd[j] = boardIndex(m[k]);
       R.bv[j] = bv[k] || 0; R.sv[j] = sv[k] || 0; R.bl[j] = bl[k] || 0; R.sl[j] = sl[k] || 0;
       R.bf[j] = bf && bf[k] != null ? bf[k] : NaN; R.sf[j] = sf && sf[k] != null ? sf[k] : NaN;
+      if (R.day) R.day[j] = dayNumber(d[k]);
       R.has[t] = 1; j++;
     }
   }
   return R;
 }
+const dayNumber = (d: string) => Number(d.slice(0, 10).replace(/-/g, ''));
+/** the rows of the days from..to (dates, both included; no `to`: to the end) on the same candles; the rows as they are when
+    they carry no day of their own (a daily chart: a row's candle is its day) */
+export function rowsOfDays(R: DayRows, from: string, to: string | null): DayRows {
+  if (!R.day) return R;
+  const a = dayNumber(from), z = to ? dayNumber(to) : Infinity, keep: number[] = [];
+  for (let k = 0; k < R.n; k++) if (R.day[k] >= a && R.day[k] <= z) keep.push(k);
+  const pick = <T extends Int32Array | Uint16Array | Uint8Array | Float64Array>(x: T): T => { const o = new (x.constructor as any)(keep.length) as T; keep.forEach((k, j) => { o[j] = x[k] }); return o };
+  const has = new Uint8Array(R.N); for (const k of keep) has[R.t[k]] = 1;
+  return { n:keep.length, N:R.N, t:pick(R.t), b:pick(R.b), inv:pick(R.inv), brd:pick(R.brd), bv:pick(R.bv), sv:pick(R.sv), bl:pick(R.bl), sl:pick(R.sl), bf:pick(R.bf), sf:pick(R.sf),
+    brokers:R.brokers, has, day:pick(R.day) };
+}
 /** the buffers of a FlowRows, to move it to the page without a copy */
-export const flowBuffers = (R: FlowRows): ArrayBuffer[] =>
-  [R.t, R.b, R.inv, R.brd, R.bv, R.sv, R.bl, R.sl, R.bf, R.sf, R.has].map(a => a.buffer as ArrayBuffer);
+export const flowBuffers = (R: DayRows): ArrayBuffer[] =>
+  [R.t, R.b, R.inv, R.brd, R.bv, R.sv, R.bl, R.sl, R.bf, R.sf, R.has, ...(R.day ? [R.day] : [])].map(a => a.buffer as ArrayBuffer);
 
 export const rowsOf = (doc: Columnar) => {
   const n = doc[doc.columns[0]].length;
@@ -149,6 +165,10 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
     } catch (err) { return fail(err) }
     post({ id, type:'price', rows, ...(bars ? { bars } : {}) });
     if (priceFirst) startRest();
+    /* ERRORS M1080: the events (a few KB) are answered as they come, not behind the broker rows: the chart gives them a rail
+       of its own height. Their failure is still said after the broker rows (a failure ends the stages still waiting) */
+    let eventsFailed: { err: unknown } | null = null;
+    const eventsSaid = eventDocs.then(d => post({ id, type:'events', rows:d.flatMap(rowsOf) })).catch(err => { eventsFailed = { err } });
     // the broker data goes on the daily sessions; weekly and monthly candles group them (an intraday chart maps the daily
     // figures onto its candles on the page, timeframe.ts dayOfCandles)
     const dates = onto || rows.map(r => r.d), groups = tf === 'W' || tf === 'M' ? buckets(dates, tf) : null;
@@ -158,7 +178,8 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
       const b = brokerData(latest, dates, groups);
       post({ id, type:'broker', ...b }, [...b.combos.map(c => c.net.buffer), ...flowBuffers(b.flow)]);
     } catch (err) { return fail(err) }
-    try { post({ id, type:'events', rows:(await eventDocs).flatMap(rowsOf) }) } catch (err) { fail(err) }
+    await eventsSaid;
+    if (eventsFailed) fail((eventsFailed as { err: unknown }).err);
     try {
       const all = brokerData([...await Promise.all(older.map(download)), ...latest], dates, groups);
       post({ id, type:'brokerAll', ...all }, [...all.combos.map(c => c.net.buffer), ...flowBuffers(all.flow)]);

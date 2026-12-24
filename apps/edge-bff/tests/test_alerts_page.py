@@ -265,3 +265,59 @@ def test_ud467_a_held_flow_firing_shows_nothing_until_its_schedule_opens_then_to
                 browser.close()
     finally:
         stop()
+
+
+@pytest.mark.skipif(not os.path.exists(CHROMIUM), reason='no Chromium')
+def test_the_log_marks_a_clicked_firing_read_and_mark_all_read_is_plainly_a_button(settings, store, monkeypatch):
+    """The user 2026-12-19: "tulisan mark all read shud be somehow highlight that its a button" (ERRORS M1004) and "opsi juga
+    untuk klik row alert ya maka otomatis akan mark alert as read": on the Alerts page's Log, Mark all read is drawn as a
+    button (a border, as Export CSV), and a click on an unread firing marks that firing read (its dot, the "N new" count),
+    the others staying unread."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    built = ROOT / 'alerts/dist'
+    if not (built / 'index.html').exists():
+        pytest.skip('the Alerts page is not built (cd apps/edge-bff/alerts && npm run build)')
+    monkeypatch.setattr(main, 'ALERTS_APP', built)
+    monkeypatch.setattr(main, 'ALERTS_LAB_APP', ROOT / 'alerts/dist-lab')
+    from test_screener import serve
+    local, stop = serve(configured(settings), store)
+    try:
+        with store.connect() as c:
+            c.execute('DELETE FROM edge_bff.alert_events'); c.execute('DELETE FROM edge_bff.alerts')
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                page.locator('.side-nav button.nav-alerts').wait_for()
+                with store.connect() as c:
+                    owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
+                aid = put_alert(store, owner)
+                s = A.AlertStore(store, 'beta')
+                ids = [s.apply({'firing_id': f, 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4580}}, lambda k: _Can()) for f in ('g1', 'g2')]
+                assert all(ids)
+                errors = []
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.goto(local.origin + '/alerts-app/')
+                page.locator('[data-act="tab"][data-v="log"]').click()
+                page.locator('tr[data-ev].unread').first.wait_for(timeout=15000)
+                look = page.evaluate('''() => { const b = document.querySelector('[data-act="readall"]'), x = document.querySelector('a.btn[download]');
+                    const cs = getComputedStyle(b), cx = getComputedStyle(x);
+                    return { border: parseFloat(cs.borderTopWidth), color: cs.borderTopColor, same: cs.borderTopColor === cx.borderTopColor && cs.backgroundColor === cx.backgroundColor,
+                             icon: !!b.querySelector('svg'), text: b.textContent.trim() } }''')
+                assert look['border'] >= 1 and look['color'] not in ('rgba(0, 0, 0, 0)', 'transparent') and look['same'] and look['icon'] and look['text'] == 'Mark all read', look
+                assert page.locator('.newn').inner_text() == '2 new'
+                with page.expect_response(lambda r: r.url.endswith('/api/v1/alerts/log/read') and r.request.method == 'POST') as sent:
+                    page.locator('tr[data-ev].unread').first.click()
+                assert sent.value.ok and sent.value.request.post_data_json == {'ids': [sent.value.request.post_data_json['ids'][0]]}
+                page.wait_for_function("() => document.querySelectorAll('tr[data-ev].unread').length === 1")
+                assert page.locator('.newn').inner_text() == '1 new'
+                with store.connect() as c:
+                    read = c.execute('SELECT count(*) FILTER (WHERE read_at IS NOT NULL) AS r, count(*) AS n FROM edge_bff.alert_events WHERE owner_key=%s', (owner,)).fetchone()
+                assert (read['r'], read['n']) == (1, 2)                           # the clicked firing only
+                page.locator('[data-act="readall"]').click()
+                page.wait_for_function("() => !document.querySelector('.newn') && !document.querySelector('tr[data-ev].unread')")
+                assert errors == []
+            finally:
+                browser.close()
+    finally:
+        stop()

@@ -7,8 +7,10 @@
 import { floatAt } from '../ui/floatPlace';
 
 /** an option: `t` its words in the list; on the button, `label` (else t) and, in grey, `pre` before it ("Series") and `sub` at
-    its right ("Close", "15 minutes"): the mockup's fields (ERRORS M911) */
-export interface PickOpt { v: string; t: string; icon?: string; hint?: string; side?: string; off?: string | null; head?: boolean; label?: string; sub?: string; pre?: string; foot?: boolean; sideIcon?: string; sep?: boolean }
+    its right ("Close", "15 minutes"): the mockup's fields (ERRORS M911). UD548: `settings` the name's own (on the button "name
+    (settings)", on a second line where they do not fit: fitNames), `note` grey after the words in the list, `plain` a
+    heading that is a name (as it is written, not in capitals) */
+export interface PickOpt { v: string; t: string; icon?: string; hint?: string; side?: string; off?: string | null; head?: boolean; label?: string; sub?: string; pre?: string; foot?: boolean; sideIcon?: string; sep?: boolean; settings?: string; note?: string; plain?: boolean }
 
 // the mockup's svg.op: 20 px, stroke 1.4, in the text's colour (ERRORS M911)
 const svg = (d: string) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -29,6 +31,8 @@ export const OP_ICONS: Record<string, string> = {
   // ALERT_LINE_GAP_MOCKUP box 1: a line, a dashed line above (below) it at a distance, an arrow across the distance
   above_by: svg('<path d="M2 15h16"/><path d="M2 9h16" stroke-dasharray="2 2"/><path d="M10 14V4"/><path d="M7.5 6.5L10 4l2.5 2.5"/>'),
   below_by: svg('<path d="M2 5h16"/><path d="M2 11h16" stroke-dasharray="2 2"/><path d="M10 6v10"/><path d="M7.5 13.5L10 16l2.5-2.5"/>'),
+  // UD545: the line between two dashed ones, an arrow out to each
+  either_by: svg('<path d="M2 10h16"/><path d="M2 5h16M2 15h16" stroke-dasharray="2 2"/><path d="M10 8.5V1.5M10 11.5v7"/><path d="M8 3.5l2-2 2 2M8 16.5l2 2 2-2"/>'),
   moving_up: svg('<path d="M3 16L16 4"/><path d="M11.8 3.8L16 4l-.2 4.2"/>'),
   moving_down: svg('<path d="M3 4l13 12"/><path d="M15.8 11.8L16 16l-4.2-.2"/>'),
   moving_up_pct: svg('<path d="M3 16L13 6"/><path d="M9.5 5.6L13 6l-.4 3.4"/><circle cx="14.5" cy="13" r="1.3"/><circle cx="18" cy="17" r="1.3"/><path d="M18.5 12l-4.5 5.5"/>'),
@@ -66,9 +70,12 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
   btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', label);
   const cur = opts.find(o => o.v === value && !o.head && !o.foot) ?? opts.find(o => !o.head && !o.foot && !o.off);
   btn.innerHTML = `${cur?.icon ?? ''}${cur?.pre ? '<span class="al-pick-k al-pick-pre"></span>' : ''}<span class="al-pick-t"></span>${cur?.sub ? '<span class="al-pick-k"></span>' : ''}${CHEV}`;
-  (btn.querySelector('.al-pick-t') as HTMLElement).textContent = cur?.label ?? cur?.t ?? '';
+  const words = `${cur?.label ?? cur?.t ?? ''}${cur?.settings ? ` (${cur.settings})` : ''}`;
+  (btn.querySelector('.al-pick-t') as HTMLElement).textContent = words;
+  if (cur?.settings) { btn.dataset.name = cur.label ?? cur.t; btn.dataset.settings = cur.settings }
   if (cur?.pre) (btn.querySelector('.al-pick-pre') as HTMLElement).textContent = cur.pre;
   if (cur?.sub) (btn.querySelector('.al-pick-k:not(.al-pick-pre)') as HTMLElement).textContent = cur.sub;
+  btn.title = [cur?.pre, words, cur?.sub].filter(Boolean).join(' ');   // a name longer than its box is read whole here (KS-01)
   btn.dataset.fk = label;                                  // the dialog gives it the focus back after drawing again (ERRORS I2-06)
   btn.dataset.value = cur?.v ?? '';
   btn.onclick = () => {
@@ -76,7 +83,7 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
     closePick(false);
     const pop = document.createElement('div'); pop.className = 'al-pop'; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', label);
     for (const o of opts) {
-      if (o.head) { const h = document.createElement('div'); h.className = 'al-pop-head'; h.textContent = o.t; pop.appendChild(h); continue }
+      if (o.head) { const h = document.createElement('div'); h.className = `al-pop-head${o.plain ? ' al-pop-name' : ''}`; h.textContent = o.t; pop.appendChild(h); continue }
       // a line under the options saying why some are not there (ALERTS_MOCKUP box 5: a Flow alert's triggers)
       if (o.foot) { const n = document.createElement('div'); n.className = 'al-pop-note'; n.textContent = o.t; pop.appendChild(n); continue }
       if (o.sep) pop.appendChild(Object.assign(document.createElement('div'), { className: 'al-pop-sep' }));   // a line before it (box 6)
@@ -84,7 +91,8 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
       b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.v === cur?.v)); b.dataset.v = o.v;
       if (o.off) { b.disabled = true; b.title = o.off; b.setAttribute('aria-disabled', 'true') }
       b.innerHTML = `${o.icon ?? ''}<span class="al-pop-txt"><span class="al-pop-t"></span>${o.hint ? '<span class="al-pop-h"></span>' : ''}</span>${o.side || o.off ? '<span class="al-pop-side"></span>' : ''}`;
-      (b.querySelector('.al-pop-t') as HTMLElement).textContent = o.t;
+      const t = b.querySelector('.al-pop-t') as HTMLElement; t.textContent = o.t;
+      if (o.note) t.append(' ', Object.assign(document.createElement('span'), { className: 'al-pop-n', textContent: o.note }));
       if (o.hint) (b.querySelector('.al-pop-h') as HTMLElement).textContent = o.hint;
       const side = b.querySelector('.al-pop-side') as HTMLElement | null; if (side) side.textContent = o.off ? 'n/a' : o.side ?? '';
       if (o.sideIcon) b.insertAdjacentHTML('beforeend', `<span class="al-pop-side al-pop-sicon">${o.sideIcon}</span>`);
@@ -120,6 +128,19 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
     ((pop.querySelector('.al-pop-opt.on') ?? pop.querySelector('.al-pop-opt:not([disabled])')) as HTMLElement | null)?.focus({ preventScroll: true });
   };
   return btn;
+}
+/** UD548 (ERRORS M1034, KNOWN SLOP KS-01): the words of each choice under `root` as its box holds them: on one line where they
+    fit; an indicator's name with its settings under it, in grey, where they do not (`two`: false measures the one line
+    only); any other long name on as many lines as it needs. */
+export function fitNames(root: HTMLElement, two = true) {
+  for (const b of root.querySelectorAll<HTMLElement>('.al-pick.al-sel')) {
+    const t = b.querySelector<HTMLElement>('.al-pick-t')!, { name, settings } = b.dataset;
+    b.classList.remove('al-two');
+    if (settings) t.textContent = `${name} (${settings})`;
+    if (!two || t.scrollWidth <= t.clientWidth) continue;
+    b.classList.add('al-two');
+    if (settings) t.replaceChildren(document.createTextNode(name!), Object.assign(document.createElement('span'), { className: 'al-pick-s', textContent: settings }));
+  }
 }
 /** every open list closed (the dialog closing, or painting itself again) */
 export const closePicks = () => closePick(false);

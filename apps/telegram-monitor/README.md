@@ -67,6 +67,15 @@ is the older cron's restart. `parse_postgres_restart` accepts only fixed shapes 
 times, memory, seconds, milliseconds, HTTP code, reason codes; never free text). The `execution_id` `pg-restart-<kind>-YYYYMMDDTHHMM-<event>` keeps it to one message per
 run and event; every report is sent, a success included.
 
+`Asset_Price_Daily` (EXEC-ASSET-DOOR F3, the user 2026-12-24: "Go, cek manual") is asked by `asset-price-cron` once a day: coins updated,
+new candles, failed, held and lost series, moves carried out, and the coins that stopped trading, each with the buttons
+**Pindah** and **Biarkan** (answered through `telegram-trigger`). `parse_asset_daily` accepts only its fixed shape: at most 20 names per
+list and 10 questions. It never starts the IDX publisher.
+
+`Asset_Redis_Live` (EXEC-ASSET-DOOR F4, the user 2026-12-24: "Go, Redis terpisah") is asked by `asset-redis-worker` only when something is
+wrong: no live price for 60 s (or an exchange with five coins or more for 15 minutes), its end, and a daily check (08:20 WIB) that
+found Redis unlike the database. `parse_asset_live` accepts only its fixed shapes. A clean day sends nothing.
+
 `IDX_Redis_Check` (EXEC-IDX-REDIS-PILOT plan 1.6, the user 2026-12-10) is asked by `idx-redis-worker` after its daily
 check at `IDX_CHECK_AT` (20:30 WIB): the session's closed live bars in Redis compared with the database, per timeframe
 (5m, 15m, 1h, 4h, D). Only the worker sees Redis, so the counts come in the request's `details`, and `parse_redis_check`

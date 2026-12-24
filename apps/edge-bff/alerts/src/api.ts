@@ -2,6 +2,7 @@
    every write carries the session's CSRF token (shared/edge-session.ts, as the Watchlist page's api.ts). A refusal keeps
    edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../shared/edge-session.ts';
+import type { LinkCode, TelegramState } from '../../shared/telegram-link.ts';
 import type { Alert, AlertEvent, Limits, Settings } from './types.ts';
 
 export class AlertsError extends Error {
@@ -44,10 +45,16 @@ export const api = {
   create: (a: Alert, name: string) => call<Alert>('POST', A, {
     name, message: a.message, ticker: a.ticker, timeframe: a.timeframe, conditions: a.conditions, trigger: a.trigger,
     expires_at: a.expires_at, notify: a.notify }),
-  bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', `${A}/bulk`, { action, ids }),
+  bulk: (action: 'pause' | 'resume' | 'delete' | 'telegram_on', ids: string[]) => call<{ changed: number }>('POST', `${A}/bulk`, { action, ids }),
   log: (days: number, before?: number) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean; since?: string }>('GET', `${A}/log?days=${days}${before ? `&before=${before}` : ''}`),
-  read: () => call<{ read: number }>('POST', `${A}/log/read`, {}),
+  /** the log's firings marked read: these (a row clicked, the user 2026-12-19), every unread one when none named */
+  read: (ids?: number[]) => call<{ read: number }>('POST', `${A}/log/read`, ids ? { ids } : {}),
   settings: () => call<{ settings: Settings }>('GET', `${A}/settings`),
+  /** EXEC-ALERT-TELEGRAM: the account's Telegram: its state, a one-time link, a test message, disconnected */
+  telegram: () => call<TelegramState>('GET', `${A}/telegram`),
+  telegramLink: () => call<LinkCode>('POST', `${A}/telegram/link`, {}),
+  telegramTest: () => call<{ sent: boolean }>('POST', `${A}/telegram/test`, {}),
+  telegramOff: () => call<TelegramState>('DELETE', `${A}/telegram`),
   putSettings: (s: Settings) => call<{ settings: Settings }>('PUT', `${A}/settings`, s),
   // ERRORS P2-08: the search the reader typed goes with it (the server filters the same words)
   csv: (days: number, ticker = '', q = '') => `${A}/log.csv?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}${q.trim() ? `&q=${encodeURIComponent(q.trim().slice(0, 100))}` : ''}`,

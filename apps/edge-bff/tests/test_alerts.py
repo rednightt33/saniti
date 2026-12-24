@@ -16,7 +16,7 @@ LINE = {'id': 'd1', 'type': 'trend-line', 'points': [{'time': '2026-10-01', 'pri
 RSI_CROSS = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'indicator', 'indicator': 'I13', 'output': 'rsi'},
                                                                               'op': 'crosses', 'rhs': {'value': 70}}}}
 ON_LINE = {'kind': 'drawing', 'subject': {'kind': 'price', 'field': 'close'}, 'op': 'crosses', 'drawing': {'set_id': 'chart', 'drawing_id': 'd1'}}
-NOTIFY = {'toast': True, 'browser': True, 'email': True, 'sound': 'chime'}
+NOTIFY = {'toast': True, 'browser': True, 'email': True, 'telegram': False, 'sound': 'chime'}
 
 
 def alert(**o):
@@ -749,3 +749,70 @@ def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, revs={a['alert_id']: renamed['revision']}) == 1
     with store.connect() as c:
         assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'seen': '2026-12-18'}
+
+
+def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_the_worker(app, store):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names the chart's
+    indicator each source was read from; edge-bff checks and keeps it, the worker never sees it (its check, its feed), and a
+    layout's deletion counts the alerts that name one of its indicators."""
+    from app import drawing_sets
+    lay = 'lay_' + 'a' * 32
+    src = [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': lay}]
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[{**RSI_CROSS, 'src': src}]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert 'src' not in app.calls[-1]['conditions'][0]                          # the worker's check reads the test alone
+    assert a['conditions'][0]['src'] == src and app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['conditions'][0]['src'] == src
+    assert 'src' not in A.AlertStore(store, 'beta').feed()[0]['conditions'][0]  # nor does its feed
+    # a change of the conditions (the Terminal following the indicator's new settings) keeps it
+    moved = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'lhs': {**RSI_CROSS['test']['signal']['lhs'], 'params': {'length': 21}}}}, 'src': src}
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [moved], 'revision': a['revision']})
+    assert r.status_code == 200, r.text
+    assert r.json()['conditions'][0]['src'] == src and r.json()['conditions'][0]['test']['signal']['lhs']['params'] == {'length': 21}
+    with store.connect() as c:
+        assert drawing_sets.alerts_reading(c, owner(store), lay) == 1 and drawing_sets.alerts_reading(c, owner(store), 'lay_' + 'b' * 32) == 0
+
+    def field(cond):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond]))
+        return r.status_code, r.json()['error'].get('field')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.rhs', 'iid': '0123456789abcdef'}]}) == (422, 'conditions[0].src[0].at')   # a value, not a source
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': 'XYZ'}]}) == (422, 'conditions[0].src[0].iid')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': 'mine'}]}) == (422, 'conditions[0].src[0].layout_id')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
+    assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')
+    # UD548: only the line of a distance in Std dev follows the indicator's Deviation bands (`bands`)
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'bands': True}]}) == (422, 'conditions[0].src[0].bands')
+
+
+def test_ud548_a_condition_on_an_indicators_deviation_bands_says_so_in_src(app, store):
+    """UD548 (the user 2026-12-24: "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
+    currently applied?"; "Go, bangun sesuai gambar"): an alert on a Flow line's Deviation bands follows the bands' own settings,
+    so `src` says it is on them (`bands` true), on the line of a distance in Std dev and nowhere else."""
+    line = {'kind': 'flow', 'metric': 'FL17', 'output': 'value', 'params': {}}
+    def cond(unit, bands, at='test.signal.lhs.of'):
+        args = {'unit': unit, 'base': 'close', **({'length': 20} if unit == 'sd' else {})}
+        return {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'transform', 'fn': 'gap', 'of': line, 'args': args}, 'op': 'crosses', 'rhs': {'value': 2}}},
+                'src': [{'at': at, 'iid': '0123456789abcdef', 'bands': bands}]}
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond('sd', True)]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert a['conditions'][0]['src'] == cond('sd', True)['src'] and 'src' not in app.calls[-1]['conditions'][0]
+    for bad in (cond('sd', False), cond('sd', 'yes'), cond('pct', True)):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[bad]))
+        assert (r.status_code, r.json()['error'].get('field')) == (422, 'conditions[0].src[0].bands'), bad
+        assert 'Std dev' in r.json()['error']['message']
+
+
+def test_the_ways_an_alert_reaches_the_person_are_the_pages_own_list():
+    # KNOWN_SLOP KS-24: one list of channels (shared/alert-words.ts), and every reason a message did not go has its words in the Log
+    import re
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1]
+    names = re.search(r'export const CHANNELS = \[([^\]]*)\] as const', (here / 'shared/alert-words.ts').read_text())[1]
+    assert tuple(re.findall(r"'(\w+)'", names)) == A.CHANNELS
+    words = (here / 'alerts/src/model.ts').read_text()
+    migration = (here.parents[1] / 'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text()
+    ends = re.search(r"status IN \('pending', 'sending', 'sent', ([^)]*)\)", migration)[1]
+    for status in re.findall(r"'(\w+)'", ends):
+        assert f"telegram_{status}: '" in words, status

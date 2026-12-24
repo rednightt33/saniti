@@ -17,6 +17,8 @@
    there is one chart, nothing of the grid stays in the browser and the button asks for EDGE's box; an arrangement above
    the plan's number of charts asks for it too. A chart frame's own asks (app/locked.ts) are passed on to EDGE. */
 import { store } from '../context';
+import { pickTicker } from '../pick';
+import { pageLong } from '../life';
 import { followTab, symbolNow } from '../tab';
 import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
@@ -150,8 +152,29 @@ export function startGrid() {
   /** one frame holds the pointer at a time: a frame left holding it would cover the page (and the other charts) */
   const only = (k: number) => { for (const fr of S.frames) if (fr && fr.k !== k && !modal[fr.k]) setPE(fr.k, false); if (k) setPE(k, true) };
   const release = (k: number) => { modal[k] = false; setPE(k, false) };
-  /** a pop-up of a frame is open: a fixed or absolute element outside its chart and toolbar that can be seen */
+  /** a pop-up of a frame is open: a fixed or absolute element outside its chart and toolbar that can be seen.
+      EXEC-REFINE-17DEC RF44 (ERRORS M1006): the answer is kept until something outside the frame's chart and toolbar changes
+      (a pop-up opens or closes there), so the 250 ms tick no longer reads the computed style of every element of the chart the
+      pointer is on (it cost the frame its smoothness while that chart was dragged, zoomed or hovered: its legend changes inside
+      the chart, which no pop-up depends on) */
+  const scans = new WeakMap<Document, { v: number; seen: number; up: boolean }>();
   function popupOpen(d: Document) {
+    let s = scans.get(d);
+    if (!s) {
+      const st = { v:1, seen:0, up:false }; s = st; scans.set(d, st);
+      /* ERRORS M1090: chart 1 built again in place (a timeframe, a ticker) ends the observers of its life; this one watches a
+         frame, so it is the page's */
+      pageLong(new MutationObserver(recs => { if (st.seen !== st.v) return;
+        const wrap = d.querySelector('.chart-wrap'), bar = d.querySelector('header.tvbar');
+        // once more after a pop-up's opening or closing transition (its opacity read mid-way)
+        for (const r of recs) if (!(wrap?.contains(r.target) || bar?.contains(r.target))) { st.v++; setTimeout(() => { st.v++ }, 400); return } }))
+        .observe(d, { subtree:true, childList:true, attributes:true, attributeFilter:['hidden', 'class', 'style', 'open', 'aria-hidden'] });
+    }
+    if (s.seen === s.v) return s.up;
+    s.seen = s.v; s.up = popupScan(d); return s.up;
+  }
+  function popupScan(d: Document) {
+    try { performance.mark('terminal:grid-popup-scan') } catch { /* marks are optional */ }   // counted by view_work_check.mjs
     const wrap = d.querySelector('.chart-wrap'), bar = d.querySelector('header.tvbar');
     for (const el of Array.from(d.body.querySelectorAll('*')) as HTMLElement[]) {
       if (wrap?.contains(el) || bar?.contains(el) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
@@ -178,9 +201,9 @@ export function startGrid() {
       const w = f.contentWindow as any, d = f.contentDocument!;
       const empty = (t: any) => { const wrap = d.querySelector('.chart-wrap'); return !t || t === d.documentElement || t === d.body || !!(wrap && t !== wrap && t.contains?.(wrap)) };
       release(k);
-      const s = new URLSearchParams(w.location.search).get('s');      // a ticker chosen in the chart (app/search.ts) reloads it with its own `s`
-      /* RF19: that is the user's change of chart k: the lead (the grid asks for the ticker it wants before it reloads a
-         chart, so a reload of its own never differs here) */
+      const s = new URLSearchParams(w.location.search).get('s');      // a ticker chosen in the chart is in its address (app/tab.ts followTab)
+      /* RF19: loaded again on a ticker the grid did not ask for (built in place: watch() below): the user's change of chart k,
+         the lead */
       if (s && s !== S.cells[k]?.s) { S.cells[k] = { s }; keep(); setLead(k, { t:s }) }
       on(d, 'pointermove', e => { if (empty(e.target)) { if (!modal[k]) release(k) } else only(k) }, true);
       on(d, 'pointerdown', e => { gestureAt = Date.now(); if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
@@ -205,7 +228,9 @@ export function startGrid() {
     const c0 = list.find(c => c.k === 0);
     /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
     document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
-    mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
+    /* ERRORS M1008: chart 1 starts the chart's gap under its cell's top (RF39 --chart-top, terminal.css), so it is that much shorter: it
+       ended 8 px inside the cell below in a vertical arrangement */
+    mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:calc(${c0.h}px - var(--chart-top, 0px))!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-notes,.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
     S.frames.forEach(fr => { if (fr) { fr.f.style.display = 'none'; fr.size = null } }); S.cellRects = {};
@@ -324,7 +349,7 @@ export function startGrid() {
     t.click(); setTimeout(mirror, 80);
   }, true);
 
-  /* ---- changing one chart: its timeframe in place; its ticker by a reload of that chart, as the Terminal does ---- */
+  /* ---- changing one chart: its timeframe in place; its ticker as well (app/pick.ts, UD604) ---- */
   function setTf(k: number, tf: string) {
     if (!TF_LIST.includes(tf)) return;
     const doc = k === 0 ? document : win(k)?.document as Document | undefined;
@@ -332,8 +357,9 @@ export function startGrid() {
     if (k === 0) { passMain = true; try { b?.click() } finally { passMain = false } } else b?.click();
   }
   function setSymbol(k: number, t: string) {
-    if (k === 0) { for (const j of [1, 2, 3]) if (want[j]?.t) { S.cells[j] = { s:want[j].t! } } keep(); store.set('ml.symbol', t); followTab(t); setTimeout(() => location.reload(), 0); return }
+    if (k === 0) { for (const j of [1, 2, 3]) if (want[j]?.t) { S.cells[j] = { s:want[j].t! } } keep(); pickTicker(t, symOf(0)); return }
     S.cells[k] = { s:t }; keep();
+    if (ctxOf(k)) { win(k).__mcChart.pick(t); return }       // built already: in place, as its own search does
     const fr = S.frames[k]; if (fr) fr.f.src = frameSrc(k);   // RF19: a chart not built yet starts on it (frameSrc)
   }
 
@@ -371,10 +397,11 @@ export function startGrid() {
       const was = last[k]; last[k] = s;
       if (!was) continue;
       if (was.tf !== s.tf) setLead(k, { tf:s.tf });         // the user's change of chart k
-      if (was.t !== s.t) setLead(k, { t:s.t });
+      /* a ticker chosen in chart k is built in place (UD604): the grid keeps it as the chart's */
+      if (was.t !== s.t) { if (k && S.cells[k]?.s !== s.t) { S.cells[k] = { s:s.t }; keep() } setLead(k, { t:s.t }) }
     }
     /* RF19: the switches are a state: every chart of the arrangement (those behind a maximised one too) is asked for the
-       lead's ticker and timeframe it does not show; chart 1 after the others (its ticker reloads the page) */
+       lead's ticker and timeframe it does not show */
     for (const { k, w } of asksFor(S.sync, lead, charts().map(k => ({ k, t:symOf(k), tf:tfOf(k) })), want, failed)) ask(k, w);
   }
   const toSec = (t: any) => typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t.slice(0, 10) + 'T00:00:00Z') / 1000 : t && t.year ? Date.UTC(t.year, t.month - 1, t.day) / 1000 : NaN;
@@ -551,6 +578,16 @@ export function startGrid() {
   }
   const layout: LayoutGridHook = {
     get:layoutGet, apply:layoutOpen,
+    start:(k, tf) => { S.active = k; if (tf) try { k ? localStorage.setItem(space(k) + 'ml.tf', tf) : store.set('ml.tf', tf) } catch { /* storage off: the chart keeps its own */ } keep(); held = null },
+    show:(k, tf) => {
+      select(k);
+      if (!tf || tfOf(k) === tf) { ctxOf(k)?.alerts?.refresh(); return }
+      if (ctxOf(k)) { setTf(k, tf); return }
+      /* a chart still being built has no button to press: it starts on the timeframe (a frame that has begun, once more) */
+      try { localStorage.setItem(space(k) + 'ml.tf', tf) } catch { /* storage off: it keeps its own */ }
+      if (S.sync.interval) setTf(0, tf);
+      const fr = S.frames[k]; if (fr) fr.f.src = frameSrc(k);
+    },
     held:() => R.known && R.on && count(S.a) <= R.max,
     ready:() => !!S.main && shown().every(k => !!ctxOf(k)),
     watch:fn => { heard = fn; held = null },

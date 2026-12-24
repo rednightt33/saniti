@@ -7,7 +7,7 @@
    N4  the auto-fitted price axis glides while the view moves: no frame changes its range by more than a quarter;
    N5  a drag down the price axis widens it by hand; a double-click gives it back to the auto-fit in a glide (no jump);
    N6  a drag right on the date axis zooms in with its right end fixed; a double-click goes back to the first view;
-   N7  Ctrl + drag draws a box and fills the view with its dates and prices; Alt+R gives the first view back;
+   N7  Shift + drag draws a box and fills the view with its dates and prices; Alt+R gives the first view back;
    N8  a double-click in the plot still maximises the chart (the pane maximise, unchanged);
    N9  a drag on the Flow Timeline moves the price chart with it;
    N10 a trend line drawn by a drag, and a drawing dragged, never move the chart (the stand-in keeps the drawings);
@@ -49,9 +49,9 @@ const geo = await p.evaluate(() => { const n = document.getElementById('chart').
   return { x:box.x, w:box.width, lw:c.priceScale('left').width(), rw:c.priceScale('right').width(), plotW:c.timeScale().width(),
     panes:c.panes().map(pn => { const r = pn.getHTMLElement().getBoundingClientRect(); return [r.top, r.bottom] }) } });
 const cx = geo.x + geo.lw + geo.plotW * .55, cy = geo.panes[0][0] + 160;
-/* the logical position under a page x */
-const logicalAt = x => p.evaluate(x => { const n = document.getElementById('chart').__smoothNav, el = document.getElementById('chart');
-  return n.chart.timeScale().coordinateToLogical(x - el.getBoundingClientRect().left - n.chart.priceScale('left').width()) }, x);
+/* the logical position under a page x, from the range (coordinateToLogical rounds to a whole bar: with the point 0.2 of a bar past
+   a bar's middle a zoom that moves it 0.08, half a pixel, read as a whole bar) */
+const logicalAt = async x => { const v = await view(); return v.from + (x - geo.x - geo.lw) / geo.plotW * v.span };
 
 /* N1 */
 { await p.mouse.move(cx, cy); const at0 = await logicalAt(cx), s0 = (await view()).span;
@@ -102,11 +102,11 @@ const logicalAt = x => p.evaluate(x => { const n = document.getElementById('char
     { a:[a.from, a.to], drag:[m.from, m.to], back:[h.from, h.to], home }) }
 
 /* N7 */
-{ const a = await view(); await p.mouse.move(cx - 200, cy - 40); await p.keyboard.down('Control'); await p.mouse.down(); await p.mouse.move(cx, cy + 80, { steps:8 });
+{ const a = await view(); await p.mouse.move(cx - 200, cy - 40); await p.keyboard.down('Shift'); await p.mouse.down(); await p.mouse.move(cx, cy + 80, { steps:8 });
   const shown = await p.evaluate(() => { const b = document.querySelector('#chart .nav-box'); return !!b && !b.hidden && Math.round(b.getBoundingClientRect().width) });
-  await p.mouse.up(); await p.keyboard.up('Control'); await S(900); const z = await view();
+  await p.mouse.up(); await p.keyboard.up('Shift'); await S(900); const z = await view();
   await p.keyboard.press('Alt+KeyR'); await S(1000); const r = await view();
-  check('N7 Ctrl + drag zooms to the box (dates and prices), Alt+R gives the first view back', shown >= 190 && z.span < a.span * .5 && z.auto === false && (z.y[1] - z.y[0]) < (a.y[1] - a.y[0]) * .5
+  check('N7 Shift + drag zooms to the box (dates and prices), Alt+R gives the first view back', shown >= 190 && z.span < a.span * .5 && z.auto === false && (z.y[1] - z.y[0]) < (a.y[1] - a.y[0]) * .5
     && r.auto === true && Math.abs(r.span - a.span) < 2, { box:shown, before:[a.span, a.y], zoomed:[z.span, z.y], reset:[r.span, r.y] }) }
 
 /* N8 */

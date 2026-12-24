@@ -2,6 +2,7 @@
    (reference lines 2008-2045). */
 import type { Ctx } from './context';
 import { $ } from './context';
+import { watchEvery } from './firstView';
 
 export function initAxis(ctx: Ctx) {
   const { chart, candle, mainLine, closes, active, volCtl } = ctx;
@@ -40,6 +41,6 @@ export function initAxis(ctx: Ctx) {
       if(on === shown) return; shown = on;
       chart.priceScale('right', 0).applyOptions({ textColor:on ? chart.options().layout.textColor : 'rgba(0,0,0,0)', ticksVisible:on });
     };
-    setInterval(check, 300); requestAnimationFrame(check);
+    watchEvery(check, 300); requestAnimationFrame(check);
   }
 }

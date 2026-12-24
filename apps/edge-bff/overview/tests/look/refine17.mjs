@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark']) await step(`RF4 (${theme}) every selected
   await open(1384, theme);
   const m = await page.$$eval('.seg button:is(.on,[aria-pressed="true"])', b => b.filter(x => x.getClientRects().length).map(x => [getComputedStyle(x).backgroundColor, getComputedStyle(x).color]));
   must(m.length >= 3, `selected buttons: ${m.length}`);
-  const want = theme === 'dark' ? ['rgb(237, 237, 237)', 'rgb(17, 17, 17)'] : ['rgb(255, 255, 255)', 'rgb(23, 23, 23)'];
+  const want = theme === 'dark' ? ['rgb(240, 240, 240)', 'rgb(33, 33, 33)'] : ['rgb(255, 255, 255)', 'rgb(23, 23, 23)'];
   must(m.every(([b, c]) => b === want[0] && c === want[1]), JSON.stringify(m.slice(0, 4)));
 });
 for (const w of [1152, 1280, 1366, 1440, 1536]) await step(`L9 at ${w} px (the shell's frame 56 px narrower): no sideways scroll; each card head's controls inside it, no segmented control broken inside; the picker inside the window`, async () => {

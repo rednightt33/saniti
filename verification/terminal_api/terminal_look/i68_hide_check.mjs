@@ -18,8 +18,10 @@
        fits the screen;
      - saved with the chart: two patterns hidden stay hidden after a reload ("2 hidden"); the settings window's Reset keeps
        them; Show all brings both back;
-     - the selection: a click selects (the others faded, its Hide button with no hover), a click on the empty chart keeps it, a
-       click on another switches, a second click clears, Esc clears, Hide on the selected pattern clears it;
+     - the selection: a click selects (the others faded, its Hide button with no hover), a click on the empty chart clears it
+       (CP92, before: kept), a click on another switches, a second click clears, Esc clears, Ctrl+click adds another, Lock keeps
+       one selected through a click outside and Esc and after a reload (saved with the chart), Unlock lets it go, Hide on the
+       selected pattern clears it;
      - the axis (CP84 (1)): the target of the pattern in the default view widens the price axis to the series' room around the
        candles and the target (0.5 %); hidden, the axis is the candles' again; zoomed in until the target is past 1.3 times,
        the axis keeps the candles and "Target ↑" waits at the plot's top edge (4 px) at the target's x; a price axis the
@@ -33,7 +35,7 @@
    Exit 1 when a check fails; the report is OUT/i68_hide_check.json, the pictures OUT/*.png. */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -112,7 +114,7 @@ const inside = (p, g, avoid = []) => p.evaluate(({ g, avoid }) => { const I = wi
   return out.length ? out[Math.floor(out.length / 2)] : null }, { g, avoid });
 /* a point of the plot with no pattern under it (top band first), away from the Hide button */
 const empty = p => p.evaluate(() => { const I = window.__i68, P = I.prim, el = P.el.getBoundingClientRect(), lw = P.lw || P.leftW(), b = P.ui?.btn?.getBoundingClientRect();
-  const away = [b, document.querySelector('.cp-hidlist:not([hidden])')?.getBoundingClientRect(), document.querySelector('.chart-legend')?.getBoundingClientRect()].filter(r => r && r.width);
+  const away = [b, P.ui?.lockBtn && !P.ui.lockBtn.hidden ? P.ui.lockBtn.getBoundingClientRect() : null, document.querySelector('.cp-hidlist:not([hidden])')?.getBoundingClientRect(), document.querySelector('.chart-legend')?.getBoundingClientRect()].filter(r => r && r.width);
   for (const y of [90, 140, 200, 260, 320, 380]) for (let x = P.w * 0.15; x < P.w * 0.85; x += 20) { const px = el.left + lw + x, py = el.top + y;
     if (I.hit(x, y) !== null) continue; if (away.some(r => px > r.left - 40 && px < r.right + 40 && py > r.top - 40 && py < r.bottom + 40)) continue; return [px, py] }
   return null });
@@ -132,7 +134,8 @@ const overlap = (a, b) => !!a && !!b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3
    another, apart from A; T the active one whose target is in view */
 const { p, ctx, errors } = await open(1440);
 let s0 = await S(p);
-const cands = await p.evaluate(() => { const P = window.__i68.prim; return P.hits.map(h => ({ g:h.g, box:h.box, area:(h.box[2] - h.box[0]) * (h.box[3] - h.box[1]) })).filter(h => h.box[0] > 60 && h.box[2] < P.w * 0.8 && h.box[1] > 160) });
+/* a pattern with an area (a measured move, CP89, is lines only: no point inside it to hover) */
+const cands = await p.evaluate(() => { const P = window.__i68.prim; return P.hits.filter(h => h.poly.length).map(h => ({ g:h.g, box:h.box, area:(h.box[2] - h.box[0]) * (h.box[3] - h.box[1]) })).filter(h => h.box[0] > 60 && h.box[2] < P.w * 0.8 && h.box[1] > 160) });
 cands.sort((a, b) => b.area - a.area);
 const A = cands[0]?.g, B = cands.find(c => c.g !== A && (c.box[0] > cands[0].box[2] || c.box[2] < cands[0].box[0]))?.g ?? cands[1]?.g;
 const T = await p.evaluate(() => { const P = window.__i68.prim, ts = window.__mcChart.ctx.chart.timeScale(), vr = ts.getVisibleLogicalRange();
@@ -140,12 +143,16 @@ const T = await p.evaluate(() => { const P = window.__i68.prim, ts = window.__mc
 R.found = { A:await pattern(p, A), B:await pattern(p, B), T:await pattern(p, T), patterns:s0.hits.length };
 check('the default view holds patterns to work with (two apart, one active with its target in view)', A != null && B != null && T != null && A !== B, R.found);
 
-/* ---- 1. hover: the Hide button at the end of the name ---- */
+/* ---- 1. CP93 B (the user 2026-12-20: "B"): the hover shows the card only; a click selects, its Hide button at the end of the
+   name ---- */
 const pA = await inside(p, A);
 await hover(p, pA);
 let s = await S(p);
+const faded = await p.evaluate(() => window.__i68.prim.sels.size);
+check('hover: the card only (no button, nothing selected or lifted)', s.hot === A && !!s.card && !s.btn && faded === 0 && s.sel === null, { hot:s.hot, card:!!s.card, btn:s.btn, sels:faded });
+await p.mouse.click(pA[0], pA[1]); await p.waitForTimeout(250); s = await S(p);
 const nb = s.names[A], bx = nb && [s.el[0] + s.lw + nb[2] + 6, s.el[1] + nb[1]];
-check('hover lifts the pattern', s.hot === A, { hot:s.hot, A });
+check('a click selects the pattern and brings its buttons', s.sel === A && !!s.btn, { sel:s.sel, btn:s.btn });
 check('the Hide button at the end of its name label (1.5 px), 26 px tall', !!s.btn && !!nb && near(s.btn[0], bx[0]) && near(s.btn[1], bx[1]) && near(s.btn[3] - s.btn[1], 26, 0.6), { btn:s.btn, want:bx, name:nb });
 check('the Hide button inside the plot', !!s.btn && s.btn[0] >= s.el[0] + s.lw && s.btn[2] <= s.el[0] + s.lw + s.w && s.btn[1] >= s.el[1] && s.btn[3] <= s.el[1] + s.h, { btn:s.btn, el:s.el, lw:s.lw, w:s.w });
 const look = await p.evaluate(() => { const b = window.__i68.prim.ui.btn, c = getComputedStyle(b); return { text:b.textContent, h:b.getBoundingClientRect().height, bg:c.backgroundColor, border:c.borderTopWidth + ' ' + c.borderTopStyle, radius:c.borderTopLeftRadius, shadow:c.boxShadow, fs:c.fontSize, fw:c.fontWeight, svg:b.querySelector('svg').getBoundingClientRect().width } });
@@ -161,18 +168,18 @@ for (let k = 1; k <= 10; k++) path.push([pB[0] + (bc[0] - pB[0]) * k / 10, pB[1]
 const trail = [];
 for (const [k, q] of path.entries()) { await p.mouse.move(q[0], q[1]); await p.waitForTimeout(k === 5 ? 120 : 12); const t = await S(p); trail.push({ hot:t.hot, btn:t.btn, card:t.card }) }
 const moved = trail.filter(t => !t.btn || Math.abs(t.btn[0] - btn0[0]) > 0.5 || Math.abs(t.btn[1] - btn0[1]) > 0.5).length;
-check('crossing another pattern on the way: the hover stays and the button does not move', trail.every(t => t.hot === A) && moved === 0, { hots:[...new Set(trail.map(t => t.hot))], moved });
+check('crossing another pattern on the way: the selected pattern\'s button does not move', moved === 0, { hots:[...new Set(trail.map(t => t.hot))], moved });
 check('the card never covers the Hide button on the way', trail.every(t => !overlap(t.card, t.btn)), trail.filter(t => overlap(t.card, t.btn)));
 await p.waitForTimeout(250);
 const tip = await p.evaluate(() => { const b = window.__i68.prim.ui.btn, a = getComputedStyle(b, '::after'); return { opacity:a.opacity, content:a.content, bg:a.backgroundColor } });
 s = await S(p);
-check('on the button: its tooltip shows, the card is away, the hover stays', tip.opacity === '1' && tip.content === '"Hide this pattern from the chart · signals and alerts stay on"' && !s.card && s.hot === A, { tip, card:s.card, hot:s.hot });
+check('on the button: its tooltip shows, the card is away', tip.opacity === '1' && tip.content === '"Hide this pattern from the chart · signals and alerts stay on"' && !s.card, { tip, card:s.card, hot:s.hot });
 const tipShot = await shot(p, 'build_2_tooltip.png', chartClip(s));
 
-/* ---- 3. resting on another pattern 250 ms hands it the hover ---- */
+/* ---- 3. resting on another pattern 250 ms hands it the hover (its card); the button stays with the selected one ---- */
 await hover(p, pB); await p.waitForTimeout(400);
 s = await S(p);
-check('resting on another pattern 250 ms hands it the hover, its button with it', s.hot === B && !!s.btn && !!s.names[B] && near(s.btn[1], s.el[1] + s.names[B][1]), { hot:s.hot, btn:s.btn, name:s.names[B] });
+check('resting on another pattern 250 ms shows its card; the button stays with the selected pattern', s.hot === B && !!s.card && s.sel === A && !!s.btn && near(s.btn[0], btn0[0]) && near(s.btn[1], btn0[1]), { hot:s.hot, sel:s.sel, btn:s.btn, btn0 });
 
 /* ---- 4. Hide, the note, the chip, saved; Undo ---- */
 await hover(p, pA); await p.waitForTimeout(300); s = await S(p);
@@ -189,7 +196,7 @@ const hiddenShot = await shot(p, 'build_3_hidden.png', chartClip(s));
 Object.assign(BUILT, await styles(p, { 'Chip "N hidden"':'.ind-row .ind-cphid', 'Note':'.cp-note', 'Note Undo':'.cp-note button' }));
 await p.click('.cp-note button'); await p.waitForTimeout(200); s = await S(p);
 check('Undo brings it back (drawn, the chip gone, the note gone)', !s.hidden.length && s.hits.includes(A) && s.chip === null && s.note === null && !(await saved(p)).style?.cpHidden, s);
-await hover(p, pA); await p.waitForTimeout(300); await p.click('.cp-hide'); await p.waitForTimeout(5300); s = await S(p);
+await p.mouse.click(pA[0], pA[1]); await p.waitForTimeout(300); await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(5300); s = await S(p);
 check('the note goes after 5 s, the pattern stays hidden', s.note === null && s.hidden.includes(kA) && s.chip === '1 hidden', { note:s.note, hidden:s.hidden });
 
 /* ---- 5. the list ---- */
@@ -218,7 +225,7 @@ await p.click('.cp-hidlist .cp-hl-it button'); await p.waitForTimeout(250); s = 
 check('Show brings the pattern back and closes the emptied list; the chip goes', !s.hidden.length && s.hits.includes(A) && s.chip === null && (await list()) === null, { hidden:s.hidden, chip:s.chip });
 
 /* ---- 6. saved with the chart: two hidden, a reload, Show all ---- */
-for (const [g, pt] of [[A, pA], [B, pB]]) { await hover(p, pt); await p.waitForTimeout(400); const t = await S(p); if (t.hot === g && t.btn) await p.click('.cp-hide'); await p.waitForTimeout(200) }
+for (const [g, pt] of [[A, pA], [B, pB]]) { await p.mouse.click(pt[0], pt[1]); await p.waitForTimeout(400); const t = await S(p); if (t.sel === g && t.btn) await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(200) }
 s = await S(p);
 check('two patterns hidden: "2 hidden"', s.chip === '2 hidden' && s.hidden.length === 2, { chip:s.chip, hidden:s.hidden });
 await p.reload(); await ready(p); s = await S(p);
@@ -241,15 +248,41 @@ const e1 = await empty(p); await p.mouse.move(e1[0], e1[1], { steps:4 }); await 
 check('selected: its Hide button stays with no hover, at the end of its name', s.sel === A && s.hot === null && !!s.btn && !!s.names[A] && near(s.btn[0], s.el[0] + s.lw + s.names[A][2] + 6) && Object.keys(s.names).length === 1, { sel:s.sel, hot:s.hot, btn:s.btn, names:Object.keys(s.names) });
 const selShot = await shot(p, 'build_5_selected.png', chartClip(s));
 s = await click(e1);
-check('a click on the empty chart keeps the selection', s.sel === A, s.sel);
+check('a click on the empty chart clears the selection (CP92)', s.sel === null, s.sel);
+s = await click(pA);
 s = await click(pB);
 check('a click on another pattern selects that one', s.sel === B, s.sel);
 s = await click(pB);
 check('a second click on the selected pattern clears it', s.sel === null, s.sel);
 s = await click(pA); await p.keyboard.press('Escape'); await p.waitForTimeout(150); s = await S(p);
 check('Esc clears the selection', s.sel === null, s.sel);
+/* CP92: Ctrl+click adds another; Lock keeps one selected (saved with the chart, after a reload too); Unlock lets it go */
+const sels = () => p.evaluate(() => [...window.__i68.prim.sels].sort((a, b) => a - b));
+await click(pA);
+/* B's point away from A's Hide and Lock buttons (in the plot's coordinates), so the Ctrl+click lands on the pattern */
+const btnsAt = await p.evaluate(() => { const P = window.__i68.prim, el = P.el.getBoundingClientRect(), lw = P.lw || P.leftW();
+  return [...document.querySelectorAll('.cp-hide:not([hidden])')].map(b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2 - el.left - lw, r.top + r.height / 2 - el.top] }) });
+const pB2 = (await inside(p, B, btnsAt)) ?? pB;
+await p.keyboard.down('Control'); await click(pB2); await p.keyboard.up('Control');
+let got = await sels();
+check('Ctrl+click adds a second pattern to the selection (both in colour)', got.length === 2 && got.includes(A) && got.includes(B), got);
+await click(await empty(p)); got = await sels();
+check('a click outside clears both', got.length === 0, got);
+await click(pA); { const e = await empty(p); await p.mouse.move(e[0], e[1], { steps:3 }) } await p.waitForTimeout(500);
+const lockBtn = await p.evaluate(() => { const h = document.querySelector('.cp-hide:not(.cp-lock):not([hidden])')?.getBoundingClientRect(), k = document.querySelector('.cp-lock:not([hidden])'); const r = k?.getBoundingClientRect();
+  return r && h ? { gap: r.left - h.right, top: r.top - h.top, text: k.textContent.trim(), pressed: k.getAttribute('aria-pressed') } : null });
+check('Lock stands beside Hide (6 px), "Lock", not pressed', !!lockBtn && near(lockBtn.gap, 6, 1) && near(lockBtn.top, 0, 0.6) && lockBtn.text === 'Lock' && lockBtn.pressed === 'false', lockBtn);
+await p.click('.cp-lock'); await p.waitForTimeout(200);
+await click(await empty(p)); await p.keyboard.press('Escape'); await p.waitForTimeout(150); got = await sels();
+const stLock = (await saved(p)).style?.cpLocked?.['SYNX|1h'] ?? [];
+check('locked: a click outside and Esc keep it selected; saved with the chart by its key', got.length === 1 && got[0] === A && stLock.includes(kA), { got, stLock });
+await p.reload(); await ready(p); got = await sels();
+const after = await p.evaluate(() => { const k = document.querySelector('.cp-lock:not([hidden])'); return k ? { text: k.textContent.trim(), pressed: k.getAttribute('aria-pressed') } : null });
+check('after a reload it is still selected, its button "Unlock" pressed', got.length === 1 && got[0] === A && after?.text === 'Unlock' && after.pressed === 'true', { got, after });
+await p.click('.cp-lock'); await p.waitForTimeout(200); await click(await empty(p)); got = await sels();
+check('Unlock lets it go: the next click outside clears it; nothing saved', got.length === 0 && !((await saved(p)).style?.cpLocked), { got });
 s = await click(pA); await p.mouse.move(e1[0], e1[1], { steps:3 }); await p.waitForTimeout(500);
-await p.click('.cp-hide'); await p.waitForTimeout(200); s = await S(p);
+await p.click('.cp-hide:not(.cp-lock)'); await p.waitForTimeout(200); s = await S(p);
 check('Hide on the selected pattern hides it and clears the selection', s.sel === null && s.hidden.includes(kA) && !s.btn, { sel:s.sel, hidden:s.hidden, btn:s.btn });
 
 /* ---- 8. time: a pan frame with a pattern hidden and one selected ---- */
@@ -274,12 +307,18 @@ await ctx.close();
 }
 
 /* ---- 9. the axis (CP84 (1)) ---- */
+/* the share of the pane the visible candles fill, read from the Terminal's one place for it (RF28, UD485 B) */
+const PRICE_FILL = +readFileSync(fileURLToPath(new URL('../../../apps/edge-bff/terminal/src/data/priceRoom.ts', import.meta.url)), 'utf8').match(/export const PRICE_FILL = ([\d.]+)/)[1];
+if (!(PRICE_FILL > 0 && PRICE_FILL < 1)) throw new Error('i68_hide_check: PRICE_FILL not read from priceRoom.ts');
 let nearShot, farShot;
 {
   const o = await open(1440), q = o.p;
-  const axis = () => q.evaluate(() => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
-    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / 0.7; return [r[0] - k * .22, r[1] + k * .08] };
-    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } });
+  const axis = () => q.evaluate(FILL => { const c = window.__mcChart.ctx, vr = c.chart.timeScale().getVisibleLogicalRange(), ax = window.__i68.axis(vr.from, vr.to), ps = c.chart.priceScale('left').getVisibleRange();
+    /* the price pane's auto-fit (terminal/src/data/priceRoom.ts `roomed`): the candles fill FILL of the pane, the room split
+       8 : 22 above and below, the lower end held at 0 for prices (ERRORS M1010: the 70 % fit was written here, RF28 made it 30 %) */
+    const room = r => { const k = ((r[1] - r[0]) || Math.abs(r[1]) * .02 || 1) / FILL, min = r[0] - k * (1 - FILL) * 22 / 30;
+      return [r[0] >= 0 && min < 0 ? 0 : min, r[1] + k * (1 - FILL) * 8 / 30] };
+    return { vr, ax, ps:ps && [ps.from, ps.to], want:ax && room(ax.range || ax.base) } }, PRICE_FILL);
   const close = (a, b) => !!a && !!b && Math.abs(a[0] - b[0]) <= 0.005 * (b[1] - b[0]) && Math.abs(a[1] - b[1]) <= 0.005 * (b[1] - b[0]);
   let x = await axis();
   check('the active pattern\'s target in view widens the axis: the series\' room around the candles and the target (0.5 %)', !!x.ax?.range && x.ax.taken.includes(T) && x.ax.range[1] > x.ax.base[1] && close(x.ps, x.want), x);
@@ -304,7 +343,12 @@ let nearShot, farShot;
   const tp = R.found.T.target;
   await q.evaluate(ti => window.__mcChart.ctx.chart.timeScale().setVisibleLogicalRange({ from:ti - 24, to:ti + 8 }), tp.i); await q.waitForTimeout(800);
   x = await axis(); s = await S(q);
-  const edge = s.edges.find(e => e[0] === T), tx = await q.evaluate(ti => window.__mcChart.ctx.chart.timeScale().logicalToCoordinate(ti), tp.i), ebw = edge && edge[1][2] - edge[1][0];
+  /* the target's x: its own bar's; a measured move's (CP89, a leg from the breakout to the target's level) where its leg
+     leaves the plot at the top */
+  const edge = s.edges.find(e => e[0] === T), ebw = edge && edge[1][2] - edge[1][0];
+  const tx = await q.evaluate(t => { const P = window.__i68.prim, D = P.d.patterns, ts = window.__mcChart.ctx.chart.timeScale(), X = i => ts.logicalToCoordinate(i + (D.off || 0));
+    const Y = v => P.series.priceToCoordinate(D.conv(v)), x0 = X(t.i); if (t.i1 === undefined) return x0;
+    const y0 = Y(t.v0), y1 = Y(t.v1); return x0 + (0 - y0) / (y1 - y0) * (X(t.i1) - x0) }, tp);
   check('zoomed in: the target past 1.3 times leaves the axis on the candles', x.ax && x.ax.range === null && !x.ax.taken.includes(T) && close(x.ps, x.want) && x.ps[1] < tp.v1, x);
   check('"Target ↑" waits at the plot\'s top edge (4 px, a step of 30 px down where the chart\'s note is) at the target\'s x (6 px before it, kept inside the plot)', !!edge && [4, 34, 64].includes(edge[1][1]) && near(edge[1][0], Math.max(2, Math.min(tx - 6, s.w - 4 - ebw)), 0.6), { edge, tx, w:s.w });
   cl = await clear();
@@ -320,9 +364,10 @@ for (const width of [1152, 390]) {
   const cs = await q.evaluate(() => { const P = window.__i68.prim; return P.hits.filter(h => h.box[0] > 20 && h.box[2] < P.w - 20).sort((a, b) => (b.box[2] - b.box[0]) - (a.box[2] - a.box[0])).map(h => h.g) });
   let pt = null, c = null; for (const g of cs) { pt = await inside(q, g); if (pt) { c = g; break } }
   if (!pt) { check(`${width}: a pattern to hover`, false, c); await o.ctx.close(); continue }
-  await hover(q, pt); await q.waitForTimeout(300); let t = await S(q);
-  check(`${width}: the Hide button inside the plot`, !!t.btn && t.btn[0] >= t.el[0] + t.lw - 0.5 && t.btn[2] <= t.el[0] + t.lw + t.w + 0.5 && t.btn[1] >= t.el[1] - 0.5, { btn:t.btn, el:t.el, lw:t.lw, w:t.w });
-  await q.click('.cp-hide'); await q.waitForTimeout(200);
+  await q.mouse.click(pt[0], pt[1]); await q.waitForTimeout(300); let t = await S(q);   // CP93 B: the buttons come with a click
+  const kb = await q.evaluate(() => { const r = document.querySelector('.cp-lock:not([hidden])')?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom] : null });
+  check(`${width}: the Hide and Lock buttons inside the plot`, !!t.btn && !!kb && [t.btn, kb].every(b => b[0] >= t.el[0] + t.lw - 0.5 && b[2] <= t.el[0] + t.lw + t.w + 0.5 && b[1] >= t.el[1] - 0.5), { btn:t.btn, lock:kb, el:t.el, lw:t.lw, w:t.w });
+  await q.click('.cp-hide:not(.cp-lock)'); await q.waitForTimeout(200);
   await q.click('.ind-row[data-def="chart_patterns"] .ind-cphid'); await q.waitForTimeout(200);
   const m = await q.evaluate(() => { const r = document.querySelector('.cp-hidlist').getBoundingClientRect(); return { l:r.left, r:r.right, t:r.top, b:r.bottom, vw:innerWidth, vh:innerHeight, sw:document.documentElement.scrollWidth } });
   check(`${width}: the list inside the screen, no sideways scroll`, m.l >= 0 && m.r <= m.vw && m.t >= 0 && m.b <= m.vh && m.sw <= m.vw, m);

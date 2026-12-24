@@ -2,6 +2,7 @@
    alerts at /api/v1/alerts through the one client of the account's saved objects (layoutsApi.ts savedClient: session,
    CSRF, the plan's refusals as their own words). The page holds no rule of its own: what an alert may hold is checked by
    edge-bff and the alert worker, and their refusal names the field and how to pass. */
+import type { LinkCode, TelegramState } from '../../../shared/telegram-link';
 import { savedClient } from './layoutsApi';
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
@@ -9,11 +10,13 @@ export type AlertTimeframe = '5m' | '15m' | '1h' | '4h' | '1D' | '1W' | '1M';
 /** a notification schedule (WIB): 24/7, market_hours (IDX sessions, Monday to Friday) or custom days (Monday 1) and hours */
 export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }
 /** an alert's notifications; `schedule`, the alert's own (UD343, ALERTS_MOCKUP box 8), else the account's decides */
-export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
-export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
+export interface Notify { toast: boolean; browser: boolean; email: boolean; telegram?: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
+export interface DrawingRef { set_id: string; drawing_id: string; level?: number; layout_id?: string }
+/** EXEC-ALERT-LAYOUTS L1: the chart's indicator a source of the condition was read from (app/alertModel.ts SrcRef) */
+export interface SrcRef { at: string; iid: string; layout_id?: string }
 export type Condition =
-  | { kind: 'test'; test: Record<string, unknown> }
-  | { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef };
+  | { kind: 'test'; test: Record<string, unknown>; src?: SrcRef[] }
+  | { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef; src?: SrcRef[] };
 export interface AlertBody {
   name: string; message: string; ticker: string; timeframe: AlertTimeframe; conditions: Condition[];
   trigger: Trigger; expires_at: string | null; notify: Notify;
@@ -28,11 +31,17 @@ export interface AlertEvent {
   event_id: number; alert_id: string; alert_name: string; ticker: string; timeframe: string; fired_at: string;
   bar_time: string | null; data_date: string | null; late: boolean; message: string; sent: Record<string, string>; read_at: string | null;
 }
+/** the account's alerts, as its one list answers them */
+export interface AlertList { alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }
 export interface Limits { alerts: number; line_alerts?: number; emails_day: number | null; conditions: number; plan_limited?: boolean }
 
 const call = savedClient('/api/v1/alerts', 'alert');
 export const alertsApi = {
-  list: (ticker?: string) => call<{ alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
+  /** the opening page's reads, asked before the chart is there (main.ts askEarly) */
+  prime: () => { call.prime(''); call.prime('/settings') },
+  /** EDGE said a firing came: the next read is not one asked before it */
+  fresh: () => call.fresh(),
+  list: (ticker?: string) => call<AlertList>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
   create: (body: AlertBody) => call<Alert>('POST', '', body),
   get: (id: string) => call<Alert>('GET', `/${id}`),
   patch: (id: string, change: Partial<AlertBody> & { status?: 'active' | 'paused' }, revision: number) => call<Alert>('PATCH', `/${id}`, { ...change, revision }),
@@ -40,7 +49,12 @@ export const alertsApi = {
   bulk: (action: 'pause' | 'resume' | 'delete', ids: string[]) => call<{ changed: number }>('POST', '/bulk', { action, ids }),
   log: (days = 30, ticker?: string) => call<{ events: AlertEvent[]; unread: number; total?: number; more?: boolean }>('GET', `/log?days=${days}${ticker ? `&ticker=${encodeURIComponent(ticker)}` : ''}`),
   read: () => call<{ read: number }>('POST', '/log/read', {}),
+  /** the user 2026-12-19: the firings clicked in the Log marked read */
+  readSome: (ids: number[]) => call<{ read: number }>('POST', '/log/read', { ids }),
   settings: () => call<{ settings: Record<string, unknown> }>('GET', '/settings'),
+  /** EXEC-ALERT-TELEGRAM: the account's Telegram (none where the site has no bot), and a one-time link to it */
+  telegram: () => call<TelegramState>('GET', '/telegram'),
+  telegramLink: () => call<LinkCode>('POST', '/telegram/link', {}),
   putSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('PUT', '/settings', settings),
 };
 

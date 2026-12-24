@@ -54,7 +54,13 @@ describe('production bundle', () => {
   });
   it('links the EDGE icons that edge-bff serves', async () => {
     const html = await readFile(join(DIST, 'index.html'), 'utf8');
-    for (const [href, type] of [['/favicon.svg', 'image/svg+xml'], ['/favicon-32.png', 'image/png']]) expect(html).toMatch(new RegExp(`<link rel="icon" href="${href.replace(/[.+]/g, '\\$&')}(\\?v=\\d{8})?" type="${type.replace(/[.+]/g, '\\$&')}"`));   // the version: EXEC-FAVICON-SQUARE 2026-11-03
+    /* the icons' version as EDGE's own page carries it (ERRORS M1011: an eight-digit form written here; RF47 made it 20261219b) */
+    const shell = await readFile(join(ROOT, '../static/index.html'), 'utf8');
+    for (const [href, type] of [['/favicon.svg', 'image/svg+xml'], ['/favicon-32.png', 'image/png']]) {
+      const link = shell.match(new RegExp(`<link rel="icon" href="${href.replace(/[.+]/g, '\\$&')}(\\?v=[^"]+)?" type="${type.replace(/[.+]/g, '\\$&')}"`));
+      expect(link, `static/index.html links ${href}`).toBeTruthy();
+      expect(html).toContain(link[0]);
+    }
   });
   it.each([...FORMULA, ...FIXTURE_MARKERS])('has no trace of %s', async (_, re) => {
     expect(re.test(await text(DIST))).toBe(false);

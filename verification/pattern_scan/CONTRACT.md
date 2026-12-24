@@ -4,7 +4,7 @@ EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pat
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
 (`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
 PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
-button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50).
+button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50). Since CP95 (the user 2026-12-20, "A") Textbook is a tag on a row and in the chart's marks, never a filter; the segment over the matrix is the detection profile, Strict | Loose, which shows at once the stored screen of that profile.
 Every pattern is named "Potential <name>" on the page.
 
 CP55 B, CP56, CP57 (the user 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan; I68 hanya di Terminal"; "ketika
@@ -328,9 +328,16 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
   `POST /api/terminal/v1/bundle` (1D: the `price` dataset; 15m, 1h, 4h: the `timeframe` packs, keys on the exchange's
   clock by `utc_offset_seconds`), read by content (`shared/reference-file.ts`) and decoded by the Terminal's own code
   (`shared/price-rows.ts`), so the chart is drawn while the worker sleeps. The window: 1D 250, 4h 500, 1h and 15m 1,500
-  bars, or from 10 bars before the pattern's start, at most three windows. A dataset the plan does not hold shows the
+  bars, or as far back as the first view of the pattern needs (three times its length, at least 60 bars) and 10 bars
+  more, at most 6,000 bars (D5 of EXEC-REFINE-23DEC, 2026-12-23: `api.ts` `windowRows`; it was 10 bars before the
+  pattern's start, at most three windows). A dataset the plan does not hold shows the
   shell's words in the plot. The chart never asks the pattern-worker.
-- **The default view** (PS-R1, PS-R7) holds every candle of the default dates, every point of the pattern (the pole's
+- **The default view**, the first view of a clicked row and what every reset gives back, on every timeframe (D5 of
+  EXEC-REFINE-23DEC, UD516, the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
+  sejarah"; before it 0.8 of the length): before the pattern's first point (or the person's own pole start when earlier)
+  three times its length, first point to last, and at least 60 candles of history, or what the stock has; after the newest
+  bar half the bars from the first point to it, at least 10, empty for the target and the badges. A pattern whose last
+  point is the newest bar fills 22 % of the width. Its prices (PS-R1, PS-R7) hold every candle of those dates, every point of the pattern (the pole's
   start too, and one before the drawn bars), the person's own start, the lines' ends, the breakout and the invalidation,
   the target only if it widens the price axis by 1.3 times or less, and 10% room above and below (`model.ts` `homeX`,
   `homeY`).
@@ -359,6 +366,10 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
   where it was on the screen: the page keeps the height its scroll needs (a min-height on `#view`, given back as the page
   scrolls up or grows again) and the scroll makes up for a change of height above the control (the chart's card in the
   stacked layout); a change nobody started (a screen's result) keeps the scroll (`src/app.ts` `keepPlace`; `check.mjs` B1).
+- **The Pattern menu** (D6 of EXEC-REFINE-23DEC, the user 2026-12-23: "pindah ke atas tulisan select all dan only one"):
+  Select all and Only one stand over the list of patterns, in view while it scrolls under them, and come first in the Tab
+  order; a choice writes the marks in place, so its control keeps the focus and the list its scroll (`src/app.ts` `patPop`,
+  `patMarks`, `patRows`; `check.mjs` PM2).
 - **The search** (CP81, the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the box above the
   table reads every column as the table shows it (`src/model.ts` each column's `show`, `rowText`, `searchHit`): the ticker,
   the company's name and sector, the timeframe, the pattern's name ("resistance" finds Potential Resistance Breakout),

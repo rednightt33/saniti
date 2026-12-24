@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { WARM_WAIT_MS } from '../../shared/warming.ts';
 import { cachedBars, PatternScanError, runScan, runServedScan, unservedOf, warmRead } from '../src/api.ts';
+import { historyBars } from '../src/model.ts';
 import type { PatternScanApi, Result, ScanAnswer, Tf } from '../src/types.ts';
 
 const result: Result = { profile: 'strict', engine: 'cp-0.1.0', published_at: 'x', timeframes: {}, patterns: [] };
@@ -164,12 +165,19 @@ describe('the candles from the published files (CP70 B)', () => {
       () => bundleBars('BETQ', '1D', null, async () => { throw new Error('reference file: not the announced bytes') }).catch(x => x));
     expect(e.code).toBe('DATA_UNAVAILABLE'); expect(e.message).toMatch(/checksum/);
   });
-  it('the window: the newest year, or from 10 bars before the pattern\'s start, at most three windows (the worker\'s rule)', async () => {
-    const { windowRows, CHART_BARS, barsOf } = await import('../src/api.ts');
-    const rows = Array.from({ length: 1000 }, (_, i) => ({ d: `k${String(i).padStart(4, '0')}` }));
+  it('the window: the newest year, or as far back as the first view of the pattern needs (D5), at most MOST_BARS', async () => {
+    const { windowRows, CHART_BARS, MOST_BARS, barsOf } = await import('../src/api.ts');
+    const rows = Array.from({ length: 9000 }, (_, i) => ({ d: `k${String(i).padStart(4, '0')}` })), at = (i: number) => `k${String(i).padStart(4, '0')}`;
     expect(windowRows(rows, '1D').length).toBe(CHART_BARS['1D']);
-    expect(windowRows(rows, '1D', 'k0600')[0].d).toBe('k0590');
-    expect(windowRows(rows, '1D', 'k0000').length).toBe(3 * CHART_BARS['1D']);
+    expect(windowRows(rows, '1D', at(8960)).length).toBe(CHART_BARS['1D']);                    // 40 bars: 120 of history is in the year
+    // 300 bars to the newest (a long cup and its breakout): three times as many before it (they were cut at three windows, 750)
+    expect(windowRows(rows, '1D', at(8700))[0].d).toBe(at(8700 - 3 * 300 - 10));
+    for (const [tf, len] of [['1D', 200], ['4h', 260], ['1h', 700], ['15m', 1100]] as const) {
+      const w = windowRows(rows, tf, at(9000 - len)), i = w.findIndex(x => x.d === at(9000 - len));
+      expect(i, tf).toBeGreaterThanOrEqual(historyBars(len - 1));                                // the first view's history, whole
+    }
+    expect(windowRows(rows, '15m', at(5000)).length).toBe(MOST_BARS);
+    expect(windowRows(rows.slice(0, 90), '1D', at(40)).length).toBe(90);                       // a young stock: what exists
     const b = barsOf('BETQ', '4h', [{ d: '2026-12-14T09:00', o: 1, h: 2, l: 0.5, c: 1.5, v: null }], null);
     expect(b.t).toEqual(['2026-12-14 09:00']);
   });

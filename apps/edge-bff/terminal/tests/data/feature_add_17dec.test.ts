@@ -120,10 +120,12 @@ describe('FA3: a box row highlights its line, Ctrl+click adds, Esc clears; the h
 });
 
 describe('FA1: the legend\'s pick icon sets the indicator from a period picked on the chart (UD408, kept)', () => {
-  it('Loaders: the period, Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day', () => {
+  it('Loaders: the period, Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day, its end kept (EXEC-REFINE-23DEC D19: "Lines until End of pick")', () => {
     expect(def('FL51').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27', side:'load', top:'5', investors:['Foreign', 'Domestic'], lines:true });
-    expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05' });
+    expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27' });
     expect(DEFS.filter(d => d.pickPeriod).map(d => d.id).sort()).toEqual(['FL51', 'FL52']);
+    // EXEC-REFINE-23DEC D19: Alt+B gives its period to the ones that shade it (Ind.periodPicked), Loaders keeps its own
+    expect(DEFS.filter(d => d.pickPeriod && d.pickSpan).map(d => d.id)).toEqual(['FL52']);
     expect(DEFS.filter(d => d.pickPeriod).every(d => typeof d.pickLabel === 'string' && d.pickLabel.length <= 40)).toBe(true);
     // the settings it writes are the registry's own options
     const fl51 = (REG as any).indicators.find((r: any) => r.id === 'FL51');
@@ -276,7 +278,7 @@ describe('UD427 A: a C20 badge\'s text, white or the ink by contrast', () => {
   it('one rule for every C20 badge: the price chart\'s axis badges and line tags and the Broker inventory window read badgeInk, no white of their own', () => {
     const src = import.meta.glob(['../../src/app/indicators.ts', '../../src/app/invWindow.ts'], { query:'?raw', import:'default', eager:true }) as Record<string, string>;
     const ind = Object.entries(src).find(([f]) => f.endsWith('/indicators.ts'))![1], win = Object.entries(src).find(([f]) => f.endsWith('/invWindow.ts'))![1];
-    const endLabels = ind.slice(ind.indexOf('class EndLabels'), ind.indexOf('class EndLabels') + 6000);
+    const from = ind.indexOf('class EndLabels'), endLabels = ind.slice(from, ind.indexOf('\n}\n', from));   // the whole class, however long
     expect(endLabels.match(/badgeInk\(/g)?.length).toBe(2);                     // updateAllViews (the axis) and draw (the tags)
     expect(endLabels).not.toMatch(/ink:\s*pt\.o\.dom/);                       // the side no longer picks the text
     const ends = win.slice(win.indexOf('the end badges (C20)'), win.indexOf('the end badges (C20)') + 2500);

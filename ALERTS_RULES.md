@@ -20,12 +20,12 @@ data pasar.
 - Alert **Flow** (data broker) membaca data broker yang sudah **terbit** (biasanya sore/malam sesudah ronde broker),
   bukan harga live.
 
-## 2. Lima belas kondisi
+## 2. Enam belas kondisi
 
 Setiap kondisi membaca satu **garis** (harga Close/Open/High/Low, satu output indikator, satu output Flow, atau garis
 gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 
-**Silang dan banding (7):**
+**Silang dan banding (8):**
 1. **Crossing**: garis melintasi target, ke atas atau ke bawah. Contoh: Close melintasi 4.300 → berbunyi pada bar yang
    Close-nya pindah sisi dari bar sebelumnya.
 2. **Crossing Up**: melintasi ke atas saja (bar sebelumnya di bawah atau sama, bar ini di atas).
@@ -34,38 +34,55 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 5. **Less Than**: lebih kecil dari target pada bar ini.
 6. **Above By**: harga (Close, High, Low atau Open) paling sedikit X **di atas** sebuah garis di grafik harga.
 7. **Below By**: harga paling sedikit X **di bawah** garis itu.
+8. **Above or Below By** (UD545, user 23 Des "Go, bangun keduanya"): harga paling sedikit X dari garis itu, **ke arah mana
+   pun**. Satu alert untuk kedua sisi pita. Contoh: Close Above or Below By 2 Std dev Buy VWAP · Rolling berbunyi saat harga
+   keluar dari pita ±2 std dev di sekitar VWAP itu. X harus lebih dari 0; tepat X sudah berbunyi, sama dengan Above By.
 
-**Above By dan Below By** (EXEC-ALERT-LINE-GAP, nama disetujui user 18 Des; mockup `ALERT_LINE_GAP_MOCKUP.html` v1,
+**Above By, Below By dan Above or Below By** (EXEC-ALERT-LINE-GAP, nama disetujui user 18 Des; mockup `ALERT_LINE_GAP_MOCKUP.html` v1,
 "aight G thats good") mengukur jarak harga ke garis dalam salah satu dari tiga satuan:
 - **Price**: rupiah. Contoh: Close Above By 150 SMA (20) berbunyi bila Close ≥ SMA + 150.
 - **%**: persen dari nilai garis. Contoh: Low Below By 3% SMA (20) berbunyi bila Low ≤ SMA − 3% × SMA.
 - **Std dev**: kelipatan sebaran harga di sekitar garis itu sendiri, yaitu akar rata-rata kuadrat (harga − garis) selama
-  N bar terakhir (keputusan 1A; N bawaan 20, boleh 5 sampai 250, dihitung pada interval alert). Contoh: Close Above By
+  N bar **sebelum** bar yang dicek (keputusan 1A; N bawaan 20, boleh 5 sampai 250, dihitung pada interval alert; bar yang
+  dicek tidak ikut dihitung, supaya lonjakannya tidak melebarkan sebarannya sendiri). Contoh: Close Above By
   2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
   (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
-Keduanya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
+**Deviation bands** (UD548, user 24 Des): bila indikator Flow di chart menyalakan Deviation bands, angkanya terisi sendiri dari
+pita itu (Std dev dan jumlah bar), dengan catatan asalnya, dan alert ikut bila pitanya diubah. Bila Anda menulis angka sendiri,
+alert memakai angka Anda dan tidak ikut. Pita itu juga bisa dipilih sebagai garis: **Upper band** dan **Lower band** (contoh:
+Close Crossing Buy VWAP · Rolling Upper band berbunyi saat harga menembus pita atas), dan untuk Channel keduanya terisi
+langsung (Close Outside Channel … bands). Alert mengukur sebaran 5 sampai 250 sesi; pita di luar itu tidak bisa dipilih, dengan
+alasannya.
+Ketiganya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
 atau garis harga Flow seperti FL43). Untuk RSI, volume, garis di panel bawah, atau grafik tanpa garis harga, dialog
 menampilkannya **n/a** dengan alasannya. Rumusnya sama dengan Screener dan Backtest (transform `gap`).
 
 **Channel (4)** dengan batas atas dan bawah (angka atau garis, mis. Bollinger Upper dan Lower):
-8. **Entering Channel**: dari luar masuk ke dalam channel.
-9. **Exiting Channel**: dari dalam keluar.
-10. **Inside Channel**: berada di dalam channel pada bar ini.
-11. **Outside Channel**: berada di luar channel pada bar ini.
+9. **Entering Channel**: dari luar masuk ke dalam channel.
+10. **Exiting Channel**: dari dalam keluar.
+11. **Inside Channel**: berada di dalam channel pada bar ini.
+12. **Outside Channel**: berada di luar channel pada bar ini.
 
 **Gerakan (4)** dalam N bar:
-12. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
-13. **Moving Down**: turun paling sedikit X dalam N bar.
-14. **Moving Up %**: naik paling sedikit X% dalam N bar.
-15. **Moving Down %**: turun paling sedikit X% dalam N bar.
+13. **Moving Up**: naik paling sedikit X (satuan garisnya) dalam N bar. Contoh: RSI naik 10 dalam 5 bar.
+14. **Moving Down**: turun paling sedikit X dalam N bar.
+15. **Moving Up %**: naik paling sedikit X% dalam N bar.
+16. **Moving Down %**: turun paling sedikit X% dalam N bar.
 
 **Moving Up % dan Moving Down %** hanya ditawarkan untuk garis yang **tidak pernah di bawah nol** (harga, volume, RSI,
 dst.; keputusan user 6A). Untuk garis yang bisa negatif (mis. net buy Flow, MACD) dialog menonaktifkannya dan menyebut
 alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
-- **nilai** (harga, RSI, MACD, net Flow…): 15 kondisi di atas (Above By dan Below By hanya untuk harga);
-- **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
+- **nilai** (harga, RSI, MACD, net Flow…): 16 kondisi di atas (Above By, Below By dan Above or Below By hanya untuk harga);
+- **nilai Flow terhadap garis acuannya sendiri** (UD545; user 23 Des: "ketika value HI keluar dari, in this case percentile,
+  maka alert akan trigger"): selama **Reference line** indikator Flow menyala (Average, Percentile atau Standard deviation),
+  dialog menawarkan **Above …** dan **Below …** garis itu, dan untuk Standard deviation juga **Outside ±k SD**, dengan
+  angka garisnya di namanya ("Above Percentile 90 (40)"). Ini sebuah *keadaan*: **Starts** (hari pertama melewati garis)
+  atau **Holds for N bars**. Berlaku untuk ke-28 indikator Flow yang punya Reference line; pada indikator dua sisi, tiap
+  sisi punya sendiri ("Buy above Average 20"). Alert mengikuti garisnya: angka atau jenis garis diganti di indikator, alert
+  ikut. Bila garisnya dimatikan, alert tetap memakai garis terakhir. Pesan alert menyebut nilai dan garisnya;
+- **kejadian** (sinyal EDGE seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
 - **kategori** (mis. fase): **From … To …** (berganti dari satu kategori ke kategori lain).
@@ -74,6 +91,21 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
   CP55 B: pola hanya di Terminal dan halaman Pattern Scan), **FL49** dan **FL50** (Daily Quadrant, Rotation), pita STD
   **FL34** (+1 SD, −1 SD, Band) dan garis nol **FL55**/**FL56**; juga **FL31** (Insider Net Change), karena data insider
   tidak diterbitkan ke worker. Sebelumnya sebagian ditawarkan lalu ditolak saat Save (ERRORS M893).
+
+**Setelan indikator Flow yang dikirim ke worker** (ERRORS M1022): hanya setelan yang ikut menghitung angkanya
+(`flow_params` di `alert-output-kinds.json`, ditulis dari pemeriksaan worker sendiri). Setelan yang hanya menggambar (Plot, warna
+garis acuan, Deviation bands) tidak ikut. Garis Flow yang dimulai dari candle pertama di layar (FL18, FL19, FL20, FL44, FL45) belum
+bisa diberi alert sebelum tanggal mulainya dipilih (UD541).
+
+**Kotak alert yang dibuka dari sebuah indikator** (menu ⋯ indikator itu di legend, "Add alert on …"; UD548, user 24 Des
+"Go, bangun sesuai gambar"):
+- indikator yang garisnya di chart harga (SMA, Bollinger, VWAP, SuperTrend, garis harga Flow…) membuka sebagai **Price (Close) →
+  Crossing → garis itu**; rata-rata volume sebagai **Volume → Crossing → garisnya**; indikator di panel sendiri (RSI, MACD, net
+  Flow) dan sinyal tetap membuka pada nilainya sendiri;
+- daftar pilihannya hanya memuat harga dan **indikator itu**. Untuk membandingkan dua indikator, buka dari tombol **Alert** di
+  toolbar, **Alt+A**, atau **+** di panel Alerts: di sana semua indikator di chart tersedia;
+- Bollinger, Keltner, Donchian dan VWAP: Channel langsung terisi garis atas dan bawahnya;
+- **Donchian**: garisnya dibentuk High dan Low bar yang sama, jadi Upper hanya bisa Crossing Up dan Lower hanya Crossing Down.
 
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 
@@ -85,8 +117,13 @@ bisa diberi alert dan dihitung sama dengan garis VWAP di chart (ERRORS M908 A-01
 bisa dipilih sebagai garis alert seperti output lain. Pengaturannya (jenis MA, panjang, pengali BB) disebut di nama alert
 hanya bila garis smoothing dibaca (UD338 "Option B prime").
 
-**Parameter indikator disimpan bersama alert** (keputusan 7A): mengubah pengaturan indikator di chart sesudahnya tidak
-mengubah alert yang sudah dibuat. Nama bawaan alert memuat parameternya, mis. "RSI (14, close) Crossing 70".
+**Alert ikut pengaturan indikatornya** (UD464 nomor 5, user 2026-12-19: "alert should stick to value"; menggantikan
+keputusan 7A; EXEC-ALERT-LAYOUTS L1): alert yang dibuat pada indikator di chart mengingat indikator itu. Bila pengaturan
+indikator itu diubah (mis. RSI 14 menjadi 21), alertnya ikut membaca pengaturan baru, di semua ticker, dan nama bawaannya
+ikut berganti ("RSI (14, close) Crossing 70" menjadi "RSI (21, close) Crossing 70"); nama yang ditulis sendiri tidak diubah.
+Hanya indikator di layout yang sama: salinan layout lain tidak ikut. Menghapus indikator itu bertanya dulu (menyebut
+ticker alertnya) lalu menghapus alertnya; menghapus layout juga menghitung dan menghapus alert indikator layout itu. Alert
+yang dibuat sebelum aturan ini tetap dengan parameternya.
 
 ## 3. Alert pada gambar
 
@@ -109,6 +146,17 @@ punya alert, menunya "Edit alert on …" dan membuka alert itu, yang terbaru bil
 - Setiap pemberitahuan (toast, notifikasi browser, email, Log) menyebut **tanggal data** yang dibaca: "Broker data of
   Wed 16 Dec" untuk alert Flow, "15m bar of 10:30" (hari itu) atau "15m bar of Wed 09 Dec, 10:15" (hari sebelumnya) untuk alert harga, dengan " · late" bila terlambat
   (ERRORS M847).
+
+**Klik alert di panel Alerts** (kanan; EXEC-ALERT-LAYOUTS L4): alert pada gambar membawa chart ke garisnya, garis dipilih
+dan tanda jamnya disorot sebentar; garis di layout lain: catatan "This alert's line is on the layout …" dengan tombol Open
+layout; alert pada indikator: baris legend indikatornya disorot; alert ticker lain: Terminal pindah ke ticker itu lalu
+menunjukkannya; alert harga biasa tidak punya garis.
+
+**Klik alert di halaman Alerts** (barisnya atau Open chart; EXEC-REFINE-23DEC D17), dan **Open chart** di toast atau klik
+notifikasi browser: Terminal terbuka di ticker dan timeframe alert itu, langsung di **layout tempat gambar atau
+indikatornya berada**, lalu garis atau indikatornya disorot seperti di atas. Layout dibuka seperti lewat menu Layout:
+perubahan yang belum disimpan ditanyakan dulu. Alert tanpa layout membuka ticker dan timeframenya saja, di layout yang
+sedang terbuka; bila layoutnya sudah dihapus, begitu juga, dengan kalimat yang mengatakannya.
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai
@@ -164,6 +212,20 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
 - **Email**: lewat antrean email EDGE yang sama dengan kode masuk (Resend), dengan batas di bagian 6. Log menulis "sent"
   saat email masuk antrean; bila email itu akhirnya gagal (sesudah 4 kali coba) atau alamatnya menolak email, Log berubah
   menjadi "Email failed" atau "Email not sent: the address refuses mail" (D-06).
+- **Telegram** (user 23 Des: "Send to Telegram"; pilot di beta, akun admin): alert bisa dikirim ke Telegram di HP lewat bot
+  EDGE Alerts, walaupun tidak ada halaman EDGE yang terbuka.
+  - Menautkan: tombol **Link Telegram** (di layar Notifications sebuah alert, atau di Notification settings) menampilkan
+    kode QR dan tombol Open Telegram; tekan **Start** di chat bot, lalu EDGE tahu sendiri. Kode berlaku 10 menit dan sekali
+    pakai. Satu akun EDGE satu Telegram, dan satu Telegram satu akun EDGE.
+  - Dipilih per alert (UD543 A). Sesudah ditautkan, alert **baru** otomatis memakai Telegram; alert lama tetap seperti semula
+    sampai dinyalakan (tombol "Turn on for all my alerts").
+  - Alert yang berbunyi pada saat yang sama digabung menjadi satu pesan berisi daftar (UD544 A), supaya HP berbunyi sekali.
+  - Isi pesan: ticker, nama alert, pesan sendiri, nilai yang dibaca (misalnya "RSI 28.6"), tanggal datanya, dan tombol Open
+    chart. Harga di EDGE terlambat sekitar 10 menit; pesan yang membaca harga live menyebutnya.
+  - Mengikuti Jadwal di bawah, sama seperti email. Pesan yang tertahan lebih dari 1 jam tidak dikirim lagi.
+  - Berhenti: Disconnect di Notification settings, atau kirim /stop ke bot. Bila bot diblokir di Telegram, EDGE menulisnya di
+    layar itu dan di Log ("Telegram not sent: the bot is blocked").
+  - Satu arah: bot tidak menerima perintah selain /start dan /stop.
 - **Jadwal** (Notification settings): 24/7, Market hours (Senin–Jumat, jam bursa, waktu Jakarta), atau Custom (hari dan
   jam sendiri). Di luar jadwal alert **tetap diperiksa**, tetapi yang berbunyi hanya dicatat di Log sebagai **Muted**.
   Jam jadwal dihitung per menit utuh: jadwal sampai 16:30 masih mencakup 16:30:59 (D-02).
@@ -197,6 +259,8 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   (dulu `EDGE_ALERT_EMAIL_BUDGET`, 60 sehari) dihapus. Kuota Resend untuk kode masuk dan MFA ditinjau bersama paket Resend
   EDGE (register UD337).
 - **Log** disimpan **90 hari** (keputusan 8A); panel Alerts di Terminal menampilkan 30 hari terakhir.
+- **Sudah dibaca** (user 2026-12-19): bunyi yang belum dibaca bertitik biru dan dihitung di "N new". Klik barisnya di Log
+  (halaman Alerts atau panel Alerts Terminal) menandai bunyi itu sudah dibaca; tombol **Mark all read** menandai semuanya.
 - **Siapa melihat apa**: Paid membuat alert dan membuka halaman Alerts; tidak login dan Free melihat tab Alerts dengan
   kotak Sign in / upgrade (keputusan 3A); `ACCESS_MATRIX.md`.
 

@@ -8,7 +8,7 @@ An AI working on this project must read these files in order before changing Rai
 
 1. [`AGENTS.md`](AGENTS.md) — mandatory working and GitHub-update rules.
 2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — Railway scope, resource identities, data flows, and access method.
-3. [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) — current generated tables, columns, keys, indexes, and relationships.
+3. [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) — current generated tables, columns, keys, indexes, and relationships. Crypto and later asset classes live in a database of their own: [`ASSET_DATABASE_SCHEMA.md`](ASSET_DATABASE_SCHEMA.md).
 4. [`DATABASE_CATALOG.md`](DATABASE_CATALOG.md) — what the table, column, and Feature catalogs mean and how to maintain them.
 5. [`DATABASE_CHANGELOG.md`](DATABASE_CHANGELOG.md) — database migrations and data-load history.
 6. [`RAILWAY_CHANGELOG.md`](RAILWAY_CHANGELOG.md) — services, deployments, networking, and configuration history.

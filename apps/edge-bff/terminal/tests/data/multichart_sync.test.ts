@@ -39,10 +39,11 @@ describe('every chart of the arrangement (asksFor)', () => {
     expect(asksFor(SYM, lead, charts, {}, {})).toEqual([{ k:1, w:{ t:'BBRI' } }, { k:3, w:{ t:'BBRI' } }]);
     expect(asksFor(IVL, lead, charts, {}, {})).toEqual([{ k:1, w:{ tf:'D' } }, { k:2, w:{ tf:'D' } }, { k:3, w:{ tf:'D' } }]);
   });
-  it('a change in chart 2 is the lead: chart 1 is asked last (its ticker reloads the page), then nothing until it has taken it', () => {
+  it('a change in chart 2 is the lead: chart 1 is asked last; the others do not wait for it (UD604: it takes a ticker in place)', () => {
     const l2 = { t:'ANTM', tf:'15m' };
     expect(asksFor(SYM, l2, charts, {}, {}).map(a => a.k)).toEqual([2, 3, 0]);
-    expect(asksFor(SYM, l2, charts, { 0:{ t:'ANTM' } }, {})).toEqual([]);
+    expect(asksFor(SYM, l2, charts, { 0:{ t:'ANTM' } }, {}).map(a => a.k)).toEqual([2, 3]);
+    expect(asksFor(SYM, { t:'TLKM', tf:'D' }, charts, { 0:{ t:'ANTM' } }, {}).map(a => a.k)).toEqual([1, 2, 0]);   // another lead meanwhile: asked for that one
   });
   it('path 6: a chart behind a maximised one is held too (the list is the arrangement, not the charts shown)', () => {
     expect(asksFor(SYM, lead, [{ k:0, t:'BBRI', tf:'D' }, { k:1, t:'ANTM', tf:'D' }], {}, {})).toEqual([{ k:1, w:{ t:'BBRI' } }]);
@@ -159,6 +160,16 @@ describe('UD424 B: the settings of charts 2-4 per workspace tab', () => {
     expect(snapshotOf(k => st.getItem(cellSpace(1, 't1') + k))).toEqual({ 'ml.tf':'W' });  // indicators and chart type back to defaults, kept so
     expect(snapshotOf(k => st.getItem(cellSpace(1, 't2') + k))).toEqual({ 'ml.ind.v1':'[{"def":"RSI"}]', 'ml.tf':'1h', 'ml.chart.style':'line' });
     expect(snapshotOf(k => st.getItem(cellSpace(1) + k))).toEqual({ 'ml.ind.v1':'[{"def":"RSI"}]', 'ml.tf':'1h', 'ml.chart.style':'line' });
+  });
+
+  it('a new tab\'s charts start from the open layout\'s own settings, not the shared ones; a copy from its source\'s', () => {
+    const base = JSON.stringify({ a:'2v', cells:{ 1:{ s:'BBRI', state:{ 'ml.tf':'D' } } } }), st = ls({ ...SHARED, 'ml.layout.gridbase':base });
+    seedCell('t1', 1);
+    expect(snapshotOf(k => st.getItem(cellSpace(1, 't1') + k))).toEqual({ 'ml.tf':'D' });
+    st.setItem(cellSpace(1, 't1') + 'ml.tf', 'W'); seedCell('t1', 1);                      // a reload: the tab's own change stays
+    expect(st.getItem(cellSpace(1, 't1') + 'ml.tf')).toBe('W');
+    seedCell('t2', 1, 't1');
+    expect(snapshotOf(k => st.getItem(cellSpace(1, 't2') + k))).toEqual({ 'ml.tf':'W' });
   });
 
   it(`a tab's spaces go with its ml.grid entry (the ${TABS_KEPT} tabs written last); the others and the shared space stay`, () => {

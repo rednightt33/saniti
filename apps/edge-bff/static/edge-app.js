@@ -441,10 +441,16 @@ const wsLink = {
     tickersAllowed: () => tabOpens("terminal"),
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
+    // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
+    saved: leaving => Edge.noteTabs(leaving),
 };
+// D11: a sign-out keeps this window's tabs on the account before anything is cleared (edge-client.js saveFirst waits for it)
+addEventListener("edge-sign-out", () => { workspace?.keep(); });
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
+    // EXEC-REFINE-23DEC D17: the Alerts page asks for an alert's chart
+    if (e.data.route === "terminal" && e.data.alert && frames.includes(e.source) && Edge.tabState("terminal") !== "absent" && openAlertChart(e.data.alert)) return;
     if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
@@ -452,13 +458,28 @@ addEventListener("message", e => {
     else shellGo(e.data.route);
     if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
-/* ERRORS P-08: an open Terminal (the active tab's, or the Terminal page's) is asked for an interval; a Terminal opened now
-   reads it from storage (ml.tf) as it loads */
-function terminalTf(tf) {
-    setTimeout(() => {
-        const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
-        try { f?.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin); } catch { /* not there */ }
-    }, 0);
+/* the Terminal shown now (the active tab's, or the Terminal page's), once this step's render has made its frame */
+const shownTerminal = fn => { setTimeout(() => {
+    const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
+    try { if (f) fn(f); } catch { /* not there */ }
+}, 0); };
+/* ERRORS P-08: an open Terminal is asked for an interval; a Terminal opened now reads it from storage (ml.tf) as it loads */
+function terminalTf(tf) { shownTerminal(f => f.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin)); }
+/* EXEC-REFINE-23DEC D17 (the user 2026-12-23: "seharusnya alert page > klik alert > langsung buka layout yang ada alert
+   drawingnya disitu"): the one way the shell opens an alert's chart, asked by the Alerts page (its row, Open chart) and by a
+   firing's toast or browser notification. The Terminal opens on the alert's ticker, in a tab as any page asked from another
+   page (decision 3), and is handed the alert's layout and timeframe (shared/alert-open.ts): it opens the layout as its
+   Layout menu does. The timeframe is stored for the page to open on only when the alert names no layout: it is one of the
+   open layout's settings, and writing it there would change a layout the alert is not in. False for an alert it cannot read */
+function openAlertChart(alert) {
+    const ask = EdgeWorkspace.alertChart(alert);
+    if (!ask || !shellGo) return false;
+    // the ticker of the tab: the alert's, or chart 1's when another chart of the layout open now shows the alert's
+    let ticker = ask.ticker;
+    try { ticker = EdgeWorkspace.tabTicker(ask, settingKey => localStorage.getItem(settingKey)); localStorage.setItem("ml.symbol", ticker); if (ask.tf && !ask.layout) localStorage.setItem("ml.tf", ask.tf); } catch { /* storage off */ }
+    if (wsInUse()) workspace.link("terminal", ticker); else shellGo("terminal");
+    shownTerminal(f => { f[EdgeWorkspace.HAND] = ask; f.contentWindow?.postMessage({ source:"edge", type:EdgeWorkspace.HAND_MESSAGE }, location.origin); });
+    return true;
 }
 /* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
    atas (tab)"; go "Sesuai, bangun semua"): room for the Terminal's chart on a laptop. On the Terminal (its page, or a tab
@@ -508,15 +529,25 @@ const room = (() => {
     const clampW = w => Math.max(MENU_W.min, Math.min(MENU_W.max, Math.round(w)));
     const readW = () => { try { const v = Number(localStorage.getItem(MENU_W_KEY)); return Number.isFinite(v) && v > 0 ? clampW(v) : MENU_W.min; } catch { return MENU_W.min; } };
     let on = false, guest = false, pins = read(), changed = () => {};
+    /* ERRORS M1080 (the user 2026-12-24: a reload showed "sekelibat" what was not on the screen before it; KNOWN SLOP KS-33):
+       a page that opens on the Terminal never drew its menu and its tabs, so they are hidden from its first frame, not slid
+       away. Later (from another page to the Terminal) they slide, as a pin does */
+    let opened = false;
+    function still() { opened = true; root.classList.add("room-still"); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("room-still"))); }
     let width = MENU_W.min, roomW = MENU_W.min, namesAt = MENU_W.max, drag = null;
     const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus", "drag"
     const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
     const docs = new WeakSet(), frames = new WeakSet();
+    // RF43: the frame documents read (their pins are painted with the strip's; a document gone is dropped at the next paint)
+    const frameDocs = new Set();
     const exists = part => part === "menu" ? !!document.querySelector(".side-nav") : !!document.querySelector('.edge-ws[data-ws="on"] .ws-strip');
     const state = part => pins[part] ? "pinned" : holds[part].size ? "shown" : "hidden";
     // a pop of the part is open: the account menu in the menu; a tab's menu or a tab being dragged on the strip
     const popOpen = part => part === "menu" ? !!document.querySelector(".side-nav [role='menu']") : !!document.querySelector(".edge-ws .ws-menu, .edge-ws .ws-tab.drag");
     const words = part => { const L = part === "menu" ? EdgeLabels.shell : EdgeLabels.workspace; return pins[part] ? (part === "menu" ? L.unpinMenu : L.unpinTabs) : (part === "menu" ? L.pinMenu : L.pinTabs); };
+    /* EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ... untuk show tab atau hide tab atas"):
+       a pin in a page's own frame (the Terminal's right rail) says Show tabs / Hide tabs (data-room-words="show") */
+    const showWords = part => pins[part] ? EdgeLabels.workspace.hideTabs : EdgeLabels.workspace.showTabs;
     const setAttr = (name, v) => { if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); };
     const setVar = (name, v) => { if (v === null) root.style.removeProperty(name); else if (root.style.getPropertyValue(name) !== v) root.style.setProperty(name, v); };
     /* the menu's width on <html>: --side-w the menu drawn, --side-room the room a pinned menu takes (equal at rest), and
@@ -536,8 +567,26 @@ const room = (() => {
             const part = b.getAttribute("data-room-pin"), w = words(part);
             b.setAttribute("aria-pressed", String(!!pins[part])); b.setAttribute("aria-label", w); b.title = w;
         }
+        for (const d of frameDocs) { if (!d.defaultView) { frameDocs.delete(d); continue; } paintFramePins(d); }
         paintWidth();
     }
+    /* RF43: a frame's pins: shown only while the part is there (the live site has no tabs), pressed while pinned, named by
+       their words; a pin that draws its own tooltip (data-room-tip="own") gets no title. Written only when a value changes.
+       A frame that draws its pins anew (a page built again in place) says so with the event "edge-room-pins" */
+    function paintFramePins(doc) {
+        let list; try { list = doc.querySelectorAll("[data-room-pin]"); } catch { return; }
+        for (const b of list) {
+            const part = b.getAttribute("data-room-pin"), there = on && PARTS.includes(part) && exists(part);
+            if (b.hidden === there) b.hidden = !there;
+            if (!there) continue;
+            const w = b.getAttribute("data-room-words") === "show" && part === "tabs" ? showWords(part) : words(part), p = String(!!pins[part]);
+            if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+            if (b.getAttribute("aria-label") !== w) b.setAttribute("aria-label", w);
+            if (b.getAttribute("data-room-tip") !== "own" && b.title !== w) b.title = w;
+        }
+    }
+    function onFrameClick(e) { const b = e.target instanceof Element || (e.target && e.target.nodeType === 1) ? e.target.closest("[data-room-pin]") : null;
+        if (b && on) { e.preventDefault(); toggle(b.getAttribute("data-room-pin"), b); } }
     /* the width from which every name of the menu shows whole: the widest name measured in the names' own font (a canvas,
        no layout read), plus the row's room before and after it; MENU_W.max when one does not fit even there (it ends in
        "…" at the widest only). Read when the menu's width or its names may have changed, never during a drag */
@@ -599,6 +648,8 @@ const room = (() => {
     function listen(doc) {
         if (!doc || docs.has(doc)) return;
         docs.add(doc);
+        // RF43: a pin in a frame (the Terminal's rail) toggles the part as the strip's does, and is painted with it
+        if (doc !== document) { frameDocs.add(doc); doc.addEventListener("click", onFrameClick, true); doc.addEventListener("edge-room-pins", () => paintFramePins(doc)); paintFramePins(doc); }
         doc.addEventListener("pointermove", onMove, { capture: true, passive: true });
         doc.addEventListener("pointerout", onOut, { capture: true, passive: true });
         doc.addEventListener("pointerover", onOver, { capture: true, passive: true });
@@ -619,7 +670,7 @@ const room = (() => {
         if (b && on) toggle(b.getAttribute("data-room-pin")); });
     // the names' font arrived after the first measure (Inter loads after the shell's first paint): measured again
     document.fonts?.addEventListener?.("loadingdone", () => { if (on && width > MENU_W.min && !drag) { namesAt = measureNames(); paintWidth(); } });
-    function toggle(part) {
+    function toggle(part, from = null) {
         if (!PARTS.includes(part)) return;
         pins[part] = !pins[part];
         // a visitor's pins are this page's only (UD489 B): the account's pins of this browser stay as they are
@@ -627,6 +678,8 @@ const room = (() => {
         // unpinned with its own pin: it stays until the pointer leaves it, or the keyboard's focus does
         const a = document.activeElement;
         if (pins[part]) holds[part].clear();
+        // RF43: unpinned from a button outside the part (the Terminal's rail), it hides at once: no pointer holds it
+        else if (from && !from.closest(SEL[part])) holds[part].clear();
         else holds[part].add(a instanceof Element && a.closest(SEL[part]) && keyboardFocus(a) ? "focus" : "pointer");
         clear(reveal, part); clear(hide, part);
         paint(); changed();
@@ -683,6 +736,7 @@ const room = (() => {
         set(next, onChange, visitor = false) {
             if (onChange) changed = onChange;
             next = !!next;
+            if (next && !opened) still(); else if (document.querySelector(".side-nav")) opened = true;
             if (next && (!on || visitor !== guest)) { guest = visitor; pins = visitor ? visitorPins() : read(); width = roomW = readW(); }
             if (next !== on) { on = next; for (const part of PARTS) { holds[part].clear(); clear(reveal, part); clear(hide, part); } }
             // the frames shown now (the Terminal's page, a tab's new frame) are read from here; a frame made later is found
@@ -859,7 +913,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
                 element(Icon, { name: "menu", size: 20 })),
             pagesOpen && element(PagesMenu, { route: route, go: go, trigger: pagesRef, close: closePages }),
             element("button", { className: "brand", onClick: () => go(homeRoute()) },
-                element("span", { className: "brand-mark" }, "E"),
+                element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
                 element("strong", null, "EDGE")),
             element("div", { className: "top-actions" },
                 element("span",{className:"market-search-anchor"},
@@ -878,7 +932,7 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
-            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark" }, "E"), sideName("EDGE")),
+            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }), sideName("EDGE")),
             roomPin,
             slim && route === "terminal" && element("button", { type: "button", className: `side-stats ${statsOpen ? "active" : ""}`, "data-tip": !statsReady ? "Statistics: loading…" : statsOpen ? "Close Statistics" : "Open Statistics", "aria-label": "Statistics", "aria-expanded": statsOpen, "aria-disabled": !statsReady,
                 onClick: () => statsReady && termFrame()?.contentWindow?.postMessage({ source: "edge", type: "stats", open: !statsOpen }, location.origin) },
@@ -1332,7 +1386,7 @@ function AppLink({ to, go, children, className = "" }) {
 }
 function PublicBrand({ go }) {
     return element(AppLink, { to: "/", go: go, className: "brand public-brand" },
-        element("span", { className: "brand-mark" }, "E"),
+        element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
         element("strong", null, "EDGE"));
 }
 function PublicThemeButton() {
@@ -1360,11 +1414,23 @@ const authText = error => error?.info?.message || EdgeLabels.auth.errors[error?.
 const opens = r => !!r && r.auth === true && Edge.offers(r.title) && Edge.can(r.needs || `${r.title}.view`);
 const shownAt = () => { const loc = routeLocation(), r = routeOf(loc.pathname);
     return r && r.path === loc.pathname && r.auth === true ? loc.pathname + loc.search : ""; };
+// EXEC-REFINE-23DEC D11 (UD518 A): the tabs were showing when the account last kept them: the sign-in shows them again, on
+// their active tab; signed out from the Monitor (or on a phone, or where the site has no tabs) it lands as before
+let tabsOffered = false;
+const tabsBack = () => { try {
+    if (!tabsOffered || !wideScreen() || typeof EdgeWorkspace === "undefined") return "";
+    // ERRORS M1084: a session already open here goes on with this browser's own tabs (a sign-in has cleared older ones,
+    // edge-client.js enter): the account's copy may be on a tab another browser opened since
+    const t = EdgeWorkspace.accountPage(localStorage.getItem("edge-workspace-account"), page => !!routeOf(`/${page}`) && tabOpens(page), localStorage.getItem("edge-workspace-tabs"));
+    return t ? `/${t.page}${t.page === "terminal" && TICKER_RE.test(t.sym || "") ? `?s=${t.sym}` : ""}` : "";
+} catch { return ""; } };
 const landing = (consume = false) => { const here = routeLocation().pathname, r = routeOf(here), from = authFlow.from;
     if (consume) authFlow.from = "";
     if (r && r.path === here && opens(r)) return r.path;
     if (from) { const u = new URL(from, "https://edge.local"), f = routeOf(u.pathname);
         if (f && f.path === u.pathname && opens(f)) return u.pathname + u.search; }
+    const back = consume || r?.auth === false ? tabsBack() : "";          // a sign-in, not an address it may not open
+    if (back) return back;
     const caps = Edge.auth?.access?.capabilities;
     return !Array.isArray(caps) || caps.includes("*") || caps.includes("monitor.view") ? "/monitor" : "/terminal"; };
 const passwordProblem = (password, repeat) => { const C = EdgeLabels.auth.check;
@@ -3503,10 +3569,10 @@ function App() {
     const prelaunch=initialValue(viewRecord,"prelaunch",()=>false),guests=initialValue(viewRecord,"guests",()=>false);
     // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
     const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
-    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
+    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
@@ -3582,12 +3648,24 @@ function App() {
         setPath(`/${page}`); setLoc(routeLocation().pathname + routeLocation().search);
     };
     onLifecycle(viewRecord, "workspace", () => {
+        if (checked && !wsWanted && typeof EdgeWorkspace !== "undefined") EdgeWorkspace.dropEarly();          // UD601: no tabs here (a visitor, a phone, /mfa)
         if (!wsWanted) return;
         workspace = EdgeWorkspace.mount(wsLink); wsCause = "load";
         updateValue(viewRecord, "wsTick", n => n + 1);
         // a sign-out or another user: the saved tabs go too (the registry cleared them; nothing may write them again)
         return () => { const now = Edge.auth?.owner_key || Edge.auth?.login || ""; workspace?.destroy(!Edge.auth || now !== who); workspace = null; };
-    }, [wsWanted, who]);
+    }, [wsWanted, who, checked]);
+    /* ERRORS M1084 (the user 2026-12-24: "baru pertama kali dibuka kalau terminal jadi seperti di SS": an empty page): signed in
+       at an address with no page of its own (the site's address, /login after a reload or by Back), the shell drew the landing page's frame (`shown` below) while the tabs still read the address, a sign-in page,
+       and stayed hidden. The address now becomes the landing page's, in place, so everything reads one page. A sign-in sets
+       its own address (go(landing(true))) in the same task, before this runs. */
+    const lost = checked && authenticated && authMode() === null && routeOf(path)?.auth === false;
+    onLifecycle(viewRecord, "address", () => {
+        if (!lost) return;
+        const wait = setTimeout(() => { if (currentPath() !== path) return;
+            routeHistory.replaceState({}, "", landing()); wsCause = "load"; setPath(currentPath()); setLoc(routeLocation().pathname + routeLocation().search); }, 0);
+        return () => clearTimeout(wait);
+    }, [lost, path]);
     // the address chose a page: the tabs show it (a page of the rail), or hide while the shell shows its own page
     onLifecycle(viewRecord, "workspace-follow", () => {
         if (!workspace) return;
@@ -3615,7 +3693,9 @@ function App() {
     const mode = authMode();
     if (!authenticated || mode !== null) return element(AuthPage,{mode:mode || "login",go,key:mode || "login"});
     // signed in on an account page (a reload at /login): the account's landing page (re-check R2-14)
-    const shown = routeOf(path)?.auth === false ? landing() : path;
+    // (the tabs' own address without its ticker, D11: the tab holds it; the address a sign-in was shown at follows with its
+    // query at once, landing(true), and its page is not started before without it)
+    const shown = routeOf(path)?.auth === false ? authFlow.from ? landing() : landing().split("?")[0] : path;
     // 3e: a tab the account cannot open (<tab>.view; '*' opens every tab) shows LockedTabPage in its place
     const tab = tabOfPath(shown);
     // 3e, the example mode (ERRORS M527): its example where the server serves one (ExampleTabPage), else LockedTabPage
@@ -3649,7 +3729,9 @@ const alertNotices = (() => {
     const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
     const WIB = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
     const dot = () => document.querySelectorAll(".side-nav .nav-alerts, .mobile-pages .nav-alerts").forEach(b => b.classList.toggle("has-new", unread > 0));
-    const readUnread = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } })
+    // UD601: the list the opening Terminal reads is this very answer, so one request serves both (EdgeWorkspace.copyOpening)
+    const readList = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } });
+    const readUnread = () => (window.EdgeWorkspace?.copyOpening?.("/api/v1/alerts") ?? Promise.resolve(null)).then(r => r || readList())
         .then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.unread === "number") { unread = d.unread; dot(); } }).catch(() => {});
     // the three sounds, made by the browser (no file): chime two rising tones, bell one ringing tone, pop a short click
     function play(sound) {
@@ -3679,10 +3761,11 @@ const alertNotices = (() => {
     const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
     // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
     const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
-    function openChart(e) {
-        try { localStorage.setItem("ml.symbol", e.ticker); const tf = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tf) localStorage.setItem("ml.tf", tf); } catch { /* storage off */ }
-        if (shellGo) shellGo("terminal");
-        const tfk = { "1D":"D", "1W":"W", "1M":"M" }[e.timeframe] || e.timeframe; if (tfk) terminalTf(tfk);
+    /* D17: a firing carries no conditions, so its alert is read for the layout it is in (a moment at most: an alert deleted
+       since, or no answer, opens the ticker and timeframe) */
+    async function openChart(e) {
+        const held = await Promise.race([Edge.api("/alerts/" + encodeURIComponent(e.alert_id)).catch(() => null), new Promise(r => setTimeout(() => r(null), 2500))]);
+        openAlertChart({ alert_id:e.alert_id, ticker:e.ticker, timeframe:e.timeframe, conditions:held?.conditions });
     }
     function paint() {
         const more = shown.length - MAX_SHOWN;
@@ -3760,6 +3843,40 @@ const alertNotices = (() => {
     // the Alerts page marked the log read: the dot follows on the next route change
     addEventListener("popstate", () => { if (source) readUnread(); });
     return { start, readUnread, dot, unread: () => unread };
+})();
+
+/* EXEC UD601 steps 2 and 3 (the user 2026-12-24, on how EDGE loads: "proses yang bisa diefisiensikan dari sisi bagaimana site di
+   load supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"; shared/opening-ask.ts). A page load at
+   the Terminal, for the tab it will show (EdgeWorkspace.tabAtLoad; without the tabs, the Terminal's page has no id):
+   - before the session read answered, in a browser whose last session was an account's (the mark lastLogin): the tab's
+     frame starts to load, held and invisible (openEarly). No session, a session that still waits for the authenticator, or
+     another account than the mark's: it is dropped. The tabs take it once they show that tab, else drop it;
+   - at the same time what that tab's page asked at its last opening is sent (askOpening), so the figures travel while the page
+     starts; the page takes an answer when it asks the same. The write token is the kept one of that session; the server
+     decides on the browser's cookie as for any request. No session, another account or a plan without the Terminal: dropped.
+     Another session of the same account (its token differs), or none kept: sent once the session answered.
+   App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
+const openingAhead = (() => {
+    const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+    const here = routeLocation(), sym = new URLSearchParams(here.search).get("s");
+    if (here.pathname !== "/terminal" || typeof EdgeWorkspace === "undefined") return read();
+    const tick = sym && TICKER_RE.test(sym) ? sym : null, tabs = wideScreen() ? stored(EdgeWorkspace.WS_KEY) : null;
+    const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;
+    const mark = () => window.EdgeSession?.lastLogin?.() || "", was = mark();
+    const kept = () => tab || !tabs ? EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick) : null;
+    const account = was && was !== window.EdgeSession.GUEST_IDENTITY, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
+    if (token) EdgeWorkspace.askOpening(kept(), token);
+    if (tab && account) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
+    return read().then(session => {
+        const same = !!session && !session.access?.next && mark() === was, opens = !!session && !session.access?.next && tabOpens("terminal");
+        if (!same) EdgeWorkspace.dropEarly();
+        if (!same || !opens || token !== session.csrf_token) {
+            EdgeWorkspace.dropOpening();
+            const ask = opens ? kept() : null;
+            if (ask) EdgeWorkspace.askOpening(ask, session.csrf_token);
+        }
+        return session;
+    });
 })();
 
 refresh();

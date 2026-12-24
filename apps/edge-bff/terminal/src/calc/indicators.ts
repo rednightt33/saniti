@@ -33,8 +33,8 @@ export type IndicatorFn = (B: Bars, p?: Params) => Out;
 export const isN = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /* Pine's float comparison (UD261, the user 2026-12-15, "Perbaiki 261"; measured on TradingView, IDX:BBCA, 2026-12-15:
    1e-10 != 0 is false, 1e-9 != 0 true, 1 < 1 + 5e-11 false, 1 < 1 + 1e-9 true): two floats closer than PINE_EPS are
-   equal. The ports of the user's Pine scripts (Alpha Volatile, Inside Bar, Alpha Price Action, Alpha KAMA, Alpha
-   Extract, Alpha Divergence and the lab Alpha ports) compare through these, so a value that decays toward 0 on a flat
+   equal. The ports of the user's Pine scripts (EDGE Volatile, Inside Bar, EDGE Price Action, EDGE KAMA, EDGE
+   Extract, EDGE Divergence and the lab ports) compare through these, so a value that decays toward 0 on a flat
    or suspended stock, or a back-adjusted price with float noise, reads as TradingView reads it; two values further
    apart than PINE_EPS compare as before. */
 export const PINE_EPS = 1e-10;
@@ -50,7 +50,7 @@ export const pineNe = (a: number, b: number): boolean => Math.abs(a - b) > PINE_
 /** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M744; TradingView 2026-12-15): the mean
     of the last n VALID values, a missing value skipped, and on a bar whose value is missing the last mean held; missing
     until n values exist. The shared `sma` restarts at a missing value (the released indicators' rule), so a Pine port
-    reads a series with holes (Alpha KAMA's, missing between two runs of its block) through this one. */
+    reads a series with holes (EDGE KAMA's, missing between two runs of its block) through this one. */
 export function pineSma(x: In, n: number): Series {
   const o = nul(x.length), buf: number[] = []; let last: Num = null;
   for(let i = 0; i < x.length; i++){
@@ -323,7 +323,7 @@ export function def(key: string, outs: string[], need: (p: Params) => string, ca
 }
 export const SRC = (p: Params) => needSrc(p.source);
 
-/* EXEC-PINE-INDICATORS: a drawing an indicator shows on the Terminal only, beside its outputs (Alpha Divergence: the
+/* EXEC-PINE-INDICATORS: a drawing an indicator shows on the Terminal only, beside its outputs (EDGE Divergence: the
    labels at the swing candles, which TradingView places in hindsight, the divergence lines, the BUY A level, the
    background ranges). Never an output of F: the Screener, the Backtest and the look-ahead gate read F alone, so a
    drawing may place a mark on an earlier bar than the day it became known. Keyed by the registry entry's `key`; each mark,
@@ -690,9 +690,9 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
 
 /* ======== the indicators released from the lab (EXEC-PINE-INDICATORS I54-I60; INDICATOR_BETA_TO_LIVE.md Part B; the
    user 2026-11-26: "Push to main push to live beserta indikator baru", "A": released to every paid user). Moved here from
-   src/lab/index.ts as they were; Alpha KAMA's settle rule moved to calc/settle.ts. ======== */
+   src/lab/index.ts as they were; EDGE KAMA's settle rule moved to calc/settle.ts. ======== */
 
-/* ---- Alpha Volatile (EXEC-PINE-INDICATORS; the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", 2026-11-23,
+/* ---- EDGE Volatile (EXEC-PINE-INDICATORS; the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", 2026-11-23,
    defaults from the user's screenshot: EMA 26, lookback 100, decile 9, Z 2). Causal: every value at bar t reads bars up
    to t. As the Pine:
    - distance = close - MA(close, ma_length) (EMA seeded with the SMA of its first ma_length closes, as ta.ema; or SMA);
@@ -765,7 +765,7 @@ F.inside_bar = def('inside_bar', ['ib', 'break_up', 'break_down'], () => 'HLC', 
   return { ib, break_up: up, break_down: down };
 });
 
-/* ---- Alpha Price Action BUY / SELL (EXEC-PINE-INDICATORS; the user's Pine "Nic - Candle A BUY" / "Nic - Candle A SELL",
+/* ---- EDGE Price Action BUY / SELL (EXEC-PINE-INDICATORS; the user's Pine "Nic - Candle A BUY" / "Nic - Candle A SELL",
    2026-11-23). Causal: on bar t only the N completed bars before it (offsets 1..N) are read, from bar N on. As the Pine:
    - BUY: Candle 1 = the lowest low (a tie: the most recent); A = the first older bar with high > Candle 1's high; B = the
      first older bar than A with high > A's high; levels = the highs of 1, A, B (null when not found);
@@ -798,7 +798,7 @@ DEFAULTS.price_action_sell = { lookback_length: 30, break_source: 'Low (wick)' }
 F.price_action_buy = def('price_action_buy', PA_OUTS, () => 'HLC', (B: Seg, p) => priceAction(B, p, true));
 F.price_action_sell = def('price_action_sell', PA_OUTS, () => 'HLC', (B: Seg, p) => priceAction(B, p, false));
 
-/* ---- Alpha KAMA (EXEC-PINE-INDICATORS; the user's Pine v5 "VHF Adaptive Linear Regression KAMA", 2026-11-23).
+/* ---- EDGE KAMA (EXEC-PINE-INDICATORS; the user's Pine v5 "VHF Adaptive Linear Regression KAMA", 2026-11-23).
    Translated from the original script, © simwai, under the Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/):
    this block is a translation of that work and stays under the MPL 2.0.
    Causal: the value at bar t reads the bars up to t - 1 (the script's request.security of [close[1], high[1], low[1]] on
@@ -931,8 +931,8 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
    above, the Screener and the Backtest are unchanged. EMA X is the released EMA of the close, not read from KAMA: drawn
    as it is. The 0.5 % is a design value the agent proposed (EXEC, the open detail of UD33). */
 
-/* ---- Alpha Extract (EXEC-PINE-INDICATORS; the user's Pine v6 "Baseline Deviation Oscillator [Alpha Extract]", named
-   Alpha Extract by the user, 2026-11-23; defaults the Pine's, "4 nilai bawaan"). Causal: every value at bar t reads bars
+/* ---- EDGE Extract (EXEC-PINE-INDICATORS; the user's Pine v6 "Baseline Deviation Oscillator [Alpha Extract]", named
+   EDGE Extract by the user, 2026-11-23; defaults the Pine's, "4 nilai bawaan"). Causal: every value at bar t reads bars
    up to t. As the Pine (its warm-up included, the user's "2 sama persis"):
    - baseline = the median of the last median_length values of MA(source, ma_length) (EMA by default; RMA, SMA, WMA,
      HMA with lengths floor(n/2) and floor(sqrt(n)), TEMA = 3 EMA1 - 3 EMA2 + EMA3), missing until those values exist;
@@ -940,7 +940,7 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
      ta.atr); raw = (close - baseline) / scale (the Pine's close, whatever the source);
    - BDO = EMA(raw, smooth_length); Signal = EMA(BDO, max(2, round(smooth_length x signal_multiplier)));
    - +Upper = max(nz(EMA(highest(BDO, dynamic_window), dynamic_smooth)), 0), -Upper = min(nz(EMA(lowest(BDO, ...)), 0), 0)
-     (a window's missing values left out, as for Alpha KAMA's VHF), the extremes x (1 + dynamic_expansion): 0 until the
+     (a window's missing values left out, as for EDGE KAMA's VHF), the extremes x (1 + dynamic_expansion): 0 until the
      levels exist, as TradingView draws them;
    - BULL = BDO crosses above -Upper or -Extreme, BEAR = BDO crosses below +Upper or +Extreme (a > b and a[1] <= b[1]);
      1 on the bar, else 0; missing until BDO has two values. The zero crosses are alerts only (the user's "3 tidak").
@@ -1002,8 +1002,8 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
     positive: bdo.map(v => v === null ? null : pineGe(v, 0) ? 1 : 0) };
 });
 
-/* ---- Alpha Divergence (EXEC-PINE-INDICATORS; the user's Pine v6 "Nic - Divergence Detector - Swing Comparison", named
-   Alpha Divergence by the user, 2026-11-23). As the Pine, bar by bar:
+/* ---- EDGE Divergence (EXEC-PINE-INDICATORS; the user's Pine v6 "Nic - Divergence Detector - Swing Comparison", named
+   EDGE Divergence by the user, 2026-11-23). As the Pine, bar by bar:
    - SMI = 200 x EMA(EMA(close - (highest(high, 10) + lowest(low, 10)) / 2, 3), 3) / EMA(EMA(highest - lowest, 3), 3);
      missing where the range average is 0;
    - a swing low is tracked from the bar SMI goes below -40 and confirmed on the bar SMI crosses above 0; Original mode

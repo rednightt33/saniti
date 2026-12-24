@@ -1,6 +1,6 @@
 // ERRORS M554 (2026-11-23): an output-vs-output choice of the condition window pairs the output with the option's
 // `with_output` (the Screener registry's own partner), on every such option of the catalog, never a partner guessed from
-// the label (the rule it replaces fell back to the first output not named `direction`: Alpha Volatile's distance would
+// the label (the rule it replaces fell back to the first output not named `direction`: EDGE Volatile's distance would
 // have been paired with its decile).
 import { describe, expect, it } from 'vitest';
 import REG from '../../screener/src/core/screener-registry.json' with { type: 'json' };
@@ -12,7 +12,7 @@ const PAIRED = (REG as { indicators: { id: string; outputs: { key: string; tests
     .flatMap(t => t.ops.map(op => ({ id: r.id, output: o.key, op, with_output: t.with_output!, key: `${t.form}|${o.key}|${op}` })))));
 
 describe('the condition window pairs two outputs as the registry does', () => {
-  // the page tests run the public build: its registries hold the released indicators only (the lab Alpha Volatile,
+  // the page tests run the public build: its registries hold the released indicators only (the lab EDGE Volatile,
   // whose distance is paired with upper_z and lower_z, takes the same rule in the lab build)
   it('the registry has paired options to check (MACD, Stochastic, DMI among them)', () => {
     expect(PAIRED.length).toBeGreaterThan(20);

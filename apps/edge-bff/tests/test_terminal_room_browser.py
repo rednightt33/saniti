@@ -336,6 +336,101 @@ def test_the_terminal_room_on_the_beta(beta):
             browser.close()
 
 
+def test_the_rail_pin_shows_and_hides_the_tabs(beta):
+    """EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ya ... untuk show tab atau hide
+    tab atas", the mockup "ok"): at the top of the Terminal's right rail, EDGE's pin of the tabs: "Show tabs" while they hide,
+    a click pins them (the frame makes room, the strip's own pin pressed too) and the button reads "Hide tabs" with its bar
+    filled; a click again hides them at once, with no pointer holding them"""
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=beta.terminal.browser_args())
+        try:
+            page = context(browser, W, H).new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
+            page.goto(beta.origin + '/monitor')
+            page.locator('#auth-login').fill('owner')
+            page.locator('#auth-password').fill('local-test-password')
+            page.get_by_role('button', name='Sign In', exact=True).click()
+            page.wait_for_selector('.side-nav > button.active', timeout=20000)
+            page.locator('.side-nav .nav-terminal').click()
+            page.wait_for_selector('.edge-ws[data-ws="on"] .ws-tab', timeout=20000)
+            f = terminal_frame(page)
+            wait_state(page, 'hidden', 'hidden')
+            pin = f.locator('#rpRail .rb-room')
+            f.wait_for_function('() => { const b = document.querySelector("#rpRail .rb-room"); return b && !b.hidden }', timeout=10000)
+            first = f.evaluate('() => [...document.querySelectorAll("#rpRail > *")].slice(0, 3).map(e => e.className)')
+            assert first[:2] == ['rb rb-room', 'rl-sep'], first                       # at the top, set apart by a line
+            read = lambda: f.evaluate('() => { const b = document.querySelector("#rpRail .rb-room");'
+                                      ' return [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.querySelector(".tip").textContent,'
+                                      ' b.title, getComputedStyle(b.querySelector(".room-bar")).fill] }')
+            assert read()[:4] == ['false', 'Show tabs', 'Show tabs', ''], read()
+            frame0 = rect(page, '.ws-frame.on')
+            pin.click()
+            wait_state(page, 'hidden', 'pinned')
+            got = read()
+            assert got[:3] == ['true', 'Hide tabs', 'Hide tabs'] and got[4] not in ('none', ''), got
+            assert page.locator('.ws-room-pin').get_attribute('aria-pressed') == 'true'
+            assert rect(page, '.ws-frame.on')[1] > frame0[1], (frame0, rect(page, '.ws-frame.on'))   # the frame made room
+            assert page.evaluate(f'JSON.parse(localStorage.getItem("{KEY}") || "{{}}").tabs') is True
+            pin.click()
+            wait_state(page, 'hidden', 'hidden')                                    # at once: no pointer holds the strip
+            assert read()[:3] == ['false', 'Show tabs', 'Show tabs'] and rect(page, '.ws-strip')[3] <= 0
+            assert errors == [], errors
+        finally:
+            browser.close()
+
+
+def test_the_shell_still_hears_the_terminal_after_a_switch_in_place(beta):
+    """ERRORS M1093: the Terminal builds a timeframe and (UD604) a ticker in place, in the same frame. What EDGE's shell
+    listens for in that frame stays: the rail's button is there, named and working, the window's left edge shows the menu, a
+    press in the page closes a menu of the tabs, and Alt + W closes the tab"""
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=beta.terminal.browser_args())
+        try:
+            page = context(browser, W, H).new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
+            sign_in_beta(page, beta.origin)
+            f = open_terminal_tab(page)
+            wait_state(page, 'hidden', 'hidden')
+            there = '() => { const b = document.querySelector("#rpRail .rb-room"); return b && !b.hidden && b.getAttribute("aria-label") === "Show tabs" }'
+            f.wait_for_function(there, timeout=10000)
+            f.evaluate('() => { window.__same = true }')
+            ticker = f.evaluate('() => window.__mcChart.ctx.SYMBOL')
+            other = 'TLKM' if ticker != 'TLKM' else 'BBCA'
+            stands = '([t, tf]) => window.__mcChart?.ctx?.SYMBOL === t && window.__mcChart.ctx.M.tf === tf && !document.querySelector(".ml-switch,.ml-first")'
+            for what in ('timeframe', 'ticker'):
+                if what == 'timeframe':
+                    f.click('#timeframeGroup button[data-timeframe="W"]')
+                else:
+                    f.evaluate('t => window.__mcChart.pick(t)', other)
+                f.wait_for_function(stands, arg=[ticker if what == 'timeframe' else other, 'W'], timeout=15000)
+                assert f.evaluate('() => window.__same') is True, f'{what}: built in place, not loaded again'
+                f.wait_for_function(there, timeout=3000)
+                f.locator('#rpRail .rb-room').click()
+                wait_state(page, 'hidden', 'pinned')
+                f.locator('#rpRail .rb-room').click()
+                wait_state(page, 'hidden', 'hidden')
+                reveal(page)
+                assert page.evaluate('() => document.documentElement.getAttribute("data-room-menu")') == 'shown', what
+                page.mouse.move(700, 400)
+                wait_state(page, 'hidden', 'hidden')
+            # a menu of the strip closes with a press in the page, and Alt + W, which the Terminal leaves to EDGE, closes the tab
+            f.locator('#rpRail .rb-room').click()
+            wait_state(page, 'hidden', 'pinned')
+            page.locator('.edge-ws .ws-tab.on').click(button='right')
+            page.wait_for_selector('.edge-ws .ws-menu', timeout=3000)
+            f.locator('.chart-wrap').click(position={'x': 300, 'y': 200})
+            page.wait_for_selector('.edge-ws .ws-menu', state='detached', timeout=3000)
+            page.keyboard.press('Alt+w')
+            page.wait_for_function('() => !document.querySelector("iframe.terminal-frame")', timeout=3000)
+            assert errors == [], errors
+        finally:
+            browser.close()
+
+
 def test_the_ribbon_at_a_laptops_height_and_a_large_screen(beta):
     """RF29 on the pages of the menu, light and dark, at 1366 x 657 (the buttons squeezed to their 22 px icon: the ribbon
     was a 2 px dash there) and 1440 x 900"""
@@ -381,8 +476,10 @@ def test_the_live_site_hides_the_menu_alone(live_site):
             frame_box = lambda: rect(page, '.terminal-page iframe.terminal-frame')
             # a visitor: pinned from the start, the Terminal beside it, Sign in on screen without a reveal
             page.goto(live_site.origin + '/terminal')
-            terminal_frame(page)
+            f = terminal_frame(page)
             wait_state(page, 'pinned', None)
+            # RF43: no tabs on the live site, so no tabs pin at the top of the Terminal's rail
+            assert f.evaluate('() => { const b = document.querySelector("#rpRail .rb-room"); return !!b && b.hidden }')
             assert page.locator('.edge-ws').count() == 0
             assert frame_box() == [56, 0, W, H] and rect(page, '.side-nav')[:3] == [0, 0, 56]
             pin = page.locator('.side-nav .side-pin')

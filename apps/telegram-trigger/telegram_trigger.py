@@ -6,6 +6,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import socket
 import time
 from dataclasses import dataclass
@@ -190,6 +191,40 @@ def pg_restart_status(database_url: str, cron: str | None) -> tuple[str, dict]:
         [{"text": "🔄 Restart Postgres sekarang", "callback_data": "restart_postgres"}],
         [{"text": "↻ Refresh", "callback_data": "pg:status"}],
     ]}
+
+
+ASSET_ACTION = re.compile(r"asset:(move|keep):(\d{1,18})")
+
+
+def extract_asset_action(update: dict) -> tuple[str, str, int, str | None] | None:
+    """(chat, decision, silence id, callback id) of the buttons under the daily crypto report (EXEC-ASSET-DOOR, UD556 C)."""
+    callback = update.get("callback_query")
+    if not isinstance(callback, dict):
+        return None
+    match = ASSET_ACTION.fullmatch(str(callback.get("data", "")))
+    chat = (callback.get("message") or {}).get("chat") or {}
+    if not match or chat.get("id") is None:
+        return None
+    return str(chat["id"]), match.group(1), int(match.group(2)), str(callback.get("id", "")) or None
+
+
+def decide_asset(asset_database_url: str, decision: str, silence_id: int) -> str:
+    """Stores the answer in Postgres-Assets (a login that can change nothing else); the next run of asset-price-cron carries it
+    out. The last answer before that run counts."""
+    with psycopg.connect(asset_database_url, connect_timeout=10) as connection:
+        row = connection.execute(
+            """UPDATE asset_silence s SET decision = %s, decided_at = statement_timestamp()
+               FROM asset_catalog c, asset_venue o, asset_venue n
+               WHERE s.silence_id = %s AND s.applied_at IS NULL AND c.asset_key = s.asset_key
+                 AND o.venue_key = s.venue_key AND n.venue_key = s.candidate_key
+               RETURNING c.symbol, o.venue, n.venue""", (decision, silence_id)).fetchone()
+        connection.commit()
+    if row is None:
+        return "⚠️ Pilihan ini sudah dijalankan atau tidak ada lagi. Tidak ada yang berubah."
+    if decision == "move":
+        return (f"✅ {row[0]} akan dipindah dari {row[1]} ke {row[2]} pada cron berikutnya (07:10 WIB), hari yang kosong ikut diisi. "
+                f"Tidak jadi pindah kalau {row[1]} sudah berdagang lagi atau harganya berbeda lebih dari 50 %.")
+    return f"✅ {row[0]} dibiarkan di {row[1]}. Ditanyakan lagi kalau diamnya sudah dua kali lebih lama."
 
 
 def record_pg_switch(database_url: str, update_id: int, chat_id: str, command: str) -> None:
@@ -516,6 +551,7 @@ class TelegramTrigger:
         pg_status: Callable[[str, str | None], tuple[str, dict]] = pg_restart_status,
         pg_switch: Callable[[str, int, str, str], None] = record_pg_switch,
         pg_cron: Callable[[], str | None] = lambda: None,
+        asset_decide: Callable[[str, int], str] | None = None,
     ) -> None:
         self.database_url = database_url
         self.bot_token = bot_token
@@ -534,6 +570,7 @@ class TelegramTrigger:
         self.pg_status = pg_status
         self.pg_switch = pg_switch
         self.pg_cron = pg_cron
+        self.asset_decide = asset_decide
 
     def best_effort_message(
         self, chat_id: str, text: str, reply_markup: dict | None = None
@@ -625,6 +662,23 @@ class TelegramTrigger:
             except Exception as exc:
                 self.best_effort_message(chat_id, f"⚠️ Restart Postgres: {type(exc).__name__}")
                 return "pg_failed"
+
+        asset_action = extract_asset_action(update)
+        if asset_action is not None:
+            chat_id, decision, silence_id, callback_id = asset_action
+            if chat_id != self.allowed_chat_id:
+                return "unauthorized"
+            try:
+                if self.asset_decide is None:
+                    raise RuntimeError("ASSET_DATABASE_URL is not set")
+                text = self.asset_decide(decision, silence_id)
+            except Exception as exc:
+                self.best_effort_callback(callback_id, "Belum tersimpan")
+                self.best_effort_message(chat_id, f"⚠️ Pilihan koin belum tersimpan ({type(exc).__name__}). Tekan lagi nanti.")
+                return "asset_failed"
+            self.best_effort_callback(callback_id, "Tercatat" if text.startswith("✅") else "Tidak berubah")
+            self.best_effort_message(chat_id, text)
+            return "asset_decided"
 
         incoming = extract_incoming_command(update)
         if incoming is None:
@@ -757,6 +811,7 @@ def main() -> None:
     project_token = required_env("RAILWAY_PROJECT_TOKEN")
     pg_service = os.environ.get("RAILWAY_PG_RESTART_SERVICE_ID", "").strip() or None
     environment = os.environ.get("RAILWAY_ENVIRONMENT_ID", "").strip() or None
+    asset_url = os.environ.get("ASSET_DATABASE_URL", "").strip()
     trigger = TelegramTrigger(
         required_env("DATABASE_URL"),
         required_env("TELEGRAM_BOT_TOKEN"),
@@ -765,6 +820,7 @@ def main() -> None:
         commands,
         int(os.environ.get("COMMAND_COOLDOWN_SECONDS", "900")),
         pg_cron=lambda: read_cron_schedule(project_token, pg_service, environment),
+        asset_decide=(lambda decision, silence_id: decide_asset(asset_url, decision, silence_id)) if asset_url else None,
     )
     server = RailwayHTTPServer(("::", int(os.environ.get("PORT", "8080"))), Handler)
     server.trigger = trigger

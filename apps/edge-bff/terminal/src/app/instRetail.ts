@@ -18,6 +18,7 @@ import { followPointer, viewFollower } from './viewFollow';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { lifeId } from './life';
+import { drawOnce, seenOnly } from './firstView';
 import { axHover, clampWin, dateScrollbar, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type Chip, type DWin, type Plot } from '../../../shared/chart-zoom';
 import { capList, shareLists } from '../../../shared/table-fit';
 import { sortClick, sortMark, sortNote, sortRows, type SortKey } from '../../../shared/table-sort';
@@ -66,6 +67,8 @@ export function brokerNets(R: FlowRows, a: number, b: number, inv: string | null
 export function initInstRetail(ctx: Ctx) {
   const M = ctx.M, sec = document.querySelector('.st[data-sec="ir"]') as HTMLElement | null, body = $('irBody') as HTMLElement | null;
   if (!sec || !body || M.mode !== 'live' || (M.lockedData || []).includes('broker')) return;
+  // RF44 (ERRORS M1006): a chart frame of the grid shows no right panel (grid.css), so its section is never drawn there
+  if (document.documentElement.classList.contains('ml-cell')) return;
   sec.hidden = false;
   const life = lifeId();
   const st = { w:WINDOWS.includes(+store.get('ml.ir.w') as any) ? +store.get('ml.ir.w')! : 20, view:store.get('ml.ir.view') === 'std' ? 'std' : 'rolling' };
@@ -179,7 +182,7 @@ export function initInstRetail(ctx: Ctx) {
     dateZoom(host, { view:() => S.z && S.F ? { z:S.z, F:S.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => S.geo ? S.geo.P : { L:0, R:0, T:0, B:0 },
       min:{ x:10 }, reset:'', home:() => ({ ...S.z!, y0:S.autoNow ? S.autoNow[0] : S.z!.y0, y1:S.autoNow ? S.autoNow[1] : S.z!.y1 }),
       atDefault:atDef, toDefault:() => { S.follow = true; S.yAuto = true; S.lastY = null; S.z = { ...viewWin(), y0:0, y1:1 }; paintSec(); zoomSync(host) },
-      commit:() => { S.follow = atDef() },
+      commit:() => { S.follow = atDef() }, autoY:() => S.yAuto,
       paint:() => { paintSec(); if (S.hv) hoverSec(S.hv[0], S.hv[1]) }, hover:(mx, my) => { hoverSec(mx, my) }, leave:() => { S.hv = null; ctx.crosshairAt(null); S.geo?.ax.hide(); ctx.hideStTip() } });
     const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
     if (rb && !rb.classList.contains('rp-refresh')) { rb.innerHTML = REFRESH; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s candles'; rb.setAttribute('aria-label', rb.title) }
@@ -557,14 +560,15 @@ export function initInstRetail(ctx: Ctx) {
   }
 
   /* redrawn when the view settles (the section, and the window on "Chart"), when the broker rows or the classes arrive */
-  const drawAll = () => { drawSection(); if (win) drawWin(win) };
-  const follow = viewFollower(() => { if (life !== lifeId()) return; drawSection(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
+  const drawSeen = seenOnly(body, () => { if (life === lifeId()) drawSection() });     // the section only while it shows (UD601 step 4)
+  const drawAll = () => drawOnce('Institutional vs Retail', () => { drawSeen(); if (win) drawWin(win) });
+  const follow = viewFollower(() => { if (life !== lifeId()) return; drawSeen(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
   followPointer(follow);
   ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => follow.moved());
   /* the crosshair's session, whoever leads it (the chart, the Flow chart, Broker inventory, an asset pane): this panel's line
      and date chip on the same candle, as Broker inventory does; not while the pointer is on this panel (its own hover leads) */
   ctx.onCross(i => { if (life === lifeId() && !S.hv) showSec(i) });
   ctx.brokerShared?.listen(() => { if (life === lifeId()) drawAll() });
-  drawSection();
+  drawAll();
   if (store.get('ml.ir.win.open') === '1') openWindow();
 }

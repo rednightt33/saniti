@@ -195,7 +195,7 @@ describe('the feed', () => {
     f.chart('D', 'BBRI');
     await f.ready(1000);
     await settle();
-    expect(g.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBRI%2CIHSG&since=\d+$/);
+    expect(g.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBRI%2CIHSG$/);
     expect(seen).toEqual([4110, 4120]);                               // GOTO is not asked for: dropped
     expect(f.state.status).toBe('live');
     expect(f.state.delay).toEqual({ BBRI:600, IHSG:600 });
@@ -304,7 +304,7 @@ describe('the hourly candle', () => {
     streamed.setHolds(t => t === 'BBCA');                              // Free at the release: BBCA only
     streamed.chart('D', 'BBCA');
     await settle();
-    expect(s.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBCA&since=\d+$/);
+    expect(s.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBCA$/);
     streamed.stop();
   });
 });

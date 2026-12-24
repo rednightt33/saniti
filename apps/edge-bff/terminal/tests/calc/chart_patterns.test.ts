@@ -258,7 +258,7 @@ describe('Chart Patterns (I68): an old saved Direction and Show "Active only" ke
     return one.sort((a, b) => a.times.start - b.times.start).map(x => [x.dir, x.levels.breakout]);
   }
   it('Direction Bullish: the outputs and the drawing of the bullish types only', () => {
-    const p = migrateParams({ show: 'Every pattern', direction: 'Bullish', textbook_only: false, profile: 'Strict' }, params);
+    const p = migrateParams({ show: 'Every pattern', direction: 'Bullish', profile: 'Strict' }, params);
     expect('direction' in p).toBe(false);
     const o = run(WALK, p), d: any = DRAWINGS.chart_patterns(WALK as any, p);
     expect(events(o.breakout_down)).toEqual([]);
@@ -274,7 +274,7 @@ describe('Chart Patterns (I68): an old saved Direction and Show "Active only" ke
   it('Show "Active only" draws what it drew, with any Direction, on several walks', () => {
     let drawn = 0;
     for(const seed of [3, 5, 8, 13, 21, 34]) for(const dir of ['All', 'Bullish', 'Bearish']) {
-      const B = walk(seed, 700), p = migrateParams({ show: 'Active only', direction: dir, textbook_only: false, profile: 'Strict' }, params);
+      const B = walk(seed, 700), p = migrateParams({ show: 'Active only', direction: dir, profile: 'Strict' }, params);
       expect([p.show, p.status]).toEqual(['Recent, one per move', 'Active']);   // choices today's dialog offers
       const d: any = DRAWINGS.chart_patterns(B as any, p);
       expect(d.patterns.map((x: any) => [x.dir, x.info.breakout])).toEqual(oldActiveOnly(B, dir));
@@ -298,18 +298,32 @@ describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
   it('the charts hold a tight flag and a continuation wave, both ways', () => {
     for(const re of [/Bullish Tight Flag/, /Bearish Tight Flag/, /Continuation Up/, /Continuation Down/]) expect(drawn.some(({ x }) => re.test(x.name)), String(re)).toBe(true);
   });
-  it('each pattern drawn has an area of three points or more, all of them on the chart', () => {
-    for(const { k, x } of drawn) {
+  it('each pattern drawn but a measured move has an area of three points or more, all of them on the chart', () => {
+    for(const { k, x } of drawn.filter(({ x }) => !/Tight Flag|Continuation/.test(x.name))) {
       expect(x.fill.length, `${k}: ${x.name}`).toBeGreaterThanOrEqual(3);
       expect(x.fill.every((q: number[]) => Number.isFinite(q[0]) && Number.isFinite(q[1])), `${k}: ${x.name}`).toBe(true);
     }
   });
-  it('a tight flag\'s and a continuation wave\'s area is its pullback: from the pole\'s end to the pullback\'s extreme, under (over) the breakout line', () => {
-    for(const { k, x } of drawn.filter(({ x }) => /Tight Flag|Continuation/.test(x.name))) {
-      const ps = x.fill.map((q: number[]) => q[1]), zs = x.zig.map((q: number[]) => q[1]);
-      const deep = x.dir === 1 ? Math.min(...zs) : Math.max(...zs);
-      expect(x.dir === 1 ? Math.min(...ps) : Math.max(...ps), `${k}: ${x.name}`).toBeCloseTo(deep, 6);   // reaches the pullback's extreme
-      expect(Math.min(...x.fill.map((q: number[]) => q[0])), `${k}: ${x.name}`).toBe(x.zig[0][0]);    // starts at the pole's end, not its start
+  /* CP89 (the user 2026-12-19, a sketch: "Opsi D tapi yang di draw hanya garis merah saja") and CP90 (1): before, the
+     correction was drawn straight and closed to the breakout line, a triangle the price did not draw (the MAPA daily
+     continuation down the user marked) */
+  it('a tight flag and a continuation wave are measured moves: the pole, the breakout line from the pole\'s end, a leg to the target; no correction, no area', () => {
+    const measured = drawn.filter(({ x }) => /Tight Flag|Continuation/.test(x.name));
+    expect(measured.length).toBeGreaterThanOrEqual(4);
+    for(const { k, x } of measured) {
+      const m = `${k}: ${x.name}`, pole = x.lines.find((l: any) => l.role === 'pole'), brk = x.lines.find((l: any) => l.dash);
+      expect(x.fill, m).toEqual([]);
+      expect(x.zig, m).toEqual([]);
+      expect(x.lines.map((l: any) => l.role).sort(), m).toEqual([brk.role, 'pole'].sort());   // two strokes only
+      expect(pole.dash, m).toBe(false);
+      expect(brk.i0, m).toBe(pole.i1);                                     // the breakout line from the pole's end
+      if(!x.breakout) continue;
+      expect(brk.i1, m).toBe(x.breakout.i);
+      const t = x.target ?? x.ifTarget, run = x.breakout.i - pole.i1;
+      if(!t) continue;
+      expect([t.i, t.v0], m).toEqual([x.breakout.i, x.breakout.v]);        // the leg starts at the breakout
+      expect(t.i1, m).toBe(x.breakout.i + Math.max(3, Math.round(0.5 * Math.max(0, run))));   // half the breakout line's run, 3 bars at least
+      expect(Math.sign(t.v1 - t.v0), m).toBe(x.dir);
     }
   });
   it('CP82 on these constructed charts: one colour per family, no invalidation drawn, every dotted line to its breakout bar, the pole solid', () => {
@@ -333,5 +347,20 @@ describe('Chart Patterns (I68): every pattern drawn has an area (CP80)', () => {
     expect(cpAreaAlpha(null, 1, true, true)).toBe(CP_AREA_MIN);
     for(const closed of [false, true]) for(const quiet of [false, true]) expect(cpAreaAlpha(0, 1, closed, quiet)).toBe(CP_AREA_MIN);
     expect(CP_AREA_MIN).toBe(0.08);
+  });
+});
+
+/* CP95 (the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): no Textbook filter in I68; a chart saved with it
+   on shows every pattern and fires every breakout */
+import REG95 from '../../src/data/indRegistry.json';
+describe('CP95: I68 has no Textbook filter', () => {
+  it('no Textbook setting; a saved textbook_only: true changes neither the drawing nor the outputs', () => {
+    const I68 = (REG95 as any[]).find(r => r.id === 'I68' || r.def === 'chart_patterns' || r.key === 'chart_patterns');
+    expect(JSON.stringify(I68 ?? REG95).includes('textbook_only')).toBe(false);
+    const B = walk(14, 700) as any;
+    const a: any = DRAWINGS.chart_patterns(B, { show: 'Every pattern' }), b: any = DRAWINGS.chart_patterns(B, { show: 'Every pattern', textbook_only: true } as any);
+    expect(b.patterns.length).toBe(a.patterns.length); expect(a.patterns.length).toBeGreaterThan(0);
+    const fa = F.chart_patterns(B, {} as any), fb = F.chart_patterns(B, { textbook_only: true } as any);
+    expect(JSON.stringify(fb)).toBe(JSON.stringify(fa));
   });
 });

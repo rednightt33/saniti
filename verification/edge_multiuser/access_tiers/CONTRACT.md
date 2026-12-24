@@ -347,7 +347,10 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
   - after the session read, it loads the server copy into memory and storage;
   - writes go to both, the server debounced;
   - on the first sign-in after this ships, a local value with no server copy is uploaded once, only when the page
-    identity equals the login that wrote it.
+    identity equals the login that wrote it;
+  - a key marked `mine` (EXEC-REFINE-23DEC D11: `edge-workspace-account`, the account's copy of the open tabs) is written
+    whole by the window in use: on a 409 that window's own value is written once more, with the version the refusal names,
+    instead of the server's taking its place; a sign-out sends it before the browser is cleared (at most 2.5 s).
 - **Sign-out** keeps clearing the browser (Phase 0), so nothing remains on a shared computer and nothing is lost.
 
 ## 5. Email
@@ -1476,6 +1479,7 @@ today.
   | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings`, `edge_bff.terminal_layout_drawings` (RF36, migration 20261219_020: a layout's own drawings, also deleted with their layout by its foreign key) | `owner_key` | delete |
   | `edge_bff.user_preferences` | `owner_key` | delete |
   | `edge_bff.alerts`, `edge_bff.alert_events`, `edge_bff.alert_settings` (EXEC-TERMINAL-ALERTS, migration 20261217_010) | `owner_key` | delete (an alert's log has no foreign key to its alert, so the log rows go by their own owner key; the 90-day purge removes older ones anyway) |
+  | `edge_bff.telegram_links`, `edge_bff.telegram_link_codes`, `edge_bff.telegram_outbox` (EXEC-ALERT-TELEGRAM, migration 20261223_010) | `owner_key` | deleted with the `users` row (their own foreign key, ON DELETE CASCADE): the linked chat's id and Telegram name, an unused link code's hash, and the alert messages waiting or kept 30 days without their text. Outside EDGE's stores: the messages already sent stay in the person's own Telegram chat with the bot |
   | `edge_bff.sessions` | `owner_key`, `user_id` | revoked first (every site), then deleted with the account |
   | `edge_bff.users` (and by cascade `identities`, `email_codes`, `mfa_totp`, `mfa_recovery_codes`, `user_capability_overrides`, `subscriptions`) | `user_id` | delete last, in the same transaction as the rows above |
   | `edge_bff.support_tickets` (and `support_attachments`, by its cascade; Phase 4, the contact-support panel) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); another account's ticket that this account marked done as an admin keeps its row and `done_by_user_id`, a plain number that names no row once the account is gone (pseudonymous, as `admin_audit`'s ids; section 1, R1-42). Outside EDGE's stores: each ticket's email in the admins' mailboxes (the message, its images, the sender's address) and its Telegram summary (section 18) stay where they were sent; the admin deletes them by hand when the account asks for its deletion |
@@ -1826,6 +1830,7 @@ host of the server's code or of a resource a page loads that this table does not
 | ~~Google Fonts~~ (none since the decision R2-28 "5a pakai inter", 2026-11-19) | no longer asked | nothing: EDGE serves its own copy of Inter from `/fonts/` (`apps/edge-bff/static/fonts`, SIL Open Font License 1.1, `OFL.txt`), every policy keeps `font-src 'self'` and no page names a Google host (built, track decisions; `tests/test_decisions_small.py`) | never |
 | Resend | `api.resend.com` | every email address EDGE writes to and each email's body (codes, notices); a support message in full (its text, its images and the technical details) with the sender's address as Reply-To, to the admins | each registration, code, reset and notice, and each support message (the live site's sender, switch on, sends the outbox of both sites) |
 | Telegram (through telegram-monitor) | `api.telegram.org` | a support message's summary: its number, site, issue type and subject, the sender's username and plan, how many images, the admin page's link; never its text, its images or an address | each support message (Phase 4, the contact-support panel; either site) |
+| Telegram (the alert bot, EXEC-ALERT-TELEGRAM; a site has it only with its own `TELEGRAM_ALERT_BOT_TOKEN`, the beta alone today) | `api.telegram.org`; the link and the QR open `t.me` | an alert's message for the person's own chat: the chat's id, the alert's name, ticker and message, what was read and the data's date; at linking the account's name in the bot's welcome. `t.me` gets what the person's browser or phone sends when they open the link themselves, with a one-time code (10 minutes) that names no account | only for a person who linked their Telegram: at linking, at Send test and when an alert with "Send to Telegram" fires |
 | The market-file bucket (Railway storage) | `*.t3.storageapi.dev` | the visitor's IP address and the object keys of presigned downloads | the Terminal, Backtest and Watchlist pages' file downloads; with 3c a capped principal gets cuts and reference copies through edge-bff instead |
 | Have I Been Pwned (Pwned Passwords) | `api.pwnedpasswords.com` | the first 5 hexadecimal characters of the password's SHA-1 (k-anonymity; not personal data) | each new password (registration, reset, change) |
 | Railway | the hosting | every request, the logs (no secret, codes masked) and the database | always |

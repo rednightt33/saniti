@@ -5,7 +5,7 @@
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import type { Anchor, Dir, EndKind, Row, Stage, Tf } from './types.ts';
+import type { Anchor, Bars, Dir, EndKind, Row, Stage, Tf } from './types.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
@@ -103,11 +103,12 @@ export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['
     closed one and each way of closing */
 export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n],
   ['closed', 'Every closed'], ...(Object.keys(END) as EndKind[]).map(k => [k, END[k].n] as [string, string])];
-export const QUAL: [string, string][] = [['all', 'All'], ['tb', 'Textbook']];
+/* CP95 (the user 2026-12-20: "A"): the detection profile over the matrix, in place of All | Textbook (the Textbook mark stays a tag) */
+export const PROFS: [string, string][] = [['strict', 'Strict'], ['loose', 'Loose']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
-export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; q_: string; near: string; tgt: string; q: string }
-export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', q_: 'all', near: 'all', tgt: '0', q: '' });
+export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; near: string; tgt: string; q: string }
+export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
 const thr = (list: [string, string, number][], k: string) => (list.find(x => x[0] === k) || list[0])[2];
 /** whether a row passes the filters; `o` leaves some out (the heatmap counts every timeframe, pattern and direction) */
 export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; noDir?: boolean } = {}): boolean {
@@ -119,7 +120,6 @@ export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; 
   if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
   if (!o.noPat && !F.pats.has(r.type)) return false;
   if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;
-  if (F.q_ === 'tb' && !r.textbook) return false;
   const lv = thr(LIQ, F.liq); if (lv > 0 && !((r.value20 ?? -1) >= lv)) return false;
   const vv = thr(VOL, F.vol); if (vv > 0 && !((r.rvol ?? -1) >= vv)) return false;
   if (F.sec !== 'all' && r.sector !== F.sec) return false;
@@ -237,11 +237,17 @@ export function slotsOf(keys: string[]): string[] {
   const s = new Set<string>(); for (let i = Math.max(0, keys.length - 60); i < keys.length; i++) { const h = parseKey(keys[i]).h; if (h) s.add(h) }
   return [...s].sort();
 }
+/** the bars' times, each key read once (a glide asks every bar in view on every frame, PAGE_PERFORMANCE rule 3) */
+const read = new WeakMap<string[], BarTime[]>();
+function keyTime(keys: string[], i: number): BarTime {
+  let t = read.get(keys); if (!t) read.set(keys, t = []);
+  return (t[i] ??= parseKey(keys[i]));
+}
 /** the time of bar i, the empty future included (after the last bar: the next sessions, weekends skipped; holidays are not
     known, so a date far in the future is the sessions' count, not a calendar promise) */
 export function timeAt(keys: string[], slots: string[], i: number): BarTime {
   const last = keys.length - 1;
-  if (i <= last) return parseKey(keys[Math.max(0, Math.round(i))]);
+  if (i <= last) return keyTime(keys, Math.max(0, Math.round(i)));
   const t = parseKey(keys[last]); let d = t.d, si = t.h ? Math.max(0, slots.indexOf(t.h)) : 0;
   const per = Math.max(1, slots.length);
   for (let k = last; k < Math.round(i); k++) { si++; if (si >= per) { si = 0; d = nextWeekday(d) } }
@@ -375,13 +381,22 @@ export function tfPlace(keys: string[], lo: (number | null)[], hi: (number | nul
   };
 }
 
-/* ---------- the chart's default view (the user 2026-12-17) ---------- */
-/** the dates: the pattern from its first point (or the pole's start the person set, `own`, when earlier), 0.8 of its length
-    of history before it and 0.5 of empty future after the newest bar (a pattern runs to the newest bar, so its length is
-    the first point to the newest bar; at least 20 bars); a first point before the bars drawn counts from their first */
-export function homeX(g: Pick<Geo, 'xStart' | 'last'>, own: number | null = null): [number, number] {
-  const x0 = Math.max(-0.5, Math.min(g.xStart, own ?? Infinity)), sp = Math.max(20, g.last - x0);
-  return [Math.max(-0.5, x0 - 0.8 * sp), g.last + 0.5 + 0.5 * sp];
+/* ---------- the chart's default view (the user 2026-12-17; its dates since 2026-12-23) ---------- */
+/** D5 (EXEC-REFINE-23DEC, UD516; the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
+    sejarah", "struktur jelas dan user tidak perlu zoom out lagi"): the history before the pattern is HIST_LENGTHS times the
+    pattern's length and at least HIST_MIN candles (before it: 0.8 times, at least 16). src/api.ts keeps as many bars. */
+export const HIST_LENGTHS = 3, HIST_MIN = 60;
+/** the candles of history the first view shows before a pattern of `len` bars */
+export const historyBars = (len: number) => Math.max(HIST_MIN, HIST_LENGTHS * len);
+/** the dates of the first view, and what every reset gives back: the history before the pattern's first point (or the
+    pole's start the person set, `own`, when earlier), the pattern, the candles since, and the empty future after the newest
+    bar: 0.5 of the time from the first point to the newest bar (at least 10 bars), as since 2026-12-17. The pattern's length
+    is its first point to its last. A stock with less history shows what it has; a first point before the bars drawn counts
+    from their first. A pattern without candles after it fills 22 % of the width (1 of 3 + 1 + 0.5) */
+export function homeX(g: Pick<Geo, 'xStart' | 'xEnd' | 'last'>, own: number | null = null): [number, number] {
+  const x0 = Math.max(-0.5, Math.min(g.xStart, own ?? Infinity));
+  // half a bar each side, so the first and the newest candle show whole
+  return [Math.max(-0.5, x0 - historyBars(Math.max(0, g.xEnd - x0)) - 0.5), g.last + 0.5 + 0.5 * Math.max(20, g.last - x0)];
 }
 export interface Lv { breakout: number | null; target: number | null; invalidation: number | null }
 /** PS-R1 and PS-R7 (the user 2026-12-18: "Sampai kita bisa melihat ... poll awalnya" and "mainin di y-axis-nya supaya lebih
@@ -410,6 +425,21 @@ export function fitY(lo: (number | null)[], hi: (number | null)[], i0: number, i
   if (!Number.isFinite(a)) return null;
   const pad = (b - a) * 0.06 || Math.abs(b) * 0.02 || 1;
   return [a - pad, b + pad];
+}
+/* D5: the longer first view draws up to some thousand candles a frame (a daily pattern on 15m candles), more than the plot has
+   px: those are drawn joined, so a glide keeps the budget of PAGE_PERFORMANCE section 1 */
+/** how many bars one drawn candle joins: 1 while a bar has 1 px of the plot or more, else the power of two that gives a candle
+    1 to 2 px (counted from bar 0, so a move along the dates joins the same bars and nothing flickers) */
+export const joinStep = (span: number, width: number) => (span <= width ? 1 : 2 ** Math.ceil(Math.log2(span / width)));
+/** bars a to b as one candle: the first open, the highest high, the lowest low, the last close; a bar without its four prices
+    is left out; null when none has them */
+export function joined(b: Pick<Bars, 'o' | 'h' | 'l' | 'c'>, from: number, to: number): [number, number, number, number] | null {
+  let r: [number, number, number, number] | null = null;
+  for (let i = from; i <= to; i++) {
+    const o = b.o[i], h = b.h[i], l = b.l[i], c = b.c[i]; if (o == null || h == null || l == null || c == null) continue;
+    if (!r) r = [o, h, l, c]; else { if (h > r[1]) r[1] = h; if (l < r[2]) r[2] = l; r[3] = c }
+  }
+  return r;
 }
 /** the limits of the view: the dates from just before the first bar, at most 1.4 times the bars wide (the right end open:
     chart-zoom openRight); the prices three of the data's spans beyond it either way (CHART_INTERACTIONS C4) */

@@ -14,7 +14,9 @@ terminal.alerts, migration 20261217_011):
                                                notify?, revision?}: an edit (the dialog's Save) or a pause / resume; a
                                                change of conditions, timeframe or trigger is read by the worker first
   DELETE /api/v1/alerts/{id}
-  POST   /api/v1/alerts/bulk                  {action: pause|resume|delete, ids}
+  POST   /api/v1/alerts/bulk                  {action: pause|resume|delete|telegram_on, ids}
+  GET    /api/v1/alerts/telegram              {available, link}; POST .../telegram/link, /test, DELETE .../telegram: the
+                                               account's Telegram (app/telegram_alerts.py, EXEC-ALERT-TELEGRAM)
   GET    /api/v1/alerts/log?days=&ticker=     the log, newest first; GET /api/v1/alerts/log.csv the same as CSV
   POST   /api/v1/alerts/log/read              {ids?}: mark read (all when ids is absent)
   GET    /api/v1/alerts/stream                server-sent events of this owner's firings (the shell's toast)
@@ -50,6 +52,7 @@ from .errors import plan_cap
 from .layouts import LAYOUT_ID, LayoutError, invalid, storable
 from .mailer import ON_UNSENT, enqueue
 from .principal import Principal
+from .telegram_alerts import TelegramAlerts
 
 logger = logging.getLogger('edge_bff.alerts')
 
@@ -65,8 +68,15 @@ FIRING_TRIES = 5                       # a firing that fails this many exchanges
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
 ALERT_ID = re.compile(r'a_[0-9a-f]{20}')
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
+# EXEC-ALERT-LAYOUTS L1: a condition's `src`, the chart's indicator each of its sources was read from (edge-bff's alone)
+IID = re.compile(r'[0-9a-f]{16}')
+SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
+SRC_MAX = 8
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
+# the ways an alert reaches the person (`notify`, an event's `sent`): the one list this module reads, the same as the pages'
+# (shared/alert-words.ts CHANNELS; tests/test_alerts.py compares them, KNOWN_SLOP KS-24)
+CHANNELS = ('toast', 'browser', 'email', 'telegram')
 STATUSES = ('active', 'paused', 'triggered', 'expired')
 SOUNDS = ('chime', 'bell', 'pop')
 LINE_OPS = ('crosses', 'crosses_above', 'crosses_below', 'gt', 'lt')
@@ -144,15 +154,67 @@ def _text(body, key, maximum, required):
     return v.strip() if required else v
 
 
+def value_at(c, at):
+    """what stands at a dotted place of a condition (None when nothing does)"""
+    for k in at.split('.'):
+        if not isinstance(c, dict) or k not in c:
+            return None
+        c = c[k]
+    return c
+
+
+def checked_src(c, field):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names, for sources of
+    the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
+    "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
+    (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
+    worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
+    condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
+    only on the line of a price's distance in Std dev (the transform gap, unit sd)."""
+    src = c.get('src')
+    if src is None:
+        return
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>", "bands"?: true}], at most 8, each place once'
+    if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
+        raise invalid(f'{field}.src', rule)
+    places = set()
+    for i, r in enumerate(src):
+        f = f'{field}.src[{i}]'
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id', 'bands'} or not {'at', 'iid'} <= set(r):
+            raise invalid(f, rule)
+        if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
+            raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
+        got = value_at(c, r['at'])
+        if not isinstance(got, dict) or got.get('kind') not in ('indicator', 'flow'):
+            raise invalid(f'{f}.at', f'at names {r["at"]}, which is not an indicator or Flow source of this condition')
+        if not isinstance(r['iid'], str) or not IID.fullmatch(r['iid']):
+            raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
+        if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
+            raise invalid(f'{f}.layout_id', 'layout_id is the layout the indicator is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
+        if 'bands' in r:
+            m = value_at(c, r['at'][:-3]) if r['at'].endswith('.of') else None
+            sd = isinstance(m, dict) and m.get('fn') == 'gap' and isinstance(m.get('args'), dict) and m['args'].get('unit') == 'sd'
+            if r['bands'] is not True or not sd:
+                raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev only (the "of" of a gap with unit sd, e.g. "test.metric.of"); leave it out elsewhere')
+        places.add(r['at'])
+
+
+def for_worker(c):
+    """a condition as the worker reads it: without `src`, edge-bff's own (L1)"""
+    return {k: v for k, v in c.items() if k != 'src'} if isinstance(c, dict) and 'src' in c else c
+
+
 def checked_condition(c, field):
     if not isinstance(c, dict) or c.get('kind') not in ('test', 'drawing'):
         raise invalid(f'{field}.kind', 'a condition is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}')
     if c['kind'] == 'test':
-        if set(c) - {'kind', 'test'} or not isinstance(c.get('test'), dict):
-            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar)')
+        if set(c) - {'kind', 'test', 'src'} or not isinstance(c.get('test'), dict):
+            raise invalid(f'{field}.test', 'a test condition holds kind and test (a test of the shared condition grammar), and src (the indicators its sources were read from)')
+        checked_src(c, field)
         return c
-    if set(c) - {'kind', 'subject', 'op', 'drawing'}:
-        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing')
+    if set(c) - {'kind', 'subject', 'op', 'drawing', 'src'}:
+        raise invalid(field, 'a drawing condition holds kind, subject, op and drawing, and src (the indicator its subject was read from)')
+    checked_src(c, field)
     if not isinstance(c.get('subject'), dict):
         raise invalid(f'{field}.subject', 'subject is the price field or the series the drawing is compared with, e.g. {"kind": "price", "field": "close"}')
     if c.get('op') not in LINE_OPS + ZONE_OPS + POSITION_OPS:
@@ -191,6 +253,8 @@ def normalized_by_worker(got, conditions):
         lay = given.get('drawing', {}).get('layout_id') if given.get('kind') == 'drawing' else None
         if lay is not None and c.get('kind') == 'drawing' and isinstance(c.get('drawing'), dict):
             c = {**c, 'drawing': {**c['drawing'], 'layout_id': lay}}
+        if 'src' in given:                      # L1: edge-bff's; checked again against the worker's normalized condition
+            c = {**c, 'src': given['src']}
         return c
     return [checked_condition(kept(c, conditions[i]), f'conditions[{i}]') for i, c in enumerate(out)]
 
@@ -208,10 +272,10 @@ def drawing_in(sets, c, key, drawing_id):
 
 
 def checked_notify(n):
-    if not isinstance(n, dict) or set(n) - {'toast', 'browser', 'email', 'sound', 'schedule'}:
-        raise invalid('notify', 'notify is {"toast": bool, "browser": bool, "email": bool, "sound": null | "chime" | "bell" | "pop", "schedule"?: {...}}')
+    if not isinstance(n, dict) or set(n) - {*CHANNELS, 'sound', 'schedule'}:
+        raise invalid('notify', 'notify is {' + ', '.join(f'"{k}": bool' for k in CHANNELS) + ', "sound": null | "chime" | "bell" | "pop", "schedule"?: {...}}')
     out = {}
-    for k in ('toast', 'browser', 'email'):
+    for k in CHANNELS:
         if not isinstance(n.get(k, False), bool):
             raise invalid(f'notify.{k}', f'notify.{k} is true or false')
         out[k] = n.get(k, False)
@@ -491,8 +555,9 @@ def delete_orphans(c, owner, ticker, set_id, drawings, layout_id=None):
 class AlertStore:
     """edge_bff.alerts, alert_events, alert_settings; every public statement names the owner."""
 
-    def __init__(self, store, site, origin=''):
+    def __init__(self, store, site, origin='', telegram=None):
         self.store, self.site, self.origin = store, site, origin       # origin: the site's address, for the email's link
+        self.telegram = telegram                                       # telegram_alerts.TelegramStore: the Telegram channel
 
     @contextmanager
     def connect(self):
@@ -541,7 +606,9 @@ class AlertStore:
 
     def with_geometry(self, owner, a):
         """The alert with each drawing condition's drawing as it is saved now (`geometry`, None when gone): what the worker
-        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored."""
+        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored. The worker's
+        view of the alert: without the conditions' `src` (EXEC-ALERT-LAYOUTS L1, edge-bff's alone)."""
+        a = {**a, 'conditions': [for_worker(cond) for cond in a['conditions']]}
         if not any(cond.get('kind') == 'drawing' for cond in a['conditions']):
             return a
         with self.connect() as c:
@@ -653,6 +720,10 @@ class AlertStore:
         with self.connect() as c:
             if action == 'delete':
                 return c.execute('DELETE FROM edge_bff.alerts WHERE owner_key=%s AND alert_id = ANY(%s)', (owner, ids)).rowcount
+            if action == 'telegram_on':                  # EXEC-ALERT-TELEGRAM: "Turn on for all my alerts"
+                return c.execute('''UPDATE edge_bff.alerts SET notify=jsonb_set(notify, '{telegram}', 'true'), revision=revision+1,
+                    updated_at=now() WHERE owner_key=%s AND alert_id = ANY(%s) AND notify->'telegram' IS DISTINCT FROM 'true'::jsonb''',
+                                 (owner, ids)).rowcount
             if action == 'pause':
                 return c.execute('''UPDATE edge_bff.alerts SET status='paused', revision=revision+1, updated_at=now()
                     WHERE owner_key=%s AND alert_id = ANY(%s) AND status='active' ''', (owner, ids)).rowcount
@@ -733,7 +804,7 @@ class AlertStore:
         now = now or datetime.now(timezone.utc)
         n = 0
         with self.connect() as c:
-            rows = c.execute('''SELECT event_id, alert_id, owner_key, fired_at, bar_time, data_date, late, message, "values", sent
+            rows = c.execute('''SELECT event_id, alert_id, owner_key, firing_id, fired_at, bar_time, data_date, late, message, "values", sent
                 FROM edge_bff.alert_events WHERE site=%s AND deliver_at IS NOT NULL AND deliver_at <= %s
                   AND sent::text LIKE '%%"deferred"%%'
                 ORDER BY deliver_at, event_id LIMIT %s FOR UPDATE SKIP LOCKED''', (self.site, now, limit)).fetchall()
@@ -763,6 +834,9 @@ class AlertStore:
                                 if k == 'email':
                                     sent[k] = self._email(c, a, p, True, e['fired_at'], e['message'], e['bar_time'], e['data_date'],
                                                           e['late'], e['values'], sending=now)
+                                elif k == 'telegram':
+                                    sent[k] = self._telegram(c, a, e['firing_id'], True, e['fired_at'], e['message'], e['bar_time'],
+                                                             e['data_date'], e['late'], e['values'])
                                 else:
                                     sent[k] = 'sent' if seen else 'no_page'
                 else:
@@ -806,6 +880,7 @@ class AlertStore:
             for r in rows:
                 conds = []
                 for cond in r['conditions']:
+                    cond = for_worker(cond)             # L1: the worker never reads src
                     if cond['kind'] == 'drawing':
                         cond = {**cond, 'geometry': drawing_in(sets, c, drawing_key(r['owner_key'], r['ticker'], cond['drawing']), cond['drawing']['drawing_id'])}
                     conds.append(cond)
@@ -862,6 +937,8 @@ class AlertStore:
                 return None
             p = principal_of(a['owner_key'])
             values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
+            if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
+                values['label'] = firing['values']['label'][:120]
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
             # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here; one that
@@ -887,12 +964,12 @@ class AlertStore:
             if log_only:
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
                 # sent (UD330 3A, CONTRACT.md 2.3)
-                sent = {k: 'too_late' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+                sent = {k: 'too_late' for k in CHANNELS if a['notify'].get(k)}
             elif not p.can(CAPABILITY):
                 # the plan no longer holds alerts: the firing is kept in the log, nothing is sent
-                sent = {k: 'plan_ended' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+                sent = {k: 'plan_ended' for k in CHANNELS if a['notify'].get(k)}
             elif deliver_at is not None:
-                sent = {k: 'deferred' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+                sent = {k: 'deferred' for k in CHANNELS if a['notify'].get(k)}
                 if not sent:
                     deliver_at = None                        # nothing to send: the Log is its only channel, written now
             else:
@@ -902,6 +979,8 @@ class AlertStore:
                         sent[k] = ('sent' if seen else 'no_page') if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
                     sent['email'] = self._email(c, a, p, open_now, fired, text, bar_time, data_date, late, values)
+                if a['notify'].get('telegram'):
+                    sent['telegram'] = self._telegram(c, a, fid, open_now, fired, text, bar_time, data_date, late, values)
             held = not log_only and p.can(CAPABILITY) and deliver_at is not None
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
                     fired_at, bar_time, data_date, late, message, "values", sent, deliver_at)
@@ -949,6 +1028,19 @@ class AlertStore:
         enqueue(c, 'alert', to['email'], alert_email(a, text, now, bar_time, data_date, late, values, self.origin),
                 key=f'alert:{a["alert_id"]}:{hashlib.sha256(text.encode()).hexdigest()[:12]}:{now.isoformat()}')
         return 'sent'
+
+    def _telegram(self, c, a, firing_id, open_now, fired, text, bar_time, data_date, late, values):
+        """The firing's message to the person's Telegram, on this transaction (telegram_alerts.enqueue): 'sent' (queued; the
+        Log row is corrected when it ends unsent), or why it cannot go."""
+        if not open_now:
+            return 'muted_schedule'
+        if self.telegram is None:
+            return 'telegram_not_linked'
+        return self.telegram.enqueue(c, a['owner_key'], firing_id, {
+            'ticker': a['ticker'], 'name': a['name'], 'text': text, 'values': values or {},
+            'data': data_words(a['timeframe'], bar_time, data_date, late, fired),
+            # the published broker data waits for nothing; a price bar is about 10 minutes behind the market
+            'delayed': not data_date})
 
 
 def alert_email_unsent(c, key, status):
@@ -1095,7 +1187,8 @@ class AlertLoop:
 class Alerts:
     def __init__(self, settings, store):
         self.settings = settings
-        self.store = AlertStore(store, settings.site, settings.origin)
+        self.telegram = TelegramAlerts(settings, store)
+        self.store = AlertStore(store, settings.site, settings.origin, self.telegram.store)
         self.client = WorkerClient(settings)
         self.loop = None
 
@@ -1250,13 +1343,17 @@ class Alerts:
         @app.post('/api/v1/alerts/bulk')
         async def bulk(request: Request, p: Principal = Depends(writer)):
             body = await body_of(request)
-            if not isinstance(body, dict) or body.get('action') not in ('pause', 'resume', 'delete'):
-                raise invalid('action', 'action is pause, resume or delete')
+            if not isinstance(body, dict) or body.get('action') not in ('pause', 'resume', 'delete', 'telegram_on'):
+                raise invalid('action', 'action is pause, resume, delete or telegram_on')
             ids = body.get('ids')
             if not isinstance(ids, list) or not 1 <= len(ids) <= ALERTS_HARD or not all(isinstance(i, str) and ALERT_ID.fullmatch(i) for i in ids):
                 raise invalid('ids', 'ids is a list of alert ids')
+            if body['action'] == 'telegram_on':
+                await asyncio.to_thread(self.telegram.linked, p.owner_key)
             n = await asyncio.to_thread(store.bulk, p.owner_key, body['action'], ids)
             return JSONResponse({'changed': n})
+
+        self.telegram.routes(app, reader, writer)            # before {alert_id}, which would read "telegram" as an id
 
         @app.get('/api/v1/alerts/{alert_id}')
         async def get_alert(alert_id: str, p: Principal = Depends(reader)):

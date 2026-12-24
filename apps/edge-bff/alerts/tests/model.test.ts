@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, olderKept, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isEdge, kindOf, olderKept, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -9,11 +9,11 @@ const flow = { kind: 'test', test: { kind: 'value', lhs: { kind: 'flow', metric:
 const drawing = { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 's', drawing_id: 'd' } };
 
 describe('what an alert watches', () => {
-  it('is its drawing, then a Flow, then an Alpha (by its registry name), another indicator, else the price', () => {
+  it('is its drawing, then a Flow, then an EDGE indicator (by its registry group), another indicator, else the price', () => {
     expect(kindOf({ conditions: [price] })).toBe('Price');
     expect(kindOf({ conditions: [rsi] })).toBe('Indicator');
-    expect(isAlpha('I58')).toBe(true); expect(isAlpha('I13')).toBe(false);
-    expect(kindOf({ conditions: [alpha] })).toBe('Alpha');
+    expect(isEdge('I58')).toBe(true); expect(isEdge('I13')).toBe(false);
+    expect(kindOf({ conditions: [alpha] })).toBe('EDGE');
     expect(kindOf({ conditions: [rsi, flow] })).toBe('Flow');
     expect(kindOf({ conditions: [flow, drawing] })).toBe('Drawing');
     expect(watches({ conditions: [rsi] })).toMatch(/^Indicator · /);
@@ -52,8 +52,8 @@ describe('the conditions in words', () => {
     expect(conditionWords(price)).toBe('Close Crossing 4,300');
     expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } }))).toBe('RSI Greater Than 70');
     expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'crosses_above', rhs: { value: 0.5 } } })))
-      .toMatch(/^Alpha KAMA · .+ appears$/);
-    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^Alpha KAMA · .+ appears$/);
+      .toMatch(/^EDGE KAMA · .+ appears$/);
+    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^EDGE KAMA · .+ appears$/);
     expect(conditionWords(c({ kind: 'channel', of: { kind: 'price', field: 'close' }, op: 'enters', upper: { value: 4420 }, lower: { value: 4310 } }))).toBe('Close Entering Channel 4,420–4,310');
     expect(conditionWords(c({ kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { bars: 5 } }, op: 'ge', value: 10 })))
       .toBe('RSI Moving Up 10 in 5 bars');
@@ -63,11 +63,24 @@ describe('the conditions in words', () => {
     expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 20 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev \S/);
     expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 50 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev over 50 bars \S/);
     expect(conditionWords(gap({ unit: 'price', base: 'high', length: 20 }, 'ge', 150))).toMatch(/^High Above By 150 \S/);
+    // UD545: either side of the line; the bounds sent are the last numbers inside (alertModel.ts justBelow), read back whole
+    const either = c({ kind: 'value', op: 'outside', value: -99.99999999999999, value2: 99.99999999999999, metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma' }, args: { unit: 'price', base: 'close' } } });
+    expect(conditionWords(either)).toMatch(/^Close Above or Below By 100 \S/);
+    // UD545: a Flow value against its own Reference line, in the dialog's words; the value named where there are two
+    const ref = (metric: string, output: string, params: object) => c({ kind: 'event', within: 1, signal: { lhs: { kind: 'flow', metric, output, params }, op: 'crosses_above', rhs: { value: 0.5 } } });
+    expect(conditionWords(ref('FL14', 'asym_above', { ref: 'pctl', ref_pct: 90, ref_window: 40 }))).toMatch(/ · Above Percentile 90 \(40\) starts$/i);
+    expect(conditionWords(ref('FL14', 'asym_out', { ref: 'sd', ref_sd: 1, ref_sd_len: 120 }))).toMatch(/ · Outside ±1 SD \(120\) starts$/i);
+    expect(conditionWords(ref('FL01', 'sell_below', { ref: 'avg', ref_avg: 20 }))).toMatch(/ · Sell below Average 20 starts$/i);
     expect(conditionWords(c({ kind: 'window', mode: 'streak', length: 3, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } } })))
-      .toMatch(/^Alpha KAMA · .+ holds 3 bars$/);
+      .toMatch(/^EDGE KAMA · .+ holds 3 bars$/);
     expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');
     expect(conditionWords(drawing)).toBe('Close Crossing a drawing no longer on the chart');
     expect(conditionsWords({ conditions: [price, drawing], drawing_kinds: { 's/d': 'horizontal-ray' } })).toBe('Close Crossing 4,300 · Close Crossing horizontal ray');
+    /* UD548: a price against a Flow line's Deviation bands is said as the band, never "Buy VWAP Rolling Crossing 2" */
+    const line = { kind: 'flow', metric: 'FL17', output: 'value', params: {} }, dist = (base = 'close', length = 20) => ({ kind: 'transform', fn: 'gap', of: line, args: { unit: 'sd', base, length } });
+    expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: dist(), op: 'crosses', rhs: { value: 2 } } }))).toMatch(/^Close Crossing \S.* Upper band \(2 std dev\)$/);
+    expect(conditionWords(c({ kind: 'state', lhs: dist('low', 60), op: 'lt', rhs: { value: -2.5 } }))).toMatch(/^Low Less Than \S.* Lower band \(2\.5 std dev over 60 bars\)$/);
+    expect(conditionWords(c({ kind: 'channel', of: dist(), op: 'outside', upper: { value: 2 }, lower: { value: -2 } }))).toMatch(/^Close Outside Channel \S.* bands \(2 std dev\)$/);
   });
   it("names a Flow alert's interval Daily and a log row's channels as icons and reasons", () => {
     expect(intervalWords('1D', 'Flow')).toBe('Daily'); expect(intervalWords('1D', 'Price')).toBe('1D'); expect(intervalWords('15m')).toBe('15m');

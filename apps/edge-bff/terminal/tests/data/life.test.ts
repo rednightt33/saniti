@@ -1,5 +1,5 @@
 /* EXEC-TERMINAL-SESSION-TOGGLE item 2 (user 2026-11-24, "toggle between timeline masih laggy"; UD50): a timeframe is built
-   in place (main.ts switchTimeframe). One build of the page is a life (src/app/life.ts): what it registered on window,
+   in place (main.ts switchTo). One build of the page is a life (src/app/life.ts): what it registered on window,
    document, <body> and <html>, the observers and intervals it started and the charts it made go when it ends; a listener
    with a signal of its own (a page-long one, shared/edge-session.ts) stays; a timeout is left to run (a pending save is
    still sent); an animation frame of an ended life runs with its error kept quiet; module resets run at every end.
@@ -74,6 +74,64 @@ describe('a build of the page is a life', () => {
     expect([resets, once]).toEqual([2, 1]);                          // a module reset runs at every end; onDispose once
   });
 
+  /* ERRORS M1090: the grid (app/grid) outlives chart 1's builds; its watch on a chart frame's pop-ups ended with the first
+     timeframe or ticker built in place, so a pop-up opened there afterwards was not seen */
+  /* ERRORS M1093: EDGE's shell listens on the Terminal's frame; the first switch in place ended all of it: the tabs' button of the
+     right rail was gone, the edges no longer showed the menu, the tabs' shortcuts were dead */
+  it('leaves what another window listens for on this page (EDGE\'s shell on its frame)', async () => {
+    const life = await import('../../src/app/life'); life.trackLives();
+    // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+    const { runInNewContext } = await import('node:vm');
+    const seen: string[] = [], shell = runInNewContext('say => () => say()') as (say: () => void) => () => void;
+    document.addEventListener('edge-room-pins', shell(() => seen.push('shell'))); window.addEventListener('keydown', shell(() => seen.push('shell key')), true);
+    document.addEventListener('edge-room-pins', () => seen.push('page'));
+    const fire = () => { document.dispatchEvent(new Event('edge-room-pins')); window.dispatchEvent(new Event('keydown')) };
+    fire(); expect(seen).toEqual(['shell', 'page', 'shell key']);
+    life.disposeLife(); seen.length = 0; fire(); expect(seen).toEqual(['shell', 'shell key']);
+  });
+
+  it('leaves an observer of the page\'s own on (pageLong), and the grid makes no other kind', async () => {
+    const life = await import('../../src/app/life');
+    const own = life.pageLong(new window.MutationObserver(() => {})) as any, lifes = new window.MutationObserver(() => {}) as any;
+    life.disposeLife();
+    expect([own.on, lifes.on]).toEqual([true, false]);
+    // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../../src/app/grid/', import.meta.url);
+    let made = 0;
+    for (const f of readdirSync(dir).filter((n: string) => n.endsWith('.ts')))
+      for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/(.{0,9})new (?:Mutation|Resize|Intersection)Observer\(/g)) { made++; expect(m[1], f).toMatch(/pageLong\($/) }
+    expect(made).toBeGreaterThan(0);
+  });
+
+  /* ERRORS M1091: each build of the page stayed in memory (41 MB a timeframe switch on the user's layout), because something it
+     made had joined a list that lives as long as the page. In the browser: ticker_switch_check.mjs path 8 */
+  it('ends the drawing tools a life made, before their charts', async () => {
+    const life = await import('../../src/app/life'), ended: string[] = [];
+    life.ownChart({ remove: () => ended.push('chart') }); life.ownTool({ destroy: () => ended.push('tool') });
+    life.ownTool({ destroy: () => { throw new Error('destroyed with its pane') } });
+    life.disposeLife(); expect(ended).toEqual(['tool', 'chart']);
+    life.disposeLife(); expect(ended).toEqual(['tool', 'chart']);
+  });
+
+  it('leaves a list that outlives a build when the build ends (a tool\'s own, a hook\'s, a feed\'s)', async () => {
+    // @ts-ignore node's own module (the test run is node; the Terminal has no node types)
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    // @ts-ignore
+    const { join } = await import('node:path'), { fileURLToPath } = await import('node:url');
+    const src = fileURLToPath(new URL('../../src', import.meta.url)), files: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.ts$/.test(f)) files.push(p) } }; walk(src);
+    let tools = 0, joined = 0;
+    for (const f of files) for (const line of readFileSync(f, 'utf8').split('\n')) {
+      for (const m of line.matchAll(/(.{0,8})new LibAny\.DrawingManager\(/g)) { tools++; expect(m[1], `${f}: a drawing tool not ended with its page (life.ts ownTool)`).toMatch(/ownTool\($/) }
+      // a call that answers with "leave the list": inside a function (indented) its answer is kept, to be called at the end
+      if (/(?:^|[\s.;(])(?:onReset|onCleared|onVersion|onSignedOut|drawingScope\.onChange|liveFeed\.on(?:Bars|State))\(/.test(line) && !/^\s*(?:export |import |\/\/|\*|on\w+\(fn)/.test(line)) {
+        joined++; if (/^\s/.test(line)) expect(line, `${f}: joins a list of the page and never leaves it`).toMatch(/(?:const|let) \w+ = |onDispose\(/);
+      }
+    }
+    expect(tools).toBeGreaterThan(2); expect(joined).toBeGreaterThan(3);
+  });
+
   it('runs an animation frame of an ended life with its error kept quiet', async () => {
     const life = await import('../../src/app/life');
     let ran = 0;
@@ -109,11 +167,11 @@ describe('a build of the page is a life', () => {
     expect(Object.fromEntries(root.attributes.map(a => [a.name, a.value]))).toEqual({ lang:'en', class:'fit' });
   });
 
-  it('is what the timeframe switch builds on: <body> and <html> put back between the old build and the new one', async () => {
+  it('is what a switch of timeframe or ticker builds on: <body> and <html> put back between the old build and the new one', async () => {
     // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
     const { readFileSync } = await import('node:fs');
     const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
-    const sw = main.slice(main.indexOf('async function switchTimeframe'));
+    const sw = main.slice(main.indexOf('async function switchTo'));
     expect(main).toMatch(/trackLives\(\);\s*shipPage\(\);/);                    // kept before boot changes <html> (edge-rail)
     expect(sw).toMatch(/disposeLife\(\); liveCtx = null;\s*restorePage\(EMBEDDING\);/);
     expect(sw).not.toMatch(/document\.body\.(innerHTML|className)\s*=/);       // not <body> alone (the defect)
@@ -139,6 +197,8 @@ describe('a build of the page is a life', () => {
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
+      'view-pending': 'shipped on <html> (ERRORS M1080): the page is not shown until the build has settled (app/firstView.ts); a build in place shows it in the same task',
+      'view-failed': 'the first load failed (main.ts failed): the ticker and the timeframes shown with the message; a page that never built has no build in place',
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
       'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release',
       'mc-drag-v': 'the cursor of a drag of a border between charts (app/grid/coordinator.ts, with mc-drag-h; UD247): on for a held button only, off at its release',

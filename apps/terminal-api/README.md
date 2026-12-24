@@ -141,6 +141,13 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   `edge_algo.py`), counted with the bundle; a ticker without them answers no file. Lab: only a caller whose plan is not
   limited (no owner header, or an owner holding `*`) gets them; any other gets `{locked, capability terminal.edge_algo,
   reason}` and no file (`main.py` `ALGO_LOCK`). `algo` must be a JSON boolean.
+- `/bundle` with `"references": ["tickers", ...]` (UD601 step 1, 2026-12-24, ERRORS M1081; at most 8 names) also answers
+  `references: {name: <the answer of GET /reference/name> | {"unavailable": true}}`: the lists an opening page reads
+  beside its ticker, granted in the same transaction (one lock, one count, one audit row of their own under `REF`). A
+  name that cannot be answered never refuses the bundle; `GET /reference/name` says why. Without the field the answer is
+  as before.
+- A grant whose steps take 500 ms or more is logged as `grant_slow` with the milliseconds of each step (connection,
+  lock, account, limits, usage, audit, commit; `main.py` `Steps`), a failed one with its class.
 - `/reference/{name}` (re-check R2-32, `app/refcut.py`; decision 1 of 2026-11-19, track guest: "user tetap bisa search
   ticker"): with the dataset `reference` the published file, as before. Without it the plan's own copy, built from the
   published file server-side, read from each file's own columns: a file keyed by `ticker` that only names its

@@ -197,7 +197,9 @@ window.EdgeLabels = {
     // ERRORS M648 (UD192 A): a tab's page while it starts; {name} a Terminal tab's ticker, else the page's name
     loading:"Loading {name}",
     // EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the strip hides until the pointer reaches the top edge; its pin
-    pinTabs:"Pin tabs", unpinTabs:"Unpin tabs" },
+    pinTabs:"Pin tabs", unpinTabs:"Unpin tabs",
+    // EXEC-REFINE-17DEC RF43 (UD508): the same pin as a button at the top of the Terminal's right rail, in the user's words
+    showTabs:"Show tabs", hideTabs:"Hide tabs" },
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EDGE — Pattern Scan</title>
-<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=20261220" type="image/svg+xml">
 <link href="/fonts/inter-400-700.css" rel="stylesheet">
 </head>
 <body>
@@ -66,7 +66,7 @@
    <div class="ph"><b>Patterns × timeframe</b><span class="n" id="mS"></span><span class="acts"><button class="lnk" type="button" id="mxAll">Expand all</button></span></div>
    <div class="fw-k fw-c">
     <div class="seg sm" id="fTf" role="group" aria-label="Timeframe"></div>
-    <div class="seg sm" id="fQ" role="group" aria-label="Quality mark" title="Textbook = meets the strict published standard of its pattern (flags, pennants, tight flags, Rally-Base-Drop)"></div>
+    <div class="seg sm" id="fProf" role="group" aria-label="Detection profile" title="Strict: the engine's first profile. Loose: its wide net, more and weaker patterns. Shows the stored screen of that profile"></div>
     <div class="sels"><select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
     <select id="fVol" aria-label="Volume of the last bar against its 20-bar average" title="Volume of the last bar against its 20-bar average"></select>
     <select id="fSec" aria-label="Sector"></select></div>
@@ -96,16 +96,15 @@
 </main>
 <div class="backdrop" id="dlg" hidden>
  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-  <div class="wh"><b id="dlgT">Detection settings</b><span>Needs a new screen · filters never do</span><span class="sp"></span><button class="x" type="button" id="dlgX" aria-label="Close">×</button></div>
+  <div class="wh"><b id="dlgT">Detection settings</b><span>The engine's fixed rules</span><span class="sp"></span><button class="x" type="button" id="dlgX" aria-label="Close">×</button></div>
   <div class="db">
-   <div class="prow"><span>Profile</span><div class="seg sm" id="pProf" role="group" aria-label="Profile"><button type="button" data-v="strict" class="on" aria-pressed="true">Strict</button><button type="button" data-v="loose" aria-pressed="false">Loose</button></div></div>
    <div class="prow"><span>Swing scales</span><span class="fact">2 · 3 · 5 · 8 bars each side</span></div>
    <div class="prow"><span>Breakout confirmed by</span><span class="fact">1 close beyond the line</span></div>
    <div class="prow"><span>Outcome window</span><span class="fact">60 bars after the breakout</span></div>
    <div class="prow"><span>Poles from Bollinger Bands</span><span class="fact">On</span></div>
-   <p class="note">Strict is the engine's first profile; Loose is its wide net, which finds more and weaker patterns. The other rules are fixed.</p>
+   <p class="note">The profile is chosen over the matrix: Strict is the engine's first profile; Loose is its wide net, which finds more and weaker patterns. These rules are fixed.</p>
   </div>
-  <div class="df"><button class="btn sm" type="button" id="dlgC">Cancel</button><button class="btn sm primary" type="button" id="dlgS">Save settings</button></div>
+  <div class="df"><button class="btn sm" type="button" id="dlgC">Close</button></div>
  </div>
 </div>
 <div class="dr-menu ctx" id="ctx" role="menu" aria-label="Chart actions" tabindex="-1" hidden></div>

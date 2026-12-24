@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=3e2d6fdaa0e71403fd787e3f584871af096a8fad7980550b5b6a234121cc740f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=968f0cb1e696f33a324b171c60769de96f89ee636bb6d0502a8e6aeb9f252f53 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -24,10 +24,13 @@ var EdgeWorkspace = (() => {
   var workspace_tabs_exports = {};
   __export(workspace_tabs_exports, {
     COPY_EVENT: () => COPY_EVENT,
+    HAND: () => HAND,
+    HAND_MESSAGE: () => HAND_MESSAGE,
     ID_CHARS: () => ID_CHARS,
     KEPT_LOADED: () => KEPT_LOADED,
     MAX_TABS: () => MAX_TABS,
     NEW: () => NEW,
+    OPENING_KEY: () => OPENING_KEY,
     OPEN_BEAT: () => OPEN_BEAT,
     OPEN_TTL: () => OPEN_TTL,
     OPEN_WINDOWS: () => OPEN_WINDOWS,
@@ -39,17 +42,29 @@ var EdgeWorkspace = (() => {
     WIN_ID: () => WIN_ID,
     WS_KEY: () => WS_KEY,
     Workspace: () => Workspace,
+    accountPage: () => accountPage,
+    alertChart: () => alertChart,
+    askOpening: () => askOpening,
     changeOf: () => changeOf,
+    copyOpening: () => copyOpening,
     copyPairs: () => copyPairs,
     copyText: () => copyText,
     dayText: () => dayText,
+    dropEarly: () => dropEarly,
+    dropOpening: () => dropOpening,
     fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
+    keptAsk: () => keptAsk,
+    keptToken: () => keptToken,
     mount: () => mount,
+    openEarly: () => openEarly,
     openTabs: () => openTabs,
     priceText: () => priceText,
     randomTabId: () => randomTabId,
     search: () => search,
+    tabAtLoad: () => tabAtLoad,
+    tabTicker: () => tabTicker,
+    takeOpening: () => takeOpening,
     validQuote: () => validQuote,
     withOpen: () => withOpen
   });
@@ -108,12 +123,12 @@ var EdgeWorkspace = (() => {
           return null;
         }
       },
-      async put(sha, bytes) {
+      async put(sha, bytes2) {
         const d = await open();
         if (!d) return;
         try {
           const store = d.transaction(REF_STORE, "readwrite").objectStore(REF_STORE);
-          await idbReq(store.put({ sha, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), size: bytes.byteLength, used: Date.now() }));
+          await idbReq(store.put({ sha, bytes: bytes2.buffer.slice(bytes2.byteOffset, bytes2.byteOffset + bytes2.byteLength), size: bytes2.byteLength, used: Date.now() }));
           const all = await idbReq(store.index("used").getAll());
           let total = all.reduce((t, r) => t + r.size, 0);
           for (const r of all) {
@@ -127,13 +142,13 @@ var EdgeWorkspace = (() => {
       }
     };
   }
-  async function sha256Hex(bytes) {
-    const d = await crypto.subtle.digest("SHA-256", bytes);
+  async function sha256Hex(bytes2) {
+    const d = await crypto.subtle.digest("SHA-256", bytes2);
     return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   var announcedSha = (a) => typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && Number.isSafeInteger(a.bytes) && a.bytes >= 0 ? a.sha256.toLowerCase() : null;
   var canHash = () => typeof crypto !== "undefined" && !!crypto.subtle;
-  var sameFile = async (bytes, a, sha) => bytes.byteLength === a.bytes && await sha256Hex(bytes) === sha;
+  var sameFile = async (bytes2, a, sha) => bytes2.byteLength === a.bytes && await sha256Hex(bytes2) === sha;
   var credentialsFor = (url) => url.startsWith("/") && !url.startsWith("//") ? "same-origin" : "omit";
   async function readReferenceBytes(a, cache = refCache()) {
     const sha = canHash() ? announcedSha(a) : null;
@@ -143,15 +158,15 @@ var EdgeWorkspace = (() => {
     }
     const r = await fetch(a.url, { credentials: credentialsFor(a.url) });
     if (!r.ok) throw new Error(`reference file: HTTP ${r.status}`);
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes2 = new Uint8Array(await r.arrayBuffer());
     if (sha) {
-      if (!await sameFile(bytes, a, sha)) throw new Error("reference file: not the announced bytes");
-      if (cache) cache.put(sha, bytes);
-    } else if (canHash() && typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && await sha256Hex(bytes) !== a.sha256.toLowerCase()) throw new Error("reference file: not the announced bytes");
-    return bytes;
+      if (!await sameFile(bytes2, a, sha)) throw new Error("reference file: not the announced bytes");
+      if (cache) cache.put(sha, bytes2);
+    } else if (canHash() && typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && await sha256Hex(bytes2) !== a.sha256.toLowerCase()) throw new Error("reference file: not the announced bytes");
+    return bytes2;
   }
-  async function referenceJson(bytes) {
-    const text = bytes[0] === 31 && bytes[1] === 139 ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(bytes);
+  async function referenceJson(bytes2) {
+    const text = bytes2[0] === 31 && bytes2[1] === 139 ? await new Response(new Blob([bytes2]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(bytes2);
     return JSON.parse(text);
   }
   function referenceRows(doc) {
@@ -243,6 +258,224 @@ var EdgeWorkspace = (() => {
   }
   var copyText = (pairs) => pairs.map(([c, f]) => `${c}:${f}`).join(" ");
 
+  // shared/workspace-account.ts
+  var ACCOUNT_KEY = "edge-workspace-account";
+  var ACCOUNT_BYTES = 6e4;
+  var ACCOUNT_WAIT = 2e3;
+  var GRID_KEY = "ml.grid";
+  var CELL_SPACE = "mc.";
+  var CELL_PART = /^[1-9]\.[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
+  var LAYOUT_OPEN = "ml.layout.active";
+  var LAYOUT_WITH = "ml.layout.with";
+  var LAYOUT_AUTOSAVE = "ml.layout.autosave";
+  var LAYOUT_SAVED = ["ml.layout.base", "ml.layout.gridbase", "ml.layout.rebase"];
+  var CHART_HERE = ["ml.flow.collapsed", "ml.flow.h", "ml.flow.ratio"];
+  var isTabSetting = (key) => !!key && (key === GRID_KEY || key.startsWith(CELL_SPACE) || key === LAYOUT_OPEN || key === LAYOUT_WITH);
+  var isRec = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  var parsed = (raw) => {
+    try {
+      const o = raw ? JSON.parse(raw) : null;
+      return isRec(o) ? o : null;
+    } catch {
+      return null;
+    }
+  };
+  var bytes = (text) => new TextEncoder().encode(JSON.stringify(text)).length;
+  function settingsOf(ids, chartTabs, keys, get) {
+    const grid = parsed(get(GRID_KEY)), own = isRec(grid?.tabs) ? grid.tabs : {}, out = {};
+    const { tabs: _tabs, ...top } = grid || {};
+    for (const id of ids) {
+      const { at: _at, ...g } = isRec(own[id]) ? own[id] : chartTabs.has(id) ? top : {};
+      const c = {}, space = `${CELL_SPACE}${id}.`;
+      for (const key of keys) if (key.startsWith(space) && CELL_PART.test(key.slice(space.length))) {
+        const v = get(key);
+        if (v !== null) c[key.slice(space.length)] = v;
+      }
+      const one = { ...Object.keys(g).length ? { g } : {}, ...Object.keys(c).length ? { c: Object.fromEntries(Object.entries(c).sort(([a], [b]) => a < b ? -1 : 1)) } : {} };
+      if (Object.keys(one).length) out[id] = one;
+    }
+    return out;
+  }
+  var LAYOUT_ID = /^lay_[0-9a-f]{32}$/;
+  var BESIDE = [LAYOUT_WITH, LAYOUT_AUTOSAVE, ...CHART_HERE];
+  function layoutOpen(get) {
+    const a = parsed(get(LAYOUT_OPEN));
+    if (!a || typeof a.id !== "string" || !LAYOUT_ID.test(a.id) || typeof a.name !== "string") return null;
+    const set = {};
+    for (const key of BESIDE) {
+      const v = get(key);
+      if (v !== null) set[key] = v;
+    }
+    return { id: a.id, name: a.name, set };
+  }
+  function layoutBack(a) {
+    if (a.lay === void 0) return [];
+    const saved = LAYOUT_SAVED.map((key) => [key, null]);
+    if (!a.lay) return [[LAYOUT_OPEN, null], [LAYOUT_WITH, null], ...saved];
+    const { id, name, set } = a.lay;
+    return [[LAYOUT_OPEN, JSON.stringify({ id, name })], ...BESIDE.map((key) => [key, typeof set[key] === "string" ? set[key] : null]), ...saved];
+  }
+  function accountText(tabs, active, on, set, at, lay = null, max = ACCOUNT_BYTES) {
+    const mid = Math.max(0, tabs.findIndex((t) => t.id === active));
+    const near = tabs.map((t, i) => [t.id, Math.abs(i - mid)]).sort((a, b) => a[1] - b[1]).map(([id]) => id).filter((id) => set[id]);
+    for (let n = near.length; ; n--) {
+      const kept = new Set(near.slice(0, n));
+      const text = JSON.stringify({ v: 1, at, on, active, tabs, lay, set: Object.fromEntries(tabs.filter((t) => kept.has(t.id)).map((t) => [t.id, set[t.id]])) });
+      if (n === 0 || bytes(text) <= max) return text;
+    }
+  }
+  function readAccount(text) {
+    const o = parsed(text);
+    if (!o || o.v !== 1 || !Array.isArray(o.tabs)) return null;
+    return {
+      v: 1,
+      at: Number.isFinite(o.at) ? o.at : 0,
+      on: o.on === true,
+      active: typeof o.active === "string" ? o.active : null,
+      tabs: o.tabs.filter(isRec),
+      set: isRec(o.set) ? o.set : {},
+      ...o.lay === null ? { lay: null } : isRec(o.lay) && typeof o.lay.id === "string" && LAYOUT_ID.test(o.lay.id) && typeof o.lay.name === "string" ? { lay: { id: o.lay.id, name: o.lay.name, set: isRec(o.lay.set) ? o.lay.set : {} } } : {}
+    };
+  }
+  function signature(text) {
+    const a = readAccount(text);
+    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set, a.lay ?? null]) : "";
+  }
+  function settingsBack(a, ids, grid, now) {
+    const out = [], was = parsed(grid) || {}, tabs = isRec(was.tabs) ? { ...was.tabs } : {};
+    let arranged = false;
+    for (const id of ids) {
+      const s = a.set[id];
+      if (!TAB_ID.test(id) || !isRec(s)) continue;
+      if (isRec(s.g)) {
+        tabs[id] = { ...s.g, at: now };
+        arranged = true;
+      }
+      if (isRec(s.c)) {
+        for (const [part, v] of Object.entries(s.c)) if (CELL_PART.test(part) && typeof v === "string") out.push([`${CELL_SPACE}${id}.${part}`, v]);
+      }
+    }
+    if (arranged) out.push([GRID_KEY, JSON.stringify({ ...was, tabs })]);
+    return out;
+  }
+  function accountPage(text, opens, own = null) {
+    const a = readAccount(text), here = readAccount(own);
+    if (!a?.on) return null;
+    const open = (tabs) => tabs.filter((t2) => typeof t2.page === "string" && opens(t2.page));
+    const mine = open(a.tabs), t = open(here?.tabs ?? []).find((t2) => t2.id === here.active) || mine.find((t2) => t2.id === a.active) || mine[0];
+    return t ? { page: t.page, sym: typeof t.sym === "string" ? t.sym : null } : null;
+  }
+
+  // shared/alert-open.ts
+  var chartsOf = (grid) => grid && typeof grid.a === "string" ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
+  function chartWith(grid, ticker) {
+    for (let k = 0, n = chartsOf(grid); n > 1 && k < n; k++) if (grid.cells?.[k]?.s === ticker) return k;
+    return null;
+  }
+  function tabTicker(ask, get) {
+    try {
+      if (!ask.layout || JSON.parse(get("ml.layout.active") || "null")?.id !== ask.layout) return ask.ticker;
+      const grid = JSON.parse(get("ml.layout.gridbase") || "null"), own = grid?.cells?.[0]?.s;
+      return chartWith(grid, ask.ticker) && typeof own === "string" && TICKER.test(own) ? own : ask.ticker;
+    } catch {
+      return ask.ticker;
+    }
+  }
+  var HAND = "edgeAlert";
+  var HAND_MESSAGE = "alert-chart";
+  var TICKER = /^[A-Z0-9]{1,12}$/;
+  var LAYOUT = /^lay_[0-9a-f]{32}$/;
+  var TF = /^(?:\d{1,2}[mh]|[DWM])$/;
+  var terminalTf = (tf) => ({ "1D": "D", "1W": "W", "1M": "M" })[tf] || tf;
+  var isRec2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  function layoutOf(conditions) {
+    const all = Array.isArray(conditions) ? conditions.filter(isRec2) : [];
+    const named = [
+      ...all.map((c) => isRec2(c.drawing) ? c.drawing.layout_id : null),
+      ...all.flatMap((c) => Array.isArray(c.src) ? c.src.map((r) => isRec2(r) ? r.layout_id : null) : [])
+    ];
+    return named.find((l) => typeof l === "string" && LAYOUT.test(l)) ?? null;
+  }
+  function alertChart(a) {
+    if (!isRec2(a) || typeof a.ticker !== "string" || !TICKER.test(a.ticker)) return null;
+    const tf = typeof a.timeframe === "string" ? terminalTf(a.timeframe) : "";
+    return { alert: typeof a.alert_id === "string" ? a.alert_id : "", ticker: a.ticker, tf: TF.test(tf) ? tf : null, layout: layoutOf(a.conditions) };
+  }
+
+  // shared/opening-ask.ts
+  var OPENING_KEY = "ml.open.ask";
+  var OPENING_URL = "/api/terminal/v1/bundle";
+  var READS = 10;
+  var READ = /^\/api\/[\w./?=&%,:~-]{1,400}$/;
+  var HOLD_MS = 2e4;
+  var TOKEN = /^[\w-]{16,200}$/;
+  var readsOf = (v) => Array.isArray(v) ? [...new Set(v)].filter((u) => typeof u === "string" && READ.test(u)).slice(0, READS) : [];
+  var keptOf = (raw) => {
+    try {
+      const o = JSON.parse(raw || "null");
+      return Array.isArray(o?.asks) && o.v === 1 ? o.asks.filter((a) => Array.isArray(a) && typeof a[0] === "string" && typeof a[1] === "string").map((a) => [a[0], a[1], readsOf(a[2])]) : [];
+    } catch {
+      return [];
+    }
+  };
+  function keptAsk(raw, tab, ticker = null) {
+    const [, body, reads] = keptOf(raw).find((a) => a[0] === tab) ?? [];
+    if (!body) return null;
+    try {
+      const o = JSON.parse(body);
+      return typeof o?.ticker === "string" && (!ticker || o.ticker === ticker) ? { body, reads } : null;
+    } catch {
+      return null;
+    }
+  }
+  function keptToken(raw) {
+    try {
+      const t = JSON.parse(raw || "null")?.token;
+      return typeof t === "string" && TOKEN.test(t) ? t : "";
+    } catch {
+      return "";
+    }
+  }
+  var held = /* @__PURE__ */ new Map();
+  function askOpening(ask, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
+    dropOpening();
+    const send = (what, url, init) => {
+      const ctl = new AbortController();
+      held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
+    };
+    send(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } });
+    for (const url of readsOf(ask.reads)) send(url, url, {});
+    setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+  }
+  function takeOpening(what, signal, now = () => Date.now()) {
+    const h = held.get(what);
+    if (!h || now() - h.at > HOLD_MS) return null;
+    held.delete(what);
+    if (signal?.aborted) h.end();
+    else signal?.addEventListener("abort", h.end, { once: true });
+    return h.answer;
+  }
+  function copyOpening(url, now = () => Date.now()) {
+    const h = held.get(url);
+    return h && now() - h.at <= HOLD_MS ? h.answer.then((r) => r ? r.clone() : null) : null;
+  }
+  function dropOpening(before = Infinity) {
+    for (const [what, h] of held) if (h.at <= before) {
+      held.delete(what);
+      h.end();
+    }
+  }
+  var HELD = "data-held";
+  var GO = "edge-go";
+  function letGo(f) {
+    f.removeAttribute(HELD);
+    try {
+      const w = f.contentWindow;
+      w.dispatchEvent(new w.Event(GO));
+    } catch {
+    }
+  }
+
   // shared/workspace-tabs.ts
   var MAX_TABS = 8;
   var KEPT_LOADED = MAX_TABS;
@@ -251,16 +484,16 @@ var EdgeWorkspace = (() => {
   var RESULTS_SHOWN = 8;
   var NEW = "new";
   var SHELL_KEYS = { KeyT: "new tab", KeyW: "close the tab" };
-  var TICKER = /^[A-Z0-9]{1,12}$/;
+  var TICKER2 = /^[A-Z0-9]{1,12}$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var ID_CHARS = 8;
-  function randomTabId(bytes = (n) => {
+  function randomTabId(bytes2 = (n) => {
     const a = new Uint8Array(n);
     if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") return crypto.getRandomValues(a);
     for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
     return a;
   }) {
-    return "t" + Array.from(bytes(ID_CHARS), (b) => (b % 36).toString(36)).join("");
+    return "t" + Array.from(bytes2(ID_CHARS), (b) => (b % 36).toString(36)).join("");
   }
   function validQuote(q) {
     const x = q;
@@ -305,7 +538,7 @@ var EdgeWorkspace = (() => {
       return this.tabs.findIndex((t) => t.id === id);
     }
     symOf(page, sym) {
-      return this.symbolic(page) && sym && TICKER.test(sym) ? sym : null;
+      return this.symbolic(page) && sym && TICKER2.test(sym) ? sym : null;
     }
     order() {
       this.tabs.sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -346,7 +579,7 @@ var EdgeWorkspace = (() => {
     /** the Terminal of the tab moved to another ticker (it says so after a choice) */
     follow(id, sym) {
       const t = this.get(id);
-      if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
+      if (!t || !this.symbolic(t.page) || !TICKER2.test(sym) || t.sym === sym) return false;
       t.sym = sym;
       delete t.q;
       this.remember(t.page, sym);
@@ -553,6 +786,42 @@ var EdgeWorkspace = (() => {
       }
     });
   }
+  var early = null;
+  function hostOf(doc) {
+    const host = doc.createElement("div");
+    host.className = "app edge-ws";
+    host.setAttribute("data-ws", "off");
+    host.innerHTML = '<div class="ws-strip"></div><div class="ws-stage"></div>';
+    doc.body.appendChild(host);
+    return host;
+  }
+  function tabAtLoad(saved, page, sym) {
+    try {
+      const m = new Workspace(() => true, (p) => p === page);
+      if (!saved || !m.restore(JSON.parse(saved))) return null;
+      const t = m.find(page, sym);
+      return t && !t.from ? { id: t.id, sym: t.sym } : null;
+    } catch {
+      return null;
+    }
+  }
+  function openEarly(tab, src, doc = document) {
+    if (early || doc.querySelector(".edge-ws")) return;
+    const host = hostOf(doc), frame = doc.createElement("iframe"), url = new URL(src, location.href).href;
+    frame.className = "terminal-frame ws-frame";
+    frame.setAttribute(HELD, "");
+    frame.setAttribute("inert", "");
+    frame.setAttribute("aria-hidden", "true");
+    frame.src = url;
+    host.querySelector(".ws-stage").appendChild(frame);
+    early = { host, frame, tab, src: url };
+  }
+  function dropEarly() {
+    if (!early) return;
+    early.frame.remove();
+    if (early.host.getAttribute("data-ws") === "off" && !early.host.querySelector(".ws-tabs")) early.host.remove();
+    early = null;
+  }
   function mount(link, doc = document) {
     const W = link.words;
     const pageInfo = (key) => link.pages().find((p) => p.key === key);
@@ -560,14 +829,10 @@ var EdgeWorkspace = (() => {
     const frames = /* @__PURE__ */ new Map();
     const frameUrl = /* @__PURE__ */ new Map();
     let shown = false, destroyed = false;
-    const host = doc.createElement("div");
-    host.className = "app edge-ws";
-    host.setAttribute("data-ws", "off");
-    host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
+    const host = early?.host ?? hostOf(doc);
+    host.querySelector(".ws-strip").innerHTML = `<div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
     <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
-    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button></div>
-    <div class="ws-stage"></div>`;
-    doc.body.appendChild(host);
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button>`;
     const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");
     const loadBox = doc.createElement("div");
     loadBox.className = "ws-load";
@@ -576,8 +841,17 @@ var EdgeWorkspace = (() => {
     stage.appendChild(loadBox);
     const starting = /* @__PURE__ */ new Set();
     const addBtn = host.querySelector(".ws-add");
+    function fromAccount() {
+      const a = readAccount(localStorage.getItem(ACCOUNT_KEY));
+      if (!a) return null;
+      const tabs = a.tabs.filter((t) => t.page === NEW || typeof t.page === "string" && !!pageInfo(t.page) && link.framed(t.page));
+      for (const [settingKey, value] of settingsBack(a, tabs.map((t) => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+      for (const [settingKey, value] of layoutBack(a)) value === null ? localStorage.removeItem(settingKey) : localStorage.setItem(settingKey, value);
+      return { v: 1, tabs, active: a.active, recent: [] };
+    }
     try {
-      model.restore(JSON.parse(localStorage.getItem(WS_KEY) || "null"));
+      const own = localStorage.getItem(WS_KEY);
+      model.restore(own ? JSON.parse(own) : fromAccount());
     } catch {
     }
     const win = "w" + randomTabId().slice(1);
@@ -596,12 +870,46 @@ var EdgeWorkspace = (() => {
       }
     };
     const openIds = () => model.tabs.map((t) => t.id);
-    const persist = () => writeWs({ ...model.save(), open: withOpen(readWs()?.open, win, openIds(), Date.now()) });
+    const persist = () => {
+      writeWs({ ...model.save(), open: withOpen(readWs()?.open, win, openIds(), Date.now()) });
+      accountSoon();
+    };
     const beat = () => {
       if (destroyed) return;
       const was = readWs();
       if (was) writeWs({ ...was, open: withOpen(was.open, win, openIds(), Date.now()) });
     };
+    const accountNow = () => {
+      const s = model.save();
+      return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter((t) => t.page === link.tickerPage).map((t) => t.id)), Object.keys(localStorage), (settingKey) => localStorage.getItem(settingKey)), Date.now(), layoutOpen((settingKey) => localStorage.getItem(settingKey)));
+    };
+    let accountTimer = 0, accountSig = null;
+    const keepOnAccount = (always = false) => {
+      if (accountTimer) clearTimeout(accountTimer);
+      accountTimer = 0;
+      if (destroyed) return;
+      try {
+        const text = accountNow(), sig = signature(text);
+        if (!always && sig === accountSig) return;
+        accountSig = sig;
+        localStorage.setItem(ACCOUNT_KEY, text);
+        link.saved?.(false);
+      } catch {
+      }
+    };
+    const accountSoon = () => {
+      if (accountTimer) clearTimeout(accountTimer);
+      accountTimer = setTimeout(keepOnAccount, ACCOUNT_WAIT);
+    };
+    const onSetting = (e) => {
+      if (isTabSetting(e.key) && e.newValue !== null) accountSoon();
+    };
+    addEventListener("storage", onSetting);
+    const onHide = () => {
+      if (accountTimer) keepOnAccount();
+      link.saved?.(true);
+    };
+    addEventListener("pagehide", onHide);
     const leave = () => {
       const was = readWs();
       if (was) writeWs({ ...was, open: withOpen(was.open, win, null, Date.now()) });
@@ -673,9 +981,11 @@ var EdgeWorkspace = (() => {
       }
       const cur = model.current;
       if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
-        const f = doc.createElement("iframe"), src = srcOf(cur);
+        const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
+        if (started) early = null;
+        const f = started ?? doc.createElement("iframe");
         f.className = "terminal-frame ws-frame";
-        f.src = src;
+        if (!started) f.src = src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
         if (cur.from) f.dataset.from = cur.from;
@@ -683,7 +993,7 @@ var EdgeWorkspace = (() => {
         if (offered.length) f.dataset.copies = copyText(offered.map((t) => [t.id, t.from]));
         const id = cur.id;
         starting.add(id);
-        f.addEventListener("load", () => {
+        const loaded = () => {
           watchFrame(f, id);
           painted(f, id);
           if (!pageLoaded(f)) return;
@@ -696,11 +1006,17 @@ var EdgeWorkspace = (() => {
           }
           if (giveCopies()) changed = true;
           if (changed) persist();
-        });
-        stage.appendChild(f);
+        };
+        f.addEventListener("load", loaded);
+        if (!started) stage.appendChild(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
+        if (started) {
+          letGo(f);
+          if (settled(f)) loaded();
+        }
       }
+      if (shown) dropEarly();
       for (const [id, f] of frames) {
         const on = shown && id === model.active;
         f.classList.toggle("on", on);
@@ -742,6 +1058,13 @@ var EdgeWorkspace = (() => {
         done();
       }
     }
+    const settled = (f) => {
+      try {
+        return pageLoaded(f) && f.contentDocument.readyState === "complete";
+      } catch {
+        return false;
+      }
+    };
     const pageLoaded = (f) => {
       try {
         return f.contentWindow.location.href !== "about:blank";
@@ -1180,7 +1503,7 @@ var EdgeWorkspace = (() => {
       },
       follow(page, sym, how) {
         if (destroyed || !pageInfo(page)) return;
-        sym = page === link.tickerPage && sym && TICKER.test(sym) ? sym : null;
+        sym = page === link.tickerPage && sym && TICKER2.test(sym) ? sym : null;
         const cur = model.current;
         if (cur && cur.page === page && (sym === null || cur.sym === sym)) {
           syncFrames();
@@ -1239,16 +1562,24 @@ var EdgeWorkspace = (() => {
       activeTab() {
         return model.current;
       },
+      keep() {
+        keepOnAccount(true);
+      },
       tabOfWindow(w) {
         for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id);
         return null;
       },
       destroy(forget = false) {
+        if (!forget && accountTimer) keepOnAccount();
         destroyed = true;
+        if (accountTimer) clearTimeout(accountTimer);
+        removeEventListener("storage", onSetting);
+        removeEventListener("pagehide", onHide);
         closeMenu();
         host.remove();
         frames.clear();
         frameUrl.clear();
+        if (early?.host === host) early = null;
         view.removeEventListener("keydown", onKey);
         clearInterval(beatTimer);
         removeEventListener("pagehide", leave);
@@ -1257,12 +1588,17 @@ var EdgeWorkspace = (() => {
         doc.removeEventListener("resume", beat);
         if (forget) try {
           localStorage.removeItem(WS_KEY);
+          localStorage.removeItem(ACCOUNT_KEY);
         } catch {
         }
         else leave();
       }
     };
     if (!model.tabs.length) model.open(NEW, null, null);
+    try {
+      if (readAccount(localStorage.getItem(ACCOUNT_KEY)) || model.tabs.every((t) => t.page === NEW)) accountSig = signature(accountNow());
+    } catch {
+    }
     drawStrip();
     return api;
   }

@@ -12,7 +12,7 @@
      node verification/terminal_api/alerts/rail_check.mjs [OUT]          screenshots in OUT (else a new temporary directory) */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '../terminal_look/serve.mjs';
@@ -123,8 +123,8 @@ try {
     await page.close();
   }
   /* ERRORS M842-M846 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"), at 1440 with
-     RSI, Alpha KAMA and FL34 on the chart and an account list that keeps what is created:
-     - the condition reads the indicator, then its output (M844): an Alpha opens on its first signal, the outputs by kind;
+     RSI, EDGE KAMA and FL34 on the chart and an account list that keeps what is created:
+     - the condition reads the indicator, then its output (M844): an EDGE indicator opens on its first signal, the outputs by kind;
      - a right-click on a line not chosen before offers its alert (M846); the drawing's dialog has one Condition row and an
        Operator row (M842), its level in the price's format (M843);
      - a horizontal line on the FL34 pane offers its alert, which reads the pane's series and keeps the pane's set, and
@@ -153,7 +153,7 @@ try {
       const level = fixed.at(-1);
       return { grp, out, labels: [...d.querySelectorAll('.al-grid > .al-l')].map(x => x.textContent).filter(Boolean), op: t(stack?.querySelector('.al-op')),
         fixed: level && level !== (series ? fixed[0] : null) ? `${t(level)} · ${k(level)}` : null, outSel: pr ? '.al-pair.al-pr > :nth-child(2)' : series ? '.al-stack .al-pick:has(.al-pick-pre)' : null,
-        oneLine: (() => { if (!pr) return false; const a = pr.children[0].getBoundingClientRect(), b = pr.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 })() } });
+        whole: !!pr && [...pr.querySelectorAll('.al-pick-t')].every(t => t.scrollWidth <= t.clientWidth && t.getBoundingClientRect().bottom <= t.closest('.al-pick').getBoundingClientRect().bottom) } });
       if (st?.outSel) { await page.locator(`.al-dlg ${st.outSel}`).first().click(); await page.waitForTimeout(200);
         st.outs = await page.evaluate(() => [...(document.querySelector('.al-pop')?.children ?? [])].map(e => e.classList.contains('al-pop-head') ? `— ${e.textContent} —` : e.querySelector('.al-pop-t')?.textContent ?? ''));
         await page.keyboard.press('Escape'); await page.waitForTimeout(150) } else if (st) st.outs = [];
@@ -161,7 +161,7 @@ try {
     // UD343 (ALERTS_MOCKUP box 1): the legend's ⋯ opens a menu: the alert first, then Settings and Remove
     await page.locator('.ind-more[aria-label*="KAMA"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
     const rowMenu = await page.evaluate(() => [...document.querySelectorAll('.ind-menu:not([hidden]) .dr-mi')].map(e => e.textContent));
-    check('UD343: the legend\'s ⋯ menu offers the alert, Settings and Remove', /^Add alert on Alpha KAMA/.test(rowMenu[0] ?? '') && rowMenu.slice(1).join('|') === 'Settings…|Remove', rowMenu);
+    check('UD343: the legend\'s ⋯ menu offers the alert, Settings and Remove', /^Add alert on EDGE KAMA/.test(rowMenu[0] ?? '') && rowMenu.slice(1).join('|') === 'Settings…|Remove', rowMenu);
     await page.locator('.ind-menu:not([hidden]) .dr-mi').first().click(); await page.waitForTimeout(500);
     const kama = await state();
     // UD343 (ALERTS_MOCKUP boxes 5, 6 and 8): each choice a list of options with icon and words, above the dialog; Esc closes
@@ -183,8 +183,8 @@ try {
     const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-stack'));
     check('UD343: the Notifications screen holds toast, browser, email, sound and the schedule; Esc goes back to the alert',
       ntf.head === 'Notifications' && ntf.items.join('|') === 'Show toast notification|Browser notification|Send email|Play sound' && ntf.sched && back, { ...ntf, back });
-    check('fixes: an Alpha opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M844)',
-      !!kama && /^Alpha KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
+    check('fixes: an EDGE indicator opens on its first signal, the indicator and its output in two choices, both names whole (UD548: one above the other where one line cuts them), the outputs by kind (M844)',
+      !!kama && /^EDGE KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.whole && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
     await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });
     await page.mouse.move(cv.x + cv.w * 0.4, cv.y + cv.h * 0.3); await page.keyboard.press('Alt+KeyT'); await page.waitForTimeout(200);
@@ -201,11 +201,16 @@ try {
     check('fixes: the drawing\'s dialog: Condition (Price, Close) then Operator, its level in the price\'s format (M842, M843)',
       !!drw && drw.labels[0] === 'Condition' && drw.grp === 'Price' && drw.out === 'Close' && drw.op === 'Crossing' && /^Trend line · now \d{1,3}(,\d{3})*$/.test(drw.fixed ?? ''), drw);
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(800);          // created: the chart's mark (L8 below)
-    // UD349 A (the user 2026-12-18): with the line chosen, Alt+A opens the alert on that line, not the chart's
+    // UD349 A (the user 2026-12-18): with the line chosen, Alt+A opens the alert on that line, not the chart's; ERRORS M995 (the
+    // user 2026-12-19): the line has an alert now, so Alt+A opens that alert to edit, and the line's menu says "Edit alert on"
     await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(150); await page.mouse.click(mx, my); await page.waitForTimeout(300);
     await page.keyboard.press('Alt+KeyA'); await page.waitForTimeout(500);
-    const altDlg = await state();
-    check('UD349 A: Alt+A with the line chosen opens the alert on that line', !!altDlg && /^Trend line · /.test(altDlg.fixed ?? ''), altDlg);
+    const altDlg = await page.evaluate(() => ({ head: document.querySelector('.al-dlg .idlg-head h2')?.textContent ?? null, name: document.querySelector('.al-dlg input[aria-label="Alert name"]')?.value ?? null, text: document.querySelector('.al-dlg .al-body')?.innerText.slice(0, 300) ?? null }));
+    check('UD349 A, M995: Alt+A with the line chosen opens that line\'s alert to edit (it has one now)', /^Edit alert on/.test(altDlg.head ?? '') && (altDlg.text ?? '').startsWith(`Condition\n${created.at(-1)?.name}\n`), { altDlg, made: created.at(-1)?.name });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.mouse.move(mx - 20, my + 3); await page.mouse.move(mx, my); await page.waitForTimeout(200); await page.mouse.click(mx, my, { button: 'right' }); await page.waitForTimeout(400);
+    const editItem = await page.evaluate(() => document.querySelector('.dr-menu.ctx:not([hidden]) .dr-mi span')?.textContent ?? null);
+    check('M995: the menu of a line that has an alert says "Edit alert on trend line…"', editItem === 'Edit alert on trend line…', editItem);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.mouse.click(5, 450); await page.waitForTimeout(300);
     const fp = await page.evaluate(() => { const r = [...document.querySelectorAll('.ind-row')].find(e => /Institutional/.test(e.textContent))?.getBoundingClientRect(); return r ? { x: r.x, y: r.y } : null });
     if (!fp) check('fixes: the FL34 pane is drawn', false, fp);
@@ -233,8 +238,12 @@ try {
         const nMarks = await page.evaluate(() => document.querySelectorAll('.dr-alarm').length);
         check('fixes: every alarm mark\'s icon in its circle\'s middle within 1 px, on the chart and on the pane (L8, M851)', nMarks >= 2 && !off.length, { nMarks, off });
         await page.locator('.ind-row', { hasText: 'Institutional' }).locator('[data-act="cfg"]').first().evaluate(b => b.click()); await page.waitForTimeout(600);
-        const moved = await page.evaluate(() => { const d = document.querySelector('.idlg:not(.al-dlg)'), sel = d && [...d.querySelectorAll('select')].find(x => x.options.length > 1);
-          if (!sel) return null; sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; sel.dispatchEvent(new Event('change', { bubbles: true })); return sel.value });
+        // a setting the alert reads (flow_params, shared/alert-output-kinds.json): one that only draws the pane (Plot) is not the alert's (M1022)
+        const reads = JSON.parse(readFileSync(new URL('../../../apps/edge-bff/shared/alert-output-kinds.json', import.meta.url), 'utf8')).flow_params.FL34;
+        const moved = await page.evaluate(reads => { const d = document.querySelector('.idlg:not(.al-dlg)'), at = [...d?.querySelectorAll('select[data-key], input[data-key]') ?? []].filter(x => reads.includes(x.dataset.key));
+          const el = at.find(x => x.tagName === 'SELECT' && x.options.length > 1) ?? at.find(x => x.type === 'number'); if (!el) return null;
+          if (el.tagName === 'SELECT') el.selectedIndex = (el.selectedIndex + 1) % el.options.length; else el.value = String(+el.value + 1);
+          for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true })); return `${el.dataset.key} ${el.value}` }, reads);
         const okb = page.locator('.idlg:not(.al-dlg) [data-act="ok"]').first(); if (await okb.count()) await okb.click();
         await page.waitForTimeout(1800);
         const p = patched.at(-1), sub = p?.b?.conditions?.[0]?.subject;

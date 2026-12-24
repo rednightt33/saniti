@@ -1,0 +1,28 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261215_030_index_stage.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.oid::regclass::text, c.relpersistence, (SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid) idx FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='index_stage' AND c.relkind='r' ORDER BY 1"
+  ],
+  [
+   "columns",
+   null,
+   "SELECT table_name, count(*) FROM information_schema.columns WHERE table_schema='index_stage' GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "rows",
+   null,
+   "SELECT (SELECT count(*) FROM index_stage.collapsed), (SELECT count(*) FROM index_stage.staged_date)"
+  ],
+  [
+   "grants",
+   null,
+   "SELECT grantee, table_name, privilege_type FROM information_schema.role_table_grants WHERE table_schema='index_stage' ORDER BY 1,2"
+  ]
+ ]
+}

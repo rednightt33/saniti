@@ -5,14 +5,18 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, preferred, signalCondition, valueWords } from './alertModel';
-import type { GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, bandsFit, bandsOff, channelPair, crossOff, crossesOneWay, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, isPriceField, isPriceLevel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, openingOn, preferred, repeats, signalCondition, splitTitle, valueWords, withSrc } from './alertModel';
+import type { BandSide, Bands, GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { floatDialog } from '../ui/floatDialog';
-import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
+import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, fitNames, pick, pickOpen } from './alertPick';
 import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
+import { CHANNEL_NAMES, channelsOf } from '../../../shared/alert-words';
+import { PLANE, TELEGRAM_WORDS, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho } from '../../../shared/telegram-link';
+import type { LinkScreen, TelegramState } from '../../../shared/telegram-link';
 import { dateFormat, numberFormat, timeFormat } from '../data/intlCache';
+import { longDay } from '../ui/calendar';
 
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
@@ -20,6 +24,13 @@ export interface AlertSourceOption {
   /* ERRORS M844: the dialog chooses the indicator (group, 'price' for the price fields), then its output (outLabel);
      pid: the pane an indicator is drawn in (null on the price chart) */
   group?: string; groupLabel?: string; outLabel?: string; pid?: string | null;
+  /** EXEC-ALERT-LAYOUTS L1: the chart's indicator the option is an output of (its iid), so the alert follows its settings */
+  iid?: string | null;
+  /** UD548: a Flow price line's Deviation bands on the chart (an alert reads them as lines, and follows them) */
+  bands?: Bands | null;
+  /** UD541 A: the date the alert keeps for a line that starts at the first candle in view (already in `source`), and the
+      settings that move with the view (ERRORS M1026), which no alert follows */
+  starts?: string | null; moves?: readonly string[];
 }
 /** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
@@ -31,10 +42,17 @@ export interface AlertDrawingTarget { setId: string; drawingId: string; kind: st
 export interface AlertDialogOpen {
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
+  /** UD548: the indicator the alert is opened from (its options' group): the lists are the price's and its own only; absent (the
+      toolbar, Alt+A, the Alerts panel): every indicator's on the chart */
+  scope?: string;
   drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
   priceNow?: number | null;              // the newest close: a price condition's value opens on it
   schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
+  /** L1: the layout the chart's indicators are in (null: none open); a condition's source names its indicator there */
+  layoutId?: string | null;
+  /** EXEC-ALERT-TELEGRAM: the account's Telegram as last read (null: not read, or no bot on this site) and where a newer reading goes */
+  telegram?: TelegramState | null; onTelegram?: (s: TelegramState) => void;
 }
 
 /** RF36: a drawing condition's reference names the layout its drawing is in (apps/edge-bff/app/alerts.py checked_condition) */
@@ -89,6 +107,7 @@ interface CondState {
   upper: string; upperValue: number | ''; lower: string; lowerValue: number | '';
   amount: number | ''; bars: number | '';
   gapUnit: GapUnit; gapN: number | '';                       // Above By / Below By: the amount's unit, the Std dev's bars
+  gapOwn?: boolean;                                          // UD548: the person's own amount, unit or bars, never filled again
   way: 'appears' | 'starts' | 'holds' | 'changes'; hold: number | ''; from: string; to: string;
   drawing?: AlertDrawingTarget;
 }
@@ -112,26 +131,41 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const byId = new Map(o.sources.map(s => [s.id, s]));
   const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
   const groupOf = (s: AlertSourceOption) => s.group ?? s.id;
+  /* UD548 (the user 2026-12-24, "Go, bangun sesuai gambar"): opened from an indicator, the dialog offers the price and that
+     indicator; its Deviation bands, while they are drawn, are lines of it (ids "<line>#upper", "<line>#lower") */
+  const offered = o.scope ? o.sources.filter(s => groupOf(s) === 'price' || groupOf(s) === o.scope) : o.sources;
+  const bandById = new Map<string, { line: AlertSourceOption; side: BandSide; sd: number; bars: number }>(offered.flatMap(l => l.bands?.on && !l.pid ? (['upper', 'lower'] as BandSide[]).map(side => [`${l.id}#${side}`, { line: l, side, sd: l.bands!.sd, bars: l.bands!.bars }] as const) : []));
+  const pairOf = (id: string, side: BandSide) => id.replace(/#(upper|lower)$/, `#${side}`);
+  /** the output's word beside its indicator's name: none where it only repeats it ("SMA" of "SMA (20, close)") or is its only one */
+  const outWord = (s: AlertSourceOption) => { const w = s.outLabel ?? s.label, g = s.groupLabel ?? '';
+    return s.group !== 'price' && (repeats(w, g) || w === g || o.sources.filter(x => groupOf(x) === groupOf(s)).length === 1) ? '' : w };
+  /** an option's name in an alert's: the indicator with its settings, its output only where that says more */
+  const nameOf = (s: AlertSourceOption) => s.group && s.group !== 'price' && s.groupLabel && !outWord(s) ? s.groupLabel : s.label;
   /* a drawing's condition reads what its place offers (on a pane, that pane's lines: ERRORS M845) */
-  const allowed = (c: { drawing?: AlertDrawingTarget }) => o.sources.filter(s => c.drawing ? s.kind === 'value' && (!c.drawing.subjects || c.drawing.subjects.includes(s.id)) : true);
-  const first = (o.source && byId.get(o.source)) || (o.drawing?.subjects?.length ? byId.get(o.drawing.subjects[0]) : undefined) || price;
-  const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget): CondState => ({
-    src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? 'crosses' : '',
-    target: 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
-    upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5, gapUnit: 'pct', gapN: GAP_N.default,
+  const allowed = (c: { drawing?: AlertDrawingTarget }) => offered.filter(s => c.drawing ? s.kind === 'value' && (!c.drawing.subjects || c.drawing.subjects.includes(s.id)) : true);
+  /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): the lines Above By and Below By measure from: a line drawn on the price
+     scale of the price chart (an overlay, a Flow price line), the same rule as a drawing's subjects (alerts.ts subjectsOf) */
+  const gapLines = offered.filter(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && isPriceLevel(s.source, s.unit));
+  const lead = o.source ? byId.get(o.source) : undefined, leadOn = o.scope && lead ? openingOn(lead) : null;
+  /** UD548: the line of the indicator a price field (or the volume) is read against when the alert is opened from it */
+  const scopedLine = (src: AlertSourceOption) => !o.scope || src.source.kind !== 'price' ? undefined
+    : src.source.field === 'volume' ? offered.find(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && s.unit === 'raw_volume')
+    : leadOn?.field === 'close' ? lead : gapLines[0];
+  const first = (leadOn && o.sources.find(s => s.source.kind === 'price' && s.source.field === leadOn.field)) || lead || (o.drawing?.subjects?.length ? byId.get(o.drawing.subjects[0]) : undefined) || price;
+  const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget, line = drawing ? undefined : scopedLine(src)): CondState => ({
+    src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? (line && openingOn(line)?.op) ?? 'crosses' : '',
+    target: line?.id ?? 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
+    upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5, gapUnit: 'pct', gapN: GAP_N.default, gapOwn: false,
     way: src.kind === 'state' ? 'starts' : src.kind === 'category' ? 'changes' : 'appears', hold: 3,
     from: '', to: src.categories?.[src.categories.length - 1]?.key ?? '', ...(drawing ? { drawing } : {}) });
   const conds: CondState[] = [blank(first, o.drawing)];
-  /* EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): the lines Above By and Below By measure from: a line drawn on the price
-     scale of the price chart (an overlay, a Flow price line), the same rule as a drawing's subjects (alerts.ts subjectsOf) */
-  const gapLines = o.sources.filter(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && s.unit === 'price');
   /* a Flow alert reads the day's broker data (srcFlow: what it reads is a Flow series); a price against a Flow line reads the
      chart's bars on the live bar against the line as last published, and again when the day's broker data is in (lineFlow;
      EXEC-ALERT-LINE-GAP decisions 6 and 7). Both are daily and once or once per bar (the server's rule, app/alerts.py validate). */
   const srcFlow = () => conds.some(c => byId.get(c.src)?.flow);
   const lineFlow = () => conds.some(c => !c.drawing && !byId.get(c.src)?.flow && (() => {
     const op = c.op as LineOp, ids = CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : MOVE_OPS.includes(op) ? [] : [c.target];
-    return ids.some(id => byId.get(id)?.flow) })());
+    return ids.some(id => (byId.get(id) ?? bandById.get(id)?.line)?.flow) })());
   const flowNow = () => srcFlow() || lineFlow();
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
@@ -140,7 +174,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const expiresAt = () => o.edit?.expires_at && expiry === 'date' && expDate === storedDate ? o.edit.expires_at : expiryOf(expiry, expDate);
   let name = o.edit?.name ?? '', nameTouched = !!o.edit, message = o.edit?.message ?? '', messageTouched = !!o.edit;
   // the account's schedule is shown until the alert is given its own (only a change on the Notifications screen stores one)
-  const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}) };
+  let tg: TelegramState | null = o.telegram ?? null;
+  const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}),
+    telegram: o.edit ? o.edit.notify.telegram === true : telegramDefault(tg, o.notify?.telegram) };   // UD543: an alert made before keeps its own
   if (!o.edit?.notify?.schedule) delete notify.schedule;
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
@@ -156,8 +192,29 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const dlg = back.querySelector('.al-dlg') as HTMLElement;
   const body = back.querySelector('.al-body') as HTMLElement, err = back.querySelector('.al-err') as HTMLElement, ok = back.querySelector('[data-act="ok"]') as HTMLButtonElement;
 
-  const labelOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s))?.label ?? (s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric);
-  const targetOf = (id: string, v: number | ''): Target | undefined => id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : byId.get(id)?.source;
+  const optionOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s));
+  const labelOf = (s: Source) => { const x = optionOf(s); return x ? nameOf(x) : fallback(s) };
+  const fallback = (s: Source) => s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric;
+  const targetOf = (id: string, v: number | ''): Target | undefined => { const b = bandById.get(id);
+    return id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : b ? { band: b.side, line: b.line.source, sd: b.sd, bars: b.bars } : byId.get(id)?.source };
+  /** UD548: whether a row's Std dev amount and bars are its line's Deviation bands as drawn: the alert then follows them */
+  const onBands = (c: CondState) => { const b = byId.get(c.target)?.bands;
+    return GAP_OPS.includes(c.op as LineOp) && c.gapUnit === 'sd' && !!b?.on && bandsFit(b) && Number(c.amount) === b.sd && gapBars(c.gapN) === b.bars };
+  /** UD548: the amount, its unit and its bars filled from the line's Deviation bands (2 Std dev over 20 bars unless changed there),
+      until the person gives their own; a line without them (an SMA) opens empty, in percent */
+  const fillGap = (c: CondState) => { if (c.gapOwn) return; const b = byId.get(c.target)?.bands;
+    if (b) { c.amount = b.sd; c.gapUnit = 'sd'; c.gapN = gapBars(b.bars) } else { c.amount = ''; c.gapUnit = 'pct'; c.gapN = GAP_N.default } };
+  /** UD548: a channel's bounds, while empty, are the upper and lower line of the indicator it is read against (Bollinger, Keltner,
+      Donchian, a VWAP's bands), or a Flow line's Deviation bands while they are drawn */
+  const fillChannel = (c: CondState) => {
+    const src = byId.get(c.src);
+    if (!src || c.upper !== 'value' || c.lower !== 'value' || c.upperValue !== '' || c.lowerValue !== '') return;
+    const line = src.source.kind !== 'price' ? src : byId.get(c.target) ?? bandById.get(c.target)?.line;
+    if (!line || line.source.kind === 'price') return;
+    const p = channelPair(offered.filter(s => groupOf(s) === groupOf(line) && s.kind === 'value' && s.unit !== null && s.unit === src.unit));
+    if (p && p.upper !== src && p.lower !== src) { c.upper = p.upper.id; c.lower = p.lower.id }
+    else if (line.bands?.on && bandsFit(line.bands) && isPriceField(src.source)) { c.upper = `${line.id}#upper`; c.lower = `${line.id}#lower` }
+  };
   /* check round r2 I-02 (ALERT_LINE_GAP_MOCKUP box 2: "Low Below By 3% SMA (20, close)"): a gap's line named as its list shows
      it, the indicator with its parameters, and its line only where the indicator has more than one on the price scale
      ("BB (20, 2) Upper"); not the option's "SMA (20, close) · SMA" */
@@ -182,7 +239,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
-      if (c.amount === '' || !(Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line` };
+      // UD545: 0 on either side is every bar, so Above or Below By takes an amount above 0
+      if (c.amount === '' || !(op === 'either_by' ? Number(c.amount) > 0 : Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line${op === 'either_by' && c.amount !== '' ? ', more than 0' : ''}` };
       return { cond: lineCondition(choice) as Condition, name: lineName(choice, gapLabel) };
     }
     if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
@@ -219,19 +277,57 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     f.innerHTML = '<span class="al-v"></span><span class="al-k"></span>'; (f.firstChild as HTMLElement).textContent = t; (f.lastChild as HTMLElement).textContent = side; return f };
   const pair = (cls: string, ...els: HTMLElement[]) => { const d = document.createElement('div'); d.className = `al-pair ${cls}`; d.append(...els); return d };
   const unitOf = (el: HTMLElement, unit: string) => { const d = document.createElement('div'); d.className = 'al-unitbox'; d.append(el, Object.assign(document.createElement('span'), { textContent: unit })); return d };
-  /** a bound: a number, or a line of the chart with the same scale (ERRORS I-10: not the condition's own line) */
-  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null, self?: string) => {
-    const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && s.id !== self && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
-    // a line by its output first (ERRORS M844: the part that tells two lines apart is not the part a narrow field cuts)
-    const which = pick([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))],
+  /* UD548 (the user 2026-12-24: names cut in the box and its list, the output's word said twice): a line in the dialog's lists.
+     Under its indicator's name (the heading) stand its outputs, and a Flow line's Deviation bands while they are drawn; in
+     the box, the indicator's name with its settings (on a second line where they do not fit, alertPick.ts fitNames) and the
+     output's word in grey where it says more than the name. */
+  const plusMinus = (side: BandSide, b: { sd: number; bars: number }) => `${side === 'upper' ? '+' : '\u2212'}${numberFormat('en-US', { maximumFractionDigits: 6 }).format(b.sd)} std dev, ${b.bars} sessions`;
+  const lineOpts = (lines: readonly AlertSourceOption[], bands: readonly BandSide[] = [], pre?: string): PickOpt[] => {
+    const out: PickOpt[] = [];
+    for (const g of new Set(lines.map(groupOf))) {
+      const own = lines.filter(s => groupOf(s) === g), title = own[0].groupLabel ?? own[0].label;
+      out.push({ v: `#${g}`, t: title, head: true, plain: true });
+      for (const s of own) {
+        const t = splitTitle(title), banded = bands.map(side => [`${s.id}#${side}`, side] as const).filter(([id]) => bandById.has(id));
+        const box = g === 'price' ? { label: s.outLabel ?? s.label } : { label: t.name, settings: t.settings };
+        out.push({ v: s.id, t: s.outLabel ?? s.label, ...(pre ? { pre } : {}), ...box, sub: g === 'price' ? '' : outWord(s), ...(banded.length ? { note: '(the line)' } : {}) });
+        for (const [id, side] of banded) { const b = bandById.get(id)!, name = side === 'upper' ? 'Upper band' : 'Lower band';
+          out.push({ v: id, t: name, ...(pre ? { pre } : {}), ...box, sub: name, side: plusMinus(side, b), off: bandsFit(b) ? null : bandsOff(b) }) }
+      }
+    }
+    return out;
+  };
+  /** a bound: a number, or a line of the chart with the same scale (ERRORS I-10: not the condition's own line); opened from an
+      indicator, a price is compared with that indicator's lines only (UD548) */
+  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, src: AlertSourceOption, bands: readonly BandSide[], pre?: string) => {
+    const lines = offered.filter(s => s.kind === 'value' && s.id !== src.id && s.unit !== null && s.unit === src.unit
+      && !(o.scope && src.source.kind === 'price' && s.source.kind === 'price'));
+    // a bound says Upper or Lower before its line: not again after it ("Upper Buy VWAP · Rolling band", "Upper BB (20, close, SMA, 2)")
+    const once = (x: PickOpt) => !pre || !x.sub?.startsWith(pre) ? x : { ...x, sub: x.sub.slice(pre.length).trim() };
+    const which = pick([{ v: 'value', t: 'Value', ...(pre ? { pre } : {}) }, ...lineOpts(lines, isPriceField(src.source) ? bands : [], pre).map(once)],
       id, label, x => { setId(x); paint() }, 'al-sel');
     return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
 
+  /** UD548: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way; and from one
+      such line to the other (`was`), Crossing Up turns to Crossing Down */
+  const turn = (c: CondState, was?: Source) => { const src = byId.get(c.src), now = byId.get(c.target)?.source, k = crossesOneWay(now);
+    if (k && c.op === crossesOneWay(was)) { c.op = k; return }
+    const t = c.op === 'crosses' && src ? targetOf(c.target, c.value) : undefined;
+    if (src && crossOff(src.source, t)) c.op = crossesOneWay(src.source.kind === 'price' ? t as Source : src.source) ?? c.op };
+  /** UD541 A (the user 2026-12-24: "4A"; picture "Kunci tanggal awalnya"): the dates kept for the lines this condition reads
+      that start at the first candle in view, whichever side they are on */
+  const startsOf = (c: CondState) => {
+    const op = c.op as LineOp, line = byId.get(c.src)?.kind === 'value' && !c.drawing;
+    const ids = [c.src, ...(!line || MOVE_OPS.includes(op) ? [] : CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : [c.target])];
+    return [...new Set(ids.map(id => (byId.get(id) ?? bandById.get(id)?.line)?.starts).filter((d): d is string => !!d))].sort();
+  };
   /* check round r2 I-01: a control's focus key names its condition, so the focus comes back to the control of the condition
      it was in (the labels Operator, Unit, Line repeat in every condition) */
   function condParts(c: CondState, k: number): HTMLElement[] {
-    const parts = condPartsOf(c, k);
+    const parts = condPartsOf(c, k), starts = startsOf(c);
+    if (starts.length) { const n = document.createElement('div'); n.className = 'al-note al-starts'; n.innerHTML = `${CALENDAR}<span>Line starts <b></b><br>fixed for this alert</span>`;
+      (n.querySelector('b') as HTMLElement).textContent = starts.map(longDay).join(', '); parts.push(n) }
     for (const p of parts) for (const el of [p, ...p.querySelectorAll<HTMLElement>('[data-fk]')]) if (el.dataset.fk) el.dataset.fk = `c${k}:${el.dataset.fk}`;
     return parts;
   }
@@ -256,12 +352,13 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       const opts: PickOpt[] = [];
       for (const [g, gl] of groups) {
         const os = choices.filter(s => groupOf(s) === g);
-        if (groups.length > 1) opts.push({ v: `#${g}`, t: gl, head: true });
-        for (const s of os) opts.push({ v: s.id, t: s.outLabel ?? s.label, label: gl, sub: os.length > 1 || (s.outLabel && s.outLabel !== gl) ? s.outLabel ?? s.label : '' });
+        const t = splitTitle(gl);
+        if (groups.length > 1) opts.push({ v: `#${g}`, t: gl, head: true, plain: true });
+        for (const s of os) opts.push({ v: s.id, t: s.outLabel ?? s.label, label: t.name, settings: t.settings, sub: outWord(s) });
       }
       out.push(pick(opts, c.src, what, v => { Object.assign(c, blank(byId.get(v)!, c.drawing)); paint() }, 'al-sel al-src'));
     } else {
-      const grp = pick(groups.map(([v, t]) => ({ v, t })), groupOf(src), what, v => {
+      const grp = pick(groups.map(([v, t]) => ({ v, t, label: splitTitle(t).name, settings: splitTitle(t).settings })), groupOf(src), what, v => {
         const top = preferred(choices.filter(s => groupOf(s) === v)); if (top) { Object.assign(c, blank(top, c.drawing)); paint() } }, 'al-sel');
       /* box 4 (ERRORS I2-12): the outputs under their kind's heading with what it means, each with its kind's icon */
       const kinds = OUTPUT_GROUPS.filter(([kd]) => outs.some(s => s.kind === kd)), outOpts: PickOpt[] = [];
@@ -297,41 +394,55 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     // a line: the thirteen in three groups (UD343, box 3: each with its icon under its group's name), the percent moves off
     // where the unit can be below 0, with the reason beside them
-    const offered = lineOps(src.source, src.unit, gapLines.length > 0), opts: PickOpt[] = [];
-    for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under them says why
-    const gapOff = offered.find(y => GAP_OPS.includes(y.op))?.off;
-    if (gapOff) opts.splice(opts.findIndex(x => x.v === 'below_by') + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
+    const ops = lineOps(src.source, src.unit, gapLines.length > 0 || (o.scope ? `${splitTitle(lead?.groupLabel ?? '').name || 'This indicator'} is not a line on the price chart to measure the price from.` : false)), opts: PickOpt[] = [];
+    // UD548: Crossing either way is off against a line that holds the bar's own high or low (the worker refuses it), with why
+    const oneWay = GAP_OPS.includes(c.op as LineOp) || CHANNEL_OPS.includes(c.op as LineOp) ? null : crossOff(src.source, targetOf(c.target, c.value));
+    for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = ops.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off ?? (x.op === 'crosses' ? oneWay : null) }) } }
+    // ALERT_LINE_GAP_MOCKUP box 1: where Above By, Below By and Above or Below By are off, the line under them says why
+    const gapOff = ops.find(y => GAP_OPS.includes(y.op))?.off;
+    if (gapOff) opts.splice(opts.findIndex(x => x.v === GAP_OPS[GAP_OPS.length - 1]) + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
     out.push(pick(opts, c.op, 'Operator', v => {
       c.op = v;
       // Above By / Below By measure from a line: the one chosen when it is one, else the first on the price chart
-      if (GAP_OPS.includes(v as LineOp) && !gapLines.some(l => l.id === c.target)) c.target = gapLines[0]?.id ?? 'value';
+      if (GAP_OPS.includes(v as LineOp)) { if (!gapLines.some(l => l.id === c.target)) c.target = bandById.get(c.target)?.line.id ?? gapLines[0]?.id ?? 'value'; fillGap(c) }
+      if (CHANNEL_OPS.includes(v as LineOp)) fillChannel(c);
+      turn(c);
       paint() }, 'al-sel al-op'));
     const op = c.op as LineOp;
     if (GAP_OPS.includes(op)) {
-      /* ALERT_LINE_GAP_MOCKUP boxes 1-2: the line (its name, in grey its line or its Flow indicator), then the amount and its
-         unit, then for Std dev the bars it is measured over (20 unless changed, 5 to 250) */
-      out.push(pick(gapLines.map(l => ({ v: l.id, t: l.groupLabel ?? l.label, label: l.groupLabel ?? l.label,
-        sub: l.source.kind === 'flow' ? l.source.metric : l.outLabel ?? '' })), c.target, 'Line', x => { c.target = x; paint() }, 'al-sel al-line'));
-      const amount = num(c.amount, 'Amount above or below the line', v => { c.amount = v }, 'al-num');
+      /* ALERT_LINE_GAP_MOCKUP boxes 1-2: the line (its name, in grey its line), then the amount and its unit, then for Std dev the
+         bars it is measured over (20 unless changed, 5 to 250); UD548: filled from the line's Deviation bands, with a note
+         while they are the bands' */
+      out.push(pick(lineOpts(gapLines), c.target, 'Line', x => { c.target = x; fillGap(c); paint() }, 'al-sel al-line'));
+      const b = byId.get(c.target)?.bands, note = document.createElement('div'); note.className = 'al-note al-bandnote'; note.innerHTML = `${INFO}<span></span>`;
+      const own = () => { c.gapOwn = true; note.hidden = !onBands(c) };
+      if (b?.on) (note.lastChild as HTMLElement).textContent = bandsFit(b) ? "Taken from this indicator's Deviation bands. Change the bands there and the alert follows." : bandsOff(b);
+      const amount = num(c.amount, 'Amount above or below the line', v => { c.amount = v; own() }, 'al-num');
       amount.min = '0'; amount.placeholder = 'amount';
       out.push(pair('al-pn', amount, pick(GAP_UNITS.map(u => ({ v: u.v, t: u.t, side: u.side })), c.gapUnit, 'Unit',
-        v => { c.gapUnit = v as GapUnit; paint() }, 'al-sel al-gapunit')));
+        v => { c.gapUnit = v as GapUnit; c.gapOwn = true; paint() }, 'al-sel al-gapunit')));
       if (c.gapUnit === 'sd') {
-        const n = bars(c.gapN, 'Bars the spread is measured over', v => { c.gapN = v });
+        const n = bars(c.gapN, 'Bars the spread is measured over', v => { c.gapN = v; own() });
         n.min = String(GAP_N.min); n.max = String(GAP_N.max); n.placeholder = String(GAP_N.default); n.dataset.fk = 'gap-bars';
-        n.onblur = () => { if (n.value !== '') { const b = gapBars(n.value); n.value = String(b); c.gapN = b; refreshName() } };
+        n.onblur = () => { if (n.value !== '') { const b = gapBars(n.value); n.value = String(b); c.gapN = b; own(); refreshName() } };
         const over = document.createElement('div'); over.className = 'al-unitbox al-over';
         over.append(Object.assign(document.createElement('span'), { textContent: 'over' }), n, Object.assign(document.createElement('span'), { textContent: 'bars' }));
         out.push(pair('al-pn', over, document.createElement('div')));
       }
+      if (b?.on) { note.hidden = bandsFit(b) ? !onBands(c) : !!c.gapOwn; out.push(note) }
       return out;
     }
-    if (CHANNEL_OPS.includes(op)) out.push(pair('al-eq', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id),
-      sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
+    /* EXEC-REFINE-23DEC D14 (the user 2026-12-23: "tulisan terpotong"; KNOWN SLOP KS-01): the two bounds one under the other,
+       each named (four fields on one row left "Value" 6 px: "V") */
+    /* UD548: a band is a bound together with its line's other band (one test of the price's distance from the line, in its
+       spreads), so one brings the other, and leaving one leaves both */
+    const bound = (side: BandSide, x: string) => { const other = side === 'upper' ? 'lower' : 'upper'; c[side] = x;
+      if (bandById.has(x)) c[other] = pairOf(x, other); else if (bandById.has(c[other])) { c[other] = 'value'; c[`${other}Value`] = '' } };
+    if (CHANNEL_OPS.includes(op)) out.push(sideCtl(c.upper, c.upperValue, 'Upper bound', x => bound('upper', x), x => { c.upperValue = x }, src, ['upper'], 'Upper'),
+      sideCtl(c.lower, c.lowerValue, 'Lower bound', x => bound('lower', x), x => { c.lowerValue = x }, src, ['lower'], 'Lower'));
     else if (MOVE_OPS.includes(op)) out.push(pair('al-pn', unitOf(num(c.amount, 'amount', v => { c.amount = v }, 'al-num'), op.endsWith('pct') ? '%' : 'points'),
       unitOf(bars(c.bars, 'bars', v => { c.bars = v }), 'bars')));
-    else out.push(sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit, src.id));
+    else out.push(sideCtl(c.target, c.value, 'Compared with', x => { const was = byId.get(c.target)?.source; c.target = x; turn(c, was) }, x => { c.value = x }, src, ['upper', 'lower']));
     return out;
   }
 
@@ -341,12 +452,14 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
      value, the time); "Edit message" opens its editor, where each placeholder is a chip named by its placeholder ("ticker", box 7). What is stored and
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
-  let view: 'main' | 'message' | 'notify' = 'main';
+  let view: 'main' | 'message' | 'notify' | 'link' = 'main';
   const examples = (): Partial<Record<Placeholder, string>> => {
     const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
     const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
       : c && c.target === 'value' && c.value !== '' ? valueWords(Number(c.value), src?.unit) : undefined;
-    return { ticker: o.ticker, interval: tf, close, value: src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target,
+    // a distance from a line or its bands is read in its own unit, not as the close: the word, no example (UD548)
+    const gap = !!c && (GAP_OPS.includes(c.op as LineOp) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target));
+    return { ticker: o.ticker, interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
       time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
   };
   const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${o.ticker}, ${tf} ${name || autoName()}`;
@@ -385,9 +498,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     err.hidden = true; view = 'main'; editor = null; paint(); msgBtn.focus();
   }
   function paintMessage() {
-    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Edit message</span>`;
-    head.classList.add('al-subhead');
-    (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeMessage(false);
+    subHead('Edit message', () => closeMessage(false), 'Back to the alert');
     ok.textContent = 'Apply'; body.innerHTML = '';
     const ed = editor = document.createElement('div'); ed.className = 'idlg-in al-msged'; ed.contentEditable = 'true';
     ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', 'Message');
@@ -428,9 +539,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      the alert's own schedule (the account's is the default, app/alerts.py in_schedule); Apply keeps it, Cancel or Esc goes back */
   let draft: Notify | null = null;
   const words = (t: AlertTimeframe) => TIMEFRAMES.find(x => x.v === t)?.t ?? t;
-  const notifyWords = (n: Notify) => [n.toast && 'Toast', n.browser && 'Browser', n.email && 'Email', n.sound && 'Sound'].filter(Boolean).join(', ') || 'None';
+  // an alert whose Telegram is on while no chat is linked sends nothing there: not named
+  const notifyWords = (n: Notify) => channelsOf({ ...n, telegram: n.telegram && telegramOn(tg) }).map(k => CHANNEL_NAMES[k]).join(', ') || 'None';
   const notifyBtn = document.createElement('button'); notifyBtn.type = 'button'; notifyBtn.className = 'al-msgbtn al-setv'; notifyBtn.dataset.fk = 'notifications';
-  notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint() };
+  notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint(); void readTelegram() };
   function closeNotify(apply: boolean) {
     if (apply && draft) {
       const sc = draft.schedule;
@@ -440,24 +552,62 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     err.hidden = true; draft = null; view = 'main'; paint(); notifyBtn.focus();
   }
+  /* EXEC-ALERT-TELEGRAM (ALERT_TELEGRAM_MOCKUP v1): "Send to Telegram", and the screen that links the account's chat. The
+     alert being made waits behind it; a chat linked there turns Telegram on for this alert. */
+  let linking: LinkScreen | null = null;
+  const took = (s: TelegramState) => { tg = s; o.onTelegram?.(s) };
+  async function readTelegram() {                            // as it is now (the bot may be blocked or stopped in Telegram meanwhile)
+    try { const s = await alertsApi.telegram(), was = JSON.stringify(tg); took(s); if (view === 'notify' && JSON.stringify(s) !== was) { const d = dirty; paint(); dirty = d } } catch { /* the last reading stays */ }
+  }
+  function closeLink() { linking?.stop(); linking = null; ok.disabled = false; err.hidden = true; view = 'notify'; paint() }
+  function openLink() {
+    view = 'link';
+    linking = linkScreen({ code: alertsApi.telegramLink, state: alertsApi.telegram,
+      onPhase: p => { ok.textContent = phaseButton(p); ok.disabled = p === 'asking' },
+      linked: s => { took(s); if (draft) draft.telegram = true; closeLink(); (back.querySelector('[data-fk="telegram"]') as HTMLElement | null)?.focus() },
+      failed: e => { closeLink(); err.textContent = (e as Error)?.message || 'Telegram cannot be linked right now. Try again in a minute.'; err.hidden = false } });
+    paint(); ok.focus();
+  }
+  function paintLink() {
+    subHead('Link Telegram', closeLink, 'Back to the notifications');
+    body.innerHTML = ''; body.appendChild(linking!.box);
+  }
+  /** the head of a screen inside the dialog: a back button and its name */
+  function subHead(title: string, to: () => void, label: string) {
+    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="${label}">${BACK}</button><span>${title}</span>`;
+    head.classList.add('al-subhead'); (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = to;
+  }
   /** a sound tried: the shell plays it (static/edge-app.js, the one player of the alerts' sounds, as for a firing); the
       Terminal asks the EDGE page it is in. Outside EDGE nothing plays, as no firing would sound there either. */
   const hear = (sound: Notify['sound']) => { if (sound && parent !== window) { try { parent.postMessage({ type: 'edge-alert-sound', sound }, location.origin) } catch { /* no page around it */ } } };
   function paintNotify() {
     const n = draft!;
-    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Notifications</span>`;
-    head.classList.add('al-subhead'); (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeNotify(false);
+    subHead('Notifications', () => closeNotify(false), 'Back to the alert');
     ok.textContent = 'Apply'; body.innerHTML = '';
-    const item = (on: boolean, title: string, hint: string, set: (v: boolean) => void, extra?: HTMLElement) => {
+    const item = (on: boolean, title: string, hint: string, set: (v: boolean) => void, extra?: HTMLElement, mode: { off?: boolean; warn?: boolean; fk?: string } = {}) => {
       const w = document.createElement('div'); w.className = 'al-ntf';
       const l = document.createElement('label'); l.className = 'al-ntf-l';
       const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.onchange = () => { set(c.checked); paint() };
+      if (mode.fk) c.dataset.fk = mode.fk;
+      if (mode.off) { c.disabled = true; l.classList.add('off') }
       const t = document.createElement('span'); t.innerHTML = '<b></b><span></span>'; (t.firstChild as HTMLElement).textContent = title; (t.lastChild as HTMLElement).textContent = hint;
+      if (mode.warn) (t.lastChild as HTMLElement).className = 'tg-warn';
       l.append(c, t); w.append(l); if (extra) w.append(extra); body.appendChild(w);
     };
     item(n.toast, 'Show toast notification', 'A notice in the corner of any EDGE page you have open.', v => { n.toast = v });
     item(n.browser, 'Browser notification', 'Shows even when EDGE is in another tab or minimised. Your browser asks once for permission.', v => { n.browser = v });
     item(n.email, 'Send email', 'To the address of your EDGE account.', v => { n.email = v });
+    if (tg?.available) {                                     // a site without a bot offers nothing about Telegram
+      const on = telegramOn(tg), blocked = tg.link?.status === 'blocked';
+      let x: HTMLElement | undefined;
+      if (!on) {
+        x = document.createElement('div'); x.className = 'al-ntf-x';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-btn tg-btn'; b.dataset.fk = 'link-telegram';
+        b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PLANE}</svg>${blocked ? 'Link again' : 'Link Telegram'}`;
+        b.onclick = openLink; x.append(b);
+      }
+      item(on && !!n.telegram, 'Send to Telegram', on ? `To ${telegramWho(tg.link!)}.` : blocked ? TELEGRAM_WORDS.blocked : TELEGRAM_WORDS.off, v => { n.telegram = v }, x, { off: !on, warn: blocked, fk: 'telegram' });
+    }
     let soundRow: HTMLElement | undefined;
     if (n.sound) {
       soundRow = document.createElement('div'); soundRow.className = 'al-ntf-x';
@@ -492,8 +642,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   let paints = 0, dirty = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
+  // ERRORS M1027: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
+  dlg.addEventListener('input', () => { err.hidden = true });
   function paint() {
-    if (paints++ > 0) dirty = true;                           // ERRORS I-11: something was changed (a choice, a screen)
+    if (paints++ > 0) { dirty = true; err.hidden = true }     // ERRORS I-11: something was changed (a choice, a screen); M1027
     // ERRORS I2-06: the control that had the focus gets it back after the screen is drawn again (not the page's body)
     const fk = (document.activeElement as HTMLElement | null)?.closest?.('[data-fk]')?.getAttribute('data-fk') ?? null;
     paintScreen();
@@ -501,9 +653,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   }
   function paintScreen() {
     closePicks();
-    dlg.classList.toggle('al-sm', view !== 'main');           // boxes 7 and 8: the small dialog
+    dlg.classList.toggle('al-sm', view === 'message');        // box 7: the small dialog (Notifications and Link Telegram: 452 px, ALERT_TELEGRAM_MOCKUP v1)
     if (view === 'message') { paintMessage(); return }
     if (view === 'notify') { paintNotify(); return }
+    if (view === 'link') { paintLink(); return }
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
     // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
@@ -549,12 +702,16 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
       // box 5: and where the line stays (its level does not follow the pane's settings)
       const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? valueWords(d.now, byId.get(conds[0].src)?.unit) : '';
-      (n.lastChild as HTMLElement).textContent = !o.edit && !srcFlow()
+      // an edited one says what the created one said (the server's `line_alert`: the price on the live bar against the line; found 2026-12-24)
+      (n.lastChild as HTMLElement).textContent = (o.edit ? !!o.edit.line_alert : !srcFlow())
         // EXEC-ALERT-LINE-GAP decisions 6 and 7: the price on the live bar against the line as last published, then the day's line
         ? 'Checked through the day against the Flow line as last published (the day before), and again when the day’s broker data is in.'
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
     }
+    /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
+       words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
+    fitDialog();
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
@@ -578,7 +735,15 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     refreshName(); showMessage();
   }
 
-  const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); unfloat(); back.remove(); if (opener?.isConnected) opener.focus() };
+  /** UD548 (ERRORS M1034): no name of the dialog is cut: an indicator and its output side by side while both fit, one above the
+      other when not; then a name that still does not fit its box takes a second line (measured again when the window changes) */
+  function fitDialog() {
+    for (const p of body.querySelectorAll<HTMLElement>('.al-pr')) { p.classList.remove('al-stacked'); fitNames(p, false);
+      if ([...p.querySelectorAll<HTMLElement>('.al-pick-t')].some(v => v.scrollWidth > v.clientWidth)) p.classList.add('al-stacked') }
+    fitNames(body);
+  }
+  addEventListener('resize', fitDialog);
+  const close = () => { removeEventListener('resize', fitDialog); linking?.stop(); closePicks(); document.removeEventListener('keydown', onKey, true); unfloat(); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.cs-pop:not([hidden])') || pickOpen()) return;   // an open dropdown or list handles Esc itself
     // ERRORS I-05: Tab and Shift+Tab stay in the dialog (RF26: no longer modal for the pointer; the page's keys wait while it is open)
@@ -594,10 +759,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // Enter in a field takes the screen's button (Create or Save; Apply on the Notifications screen); not in the message editor
     const tg = e.target as HTMLElement;
     if (e.key === 'Enter' && !e.shiftKey && tg.matches?.('.al-dlg input:not([type="checkbox"])') && view !== 'message') {
-      e.preventDefault(); if (view === 'notify') closeNotify(true); else void save();
+      e.preventDefault(); if (view === 'notify') closeNotify(true); else if (view === 'main') void save();
       return;
     }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'link') closeLink(); else if (view === 'notify') closeNotify(false); else close() }
   };
   /** ERRORS I2-08: a refusal in words that say what to do (a past expiry: choose a later one), else the server's own */
   const refusalWords = (e: any) => e?.field === 'expires_at' ? 'This expiry has passed. Choose a later date, or Open-ended.'
@@ -623,7 +788,11 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const built = conds.map(conditionOf), missing = built.find(b => b.missing);
     if (missing) { err.textContent = `${missing.missing[0].toUpperCase()}${missing.missing.slice(1)}.`; err.hidden = false; return }
     if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
-    const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map(b => b.cond!),
+    /* EXEC-ALERT-LAYOUTS L1: each condition names the chart's indicator each of its sources is read from (the options it chose) */
+    // UD548: with whether its Std dev is the indicator's Deviation bands (a band as a line, or the amount taken from them)
+    const used = (c: CondState) => { const bands = onBands(c) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target);
+      return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands })) };
+    const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map((b, k) => withSrc(b.cond!, used(conds[k]), o.layoutId)),
       trigger, expires_at: expiryOf(expiry, expDate), notify };
     ok.disabled = true;
     if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }
@@ -641,8 +810,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // ERRORS I-11: a click outside a dialog that holds changes keeps it (Cancel, Esc or × close it); an untouched one closes
     // (floatDialog's `outside` above, RF26)
     if (t.closest('.idlg-x:not(.al-del)')) close();
-    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
-    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'notify') closeNotify(true); else save() }
+    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'link') closeLink(); else if (view === 'notify') closeNotify(false); else close() }
+    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'link') linking?.main(); else if (view === 'notify') closeNotify(true); else save() }
   });
   document.addEventListener('keydown', onKey, true);
   if (o.edit) { name = o.edit.name; message = o.edit.message; nameTouched = messageTouched = true }

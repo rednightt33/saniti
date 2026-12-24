@@ -21,16 +21,27 @@ async function order(priceFirst: boolean) {
   return { beforePrice, posts };
 }
 
+/* ERRORS M1080: the events are said as soon as they are read, right after the price: their rail and marks are part of the first
+   view, which waits for them, not for the broker rows */
 describe('the data worker: a chart frame reads its price before its broker and events files', () => {
   it('chart 2-4 (priceFirst): nothing but the price is downloading until the price is read', async () => {
     const r = await order(true);
     expect(r.beforePrice).toEqual(['start price']);
-    expect(r.posts.slice(0, 3)).toEqual(['price', 'broker', 'events']);
+    expect(r.posts[0]).toBe('price');
+    expect(r.posts.slice(1, 3).sort()).toEqual(['broker', 'events']);      // in the order they come
   });
   it('chart 1 and the Terminal of one chart: the broker and events files start beside the price, as before', async () => {
     const r = await order(false);
     expect(r.beforePrice).toContain('start b1');
     expect(r.beforePrice).toContain('start events');
-    expect(r.posts.slice(0, 3)).toEqual(['price', 'broker', 'events']);
+    expect(r.posts.slice(0, 3)).toEqual(['price', 'events', 'broker']);
+  });
+  it('an events file that fails says so once, after the broker rows, which are still said', async () => {
+    const posts: string[] = [];
+    await runJob({ id:1, price:[{ name:'price' } as any], broker:[{ name:'b1' } as any], events:[{ name:'events' } as any], priceFirst:false },
+      a => { posts.push(a.type) }, (async (f: any) => { if (f.name === 'events') throw new Error('gone'); return f.name === 'price' ? price : broker }) as any).catch(() => posts.push('thrown'));
+    expect(posts.slice(0, 2)).toEqual(['price', 'broker']);
+    expect(posts.filter(p => p === 'events')).toEqual([]);
+    expect(posts.filter(p => p === 'error' || p === 'thrown').length).toBe(1);
   });
 });

@@ -132,7 +132,10 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
-  chart works while the worker sleeps. A person's own pole start is kept in the account preferences (CP62 2B; storage key
+  chart works while the worker sleeps. A row clicked shows the pattern at about a quarter of the chart's width: three times
+  its length of history before it, at least 60 candles, or what the stock has (EXEC-REFINE-23DEC D5, UD516, the user
+  2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
+  `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
   `edge.pattern_poles`).
 - **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
   user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
@@ -147,12 +150,16 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     unticked ones). Duplicates are left out first, as the worker does.
   - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
     Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
+  - **No Textbook filter** (CP95, the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): every pattern shows;
+    the Detection profile (Strict, Loose) stays. A chart saved with `textbook_only` on reads it as nothing (every pattern drawn
+    and every breakout an output); the card no longer names the Textbook mark.
   - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
   - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
     bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every
-    pattern drawn has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges, rectangles,
-    channels, flags, pennants), over the base (the base patterns), else its points from the pole's end closed to the
-    breakout line, a tight flag's or a continuation wave's pullback included (they had lines only before). The pattern
+    pattern drawn but a measured move has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges,
+    rectangles, channels, flags, pennants; from the later of the two lines' first touches since CP90 (2), the wedges' from
+    each line's own as before), over the base (the base patterns), else its points closed to the breakout line. A tight
+    flag and a continuation wave have none since CP89 (below); their pullback's area of CP80 is withdrawn. The pattern
     clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
     before, another pattern in focus faded an area to 22% of its own, as little as 1%).
   - **Drawing** (CP82, the user 2026-12-18 after two reference pictures: "chart pattern masih kurang yang di terminal,
@@ -162,7 +169,10 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/lab/index.ts` `CP_FAMILIES`, the one place);
     lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
     leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
-    point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex; a base's
+    point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex, their area
+    from the later of the two touches (CP90 (2), the user 2026-12-19 on the before/after page: "ganti dengan your proposed
+    kecuali yang diatas": a left edge from one line's first touch to the other's shaded the move into the pattern; the
+    falling and rising wedge kept as they were, "keep as is"); a base's
     box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958); a
     reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
     <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
@@ -171,6 +181,14 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
     instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
     `leadInMinBars` 5): the reading the mockup drew, near the pattern.
+  - **Measured moves** (CP89, the user 2026-12-19 on the MAPA daily continuation down, with a sketch: "Opsi D tapi yang di
+    draw hanya garis merah saja"; CP90 (1) the tight flags with them): a continuation wave and a tight flag are drawn as
+    their pole (solid), their breakout line (dotted, from the pole's end to the breakout bar) and the target as a dotted leg
+    from the breakout to the target's level, its run half the breakout line's (3 bars at least), "Target" at its end (where
+    the leg leaves the plot, "Target ↑"/"↓" at the edge there). No correction line and no area: the engine keeps two points
+    of the correction (`core.ts` wave), and drawn straight and closed to the breakout line it made a triangle the price did
+    not draw. The pointer finds them near their lines. Before/after page (made-up bars, outside Git): scratch
+    `ba/i68_sebelum_sesudah.html`; mockup `verification/pattern_scan/mockup_continuation_display_v1.html`.
   - **The price axis** (CP84 (1), the user 2026-12-19: "A. Sumbu dilebarkan sampai target", with the Pattern Scan page's
     limit, "A — Pakai aturan A2"; illustration `verification/pattern_scan/mockup_cp84_choices.html`): the auto-fitted price
     axis takes the targets of the active patterns whose breakout bar is in view (hidden and ended ones left out, and none
@@ -186,7 +204,9 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     edge (`terminal/tests/calc/chart_patterns_hide.test.ts`).
   - **Labels with no free place** (CP84 (2), the user 2026-12-19: "B. Dibiarkan menimpa (seperti sekarang)"): a point's
     label or the pattern's name keeps its first place over another label, an exception to C10 (`CHART_INTERACTIONS.md`,
-    the I68 row).
+    the I68 row). The legend at the chart's top left is no place a label avoids either (CP90 (3), the user 2026-12-19 after
+    an illustration of labels that slid right past it: "ga penting sumpah, leave as is. Opsi B — Satu aturan untuk semua:
+    tidak bergeser"): a pattern near the top left may have its name under the legend; it can be hidden (CP85).
   - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
     pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
     area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %); every other pattern is then muted (the user
@@ -196,9 +216,20 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
     broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
     (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
-    only a click on the selected pattern clears it (Esc too); a click on another selects that one; a click on the empty chart
-    keeps it; a press dragged more than 5 px is a pan, never a click (`terminal/src/app/cpHide.ts` `cpNextSel`). The selected
-    and the hovered pattern are found again by their key when the drawing is computed again (new bars, a setting).
+    a click on the selected pattern clears it (Esc too); a click on another selects that one; a press dragged more than 5 px is
+    a pan, never a click. CP92 (the user 2026-12-20; mockup `verification/pattern_scan/mockup_i68_select_cp92.html`): a click
+    outside every pattern clears the selection ("selain klik ESC, klik ke area lain will auto deselect"; before: kept); Ctrl (⌘)
+    + click adds a pattern or removes a selected one ("CTRL klik kiri ke area lain akan menambah selected state"), every
+    selected pattern in its colour with its labels and target; Lock beside Hide keeps a pattern selected through a click outside
+    and Esc ("tambah saja di sebelah hide ini \"lock\""), a padlock after its name, the button reading Unlock, kept with the
+    chart as the hidden list, per ticker and timeframe by its key ("Simpan bersama chart": `style.cpLocked`); Unlock lets it go
+    (`terminal/src/app/cpHide.ts` `cpNextSels`, `cpLock`, `cpLockedOf`). The pointer finds a pattern on a label of it (its name,
+    a point's name, its target; 6 px around), then on its area or within 6 px of a line, then anywhere in its box (from its
+    first point to its breakout bar, between its highest and lowest point, its labels with it), the smallest box where boxes
+    overlap ("Bisa dilakukan dengan mengklik label. Atau simply just hover ke area"; `cpDraw.ts` `cpHit`). An ended pattern
+    that broke out draws its target thin and grey without a label when it is not selected ("B — Tengah-tengah"; it widens no
+    axis); one that never broke out draws none. CP93 B (the user 2026-12-20: "B"): the pointer on a pattern shows its card only: it lifts nothing, fades no other pattern and brings no button; the highlight, the labels of an ended pattern and Hide/Lock come with a click (before: the hover lifted it, CP80, and brought Hide, CP85). The selected, the locked and the hovered patterns are found again by their key
+    when the drawing is computed again (new bars, a setting).
   - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
     (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1
     `verification/pattern_scan/mockup_i68_hide_v1.html`): the pattern under the pointer, or the selected one with no hover

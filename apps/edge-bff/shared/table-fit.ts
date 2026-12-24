@@ -29,19 +29,24 @@ export function gapExtras(med: number[], max: number[], free: number): number[] 
     widens the gap after it), a right-aligned one's on its left (the gap before it); `w` the columns' widths, `med` each
     column's median text width, `left` its alignment, `free` the width left over. A gap no column can widen (a figure
     followed by a text) keeps its padding; whatever cannot even the gaps out goes to the last column. */
-export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] {
-  const n = w.length, extra = Array(n).fill(0) as number[];
-  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return extra }
-  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : -1);                 // the column that widens gap g
+export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] { return gapSpread(w, med, left, free, pl, pr, false).extra }
+/** the same arithmetic, with `pads`: a text column after a figure is widened too, by room on its left (`pad`, added to the
+    cell's left padding and part of `extra`), so that every gap of a typical row is equal (EXEC-REFINE-23DEC D18, the user
+    2026-12-23: "jarak antara kolom foreign net regular dengan total dan direction tidak sama") */
+export function gapSpread(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = [], pads = true): { extra: number[]; pad: number[] } {
+  const n = w.length, extra = Array(n).fill(0) as number[], pad = Array(n).fill(0) as number[];
+  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return { extra, pad } }
+  const byPad = (g: number) => pads && left[g + 1] && !left[g];
+  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : byPad(g) ? g + 1 : -1);  // the column that widens gap g
   const G = [...Array(n - 1).keys()].filter(g => own(g) >= 0), base = G.map(g => gapAt(w, med, left, g, pl, pr));
-  if (!G.length) { extra[n - 1] = free; return extra }
+  if (!G.length) { extra[n - 1] = free; return { extra, pad } }
   // water-filling: the level T at which the gaps below it take up `free`
   const srt = [...base].sort((a, b) => a - b); let T = srt[0], left2 = free;
   for (let i = 0; i < srt.length; i++) { const next = i + 1 < srt.length ? srt[i + 1] : Infinity, cost = (next - srt[i]) * (i + 1);
     if (cost >= left2) { T = srt[i] + left2 / (i + 1); left2 = 0; break } left2 -= cost; T = next }
-  G.forEach((g, i) => (extra[own(g)] += Math.max(0, T - base[i])));
+  G.forEach((g, i) => { const e = Math.max(0, T - base[i]); extra[own(g)] += e; if (byPad(g)) pad[g + 1] += e });
   const used = extra.reduce((q, v) => q + v, 0); if (free - used > 0.01) extra[n - 1] += free - used;
-  return extra;
+  return { extra, pad };
 }
 /** the gap of a typical row between columns g and g + 1: from the end of g's text to the start of g + 1's (paddings `pl`, `pr`) */
 export function gapAt(w: number[], med: number[], left: boolean[], g: number, pl: number[] = [], pr: number[] = []): number {
@@ -53,6 +58,42 @@ export function equalWidth(w: number[], med: number[], left: boolean[], pl: numb
   const n = w.length, G = [...Array(Math.max(0, n - 1)).keys()].filter(g => !left[g + 1] || left[g]), gs = G.map(g => gapAt(w, med, left, g, pl, pr));
   const top = gs.length ? Math.max(...gs) : 0;
   return w.reduce((q, v) => q + v, 0) + gs.reduce((q, v) => q + (top - v), 0);
+}
+/** UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"): the same rule for a table whose columns read from the left,
+    the middle and the right in any order. Every column keeps the width of its widest text (`max`, its head and the head's
+    sort mark among them); what a table is wider than those texts goes between its columns, so that every gap of a
+    typical row (each column's median text width, `med`) is equal. `W` the width of the cells, `lead` and `tail` the room at
+    the table's two ends, `room` the least room between the widest texts of two neighbours (evenCols gives it): a gap that needs more than the
+    others (a column with one long text) keeps what it needs. Of the result: `w` the columns' widths, `pl` and `pr` their
+    cells' paddings, `gap` the gaps of the typical row, `need` the width at which all of them are equal and `least` the one
+    under which the table is wider than its box. */
+export type Side = 'l' | 'c' | 'r';
+export interface Col { max: number; med: number; side: Side }
+export function evenGaps(cols: Col[], W: number, o: { room?: number[]; lead?: number; tail?: number; after?: number } = {}): { w: number[]; pl: number[]; pr: number[]; gap: number[]; need: number; least: number } {
+  const n = cols.length, room = (g: number) => o.room?.[g] ?? 8, lead = o.lead ?? 8, tail = o.tail ?? 8;
+  const slack = cols.map(c => { const s = Math.max(0, c.max - c.med); return c.side === 'l' ? [0, s] : c.side === 'r' ? [s, 0] : [s / 2, s / 2] });
+  const base = [...Array(Math.max(0, n - 1))].map((_, g) => slack[g][1] + room(g) + slack[g + 1][0]);
+  const text = cols.reduce((q, c) => q + c.max, 0) + lead + tail, least = text + base.reduce((q, _, g) => q + room(g), 0), top = Math.max(0, ...base);
+  // water-filling: the level T at which the gaps under it take up the free width
+  let left = Math.max(0, W - least), T = 0; const srt = [...base].sort((a, b) => a - b);
+  for (let i = 0; i < srt.length; i++) { const next = srt[i + 1] ?? Infinity, cost = (next - srt[i]) * (i + 1); if (cost >= left) { T = srt[i] + left / (i + 1); break } left -= cost }
+  const gap = base.map(b => Math.max(b, T)), all = gap.map((g, i) => room(i) + g - base[i]), pr = cols.map((_, i) => (i < n - 1 ? Math.min(all[i], Math.max(all[i] / 2, o.after ?? 0)) : tail)), pl = cols.map((_, i) => (i ? all[i - 1] - pr[i - 1] : lead));
+  if (n === 1) pr[0] += Math.max(0, W - least);
+  return { w: cols.map((c, i) => pl[i] + c.max + pr[i]), pl, pr, gap, need: least + base.reduce((q, b) => q + top - b, 0), least };
+}
+/** the columns of an evened table from the widths of its texts: `ink` each row's (null or 0: an empty cell), `heads` the heads'
+    with their sort marks. `cap` a column's widest text that gives way (a name cut with "…"). `room` for evenGaps: two
+    neighbours of one row stand `min` apart at least (two heads `headMin`), and no more is kept where the widest texts of the
+    two columns stand in different rows */
+export function evenCols(ink: (number | null)[][], heads: number[], sides: Side[], cap: (number | undefined)[] = [], min = 8, headMin = min): { cols: Col[]; room: number[] } {
+  const v = ink.map(r => sides.map((_, c) => Math.min(r[c] ?? 0, cap[c] ?? Infinity)));
+  const cols = sides.map((side, c) => { const x = v.map(r => r[c]).filter(q => q > 0); return { side, med: x.length ? median(x) : heads[c], max: Math.ceil(Math.max(heads[c], ...x)) } });
+  return { cols, room: roomsOf(cols, heads, v, min, headMin) };
+}
+/** evenCols' `room` alone, for columns whose widths are worked out elsewhere (the Pattern Scan's, over thousands of rows) */
+export function roomsOf(cols: Col[], heads: number[], ink: number[][], min: number, headMin = min): number[] {
+  const free = (c: number, w: number, end: 0 | 1) => { const s = Math.max(0, cols[c].max - w); return cols[c].side === 'c' ? s / 2 : (cols[c].side === 'l') === (end === 1) ? s : 0 };
+  return cols.slice(1).map((_, g) => Math.max(0, ...[heads, ...ink].map((r, j) => (r[g] > 0 && r[g + 1] > 0 ? (j ? min : headMin) - free(g, r[g], 1) - free(g + 1, r[g + 1], 0) : 0))));
 }
 /** the browser lays boxes out on a grid of 1/64 px: a height between two of its steps is laid at the lower one, so k rows of
     a height off the grid add up to less than k times it, and a list cut to k times it showed a sliver of the next row
@@ -92,19 +133,23 @@ export function median(v: number[]): number {
 }
 
 /* ---- the DOM side ---- */
-const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
+export const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
 
-/** sets a table's column widths (a colgroup) for equal gaps in its container's width */
-export function equalGaps(table: HTMLTableElement): void {
+/** sets a table's column widths (a colgroup) for equal gaps in its container's width. `o.head` the width of a head's text when
+    its cell holds more (a sort mark drawn in the cell's padding, which must not move the columns: T9); `o.seen` the width a
+    reader sees of a body cell that also holds something hidden (a button shown on hover: its room is part of the gap); `o.keep`
+    how many last columns keep their own width (a column of × buttons is no figure: no gap of the row is evened with it) */
+export function equalGaps(table: HTMLTableElement, o: { head?: (th: Element) => number; seen?: (td: Element) => number; keep?: number } = {}): void {
+  const headW = o.head ?? textW, seenW = o.seen ?? textW;
   table.querySelector(':scope > colgroup')?.remove();
   table.style.tableLayout = 'auto'; table.style.width = 'auto';
   const head = table.rows[0]; if (!head) return;
   const n = head.cells.length, box = [...head.cells].map(c => c.getBoundingClientRect().width);
   const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.cells.length === n);
-  const med = [...Array(n)].map((_, c) => median(rows.map(r => textW(r.cells[c]))));
-  const max = [...Array(n)].map((_, c) => Math.max(textW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
-  const W = (table.parentElement as HTMLElement).clientWidth, free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
-  const extra = gapExtras(med, max, free);
+  const med = [...Array(n)].map((_, c) => median(rows.map(r => seenW(r.cells[c]))));
+  const max = [...Array(n)].map((_, c) => Math.max(headW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
+  const at = table.parentElement as HTMLElement, cs = getComputedStyle(at), W = at.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
+  const m = n - (o.keep ?? 0), extra = [...gapExtras(med.slice(0, m), max.slice(0, m), free), ...Array(n - m).fill(0)];
   const cg = document.createElement('colgroup');
   cg.innerHTML = box.map((w, c) => `<col style="width:${(w + extra[c]).toFixed(2)}px">`).join('');
   table.prepend(cg); table.style.tableLayout = 'fixed'; table.style.width = '100%';
@@ -178,6 +223,63 @@ export function shareLists(lists: HTMLElement[], avail: number): void {
 /** a list of at most `k` whole rows (a narrow layout, the lists stacked) */
 export function capList(sc: HTMLElement, k: number): void {
   const m = listMetrics(sc); fillList(sc, m.head + m.first + Math.min(k, Math.max(1, m.n)) * m.row + m.fr);
+}
+
+/* ---- an evened table (evenGaps), its cells' rules in shared/even-gaps.css ---- */
+const range = typeof document === 'undefined' ? null : document.createRange();
+/** the width a reader sees in a cell laid out at its natural width: from its first text or graphic (`solid`: a logo, a tag, a
+    chart) to its last, the widest line of several; 0 for an empty cell */
+export function inkOf(cell: Element, solid = 'svg,img'): number {
+  let a = Infinity, b = -Infinity;
+  const add = (q: DOMRect) => { if (q.width > 0) { a = Math.min(a, q.left); b = Math.max(b, q.right) } };
+  const walk = (n: Node) => n.childNodes.forEach(c => {
+    if (c.nodeType === 3) { if (range && c.textContent?.trim()) { range.selectNodeContents(c); for (const q of range.getClientRects()) add(q) } }
+    else if (c.nodeType === 1) { if ((c as Element).matches(solid)) add((c as Element).getBoundingClientRect()); else walk(c) }
+  });
+  walk(cell);
+  return b > a ? b - a : 0;
+}
+/** writes an evened table's widths: its colgroup (made when it has none) and its cells' paddings. `own` a width the reader gave
+    a column (a border dragged): it stays, its text on its side of the column */
+export function setGaps(table: HTMLTableElement, g: ReturnType<typeof evenGaps>, own: (number | undefined)[] = []): void {
+  const n = g.w.length; let cg = table.querySelector(':scope > colgroup');
+  if (!cg) { cg = document.createElement('colgroup'); table.prepend(cg) }
+  while (cg.children.length < n) cg.appendChild(document.createElement('col'));
+  table.classList.add('evg');
+  for (let i = 0; i < n; i++) {
+    const w = own[i] ?? g.w[i], k = Math.min(1, w / g.w[i]);                 // narrower than its own: its room gives way first
+    (cg.children[i] as HTMLElement).style.width = w.toFixed(2) + 'px';
+    table.style.setProperty(`--l${i + 1}`, (g.pl[i] * k).toFixed(2) + 'px'); table.style.setProperty(`--r${i + 1}`, (g.pr[i] * k).toFixed(2) + 'px');
+  }
+}
+
+/** the widths of an evened table read from its own rows (all of them in the page, nowrap) and written. `W` the box's width,
+    `sides` its columns' (a last column of buttons, its head marked `data-action`, is left out and keeps its own width), `cap` a
+    column whose text gives way and the least and the most width it takes ("…" ends it): it is the first to give when equal
+    gaps need more than the box. A head's label (.thb) wider than its figures takes two lines (T1); its sort mark (.arr) stands
+    in the room after it, `headMin` between two heads. `solid` what is drawn to its own edge in a cell. A table wider than its
+    box at the least scrolls, `open` px more in each gap. Tables with the same columns, one under the other, are given together:
+    their columns stand under each other. */
+export function evenTable(of: HTMLTableElement | HTMLTableElement[], W: number, o: { sides: Side[]; cap?: { col: number; min: number; max: number }; solid?: string; headMin?: number; lead?: number; tail?: number; open?: number }): void {
+  const ts = Array.isArray(of) ? of : [of], hs = ts.map(t => [...(t.tHead?.rows[0]?.cells ?? [])]), ths = hs[0] ?? [], n = o.sides.length; if (hs.some(h => h.length < n) || !ths.length || !W) return;
+  ts.forEach(t => t.classList.add('evg'));                                // its cells' own rules hold while its texts are read
+  const rows = ts.flatMap(t => [...t.tBodies]).flatMap(b => [...b.rows]).filter(r => r.cells.length === ths.length);
+  const ink = rows.map(r => o.sides.map((_, c) => inkOf(r.cells[c], o.solid)));
+  const headInk = (h: Element) => inkOf(h.querySelector('.thb')?.parentElement ?? h, 'svg,img');
+  for (const h of hs) for (let i = 1; i < n; i++) {
+    const b = h[i].querySelector('.thb'), ws = (b?.textContent ?? '').split(' '); if (!b || ws.length < 2 || inkOf(b) <= Math.max(0, ...ink.map(r => r[i]))) continue;
+    const cut = ws.slice(1).map((_, k) => [ws.slice(0, k + 1).join(' '), ws.slice(k + 1).join(' ')]).sort((x, y) => Math.max(x[0].length, x[1].length) - Math.max(y[0].length, y[1].length))[0];
+    b.replaceChildren(cut[0], document.createElement('br'), cut[1]);
+  }
+  const ones = hs.map(x => x.slice(0, n).map(h => { const m = h.querySelector<HTMLElement>('.arr'); if (m) m.hidden = true; const w = headInk(h); if (m) m.hidden = false; return w })), heads = o.sides.map((_, i) => Math.max(...ones.map(w => w[i])));
+  if (!heads.some(x => x > 0)) return;                                    // not laid out
+  const act = ths.length > n ? Math.ceil(Math.max(0, ...rows.map(r => inkOf(r.cells[n], 'button')))) + (o.tail ?? 8) : 0, P = { ...o, tail: act ? (o.tail ?? 8) : o.tail };
+  let c = o.cap?.max;
+  const read = () => { const e = evenCols(ink, heads, o.sides, o.sides.map((_, i) => (i === o.cap?.col ? c : undefined)), 8, o.headMin); return { e, z: evenGaps(e.cols, 0, { ...P, room: e.room }) } };
+  let q = read(); while (o.cap && q.z.need > W - act && c! > o.cap.min) { c = Math.max(o.cap.min, c! - 8); q = read() }
+  const g = evenGaps(q.e.cols, q.z.least > W - act ? Math.min(q.z.need, q.z.least + (o.open ?? 0) * (n - 1)) : W - act, { ...P, room: q.e.room });
+  if (act) { g.w.push(act); g.pl.push(0); g.pr.push(o.tail ?? 8) }
+  const w = g.w.reduce((x, y) => x + y, 0).toFixed(2) + 'px'; ts.forEach(t => { setGaps(t, g); t.style.width = t.style.minWidth = w });
 }
 
 /** scrolls list `sc` by whole rows so that row `i` sits `above` rows under the header (smooth) */

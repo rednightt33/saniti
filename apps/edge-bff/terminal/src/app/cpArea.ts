@@ -15,5 +15,9 @@ export function cpAreaAlpha(focus: number | null, g: number, closed: boolean, qu
    grey, its area faint, its lines thin in ink, no labels, no target. A pattern only under the pointer keeps the others in
    their colours (CP80, at least CP_AREA_MIN). */
 export const CP_MUTED = '#a3a3a3', CP_AREA_MUTED = 0.05, CP_LINE_MUTED = 0.35;
-/** whether pattern `g` is muted: another pattern is selected */
-export const cpMuted = (sel: number | null | undefined, g: number) => sel !== null && sel !== undefined && sel !== g;
+/** the selection: one pattern's number, or several (CP92: Ctrl+click adds, a lock keeps one), or none */
+export type CpSel = number | null | undefined | ReadonlySet<number>;
+export const cpHas = (sel: CpSel, g: number) => sel instanceof Set ? sel.has(g) : sel !== null && sel !== undefined && sel === g;
+export const cpAny = (sel: CpSel) => sel instanceof Set ? sel.size > 0 : sel !== null && sel !== undefined;
+/** whether pattern `g` is muted: another pattern is selected and not this one */
+export const cpMuted = (sel: CpSel, g: number) => cpAny(sel) && !cpHas(sel, g);

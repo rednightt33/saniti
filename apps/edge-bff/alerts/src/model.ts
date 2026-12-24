@@ -4,18 +4,19 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { OP_LABEL, DRAWING_NAMES } from '../../shared/alert-words.ts';
+import { CHANNELS, OP_LABEL, DRAWING_NAMES, bandTestOf, bandWords, channelsOf, outputKind, refTestOf, refTestWords, sdWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
-export type Kind = 'Price' | 'Indicator' | 'Alpha' | 'Flow' | 'Drawing';
-export const KINDS: Kind[] = ['Price', 'Indicator', 'Alpha', 'Flow', 'Drawing'];
+export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing';
+export const KINDS: Kind[] = ['Price', 'Indicator', 'EDGE', 'Flow', 'Drawing'];
 export type Group = 'active' | 'triggered' | 'paused' | 'stopped';
 export const GROUPS: [Group | 'all', string][] = [['all', 'All'], ['active', 'Active'], ['triggered', 'Triggered'], ['paused', 'Paused'], ['stopped', 'Stopped']];
 
-const IND = new Map<string, { name: string; short: string }>((REG as any[]).map(r => [r.id, { name: r.name, short: r.short || r.name }]));
+const IND = new Map<string, { name: string; short: string; edge: boolean }>((REG as any[]).map(r => [r.id, { name: r.name, short: r.short || r.name, edge: (r.collections || []).includes('EDGE') }]));
 const FLOWS = new Map<string, string>(((Array.isArray(FLOW) ? FLOW : (FLOW as any).indicators || []) as any[]).map(r => [r.id, r.short || r.name || r.id]));
-/** an Alpha indicator: its registry name starts with "Alpha" (the Terminal's Alpha group; derived, never listed) */
-export const isAlpha = (id: string) => /^Alpha\b/.test(IND.get(id)?.name || '');
+/** an indicator of the Terminal's EDGE group ("Alpha" until 2026-12-23, EXEC-REFINE-23DEC D24): its registry `collections` name the
+    group (derived, never listed, and never read from its name: a renamed indicator keeps its kind) */
+export const isEdge = (id: string) => IND.get(id)?.edge === true;
 
 /** every series reference inside a condition: {kind:'indicator', indicator} / {kind:'flow', metric} / {kind:'price'} */
 function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[] {
@@ -27,12 +28,12 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
   }
   return out;
 }
-/** What an alert watches: a drawing first, then a Flow, an Alpha, another indicator, else the price. */
+/** What an alert watches: a drawing first, then a Flow, an EDGE indicator, another indicator, else the price. */
 export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
   if (a.conditions.some(c => c.kind === 'drawing')) return 'Drawing';
   const r = refs(a.conditions);
   if (r.some(x => x.kind === 'flow' || /^FL\d+$/.test(String(x.metric || x.indicator || '')))) return 'Flow';
-  if (r.some(x => x.kind === 'indicator' && isAlpha(String(x.indicator)))) return 'Alpha';
+  if (r.some(x => x.kind === 'indicator' && isEdge(String(x.indicator)))) return 'EDGE';
   if (r.some(x => x.kind === 'indicator')) return 'Indicator';
   return 'Price';
 }
@@ -47,7 +48,7 @@ export function watches(a: Pick<Alert, 'conditions'>): string {
   return [k, ...[...names].slice(0, 2)].join(' · ');
 }
 /* UD343 (ALERTS_PAGE_MOCKUP, the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the line under an alert's name says
-   its conditions in words ("Close Crossing trend line", "Alpha KAMA · ENTER LONG appears", "RSI Crossing 70"), read back
+   its conditions in words ("Close Crossing trend line", "EDGE KAMA · ENTER LONG appears", "RSI Crossing 70"), read back
    from the shared grammar (the Terminal's alertModel.ts writes it: lineCondition, signalCondition, drawingCondition) with
    the operators' and drawings' words of that same file and the outputs' names and kinds of the registries; derived, so a
    new indicator, output or drawing needs no change here. */
@@ -55,9 +56,17 @@ const OUTS = new Map<string, { label: string; categories?: { key: string; label:
   .map((o: any) => [`${r.id}.${o.k}`, { label: String(o.label || o.k), categories: o.categories }])));
 const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?.[0]?.k]));
 const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
-const outKind = (s: Record<string, any>): string => s?.kind === 'indicator' ? (OUT_KINDS as any).indicators?.[s.indicator]?.[s.output]
-  : s?.kind === 'flow' ? (OUT_KINDS as any).flows?.[s.metric]?.[s.output] : 'value';
-/** a series or a value in words: "Close", "RSI", "Alpha KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
+const outKind = (s: Record<string, any>): string | undefined => s?.kind === 'indicator' ? outputKind((OUT_KINDS as any).indicators?.[s.indicator], s.output)
+  : s?.kind === 'flow' ? outputKind((OUT_KINDS as any).flows?.[s.metric], s.output) : 'value';
+/** UD545: a Flow value against its own Reference line, in the dialog's words ("Above Percentile 90 (40)"), the value named where
+    the indicator has more than one of its own ("Buy above Average 20") */
+const flowTest = (o: Record<string, any>): string | null => {
+  const kinds = (OUT_KINDS as any).flows?.[o.metric] as Record<string, string> | undefined, t = refTestOf(o.output);
+  if (!t || kinds?.[o.output] !== undefined || kinds?.[t.of] !== 'value') return null;
+  const many = Object.entries(kinds).filter(([k, v]) => v === 'value' && k !== 'change').length > 1;
+  return refTestWords(o.output, o.params, many ? t.of.replace(/^./, c => c.toUpperCase()) : '');
+};
+/** a series or a value in words: "Close", "RSI", "EDGE KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
 export function seriesWords(s: unknown): string {
   if (!s || typeof s !== 'object') return '';
   const o = s as Record<string, any>;
@@ -67,14 +76,17 @@ export function seriesWords(s: unknown): string {
     const n = IND.get(String(o.indicator))?.short || String(o.indicator), out = OUTS.get(`${o.indicator}.${o.output}`)?.label || String(o.output || '');
     return o.output && o.output !== FIRST_OUT.get(String(o.indicator)) && out !== n ? `${n} · ${out}` : n;
   }
-  if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric); return o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
+  if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric), t = flowTest(o); return t ? `${n} · ${t}` : o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
   if (o.kind === 'transform') return seriesWords(o.of);
   return '';
 }
 const opWords = (op: unknown) => OP_LABEL[String(op)] || String(op ?? '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 /** a signal output read the dialog's way (a 0/1 series past 0.5): "appears" (an event), "starts" (a state) */
-const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(outKind(lhs));
+const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(String(outKind(lhs)));
 function testWords(t: Record<string, any>): string {
+  // UD548: a price against a Flow line's Deviation bands ("Close Crossing Buy VWAP Rolling Upper band (2 std dev)")
+  const band = bandTestOf(t);
+  if (band) return `${band.base[0].toUpperCase()}${band.base.slice(1)} ${opWords(band.op)} ${seriesWords(band.line)} ${bandWords(band.side, band.sd, band.bars)}`;
   if (t.kind === 'event' && t.signal) {
     const g = t.signal;
     if (g.op === 'crosses_above' && isSignal(g.lhs, g.rhs)) return `${seriesWords(g.lhs)} ${outKind(g.lhs) === 'state' ? 'starts' : 'appears'}`;
@@ -95,10 +107,10 @@ function testWords(t: Record<string, any>): string {
     // EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 2): "Low Below By 3% SMA", "Close Above By 2 std dev VWAP Rolling"; the bars
     // of a Std dev unit only when not the default 20 (the Terminal's name, alertModel.ts lineName)
     if (m.fn === 'gap') {
-      const n = NUM.format(Math.abs(Number(t.value))), u = String(m.args?.unit ?? 'pct'), bars = Number(m.args?.length ?? 20);
-      const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== 20 ? ` over ${bars} bars` : ''}` : n;
+      const n = NUM.format(Math.abs(Number(t.value))), op = t.op === 'outside' ? 'either_by' : t.op === 'ge' ? 'above_by' : 'below_by', u = String(m.args?.unit ?? 'pct');
+      const by = u === 'pct' ? `${n}%` : u === 'sd' ? sdWords(Number(t.value), m.args?.length) : n;
       const base = String(m.args?.base ?? 'close');
-      return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(t.op === 'ge' ? 'above_by' : 'below_by')} ${by} ${of}`;
+      return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(op)} ${by} ${of}`;
     }
     if (m.fn === 'change' || m.fn === 'change_pct')
       return `${of} ${opWords(`moving_${t.op === 'ge' ? 'up' : 'down'}${m.fn === 'change_pct' ? '_pct' : ''}`)} ${NUM.format(Math.abs(Number(t.value)))}${m.fn === 'change_pct' ? '%' : ''} in ${m.args?.bars} bars`;
@@ -133,7 +145,7 @@ export const TRIGGER_WORDS: Record<Trigger, string> = { once: 'Once only', bar: 
 /** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP) */
 export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' ? 'Daily' : tf;
 /** the Terminal's own timeframe key for an alert's (data/timeframe.ts: D, W, M, 5m ... 4h) */
-export const terminalTf = (tf: string) => ({ '1D': 'D', '1W': 'W', '1M': 'M' } as Record<string, string>)[tf] || tf;
+export { terminalTf } from '../../shared/alert-open.ts';
 
 const WIB_DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short' });
 const WIB_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -153,8 +165,13 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
 const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
+  telegram_not_linked: 'Telegram not sent: not linked', telegram_blocked: 'Telegram not sent: the bot is blocked', telegram_failed: 'Telegram failed', telegram_expired: 'Telegram not sent: expired',
   // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first
   deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+/** the ways of an alert in this page's order (ALERTS_PAGE_MOCKUP: the sound beside the notices it plays with), from the one
+    list (shared/alert-words.ts CHANNELS) */
+export const WAYS = CHANNELS.flatMap(k => k === 'browser' ? [k, 'sound' as const] : [k]);
+export const waysOf = (n: Alert['notify']) => { const on = channelsOf(n); return WAYS.filter(k => on.includes(k)) };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
   const went = Object.entries(sent).filter(([, v]) => v === 'sent').map(([k]) => k[0].toUpperCase() + k.slice(1));
@@ -164,7 +181,7 @@ export function sentWords(sent: Record<string, string>): string {
 /** UD343 (ALERTS_PAGE_MOCKUP, Log): a log row's channels as the page draws them: those that went (icons, in the alert's
     order) and the reasons of those that did not (pills: "Muted", "Email failed") */
 export function sentParts(sent: Record<string, string>): { went: string[]; not: string[] } {
-  const went = ['toast', 'browser', 'sound', 'email'].filter(k => sent[k] === 'sent');
+  const went = WAYS.filter(k => sent[k] === 'sent');
   return { went, not: [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))] };
 }
 /** ERRORS R2-03, R2-04: an alert past its expiry cannot be turned on again without a later one, whatever its status (the

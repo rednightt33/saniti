@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" class="fit">
+<html lang="en" class="fit view-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Market Lab · TradingView-like</title>
 <link href="/fonts/inter-400-600.css" rel="stylesheet">
 </head>
-<body class="rights-pending">
+<body>
   <main class="shell">
 
 
@@ -124,7 +124,7 @@
       </div>
       <div class="divider"></div>
       <button class="tool-btn ind-btn" id="indBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="indPop" title="Indicators">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14.5c2.2 0 2.6-9 5-9 2 0 2 7 4 7 1.6 0 2-4 5-4"/></svg>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5h14M3 3.5v13"/><path d="M5.5 12.5c2-3.5 3.5-5 5-5s2 2.5 3.5 2.5 2-1.5 2.5-2.5"/></svg><!-- RF40, UD505 C (the user 2026-12-19: "hanya ikon indikator yang dirubah, kita pakai C"): a curve inside its X-Y axes -->
         <span data-text="Indicators">Indicators</span>
       </button>
       <button class="tool-btn ind-btn" id="evBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Corporate actions on the chart">
@@ -144,7 +144,7 @@
       <div class="series-tabs" id="seriesTabs" aria-label="Active series"></div>
       <button class="mk-search" id="symSearch" type="button" aria-haspopup="dialog" aria-label="Search markets">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>
-        <span>Search markets</span><kbd>Ctrl K</kbd>
+        <span>Search<i> markets</i></span><kbd>Ctrl K</kbd>
       </button>
     </header>
     <section class="panel" id="addPanel" aria-label="Add series panel">
@@ -209,7 +209,7 @@
       <aside class="side right" id="brokerPanel" aria-label="Broker activity">
         <div class="side-inner">
           <div class="side-head">
-            <div class="side-title"><strong>Broker activity</strong><span id="rpSub">BBCA · Broker summary</span></div>
+            <div class="side-title"><strong>Broker activity</strong><span id="rpSub"></span></div>
             <button class="icon-btn side-toggle" id="rpCollapse" title="Collapse panel" aria-label="Collapse broker panel" aria-expanded="true">»</button>
           </div>
           <div class="side-scroll" id="rightScroll">

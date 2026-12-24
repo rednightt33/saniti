@@ -95,7 +95,7 @@ export interface ScreenerOutput {
 export interface OracleRow { output: string; params: ParamMap; table: string; column?: string; expr?: string; columns?: string[] }
 export interface ScreenerIndicator {
   id: string; key: string; name: string; category: string; short: string | null; formula_version: string;
-  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["EDGE"]; EXEC-ALPHA-GROUP) */
   collections?: string[];
   /** one plain-English line (screener-overlay.json): the catalog's tooltip and search text */
   description: string;

@@ -163,6 +163,47 @@ engine; say so to the user either way, with the numbers.
 
 ## 6. When the refinement is done
 
+## 6. How the user's answers make the engine more accurate (the method)
+
+The user 2026-12-19: "Bagaimana informasi yang saya kembalikan ke AI bisa dipakai untuk men-tune up dan membuat akurasi
+penentuan sebuah pattern menjadi lebih akurat. Gimana metodenya?" The answers are labels: they say, by the user's eye,
+which of the engine's patterns are real. The engine already measures every pattern (its `fingerprint`: rollback, how
+parallel the lines are, the pole's speed, the flag's width against the pole, the bowl's fit, the base's length …), so a
+label set says which measures separate the real ones from the wrong ones, and where a rule is missing. In order:
+
+1. **A sample with a key.** The pictures are drawn from the training set with a fixed seed: the engine's candidates (the
+   loose profile, a wider net than the strict one, so the near misses are in the sample too), and when the question is
+   what the engine misses, plain windows where verifier agents ("scouts") marked the patterns they see. Hidden traps
+   (lines laid where they fit nothing) and controls (clean made-up patterns) check that a judge's verdicts mean anything.
+   Every picture's key goes to `out/<round>/key.json`: the stock, its bars, the type, the profile and every figure the
+   engine measured, so an answer can be traced back to its numbers.
+2. **The judges, then the user.** Optionally two verifier agents judge each picture blind to the engine's scores
+   (verdict, reasons, the checks structure, lines on swings, proportion, real breakout, textbook). The jury is code
+   (`judge.ts`, `judge2.py`): both say yes, eligible; both say no, not eligible; else disputed, and the disputed ones go to
+   the user first. **The user's answer is the standard**: where the user and the agents disagree, the user wins, and the
+   agreement is reported (round 2: "The user is stricter than the verifiers").
+3. **What the labels give.** Per type: precision (real ones of all candidates shown), recall (the scouts' marks the
+   engine found, a strict match: same bars, same direction), and the error classes, read from the reasons and the
+   pictures and each pinned to the engine's code (round 2, cups: "bowl not round: W, M, spike … `cup_fill` (`cup.ts:47`) does
+   not see it"; "handle of 1 to 4 bars: no minimum").
+4. **From labels to a change** (`reports/round1_calibration_analysis.md`, `round2_calibration_analysis.md`): compare each
+   fingerprint figure between the user's yes and no (where they split, and how well: the share of yes kept and of no
+   removed at each cut); the figure that separates them becomes a threshold candidate, an error class with no figure
+   becomes a new rule or a new figure. Every proposal is run again over the whole training set before it is offered:
+   how many labelled yes it keeps, how many no it removes, how many scout marks it still finds, how the counts per type
+   move (`onoff.ts`). Round 1's lesson: "Thresholds alone buy precision and destroy recall" (a stricter flag profile kept
+   the 4 eligible flags of the verifiers but found 4 of 40 scout marks instead of 20), so a shape rule is preferred to a tighter number.
+5. **The user decides** each proposal (a CP question with these numbers), and the change is built with tests.
+6. **A gallery of what changed.** After a change the next gallery shows only what it adds or removes, so the user judges
+   the change itself (gallery N1: the 24 patterns the pole's far start added; 20 Y, 3 P, 1 R, 0 T, so the far start
+   stayed). Split answers mean another round; answers that hold mean the rule stays. Each threshold move is written in
+   EXEC.md with the answer line it came from.
+7. **The guard rails.** Training set only (never bars of a locked period); a mark (textbook, lower timeframe) comes from
+   the user's eye, never from whether patterns reached their target; the measures against random entries are read after
+   the shape is settled and never used to pick a threshold; a claim of accuracy needs a locked period read once.
+
+## 7. When the refinement is done
+
 Report to the user: what changed, the counts before and after, the gallery answers it rests on, the measures, what is
 not proven (the spent final test), what was tested by its author only, and the deploy question. Then follow the user's
 answer; nothing reaches the beta or the live site without their go.

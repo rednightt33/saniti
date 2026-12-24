@@ -4,10 +4,13 @@
    DATA_VERSION_CHANGED re-runs the screen, so chart and table never mix publications). The chart is drawn in the
    browser with lightweight-charts 5.2.1 from npm (the pattern of backtest/src/signals.ts initPriceChart): candles of
    the last 130 sessions, one line per overlay output (dashed for band lines), arrowUp markers per event bar in the
-   condition's colour. While a ticker loads the chart is emptied and shows the shared ring (EXEC-BACKTEST-SPIN), never
-   the previous ticker's candles. */
+   condition's colour. The previews of the rows a click may ask next are read before it (preview-ahead.ts, UD605): such a
+   stock is drawn at the click. Any other: the panel in view stays whole, its own name over its own candles, for HOLD_MS at
+   most, then the chart is emptied and shows the shared ring (EXEC-BACKTEST-SPIN); the previous ticker's candles never stand
+   under another ticker's name. */
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time } from 'lightweight-charts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
+import { wholeLabels } from '../../shared/lw-axis.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
 import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
@@ -31,6 +34,7 @@ import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { cellNote, cellText, readsFlow } from './cell-text.ts';
 import { sameVersions } from './api/boot-cache.ts';
+import { DWELL_MS, previewAhead } from './preview-ahead.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 import { cardTf, screenedTf, screenWords } from './timeframes.ts';
 import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
@@ -50,7 +54,7 @@ let chart: IChartApi | null = null;
     chart each time, which made a full draw cross 50 ms (S4 D2, ERRORS M364), and it also lost what was typed in the
     ticker lookup. */
 let drawn: { html: string; theme: string; a: PreviewResponse | null } | null = null;
-function dropChart() { if (chart) { chart.remove(); chart = null } drawn = null; lines.clear(); marks = []; markApi = null }
+function dropChart() { heldEnds(); if (chart) { chart.remove(); chart = null } drawn = null; lines.clear(); marks = []; markApi = null }
 /* EXEC-UI-CONSISTENCY decision 10: the chart's legend sits above it; a click on a condition hides or shows its overlay lines
    and its arrows (only the chart changes, shared/legend.ts); the choice is kept while the page is open */
 const pvHidden = new Set<string>();
@@ -81,26 +85,48 @@ function behind(): boolean {
   PV.answer = null; PV.error = T.dataBehind; return false;
 }
 
-/** ask the preview of the picked ticker (debounced, latest wins); `force` asks again even for the same key */
+const request = (ticker: string, signal: AbortSignal) => ctx.api.preview({ schema_version:1, definition:pvDefinition(), ticker, data_version:dataVersion() }, { signal });
+/* the answers read before the click (preview-ahead.ts), none before the page's first preview was answered: a page whose
+   previews are refused (a plan without them, the example) asks nothing by itself */
+let answered = false;
+const ahead = previewAhead({ key:pvKey, ask:request, good:a => sameVersions(a.versions, tableVersions()), free:() => !PV.ctl && answered && S.preview && S.dtab === 'stock' });
+let over: string | undefined;                               // the row the pointer or the keyboard's focus is on
+/** the row the pointer is on, then the two rows below the shown stock and the one above, in the table's order */
+function readAround() {
+  const tr = [...document.querySelectorAll<HTMLElement>('#resPane tr[data-tk]')].map(x => x.dataset.tk!), i = tr.indexOf(S.pick!);
+  ahead.next([over, ...(i < 0 ? [] : [tr[i + 1], tr[i + 2], tr[i - 1]])].filter((t): t is string => !!t && t !== S.pick));
+}
+function readRow(e: Event) {
+  over = ((e.target as HTMLElement).closest?.('#resPane tr[data-tk]') as HTMLElement | null)?.dataset.tk;
+  if (over && over !== S.pick) ahead.next([over], DWELL_MS);
+}
+const EDIT_WAIT_MS = 120;                                    // a definition typed at a stock already shown: asked once it rests
+
+/** ask the preview of the picked ticker (latest wins); `force` asks again even for the same key */
 export function askPreview(force = false) {
   const tk = S.pick;
   if (!tk || !S.preview || S.dtab !== 'stock' || !ctx.catalog) return;
   const key = pvKey(tk);
   if (!force && key === PV.key && (PV.answer || PV.ctl || PV.error)) return;
   PV.ctl?.abort(); PV.ctl = null; clearTimeout(PV.timer);
-  if (PV.ticker !== tk) PV.answer = null;
+  const other = PV.ticker !== tk; if (other) PV.answer = null;
   PV.ticker = tk; PV.key = key; PV.error = null;
-  PV.timer = setTimeout(async () => {
-    const ctl = new AbortController(); PV.ctl = ctl;
+  if (force) ahead.forget(key);
+  const had = force ? null : ahead.take(key);
+  if (had) { PV.answer = had; readAround(); return }
+  const go = async () => {
+    const ctl = new AbortController(), joined = force ? null : ahead.join(key); PV.ctl = ctl;
+    if (!joined) ahead.stop();
     try {
-      const a = await ctx.api.preview({ schema_version:1, definition:pvDefinition(), ticker:tk, data_version:dataVersion() }, { signal:ctl.signal });
+      const early = await joined; if (PV.ctl !== ctl) return;
+      const a = early ?? await request(tk, ctl.signal);
       if (PV.ctl !== ctl) return;
       PV.ctl = null;
       ui.versionSeen(a.versions);   // 6c.5 item 3: an answer newer than the catalog makes the app ask the catalog again
       // the preview describes a table row: an answer of another publication than the table's (any version field, not
       // only price_data) is never shown beside it (S4 D4; the extra columns check the same, extra-columns.ts)
       if (!sameVersions(a.versions, tableVersions())) { if (behind()) return }
-      else PV.answer = a;
+      else { PV.answer = a; answered = true; ahead.keep(key, a) }
     } catch (e) {
       if (isAbort(e) || PV.ctl !== ctl) return;
       PV.ctl = null;
@@ -109,7 +135,10 @@ export function askPreview(force = false) {
       else PV.error = e instanceof ApiFailure ? e.message : String(e);
     }
     if (S.pick === tk) renderDetails();
-  }, 120);
+    readAround();
+  };
+  // a pick is asked now, and marked as being asked before this returns; an edit once the typing rests
+  if (other || force) void go(); else PV.timer = setTimeout(go, EDIT_WAIT_MS);
 }
 /** the Retry of a preview that failed: asks it again (askPreview(true)) */
 const pvRetry = `<button type="button" class="link" data-pvretry>${T.retry}</button>`;
@@ -175,6 +204,16 @@ function perfCard(tk: string, a: PreviewResponse): string {
 const closeBtn = (label = 'Close preview') => `<button class="iconbtn sm" data-pv="close" title="${label}" aria-label="${label}">${ico(IC.x, 's')}</button>`;
 const lookup = () => `<label class="searchbox pvlook">${ico(IC.search, 's')}<input id="pvq" placeholder="Look up a ticker" aria-label="Look up a ticker" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pvsug"></label><div class="suggest" id="pvsug" role="listbox" hidden></div>`;
 
+/* UD605: another stock's preview is on its way: the panel in view stays whole (its own head and chart) instead of being
+   emptied for a moment, HOLD_MS from the first pick it does not answer, then the ring */
+const HOLD_MS = 300;
+let heldFrom = 0, heldTimer: ReturnType<typeof setTimeout> | undefined;
+function holding(): boolean {
+  if (!heldFrom) { heldFrom = performance.now(); heldTimer = setTimeout(renderDetails, HOLD_MS) }
+  return performance.now() - heldFrom < HOLD_MS - 5;
+}
+const heldEnds = () => { heldFrom = 0; clearTimeout(heldTimer) };
+
 export function renderDetails() {
   if (afterPress('details', renderDetails)) return;   // never under a pressed pointer (press.ts, ERRORS M357)
   if (!S.preview) { dropChart(); return }
@@ -192,7 +231,10 @@ export function renderDetails() {
     $('dacts').hidden = true; return;
   }
   askPreview();
-  const a = previewAnswer(), name = companyName(row?.name ?? urow?.name), sector = row?.sector ?? urow?.sector, industry = row?.industry ?? urow?.industry;
+  const a = previewAnswer();
+  if (!a && !PV.error && drawn?.a && drawn.a.ticker !== tk && holding()) return;
+  heldEnds();
+  const name = companyName(row?.name ?? urow?.name), sector = row?.sector ?? urow?.sector, industry = row?.industry ?? urow?.industry;
   const A = screenedCards(), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last ?? urow?.last ?? null, d1 = row?.chg_1d_pct ?? urow?.chg_1d_pct ?? null;
   const lastBar = row?.last_bar_date ?? urow?.last_bar ?? null;
   const remarks = a?.remarks ?? row?.remarks ?? urow?.remarks ?? [];
@@ -260,8 +302,8 @@ export const candleOverlays = (ov: PreviewResponse['overlays']) => ov.filter(o =
 function drawChart(a: PreviewResponse) {
   const el = document.getElementById('dChart'); if (!el) return;
   const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  chart = createChart(el, { autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
-    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false });
+  chart = createChart(el, wholeLabels({ autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
+    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false }));
   const N = a.bars.d.length, from = Math.max(0, N - CHART_BARS), days = a.bars.d.slice(from);
   // an intraday preview's axis shows the exchange's hours (shared/bar-time.ts chartTime)
   if (a.timeframe && a.timeframe !== 'daily') chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
@@ -333,6 +375,7 @@ function drawLookup(q: string) {
 
 export function bindPreview() {
   const dtb = $('dtb');
+  for (const n of ['pointerover', 'focusin']) document.addEventListener(n, readRow);
   dtb.addEventListener('click', e => {
     const t = e.target as HTMLElement, g = t.closest('[data-g]') as HTMLElement | null;
     if (g) { pickStock(g.dataset.g!); return }
@@ -374,4 +417,4 @@ export function bindPreview() {
   };
   document.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.pvtop')) { const b = document.getElementById('pvsug'); if (b) b.hidden = true } });
 }
-export const resetPreview = () => { PV.key = ''; PV.answer = null; PV.error = null; PV.ctl?.abort(); PV.ctl = null };
+export const resetPreview = () => { ahead.clear(); PV.key = ''; PV.answer = null; PV.error = null; PV.ctl?.abort(); PV.ctl = null };

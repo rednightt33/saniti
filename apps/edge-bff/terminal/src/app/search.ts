@@ -1,16 +1,24 @@
 /* SYMBOL SEARCH — Ctrl/Cmd+K, the search bar or the symbol pill (reference lines 3557-3629).
-   Choosing a ticker stores it and reloads, as in the reference; the list is the instrument master (live: the
+   Choosing a ticker builds the page on it (app/pick.ts; the reference reloads); the list is the instrument master (live: the
    published ticker reference with its sector). */
 import type { Ctx } from './context';
-import { $, hasLogos, logoHtml, onLogos, store } from './context';
+import { $, hasLogos, logoFinal, logoHtml, onLogos, rememberLogo } from './context';
 import { askLocked, lockMark } from './locked';
-import { followTab } from './tab';
+import { pickTicker } from './pick';
 
 export function initSearch(ctx: Ctx) {
   const { SYMBOL, INSTRUMENTS } = ctx;
   $('symText').textContent = SYMBOL;
   /* EXEC-TERMINAL-LOGO; ERRORS M333: drawn again when the logo list arrives after the chart */
-  onLogos(() => { document.querySelector('#symbolPill .tk-pill')?.remove(); if(hasLogos()) $('symText').insertAdjacentHTML('beforebegin', logoHtml(SYMBOL, 'tk-pill')) });
+  /* RF45: the slot drawn with the ticker (main.ts tickerKnown and drawRights, context.ts logoSlot) stays until the list arrives, and the
+     same logo is not drawn again */
+  onLogos(() => {
+    if(!hasLogos() || !logoFinal(SYMBOL)) return;            // a stock's monogram is not drawn before the list says it has no logo
+    const have = document.querySelector('#symbolPill .tk-pill'), html = logoHtml(SYMBOL, 'tk-pill');
+    rememberLogo(SYMBOL);
+    if(have && have.outerHTML === html) return;
+    have?.remove(); $('symText').insertAdjacentHTML('beforebegin', html);
+  });
   document.title = `${SYMBOL} · Market Lab`;
   const ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
   let layer = null, opener = null;
@@ -56,7 +64,7 @@ export function initSearch(ctx: Ctx) {
     /* track guest (decision 1 of 2026-11-19): a ticker the plan does not hold is listed and searched like any other; choosing
        it opens the box (sign in, or upgrade) instead of the chart (locked.ts) */
     const choose = r => { close(); if(r && r[4]?.locked){ askLocked({ kind:'ticker', id:r[0], name:r[1] }); return }
-      if(use.pick){ if(r) use.pick(r); return } if(r && r[0] !== SYMBOL){ store.set('ml.symbol', r[0]); followTab(r[0]); location.reload() } };
+      if(use.pick){ if(r) use.pick(r); return } if(r) pickTicker(r[0], SYMBOL) };
     function close() { if(!layer) return; layer.remove(); layer = null; document.removeEventListener('keydown', onKey, true); if(opener && opener.focus) opener.focus() }
     const onKey = (e: any) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close() } else if(e.key === 'Tab'){ e.preventDefault(); input.focus() } };
     document.addEventListener('keydown', onKey, true);

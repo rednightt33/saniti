@@ -260,7 +260,7 @@ test('EXEC-MULTI-TIMEFRAME F4c: a card the pages show on Daily only is one the w
 });
 
 /* EXEC-ALPHA-SMI-MTF F2 (UD252; the user 2026-12-14: "249 A / 250 A / 251 A"): an indicator whose parameters name the
-   timeframes it reads (I67, Alpha SMI Multitimeframe) in a daily backtest: the worker loads those bars, the plan's
+   timeframes it reads (I67, EDGE SMI Multitimeframe) in a daily backtest: the worker loads those bars, the plan's
    max_timeframes counts them at the parameter, and the run reads them as of each daily bar's close (core Calc withFrames,
    the rule of frames.ts: a lower timeframe gives its last bar of the session). */
 const SMI_MTF = { id: 'm1', kind: 'indicator', indicator: 'I67', params: { tf1: '1h', tf2: '4h', tf3: 'daily' }, lhs: { type: 'output', output: 'smi1' }, op: 'gt', rhs: { type: 'value', value: 0 } };
@@ -269,7 +269,7 @@ function dailyMtf(): BacktestRequest {
   delete (q as { timeframe?: unknown }).timeframe;
   return q;
 }
-test('a daily backtest with Alpha SMI Multitimeframe loads its 1h and 4h bars and counts them in max_timeframes (UD257 A)', async () => {
+test('a daily backtest with EDGE SMI Multitimeframe loads its 1h and 4h bars and counts them in max_timeframes (UD257 A)', async () => {
   const checked = checkRequest(dailyMtf(), refs, { limits: LIMITS, flow: OFF });
   assert.equal(checked.timeframe, 'daily');
   assert.deepEqual(checked.frames.map(f => [f.timeframe, f.field]), [['1h', 'entry.conditions[0].params.tf1'], ['4h', 'entry.conditions[0].params.tf2']]);

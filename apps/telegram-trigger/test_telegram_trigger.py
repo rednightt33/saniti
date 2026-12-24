@@ -277,5 +277,34 @@ class PostgresRestartControlTests(unittest.TestCase):
         self.assertEqual(wib_times("15,45 * * * *"), "tiap jam pada menit :15 dan :45")   # EXEC-PG-EVICT
 
 
+
+class AssetDecisionTests(unittest.TestCase):
+    """EXEC-ASSET-DOOR F3: the Pindah / Biarkan buttons under the daily crypto report."""
+
+    def trigger(self, decide):
+        self.said = []
+        return TelegramTrigger("postgresql://unused", "token", "7", "p", {}, messenger=lambda t, c, text, m=None: self.said.append(text) or 1,
+                               callback_answer=lambda t, c, text: self.said.append(text), asset_decide=decide)
+
+    @staticmethod
+    def press(data, chat=7):
+        return {"update_id": 1, "callback_query": {"id": "cb", "data": data, "message": {"chat": {"id": chat}}}}
+
+    def test_the_answer_reaches_the_decision_only_from_the_users_chat(self):
+        asked = []
+        t = self.trigger(lambda decision, sid: asked.append((decision, sid)) or "✅ ok")
+        self.assertEqual(t.handle_update(self.press("asset:move:12")), "asset_decided")
+        self.assertEqual(t.handle_update(self.press("asset:keep:13", chat=8)), "unauthorized")
+        for bad in ("asset:delete:1", "asset:move:1;x", "asset:move:", "asset:move:-1"):
+            self.assertEqual(t.handle_update(self.press(bad)), "ignored")
+        self.assertEqual((asked, self.said), ([("move", 12)], ["Tercatat", "✅ ok"]))
+
+    def test_a_failure_is_told_without_its_detail(self):
+        def broken(*a):
+            raise OSError("postgresql://secret")
+        self.assertEqual(self.trigger(broken).handle_update(self.press("asset:move:1")), "asset_failed")
+        self.assertEqual(self.trigger(None).handle_update(self.press("asset:move:1")), "asset_failed")
+        self.assertNotIn("secret", "".join(self.said))
+
 if __name__ == "__main__":
     unittest.main()

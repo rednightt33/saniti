@@ -1,6 +1,7 @@
 /* EXEC-LEADERBOARD: the production entry. The page follows EDGE's one theme (the shell's key, as the Broker P&L page;
    AUDIT D-22: the prototype forced the light theme) and reads its data from edge-bff only (src/data.ts). */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/leaderboard.css';
 import '../../shared/broker-picker.css';   // UD162: the shared broker picker's look

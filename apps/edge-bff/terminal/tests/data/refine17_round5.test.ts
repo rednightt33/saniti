@@ -118,12 +118,12 @@ describe('RF38: a picked broker is the one locked broker of Broker inventory', (
   });
   it('every pick path goes through brokerShared.pick, which locks (broker.ts); undo restores the lock with the list', () => {
     const src = read('src/app/broker.ts');
-    const pick = src.slice(src.indexOf('pick(b){'), src.indexOf('listen:fn'));
+    const pick = src.slice(src.indexOf('pick(b, line = false){'), src.indexOf('listen:fn'));
     expect(pick).toMatch(/lockWas = \[\.\.\.lockKeys\(\)\]/);
     expect(pick).toMatch(/lockOnly\(b\); redraw\(\)/);
     expect(pick).toMatch(/if\(codes === before\) lockSet\(lockWas\); else lockOnly\(b\)/);
     // the callers: the panel's sections, the pop-out windows, a legend box's broker, Inst vs Retail
-    for (const [f, re] of [['src/app/broker.ts', /brokerShared!?\.pick\(b\)/], ['src/app/popout.ts', /S\.pick\(/], ['src/app/indicators.ts', /brokerShared\?\.pick\(/], ['src/app/instRetail.ts', /\.pick\(/]] as const)
+    for (const [f, re] of [['src/app/broker.ts', /brokerShared!?\.pick\(b[,)]/], ['src/app/popout.ts', /S\.pick\(/], ['src/app/indicators.ts', /brokerShared\?\.pick\(/], ['src/app/instRetail.ts', /\.pick\(/]] as const)
       expect(re.test(read(f)), f).toBe(true);
   });
 });
@@ -196,6 +196,9 @@ describe('UD491 B and M964', () => {
   it('Search markets squeezed to its icon draws the icon alone, moved by half the paddings\' difference', () => {
     const css = read('src/styles/terminal.css');
     expect(css).toMatch(/container:mk-search \/ inline-size/);
-    expect(css).toMatch(/@container mk-search \(max-width: 52px\)\{\s*\.mk-search span,\.mk-search kbd\{display:none\}\s*\.mk-search svg\{margin-inline:auto;translate:calc\(\(var\(--mk-pr\) - var\(--mk-pl\)\) \/ 2\) 0\}/);
+    /* EXEC-REFINE-23DEC D14: narrower, first the shortcut goes, then "markets"; the icon alone under 90 px, so "Search" is never cut */
+    expect(css).toMatch(/@container mk-search \(max-width: 188px\)\{ \.mk-search kbd\{display:none\} \}/);
+    expect(css).toMatch(/@container mk-search \(max-width: 138px\)\{ \.mk-search span i\{display:none\} \}/);
+    expect(css).toMatch(/@container mk-search \(max-width: 90px\)\{\s*\.mk-search span,\.mk-search kbd\{display:none\}\s*\.mk-search svg\{margin-inline:auto;translate:calc\(\(var\(--mk-pr\) - var\(--mk-pl\)\) \/ 2\) 0\}/);
   });
 });

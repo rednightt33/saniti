@@ -55,13 +55,17 @@ export function confirmBox(text: string, yes: string, danger = true, sub?: strin
   });
 }
 
-/** one message line at the bottom of the window; a failure stays until it is closed */
-let toastEl: HTMLElement | null = null, timer: any = 0;
+/** one message line at the bottom of the window; a failure stays until it is closed. EXEC-ALERT-LAYOUTS L4: a line with an
+    action (its button, then ×) stays 8 seconds, or until its action or × is pressed */
+let toastEl: HTMLElement | null = null, timer: any = 0, toastAct: (() => void) | null = null;
 onEveryDispose(() => { toastEl = null });               // EXEC-TERMINAL-SESSION-TOGGLE: the line went with the page
-export function say(text: string, error = false) {
+export function say(text: string, error = false, action?: { label: string; run: () => void }) {
   if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'lay-toast top'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite');
-    toastEl.addEventListener('click', e => { if ((e.target as HTMLElement).closest('.lay-tx')) toastEl!.classList.remove('show') }); document.body.appendChild(toastEl) }
-  toastEl.innerHTML = `<span>${esc(text)}</span>${error ? '<button type="button" class="lay-tx" aria-label="Close message">×</button>' : ''}`;
+    toastEl.addEventListener('click', e => { const t = e.target as HTMLElement;
+      if (t.closest('.lay-tact')) { const run = toastAct; toastAct = null; toastEl!.classList.remove('show'); run?.() }
+      else if (t.closest('.lay-tx')) toastEl!.classList.remove('show') }); document.body.appendChild(toastEl) }
+  toastAct = action?.run ?? null;
+  toastEl.innerHTML = `<span>${esc(text)}</span>${action ? `<button type="button" class="lay-tact">${esc(action.label)}</button>` : ''}${error || action ? '<button type="button" class="lay-tx" aria-label="Close message">×</button>' : ''}`;
   toastEl.classList.toggle('err', error); toastEl.classList.add('show'); clearTimeout(timer);
-  if (!error) timer = setTimeout(() => toastEl!.classList.remove('show'), 2600);
+  if (!error) timer = setTimeout(() => toastEl!.classList.remove('show'), action ? 8000 : 2600);
 }

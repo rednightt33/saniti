@@ -1,4 +1,4 @@
-// EXEC-ALPHA-INDICATORS (2026-12-06): the lab formula Alpha Block Money Anomaly (I62; the user's Pine v6 "Nic - AHP
+// EXEC-ALPHA-INDICATORS (2026-12-06): the lab formula EDGE Block Money Anomaly (I62; the user's Pine v6 "Nic - AHP
 // Frequency Analyzer V2", ported as it is: the price source as the frequency proxy, three spike methods, Volume Z-Score
 // by default) against values computed by hand on six bars, and causality.
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ const FA = [1, 2, 1, 1, 8, 5], AVG = [null, 1.5, 1.5, 1, 4.5, 6.5];
 const z = (w: number[], v: number) => { const m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length); return (v - m) / sd };
 const Z = [null, null, z([1000, 2000, 8000], 8000), z([2000, 8000, 1000], 1000), z([8000, 1000, 1000], 1000), z([1000, 1000, 5000], 5000)];
 
-describe('I62 Alpha Block Money Anomaly', () => {
+describe('I62 EDGE Block Money Anomaly', () => {
   it('FA, its average and ratio, the volume z-score, by hand', () => {
     const o = F.alpha_block_money(B, P);
     expect(o.fa).toEqual(FA);

@@ -35,6 +35,9 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - Stockbit updater service (EXEC-GO-1025, 2026-10-25): `stockbit-updater`, ID `c197c9c5-99e7-492c-9c10-be0c165acf31`, volume `stockbit-updater-volume` at `/data` (checkpoint and raw responses, `RAW_RETENTION_DAYS`), restart `NEVER`, deployed only with `apps/stockbit-updater/deploy.sh` (no GitHub source, so a push never starts a round). Each deploy, including the one a variable change triggers (a new `STOCKBIT_TOKEN`), runs one round: Broker Summary dates newer than the table, Feature 05/02/03/06 and the INDEX tables, the Stockbit event reload, `Database_Table_Status`, a `Monitoring_Stockbit_Update` row and a Telegram summary. `UPDATE_TABLE.md` section 0.
 - AI data coverage cron service: `ai-data-coverage` (daily at 07:30 Asia/Jakarta / `30 0 * * *` UTC)
 - AI data coverage cron service ID: `d2e57c12-cebf-4434-a66a-ba2d6d2f176d`
+- Asset database (every class except IDX stocks, crypto first): `Postgres-Assets`, ID `a23c7d85-f65e-4249-b296-dc4183ea6f58`, private network only; `ASSET_DATABASE_SCHEMA.md`
+- Asset price loader (one-shot, CLI upload with `apps/asset-price-loader/deploy.sh`): `asset-price-loader`, ID `a8baf355-cb02-4ca2-9bc8-ca4a83614549`
+- Asset price cron (CLI upload with `apps/asset-price-loader/deploy.sh asset-price-cron`): `asset-price-cron`, ID `72e7a163-5180-4e69-a83e-dcdccad966c8`
 - Telegram notification service: `telegram-monitor`
 - Telegram notification service ID: `a6b4e061-721f-4173-82f8-07ccb45740fc`
 - Telegram command service: `telegram-trigger`

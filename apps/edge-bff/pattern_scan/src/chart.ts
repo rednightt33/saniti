@@ -1,9 +1,11 @@
 /* EXEC-CHART-PATTERNS F3: the chart of the chosen pattern (mockup v8; CHART_INTERACTIONS.md C1-C7, C10, C12, C13, C15,
    C16), drawn by hand in SVG on the stock's bars and made to answer the pointer by the shared module only
    (shared/chart-zoom.ts: dateZoom for the wheel, the drag, the axes' stretch and double-click, the Ctrl box and the glide;
-   axHover for the crosshair's chips). Its own parts: the default view the user set (the pattern from its first point, 0.8 of
-   its length of history before, 0.5 of empty future after; PS-R1/PS-R7: the price axis on every candle of those dates and
-   every point of the pattern, 10 % of room), the open right edge (chart-zoom openRight, "pure kayak di bagian terminal"), a
+   axHover for the crosshair's chips). Its own parts: the first view the user set (model.ts homeX, homeY: three times the
+   pattern's length of history before it and at least 60 candles, so the pattern takes about a quarter of the width, and
+   0.5 of empty future after, D5 of EXEC-REFINE-23DEC, 2026-12-23; PS-R1/PS-R7: the price axis on every candle of those
+   dates and every point of the pattern, 10 % of room), the open right edge (chart-zoom openRight, "pure kayak di bagian
+   terminal"), a
    price axis that fits the candles in view after a double-click on it (and glides 50 ms as it follows, C15), the badges
    placed so they never cover each other or a point's label (C10), and the legend's spotlight (C16).
    Mockup v9 (the user 2026-12-18: "Mockup sudah OK"; "Go bangun semuanya"):
@@ -31,7 +33,7 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
-  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, keyLab, limits, lineAt, lowerTfNote, ownTarget, parseKey, patOf, pglyph, placeBox,
+  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, lowerTfNote, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
   endOf, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
@@ -61,8 +63,9 @@ interface St {
   P: { L: number; R: number; T: number; B: number }; X: (i: number) => number; Y: (p: number) => number; ylo: number; yhi: number;
   ax: AxLayer | null;
   /** PS-B2: the hover layer was kept through drawings made while the view moved (its tick labels are not the drawn ones):
-      it is made again once the view rests; the try each badge took (its place kept while free) */
-  axStale: boolean; slot: Map<string, number>;
+      it is made again once the view rests; the try each badge took (its place kept while free), the badges
+      whose place covers candles */
+  axStale: boolean; slot: Map<string, number>; over: Set<string>;
   /** PS-R2: the pole's start while dragged, the pointer over the handle, the handle's place in the svg */
   draft: { x: number; p: number } | null; hoverH: boolean; handle: [number, number] | null;
 }
@@ -78,11 +81,23 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   const cid = 'pcl' + Math.random().toString(36).slice(2, 8), pic = typeof document !== 'undefined' ? document.createRange() : null;
   /** the hover layer made for the svg as drawn (its tick labels), the former one taken off */
   function layer(s: St, sv: SVGSVGElement) { sv.querySelector(':scope > g.axh')?.remove(); s.ax = axHover(sv, [s.P.L, s.P.R]); s.axStale = false }
-  /** C10 with PS-B2: the first free place of `tries`, the place this badge took last tried first */
-  function placeKept(s: St, k: string, tries: [number, number][], w: number, h: number, occ: Box[], plot: Box) {
-    const i = s.slot.get(k), at = placeBox(i != null && i < tries.length ? [tries[i], ...tries.slice(0, i), ...tries.slice(i + 1)] : tries, w, h, occ, plot);
-    if (at) s.slot.set(k, tries.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
+  /** C10 with PS-B2: the place this badge took last while it stays free; else the first free place of `pref` that covers no
+      candle (`candles`, as drawn) either; else the first free place of `tries`. D5: the longer first view leaves less empty
+      room beside the pattern, and a badge over its candles hid the structure the view is there to show. A place kept while
+      the view moved may come to cover candles (`over`): it is chosen again once the view rests, never in a glide */
+  function placeKept(s: St, k: string, pref: [number, number][], tries: [number, number][], w: number, h: number, occ: Box[], plot: Box, candles: Box[]) {
+    const all = [...pref, ...tries], i = s.slot.get(k), free = (t: [number, number][]) => placeBox(t, w, h, occ, plot);
+    const clear = ([x, cy]: [number, number]) => !overlaps([x, cy - h / 2, x + w, cy + h / 2], candles);
+    const at = (i != null && i < all.length ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries);
+    if (at) s.slot.set(k, all.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
+    if (at && !clear(at)) s.over.add(k);
     return at;
+  }
+  /** the view rests after a glide or a drag: a badge left over candles takes a clear place where there is one, and the
+      crosshair, its chips and the OHLC line come back */
+  function rested(s: St) {
+    if (S !== s || moving()) return;
+    if (s.over.size) { s.over.forEach(k => s.slot.delete(k)); paint() } else showHover();
   }
 
   /* ---------- PS-R2: the pole's start the person set, on the bars drawn ---------- */
@@ -140,15 +155,16 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     if (up && lw) poly = [[xf, lineAt(up, xf)], [xe, lineAt(up, xe)], [xe, lineAt(lw, xe)], [xf, lineAt(lw, xf)]];
     else { const pts = g.an.filter(a => a.x >= xf); poly = pts.map(a => [a.x, a.p] as [number, number]); if (g.brk && pts.length) poly.push([pts[pts.length - 1].x, lineAt(g.brk, pts[pts.length - 1].x)], [pts[0].x, lineAt(g.brk, pts[0].x)]) }
     if (poly.length > 2) o += `<g class="ser" data-s="struct"><polygon points="${poly.map(p => f(X(p[0])) + ',' + f(Y(p[1]))).join(' ')}" fill="var(--blue-bg)"/></g>`;
-    // the candles in view, one path per colour (a bar without its four prices is left out)
-    const cw = Math.max(1, Math.min(9, pw / (i1 - i0) * 0.62)), b0 = s.bars;
-    let wu = '', wd = '', bu = '', bd = '';
-    for (let i = Math.max(0, Math.floor(i0)); i <= Math.min(s.last, Math.ceil(i1)); i++) {
-      const op = b0.o[i], cl = b0.c[i], bh0 = b0.h[i], bl0 = b0.l[i];
-      if (op == null || cl == null || bh0 == null || bl0 == null) continue;
-      const x = X(i), upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
-      const w = `M${f(x)} ${f(Y(bh0))}V${f(Y(bl0))}`, bx = `M${f(x - cw / 2)} ${f(yt)}h${f(cw)}v${f(bh)}h${f(-cw)}z`;
+    // the candles in view, one path per colour (a bar without its four prices is left out); joined where a bar has under 1 px
+    const st = joinStep(i1 - i0, pw), cw = Math.max(1, Math.min(9, pw / (i1 - i0) * st * 0.62)), b0 = s.bars;
+    let wu = '', wd = '', bu = '', bd = ''; const drawn: Box[] = [];
+    for (let i = Math.floor(Math.max(0, Math.floor(i0)) / st) * st, n = Math.min(s.last, Math.ceil(i1)); i <= n; i += st) {
+      // joined bars: the ones in view only, so a price outside the view's dates never shows (R1: the axis is on the dates in view)
+      const e = Math.min(s.last, i + st - 1), k = st > 1 ? joined(b0, Math.max(i, Math.ceil(i0)), Math.min(e, Math.floor(i1))) : joined(b0, i, e); if (!k) continue;
+      const [op, hh, ll, cl] = k, x = X((i + e) / 2), upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
+      const yh = Y(hh), yl = Y(ll), w = `M${f(x)} ${f(yh)}V${f(yl)}`, bx = `M${f(x - cw / 2)} ${f(yt)}h${f(cw)}v${f(bh)}h${f(-cw)}z`;
       if (upc) { wu += w; bu += bx } else { wd += w; bd += bx }
+      drawn.push([x - cw / 2, yh, x + cw / 2, yl]);
     }
     o += `<path d="${wu}" stroke="var(--up)" fill="none"/><path d="${bu}" fill="var(--up)"/><path d="${wd}" stroke="var(--down)" fill="none"/><path d="${bd}" fill="var(--down)"/>`;
     // the structure (points and their path, the pole) and the boundaries (the pattern's lines, dashed on to the breakout)
@@ -168,7 +184,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     if (firm.length > 1) sS += `<polyline points="${firm.map(a => f(X(a.x)) + ',' + f(Y(a.p))).join(' ')}" fill="none" stroke="${dc}" stroke-width="${up && lw ? 1.2 : 1.8}"${up && lw ? ' opacity=".75"' : ''}/>`;
     if (prov) { const q = pts[pts.indexOf(prov) - 1]; if (q) sS += Ln(q.x, q.p, prov.x, prov.p, dc, 1.6, '4 3') }
     /* C10: what is drawn as a mark or a label takes room; a badge placed later goes where it covers none of it */
-    const occ: Box[] = [];
+    const occ: Box[] = []; s.over.clear();
     const plot: Box = [L, T, R, B];
     for (const a of pts) {
       const ax = X(a.x), ay = Y(a.p); occ.push([ax - 4, ay - 4, ax + 4, ay + 4]);
@@ -204,7 +220,11 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       // (C10: its line stays and the line under the chart gives its value)
       const steps = Array.from({ length: Math.ceil((B - T) / 20) + 1 }, (_, n) => n);
       const tries = (out ? steps.map(n => (above ? T + 11 + 20 * n : B - 11 - 20 * n)) : [-12, 12, ...steps.slice(1).flatMap(n => [-12 - 20 * n, 12 + 20 * n])].map(d => y + d)).map(cy => [x, cy] as [number, number]);
-      const at = placeKept(s, `${k}|${out ? (above ? 'up' : 'dn') : 'in'}`, tries, w, 18, occ, plot);
+      // clear of the candles first: by its line up to 72 px off, then at the level beside the pattern; one that waits at an
+      // edge on that edge's first rows, at the right, then left of the pattern, then at the plot's left
+      const lf = X(g.xStart) - w - 10, on = (xs: number[], n: number) => xs.flatMap(a => tries.slice(0, n).map(t => [a, t[1]] as [number, number]));
+      const pref = out ? on([x, lf, L + 6], 3) : [...tries.slice(0, 8), ...on([lf], 2)];
+      const at = placeKept(s, `${k}|${out ? (above ? 'up' : 'dn') : 'in'}`, pref, tries, w, 18, occ, plot, drawn);
       if (!at) { if (!out) o += `<g class="ser" data-s="${k}"><line x1="${f(Math.max(L, Math.min(R, x0)))}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/></g>`; continue }
       occ.push([at[0], at[1] - 9, at[0] + w, at[1] + 9]);
       o += out ? `<g class="ser" data-s="${k}"><title>${esc(lab0)} is ${above ? 'above' : 'below'} the view</title>${bdg(at[0], at[1], w, c, lab, ' opacity=".9"')}</g>`
@@ -217,7 +237,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       if (up && lw) { top = Math.min(top, Y(lineAt(up, xf)), Y(lineAt(lw, xf))); bot = Math.max(bot, Y(lineAt(up, xf)), Y(lineAt(lw, xf)), Y(lineAt(lw, xe))) }
       const xs = X(xf), xm = (X(xf) + X(xe)) / 2 - w / 2, cl = (v: number) => Math.max(L + 4, Math.min(R - w - 4, v));
       if (Number.isFinite(top) && xs > L - 20 && xs < R) {
-        const at = placeKept(s, 'name', [[xs, top - 24], [xm, top - 24], [xs, top - 44], [xm, top - 44], [xs, bot + 26], [xm, bot + 26], [xs, bot + 46], [xs - w - 10, (top + bot) / 2], [L + 6, T + 12], [L + 6, B - 12]].map(([a, b]) => [cl(a), b] as [number, number]), w, 18, occ, plot);
+        const tries = [[xs, top - 24], [xm, top - 24], [xs, top - 44], [xm, top - 44], [xs, bot + 26], [xm, bot + 26], [xs, bot + 46], [xs - w - 10, (top + bot) / 2], [L + 6, T + 12], [L + 6, B - 12]].map(([a, b]) => [cl(a), b] as [number, number]);
+        const at = placeKept(s, 'name', tries, tries, w, 18, occ, plot, drawn);
         if (at) { occ.push([at[0], at[1] - 9, at[0] + w, at[1] + 9]); o += `<g class="ser" data-s="struct" data-badge="name">${bdg(at[0], at[1], w, '', nm, '', 'bdg ink')}</g>` }
       }
     }
@@ -255,15 +276,25 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     mark('tf', s.tf); mark('target', tg.v == null ? '' : String(tg.v)); mark('handle', s.handle ? s.handle.map(v => v.toFixed(1)).join(',') : '');
     /* the crosshair, its chips and the OHLC line: now, or once the view rests, in a frame of their own (the glide's last
        frame stays as light as the others; PS-B2) */
-    if (s.axStale) atRest(host, () => requestAnimationFrame(() => { if (S === s && !moving()) showHover() })); else showHover();
+    if (s.axStale) atRest(host, () => requestAnimationFrame(() => rested(s))); else showHover();
   }
 
   /* ---------- the crosshair (C1), the held day (C6) and the OHLC line ---------- */
   const idxAt = (s: St, mx: number) => Math.round(s.z.x0 + (mx - s.P.L) / (s.P.R - s.P.L) * (s.z.x1 - s.z.x0));
+  /** the bars drawn as the one candle at bar i (joinStep: bars under 1 px are drawn joined), those in view only, and where the candle
+      stands, as paint draws it */
+  const drawnAt = (s: St, i: number): [number, number, number] => {
+    const st = i > s.last ? 1 : joinStep(s.z.x1 - s.z.x0, s.P.R - s.P.L); if (st < 2) return [i, i, i];
+    const a = Math.floor(i / st) * st, e = Math.min(s.last, a + st - 1);
+    return [Math.min(i, Math.max(a, Math.ceil(s.z.x0))), Math.max(i, Math.min(e, Math.floor(s.z.x1))), (a + e) / 2];
+  };
   function ohlc(i: number | null) {
     const s = S; if (!s) { E.ohlc.innerHTML = ''; return }
-    const k = Math.max(0, Math.min(s.last, i ?? s.last)), b = s.bars, ch = (b.c[k] ?? 0) - (b.o[k] ?? 0);
-    const html = `<span><b>${esc(keyLab(s.keys[k]))}</b></span><span>O <b>${fPrice(b.o[k])}</b></span><span>H <b>${fPrice(b.h[k])}</b></span><span>L <b>${fPrice(b.l[k])}</b></span><span>C <b class="${upDown(ch)}">${fPrice(b.c[k])}</b></span>`;
+    /* the candle under the pointer as it is drawn (C1): where it joins several bars, their first open, highest high, lowest low and
+       last close, with both dates and their number (the check of 2026-12-23: one bar was read, unlike the candle on the chart) */
+    const k = Math.max(0, Math.min(s.last, i ?? s.last)), [a, z] = i == null ? [k, k] : drawnAt(s, k), many = z > a, v = joined(s.bars, a, z);
+    const [o, h, l, c] = v || [s.bars.o[k], s.bars.h[k], s.bars.l[k], s.bars.c[k]], ch = (c ?? 0) - (o ?? 0);
+    const html = `<span><b>${esc(keyLab(s.keys[a]))}${many ? ` – ${esc(keyLab(s.keys[z]))}` : ''}</b></span><span>O <b>${fPrice(o)}</b></span><span>H <b>${fPrice(h)}</b></span><span>L <b>${fPrice(l)}</b></span><span>C <b class="${upDown(ch)}">${fPrice(c)}</b></span>${many ? `<span title="At this zoom one drawn candle holds ${z - a + 1} candles. Zoom in to see each one.">${z - a + 1} candles as one</span>` : ''}`;
     if (E.ohlc.innerHTML !== html) E.ohlc.innerHTML = html;
   }
   function showHover() {
@@ -274,8 +305,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     /* PS-B2: while the view moves the crosshair at the pointer stays as it is (its chips are read again once it rests); a held
        day's moves with its candle, so it waits hidden */
     if (s.axStale) { if (moving()) { if (!s.hover) s.ax.hide(); return } const sv = svgOf(); if (!sv) return; layer(s, sv) }
-    const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), x = s.X(i), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
-    s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, i)) }] });
+    const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), [first, , at] = drawnAt(s, i), x = s.X(at), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
+    s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, first)) }] });
     ohlc(Math.min(i, s.last));
   }
 
@@ -372,7 +403,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     const s = S; if (!s || !press || !s.yAuto) return; if ((press.zone === 'y' || press.zone === 'box') && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) { syncY(); s.yAuto = false; s.fy = null } }, true);
   /* PS-B2: a drag let go without a throw rests at once: the crosshair (a held day's) and its chips come back on the next
      frame; a throw's glide shows them when it ends (atRest) */
-  host.addEventListener('pointerup', () => { const was = press?.moved; press = null; if (was) requestAnimationFrame(() => { const s = S; if (s && s.axStale && !moving()) showHover() }) }, true);
+  host.addEventListener('pointerup', () => { const was = press?.moved; press = null; if (was) requestAnimationFrame(() => { if (S?.axStale) rested(S) }) }, true);
   host.addEventListener('dblclick', e => { const s = S; if (!s || zoneAt(e) !== 'y') return; s.yAuto = true; s.fy = [s.ylo, s.yhi]; s.fyAt = performance.now() });
   // C6: a click on a day marks it (again: clears it); a drag never counts as a click (the module stops it)
   host.addEventListener('click', e => { const s = S; if (!s || zoneAt(e) !== 'plot') return; const sv = svgOf() as SVGSVGElement, i = idxAt(s, e.clientX - sv.getBoundingClientRect().left);
@@ -541,7 +572,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       pole: pole0 && xTop != null && xTop > 0 ? { ...pole0, xTop } : null,
       F: { x0: 0, x1: 1, y0: 0, y1: 1 }, H: { x0: 0, x1: 1, y0: 0, y1: 1 }, z: { x0: 0, x1: 1, y0: 0, y1: 1 },
       yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
-      P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, axStale: false, slot: new Map(), draft: null, hoverH: false, handle: null };
+      P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, axStale: false, slot: new Map(), over: new Set(), draft: null, hoverH: false, handle: null };
     homes(s); s.z = keep ? keep.z : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
     // PS-R5: candles of another timeframe say so, and where its bars stop short of the pattern's first point
     if (tf !== r.tf) {

@@ -116,7 +116,16 @@ export function statusOf(e: { d: string; pay: S; en: S; ee: S }, today: string):
 }
 export const latest = (e: { d: string; pay: S; en: S; ee: S }) => [e.pay, e.en, e.ee, e.d].filter(isDate).sort().pop() as string;
 
-export const ratio = (ro: N, rn: N) => (isNum(ro) && isNum(rn) ? `${dec(ro, 4)} : ${dec(rn, 4)}` : '');
+/** a ratio as the source gives it; one written in whole share counts ("691,000,000,000 : 2,397,134,055", wider than any cell) reads
+    per one share of its smaller side ("288.2609 : 1"), the counts themselves in the cell's tooltip (ratioCounts): a figure is never cut
+    (KNOWN SLOP KS-01, the check of 2026-12-23) */
+const COUNTS = 1e6;
+export const ratio = (ro: N, rn: N) => {
+  if (!isNum(ro) || !isNum(rn)) return '';
+  const one = Math.max(ro, rn) >= COUNTS && Math.min(ro, rn) > 0 ? Math.min(ro, rn) : 1;
+  return `${dec(ro / one, 4)} : ${dec(rn / one, 4)}`;
+};
+export const ratioCounts = (ro: N, rn: N) => (isNum(ro) && isNum(rn) && Math.max(ro, rn) >= COUNTS ? `${dec(ro, 4)} : ${dec(rn, 4)}` : '');
 /** the amount the cells show: a positive one (the source writes 0 for an amount it does not give: ca-check1 I-20) */
 export const amountOf = (v: N): N => (isNum(v) && v > 0 ? v : null);
 export function valueOf(e: Pick<Ev, 'kind' | 'amt' | 'cur' | 'ro' | 'rn' | 'pct'>): [string, string] {
@@ -171,7 +180,9 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   const R = W.remark;
   if (kind === 'BONUS_SHARE') {
     const b = doc.bonus?.[i], ro = doc.ro[i], rn = doc.rn[i];
-    if (isNum(b)) { const v = `${fixed(b, 1)}%`; return { g: 3, v: b, main: R.bonus(v), sub: isNum(ro) && isNum(rn) ? R.bonusSub(dec(rn, 4), dec(ro, 4)) : '', tip: isNum(ro) && isNum(rn) ? R.bonusTip(dec(rn, 4), dec(ro, 4), v) : R.bonus(v), hidden: false } }
+    // "2,401 new per 304,890 held" is wider than the cell: per one new share there, the counts in the tooltip
+    const one = isNum(ro) && isNum(rn) && ro >= 1e5 && rn > 0 ? rn : 1;
+    if (isNum(b)) { const v = `${fixed(b, 1)}%`; return { g: 3, v: b, main: R.bonus(v), sub: isNum(ro) && isNum(rn) ? R.bonusSub(dec(rn / one, 4), dec(ro / one, one > 1 ? 1 : 4)) : '', tip: isNum(ro) && isNum(rn) ? R.bonusTip(dec(rn, 4), dec(ro, 4), v) : R.bonus(v), hidden: false } }
     return { g: 3, v: null, main: '—', sub: W.reasonShort.no_ratio, tip: R.hidden(R.what.BONUS_SHARE, R.noRatio), hidden: true };
   }
   if (kind !== 'DIVIDEND' && kind !== 'TENDER_OFFER') return null;

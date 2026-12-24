@@ -16,7 +16,9 @@ import { ColorBoxHost } from './colorPicker';
 import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
-import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM } from './flow';
+import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
+import { lifeId } from './life';
+import { holdView, restTimers, sayWhenLate } from './firstView';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -197,7 +199,7 @@ export function initAssets(ctx: Ctx) {
       const o = a.opts, base = { priceScaleId:scaleId(a), priceLineVisible:o.priceLine, priceLineColor:o.color,
         // an own scale has no axis: its last-value label would sit on the chart's axis as if it were that price
         lastValueVisible:o.scale !== 'own', visible:o.visible, title:'', priceFormat:priceFormat(a),
-        /* EXEC-REFINE-17DEC RF28 (UD485 B): on its own scale it is drawn over the candles to compare their shapes, so it
+        /* EXEC-REFINE-17DEC RF28 (UD485 B), RF48 (UD512 A): on its own scale it is drawn over the candles to compare their shapes, so it
            fills the pane as they do (data/priceRoom.ts); the right axis keeps its margins (Broker Inventory's lots share it) */
         ...(o.scale === 'own' ? { autoscaleInfoProvider:ownRoom } : {}) };
       a.series = o.style === 'area' ? chart.addSeries(L.AreaSeries, { ...base, lineColor:o.color, lineWidth:o.width as any, topColor:rgba(o.color, .22), bottomColor:rgba(o.color, 0) })
@@ -254,10 +256,10 @@ export function initAssets(ctx: Ctx) {
     // while broker data is closed
     if (ctx.M.locks?.ticker(ticker)) { a.state = 'locked'; a.lock = { kind:'ticker', id:ticker, name:a.name }; paintRow(a); return }
     setPane(a, a.opts.flow);
-    ctx.M.loadAsset!(ticker).then(bars => {
+    holdView(ctx.M.loadAsset!(ticker).then(bars => {         // a kept asset is on the chart when it is first shown
       if (!assets.includes(a)) return;
       a.bars = bars; a.at = new Map(bars.map((b, k) => [b.time, k])); a.state = bars.length ? 'ready' : 'failed'; apply(a);
-    }, e => { if (assets.includes(a)) { if (e instanceof LockedData) { a.state = 'locked'; a.lock = e.item } else a.state = 'failed'; paintRow(a) } });
+    }, e => { if (assets.includes(a)) { if (e instanceof LockedData) { a.state = 'locked'; a.lock = e.item } else a.state = 'failed'; paintRow(a) } }));
   }
   function remove(a: Asset) {
     const k = assets.indexOf(a); if (k < 0) return;
@@ -459,7 +461,7 @@ export function initAssets(ctx: Ctx) {
       localization:{ locale:'en-US' }
     } as any);
     /* the smooth navigation of the main chart (app/smoothNav.ts, the user 2026-12-12); its dates are the chart's */
-    const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed });
+    const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed, pickBox:r => ctx.pickDrawings?.(r) });
     if (DAY_OF) fc.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
     const axisText = (v: number, n = 10) => rupiah(v).padStart(n, ' ');
     const bars = fc.addSeries(L.HistogramSeries, { priceScaleId:'right', priceLineVisible:false, lastValueVisible:false,
@@ -605,7 +607,8 @@ export function initAssets(ctx: Ctx) {
       if (wasAll) { p.flt.brokers.clear(); p.combos.forEach(c => p.flt.brokers.add(c.broker)) }
       p.filters.forEach(f => f.refresh());
       recompute(a);
-      say(more ? spin('Loading earlier broker data') : !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      say(!more && !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      if (more) sayWhenLate(() => p.alive && p.state === 'more', () => say(spin('Loading earlier broker data')));
       // nothing to draw (an index): the pane keeps its header line only
       const none = !more && !p.combos.length;
       if (none !== p.el.classList.contains('nodata')) { p.el.classList.toggle('nodata', none); requestAnimationFrame(() => { fitPanes(); ctx.syncAxisWidths() }) }
@@ -639,6 +642,7 @@ export function initAssets(ctx: Ctx) {
     p.cum.applyOptions({ visible:cumOn() });
     p.chart.applyOptions({ leftPriceScale:{ textColor:cumOn() ? '#666666' : 'rgba(0,0,0,0)' } } as any);
   }
+  const written = new WeakMap<FlowPane, string>();         // RF44: each pane's totals as last written
   function paneSummary(p: FlowPane) {
     const [a0, b0] = visibleRange(), b = Math.min(b0, p.end), from = Math.max(a0, p.from);
     const counted = countedCandles(from, b, DAY_OF);
@@ -646,7 +650,8 @@ export function initAssets(ctx: Ctx) {
     const last = p.end >= 0 && p.end >= p.from ? p.net[p.end] : 0, avg = total / (counted.length || 1);
     const tone = (v: number) => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
     const stat = (l: string, v: number) => `<div class="flow-stat"><span class="flow-stat-label">${l}</span><span class="flow-stat-val ${tone(v)}">${p.state === 'loading' || !p.combos.length ? '–' : rupiah(v)}</span></div>`;
-    (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    const html = stat(`Latest ${U.one} net`, last) + stat('Period net total', total) + stat(`Avg ${U.adj} net`, avg);
+    if (written.get(p) !== html) { written.set(p, html); (p.el.querySelector('.flow-summary') as HTMLElement).innerHTML = html }   // RF44: only when it changes
   }
   function paneTip(a: Asset, i: number) {
     const p = a.pane; if (!p) return;
@@ -674,11 +679,14 @@ export function initAssets(ctx: Ctx) {
     const c = to.timeScale().getVisibleLogicalRange(); if (c && Math.abs(c.from - r.from) < 1e-6 && Math.abs(c.to - r.to) < 1e-6) return;
     rLock = true; try { to.timeScale().setVisibleLogicalRange(r) } finally { rLock = false }
   }
-  let raf = 0;
+  /* RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
+     again once it rests (VIEW_REST_MS, as the chart's own Flow Timeline), not on every frame of a drag, a wheel or a glide;
+     the time range itself follows on every frame */
+  let rest: unknown = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     panes().forEach(p => syncRange(chart, p.chart));
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }));
+    restTimers.clear(rest);
+    rest = restTimers.set(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });
   const follow = (p: any) => {
     if (xLock) return;

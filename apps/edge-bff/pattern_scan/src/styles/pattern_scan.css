@@ -39,11 +39,13 @@ body{background:var(--bg);color:var(--text);margin:0}
 .srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text);height:26px;padding:0}
 .srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
 .dd{position:relative}
-.pop.pat{top:32px;left:0;width:320px;padding:6px;max-height:420px;overflow:auto}
+/* D6 (the user 2026-12-23): Select all and Only one over the list; the list scrolls under them (app.ts patRows: whole rows) */
+.pop.pat{top:32px;left:0;width:320px;padding:6px}
+.pop .pl{max-height:380px;overflow:auto}
 .pop .grp{padding:6px 6px 2px;font-size:11px;color:var(--text-3);font-weight:600}
 .pop label.ck{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;font-size:12.5px;color:var(--text);font-weight:400;cursor:pointer}
 .pop label.ck:hover{background:var(--hover)}
-.pop .pf{display:flex;justify-content:space-between;padding:6px 6px 0;border-top:1px solid var(--border);margin-top:6px}
+.pop .pf{display:flex;justify-content:space-between;padding:4px 6px 8px;border-bottom:1px solid var(--border);margin-bottom:2px}
 .lnk{font:inherit;font-size:12px;font-weight:var(--fw-medium);color:var(--blue);background:none;border:0;padding:0;height:auto;cursor:pointer}
 .lnk:hover{box-shadow:none;text-decoration:underline}
 
@@ -145,7 +147,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fw-k.fw-c{gap:8px;padding:2px 16px 6px}.fw-c .seg{flex:none;flex-wrap:nowrap}.fw-c select{height:28px;font-size:12px}
 /* CP77 (KS-36, L9): the heatmap's filters on two designed lines at every width: the timeframe and quality toggles, then the
    three selects sharing the line under them (on a phone two to a line, the third the line under them) */
-.fw-c .sels{display:flex;flex:1 1 100%;gap:8px;min-width:0}.fw-c .sels select{flex:1 1 0;min-width:0;width:auto;max-width:none}
+.fw-c .sels{display:flex;flex:1 1 100%;gap:8px;min-width:0}.fw-c .sels select{flex:1 1 auto;field-sizing:content;min-width:0;width:auto;max-width:none}   /* each as wide as what it says: the Sector chosen was cut beside two short ones (KS-01) */
 .hint{font-size:11.5px;color:var(--text-3);padding:0 16px 8px}
 #mNote{text-wrap:balance}   /* CP76's note: even lines on a phone, no "and 1D." alone on the second (KS-01) */
 .mxw{flex:1;min-height:0;overflow:auto;padding:0 12px}
@@ -154,10 +156,10 @@ table.pmx col.nm{width:38%}
 @media (max-width:1300px){table.pmx col.nm{width:42%}}   /* the families' names whole in a narrower panel (KS-01) */
 table.pmx th{height:24px;padding:0 4px;font-weight:500;color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;user-select:none}
 table.pmx thead th{position:sticky;background:var(--surface);z-index:2}
-table.pmx thead tr.tf th{top:0;height:24px;box-shadow:inset 0 1px 0 var(--border-2)}
+table.pmx thead tr.tf th{top:0;height:24px}   /* CP94 (the user 2026-12-20, "Grid-nya dihapus saja"): no line over the head */
 table.pmx thead tr.tf th[colspan]{color:var(--text-2);font-weight:var(--fw-medium)}
 table.pmx thead tr.tf th[colspan]::after{content:"";position:absolute;left:6px;right:6px;bottom:0;border-bottom:1px solid var(--border-2)}
-table.pmx thead tr.tf th.l{box-shadow:inset 0 1px 0 var(--border-2),inset 0 -1px 0 var(--border-2)}
+table.pmx thead tr.tf th.l{box-shadow:inset 0 -1px 0 var(--border-2)}
 table.pmx thead tr.ud th{top:24px;height:22px;font-size:10px;box-shadow:inset 0 -1px 0 var(--border-2)}
 table.pmx thead tr.ud th.u{color:var(--green-tag)}table.pmx thead tr.ud th.d{color:var(--red-tag)}
 table.pmx thead th[data-sk]{cursor:pointer}table.pmx thead th[data-sk]:hover{color:var(--text)}
@@ -167,6 +169,7 @@ table.pmx th.l{text-align:left;padding-left:4px}
 table.pmx tbody th.l{color:var(--text-2);font-weight:500;font-size:11.5px}
 table.pmx th.l svg.pgl{margin-right:7px;color:var(--text-3)}table.pmx tr.fr th.l svg.pgl{color:var(--text-2)}
 table.pmx td{height:24px;padding:0;text-align:center;border:1px solid var(--surface);background-clip:padding-box;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums;font-weight:600;background:var(--surface)}
+table.pmx .nk{display:none}
 table.pmx td.z{color:var(--text-3);font-weight:400;cursor:default;background:var(--surface-2)}
 table.pmx td.on{box-shadow:var(--shadow);position:relative;z-index:1;font-weight:700}
 table.pmx td:not(.z):not(.ns):hover{outline:1.5px solid var(--text-2);outline-offset:-1px}
@@ -176,7 +179,16 @@ table.pmx td.ns{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4
 table.pmx tr.fr th.l{cursor:pointer;color:var(--text);font-weight:500}
 table.pmx tr.fr th.l .cv{display:inline-block;width:14px;color:var(--text-3);transition:transform .15s}table.pmx tr.fr.open th.l .cv{transform:rotate(90deg)}
 table.pmx tr.fr th.l .fc{color:var(--text-3);font-weight:400;margin-left:4px;font-size:11px}
-table.pmx tr.sub th.l{padding-left:22px;color:var(--text-2);font-weight:400;cursor:pointer}
+table.pmx tr.sub th.l{padding-left:34px;color:var(--text-2);font-weight:400;font-size:11px;cursor:pointer;position:relative}
+/* CP91 A (the user 2026-12-20, "opsi A", mockup verification/pattern_scan/mockup_matrix_hierarchy_v1.html): a tree line from the
+   open family's glyph down its sub-patterns, a branch to each, └ at the last */
+table.pmx{--tree-line:color-mix(in srgb,var(--text-3) 45%,transparent)}   /* the mockup's #c9c9c9 on white, both themes */
+table.pmx tr.fr th.l{position:relative}
+table.pmx tr.fr.open th.l::after{content:"";position:absolute;left:20px;top:19px;bottom:0;border-left:1px solid var(--tree-line)}
+table.pmx tr.sub .tg{position:absolute;left:20px;top:0;bottom:0;width:12px;pointer-events:none}
+table.pmx tr.sub .tg::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--tree-line)}
+table.pmx tr.sub.last .tg::before{bottom:50%}
+table.pmx tr.sub .tg::after{content:"";position:absolute;left:0;top:50%;width:9px;border-top:1px solid var(--tree-line)}
 table.pmx tr.sub th.l.on{color:var(--text);font-weight:600}
 table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}#cvw .ser{transition:none}#cvw .ph0 .ring{transition:none}}
@@ -187,9 +199,11 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .tw th,.tw td{height:44px;padding:0 var(--px,6px);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
 /* CP77 (KS-01): every head on one line (table.ts fit gives its column the head's width and the sort mark's room) */
 .tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
-.tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;margin-left:3px;white-space:nowrap}
+.tw table.evg th{position:static;overflow:visible;background:none}.tw table.evg th .ar{position:absolute;margin-left:2px}   /* the sort mark in the room after its label, past its cell's edge where the next head leaves room (T9; UD540 A): the label stays over its figures and no column moves */
+.tw table.evg thead{position:sticky;top:0;z-index:2;background:var(--surface)}   /* the ground is the row's: a head's own ground covered the mark before it */
+.tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;white-space:nowrap}
 /* CP77: the dense size where the columns do not fit at the table's own (table.ts fit): the design system's dense table cell */
-.tw table.dense{font-size:var(--fs-12)}.tw table.dense th .ar{font-size:9px;margin-left:2px}
+.tw table.dense{font-size:var(--fs-12)}.tw table.dense th .ar{font-size:9px}
 .tw th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tw th.l,.tw td.l{text-align:left}
 .tw th:first-child,.tw td:first-child{padding-left:16px}.tw th:last-child,.tw td:last-child{padding-right:16px}
@@ -208,7 +222,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 /* the dialog and the toast */
 .backdrop{position:fixed;inset:0;background:color-mix(in srgb,var(--gray-900) 32%,transparent);display:grid;place-items:center;z-index:var(--z-modal);padding:16px}
 .dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-2xl);box-shadow:var(--shadow-lg);overflow:hidden}
-.wh{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}.wh b{font-size:16px}.wh span{font-size:13px;color:var(--text-3)}
+.wh{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border)}.wh b{font-size:16px}.wh span{font-size:13px;color:var(--text-3);min-width:0}.wh .x{flex:none}
 .x{font:inherit;font-size:18px;line-height:1;color:var(--text-2);background:none;border:0;border-radius:6px;width:28px;height:28px;cursor:pointer;padding:0;align-self:center}.x:hover{background:var(--hover);box-shadow:none}
 .db{padding:14px 18px;display:grid;gap:12px;overflow:auto}
 .prow{display:grid;grid-template-columns:180px 1fr;align-items:center;gap:12px;font-size:12.5px}.prow>span:first-child{color:var(--text-3)}
@@ -220,10 +234,15 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 /* the mockup's 1139 px less the shell's rail (56 px): a screen of 1152 px keeps the two columns, as the mockup at that width */
 @media (max-width:1083px){.top{grid-template-columns:minmax(0,1fr);height:auto}.top>.pn{height:auto}#cvw{flex:none;height:360px}.mxw{flex:none;max-height:420px}}
 /* a phone: the families' names whole (KS-01): their glyph and their count of shapes give way */
-@media (max-width:400px){table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}}
+@media (max-width:400px){   /* the longest name whole at 390 and 360, the counts with it (KS-01): the tree line under the chevron */
+  table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}table.pmx tr.fr th.l{padding-left:0;font-size:11px}table.pmx tr.fr th.l .cv{width:9px}
+  table.pmx tr.fr.open th.l::after,table.pmx tr.sub .tg{left:4px}table.pmx tr.sub th.l{padding-left:17px;font-size:10.5px}table.pmx tr.sub th.l svg.pgl{margin-right:4px}}
+@media (max-width:380px){html .mxw{padding:0 3px}table.pmx tr.sub th.l svg.pgl{margin-right:2px}}
 @media (max-width:640px){
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
-  table.pmx col.nm{width:47%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
+  /* a count of a thousand or more is wider than a phone's cell and read as another one ("1173" as "117", KS-01): "1.2k", the count in its title */
+  table.pmx td{font-size:10.5px}table.pmx .nf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.pmx .nk{display:inline}
+  table.pmx col.nm{width:41%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
   .head .actions{gap:8px}
   /* CP77 (KS-36, L9): the Candles switch under the legend, from the lines' left edge */
   .lgrow{flex-wrap:wrap}.lgrow .lgw{flex:1 1 100%}.lgrow .ctfw{margin-left:0;padding-left:16px}
