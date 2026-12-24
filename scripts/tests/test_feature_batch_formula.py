@@ -1,4 +1,4 @@
-"""EXEC-STOCKBIT-DAILY-SPEED UD545 (the user 2026-12-15: "Setuju UD545 sampai 272"; the condition "kita tidak mau
+"""EXEC-STOCKBIT-DAILY-SPEED UD545 (the user 2026-12-15: "Setuju UD269 sampai 272"; the condition "kita tidak mau
 mengorbankan kualitas data karena kecepatan"): Feature 02 and 06 have two formula texts while both paths exist,
 refresh_feature_02/06 (one ticker, unchanged) and feature_02_insert/feature_06_insert (many tickers, history statistics
 only for written rows, migration 20261215_020). The equality gate proved them equal for the texts below

@@ -499,7 +499,7 @@ The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=S
 ## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
 
 The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
-in SHADOW mode; earlier "Setuju UD545 sampai 272" and "Jalankan dulu langkah 2 dan 3").
+in SHADOW mode; earlier "Setuju UD269 sampai 272" and "Jalankan dulu langkah 2 dan 3").
 
 - **DRYRUN** (orc-test-runner job `a80116c2`, `scripts/onboarding/migration_job.py`,
   `verification/stockbit_daily_speed/apply_20261215/params_dryrun.json`, `dryrun.log`; one transaction, rolled back):
