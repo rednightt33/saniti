@@ -7,7 +7,8 @@ answers, the galleries' keys and the user's screenshot cases: an answer and the 
 Output: apps/edge-bff/chartpatterns/src/calibration.ts, which the profiles read (config.ts).
 
 How a limit is derived, the same for each (a limit passes a figure at or above it, `min`, or at or below it, `max`):
-- The answers: Y accepts; N, O and P refuse (no pattern, another pattern, wrong points); R (unsure) counts for neither.
+- The answers: Y accepts; N, O and P refuse (no pattern, another pattern, wrong points); R (unsure) counts for neither
+  side in Loose and against the picture in Strict (below).
 - Loose: the split of the figure that keeps the most Y and the fewest refusals (Y passing minus refusals passing),
   counted over the answers that pass every other limit (so a refusal another limit explains does not move this one);
   the limit sits halfway between the last value it keeps and the next value it refuses. With no refusal beyond the Y,
@@ -20,6 +21,12 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
 - Strict: keeps STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in Strict
   what the ninety-percent rule had dropped): it never refuses a picture the user accepted and refuses beyond the furthest
   one, never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
+- An unsure answer counts against a picture in Strict only (the user 2026-12-24 on gallery R8, CP159: "Strict tolak
+  ragu"; 14 of its 24 triples were answered unsure and none refused, so no limit could form): a limit with no refusal
+  beyond it moves to the furthest accepted picture when SUPPORT unsure pictures or more, which no other limit of Strict
+  refuses, lie beyond that picture. The limit with the most such pictures moves first and the count is taken again, so a
+  picture one limit explains moves no other. Loose is derived without the unsure answers. Doubles and triples only
+  (UNSURE): the wedge is at the user's checkpoint (CP153) and the continuation on hold.
 - The user's own screenshot cases (kind "case", answer Y) pass both profiles whatever the split says; a reading the user
   rejected on their own screenshot (a case answered N, O or P, e.g. a triple where they drew a double) is refused, by
   the one limit that costs the fewest accepted gallery pictures.
@@ -40,6 +47,7 @@ STRICT_KEEP = 1.0   # gallery R4 (Strict, the pages' default): at 0.9 Strict ref
 MIN_Y_STRICT = 10
 SUPPORT = 3         # accepted gallery pictures past a starting value before it loosens without a refusal to set it
 REFUSE = {'N', 'O', 'P'}
+UNSURE = {'R'}      # answers that count against a picture in Strict only (CP159); empty for the other families (`family`)
 TRIPLES = {'triple_bottom', 'triple_top'}
 # name in the profile, figure in the labels, side, whole number, which types it judges, what it is (for the file)
 LIMITS = [
@@ -168,6 +176,9 @@ def refuse_cases(items, loose, evidence):
 
 
 def derive(items):
+    doubt = [i for i in items if i['answer'] in UNSURE]
+    if UNSURE:                                  # Loose and the rest of Strict are derived without them
+        items = [i for i in items if i['answer'] not in UNSURE]
     loose = {}
     for lim in LIMITS:                          # start: no limit
         loose[lim[0]] = -math.inf if lim[2] == 'min' else math.inf
@@ -214,6 +225,26 @@ def derive(items):
             if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
                 t = min(t, c[lim[1]]) if lim[2] == 'min' else max(t, c[lim[1]])
         strict[lim[0]] = rounded(lim, t)
+    while doubt:                                # an unsure answer counts against a picture in Strict (the header)
+        best = None
+        for lim in LIMITS:
+            ys = [i[lim[1]] for i in kept if applies(i, lim)]
+            if len(ys) < MIN_Y_STRICT:
+                continue
+            q = min(ys) if lim[2] == 'min' else max(ys)
+            for c in items:                     # the user's cases pass
+                if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
+                    q = looser(lim, q, c[lim[1]])
+            q = rounded(lim, q)
+            if tighter(lim, strict[lim[0]], q) == strict[lim[0]]:
+                continue                        # the limit stands there already, or tighter
+            beyond = sum(1 for u in doubt if applies(u, lim) and not passes(u, lim, q) and all(passes(u, l, strict[l[0]]) for l in LIMITS))
+            if beyond >= SUPPORT and (best is None or beyond > best[0]):
+                best = (beyond, lim, q)
+        if best is None:
+            break
+        strict[best[1][0]] = best[2]
+        evidence.setdefault(best[1][0], {})['unsure_out'] = best[0]
     return strict, loose, evidence, len(kept)
 
 
@@ -269,14 +300,15 @@ LIMITS_A = [
 BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0, 'minBoxShape': 0, 'minShapeHeightAtr': 0} for p in ('strict', 'loose')}
 
 
-def family(limits, refuse, base):
-    """derive with another family's limits, refusals and starting values (the functions above read the globals)"""
-    global LIMITS, REFUSE, BASE
-    LIMITS, REFUSE, BASE = limits, refuse, base
+def family(limits, refuse, base, unsure=frozenset()):
+    """derive with another family's limits, refusals and starting values (the functions above read the globals); only the
+    doubles and triples count an unsure answer against Strict (UNSURE)"""
+    global LIMITS, REFUSE, BASE, UNSURE
+    LIMITS, REFUSE, BASE, UNSURE = limits, refuse, base, set(unsure)
 
 
 def block(name, title, items, limits, refuse, base, more=None, notes=()):
-    saved = (LIMITS, REFUSE, BASE)
+    saved = (LIMITS, REFUSE, BASE, UNSURE)
     family(limits, refuse, base)
     try:
         strict, loose, ev, kept = derive(items)
@@ -287,7 +319,8 @@ def block(name, title, items, limits, refuse, base, more=None, notes=()):
     for lim in limits:
         e = ev.get(lim[0], {})
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
-                     + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
+                     + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '')
+                     + (f'; Strict moved to the furthest accepted picture by {e["unsure_out"]} unsure pictures beyond it' if 'unsure_out' in e else '') + '.')
     lines += [f'   {x}' for x in notes]
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in {**d, **(more or {})}.items()) + ' }'
@@ -305,7 +338,7 @@ def wedge_share(items):
     best = None
     for share in sorted({k for i in items for k in (i.get('empty_runs') or {})}):
         at = [{**i, 'empty_run': (i.get('empty_runs') or {}).get(share)} for i in items]
-        saved = (LIMITS, REFUSE, BASE)
+        saved = (LIMITS, REFUSE, BASE, UNSURE)
         family(LIMITS_W, wedge_refuse(items), BASE_W)
         try:
             _, loose, _, kept = derive(at)
@@ -364,7 +397,8 @@ def render(items, witems=None, aitems=None):
     for lim in LIMITS:
         e = ev.get(lim[0], {})
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
-                     + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '') + '.')
+                     + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '')
+                     + (f'; Strict moved to the furthest accepted picture by {e["unsure_out"]} unsure pictures beyond it' if 'unsure_out' in e else '') + '.')
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']

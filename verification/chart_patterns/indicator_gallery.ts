@@ -41,6 +41,12 @@
                         engine's own limit for the last pair
                         (reversal.minSeparation), and the rest triples with every pair at that limit or over
 
+     --thirds <figure>  with --family reversal --plain, the triples the engine shows by one figure of their fingerprint (R9,
+                        CP160: time_symmetry, the shorter of the two distances between neighbouring tops or bottoms against
+                        the longer, after the user's sketch on R8), from every stock of the set: the triples not shown
+                        before are parted into three equal parts by that figure and a third of the pictures comes from
+                        each, so the page is what the engine shows and the low and the high end are both there
+
      --again <list>     pictures answered before, drawn again by the engine as it is, to be judged again (I8, CP148): a list
                         of gallery and picture, "S1:w20,K1:k01". Each is read from its key (stock, pattern id, the bar it was
                         cut at); a picture the limits refuse today is still drawn (the wedge's limits opened). The key says
@@ -63,7 +69,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM))), CLOSE = Number(opt('--close', '0')), CLOSE_TO = Number(opt('--close-to', '8')), NEAR = Number(opt('--near', String(CLOSE)));
+const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM))), THIRDS = opt('--thirds'), CLOSE = Number(opt('--close', '0')), CLOSE_TO = Number(opt('--close-to', '8')), NEAR = Number(opt('--near', String(CLOSE)));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
 const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
@@ -79,7 +85,7 @@ const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), cou
    its end; a random half of the stocks is far more than 24 pictures need */
 const shuffled = (draw: () => number): string[] => manifest.tickers.map((x: { ticker: string }) => [draw(), x.ticker] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).map((x: [number, string]) => x[1]);
 /* --close reads every stock: a triple with two tops or bottoms a few bars apart is rare (6 in a random half, R8) */
-const tickers = AGAIN ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE ? shuffled(r) : shuffled(r).slice(0, 150);
+const tickers = AGAIN ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE || THIRDS ? shuffled(r) : shuffled(r).slice(0, 150);
 for(const ticker of tickers){
   const all = load(ticker); if(all.dropped) continue;
   const split = all.T.findIndex(t => t >= manifest.split.test_from); if(split < 0) continue;
@@ -117,12 +123,20 @@ for(const ticker of tickers){
     const legShare = own.length > 1 && x1 > x0 ? (own[1].index - x0) / (x1 - x0) : null, long = legShare !== null && legShare >= FIRST_FROM;
     /* a triple's closer pair: the fewest bars between two neighbouring tops or bottoms */
     const ext = p.anchors.filter(x => x.role.startsWith('extreme')), closer = ext.length > 2 ? Math.min(...ext.slice(1).map((x, i) => x.index - ext[i].index)) : null;
-    const cell = CLOSE ? (closer === null ? 'middle' : closer <= CLOSE_TO ? 'close' : closer < cfg.reversal.minSeparation ? 'near' : 'apart') : FIRST ? (floorFall === null || legShare === null ? 'middle' : level && long ? ((p.fingerprint.size_atr as number) >= LONG_FROM ? 'long_flat' : 'middle') : !tall ? 'middle' : level ? 'short_flat' : long ? 'long_sloped' : 'middle') : TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
+    const cell = THIRDS ? (closer !== null && typeof p.fingerprint[THIRDS] === 'number' ? 'triple' : 'middle') : CLOSE ? (closer === null ? 'middle' : closer <= CLOSE_TO ? 'close' : closer < cfg.reversal.minSeparation ? 'near' : 'apart') : FIRST ? (floorFall === null || legShare === null ? 'middle' : level && long ? ((p.fingerprint.size_atr as number) >= LONG_FROM ? 'long_flat' : 'middle') : !tall ? 'middle' : level ? 'short_flat' : long ? 'long_sloped' : 'middle') : TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE) lt = Math.min(cut, p.anchors[0].index + (p.fingerprint.bars_inside as number));   // the bar the price left the wedge, as the engine read it
-    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL || FIRST || CLOSE ? cell : group, floorFall, firstLeg, legShare, closer, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL || FIRST || CLOSE || THIRDS ? cell : group, floorFall, firstLeg, legShare, closer, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
   }
+}
+/* --thirds: the triples in three equal parts by the figure, tops and bottoms kept apart inside each part */
+const cuts: number[] = [];
+if(THIRDS){
+  const all = [...(pools['triple 1'] ?? []), ...(pools['triple -1'] ?? [])].sort((x, y) => (x.fingerprint[THIRDS] as number) - (y.fingerprint[THIRDS] as number));
+  delete pools['triple 1']; delete pools['triple -1'];
+  all.forEach((p, i) => { const g = i < all.length / 3 ? 'low' : i < 2 * all.length / 3 ? 'mid' : 'high'; p.group = g; (pools[`${g} ${p.dir}`] ??= []).push(p) });
+  if(all.length >= 3) cuts.push(all[Math.ceil(all.length / 3) - 1].fingerprint[THIRDS] as number, all[Math.ceil(2 * all.length / 3) - 1].fingerprint[THIRDS] as number);
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count, pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
 const picked: Item[] = [], used = new Set<string>();
@@ -144,7 +158,7 @@ if(AGAIN){
 }
 const nLong = Math.min(FIRST, (pools['long_flat 1']?.length ?? 0) + (pools['long_flat -1']?.length ?? 0));
 const size = (c: string) => (pools[`${c} 1`]?.length ?? 0) + (pools[`${c} -1`]?.length ?? 0), nClose = Math.min(CLOSE, size('close')), nNear = Math.min(NEAR, size('near'));
-const parts: [string, number][] = CLOSE ? [['close', nClose], ['near', nNear], ['apart', 2 * PER]] : FIRST ? [['long_flat', nLong], ['short_flat', Math.ceil((2 * PER - nLong) / 2)], ['long_sloped', Math.floor((2 * PER - nLong) / 2)]] : TALL ? [['tall_flat', TALL], ['tall_sloped', PER - TALL / 2], ['low_flat', PER - TALL / 2]] : TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
+const parts: [string, number][] = THIRDS ? [['low', 2 * PER / 3], ['mid', 2 * PER / 3], ['high', 2 * PER / 3]] : CLOSE ? [['close', nClose], ['near', nNear], ['apart', 2 * PER]] : FIRST ? [['long_flat', nLong], ['short_flat', Math.ceil((2 * PER - nLong) / 2)], ['long_sloped', Math.floor((2 * PER - nLong) / 2)]] : TALL ? [['tall_flat', TALL], ['tall_sloped', PER - TALL / 2], ['low_flat', PER - TALL / 2]] : TIDY ? [['moved', TIDY], ['tidy', PER - TIDY / 2], ['uneven', PER - TIDY / 2]] : CHANGED ? [['redrawn', CHANGED], ['grown', CHANGED], ['as_before', 2 * (PER - CHANGED)]] : TRIPLES ? [['double', 2 * PER - TRIPLES], ['triple', TRIPLES]] : PLAIN ? [['any', 2 * PER]] : [['weak', PER], ['strong', PER]];
 /* never two pictures of one stock over the same bars: the engine can report one double or triple twice, with another bar
    as its neckline point (ERRORS M1019; R8 drew such a pair before this) */
 const span = (p: Item) => [p.offset + p.anchors[0].index, p.offset + (p.times.confirmed ?? p.anchors[p.anchors.length - 1].index)];
@@ -162,7 +176,7 @@ picked.forEach((p, i) => {
   key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, closer_pair_bars: p.closer ?? null, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
-fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, items: key }, null, 1));
+fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, ...(THIRDS ? { thirds: THIRDS, thirds_up_to: cuts } : {}), items: key }, null, 1));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
 const imgs: string[] = [];
@@ -184,7 +198,7 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian${AGAIN ? '. Semua gambar ini pernah Anda nilai di galeri sebelumnya; di sini digambar ulang oleh mesin terbaru. Nilai lagi seperti melihatnya pertama kali: jawaban baru menggantikan jawaban lama.' : `, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict.`} ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.${TIDY ? ' Tanda RAPI di judul = jarak antartitik (A ke C, B ke D, C ke E) hampir sama panjang; tanda ini tidak menolak apa pun.' : ''}</p>
+<h1>Galeri ${WHAT} (${TAG})</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga), harian${AGAIN ? '. Semua gambar ini pernah Anda nilai di galeri sebelumnya; di sini digambar ulang oleh mesin terbaru. Nilai lagi seperti melihatnya pertama kali: jawaban baru menggantikan jawaban lama.' : `, ${WEDGE ? 'tahun 2025 ke atas (set ujian akhir): belum pernah dipakai untuk mengatur batas' : 'sebelum 2025'}, tidak ada yang pernah Anda lihat. Ini hasil mesin terbaru di branch, profil Strict.`} ${MARKS} Chart berhenti di candle breakout. Nilai dari bentuknya.${WEDGE ? '' : ' Jawaban "Ragu" dihitung menolak untuk profil Strict (keputusan Anda 24 Des 2026).'}${TIDY ? ' Tanda RAPI di judul = jarak antartitik (A ke C, B ke D, C ke E) hampir sama panjang; tanda ini tidak menolak apa pun.' : ''}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${ASK}</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

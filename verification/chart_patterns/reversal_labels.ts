@@ -91,11 +91,12 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
   for(const a of rest){
     const [id, answer] = a.split('='), it = byId.get(id) as { ticker: string; patternId: string; type: string } | undefined;
-    if(answer === 'R' && !IND) continue;                               // unsure: counts for neither side of a limit
     if(!it) throw new Error(`reversal_labels: ${tag} ${id} is not in its key`);
     const { st, ps } = scan(dataset, it.ticker, key.profile === 'strict' ? 'strict' : 'loose', it.patternId, (it as { cut?: number }).cut), p = ps.find(q => q.id === it.patternId);
     if(!p) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
-    if(answer !== 'R') items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
+    /* an unsure answer (R) is kept with its figures: it counts for neither side in Loose and against the picture in
+       Strict (CP159, the user 2026-12-24: "Strict tolak ragu"; scripts/chart_pattern_limits.py) */
+    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
     row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, key.set ?? 'train');
   }
 }

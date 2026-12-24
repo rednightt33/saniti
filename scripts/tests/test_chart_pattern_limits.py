@@ -34,7 +34,7 @@ def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
     import json
     import chart_pattern_limits as L
     _, items = L.wedge_share(json.loads(L.LABELS_W.read_text())['items'])
-    saved = (L.LIMITS, L.REFUSE, L.BASE)
+    saved = (L.LIMITS, L.REFUSE, L.BASE, L.UNSURE)
     L.family(L.LIMITS_W, L.wedge_refuse(items), L.BASE_W)
     try:
         strict, loose, _, _ = L.derive(items)
@@ -51,7 +51,7 @@ def test_a_limit_without_a_refusal_loosens_only_on_enough_accepted_pictures():
     sys.path.insert(0, str(ROOT / 'scripts'))
     import chart_pattern_limits as L
     lim = ('minConverge', 'converge', 'min', False, None, '')
-    saved = (L.LIMITS, L.REFUSE, L.BASE)
+    saved = (L.LIMITS, L.REFUSE, L.BASE, L.UNSURE)
     L.family([lim], {'N'}, {'strict': {'minConverge': 0.2}, 'loose': {'minConverge': 0.2}})
     try:
         def limits(low):
@@ -60,6 +60,28 @@ def test_a_limit_without_a_refusal_loosens_only_on_enough_accepted_pictures():
             return strict['minConverge'], loose['minConverge']
         assert limits(L.SUPPORT - 1) == (0.2, 0.2)
         assert limits(L.SUPPORT) == (0.02, 0.02)
+    finally:
+        L.family(*saved)
+
+
+def test_an_unsure_answer_counts_against_a_picture_in_strict_only():
+    """CP159 (the user 2026-12-24: "Strict tolak ragu"): SUPPORT unsure pictures beyond every accepted one move Strict to
+    the furthest accepted picture, fewer move nothing, Loose never moves, and a family that does not count them (the
+    wedge, the continuation) is derived as before"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    lim = ('dtMinPairBars', 'pair_min', 'min', True, None, '')
+    saved = (L.LIMITS, L.REFUSE, L.BASE, L.UNSURE)
+    try:
+        def limits(unsure_at, unsure=('R',)):
+            L.family([lim], {'N'}, {'strict': {'dtMinPairBars': 1}, 'loose': {'dtMinPairBars': 1}}, unsure)
+            item = lambda answer, v: {'answer': answer, 'kind': 'gallery', 'type': 'triple_top', 'source': '', 'pair_min': v}
+            strict, loose, _, _ = L.derive([item('Y', v) for v in [7] * 4 + [12] * 16] + [item('R', v) for v in unsure_at])
+            return strict['dtMinPairBars'], loose['dtMinPairBars']
+        assert limits([5] * (L.SUPPORT - 1)) == (1, 1)
+        assert limits([5] * L.SUPPORT) == (7, 1)
+        assert limits([9] * L.SUPPORT) == (1, 1)            # unsure pictures among the accepted ones move nothing
+        assert limits([5] * L.SUPPORT, ()) == (1, 1)        # a family without the rule
     finally:
         L.family(*saved)
 
