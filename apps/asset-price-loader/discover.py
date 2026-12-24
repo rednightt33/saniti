@@ -27,6 +27,7 @@ TIERS = ["BINANCE", "BYBIT", "KUCOIN", "OKX", "GATE", "KRAKEN", "BITGET", "MEXC"
 QUOTES = {v: ["USDT", "USDC"] if v == "BINANCE" else ["USDT", "USD", "USDC"] for v in TIERS}
 # their traded value is nearly the same for unrelated coins (audit 2026-12-24): never chosen because they look busy
 UNPROVEN = {"MEXC", "HTX"}
+LATE = 3 * 86400                                              # a pair whose 4h candles begin this much after its days is used from then on
 WEEK, HALF, NEAR, TENTH = 7 * 86400, 0.5, 0.02, 0.1          # traded(): the window, the share of its 5m candles, the price, the value
 YEARS = 10
 DAY = 86400
@@ -229,7 +230,30 @@ def main() -> None:
         week = dict(pool.map(recent, symbols))
     for ps in pairs.values():
         prefer(ps, traded([p["symbol"] for p in ps], week, end))
+
+    def begins(symbol):
+        for attempt in range(4):
+            try:
+                return symbol, tv.fetch_bars(symbol, "4h", since=since, timeout=60)
+            except tv.SymbolError:
+                break
+            except Exception:  # noqa: BLE001
+                time.sleep(2 * attempt)
+        return symbol, ([], "unread")
+
+    firsts = [next((p["symbol"] for p in ps if daily.get(p["symbol"])), None) for ps in pairs.values() if len(ps) > 1]
+    with ThreadPoolExecutor(workers) as pool:
+        for symbol, (four, reason) in pool.map(begins, [s for s in firsts if s]):
+            daily[symbol] = from_intraday(daily[symbol], four, reason)
     json.dump(build(now, since, coins, found, refused, pairs, daily, errors), open(out, "w"), separators=(",", ":"))
+
+
+def from_intraday(daily: list[tuple], four: list[tuple], reason: str) -> list[tuple]:
+    """The days of a pair from where its 4h candles begin, when the source has no older ones (`server_end`) and has the days: the exchange
+    before it then fills every timeframe, not only the days (TRAC on Gate: days since 2024-04, 4h since 2025-11)."""
+    if not daily or not four or reason != "server_end" or four[0][0] <= daily[0][0] + LATE:
+        return daily
+    return [b for b in daily if b[0] >= four[0][0] - four[0][0] % DAY]
 
 
 def prefer(pairs: list[dict], symbol: str | None) -> None:

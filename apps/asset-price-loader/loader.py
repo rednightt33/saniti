@@ -325,9 +325,10 @@ def move(conn, manifest: dict, run_id: str) -> None:
     """UD565: the coins the manifest gives another exchange (`moved_from`: the pair they leave). Everything is read first; then the old
     candles go and the new ones come in one transaction, so a coin is never half moved. A coin that already left that pair, by an
     earlier run or by the user's button, is not touched. `derive` then builds its weeks and months again."""
-    now = dict(conn.execute("SELECT c.cmc_id, v.venue_symbol FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
-                            "WHERE c.status = 'active' AND v.role = 'primary'").fetchall())
-    todo = [a for a in manifest["assets"] if a.get("moved_from") and now.get(a["cmc_id"]) == a["moved_from"]]
+    now = {r[0]: r[1:] for r in conn.execute("SELECT c.cmc_id, v.venue_symbol, v.used_from FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
+                                             "WHERE c.status = 'active' AND v.role = 'primary'")}
+    goal = lambda a: next((p["symbol"], ts(p["from"])) for p in a["pairs"] if p["role"] == "primary")  # noqa: E731
+    todo = [a for a in manifest["assets"] if a.get("moved_from") and now.get(a["cmc_id"], [None])[0] == a["moved_from"] and now[a["cmc_id"]] != goal(a)]
     if not todo:
         return say("move_end", moved=0, kept={})
     auth, stop_at = full_history()
@@ -383,6 +384,8 @@ def read_coin(a: dict, since: int, cutoff: int, stop_at: float | None) -> tuple[
             bars, bad = keep(raw, tv.SECONDS[tf], cutoff, max(since, start or 0), p["to"])
             if error or (role == "primary" and not bars):
                 return [], f"{tf} {error or 'empty'}"
+            if role == "primary" and reason == "server_end" and raw[0][0] > max(since, start or p["first"]) + 3 * 86400:
+                return [], f"{tf} starts late"                    # a hole between the exchanges, or a shorter history
             out.append({"timeframe": tf, "symbol": p["symbol"], "bars": bars, "bad": bad, "reason": reason, "fetched": len(raw)})
     return out, None
 

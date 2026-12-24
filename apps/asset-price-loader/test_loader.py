@@ -255,6 +255,13 @@ def test_the_exchange_that_really_trades_is_chosen():
     assert [p["symbol"] for p in order] == ["GATE:A", "KUCOIN:A"]
 
 
+def test_an_exchange_is_used_from_where_its_intraday_history_begins():
+    days, four = [day(i) for i in range(100)], [(D0 + 60 * DAY + 4 * 3600 * i, 1, 1, 1, 1, 1) for i in range(9)]
+    assert discover.from_intraday(days, four, "server_end")[0][0] == D0 + 60 * DAY
+    assert discover.from_intraday(days, four, "server_limit") == days                      # the source has more, it only gives no more
+    assert discover.from_intraday(days, [day(2)], "server_end") == days
+
+
 def moving(symbol="GATE:AAAUSDT", old="BINANCE:AAAUSDT"):
     return {"asset_class": "CRYPTO", "since": D0 - 100 * DAY, "assets": [
         {"cmc_id": 1, "symbol": "AAA", "skip": None, "gap_pct": None, "overlap_days": None, "moved_from": old, "pairs": [
@@ -294,11 +301,14 @@ def test_a_coin_that_cannot_move_keeps_everything(db, monkeypatch, capsys):
     daily = tv.fetch_daily
     monkeypatch.setattr(tv, "fetch_daily", lambda s, **k: (daily(s)[0][4:], "end"))
     loader.move(db, moving(), "m2")
+    monkeypatch.setattr(tv, "fetch_daily", daily)
+    monkeypatch.setattr(tv, "fetch_bars", lambda s, tf, **k: (good(s, tf)[0][30 if tf == "4h" else 0:], "server_end"))
+    loader.move(db, moving(), "m3")
     out = capsys.readouterr().out
-    assert "TimeoutError" in out and "shorter_history" in out and state() == before
+    assert "TimeoutError" in out and "shorter_history" in out and "4h starts late" in out and state() == before
     monkeypatch.delenv("LOADER_ALLOW_ANONYMOUS")
     with pytest.raises(SystemExit):
-        loader.move(db, moving(), "m3")
+        loader.move(db, moving(), "m4")
     assert state() == before
 
 
