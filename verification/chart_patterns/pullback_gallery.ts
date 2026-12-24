@@ -52,7 +52,8 @@
 
    --outcomes-out <file> (CP180): for every pole of the sets read, with that limit opened, how its correction ended and
    the figures at each bar it was shown (the correction's bars over the pole's and its depth over the pole's height),
-   for measuring how often a continuation shown at a given reach goes on; and at the bar Strict first shows it, what the
+   for measuring how often a continuation shown at a given reach goes on (--part test: the poles that start in the
+   dataset's test period, read on the whole series; nothing is drawn from them); and at the bar Strict first shows it, what the
    bars up to it say (the pole's height and speed in average ranges, the pause's volume against the pole's, the pause's
    lean, the move before the pole, where the last close sits between the pause's low and the pole's end, how long ago
    the low was, the last bar's direction), for finding what tells a pause that goes on.
@@ -71,7 +72,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE,
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const TAG = opt('--tag', 'P1'), target = opt('--out'), seed = Number(opt('--seed', '5')), SETS = opt('--sets', 'idx_1h_300,idx_4h_300,idx_1d_300').split(','), ONLY = Number(opt('--stocks', '0'));
 const ENGINE = process.argv.includes('--engine'), OLD_DIR = opt('--old'), STATES_OUT = opt('--states-out'), STATES_IN = opt('--states-in');
-if(!target && !STATES_OUT) throw new Error('pullback_gallery: --out <file.html> (or --states-out <file.json>)');
+const TESTPART = opt('--part') === 'test';
+if(TESTPART && (target || STATES_OUT || !opt('--outcomes-out'))) throw new Error('pullback_gallery: --part test only measures outcomes (--outcomes-out): no picture is drawn from the test period');
+if(!target && !STATES_OUT && !TESTPART) throw new Error('pullback_gallery: --out <file.html> (or --states-out <file.json>)');
 const box = FLAG_V0.wave.box, LEVEL = box.maxBoxSlope;
 /* --engine: the continuation reader alone, Strict; the lengths' edges from the profile (the header) */
 const AROUND = process.argv.includes('--around'), LIMIT = FLAG_V0.wave.minReach, OUTCOMES = opt('--outcomes-out');
@@ -125,7 +128,7 @@ for(const set of STATES_IN ? [] : SETS){
   for(const ticker of ONLY ? tickers.slice(0, ONLY) : tickers){
     const s = loadFrom(dir, ticker);
     if(s.dropped || s.C.length < 300) continue;
-    const cutN = s.T.findIndex(k => k >= man.split.test_from), n = cutN < 0 ? s.C.length : cutN;
+    const cutN = s.T.findIndex(k => k >= man.split.test_from), n = TESTPART ? (cutN < 0 ? 0 : s.C.length) : cutN < 0 ? s.C.length : cutN;
     if(n < 300) continue;
     const bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
     const seenPole = new Set<string>();
@@ -173,6 +176,7 @@ for(const set of STATES_IN ? [] : SETS){
       for(const [id, list] of evs){
         const d: 1 | -1 = id.startsWith('continuation_up:') ? 1 : -1, rest = id.slice(id.indexOf(':') + 1), i0 = at.get(rest.slice(0, KL)), i1 = at.get(rest.slice(KL + 1, 2 * KL + 1));
         if(i0 === undefined || i1 === undefined || !(i1 > i0)) throw new Error(`pullback_gallery: cannot read the pole of ${id} (${set} ${ticker})`);
+        if(TESTPART && i0 < cutN) continue;                                 // the test period's own poles only
         const lo = (x: number) => d === 1 ? s.L[x] : -s.H[x], cl = (x: number) => d * s.C[x], top = d === 1 ? s.H[i1] : -s.L[i1], base = lo(i0), P = top - base;
         if(!(P > 0)) throw new Error(`pullback_gallery: no pole height for ${id} (${set} ${ticker})`);
         const shown: number[] = []; let end: State['end'] | null = null, endAt = -1;
@@ -231,6 +235,7 @@ for(const set of STATES_IN ? [] : SETS){
   }
 }
 if(OUTCOMES) fs.writeFileSync(OUTCOMES, JSON.stringify(outcomes));
+if(TESTPART){ console.log(JSON.stringify({ outcomes_out: OUTCOMES, part: 'test', sets: SETS, poles: outcomes.length })); process.exit(0) }
 if(STATES_OUT){
   fs.mkdirSync(path.dirname(STATES_OUT), { recursive: true });
   fs.writeFileSync(STATES_OUT, JSON.stringify({ manifests, counts, cells: [...cells] }));

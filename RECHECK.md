@@ -225,7 +225,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp167-second-way` | A triple top or bottom passes by a second set of derived limits (small or tight after a large move); answers on pictures another judge chose set that second way only | `3e5d8677` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
-| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp177-min-blade` | A continuation's main reading is shown only once its pause's reach (its bars and its depth, both against the pole) is enough; the limit is derived from the answers to the pullback galleries | `306ae3d2`, `4fa48611`, `81c0da4a` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp177-min-blade` | A continuation's main reading is shown only while its blade (from the pole's end to the price now: bars and the last close's depth, both against the pole) is long enough; the limit is derived from the answers to the pullback galleries | `306ae3d2`, `4fa48611`, `81c0da4a`, `74b3ef6e` | branch |
 
 ## Menunggu uji ulang: 857 item
 
