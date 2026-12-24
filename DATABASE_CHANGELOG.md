@@ -23,6 +23,8 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
   (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
   (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+  **Three more** (UD564, "drop this coin"): INIT 91,623, USDY 81,634 and MX 119,297 candles (292,554); run `75116cce`, read back 09:35 UTC: 509 active, 91
+  skipped, 48,924,261 candles, no FAIL verdict left.
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)

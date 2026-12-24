@@ -10989,6 +10989,27 @@ in its staleness check.
   versions in the log (`check_bar`).
 - **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
 
+### M1067 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; OPEN: UD565)
+
+- **Symptom:** BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's.
+- **Root cause (VERIFIED, `apps/asset-price-loader/discover.py`):** `_plan` takes the first exchange of the list that has daily bars, and the exchange with the
+  oldest day for the history before it. Neither asks whether the coin is traded there; one trade a day is a daily bar.
+- **General class:** a source chosen by rank or by age without a test that it is alive. It reaches the exchange of every later asset class,
+  the history before a switch (MON: Crypto.com), and the exchange the button Pindah proposes.
+- **Solution (proposed, UD565):** the first exchange of the list with half of the day's candles and a price within 2 % of the median.
+- **Evidence:** `verification/asset_door/audit_20261224.md`.
+
+### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; OPEN: the fix waits for the user's go)
+
+- **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
+  had all of them. They answered later: the next reconnect (09:38) compared 4,030 candles, 0 missed, 0 different. No price was lost; the weakness is that
+  the worker would not have noticed had they stayed silent.
+- **Root cause (VERIFIED in the code, `apps/asset-redis-worker/worker.py` `socket`):** the answers are counted once, for the log. A coin without one keeps
+  its old bars and its state `ready`, so nothing tells it apart from a quiet coin until the next reconnect (up to 6 hours). Why TradingView did not answer is
+  not known.
+- **General class:** a subscription taken for granted because the connection is open; every feed that asks many series on one socket.
+- **Solution (proposed):** a socket with a coin unanswered after 60 seconds is opened again, and the names go into the log.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
