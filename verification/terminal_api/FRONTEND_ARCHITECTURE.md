@@ -112,6 +112,9 @@ Parallel downloads of one ticker: 26 files, 1.55 MB, about 5 s from the sandbox.
 
 ## 8. Staged loading, Web Worker and screen-filling layout (EXEC-TERMINAL-UI-1026, 2026-10-26)
 
+- Since 2026-12-24 (UD600, UD601; `PAGE_LOAD_ARCHITECTURE.md` section 2): the references come with the `/bundle`
+  (`references`), EDGE's shell sends the last opening's requests before the page runs (`shared/opening-ask.ts`), the page
+  starts held until the shell confirmed the session, and it is shown once, complete (`src/app/firstView.ts`).
 - Loading (`src/data/live.ts`): session → ticker and broker references together with `POST /bundle` for the remembered
   ticker → one Web Worker (`src/data/worker.ts`, built as `assets/worker-*.js`, CSP `worker-src 'self'`) downloads and
   parses every file and answers price, broker, events in that order. `main.ts` draws on the price; `later()` hands the

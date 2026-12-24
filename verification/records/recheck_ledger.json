@@ -46950,6 +46950,86 @@
     "7c66ee4ed"
    ],
    "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/b3/REPORT_B3.md"
+  },
+  {
+   "key": "errors/M1080",
+   "finding_id": "M1080",
+   "title": "The Terminal opened on parts of a view the person had closed, then changed to the kept view",
+   "errors": [
+    "M1080"
+   ],
+   "finding": "The user, 2026-12-24: \"kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... Kemudian kita close. The website atau kita reload, sekilas atau sekelibat akan terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya.\" A recording of the reload (BULL 1D, the price chart maximised, the Alerts panel open) held the Flow Timeline's empty header, Broker activity, the words Volume and Bandar detector, EDGE's menu and tabs, and the price scale jumping, before the kept view.",
+   "fix_note": "terminal/src/app/firstView.ts (one reveal after every hold), main.ts, rail.ts, layouts.ts, drawings.ts, alerts.ts, events.ts, flow.ts, assets.ts, indicators.ts; static/edge-app.js room",
+   "author_test": "By its author only: tests/test_rights_first_paint_browser.py (22 cases, states from the storage registry), first_view.test.ts, screen recordings on the beta's own answers through a stand-in (one picture after the ring, before 5 to 9). Not deployed.",
+   "recheck_action": "Reload the Terminal in several kept states (maximised chart, full screen, folded and widened panels, the Alerts and Watchlist panels, a saved layout with drawings, compared stocks, two charts, 15M) and record the screen: after the ring one picture, nothing that changes but live prices. Also a slow connection, an answer that never comes, and a page opened in a background tab.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: pembukaan halaman (UD600, UD601)",
+   "fix_commits": [
+    "d34c5a0bc",
+    "d6a50e529",
+    "c64cd592f"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1080"
+  },
+  {
+   "key": "errors/M1081",
+   "finding_id": "M1081",
+   "title": "Opening the Terminal failed or waited 2 to 4 seconds while the database was busy",
+   "errors": [
+    "M1081"
+   ],
+   "finding": "The user's own opening of the beta on 2026-12-24 at 07:33:52 UTC: /bundle and three reference lists answered 503 after 2.05 to 2.18 s, the fourth still running at 3.97 s when the page was opened again. One opening made five grants at once under the account's one lock in terminal-api (lock_timeout 2 s), and the page did not ask again after the 503.",
+   "fix_note": "apps/terminal-api/app/main.py (/bundle references, grant_slow), terminal/src/data/live.ts (references in the bundle, one more try after a 503, an older terminal-api asked as before)",
+   "author_test": "By its author only: apps/terminal-api/tests (221 passed), opening_ask.test.ts, tests/test_opening_ahead_browser.py. Not deployed.",
+   "recheck_action": "Hold the account's lock for 1 and for 5 s while a Terminal opens: one grant, one second try, then the message. An old page against the new terminal-api, and the new page against the old one. The quota counts one file read per opening as before.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: pembukaan halaman (UD600, UD601)",
+   "fix_commits": [
+    "708e127ad",
+    "f09f9f089"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1081"
+  },
+  {
+   "key": "feature/UD601-opening-ahead",
+   "finding_id": "UD601",
+   "title": "The Terminal's opening travels with the shell (UD601 steps 2 to 4)",
+   "errors": [
+    "M1081"
+   ],
+   "finding": "Check: the shell sends, beside its own session read, what the tab's page asked at its last opening (shared/opening-ask.ts, key ml.open.ask with the session's write token) and starts the tab's frame held; nothing of it reaches a page when there is no session, the session still waits for the authenticator, another account signed in, or the plan lost the Terminal; the key goes at a sign-out and with another account; a held frame reads no storage and asks nothing; a changed ticker, timeframe or plan makes the page ask itself; no request is made twice; a panel that is folded, under the window or on another tab is built when it is seen; a hidden indicator has its values when it is switched on.",
+   "fix_note": "shared/opening-ask.ts, shared/workspace-tabs.ts, static/edge-app.js openingAhead, static/edge-client.js, terminal/src/app/firstView.ts, offCompute.ts warmUp",
+   "author_test": "By its author only: tests/test_opening_ahead_browser.py (9 cases), opening_ask.test.ts, first_view.test.ts, compute_job.test.ts; measured on the beta's answers through a stand-in (PAGE_LOAD_ARCHITECTURE.md section 2). Not deployed.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: pembukaan halaman (UD600, UD601)",
+   "fix_commits": [
+    "f09f9f089",
+    "d6a50e529",
+    "c64cd592f"
+   ],
+   "evidence": "EXEC.md EXEC-REFINE-23DEC UD601"
   }
  ]
 }

@@ -40,14 +40,16 @@ added to every request (`verification/page_load/README.md`).
 | 2 | The shell's seven scripts, `/edge-*.js?v=<hash>` | the document | edge-bff | for good: the name carries the content |
 | 2 | The session and the configuration (`/api/v1/auth/session`, `/api/v1/auth/config`) | a hint in the document, so with step 2, not after the scripts ran | edge-bff | no |
 | 2 | The page's script and style (`/<page>-app/assets/*`) | a hint in the document | edge-bff | for good (a hashed name) |
-| 3 | The frame's document (`/<page>-app/`) | the shell, once the session answered | edge-bff | checked every time |
+| 3 | The frame's document (`/<page>-app/`) | the shell, once the session answered (the Terminal of a workspace tab: with step 2, held, below) | edge-bff | checked every time |
 | 4 | The page's index (`/api/v1/<page>/index`) | a hint in the frame's document, so with it | edge-bff, from terminal-api | no: it says what is published now |
 | 4 | Every file whose name the page can tell before the index answers | the page's script (`shared/early-read.ts`) | edge-bff | checked every time (ETag is the sha256) |
 | 5 | The files the index names, by sha256 | the page | edge-bff: from its memory, else a grant from terminal-api and the bytes from the bucket | checked every time; a 304 costs no body |
 | 6 | The rest of a file published in parts | the page, after the first paint | as step 5 | as step 5 |
 
 Steps with the same number start together. What is left in a row is 1 → 2 → 3 → 4 → 5: the document, the session, the
-frame's document, the index, the files. Before M651 and M653 it was eight in a row (document, scripts, session,
+frame's document, the index, the files. For the Terminal of a workspace tab, in a browser that was signed in last time, it is
+1 → 2 → 5: the frame's document and its data request leave with the session read ("The Terminal's opening travels with the
+shell", below). Before M651 and M653 it was eight in a row (document, scripts, session,
 preferences and models, frame document, page script, index, files).
 
 **A page that also asks a worker** (Broker P&L, Leaderboard; UD203, ERRORS M656). The broker-pnl-worker sleeps when
@@ -87,8 +89,58 @@ Measured: locally (the worker's bench, 2026-12-11, files served from the same ma
 the load of the data, whether the service slept or stayed awake and dropped its data (UD203, the user's question of
 2026-12-12).
 
-**Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
-the session. Starting the frame before the session is known is a decision of its own (register UD199).
+**Why step 3 waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
+the session. The one exception is the Terminal of a workspace tab (the user 2026-12-24, UD601 step 3: "Bangun semuanya";
+it changes UD199's choice of 2026-12-11 for that page), next.
+
+**The Terminal's opening travels with the shell (UD601, the user's go 2026-12-24: "Bangun semuanya"; ERRORS M1081;
+`shared/opening-ask.ts`, `static/edge-app.js` `openingAhead`).** The page's first picture needs one answer of the data
+service and a few reads of the account, and it could ask only once its document and script had loaded and run. Now:
+- *What is asked is what was asked last time.* The page keeps, per workspace tab, the text of its `/bundle` request and the
+  addresses of the account's reads it made before it was shown (`ml.open.ask`, a `user` key: gone at a sign-out or with
+  another account). At the next opening on that tab the shell sends exactly those; the page takes an answer only when it is
+  about to ask for exactly that, else it asks itself. No rule about tickers, timeframes, plans or addresses is repeated in
+  the shell. An answer is kept in memory only, for one taker, 20 s at most.
+- *When.* Together with the shell's own read of the session, in a browser whose last session was an account's (the mark
+  `lastLogin`) and with that session's write token (kept beside the ask; it opens nothing without the session's own cookie).
+  The server decides on the cookie as for any request. No session, one that still waits for the authenticator, another
+  account, or a plan without the Terminal: the requests are ended and their answers dropped; another session of the same
+  account, or no token kept: sent once the session answered.
+- *The frame.* The tab's frame starts at the same time, held (`data-held`) and invisible: until the shell lets it go its
+  script reads no setting, asks nothing and draws nothing. The live site has no workspace tabs yet, so there only the
+  requests leave early, not the frame.
+- *One grant.* `/bundle` with `"references"` answers the ticker's files and the reference lists in one transaction; five
+  requests waited for one another on the account's lock before. A 503 is asked once more by the page. An older terminal-api
+  refuses the key and the page asks as before.
+- *One read, every reader.* The shell and the page's parts share one answer per address while the page opens
+  (`edge.ahead`): the alerts list was read five times an opening.
+Guard: `tests/test_opening_ahead_browser.py` (every storage call and request of a held frame, every address read, no
+figures for a session that is not there), `terminal/tests/data/opening_ask.test.ts`.
+
+**The Terminal is shown once, complete (UD600, the user's go 2026-12-24; ERRORS M1080, KNOWN SLOP KS-33;
+`terminal/src/app/firstView.ts`).** Its document shows only the loading ring (`<html class="view-pending">`) until the page
+is built from every kept setting and what its first picture shows has answered: the drawings, the events' rail, a broker line
+that rescales the prices, the logo, the text font. Nothing is painted from a default and corrected later, so the list of parts
+does not matter: whatever is kept is there. What does not come in time never keeps the page back: 600 ms after the build at
+most (`HOLD_MS`), 150 ms for an indicator computed beside the page (`BESIDE_MS`). While nobody sees the page each part is
+drawn once, by its newest redraw (`drawOnce`); a panel that is folded or under the window's edge, and an indicator that is
+switched off, are drawn when they are seen or after the page (`seenOnly`, `whenShown`). The shell's menu and tab strip are
+hidden from its first frame on a page that opens on the Terminal, not slid away (`static/edge-app.js` `room`). Guard: `tests/test_rights_first_paint_browser.py`, whose
+states come from the list of kept keys.
+
+Measured 2026-12-24 on the beta's own answers (a stand-in in front of the beta: the code of `9f1244f9` against this one; the
+user's layout, BULL 1D, a maximised chart with nine indicators; 200 ms added to every request, reloads in turns, a recording of
+the screen; this container draws in software, slower than a person's computer):
+
+| After a reload | Before | After |
+|---|---|---|
+| The frame's document asked | 448 ms | 253 ms |
+| The data service's answer read | 1,129 ms | 722 ms |
+| The chart built | 1,299 ms | 898 ms |
+| The chart first seen | 1,443-1,718 ms, not complete | 1,634-1,667 ms, complete |
+| The last change of the picture | 1,993-2,068 ms | 1,634-1,667 ms |
+| Different pictures after the ring | 5 to 9 | 1 |
+| Requests to `/api/` | 22 | 14 |
 
 **The frame takes the shell's session (ERRORS M821 B, the user's go 2026-12-17: "jalankan ini").** Since step 3 starts a
 frame only after the shell's session read answered, the shell already holds that answer when the page's script runs. A
@@ -113,7 +165,8 @@ timeframes; the built page draws the same again. The ticker a page opens on come
 170-220 ms before the chart; on the code before, every case drew a part and then changed it (a visitor's panels open
 then gone, a kept ticker after MAPI, the timeframes D then D W M).
 
-**What the browser already knows is drawn with the first paint (ERRORS M1007, EXEC-REFINE-17DEC RF45, KS-33).** The parts of
+**What the browser already knows is drawn with the first paint (ERRORS M1007, EXEC-REFINE-17DEC RF45, KS-33; since UD600
+these paints happen behind the ring, above, and spare work at the build).** The parts of
 the live Terminal that depend on this browser's settings and not on the ticker's data are drawn by `main.ts` `chromeFirst` in
 the page's first script, before any read answers: no exchange label, the icon rail (`rail.ts` `railFirst`), the drawing tools'
 column (`drawings.ts` `drawBarFirst`), the Alert, arrangement, Layout (named from the open layout) and Full screen buttons, and
@@ -169,7 +222,8 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 - Which first reads belong to which page is registered beside the routes (`shell_files.first_read`, in
   `app.state.first_reads`): `PageFiles.routes` registers every page-file family's index; the Backtest registers its
   catalog and the Screener's (`app/backtest.py`), the Screener its catalog, universe, saved screens, own metrics and
-  watchlist (`app/screener.py`), the Terminal its four reference lists (`main.py`, beside the relay). The user
+  watchlist (`app/screener.py`). The Terminal's four reference lists were named too until UD601 step 1 (2026-12-24): they come
+  with its `/bundle` now, so its document names none. The user
   2026-12-11, UD199: "Go with option B". `tests/test_first_reads.py` holds each list to what the page's source asks at
   its start, and opens a page in Chromium to see each read asked once, by the hint.
 - A hint is consumed only by a request the same in address, method and credentials, and **not by a conditional one**: a
@@ -179,7 +233,8 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 - A hint is consumed only inside the document that carries it. A `prefetch` in the shell is not reused by the frame
   (measured in Chromium), which is why the frame's document carries its own.
 - Not hinted: a read whose address depends on the page's state (the Backtest's and the Terminal's `/bundle`, a POST for
-  the shown ticker; the Terminal's drawings of the shown ticker).
+  the shown ticker; the Terminal's drawings of the shown ticker). The Terminal's leave with the shell instead, as its last
+  opening asked them (section 2, "The Terminal's opening travels with the shell").
 
 ## 4. What is kept, and where
 
@@ -289,8 +344,7 @@ read the session again and downloaded its broker files beside its price. Now:
 - **C.** A frame's data worker downloads its broker and events files after its price is read (`data/worker.ts`
   `priceFirst`), so its candles do not wait behind them. The broker files are still read: each chart's legend line shows
   Net and Cumulative. Chart 1 and the Terminal of one chart start them with the price, as before.
-- The four reference lists of the frame are still asked (from the browser's cache; not on the frame's path to its first
-  draw, as measured).
+- The reference lists of the frame come with its own `/bundle` (UD601 step 1, 2026-12-24), no longer by four requests.
 - Checked on the stand-in: the frame starts 90 ms after chart 1's page, before chart 1 is drawn (192 ms), and reads no
   session (`multichart_check.mjs`). On the beta after the deploy (`80f1289a`, the same probe, three reloads and a first
   visit): chart 2 starts 130-149 ms after the page (before 585-889 ms) and is drawn at 1.07-1.38 s (before 1.31-1.83 s),
@@ -309,17 +363,17 @@ read the session again and downloaded its broker files beside its price. Now:
 
 ## 8. What is still open
 
-- **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the
-  user 2026-12-11, UD199 "Go with option B": the first-read hints only; a signed-out visitor would see a page start to
-  load before the sign-in page).
+- **The frame's document waits for the session** (step 3) on every page but the Terminal of a workspace tab (UD601 step 3,
+  2026-12-24, which starts it held, and only in a browser that was signed in last time: no visitor sees a page start). The
+  other pages keep UD199's option B of 2026-12-11: the first-read hints only.
 - **The Terminal's catalogs are not first reads** (ERRORS M821, asked as SY21): the three catalogs the Terminal reads for
   its rights (`/api/v1/catalog/indicator`, `flow_indicator`, `dataset`) answer a visitor too (`auth.visitor`), so
   `shell_files.needs_of` finds no capability and names no hint (fail closed), and a visitor gets no hint at all
   (`auth.holder` is None, UD199). With the shell's session taken (above) they start as soon as the page's script runs.
-- **One opening makes five grants under one lock** (measured 2026-12-24, ERRORS M1081): the bundle and the four reference lists
-  each take the account's lock in terminal-api, so on a busy database they wait for one another and fail after 2 s; the page
-  does not ask again. `/api/v1/alerts` is read five times and `/alerts/settings` twice per opening. Asked as UD601, with the
-  early start of the first reads.
+- **A grant of terminal-api still waits for the account's lock** when another request of the account is slow (ERRORS M1081): one
+  grant an opening since UD601 step 1, asked once more after a 503. Why the first grant is slow while a Stockbit round writes is
+  suspected, not proven (M1033); terminal-api logs the time of each step of a grant over 500 ms (`grant_slow`). UD547 (the
+  round's short read) is the other half.
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

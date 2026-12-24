@@ -51,7 +51,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    (M651 B: the preferences come in the session answer, the model list is not waited for). A read whose address the
    server can tell when it answers a document is named in that document, so the browser starts it with the document
    instead of after a script ran: the shell's page names its session and configuration reads and the files of the page's
-   frame, a frame's document names the index it reads first (only to a session that may read it;
+   frame, a frame's document names the index it reads first (only to a session that may read it; the Terminal's first
+   reads leave with the shell's own, as its last opening asked them, UD601;
    `apps/edge-bff/app/shell_files.py`, `main.py` `page_app`; ERRORS M653 items 1 and 2, the user 2026-12-11: "A dan B
    bangun"). A new page family gets its hint by registering its index route (`app/pages.py` `routes`), nothing else.
    A file that grows with history is published in parts: the part the first view needs, read with the index, and the
@@ -216,7 +217,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   after its document arrived and the Screener's catalog only after that answer, and the Terminal its four reference lists
   130-170 ms after). On the beta since `0dffd22f`: the first read starts 3-6 ms after the frame's document (before 32-203
   ms) and is done 100-225 ms after it (before 132-361 ms), for about 10 ms more on the document (ERRORS M653, "UD199 (b)").
-  The frame's document still waits for the session (not chosen). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
+  The frame's document still waits for the session (not chosen; since UD601 step 3, 2026-12-24, the Terminal's of a workspace tab
+  does not). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
+- **The Terminal's opening (UD600, UD601; ERRORS M1080, M1081; the user 2026-12-24: "Bangun semuanya").** Measured on the beta's
+  answers through a stand-in, before (`9f1244f9`) and after, reloads in turns at 200 ms a request, a screen recording (the
+  user's layout, BULL 1D, nine indicators, a container without a graphics card): the chart is built after 898 ms (1,299), the
+  picture is complete after 1,634-1,667 ms (1,993-2,068) and is drawn once (5 to 9 different pictures before); 14 requests to
+  `/api/` (22). The chart is first seen 0.1 s later at the median than its first, incomplete picture before (1,523 ms).
+  PAGE_LOAD_ARCHITECTURE.md section 2 has the table. A new part of the page's first picture passes `holdView` (an answer it
+  waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183

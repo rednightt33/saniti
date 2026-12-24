@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 216 item
+## Fitur baru menunggu cek pertama: 217 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -241,8 +241,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | branch |
 | Update broker Stockbit | `feature/feature-batch-runner` | The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD588) | `86c924169` | branch |
 | Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581) | `7c66ee4ed` | branch |
+| Terminal: pembukaan halaman (UD600, UD601) | `feature/UD601-opening-ahead` | The Terminal's opening travels with the shell (UD601 steps 2 to 4) | `f09f9f089`, `d6a50e529`, `c64cd592f` | branch |
 
-## Menunggu uji ulang: 941 item
+## Menunggu uji ulang: 943 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -535,6 +536,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Pintu aset (crypto) | EXEC-ASSET-DOOR | 6 | 0 | 0 | 6 | 0 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 0 | 3 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
+| Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2912,11 +2914,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M752` | railway.ts left broker-pnl-worker and its cache volume out of its resources list; a config apply would have deleted them | `f37f87a8c`, `fa79c3783` | bukan kode | M752 | 0 |
 
+### Terminal: pembukaan halaman (UD600, UD601) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1080` | The Terminal opened on parts of a view the person had closed, then changed to the kept view | `d34c5a0bc`, `d6a50e529`, `c64cd592f` | branch | M1080 | 0 |
+| `errors/M1081` | Opening the Terminal failed or waited 2 to 4 seconds while the database was busy | `708e127ad`, `f09f9f089` | branch | M1081 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 941 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 943 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2924,9 +2933,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 122 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 216 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 217 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1741** |
+| **Total** | | **1744** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

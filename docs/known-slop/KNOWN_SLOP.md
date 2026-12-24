@@ -551,7 +551,10 @@ names what to measure.
   the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
   M1080 (the user, 2026-12-24: the same page again, for what that list did not name: a maximised chart opened with the Flow
   Timeline's empty header, the Alerts panel opened as Broker activity, sample text of the shipped markup): take the states to
-  record from the list of kept view keys, never from the parts seen last time.
+  record from the list of kept view keys, never from the parts seen last time. Its fix paints nothing early at all: the page is shown
+  once, when it is built from everything kept (`terminal/src/app/firstView.ts`); a screen recording of a reload holds the ring,
+  then one picture. The same recording found a word of the class the fix itself had brought: "Loading earlier broker data"
+  for a tenth of a second behind a picture that was right without it, now said only after 600 ms (`sayWhenLate`).
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
   the first paint and the built page share, so the two cannot differ:
   ```ts
