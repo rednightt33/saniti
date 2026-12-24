@@ -404,7 +404,10 @@ before step 9.
      can place a limit anywhere; that grid is the sample's design and never a limit of the engine. It reads the
      datasets `idx_1h_300`, `idx_4h_300` and `idx_1d_300`, each cut at its manifest's `test_from` (2025-01-01 for all
      three: the hourly sets are pulled with the same split as the daily one, so that no picture comes from the locked
-     final-test period). With `--engine` (gallery P2, CP176) the pictures are not a grid over poles but what the ENGINE
+     final-test period). With `--engine --listed` (gallery P5, CP184: the user asked what the engine of the branch
+     detects) nothing is spread at all: the pictures are a random draw of what the engine lists as a Continuation,
+     both readings, in proportion to how many bars each is listed (what a page shows at a random moment), 12 a class
+     of market; it is the gallery that shows defects no targeted gallery looks for. With `--engine` (gallery P2, CP176) the pictures are not a grid over poles but what the ENGINE
      itself shows inside a pause: every bar at which its events say main's reading of the continuation is shown
      (forming or awaiting), spread over the class (stocks, crypto), four lengths whose edges are the engine's own (the
      first bar it shows a correction, the first bar the engine before CP175 had dropped it, the last bar it shows one,
