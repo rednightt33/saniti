@@ -227,6 +227,11 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   1.9 s in the same container (five reloads), 12 to 14 requests.
   PAGE_LOAD_ARCHITECTURE.md section 2 has the table. A new part of the page's first picture passes `holdView` (an answer it
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
+- **Another ticker in the Terminal, another row in the Screener (ERRORS M1086, M1087; the user 2026-12-24).** Measured on the beta,
+  open until UD604 and UD605: the Terminal's new candles after 1.8-2.2 s on 1D (0.9-1.5 s before `2d0e8307f`), the Screener's new chart
+  after 0.24-0.30 s, empty meanwhile. Work beside the page (rule 9) was looked at for the other pages the same day (longest block at opening):
+  Overview 14 ms, Leaderboard 56, Radar 70, Broker P&L 105, Pattern Scan 224, Sector, Watchlist, Screener, Backtest and Alerts none. The two
+  largest are drawing, not a computation (a CPU profile: no function over 33 ms), so a worker would not shorten them.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183

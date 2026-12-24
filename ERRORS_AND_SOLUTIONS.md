@@ -22496,3 +22496,44 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   lines as they are now.
 - **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
   `apps/screener-worker/tests/onboarding_pointers.test.ts`.
+
+### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; open, UD604)
+
+- **Symptom:** a pick in the symbol search until the new candles are on the screen (the beta's data, the user's layout, a container without
+  a graphics card, a screen recording). 1D: a ticker not opened before 2.0-2.2 s, one opened before 1.8 s, where `9f1244f9` (the beta until
+  12:18 UTC that day) shows them after 1.4-1.5 and 0.9-1.1 s. 15M: 2.5-3.0 and 2.0-2.6 s. Every pick, on a chart tab, the watchlist or an alert.
+- **Verified cause, the regression:** the rule of M1080 (the page is shown once, complete; `d34c5a0bc`, on the beta since `2d0e8307f`). A pick
+  loads the whole page again (`location.reload()` in `app/search.ts`, `app/rail.ts`, `app/grid/coordinator.ts`), so the rule made for an
+  opening runs at each one: on 1D the chart is built after 0.7-1.3 s and stays hidden 0.8-1.1 s more. The cap (`HOLD_MS` 600) counts
+  only the waiting for answers, not the rounds of drawing after it.
+- **Verified cause, the older part:** the load itself. The screen goes blank, the script starts again, the session, the lists and 68 logos are asked
+  for again (73 requests to `/api/`), and the page is built from nothing. A timeframe has been changed in place since
+  EXEC-TERMINAL-SESSION-TOGGLE (`main.ts` `switchTimeframe`); a ticker never was.
+- **General class (KS-24, KS-13):** a change of what is shown made by loading the page again, so everything that belongs to an opening is paid at
+  every change. Same mechanism: the Return chart, a saved layout on another ticker, a cell of the chart grid. Not reached: a timeframe, a new live
+  candle (both built in place), the other EDGE pages (each draws its own change).
+- **Measured in a scratch copy, not in the repository:** the pick through `switchTimeframe`'s path with another symbol: 1D 1.1-1.5 s for a new
+  ticker and 0.6-0.7 s for one opened before, 15M 1.4-2.0 and 0.8-1.0 s; 6 requests instead of 73 for one opened before; the old chart stays with the
+  ring meanwhile. The broker lines join 0.3-1 s later, as after a timeframe switch. What is left for a new ticker is its files' answer: about
+  0.13 s for the links and 0.5 s for the store.
+- **Proposed (UD604):** the pick built in place for every way to choose a ticker, a failure loads the page as today; what an opening waits for stays
+  M1080's. Not proposed: taking M1080 back for a pick, which gives the old times and the flash of parts again.
+- **Lesson:** a rule on how the page opens is measured at everything that loads the page, a ticker first; M1080 was measured at a reload only.
+
+### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; open, UD605, UD606)
+
+- **Symptom (measured on the beta, the user's 1h screen, 12 picks):** the chart goes at once and the new one comes 0.24-0.30 s later, for a stock
+  already seen too. The first chart after the worker started took 2.2 and 3.0 s (the user's own, 09:33 and 08:23 UTC).
+- **Verified cause, every pick:** the worker computes a preview in 3-7 ms (its log). The rest is the page: a fixed 120 ms wait before it asks (made
+  for typed edits, `screener/src/preview.ts` `askPreview`), the way to the server and back (95-150 ms), and `renderDetails` that removes the
+  old chart before the answer is there. No answer is kept in the page.
+- **Verified cause, the first one:** the worker sleeps after about ten minutes without a request (EXEC-U4-WORKERS, the user's cost
+  decision). Six starts on 2026-12-23/24: 20 to 44 s until it can answer; the bars of an intraday timeframe are read at the first chart that
+  needs them (2.2-3.0 s) and dropped after 15 idle minutes (UD177). Not a defect: a price of the sleep, which the page tells.
+- **General class (KS-13):** what the person will ask next is known (the row under the pointer, the next row) and nothing is prepared. Same mechanism:
+  Pattern Scan's window of the next stock, the Watchlist's stock panel. Not the same: a Terminal ticker, whose files count in a plan's quota
+  (PAGE_PERFORMANCE.md rule 7).
+- **Measured in a scratch copy, not in the repository:** no wait for a click, answers kept, the row under the pointer and the next two asked for ahead:
+  the new chart after 11-18 ms when it was prepared (9 of 12 picks), 138-154 ms when not. To solve in the build: a request made
+  ahead must not push out the click's own (one 409 `PREVIEW_REPLACED` seen), so it needs an order of its own.
+- **Proposed:** UD605 (the page; no Railway cost), UD606 (the start; a cost decision).
