@@ -46659,12 +46659,13 @@
    "run": "",
    "finding_id": "F0-F2",
    "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
-   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing.",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back.",
    "errors": [],
    "fix_commits": [
     "ee26ddf9",
     "38386013",
-    "77e5d864"
+    "77e5d864",
+    "d9537db6"
    ],
    "fix_note": "",
    "runs_on": "branch",

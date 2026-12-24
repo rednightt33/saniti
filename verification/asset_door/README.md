@@ -17,6 +17,9 @@ The user: "Go F0 sampai F2". Service `asset-price-loader`, cutoff 2026-12-24 05:
 - **Exchanges in use:** Binance 282, KuCoin 80, Bybit 69, Gate 48, Kraken 20, MEXC 13, OKX 10, Bitget 3, HTX 3, Coinbase 1, Crypto.com 1.
   291 coins begin on an older exchange.
 
+**After this report the user took 12 coins out** (USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP; UD558, 2026-12-24): 862,990 candles
+deleted, 518 coins stay. The table, the counts above and the list below are from before that.
+
 ## The 14 FAIL
 
 | Coin | Why |

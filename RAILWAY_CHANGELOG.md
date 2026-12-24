@@ -18,6 +18,7 @@
   seconds; its report wrongly called seven exchanges down (ERRORS M1042, fixed in `e88c30a5`). `d52427ad` (07:48 UTC, with the schedule; Run
   Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
   scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
+- **asset-price-loader `1e21dc4d`** (08:06 UTC, `LOADER_STEPS=migrate,seed,quality,report`): takes out the 12 coins the user dropped (UD558).
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.
