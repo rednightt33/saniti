@@ -28060,7 +28060,10 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   beta) dan upload alert-worker; (4) variabel baru dicatat di `.railway/railway.ts`; (5) tes nyata di akun admin.
 - 2026-12-24: user membuat bot **EDGE Alerts** (@EDGEAlertsPublicBot) dan memasang `TELEGRAM_ALERT_BOT_TOKEN` di edge-bff
   (dibaca ada dan bentuknya benar; edge-bff-live tidak punya). Kode beta yang berjalan belum membacanya. `main` `f19fa3c4`
-  (EXEC-REFINE-23DEC) digabung ke branch dan diuji ulang; nomor milik branch ini diganti (M1026, M1027, UD543-UD545).
+  (EXEC-REFINE-23DEC) digabung ke branch dan diuji ulang; nomor milik branch ini diganti (M1026, M1027, UD543-UD545). Hasil
+  gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
+  dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
+  Deploy ke beta menunggu konfirmasi user.
 - Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
   itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
 
