@@ -123,10 +123,11 @@ export function openingOn(o: { source: Source; unit: string | null | undefined; 
   if (isPriceLevel(o.source, o.unit)) return { field: 'close', op: crossesOneWay(o.source) ?? 'crosses' };
   return o.unit === 'raw_volume' ? { field: 'volume', op: 'crosses' } : null;
 }
-/** the upper and lower line of one indicator (Bollinger, Keltner, Donchian, VWAP's bands, a smoothing's), by their names */
+/** the upper and lower line of one indicator (Bollinger, Keltner, Donchian, VWAP's bands), by their names: `upper`, `upper1`. Not a
+    smoothing's (`smooth_upper`), which is drawn only when the person chose it */
 export function channelPair<T extends { source: Source }>(outs: readonly T[]): { upper: T; lower: T } | null {
   const out = (x: T) => x.source.kind === 'price' ? '' : x.source.output;
-  for (const u of outs) if (/upper/.test(out(u))) { const l = outs.find(x => out(x) === out(u).replace('upper', 'lower')); if (l) return { upper: u, lower: l } }
+  for (const u of outs) if (/^upper\d*$/.test(out(u))) { const l = outs.find(x => out(x) === out(u).replace('upper', 'lower')); if (l) return { upper: u, lower: l } }
   return null;
 }
 /** an indicator's title as its name and its settings ("Buy VWAP · Rolling", "Top 3 net buyers, Regular, 20D"), so a long one takes

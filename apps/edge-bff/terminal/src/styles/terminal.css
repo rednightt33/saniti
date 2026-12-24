@@ -2615,10 +2615,11 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-sel .al-v,.al-sel .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .al-sel .al-k,.al-sel .al-pick-k{color:var(--text-3);font-weight:400;white-space:nowrap}
 .al-sel .al-pick-pre{flex:none}
-/* UD546 (ERRORS M1028; the user's mockup of 2026-12-24): a name its box cannot hold on one line stands whole on two: the
+/* UD546 (ERRORS M1032; the user's mockup of 2026-12-24): a name its box cannot hold on one line stands whole on two: the
    indicator, its settings in grey under it; the box grows. A fixed box (an edited alert's condition, a pane's name) wraps */
 .idlg button.idlg-in.al-pick.al-sel.al-two,.idlg .al-sel.al-fixedbox{height:auto;min-height:36px;padding-top:7px;padding-bottom:7px}
 .al-sel.al-two .al-pick-t,.al-sel.al-fixedbox .al-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+.idlg.al-dlg .al-stack > button.idlg-in.al-pick,.idlg.al-dlg .al-stacked > button.idlg-in.al-pick{flex:none}   /* one above the other each is as high as its words (a phone's rule shares a row's width, which cut the second line) */
 .al-pick-s{display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--text-3)}
 .al-sel > .al-pick-chev{width:14px;height:14px;flex:none;color:var(--text-2)}
 .idlg .al-sel.al-fixedbox{background:var(--sel);border-color:transparent;cursor:default}

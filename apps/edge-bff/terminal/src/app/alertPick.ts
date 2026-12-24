@@ -129,7 +129,7 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
   };
   return btn;
 }
-/** UD546 (ERRORS M1028, KNOWN SLOP KS-01): the words of each choice under `root` as its box holds them: on one line where they
+/** UD546 (ERRORS M1032, KNOWN SLOP KS-01): the words of each choice under `root` as its box holds them: on one line where they
     fit; an indicator's name with its settings under it, in grey, where they do not (`two`: false measures the one line
     only); any other long name on as many lines as it needs. */
 export function fitNames(root: HTMLElement, two = true) {

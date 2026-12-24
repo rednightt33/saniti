@@ -302,13 +302,18 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, src: AlertSourceOption, bands: readonly BandSide[], pre?: string) => {
     const lines = offered.filter(s => s.kind === 'value' && s.id !== src.id && s.unit !== null && s.unit === src.unit
       && !(o.scope && src.source.kind === 'price' && s.source.kind === 'price'));
-    const which = pick([{ v: 'value', t: 'Value', ...(pre ? { pre } : {}) }, ...lineOpts(lines, isPriceField(src.source) ? bands : [], pre)],
+    // a bound says Upper or Lower before its line: not again after it ("Upper Buy VWAP · Rolling band", "Upper BB (20, close, SMA, 2)")
+    const once = (x: PickOpt) => !pre || !x.sub?.startsWith(pre) ? x : { ...x, sub: x.sub.slice(pre.length).trim() };
+    const which = pick([{ v: 'value', t: 'Value', ...(pre ? { pre } : {}) }, ...lineOpts(lines, isPriceField(src.source) ? bands : [], pre).map(once)],
       id, label, x => { setId(x); paint() }, 'al-sel');
     return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
 
-  /** UD546: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way */
-  const turn = (c: CondState) => { const src = byId.get(c.src), t = c.op === 'crosses' && src ? targetOf(c.target, c.value) : undefined;
+  /** UD546: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way; and from one
+      such line to the other (`was`), Crossing Up turns to Crossing Down */
+  const turn = (c: CondState, was?: Source) => { const src = byId.get(c.src), now = byId.get(c.target)?.source, k = crossesOneWay(now);
+    if (k && c.op === crossesOneWay(was)) { c.op = k; return }
+    const t = c.op === 'crosses' && src ? targetOf(c.target, c.value) : undefined;
     if (src && crossOff(src.source, t)) c.op = crossesOneWay(src.source.kind === 'price' ? t as Source : src.source) ?? c.op };
   /** UD541 A (the user 2026-12-24: "4A"; picture "Kunci tanggal awalnya"): the dates kept for the lines this condition reads
       that start at the first candle in view, whichever side they are on */
@@ -437,7 +442,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       sideCtl(c.lower, c.lowerValue, 'Lower bound', x => bound('lower', x), x => { c.lowerValue = x }, src, ['lower'], 'Lower'));
     else if (MOVE_OPS.includes(op)) out.push(pair('al-pn', unitOf(num(c.amount, 'amount', v => { c.amount = v }, 'al-num'), op.endsWith('pct') ? '%' : 'points'),
       unitOf(bars(c.bars, 'bars', v => { c.bars = v }), 'bars')));
-    else out.push(sideCtl(c.target, c.value, 'Compared with', x => { c.target = x; turn(c) }, x => { c.value = x }, src, ['upper', 'lower']));
+    else out.push(sideCtl(c.target, c.value, 'Compared with', x => { const was = byId.get(c.target)?.source; c.target = x; turn(c, was) }, x => { c.value = x }, src, ['upper', 'lower']));
     return out;
   }
 
@@ -729,7 +734,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     refreshName(); showMessage();
   }
 
-  /** UD546 (ERRORS M1028): no name of the dialog is cut: an indicator and its output side by side while both fit, one above the
+  /** UD546 (ERRORS M1032): no name of the dialog is cut: an indicator and its output side by side while both fit, one above the
       other when not; then a name that still does not fit its box takes a second line (measured again when the window changes) */
   function fitDialog() {
     for (const p of body.querySelectorAll<HTMLElement>('.al-pr')) { p.classList.remove('al-stacked'); fitNames(p, false);

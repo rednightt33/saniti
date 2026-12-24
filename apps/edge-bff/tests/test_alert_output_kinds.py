@@ -68,3 +68,30 @@ def test_every_registry_unit_is_classed_for_the_percent_operators():
         assert units['flows'].get(str(f.get('unit'))) in ('positive', 'signed'), \
             f"{f['id']}: unit {f.get('unit')!r} is not classed; add it to units.flows of shared/alert-output-kinds.json as positive or signed"
     assert units['indicators']['price'] == 'positive' and units['indicators']['oscillator'] == 'signed'
+
+
+def test_price_levels_and_one_way_lines_are_the_lag_documents_own():
+    """UD546 (the user 2026-12-24: "ideally kondisi awalnya adalah price"): an alert opened from an indicator opens as the
+    price against its line when the line is a price level, and a line that holds the bar's own high or low (Donchian's Upper
+    and Lower) is crossed one way only. Both are read off backtest/src/core/compare-lag.json, which the Screener's registry
+    build measures; the copy here is what the Terminal's build may hold (the backtest's file is not in it).
+    EDGE_WRITE_PRICE_LEVELS=1 writes them."""
+    import os
+    lag = json.loads((ROOT / 'backtest/src/core/compare-lag.json').read_text())
+    # a price is compared above the output one bar late: the output is the bar's own high, so the price can only pass it up
+    one_way = {i: {o: 'crosses_above' if v['gt'] > v['lt'] else 'crosses_below' for o, v in outs.items()} for i, outs in lag['price_compare_lag'].items()}
+    want = {'price_levels': lag['price_levels'], 'one_way': one_way}
+    if os.environ.get('EDGE_WRITE_PRICE_LEVELS') == '1':
+        import re
+        p = ROOT / 'shared/alert-output-kinds.json'
+        text = p.read_text()
+        for k, v in want.items():
+            rows = ',\n'.join(f'  {json.dumps(i)}: {json.dumps(o)}' for i, o in v.items())
+            text = re.sub(r'(?ms)^ "' + k + r'": \{.*?^ \}', lambda _m: f' "{k}": {{\n{rows}\n }}', text, count=1)
+        p.write_text(text)
+        assert {k: json.loads(text)[k] for k in want} == want
+        return
+    assert {k: KINDS[k] for k in want} == want, 'run EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py'
+    for i, outs in want['price_levels'].items():
+        for o in outs:
+            assert KINDS['indicators'][i][o] in ('value', 'none'), f'{i}.{o} is a price level but its alert kind is {KINDS["indicators"][i][o]}'
