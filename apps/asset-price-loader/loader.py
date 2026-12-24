@@ -4,6 +4,7 @@
   seed      manifest.json.gz (discover.py) into the catalog, the exchange pairs and the CMC snapshot; once
   move      the coins the manifest gives another exchange (`moved_from`), history and all; then run derive
   backfill  every series not loaded yet up to LOADER_CUTOFF; LOADER_ONLY limits it to some asset ids
+  archive   the candles older than TradingView gives, from the exchange's own public archive (archive.py)
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
   crosscheck  the built 1W and 1M of the 5 biggest unstitched assets against TradingView's own
@@ -556,7 +557,8 @@ def evict(conn, wait: int = 600) -> None:
 
 
 def main() -> None:
-    import daily                                                # it reads this module
+    import archive
+    import daily                                                # both read this module
 
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
@@ -588,6 +590,8 @@ def main() -> None:
                     move(conn, json.load(gzip.open(HERE / "manifest.json.gz")), run_id)
                 elif step == "backfill":
                     backfill(url, conn, run_id)
+                elif step == "archive":
+                    archive.run(url, conn, run_id, cutoff_env())
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:
