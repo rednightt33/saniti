@@ -46696,7 +46696,8 @@
     "4c541db5",
     "2a26b439",
     "598b4239",
-    "f81f8d5e"
+    "f81f8d5e",
+    "f8672957"
    ],
    "fix_note": "",
    "runs_on": "branch",
@@ -46980,6 +46981,31 @@
     "f81f8d5e"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1067; verification/asset_door/audit_20261224.md"
+  },
+  {
+   "key": "errors/M1068",
+   "finding_id": "M1068",
+   "title": "The live crypto worker never asks again for a coin TradingView did not answer",
+   "errors": [
+    "M1068"
+   ],
+   "finding": "ERRORS M1068 symptom: 20 seconds after a reconnect 44 of 50 coins had no answer; the worker counts it once for the log, keeps the coin ready and never asks again or names it until the next reconnect (up to 6 hours).",
+   "fix_note": "worker.py ask_again; uploaded as asset-redis-worker 008dded6",
+   "author_test": "By its author only: test_worker.py (22 passed; the new test fails on the old code). Live 486 of 486 ready; the new path has not run live yet.",
+   "recheck_action": "Play a TradingView that leaves a coin unanswered, and one that refuses its symbol; check the others keep their feed and Redis holds the coin after the answer.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "f8672957"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1068"
   },
   {
    "key": "feature/index-stage",

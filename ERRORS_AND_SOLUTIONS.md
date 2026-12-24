@@ -11004,7 +11004,7 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
-### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; OPEN: the fix waits for the user's go)
+### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
 
 - **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
   had all of them. They answered later: the next reconnect (09:38) compared 4,030 candles, 0 missed, 0 different. No price was lost; the weakness is that
@@ -11013,7 +11013,10 @@ in its staleness check.
   its old bars and its state `ready`, so nothing tells it apart from a quiet coin until the next reconnect (up to 6 hours). Why TradingView did not answer is
   not known.
 - **General class:** a subscription taken for granted because the connection is open; every feed that asks many series on one socket.
-- **Solution (proposed):** a socket with a coin unanswered after 60 seconds is opened again, and the names go into the log.
+- **Solution (the user's "Ok", 2026-12-24):** a coin unanswered 60 seconds after the connection is asked for again, alone and in a new chart session, then after
+  twice as long each time; the log names it (`unanswered`) and `asked_again` counts it. The other coins of the socket go on undisturbed.
+- **Verified:** `test_a_coin_without_an_answer_is_asked_again_alone` (fails on the old code); live 486 of 486 ready 48 s after the start. No coin has gone
+  unanswered since, so the new path has not run live yet.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
