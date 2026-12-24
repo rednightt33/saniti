@@ -7,7 +7,7 @@
 import { floatAt } from '../ui/floatPlace';
 
 /** an option: `t` its words in the list; on the button, `label` (else t) and, in grey, `pre` before it ("Series") and `sub` at
-    its right ("Close", "15 minutes"): the mockup's fields (ERRORS M911). UD546: `settings` the name's own (on the button "name
+    its right ("Close", "15 minutes"): the mockup's fields (ERRORS M911). UD548: `settings` the name's own (on the button "name
     (settings)", on a second line where they do not fit: fitNames), `note` grey after the words in the list, `plain` a
     heading that is a name (as it is written, not in capitals) */
 export interface PickOpt { v: string; t: string; icon?: string; hint?: string; side?: string; off?: string | null; head?: boolean; label?: string; sub?: string; pre?: string; foot?: boolean; sideIcon?: string; sep?: boolean; settings?: string; note?: string; plain?: boolean }
@@ -129,7 +129,7 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
   };
   return btn;
 }
-/** UD546 (ERRORS M1032, KNOWN SLOP KS-01): the words of each choice under `root` as its box holds them: on one line where they
+/** UD548 (ERRORS M1034, KNOWN SLOP KS-01): the words of each choice under `root` as its box holds them: on one line where they
     fit; an indicator's name with its settings under it, in grey, where they do not (`two`: false measures the one line
     only); any other long name on as many lines as it needs. */
 export function fitNames(root: HTMLElement, two = true) {

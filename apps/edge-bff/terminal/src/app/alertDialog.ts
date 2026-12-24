@@ -26,7 +26,7 @@ export interface AlertSourceOption {
   group?: string; groupLabel?: string; outLabel?: string; pid?: string | null;
   /** EXEC-ALERT-LAYOUTS L1: the chart's indicator the option is an output of (its iid), so the alert follows its settings */
   iid?: string | null;
-  /** UD546: a Flow price line's Deviation bands on the chart (an alert reads them as lines, and follows them) */
+  /** UD548: a Flow price line's Deviation bands on the chart (an alert reads them as lines, and follows them) */
   bands?: Bands | null;
   /** UD541 A: the date the alert keeps for a line that starts at the first candle in view (already in `source`), and the
       settings that move with the view (ERRORS M1026), which no alert follows */
@@ -42,7 +42,7 @@ export interface AlertDrawingTarget { setId: string; drawingId: string; kind: st
 export interface AlertDialogOpen {
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
-  /** UD546: the indicator the alert is opened from (its options' group): the lists are the price's and its own only; absent (the
+  /** UD548: the indicator the alert is opened from (its options' group): the lists are the price's and its own only; absent (the
       toolbar, Alt+A, the Alerts panel): every indicator's on the chart */
   scope?: string;
   drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
@@ -107,7 +107,7 @@ interface CondState {
   upper: string; upperValue: number | ''; lower: string; lowerValue: number | '';
   amount: number | ''; bars: number | '';
   gapUnit: GapUnit; gapN: number | '';                       // Above By / Below By: the amount's unit, the Std dev's bars
-  gapOwn?: boolean;                                          // UD546: the person's own amount, unit or bars, never filled again
+  gapOwn?: boolean;                                          // UD548: the person's own amount, unit or bars, never filled again
   way: 'appears' | 'starts' | 'holds' | 'changes'; hold: number | ''; from: string; to: string;
   drawing?: AlertDrawingTarget;
 }
@@ -131,7 +131,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const byId = new Map(o.sources.map(s => [s.id, s]));
   const price = o.sources.find(s => s.source.kind === 'price' && s.source.field === 'close') ?? o.sources[0];
   const groupOf = (s: AlertSourceOption) => s.group ?? s.id;
-  /* UD546 (the user 2026-12-24, "Go, bangun sesuai gambar"): opened from an indicator, the dialog offers the price and that
+  /* UD548 (the user 2026-12-24, "Go, bangun sesuai gambar"): opened from an indicator, the dialog offers the price and that
      indicator; its Deviation bands, while they are drawn, are lines of it (ids "<line>#upper", "<line>#lower") */
   const offered = o.scope ? o.sources.filter(s => groupOf(s) === 'price' || groupOf(s) === o.scope) : o.sources;
   const bandById = new Map<string, { line: AlertSourceOption; side: BandSide; sd: number; bars: number }>(offered.flatMap(l => l.bands?.on && !l.pid ? (['upper', 'lower'] as BandSide[]).map(side => [`${l.id}#${side}`, { line: l, side, sd: l.bands!.sd, bars: l.bands!.bars }] as const) : []));
@@ -147,7 +147,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      scale of the price chart (an overlay, a Flow price line), the same rule as a drawing's subjects (alerts.ts subjectsOf) */
   const gapLines = offered.filter(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && isPriceLevel(s.source, s.unit));
   const lead = o.source ? byId.get(o.source) : undefined, leadOn = o.scope && lead ? openingOn(lead) : null;
-  /** UD546: the line of the indicator a price field (or the volume) is read against when the alert is opened from it */
+  /** UD548: the line of the indicator a price field (or the volume) is read against when the alert is opened from it */
   const scopedLine = (src: AlertSourceOption) => !o.scope || src.source.kind !== 'price' ? undefined
     : src.source.field === 'volume' ? offered.find(s => s.kind === 'value' && s.source.kind !== 'price' && !s.pid && s.unit === 'raw_volume')
     : leadOn?.field === 'close' ? lead : gapLines[0];
@@ -197,14 +197,14 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const fallback = (s: Source) => s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric;
   const targetOf = (id: string, v: number | ''): Target | undefined => { const b = bandById.get(id);
     return id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : b ? { band: b.side, line: b.line.source, sd: b.sd, bars: b.bars } : byId.get(id)?.source };
-  /** UD546: whether a row's Std dev amount and bars are its line's Deviation bands as drawn: the alert then follows them */
+  /** UD548: whether a row's Std dev amount and bars are its line's Deviation bands as drawn: the alert then follows them */
   const onBands = (c: CondState) => { const b = byId.get(c.target)?.bands;
     return GAP_OPS.includes(c.op as LineOp) && c.gapUnit === 'sd' && !!b?.on && bandsFit(b) && Number(c.amount) === b.sd && gapBars(c.gapN) === b.bars };
-  /** UD546: the amount, its unit and its bars filled from the line's Deviation bands (2 Std dev over 20 bars unless changed there),
+  /** UD548: the amount, its unit and its bars filled from the line's Deviation bands (2 Std dev over 20 bars unless changed there),
       until the person gives their own; a line without them (an SMA) opens empty, in percent */
   const fillGap = (c: CondState) => { if (c.gapOwn) return; const b = byId.get(c.target)?.bands;
     if (b) { c.amount = b.sd; c.gapUnit = 'sd'; c.gapN = gapBars(b.bars) } else { c.amount = ''; c.gapUnit = 'pct'; c.gapN = GAP_N.default } };
-  /** UD546: a channel's bounds, while empty, are the upper and lower line of the indicator it is read against (Bollinger, Keltner,
+  /** UD548: a channel's bounds, while empty, are the upper and lower line of the indicator it is read against (Bollinger, Keltner,
       Donchian, a VWAP's bands), or a Flow line's Deviation bands while they are drawn */
   const fillChannel = (c: CondState) => {
     const src = byId.get(c.src);
@@ -277,7 +277,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     f.innerHTML = '<span class="al-v"></span><span class="al-k"></span>'; (f.firstChild as HTMLElement).textContent = t; (f.lastChild as HTMLElement).textContent = side; return f };
   const pair = (cls: string, ...els: HTMLElement[]) => { const d = document.createElement('div'); d.className = `al-pair ${cls}`; d.append(...els); return d };
   const unitOf = (el: HTMLElement, unit: string) => { const d = document.createElement('div'); d.className = 'al-unitbox'; d.append(el, Object.assign(document.createElement('span'), { textContent: unit })); return d };
-  /* UD546 (the user 2026-12-24: names cut in the box and its list, the output's word said twice): a line in the dialog's lists.
+  /* UD548 (the user 2026-12-24: names cut in the box and its list, the output's word said twice): a line in the dialog's lists.
      Under its indicator's name (the heading) stand its outputs, and a Flow line's Deviation bands while they are drawn; in
      the box, the indicator's name with its settings (on a second line where they do not fit, alertPick.ts fitNames) and the
      output's word in grey where it says more than the name. */
@@ -298,7 +298,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return out;
   };
   /** a bound: a number, or a line of the chart with the same scale (ERRORS I-10: not the condition's own line); opened from an
-      indicator, a price is compared with that indicator's lines only (UD546) */
+      indicator, a price is compared with that indicator's lines only (UD548) */
   const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, src: AlertSourceOption, bands: readonly BandSide[], pre?: string) => {
     const lines = offered.filter(s => s.kind === 'value' && s.id !== src.id && s.unit !== null && s.unit === src.unit
       && !(o.scope && src.source.kind === 'price' && s.source.kind === 'price'));
@@ -309,7 +309,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
 
-  /** UD546: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way; and from one
+  /** UD548: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way; and from one
       such line to the other (`was`), Crossing Up turns to Crossing Down */
   const turn = (c: CondState, was?: Source) => { const src = byId.get(c.src), now = byId.get(c.target)?.source, k = crossesOneWay(now);
     if (k && c.op === crossesOneWay(was)) { c.op = k; return }
@@ -395,7 +395,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // a line: the thirteen in three groups (UD343, box 3: each with its icon under its group's name), the percent moves off
     // where the unit can be below 0, with the reason beside them
     const ops = lineOps(src.source, src.unit, gapLines.length > 0 || (o.scope ? `${splitTitle(lead?.groupLabel ?? '').name || 'This indicator'} is not a line on the price chart to measure the price from.` : false)), opts: PickOpt[] = [];
-    // UD546: Crossing either way is off against a line that holds the bar's own high or low (the worker refuses it), with why
+    // UD548: Crossing either way is off against a line that holds the bar's own high or low (the worker refuses it), with why
     const oneWay = GAP_OPS.includes(c.op as LineOp) || CHANNEL_OPS.includes(c.op as LineOp) ? null : crossOff(src.source, targetOf(c.target, c.value));
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = ops.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off ?? (x.op === 'crosses' ? oneWay : null) }) } }
     // ALERT_LINE_GAP_MOCKUP box 1: where Above By, Below By and Above or Below By are off, the line under them says why
@@ -411,7 +411,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const op = c.op as LineOp;
     if (GAP_OPS.includes(op)) {
       /* ALERT_LINE_GAP_MOCKUP boxes 1-2: the line (its name, in grey its line), then the amount and its unit, then for Std dev the
-         bars it is measured over (20 unless changed, 5 to 250); UD546: filled from the line's Deviation bands, with a note
+         bars it is measured over (20 unless changed, 5 to 250); UD548: filled from the line's Deviation bands, with a note
          while they are the bands' */
       out.push(pick(lineOpts(gapLines), c.target, 'Line', x => { c.target = x; fillGap(c); paint() }, 'al-sel al-line'));
       const b = byId.get(c.target)?.bands, note = document.createElement('div'); note.className = 'al-note al-bandnote'; note.innerHTML = `${INFO}<span></span>`;
@@ -434,7 +434,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     /* EXEC-REFINE-23DEC D14 (the user 2026-12-23: "tulisan terpotong"; KNOWN SLOP KS-01): the two bounds one under the other,
        each named (four fields on one row left "Value" 6 px: "V") */
-    /* UD546: a band is a bound together with its line's other band (one test of the price's distance from the line, in its
+    /* UD548: a band is a bound together with its line's other band (one test of the price's distance from the line, in its
        spreads), so one brings the other, and leaving one leaves both */
     const bound = (side: BandSide, x: string) => { const other = side === 'upper' ? 'lower' : 'upper'; c[side] = x;
       if (bandById.has(x)) c[other] = pairOf(x, other); else if (bandById.has(c[other])) { c[other] = 'value'; c[`${other}Value`] = '' } };
@@ -457,7 +457,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
     const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
       : c && c.target === 'value' && c.value !== '' ? valueWords(Number(c.value), src?.unit) : undefined;
-    // a distance from a line or its bands is read in its own unit, not as the close: the word, no example (UD546)
+    // a distance from a line or its bands is read in its own unit, not as the close: the word, no example (UD548)
     const gap = !!c && (GAP_OPS.includes(c.op as LineOp) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target));
     return { ticker: o.ticker, interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
       time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
@@ -735,7 +735,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     refreshName(); showMessage();
   }
 
-  /** UD546 (ERRORS M1032): no name of the dialog is cut: an indicator and its output side by side while both fit, one above the
+  /** UD548 (ERRORS M1034): no name of the dialog is cut: an indicator and its output side by side while both fit, one above the
       other when not; then a name that still does not fit its box takes a second line (measured again when the window changes) */
   function fitDialog() {
     for (const p of body.querySelectorAll<HTMLElement>('.al-pr')) { p.classList.remove('al-stacked'); fitNames(p, false);
@@ -789,7 +789,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (missing) { err.textContent = `${missing.missing[0].toUpperCase()}${missing.missing.slice(1)}.`; err.hidden = false; return }
     if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
     /* EXEC-ALERT-LAYOUTS L1: each condition names the chart's indicator each of its sources is read from (the options it chose) */
-    // UD546: with whether its Std dev is the indicator's Deviation bands (a band as a line, or the amount taken from them)
+    // UD548: with whether its Std dev is the indicator's Deviation bands (a band as a line, or the amount taken from them)
     const used = (c: CondState) => { const bands = onBands(c) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target);
       return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands })) };
     const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map((b, k) => withSrc(b.cond!, used(conds[k]), o.layoutId)),

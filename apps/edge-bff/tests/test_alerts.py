@@ -781,12 +781,12 @@ def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
     assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')
-    # UD546: only the line of a distance in Std dev follows the indicator's Deviation bands (`bands`)
+    # UD548: only the line of a distance in Std dev follows the indicator's Deviation bands (`bands`)
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'bands': True}]}) == (422, 'conditions[0].src[0].bands')
 
 
-def test_ud546_a_condition_on_an_indicators_deviation_bands_says_so_in_src(app, store):
-    """UD546 (the user 2026-12-24: "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
+def test_ud548_a_condition_on_an_indicators_deviation_bands_says_so_in_src(app, store):
+    """UD548 (the user 2026-12-24: "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
     currently applied?"; "Go, bangun sesuai gambar"): an alert on a Flow line's Deviation bands follows the bands' own settings,
     so `src` says it is on them (`bands` true), on the line of a distance in Std dev and nowhere else."""
     line = {'kind': 'flow', 'metric': 'FL17', 'output': 'value', 'params': {}}

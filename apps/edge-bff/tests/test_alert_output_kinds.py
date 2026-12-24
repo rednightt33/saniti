@@ -71,7 +71,7 @@ def test_every_registry_unit_is_classed_for_the_percent_operators():
 
 
 def test_price_levels_and_one_way_lines_are_the_lag_documents_own():
-    """UD546 (the user 2026-12-24: "ideally kondisi awalnya adalah price"): an alert opened from an indicator opens as the
+    """UD548 (the user 2026-12-24: "ideally kondisi awalnya adalah price"): an alert opened from an indicator opens as the
     price against its line when the line is a price level, and a line that holds the bar's own high or low (Donchian's Upper
     and Lower) is crossed one way only. Both are read off backtest/src/core/compare-lag.json, which the Screener's registry
     build measures; the copy here is what the Terminal's build may hold (the backtest's file is not in it).

@@ -358,7 +358,7 @@ test('EXEC-ALERT-TELEGRAM: what a firing\'s value is, in words; null where the c
   assert.ok(named > 100, `${named} named`);
 });
 
-/* UD546 (the user 2026-12-24, "Go, bangun sesuai gambar"): the condition an alert opens on from an indicator (the price, or the
+/* UD548 (the user 2026-12-24, "Go, bangun sesuai gambar"): the condition an alert opens on from an indicator (the price, or the
    volume, against its line), and every form of a price against a Flow line's Deviation bands, is one the worker takes. Derived
    from the registries: every price level of an indicator, every volume average, every Flow price line. */
 import { deviationBands } from '../../edge-bff/terminal/src/calc/deviation.ts';
@@ -367,7 +367,7 @@ type Lines = { source: Source; unit: string | null; kind: 'value' }[];
 const LINES: Lines = [...(REG as { id: string; unit: string }[]).flatMap(r => Object.entries(KINDS_OF.indicators[r.id] ?? {}).filter(([, k]) => k === 'value')
   .map(([output]) => ({ source: { kind: 'indicator', indicator: r.id, output, params: {} } as Source, unit: r.unit, kind: 'value' as const }))),
 ...FREG.filter(r => (r as unknown as { unit: string }).unit === 'price' && KINDS_OF.flows[r.id]?.value === 'value').map(r => ({ source: { kind: 'flow', metric: r.id, output: 'value', params: flowSettings(r) } as Source, unit: 'price', kind: 'value' as const }))];
-test('UD546: the condition an alert opens on from an indicator passes the worker\'s check, both ways where Crossing is offered', () => {
+test('UD548: the condition an alert opens on from an indicator passes the worker\'s check, both ways where Crossing is offered', () => {
   let price = 0, volume = 0, one = 0;
   for (const l of LINES) {
     const o = openingOn(l); if (!o) continue;
@@ -381,7 +381,7 @@ test('UD546: the condition an alert opens on from an indicator passes the worker
   }
   assert.ok(price >= 40 && volume === 2 && one === 2, `the walk opened ${price} lines on the price, ${volume} on the volume, ${one} crossed one way`);
 });
-test('UD546: a price against a Flow line\'s Deviation bands, on every condition the dialog offers there, passes and reads as the band', () => {
+test('UD548: a price against a Flow line\'s Deviation bands, on every condition the dialog offers there, passes and reads as the band', () => {
   const M = market(), A = M.stocks[0];
   const c = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, broker: { columns: brokerColumns(M.rows[A.ticker]), classification: {} } });
   for (const base of ['close', 'high', 'low', 'open'] as const) for (const sd of [2, 0.5]) {

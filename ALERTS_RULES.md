@@ -47,7 +47,7 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
   dicek tidak ikut dihitung, supaya lonjakannya tidak melebarkan sebarannya sendiri). Contoh: Close Above By
   2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
   (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
-**Deviation bands** (UD546, user 24 Des): bila indikator Flow di chart menyalakan Deviation bands, angkanya terisi sendiri dari
+**Deviation bands** (UD548, user 24 Des): bila indikator Flow di chart menyalakan Deviation bands, angkanya terisi sendiri dari
 pita itu (Std dev dan jumlah bar), dengan catatan asalnya, dan alert ikut bila pitanya diubah. Bila Anda menulis angka sendiri,
 alert memakai angka Anda dan tidak ikut. Pita itu juga bisa dipilih sebagai garis: **Upper band** dan **Lower band** (contoh:
 Close Crossing Buy VWAP · Rolling Upper band berbunyi saat harga menembus pita atas), dan untuk Channel keduanya terisi
@@ -97,7 +97,7 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 garis acuan, Deviation bands) tidak ikut. Garis Flow yang dimulai dari candle pertama di layar (FL18, FL19, FL20, FL44, FL45) belum
 bisa diberi alert sebelum tanggal mulainya dipilih (UD541).
 
-**Kotak alert yang dibuka dari sebuah indikator** (menu ⋯ indikator itu di legend, "Add alert on …"; UD546, user 24 Des
+**Kotak alert yang dibuka dari sebuah indikator** (menu ⋯ indikator itu di legend, "Add alert on …"; UD548, user 24 Des
 "Go, bangun sesuai gambar"):
 - indikator yang garisnya di chart harga (SMA, Bollinger, VWAP, SuperTrend, garis harga Flow…) membuka sebagai **Price (Close) →
   Crossing → garis itu**; rata-rata volume sebagai **Volume → Crossing → garisnya**; indikator di panel sendiri (RSI, MACD, net

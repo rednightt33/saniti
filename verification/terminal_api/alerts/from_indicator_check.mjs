@@ -1,10 +1,10 @@
-/* UD546 (the user 2026-12-24: "ideally kondisi awalnya adalah price", "Seharusnya hanya VWAP rolling saja, karena kita add alertnya
+/* UD548 (the user 2026-12-24: "ideally kondisi awalnya adalah price", "Seharusnya hanya VWAP rolling saja, karena kita add alertnya
    dari indikator VWAP rolling", "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
    currently applied?", "Go, bangun sesuai gambar"): the alert box opened from an indicator, in the Terminal's real build, on
    made-up bars and broker rows (no market data). For each indicator, opened by its own menu ("Add alert on"):
      - it opens on the condition OPENS says (the price, or the volume, against its line; its own signal or value otherwise);
      - its lists hold the price and that indicator only; from the toolbar, every indicator's on the chart;
-     - no name is cut, in a box or in a list, and no list scrolls sideways (ERRORS M1032);
+     - no name is cut, in a box or in a list, and no list scrolls sideways (ERRORS M1034);
      - Create sends a condition the alert-worker takes (its own checkConditions), named by the indicator.
    And for a Flow line with its Deviation bands: the bands as lines, Above or Below By filled from them with its note, the
    person's own number kept, Outside Channel with both bands, an alert that follows the bands when they change.

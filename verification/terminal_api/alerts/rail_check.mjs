@@ -183,7 +183,7 @@ try {
     const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-stack'));
     check('UD343: the Notifications screen holds toast, browser, email, sound and the schedule; Esc goes back to the alert',
       ntf.head === 'Notifications' && ntf.items.join('|') === 'Show toast notification|Browser notification|Send email|Play sound' && ntf.sched && back, { ...ntf, back });
-    check('fixes: an EDGE indicator opens on its first signal, the indicator and its output in two choices, both names whole (UD546: one above the other where one line cuts them), the outputs by kind (M844)',
+    check('fixes: an EDGE indicator opens on its first signal, the indicator and its output in two choices, both names whole (UD548: one above the other where one line cuts them), the outputs by kind (M844)',
       !!kama && /^EDGE KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.whole && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
     await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });

@@ -76,7 +76,7 @@ describe('the conditions in words', () => {
     expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');
     expect(conditionWords(drawing)).toBe('Close Crossing a drawing no longer on the chart');
     expect(conditionsWords({ conditions: [price, drawing], drawing_kinds: { 's/d': 'horizontal-ray' } })).toBe('Close Crossing 4,300 · Close Crossing horizontal ray');
-    /* UD546: a price against a Flow line's Deviation bands is said as the band, never "Buy VWAP Rolling Crossing 2" */
+    /* UD548: a price against a Flow line's Deviation bands is said as the band, never "Buy VWAP Rolling Crossing 2" */
     const line = { kind: 'flow', metric: 'FL17', output: 'value', params: {} }, dist = (base = 'close', length = 20) => ({ kind: 'transform', fn: 'gap', of: line, args: { unit: 'sd', base, length } });
     expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: dist(), op: 'crosses', rhs: { value: 2 } } }))).toMatch(/^Close Crossing \S.* Upper band \(2 std dev\)$/);
     expect(conditionWords(c({ kind: 'state', lhs: dist('low', 60), op: 'lt', rhs: { value: -2.5 } }))).toMatch(/^Low Less Than \S.* Lower band \(2\.5 std dev over 60 bars\)$/);

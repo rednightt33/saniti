@@ -124,7 +124,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       if (kind === 'none') continue;
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
-      // UD546: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
+      // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
       const own = x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
       out.push({ id: x.key, label, source, kind, unit, flow: !!x.flowId, ...(x.bands ? { bands: x.bands } : {}),
         group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
@@ -136,7 +136,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
   const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
     ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
-  /* UD546 (the user 2026-12-24: "Seharusnya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling"): opened
+  /* UD548 (the user 2026-12-24: "Seharusnya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling"): opened
      from an indicator (its key), the dialog's lists are the price's and that indicator's (`scope`); from the toolbar, Alt+A or
      the Alerts panel, every indicator's on the chart */
   function open(key?: string, drawing?: AlertDrawingTarget) {
@@ -214,7 +214,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      an indicator whose settings changed in this page is followed (a copy of the layout, or another tab holding the same
      indicator, never sends its own settings back on an unrelated save). An alert made before L1 (no `src`) keeps its own;
      a line drawn on a pane keeps following the pane (followPanes, ERRORS M845). */
-  type Live = LiveIndicator & { params: Record<string, unknown> };          // UD546: with its Deviation bands, so a change of the bands alone is one too
+  type Live = LiveIndicator & { params: Record<string, unknown> };          // UD548: with its Deviation bands, so a change of the bands alone is one too
   const indicatorsNow = () => {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {

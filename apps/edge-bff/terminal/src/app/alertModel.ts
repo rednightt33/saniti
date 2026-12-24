@@ -14,7 +14,7 @@ export type Source =
   | { kind: 'price'; field: PriceField }
   | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
   | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
-/** UD546: a band of a Flow line (its Deviation bands): the line plus or minus `sd` of its spreads over `bars` sessions */
+/** UD548: a band of a Flow line (its Deviation bands): the line plus or minus `sd` of its spreads over `bars` sessions */
 export type BandTarget = { band: BandSide; line: Source; sd: number; bars: number };
 export type Target = { value: number } | Source | BandTarget;
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
@@ -100,7 +100,7 @@ export function lineOps(s: Source, unit: string | null | undefined, lines: boole
       : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : typeof lines === 'string' ? lines : !lines ? GAP_NO_LINE : null) : null }));
 }
 
-/* ---- an alert opened from an indicator (UD546, the user 2026-12-24: "ideally kondisi awalnya adalah price", "Seharusnya hanya
+/* ---- an alert opened from an indicator (UD548, the user 2026-12-24: "ideally kondisi awalnya adalah price", "Seharusnya hanya
    VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling", "Go, bangun sesuai gambar") -------------------
    An indicator whose line is a price level on the price chart opens as Price (Close) Crossing that line; a volume average as
    Volume Crossing it; any other (a pane's own scale, a signal) as before, on its own output. Derived from the registries
@@ -157,7 +157,7 @@ export type TestCondition = { kind: 'test'; test: Record<string, unknown>; src?:
 const isValue = (t: Target): t is { value: number } => 'value' in t;
 export const isBand = (t: Target | undefined): t is BandTarget => !!t && 'band' in t;
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
-/** a price's distance from a band's line in its spreads, and the band on it (UD546: shared/alert-words.ts bandTestOf reads it back) */
+/** a price's distance from a band's line in its spreads, and the band on it (UD548: shared/alert-words.ts bandTestOf reads it back) */
 const bandLhs = (s: Source, t: BandTarget) => ({ kind: 'transform', fn: 'gap', of: t.line, args: { unit: 'sd', base: s.kind === 'price' ? s.field : 'close', length: gapBars(t.bars) } });
 const bandAt = (t: BandTarget) => ({ value: t.band === 'upper' ? t.sd : -t.sd });
 
@@ -248,7 +248,7 @@ export function signalCondition(c: SignalChoice): TestCondition {
    source's place in the condition, `iid` the indicator's id on the chart (kept with its settings, ml.ind.v1) and `layout_id`
    the layout it is in (absent: the chart without a layout). When that indicator's settings change, the Terminal gives the
    alert the new ones (alerts.ts followIndicators). */
-/** `bands` (UD546): the condition's Std dev amount and its bars are the indicator's Deviation bands (its source the line of a
+/** `bands` (UD548): the condition's Std dev amount and its bars are the indicator's Deviation bands (its source the line of a
     `gap` in Std dev), so they follow the bands' settings as well; absent: the person's own numbers */
 export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true }
 export const IID = /^[0-9a-f]{16}$/;
@@ -280,13 +280,13 @@ export function withSrc<C extends object>(cond: C, used: readonly { source: Sour
   const { src: _old, ...rest } = cond as C & { src?: unknown };
   return (refs.length ? { ...rest, src: refs } : rest) as C;
 }
-/** the transform a place is the line of, when it is a distance in Std dev (UD546) */
+/** the transform a place is the line of, when it is a distance in Std dev (UD548) */
 function sdGapAt(cond: unknown, at: string): { place: string; args: Record<string, unknown> } | null {
   if (!at.endsWith('.of')) return null;
   const place = at.slice(0, -3), m = valueAt(cond, place);
   return isRec(m) && m.fn === 'gap' && isRec(m.args) && m.args.unit === 'sd' ? { place, args: m.args } : null;
 }
-/** a condition with its Std dev amount and bars set to the bands' (UD546): every number of the test that is on either side of
+/** a condition with its Std dev amount and bars set to the bands' (UD548): every number of the test that is on either side of
     the line keeps its side; Above or Below By keeps the last number inside (justBelow) */
 function rebanded<T>(cond: T, at: string, b: { sd: number; bars: number }): { cond: T; was: string; now: string } | null {
   const g = sdGapAt(cond, at), test = isRec(cond) ? cond.test : null;
@@ -358,7 +358,7 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
     for (const r of srcOf(c)) {
       const live = changed.get(r.iid);
       if (!live || !srcInScope(r, layout)) continue;
-      /* UD546: an alert on the indicator's Deviation bands follows the bands' own settings too. Bands switched off, or past what
+      /* UD548: an alert on the indicator's Deviation bands follows the bands' own settings too. Bands switched off, or past what
          an alert can measure, leave it on the bands it has */
       const b = r.bands && live.bands?.on && bandsFit(live.bands) ? rebanded(conditions[k], r.at, live.bands) : null;
       if (b) {

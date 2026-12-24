@@ -1,4 +1,4 @@
-/* UD546 (the user 2026-12-24: "ideally kondisi awalnya adalah price"; "Seharusnya hanya VWAP rolling saja, karena kita add alertnya
+/* UD548 (the user 2026-12-24: "ideally kondisi awalnya adalah price"; "Seharusnya hanya VWAP rolling saja, karena kita add alertnya
    dari indikator VWAP rolling right?"; "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang
    user currently applied?"; "Go, bangun sesuai gambar"): an alert opened from an indicator, and one on a Flow line's Deviation
    bands: what it opens on, what it sends, its words, how it follows the bands. The dialog itself, in a browser:

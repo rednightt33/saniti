@@ -2285,9 +2285,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
 | `errors/M1026` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | beta | M1026 | 0 |
-| `errors/M1032` | The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1032 | 0 |
-| `errors/M1033` | An alert opened from an indicator forgot the indicator | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1033 | 0 |
-| `errors/M1034` | Comparisons that mean nothing or are refused at Save; an edited alert said "once a day" | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1034 | 0 |
+| `errors/M1034` | The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1034 | 0 |
+| `errors/M1035` | An alert opened from an indicator forgot the indicator | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1035 | 0 |
+| `errors/M1036` | Comparisons that mean nothing or are refused at Save; an edited alert said "once a day" | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1036 | 0 |
 
 ### Re-check alert: engine (1)
 
@@ -2868,7 +2868,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1035` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1035 | 0 |
+| `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
 ## Hitungan per status
 

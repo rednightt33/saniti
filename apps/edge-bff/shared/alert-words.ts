@@ -27,7 +27,7 @@ export const GAP_UNITS: readonly { v: GapUnit; t: string; side: string }[] = [
 /** The bars of the Std dev unit: 20 unless chosen, 5 to 250 (EXEC-ALERT-LINE-GAP decision 2: "ya"). */
 export const GAP_N = { default: 20, min: 5, max: 250 } as const;
 
-/* ---- a Flow line's Deviation bands as lines of an alert (UD546; the user 2026-12-24: "Go, bangun sesuai gambar") --------
+/* ---- a Flow line's Deviation bands as lines of an alert (UD548; the user 2026-12-24: "Go, bangun sesuai gambar") --------
    A band drawn k Std dev from its line is the level where the price's distance from the line is k of its spreads (the
    shared grammar's `gap` in Std dev; terminal/src/calc/deviation.ts, one rule for both), so "Close Crossing the Upper band"
    is that distance crossing +k, and a channel between the bands is the distance against +k and -k. Its words here, for the

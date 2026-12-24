@@ -53,7 +53,7 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   | Greater Than / Less Than | state `gt` / `lt` |
   | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
   | Above or Below By (UD545) | value `outside` −X′ and X′ on the same transform `gap`, X above 0; `outside` is past its bounds, so X′ is the last number below X (alertModel.ts `justBelow`) and exactly X fires, as for Above By |
-  | a price against a Flow line's Deviation band (UD546) | the same transform `gap` in `sd` (`length` the band's length) against `+sd` for the upper band, `-sd` for the lower: Crossing, Crossing Up and Down an event, Greater and Less Than a state, the four channels `of` the gap between `-sd` and `sd`. It equals the drawn band on every bar (dialog-contract.test.ts); words "Upper band (2 std dev)", "bands (2 std dev over 60 bars)" (shared/alert-words.ts `bandWords`, read back by `bandTestOf`) |
+  | a price against a Flow line's Deviation band (UD548) | the same transform `gap` in `sd` (`length` the band's length) against `+sd` for the upper band, `-sd` for the lower: Crossing, Crossing Up and Down an event, Greater and Less Than a state, the four channels `of` the gap between `-sd` and `sd`. It equals the drawn band on every bar (dialog-contract.test.ts); words "Upper band (2 std dev)", "bands (2 std dev over 60 bars)" (shared/alert-words.ts `bandWords`, read back by `bandTestOf`) |
   | a Flow value against its own Reference line (UD545) | event on the output `<series>_above`, `<series>_below` or, for a Standard deviation band, `<series>_out` (terminal calc/flow.ts `withRefTests`) `crosses_above` 0.5 ("Starts"), or the streak window ("Holds for"); `params` with `ref` and the numbers of that line. `value` and `target` of the firing are the series and the line it is past, not 0 and 1 |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
@@ -77,7 +77,7 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   the parameters it was made with. A test against a Reference line (UD545) follows the line too: another kind of line comes
   with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
 
-  `src[].bands: true` (UD546) says that the condition's Std dev amount and length are the indicator's Deviation bands: edge-bff
+  `src[].bands: true` (UD548) says that the condition's Std dev amount and length are the indicator's Deviation bands: edge-bff
   takes it only on the `.of` place of a `gap` in `sd` (`app/alerts.py` `checked_src`), and a change of the bands on the chart
   sends the alert their new numbers (alertModel.ts `followed`, `rebanded`); absent, the numbers are the person's own and stay.
   Bands switched off, or longer or shorter than an alert can measure (5-250), leave the alert on the ones it has.

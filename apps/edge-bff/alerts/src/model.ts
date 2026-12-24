@@ -84,7 +84,7 @@ const opWords = (op: unknown) => OP_LABEL[String(op)] || String(op ?? '').replac
 /** a signal output read the dialog's way (a 0/1 series past 0.5): "appears" (an event), "starts" (a state) */
 const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(String(outKind(lhs)));
 function testWords(t: Record<string, any>): string {
-  // UD546: a price against a Flow line's Deviation bands ("Close Crossing Buy VWAP Rolling Upper band (2 std dev)")
+  // UD548: a price against a Flow line's Deviation bands ("Close Crossing Buy VWAP Rolling Upper band (2 std dev)")
   const band = bandTestOf(t);
   if (band) return `${band.base[0].toUpperCase()}${band.base.slice(1)} ${opWords(band.op)} ${seriesWords(band.line)} ${bandWords(band.side, band.sd, band.bars)}`;
   if (t.kind === 'event' && t.signal) {

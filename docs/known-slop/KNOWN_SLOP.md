@@ -727,7 +727,7 @@ names what to measure.
   lists and its numbers. The lists hold that object and what it is compared with; the first choice makes sense for it (a
   price against a price line); every number the object already has is filled in, says where it comes from, and follows it.
   Opened from a neutral place (a toolbar button) the lists are complete. `verification/terminal_api/alerts/from_indicator_check.mjs` does it for 29 indicators.
-- **Examples.** M1033 (the Terminal's alert box, found by the user 2026-12-24).
+- **Examples.** M1035 (the Terminal's alert box, found by the user 2026-12-24).
 
 ## Index
 
@@ -1090,10 +1090,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
 | M1030 | An alert on a Flow line kept a start date before the first broker day, unlike its title, and the dialog did not say the date is fixed (found by the main agent) | KS-24 |
 | M1031 | Uneven gaps in four older tables; Corporate Actions' Status cut at the table's edge on 1,181 to 1,224 px pages (found by the main agent) | KS-01, KS-40 |
-| M1032 | The alert box cut an indicator's name and settings, its lists scrolled sideways, a word stood twice (found by the user) | KS-01 |
-| M1033 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
-| M1034 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
-| M1035 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
+| M1034 | The alert box cut an indicator's name and settings, its lists scrolled sideways, a word stood twice (found by the user) | KS-01 |
+| M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
+| M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
+| M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
 
 ### Checker findings with no ERRORS entry
 

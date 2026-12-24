@@ -164,7 +164,7 @@ export interface IndSurface {
     iid: string; titleOf: (params: Record<string, unknown>) => string;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */
     moves?: string[];
-    /** UD546: a Flow price line's Deviation bands (their settings; `on` while drawn), null for any other output */
+    /** UD548: a Flow price line's Deviation bands (their settings; `on` while drawn), null for any other output */
     bands?: { on: boolean; sd: number; bars: number } | null }[];
   /** L1: the ids made for alerts saved with the chart's indicators (an alert was made that names one) */
   keepIds?: () => void;

@@ -168,7 +168,7 @@ def checked_src(c, field):
     the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
     "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
-    worker never reads it (the feed leaves it out). `bands` true (UD546, the user 2026-12-24 "Go, bangun sesuai gambar"): the
+    worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
     condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
     only on the line of a price's distance in Std dev (the transform gap, unit sd)."""
     src = c.get('src')
