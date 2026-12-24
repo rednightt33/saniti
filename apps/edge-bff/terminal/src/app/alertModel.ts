@@ -7,19 +7,21 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
-import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, outputKind, refLineWords, refTestOf, refTestWords, type GapUnit, type LineOp } from '../../../shared/alert-words';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, bandWords, outputKind, refLineWords, refTestOf, refTestWords, sdWords, type BandSide, type GapUnit, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
   | { kind: 'price'; field: PriceField }
   | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
   | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
-export type Target = { value: number } | Source;
+/** UD546: a band of a Flow line (its Deviation bands): the line plus or minus `sd` of its spreads over `bars` sessions */
+export type BandTarget = { band: BandSide; line: Source; sd: number; bars: number };
+export type Target = { value: number } | Source | BandTarget;
 export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
 
 /* The words of a line's conditions and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
 export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, refTestOf, refTestWords };
-export type { GapUnit, LineOp };
+export type { BandSide, GapUnit, LineOp };
 export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
 export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
 
@@ -91,12 +93,55 @@ export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flo
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
     tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
-export function lineOps(s: Source, unit: string | null | undefined, lines = true): { op: LineOp; label: string; off: string | null }[] {
+export function lineOps(s: Source, unit: string | null | undefined, lines: boolean | string = true): { op: LineOp; label: string; off: string | null }[] {
   const pos = positive(s, unit);
   return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
     off: (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
-      : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : !lines ? GAP_NO_LINE : null) : null }));
+      : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : typeof lines === 'string' ? lines : !lines ? GAP_NO_LINE : null) : null }));
 }
+
+/* ---- an alert opened from an indicator (UD546, the user 2026-12-24: "ideally kondisi awalnya adalah price", "Seharusnya hanya
+   VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling", "Go, bangun sesuai gambar") -------------------
+   An indicator whose line is a price level on the price chart opens as Price (Close) Crossing that line; a volume average as
+   Volume Crossing it; any other (a pane's own scale, a signal) as before, on its own output. Derived from the registries
+   (`price_levels`, `one_way` of shared/alert-output-kinds.json, a Flow line's unit), so a new indicator needs nothing here. */
+const PRICE_LEVELS = (KINDS as any).price_levels as Record<string, string[]>, ONE_WAY = (KINDS as any).one_way as Record<string, Record<string, LineOp>>;
+/** whether a series is a price level, so a price is compared with it (a direction code or a percent of an indicator in price
+    units is not one) */
+export const isPriceLevel = (s: Source, unit: string | null | undefined): boolean => s.kind === 'price' ? s.field !== 'volume'
+  : s.kind === 'indicator' ? !!PRICE_LEVELS[s.indicator]?.includes(s.output) : unit === 'price';
+/** the one way a price crosses a line that holds the bar's own high or low (Donchian's Upper: up, Lower: down); null for any other */
+export const crossesOneWay = (s: Source | undefined): LineOp | null => s?.kind === 'indicator' ? ONE_WAY[s.indicator]?.[s.output] ?? null : null;
+/** why Crossing (either way) is off between two series, null when it is offered (the worker refuses it: condition.ts `crosses`) */
+export function crossOff(a: Source, b: Target | undefined): string | null {
+  const s = b && 'kind' in b ? b : undefined, line = a.kind === 'price' ? s : s?.kind === 'price' ? a : undefined;
+  return crossesOneWay(line) ? "This line moves with the bar's own high and low: choose Crossing Up or Crossing Down." : null;
+}
+/** what an alert opened from this output reads first: the price field and the condition against the output; null: the output itself */
+export function openingOn(o: { source: Source; unit: string | null | undefined; kind: OutputKind; pid?: string | null }): { field: PriceField; op: LineOp } | null {
+  if (o.kind !== 'value' || o.source.kind === 'price' || o.pid) return null;
+  if (isPriceLevel(o.source, o.unit)) return { field: 'close', op: crossesOneWay(o.source) ?? 'crosses' };
+  return o.unit === 'raw_volume' ? { field: 'volume', op: 'crosses' } : null;
+}
+/** the upper and lower line of one indicator (Bollinger, Keltner, Donchian, VWAP's bands, a smoothing's), by their names */
+export function channelPair<T extends { source: Source }>(outs: readonly T[]): { upper: T; lower: T } | null {
+  const out = (x: T) => x.source.kind === 'price' ? '' : x.source.output;
+  for (const u of outs) if (/upper/.test(out(u))) { const l = outs.find(x => out(x) === out(u).replace('upper', 'lower')); if (l) return { upper: u, lower: l } }
+  return null;
+}
+/** an indicator's title as its name and its settings ("Buy VWAP · Rolling", "Top 3 net buyers, Regular, 20D"), so a long one takes
+    two lines instead of being cut */
+export function splitTitle(t: string): { name: string; settings: string } {
+  const i = t.indexOf(' (');
+  return i > 0 && t.endsWith(')') ? { name: t.slice(0, i), settings: t.slice(i + 2, -1) } : { name: t, settings: '' };
+}
+/** whether an output's name only repeats its indicator's ("RSI" of "RSI (14, close)", "Rolling" of "Buy VWAP · Rolling (...)") */
+export const repeats = (out: string, title: string) => { const { name } = splitTitle(title); return name === out || name.endsWith(`· ${out}`) };
+/** a Flow line's Deviation bands as the chart holds them; `on` while they are drawn */
+export interface Bands { on: boolean; sd: number; bars: number }
+/** whether an alert can hold these bands: it measures a spread over whole sessions, GAP_N.min to GAP_N.max */
+export const bandsFit = (b: { sd: number; bars: number }) => b.sd > 0 && Number.isInteger(b.bars) && b.bars >= GAP_N.min && b.bars <= GAP_N.max;
+export const bandsOff = (b: { bars: number }) => `An alert measures the spread over ${GAP_N.min} to ${GAP_N.max} sessions; these bands use ${b.bars}.`;
 
 export interface LineChoice { source: Source; op: LineOp; target?: Target; upper?: Target; lower?: Target; amount?: number; bars?: number;
   /** Above By / Below By: the unit of the amount and the bars of the Std dev unit */
@@ -108,8 +153,12 @@ export type SignalChoice =
   | { source: Source; way: 'changes'; from: string | null; to: string; keys: readonly string[] };
 export type TestCondition = { kind: 'test'; test: Record<string, unknown>; src?: SrcRef[] };
 
-const isValue = (t: Target): t is { value: number } => !('kind' in t);
+const isValue = (t: Target): t is { value: number } => 'value' in t;
+export const isBand = (t: Target | undefined): t is BandTarget => !!t && 'band' in t;
 const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
+/** a price's distance from a band's line in its spreads, and the band on it (UD546: shared/alert-words.ts bandTestOf reads it back) */
+const bandLhs = (s: Source, t: BandTarget) => ({ kind: 'transform', fn: 'gap', of: t.line, args: { unit: 'sd', base: s.kind === 'price' ? s.field : 'close', length: gapBars(t.bars) } });
+const bandAt = (t: BandTarget) => ({ value: t.band === 'upper' ? t.sd : -t.sd });
 
 /** the settings of an indicator an alert takes: every one of a registry indicator; of a Flow indicator those a condition reads
     (`flow_params` of shared/alert-output-kinds.json, written from the alert-worker's own rule by its test
@@ -160,6 +209,12 @@ export function lineCondition(c: LineChoice): TestCondition {
     if (c.op === 'either_by') { const b = justBelow(amount); return { kind: 'test', test: { kind: 'value', metric, op: 'outside', value: -b, value2: b } } }
     return { kind: 'test', test: { kind: 'value', metric, op: above ? 'ge' : 'le', value: above ? amount : -amount } };
   }
+  if (isBand(c.target) && !CHANNEL_OPS.includes(c.op) && !MOVE_OPS.includes(c.op)) {
+    const g = { lhs: bandLhs(s, c.target), op: c.op, rhs: bandAt(c.target) };
+    return { kind: 'test', test: c.op === 'gt' || c.op === 'lt' ? { kind: 'state', ...g } : { kind: 'event', within: 1, signal: g } };
+  }
+  if (CHANNEL_OPS.includes(c.op) && isBand(c.upper) && isBand(c.lower))
+    return { kind: 'test', test: { kind: 'channel', of: bandLhs(s, c.upper), op: c.op, upper: bandAt(c.upper), lower: bandAt(c.lower) } };
   if (c.op === 'gt' || c.op === 'lt') return { kind: 'test', test: { kind: 'state', lhs: s, op: c.op, rhs: side(c.target!) } };
   if (c.op === 'crosses' || c.op === 'crosses_above' || c.op === 'crosses_below')
     return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: c.op, rhs: side(c.target!) } } };
@@ -192,7 +247,9 @@ export function signalCondition(c: SignalChoice): TestCondition {
    source's place in the condition, `iid` the indicator's id on the chart (kept with its settings, ml.ind.v1) and `layout_id`
    the layout it is in (absent: the chart without a layout). When that indicator's settings change, the Terminal gives the
    alert the new ones (alerts.ts followIndicators). */
-export interface SrcRef { at: string; iid: string; layout_id?: string }
+/** `bands` (UD546): the condition's Std dev amount and its bars are the indicator's Deviation bands (its source the line of a
+    `gap` in Std dev), so they follow the bands' settings as well; absent: the person's own numbers */
+export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true }
 export const IID = /^[0-9a-f]{16}$/;
 const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
@@ -213,14 +270,38 @@ export function replacedAt<T>(x: T, at: string, v: unknown): T {
 }
 /** a condition with the indicator of each of its sources named (`used`: the sources the dialog chose, each with the id of
     the chart's indicator it was read from; a price field or an option without an id names none) */
-export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null }[], layoutId?: string | null): C {
+export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null; bands?: boolean }[], layoutId?: string | null): C {
   const refs: SrcRef[] = [];
   for (const at of sourcePaths(cond)) {
     const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
-    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}) });
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && sdGapAt(cond, at) ? { bands: true as const } : {}) });
   }
   const { src: _old, ...rest } = cond as C & { src?: unknown };
   return (refs.length ? { ...rest, src: refs } : rest) as C;
+}
+/** the transform a place is the line of, when it is a distance in Std dev (UD546) */
+function sdGapAt(cond: unknown, at: string): { place: string; args: Record<string, unknown> } | null {
+  if (!at.endsWith('.of')) return null;
+  const place = at.slice(0, -3), m = valueAt(cond, place);
+  return isRec(m) && m.fn === 'gap' && isRec(m.args) && m.args.unit === 'sd' ? { place, args: m.args } : null;
+}
+/** a condition with its Std dev amount and bars set to the bands' (UD546): every number of the test that is on either side of
+    the line keeps its side; Above or Below By keeps the last number inside (justBelow) */
+function rebanded<T>(cond: T, at: string, b: { sd: number; bars: number }): { cond: T; was: string; now: string } | null {
+  const g = sdGapAt(cond, at), test = isRec(cond) ? cond.test : null;
+  if (!g || !isRec(test)) return null;
+  const signed = (v: unknown, k: number) => Number(v) < 0 ? -k : k, k = b.sd;
+  let next: Record<string, unknown>, sd: number;
+  if (test.kind === 'value' && g.place === 'test.metric') {
+    if (test.op === 'outside') { sd = Math.round(Number(test.value2) * 1e6) / 1e6; next = { ...test, value: -justBelow(k), value2: justBelow(k) } }
+    else { sd = Math.abs(Number(test.value)); next = { ...test, value: signed(test.value, k) } }
+  } else if (test.kind === 'state' && isRec(test.rhs)) { sd = Math.abs(Number(test.rhs.value)); next = { ...test, rhs: { ...test.rhs, value: signed(test.rhs.value, k) } } }
+  else if (test.kind === 'event' && isRec(test.signal) && isRec(test.signal.rhs)) { const v = test.signal.rhs.value; sd = Math.abs(Number(v)); next = { ...test, signal: { ...test.signal, rhs: { ...test.signal.rhs, value: signed(v, k) } } } }
+  else if (test.kind === 'channel' && isRec(test.upper) && isRec(test.lower)) { sd = Math.abs(Number(test.upper.value)); next = { ...test, upper: { ...test.upper, value: k }, lower: { ...test.lower, value: -k } } }
+  else return null;
+  if (!Number.isFinite(sd) || (sd === k && Number(g.args.length) === b.bars)) return null;
+  const out = replacedAt({ ...cond, test: next } as T, `${g.place}.args`, { ...g.args, length: b.bars });
+  return { cond: out, was: sdWords(sd, g.args.length), now: sdWords(k, b.bars) };
 }
 /** the references of a condition (none for one made before L1) */
 export const srcOf = (cond: unknown): SrcRef[] => isRec(cond) && Array.isArray(cond.src)
@@ -254,7 +335,7 @@ export function followedRef(output: unknown, was: Record<string, unknown>, now: 
 export const retitled = (text: string, was: string, now: string) => !was || was === now || !text.includes(was) ? text : text.split(was).join(now);
 /** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
     title under other settings. */
-export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string }
+export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string; bands?: Bands | null }
 /** EXEC-ALERT-LAYOUTS L1: an alert after the indicators of `changed` (by iid) took new settings on this page (layout `layout`):
     each source naming one of them in scope takes the settings it holds from the indicator now, and the name and message
     the new title; null when nothing of the alert changes (no reference, another layout, an output no longer drawn, the
@@ -266,6 +347,14 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
     for (const r of srcOf(c)) {
       const live = changed.get(r.iid);
       if (!live || !srcInScope(r, layout)) continue;
+      /* UD546: an alert on the indicator's Deviation bands follows the bands' own settings too. Bands switched off, or past what
+         an alert can measure, leave it on the bands it has */
+      const b = r.bands && live.bands?.on && bandsFit(live.bands) ? rebanded(conditions[k], r.at, live.bands) : null;
+      if (b) {
+        conditions = conditions.map((x, j) => j === k ? b.cond : x);
+        for (const p of ['By ', '(']) { name = retitled(name, p + b.was, p + b.now).slice(0, 120); message = retitled(message, p + b.was, p + b.now).slice(0, 2000) }
+        moved = true;
+      }
       const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
       if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
       const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
@@ -309,17 +398,19 @@ export function sourceWords(s: Source, label?: (s: Source) => string): string {
   if (s.kind === 'price') return s.field[0].toUpperCase() + s.field.slice(1);
   return label ? label(s) : s.kind === 'indicator' ? `${s.indicator} ${s.output}` : `${s.metric} ${s.output}`;
 }
-const targetWords = (t: Target | undefined, label?: (s: Source) => string) => !t ? '' : isValue(t) ? fmtNum(t.value) : sourceWords(t, label);
+const targetWords = (t: Target | undefined, label?: (s: Source) => string) => !t ? '' : isValue(t) ? fmtNum(t.value)
+  : isBand(t) ? `${sourceWords(t.line, label)} ${bandWords(t.band, t.sd, gapBars(t.bars))}` : sourceWords(t, label);
 /** The default name of an alert of one line choice (7A: with the parameters of what it reads). */
 export function lineName(c: LineChoice, label?: (s: Source) => string): string {
   const a = sourceWords(c.source, label), op = OP_LABEL[c.op];
+  if (CHANNEL_OPS.includes(c.op) && isBand(c.upper) && isBand(c.lower)) return `${a} ${op} ${sourceWords(c.upper.line, label)} ${bandWords('both', c.upper.sd, gapBars(c.upper.bars))}`;
   if (CHANNEL_OPS.includes(c.op)) return `${a} ${op} ${targetWords(c.upper, label)} – ${targetWords(c.lower, label)}`;
   if (MOVE_OPS.includes(c.op)) return `${a} ${op} ${fmtNum(Math.abs(Number(c.amount)))}${c.op.endsWith('pct') ? '%' : ''} in ${c.bars} bars`;
   // ALERT_LINE_GAP_MOCKUP box 2: "Low Below By 3% SMA (20, close)", "Close Above By 2 std dev VWAP Rolling (20)"; the bars of a
   // Std dev unit only when not the default 20
   if (GAP_OPS.includes(c.op)) {
-    const n = fmtNum(Math.abs(Number(c.amount))), u = c.gapUnit ?? 'pct', bars = gapBars(c.gapN);
-    const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== GAP_N.default ? ` over ${bars} bars` : ''}` : n;
+    const n = fmtNum(Math.abs(Number(c.amount))), u = c.gapUnit ?? 'pct';
+    const by = u === 'pct' ? `${n}%` : u === 'sd' ? sdWords(Number(c.amount), gapBars(c.gapN)) : n;
     return `${a} ${op} ${by} ${targetWords(c.target, label)}`;
   }
   return `${a} ${op} ${targetWords(c.target, label)}`;

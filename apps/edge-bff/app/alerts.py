@@ -168,17 +168,19 @@ def checked_src(c, field):
     the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
     "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
-    worker never reads it (the feed leaves it out)."""
+    worker never reads it (the feed leaves it out). `bands` true (UD546, the user 2026-12-24 "Go, bangun sesuai gambar"): the
+    condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
+    only on the line of a price's distance in Std dev (the transform gap, unit sd)."""
     src = c.get('src')
     if src is None:
         return
-    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>"}], at most 8, each place once'
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>", "bands"?: true}], at most 8, each place once'
     if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
         raise invalid(f'{field}.src', rule)
     places = set()
     for i, r in enumerate(src):
         f = f'{field}.src[{i}]'
-        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id'} or not {'at', 'iid'} <= set(r):
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id', 'bands'} or not {'at', 'iid'} <= set(r):
             raise invalid(f, rule)
         if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
             raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
@@ -189,6 +191,11 @@ def checked_src(c, field):
             raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
         if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
             raise invalid(f'{f}.layout_id', 'layout_id is the layout the indicator is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
+        if 'bands' in r:
+            m = value_at(c, r['at'][:-3]) if r['at'].endswith('.of') else None
+            sd = isinstance(m, dict) and m.get('fn') == 'gap' and isinstance(m.get('args'), dict) and m['args'].get('unit') == 'sd'
+            if r['bands'] is not True or not sd:
+                raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev only (the "of" of a gap with unit sd, e.g. "test.metric.of"); leave it out elsewhere')
         places.add(r['at'])
 
 

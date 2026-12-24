@@ -1,5 +1,5 @@
 {
- "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; and an output the alert-worker cannot read, which the dialog would offer and the worker refuse at Save: a Terminal-only indicator or output, `terminal_only` in the registries, which the Screener registry the worker reads leaves out: the chart pattern indicator by EXEC-CHART-PATTERNS CP55 B, FL49 and FL50, FL34's STD band and FL55/FL56's zero line by the user's \"A\" of 2026-11-08; a Flow whose data is not published to the worker: FL31's insider data; ERRORS M893). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker of an indicator the worker reads is not an event, a Terminal-only output is not none, or a key names no output; apps/alert-worker/tests/dialog-contract.test.ts fails when an output with a kind other than none is one the worker refuses. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
+ "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; and an output the alert-worker cannot read, which the dialog would offer and the worker refuse at Save: a Terminal-only indicator or output, `terminal_only` in the registries, which the Screener registry the worker reads leaves out: the chart pattern indicator by EXEC-CHART-PATTERNS CP55 B, FL49 and FL50, FL34's STD band and FL55/FL56's zero line by the user's \"A\" of 2026-11-08; a Flow whose data is not published to the worker: FL31's insider data; ERRORS M893). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker of an indicator the worker reads is not an event, a Terminal-only output is not none, or a key names no output; apps/alert-worker/tests/dialog-contract.test.ts fails when an output with a kind other than none is one the worker refuses. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here. price_levels (the outputs of an indicator that are a price level, so a price is compared with them and Above By measures from them: not a direction code or a percent whose indicator is in price units) and one_way (an output that holds the bar's own high or low, Donchian's Upper and Lower: a price crosses it one way only, the worker refuses Crossing either way) are written from backtest/src/core/compare-lag.json by that Python test (EDGE_WRITE_PRICE_LEVELS=1; UD546).",
  "kinds": [
   "value",
   "event",
@@ -639,6 +639,30 @@
    "quadrant": "signed",
    "lot": "signed"
   }
+ },
+ "price_levels": {
+  "I01": ["sma", "smooth_ma", "smooth_upper", "smooth_lower"],
+  "I02": ["ema", "smooth_ma", "smooth_upper", "smooth_lower"],
+  "I03": ["wma"],
+  "I04": ["hma"],
+  "I05": ["kama"],
+  "I09": ["supertrend"],
+  "I10": ["upper", "basis", "lower"],
+  "I11": ["upper", "basis", "lower"],
+  "I12": ["sar"],
+  "I27": ["upper", "basis", "lower"],
+  "I42": ["vwma"],
+  "I43": ["vwap", "upper1", "lower1"],
+  "I56": ["level_1", "level_a", "level_b"],
+  "I57": ["level_1", "level_a", "level_b"],
+  "I58": ["kama", "ema_x"],
+  "I60": ["swing_high", "swing_low"],
+  "I61": ["swing_high", "swing_low"],
+  "I64": ["swing_high", "swing_low", "developing_price"],
+  "I65": ["sma", "upper", "lower"]
+ },
+ "one_way": {
+  "I10": {"upper": "crosses_above", "lower": "crosses_below"}
  },
  "flow_params": {
   "FL01": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
