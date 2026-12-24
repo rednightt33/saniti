@@ -128,3 +128,5 @@ One file a date with, for every code, the foreign flow buy and sell and the fore
 domestic = the full-day flow minus foreign. A date is stored only when no row has a wrong side or investor, the foreign totals
 equal the full-day file's, every result lies between 0 and the stock's flow, and three stocks read directly equal the
 subtraction. It resumes, waits for a new token after a 401, and lets a running Stockbit round go first.
+A stock whose trades all have one aggressor side has no row for the other side in `top-stock`, so the full-day file's `foreign_value` is blank there
+although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.

@@ -59,6 +59,11 @@ def date(d,fulldir,ex):
     except RuntimeError as e:
         if ' 401 ' in str(e): raise Expired()
         raise
+    # the totals first (cheap). A stock whose trades all have one side has no row on the other, so no foreign_value to compare
+    # there (BRNA 2026-12-23); its flow is 0 and the bounds below then demand exactly 0.
+    for s in ('buy','sell'):
+        x=[t for t in set(T)|set(F['top_'+s]) if T.get(t,{}).get(s+'_value') and abs(f(F['top_'+s].get(t,[0])[0])-f(T[t][s+'_foreign_value']))>=1]
+        if x: raise RuntimeError(f'{d}: foreign {s} total differs from the full-day file on {len(x)} codes, first {x[:3]}')
     W=[(i,a,b) for a,b in zip(EDGE,EDGE[1:]) for i in (0,1)]; P=({},{})
     for (i,_,_),o in zip(W,ex.map(lambda w:read(d,w[0]==0,True,w[1],w[2]),W)): P[i].update(o)
     P=[total(x) for x in P]; out={}; why=[]
@@ -66,7 +71,6 @@ def date(d,fulldir,ex):
         z=[]
         for i,s in ((0,'buy'),(1,'sell')):
             g=[f(x) for x in F['top_'+s].get(t,[0]*5)[:3]]; p=P[i].get(t,[0,0,0]); m=G(t,s); w=G(t,('sell','buy')[i])
-            if abs(g[0]-f(T.get(t,{}).get(s+'_foreign_value')))>=1: why.append(f'{t} foreign {s} total differs')
             v=[g[n]-p[n] for n in range(3)]
             if any(not -1<=v[n]<=m[n]+1 or p[n]>w[n]+1 for n in range(3)): why.append(f'{t} {s} foreign {v} of {m}')
             z+=[v,p]
