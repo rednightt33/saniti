@@ -248,7 +248,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Indikator Trade Flow (FL58-FL62) | `feature/TF1-terminal` | The five Trade Flow indicators in the lab Terminal | `693242e15`, `fe8a2c07e` | branch |
 | Indikator Trade Flow (FL58-FL62) | `feature/TF2-screener` | The Trade Flow indicators in the Screener | `693242e15`, `fe8a2c07e` | branch |
 | Indikator Trade Flow (FL58-FL62) | `feature/TF3-backtest` | The Trade Flow indicators in the Backtest | `693242e15`, `fe8a2c07e` | branch |
-| Indikator Trade Flow (FL58-FL62) | `feature/TF4-data-path` | The trade flow from the table to the files: migration, loader, publisher, terminal-api | `693242e15`, `fe8a2c07e` | branch |
+| Indikator Trade Flow (FL58-FL62) | `feature/TF4-data-path` | The trade flow from the table to the files: migration, loader, publisher, terminal-api | `693242e15`, `fe8a2c07e`, `fe9faefdd` | branch |
 
 ## Menunggu uji ulang: 1026 item
 

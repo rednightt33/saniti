@@ -1867,4 +1867,3 @@ minutes after the run starts; **with P5** about 5.
 **Not measured here:** the time from the end of the round to the publisher's start (the feature refresh, the signal, the
 container's start), and from state.json to each page (terminal-api's cache, the workers' refresh). Proposed as the next
 measurement when P1 to P3 run.
-

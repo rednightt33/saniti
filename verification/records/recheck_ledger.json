@@ -49641,14 +49641,15 @@
    "key": "feature/TF4-data-path",
    "finding_id": "TF4",
    "title": "The trade flow from the table to the files: migration, loader, publisher, terminal-api",
-   "finding": "Check after the apply and the first publication on dev: IDX_Stock_Flow_Daily holds the pulled rows (count, dates, sum per date against the pulled files; Table_Catalog and Column_Catalog rows; grants to the publisher's and pgweb's roles only); the loader run twice changes nothing; the publisher's yearly files and the tradeflow file equal the table (verify mode), state.json trade_flow_through is the newest date; terminal-api answers the dataset, cuts it for an owner with a history cap and locks it for one without the right; the dataset is lab (beta only).",
+   "finding": "Check after the apply and the first publication on dev: IDX_Stock_Flow_Daily holds the pulled rows (count, dates, sum per date against the pulled files; Table_Catalog and Column_Catalog rows; grants to the publisher's and pgweb's roles only); the loader run twice changes nothing; the publisher's yearly files and the tradeflow file equal the table (verify mode), state.json trade_flow_through is the newest date; terminal-api answers the dataset, cuts it for an owner with a history cap and locks it for one without the right; the dataset is lab (beta only). A daily run on an unchanged table writes nothing and keeps the tradeflow file (xsection_skipped, unchanged since the last run).",
    "fix_note": "database/migrations/20261224_100_idx_stock_flow_daily.sql; verification/stockbit_intraday_flow/load_full_day.py; terminal-publisher/trade_flow.py, publisher.py; terminal-api app/main.py, bucket.py; edge-bff app/terminal_access.py, catalog/releases.json",
    "author_test": "By its author only, on a local test PostgreSQL (not dev): the migration, a load of 884,658 rows and a second load of 0; the publisher's statements as a reader-only login; publisher tests (406), terminal-api tests (223).",
    "status": "to_check",
    "from": "feature",
    "fix_commits": [
     "693242e15",
-    "fe8a2c07e"
+    "fe8a2c07e",
+    "fe9faefdd"
    ],
    "evidence": "EXEC.md EXEC-TRADE-FLOW-IND",
    "errors": [],
