@@ -88,7 +88,7 @@ def _id(prefix: str) -> str:
 
 
 def fetch_bars(symbol: str, timeframe: str, *, since: int, timeout: float = 90.0, max_pages: int = 30,
-               page_delay: float = 0.2) -> tuple[list[tuple], str]:
+               page_delay: float = 0.2, page: int = PAGE) -> tuple[list[tuple], str]:
     """Bars of one series, oldest first, as (open time in UTC seconds, open, high, low, close, volume), and why paging
     stopped. `since` (UTC seconds) ends the paging once an older bar arrived. One socket and one series per call."""
     host = "prodata" if token() else "data"
@@ -105,7 +105,7 @@ def fetch_bars(symbol: str, timeframe: str, *, since: int, timeout: float = 90.0
         ws.send(frame("chart_create_session", [chart, ""]))
         definition = "=" + json.dumps({"symbol": symbol, "adjustment": "splits", "session": "regular"}, separators=(",", ":"))
         ws.send(frame("resolve_symbol", [chart, "sym", definition]))
-        ws.send(frame("create_series", [chart, "s1", "s1", "sym", RESOLUTIONS[timeframe], PAGE]))
+        ws.send(frame("create_series", [chart, "s1", "s1", "sym", RESOLUTIONS[timeframe], page]))
         bars: dict[int, tuple] = {}
         for _ in range(max_pages):
             before = len(bars)
@@ -117,7 +117,7 @@ def fetch_bars(symbol: str, timeframe: str, *, since: int, timeout: float = 90.0
             if len(bars) == before:
                 return _sorted(bars), "no_older_bars"
             time.sleep(page_delay)
-            ws.send(frame("request_more_data", [chart, "s1", PAGE]))
+            ws.send(frame("request_more_data", [chart, "s1", page]))
         return _sorted(bars), "max_pages"
     finally:
         try:
@@ -177,6 +177,8 @@ def fetch_daily(symbol: str, *, since: int, **options) -> tuple[list[tuple], str
     bars, reason = fetch_bars(symbol, "1D", since=since, **options)
     if not any(b[0] % 86400 for b in bars):
         return bars, reason
+    if "page" in options:
+        options["page"] = min(PAGE, options["page"] * 6)
     return utc_days(fetch_bars(symbol, "4h", since=since, **options)[0]), "utc_days_from_4h"
 
 

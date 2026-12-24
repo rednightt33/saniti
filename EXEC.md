@@ -28767,13 +28767,22 @@ koin sendiri.
 3. **Pindah:** jalan cron berikutnya menarik bursa pengganti sejak candle terakhir bursa lama, jadi hari yang kosong terisi. Selisih
    di atas 50 % tidak dipindah, hanya dilaporkan (UD552). Bursa lama tetap tercatat sebagai `former`.
 4. **Biarkan:** tidak dilaporkan lagi sampai diamnya dua kali lebih lama dari saat dijawab. Koin yang ber-candle lagi kembali biasa.
-Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261225_001`: peran `former`, lebih dari satu
+Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261224_002_asset_daily.sql`: peran `former`, lebih dari satu
 sambungan per aset, dan tabel keputusan.
 
 **B6. Pemantauan "tidak putus".** Satu pesan Telegram per hari sesudah jalan kedua: koin diperbarui dari 530, seri gagal, lubang,
 seri ditahan, pindah bursa, koin yang diam melewati kebiasaannya, lama jalan. `telegram-monitor` hanya menerima sumber yang
 dikenalnya, jadi perlu sumber baru `Asset_Price_Daily` berbentuk tetap (angka dan kode aset, tanpa teks bebas) yang **tidak**
 memicu publisher IDX. Pesan yang tidak datang = cron tidak jalan; alarm otomatis untuk itu masuk ke C, yang hidup 24 jam.
+
+**Status B, 2026-12-24 (kode selesai, belum di-deploy).** `apps/asset-price-loader/daily.py`, migrasi `20261224_002`, sumber
+`Asset_Price_Daily` di `telegram-monitor`, tombol di `telegram-trigger`. Tes: 28 di loader dan cron, 75 di monitor, 20 di trigger,
+termasuk satu jalan utuh cron ke pesan ke tombol ke pindah bursa. Uji ke sumber asli dengan database lokal: 8 koin, jeda 2 hari
+tertutup dalam 6 detik, POD (HTX) terdeteksi diam 3 hari. Perubahan dari rancangan: seri diperiksa per koin, bukan per timeframe
+(satu ditahan = seluruh koin ditahan, supaya timeframe tidak saling berbeda); pesan dikirim setelah jalan pertama yang bersih, atau
+setelah jalan kedua bila ada yang gagal; bursa yang lebih dari separuh koinnya kosong dilaporkan sebagai bursa, koinnya tidak
+ditanyakan. Tombol diterima `telegram-trigger`, layanan ketiga yang belum disebut di pertanyaan go: deploy-nya dimintakan
+konfirmasi tersendiri.
 
 **B7. Tes.** Lanjut dari candle terakhir; absen 10 hari tertutup sendiri; jalan dua kali tidak mengubah apa pun; candle berjalan
 tidak tersimpan; skala berubah = ditahan; koin sepi tidak dipindah; koin yang benar-benar berhenti pindah sekali; gangguan satu

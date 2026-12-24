@@ -6,6 +6,8 @@
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
   crosscheck  the built 1W and 1M of the 5 biggest unstitched assets against TradingView's own
+  prepare   as the owner, for daily: next year's partition, the login of the Telegram buttons
+  daily     the closed candles since the last stored one (daily.py, the cron)
   report    the acceptance checks per asset, one JSON line each
 
 Only closed candles are stored: open time + length <= the cutoff. A series is one transaction (all or nothing) and an
@@ -184,10 +186,10 @@ def series_todo(conn, only: list[str] | None, cutoff: datetime) -> list[dict]:
             if not all((key, a[r]["venue_key"], t) in done for r in ("primary", "prefix") if r in a)]
 
 
-def fetch(symbol: str, timeframe: str, since: int, attempts: int = 4):
+def fetch(symbol: str, timeframe: str, since: int, attempts: int = 4, **options):
     for attempt in range(1, attempts + 1):
         try:
-            return (*(tv.fetch_daily(symbol, since=since) if timeframe == "1D" else tv.fetch_bars(symbol, timeframe, since=since)), None)
+            return (*(tv.fetch_daily(symbol, since=since, **options) if timeframe == "1D" else tv.fetch_bars(symbol, timeframe, since=since, **options)), None)
         except (tv.AuthError, tv.SymbolError):
             raise
         except Exception as e:  # noqa: BLE001
@@ -292,7 +294,8 @@ INSERT INTO asset_price AS t (bar_time, open, high, low, close, volume, asset_ke
 SELECT b, (array_agg(open ORDER BY bar_time))[1], max(high), min(low), (array_agg(close ORDER BY bar_time DESC))[1], sum(volume),
        asset_key, (array_agg(venue_key ORDER BY bar_time DESC))[1], %(tf)s
 FROM (SELECT p.*, date_trunc(%(unit)s, bar_time AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS b, c.history_since
-      FROM asset_price p JOIN asset_catalog c USING (asset_key) WHERE timeframe = '1D') d
+      FROM asset_price p JOIN asset_catalog c USING (asset_key)
+      WHERE timeframe = '1D' AND bar_time >= date_trunc(%(unit)s, %(floor)s::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') d
 WHERE ((b AT TIME ZONE 'UTC') + %(len)s::interval) AT TIME ZONE 'UTC' <= %(cutoff)s
   -- a week or month the 10-year limit cuts open would show a false open, high and volume
   AND b >= history_since
@@ -301,10 +304,17 @@ ON CONFLICT (asset_key, timeframe, bar_time) DO UPDATE SET open = EXCLUDED.open,
   close = EXCLUDED.close, volume = EXCLUDED.volume, venue_key = EXCLUDED.venue_key, ingestion_time = statement_timestamp()"""
 
 
-def derive(conn) -> None:
-    cutoff = os.environ["LOADER_CUTOFF"]
+def cutoff_env() -> datetime:
+    return datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
+
+
+BEGINNING = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def derive(conn, cutoff: datetime | None = None, floor: datetime = BEGINNING) -> None:
+    """The closed weeks and months up to the cutoff, from the one `floor` is in."""
     for tf, unit, length in (("1W", "week", "7 days"), ("1M", "month", "1 month")):
-        n = conn.execute(DERIVE, {"tf": tf, "unit": unit, "len": length, "cutoff": cutoff}).rowcount
+        n = conn.execute(DERIVE, {"tf": tf, "unit": unit, "len": length, "cutoff": cutoff or cutoff_env(), "floor": floor}).rowcount
         say("derived", timeframe=tf, rows=n)
 
 
@@ -323,23 +333,29 @@ def crosscheck(conn) -> None:
 
 QUALITY = """
 INSERT INTO asset_price_quality (asset_class, timeframe, day, assets_expected, assets_with_bars, bars, bars_expected, status, remark)
-WITH b AS (SELECT asset_key, (bar_time AT TIME ZONE 'UTC')::date AS day, count(*) AS n FROM asset_price WHERE timeframe = %(tf)s GROUP BY 1, 2),
-f AS (SELECT asset_key, min(day) AS first FROM b GROUP BY 1),
-days AS (SELECT d::date AS day FROM generate_series((SELECT min(first) FROM f)::timestamp, %(last)s::timestamp, '1 day') d),
-x AS (SELECT days.day, count(f.asset_key) AS expected, count(b.asset_key) AS present, coalesce(sum(b.n), 0) AS bars
-      FROM days LEFT JOIN f ON f.first <= days.day LEFT JOIN b ON b.asset_key = f.asset_key AND b.day = days.day GROUP BY 1)
-SELECT 'CRYPTO', %(tf)s, day, expected, present, bars, expected * %(per_day)s, CASE WHEN present = expected THEN 'COMPLETE' ELSE 'INCOMPLETE' END,
+WITH f AS (SELECT c.asset_class, c.asset_key, (p.bar_time AT TIME ZONE 'UTC')::date AS first FROM asset_catalog c
+           CROSS JOIN LATERAL (SELECT bar_time FROM asset_price WHERE asset_key = c.asset_key AND timeframe = %(tf)s ORDER BY bar_time LIMIT 1) p
+           WHERE c.calendar = '24/7 UTC'),
+b AS (SELECT asset_key, (bar_time AT TIME ZONE 'UTC')::date AS day, count(*) AS n FROM asset_price
+      WHERE timeframe = %(tf)s AND bar_time >= %(floor)s::date::timestamp AT TIME ZONE 'UTC' GROUP BY 1, 2),
+days AS (SELECT asset_class, d::date AS day FROM (SELECT asset_class, min(first) AS first FROM f GROUP BY 1) m
+         CROSS JOIN LATERAL generate_series(greatest(m.first, %(floor)s::date)::timestamp, %(last)s::timestamp, '1 day') d),
+x AS (SELECT days.asset_class, days.day, count(f.asset_key) AS expected, count(b.asset_key) AS present, coalesce(sum(b.n), 0) AS bars
+      FROM days LEFT JOIN f ON f.asset_class = days.asset_class AND f.first <= days.day
+      LEFT JOIN b ON b.asset_key = f.asset_key AND b.day = days.day GROUP BY 1, 2)
+SELECT asset_class, %(tf)s, day, expected, present, bars, expected * %(per_day)s, CASE WHEN present = expected THEN 'COMPLETE' ELSE 'INCOMPLETE' END,
        CASE WHEN present < expected THEN (expected - present) || ' of ' || expected || ' assets have no candle on this day' END
 FROM x
 ON CONFLICT (asset_class, timeframe, day) DO UPDATE SET assets_expected = EXCLUDED.assets_expected, assets_with_bars = EXCLUDED.assets_with_bars,
   bars = EXCLUDED.bars, bars_expected = EXCLUDED.bars_expected, status = EXCLUDED.status, remark = EXCLUDED.remark, checked_at = statement_timestamp()"""
 
 
-def quality(conn) -> None:
-    last = (datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00")) - timedelta(days=1)).date()   # full days only
+def quality(conn, cutoff: datetime | None = None, floor: datetime = BEGINNING) -> None:
+    last = ((cutoff or cutoff_env()) - timedelta(days=1)).date()                    # full days only
     for tf in STEPS:
-        conn.execute(QUALITY, {"tf": tf, "last": last, "per_day": 86400 // tv.SECONDS[tf]})
-    for row in conn.execute("SELECT timeframe, status, count(*), min(day), max(day) FROM asset_price_quality GROUP BY 1, 2 ORDER BY 1, 2"):
+        conn.execute(QUALITY, {"tf": tf, "last": last, "floor": floor.date(), "per_day": 86400 // tv.SECONDS[tf]})
+    for row in conn.execute("SELECT timeframe, status, count(*), min(day), max(day) FROM asset_price_quality WHERE day >= %s GROUP BY 1, 2 ORDER BY 1, 2",
+                            (floor.date(),)):
         say("quality", timeframe=row[0], status=row[1], days=row[2], first=row[3], last=row[4])
 
 
@@ -421,6 +437,8 @@ def report(conn) -> None:
 
 
 def main() -> None:
+    import daily                                                # it reads this module
+
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
         say("idle", why="LOADER_STEPS is empty")
@@ -441,12 +459,16 @@ def main() -> None:
             t0 = time.monotonic()
             if step == "migrate":
                 migrate(conn)
+            elif step == "prepare":
+                daily.prepare(conn)
             else:
                 conn.execute("SET ROLE asset_loader")
                 if step == "seed":
                     seed(conn, json.load(gzip.open(HERE / "manifest.json.gz")))
                 elif step == "backfill":
                     backfill(url, conn, run_id)
+                elif step == "daily":
+                    daily.run(url, conn, run_id)
                 else:
                     conn.execute("SET work_mem = '64MB'")
                     {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report}[step](conn)
@@ -456,4 +478,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import loader                                               # one copy of the module, shared with daily.py
+
+    loader.main()
