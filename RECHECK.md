@@ -242,9 +242,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Update broker Stockbit | `feature/feature-batch-runner` | The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD588) | `86c924169` | beta |
 | Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581) | `7c66ee4ed` | beta |
 | Terminal: pembukaan halaman (UD600, UD601) | `feature/UD601-opening-ahead` | The Terminal's opening travels with the shell (UD601 steps 2 to 4) | `f09f9f089`, `d6a50e529`, `c64cd592f` | beta |
-| Terminal: zoom dan kelancaran (D27-D30) | `feature/D28-badge-lock` | A click keeps a band candle's distance label (UD610 A) | `482be09ed` | branch |
-| Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | branch |
-| Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | branch |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D28-badge-lock` | A click keeps a band candle's distance label (UD610 A) | `482be09ed` | beta |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | beta |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | beta |
 
 ## Menunggu uji ulang: 955 item
 
@@ -547,8 +547,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Leaderboard: tab (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Corporate Actions: tabel (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: multi-chart (UD604) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: zoom dan kelancaran (D27-D30) | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
-| Semua halaman: pengaturan yang ikut akun | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: zoom dan kelancaran (D27-D30) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
+| Semua halaman: pengaturan yang ikut akun | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2981,14 +2981,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1094` | The Terminal forgets the zoom | `482be09ed` | branch | M1094 | 0 |
-| `errors/M1095` | A drag of the chart does a third of its work for two unchanged legends | `482be09ed` | branch | M1095 | 0 |
+| `errors/M1094` | The Terminal forgets the zoom | `482be09ed` | beta | M1094 | 0 |
+| `errors/M1095` | A drag of the chart does a third of its work for two unchanged legends | `482be09ed` | beta | M1095 | 0 |
 
 ### Semua halaman: pengaturan yang ikut akun (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1096` | A setting changed in the last second before a tab closes is lost | `482be09ed` | branch | M1096 | 0 |
+| `errors/M1096` | A setting changed in the last second before a tab closes is lost | `482be09ed` | beta | M1096 | 0 |
 
 ## Hitungan per status
 

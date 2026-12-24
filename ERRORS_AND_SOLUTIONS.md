@@ -22661,7 +22661,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
 - **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
 
-### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
   stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
@@ -22678,7 +22678,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `tests/data/view_keep.test.ts`; `kept_view_check.mjs` 1-5 on made-up bars; `test_layout_sign_in_browser.py` `test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again` (EDGE whole, a second device);
   `ticker_switch_check.mjs`, `tf_switch_parity.mjs`, `look_check11.mjs`.
 
-### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom:** the Terminal feels less smooth. Measured with the user's own 1H layout (five panes) on the beta's data, without a graphics card, one version against another.
 - **Not the last deploys (measured, work per frame at a 4x slower processor, hover / wheel / drag):** 23 December `f19fa3c4` 58 / 125 / 107 ms, `2d0e8307f` 58 / 117 / 106 ms, the beta 53 / 140 / 89 ms and 53 / 113 / 109 ms: the same within the
@@ -22693,7 +22693,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Checked:** `kept_view_check.mjs` 9 (a drag writes no legend over itself and reads no width after a write); a new width and a taller line still give the legend its room (`look_check11.mjs`).
 - **Lesson:** "it feels slower" is measured version against version with the reader's own layout frozen: the layout had two more indicators than the day before.
 
-### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
 
 - **Symptom (by the code, and a browser test that fails without the fix):** a Terminal, Screener or Watchlist setting changed and the tab closed or reloaded within about a second is back at its older value.
 - **Verified cause:** `shared/edge-session.ts` `preferences()` sends a change to the account one second after the last one; a page that ends first never sends it, and the next opening writes the account's copy over the browser's newer one (`load`).

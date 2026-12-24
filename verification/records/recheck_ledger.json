@@ -47275,7 +47275,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: zoom dan kelancaran (D27-D30)",
    "fix_commits": [
@@ -47300,7 +47300,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: zoom dan kelancaran (D27-D30)",
    "fix_commits": [
@@ -47325,7 +47325,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Semua halaman: pengaturan yang ikut akun",
    "fix_commits": [
@@ -47348,7 +47348,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: zoom dan kelancaran (D27-D30)",
    "fix_commits": [
@@ -47371,7 +47371,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: zoom dan kelancaran (D27-D30)",
    "fix_commits": [
@@ -47394,7 +47394,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: zoom dan kelancaran (D27-D30)",
    "fix_commits": [
