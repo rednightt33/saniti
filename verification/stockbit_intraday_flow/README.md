@@ -159,3 +159,10 @@ Read: the flow explains the day's price and by itself says little about the next
 buyers who lift on rising days (later returns higher) and a wide gap between what the aggressive buyers pay and what the
 aggressive sellers get (later returns lower). A price that ran further than its flow gives some back within a week. The gap is
 taken per day (buy lots and sell lots of the same day), so a split does not move it.
+
+**Mockup (the user 2026-12-24: "Mockup kelima indikator", "Pakai template seperti di terminal"):** the five proposals drawn as
+panes of the real Terminal, BBRI and BBCA, Daily, real rows to 2026-12-23 (`indicator_study/mock_export.py`, then
+`mock_terminal.mjs` on a scratch build; its header says how). Pictures only, kept outside Git (market data). Drawn: Net Ratio as
+5-session bars with the 20-session line; Up-Day Net with its Down-Day mirror; Price Gap with the stock's own 120-session median;
+Unexplained Move grey inside +-1.5 and coloured beyond; Ticket Size Ratio around 1x. The pane titles and the legend are the
+Terminal's own row, cloned; the settings, alerts and filters of a built indicator are not there.
