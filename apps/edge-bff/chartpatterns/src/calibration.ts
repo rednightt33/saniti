@@ -81,9 +81,9 @@ export const WAVE_BOX_LIMITS = {
   strict: { minBoxBars: 21, minBoxPole: 0.31, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 189, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
   loose: { minBoxBars: 21, minBoxPole: 0.28, maxBoxSlope: 0.325, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 196, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
 } as const;
-/* The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers engine, flag). Answers read: N 1, P 8, R 12, Y 41; Y kept by Loose: 40.
-   minReach (the pause's reach before main's reading shows it: its bars over the pole's bars and its depth over the pole's height, as one distance (CP179, the user: "A: lama dan dalam")): Strict 0.527, Loose 0.525; Y 41, kept 40; refusals 9, refused here 7. */
+/* The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers engine, flag). Answers read: N 1, P 25, R 12, Y 48; Y kept by Loose: 47.
+   minReach (the pause's reach before main's reading shows it: its bars over the pole's bars and its depth over the pole's height, as one distance (CP179, the user: "A: lama dan dalam")): Strict 0.472, Loose 0.47; Y 48, kept 47; refusals 26, refused here 15. */
 export const WAVE_PULLBACK_LIMITS = {
-  strict: { minReach: 0.527 },
-  loose: { minReach: 0.525 },
+  strict: { minReach: 0.472 },
+  loose: { minReach: 0.47 },
 } as const;
