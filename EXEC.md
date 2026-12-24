@@ -17454,8 +17454,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD550 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
   | UD551 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
   | UD552 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD547 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
-  | UD553 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD549's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD549 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
-  | UD554 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
+  | UD553 | (answered 2026-12-24: C, "Go, cek manual") (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD549's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD549 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
+  | UD554 | (answered 2026-12-24: every day, by "Go, cek manual" on the question that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28718,7 +28718,7 @@ bar karena tidak ada transaksi dicatat sebagai sepi, tidak diisi.
 
 **P8. Tidak termasuk.** Fitur (UD551, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
 
-### Rencana implementasi F3 = "B", cron harian crypto (ditulis 2026-12-24, user: "sambil nunggu, buat plan untuk cron B dulu"; menunggu go)
+### Rencana implementasi F3 = "B", cron harian crypto (ditulis 2026-12-24, user: "sambil nunggu, buat plan untuk cron B dulu"; go user 2026-12-24: "Go, cek manual", jawaban atas "Apakah saya boleh membangun cron B sesudah F2 selesai, dengan koin yang diam Anda putuskan sendiri dan satu pesan Telegram setiap hari?")
 
 Menggantikan R6. Tujuan (kata user): "menyambung data live, melihat crypto price feed tidak break". Sudah diputuskan: sekali
 sehari ("terus ditambah setiap hari", Q3A; "candle selesai disimpan ke Postgres setiap hari", Q4A), tarik lalu cek lalu tulis
@@ -28758,14 +28758,17 @@ beres di jalan pertama; bila semua beres ia selesai dalam hitungan detik.
 **B4. Sesudah semua seri.** 1W dan 1M hanya untuk minggu dan bulan yang tersentuh; baris kualitas hanya untuk hari yang tersentuh;
 partisi 5m tahun berikutnya dibuat sendiri mulai Desember.
 
-**B5. Pindah bursa otomatis (UD549 A), dengan batas yang diturunkan dari data.** Pindah hanya bila semua benar:
-(a) diam lebih lama dari yang terbesar antara 3 hari dan 2x diam terpanjang koin itu sendiri dalam 180 hari terakhir;
-(b) aset lain di bursa yang sama tetap ber-candle (gangguan bursa bukan delisting);
-(c) pasangan di kasta berikutnya ber-candle selama masa diam itu.
-Titik pindah: 00:00 UTC sesudah candle terakhir bursa lama. Selisih harga dicek pada hari bersama terakhir; di atas 50 % tidak
-pindah, hanya dilaporkan (UD552). Bursa lama tetap tercatat sebagai `former`. Koin tanpa pasangan lain ditandai
-"berhenti di sumber". Setiap pindah muncul di Telegram.
-Butuh migrasi `20261225_001`: peran `former` dan lebih dari satu sambungan per aset.
+**B5. Koin yang diam: diputuskan user (UD553 C, 2026-12-24; menggantikan pindah otomatis UD549 A).** Cron tidak pernah memindahkan
+koin sendiri.
+1. Koin yang tidak punya candle 3 hari UTC penuh dilaporkan di Telegram sekali, dengan bukti: candle terakhir, berapa koin lain di
+   bursa itu yang tetap ber-candle, diam terpanjang koin itu sebelumnya, dan pasangan pengganti (harga, volume, selisih harga
+   pada hari bersama terakhir).
+2. User mengecek pengumuman bursa, lalu menekan **Pindah** atau **Biarkan**. Koin tanpa pasangan pengganti hanya dilaporkan.
+3. **Pindah:** jalan cron berikutnya menarik bursa pengganti sejak candle terakhir bursa lama, jadi hari yang kosong terisi. Selisih
+   di atas 50 % tidak dipindah, hanya dilaporkan (UD552). Bursa lama tetap tercatat sebagai `former`.
+4. **Biarkan:** tidak dilaporkan lagi sampai diamnya dua kali lebih lama dari saat dijawab. Koin yang ber-candle lagi kembali biasa.
+Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261225_001`: peran `former`, lebih dari satu
+sambungan per aset, dan tabel keputusan.
 
 **B6. Pemantauan "tidak putus".** Satu pesan Telegram per hari sesudah jalan kedua: koin diperbarui dari 530, seri gagal, lubang,
 seri ditahan, pindah bursa, koin yang diam melewati kebiasaannya, lama jalan. `telegram-monitor` hanya menerima sumber yang
