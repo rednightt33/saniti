@@ -95,3 +95,18 @@ def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
     items = [item('Y', 0.5 + i / 100, 0.3 + i / 100) for i in range(30)] + [item('N', 0.6, 0.8)]
     share, at = L.wedge_share(items)
     assert share == 0.3 and at[-1]['empty_run'] == 0.8
+
+
+def test_an_answer_letter_no_set_holds_stops_the_derivation():
+    """ERRORS M1023 (gallery R11, the first "L", neckline wrong, of a double or triple): every "Bukan" button of the page
+    is a refusal, and a letter that is neither accepted, a refusal nor unsure fails loudly instead of being left out"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import re
+    import chart_pattern_limits as L
+    page = (ROOT / 'verification/chart_patterns/indicator_gallery.ts').read_text()
+    buttons = re.findall(r"\['([A-Z])', '", page.split(": [['Y', 'Ya, layak']", 1)[1].split('\n', 1)[0])
+    assert buttons and set(buttons) <= L.REFUSE | L.UNSURE, buttons      # the page's own list of a double's or triple's buttons
+    item = lambda a: {'answer': a, 'kind': 'gallery', 'type': 'triple_top', 'source': ''}
+    L.known([item(a) for a in ['Y', *buttons]], 'double and triple')
+    with pytest.raises(SystemExit, match='answer Z'):
+        L.known([item('Y'), item('Z')], 'double and triple')

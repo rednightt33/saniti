@@ -72,3 +72,22 @@ R10 r01=Y r02=Y r03=Y r04=Y r05=R r06=R r07=O r08=R r09=R r10=Y r11=R r12=R r13=
 # band's own limit stays open (the 7 wide triples accepted again lie at 0.161 to 0.227). Side moves of the same run:
 # dtMinPairBars Strict 7 back to 1 (four of its six unsure pictures are refused by other limits now, two are left, under
 # the three the unsure rule asks), dtMinLegBC Strict 1 to 2, dtMinLegRatio 0.097 to 0.105, necklineTol Strict 0.322 to 0.334.
+R11 r01=Y r02=Y r03=L r04=R r05=R r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=N r13=R r14=Y r15=R r16=Y r17=P r18=P r19=Y r20=P r21=P r22=Y r23=Y r24=Y
+# r05: sama casenya, top nya ada 1 yang jauh dari 2 titik sblmnya
+# r17: ttik atas dan bawah hampir tidak ada yang sejajar
+# R11 (CP162, the 24 of the 31 fresh triples the Strict engine reported after R10, in three equal parts by how far the
+# close stands from its 20-bar average at the last top or bottom): 14 accepted, 4 unsure, 4 P (titik salah), 1 N (bukan
+# pola), 1 L (neckline salah: the first L of a double or triple, a refusal like every "Bukan" button, ERRORS M1023).
+# Screenshots: r03 (the first neckline low marked B, an arrow at the second) "untuk bisa triple titik ini kurang drop
+# kebawah, harus mendekati B"; r04 (A at the lead-in high, C at the second neckline high, an arrow at the first) "titik
+# ini terlalu jauh da A dan C"; r13 (A at the first neckline low, an arrow at the second) "untuk bisa triple, panah titik
+# harus dekat dengan A"; three textbook drawings of a triple top (three peaks on one resistance line, the two lows on one
+# neckline); "cek lagi".
+# The claims fixed before the answers: (1) of the 8 least stretched at most 2 accepted and of the other 16 at least 8:
+# not met, 4 of 8 (r08, r11, r16, r23) against 10 of 16 (the most stretched third 7 of 8, the middle 3 of 8): the
+# in-between case, the figure sets no limit. (2) at least 10 of 24 accepted: 14, holds (gallery R9, the engine before the
+# level limit: 7 of 24).
+# Derived: the cut is the band's own now, dtMaxBand 1 to 0.179 Strict and 0.181 Loose; extremumTol 0.162 to 0.179 and
+# 0.164 to 0.25. necklineTol stays 0.334 and 0.4: the neckline difference of r03 (0.333), r04 (0.321) and r13 (0.319) is
+# that of accepted triples (R10 r19 and R11 r11 0.333, R11 r24 0.324, R7 r14 0.313, R11 r01 0.308), and Strict never
+# refuses an accepted picture (asked: CP164).

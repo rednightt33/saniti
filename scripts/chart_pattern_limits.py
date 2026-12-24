@@ -46,7 +46,7 @@ OUT = ROOT / 'apps/edge-bff/chartpatterns/src/calibration.ts'
 STRICT_KEEP = 1.0   # gallery R4 (Strict, the pages' default): at 0.9 Strict refused 24 of the 61 pictures the user accepted
 MIN_Y_STRICT = 10
 SUPPORT = 3         # accepted gallery pictures past a starting value before it loosens without a refusal to set it
-REFUSE = {'N', 'O', 'P'}
+REFUSE = {'N', 'O', 'P', 'L'}   # every "Bukan" button of the page (indicator_gallery.ts BTN); `known` fails on a letter no set holds
 UNSURE = {'R'}      # answers that count against a picture in Strict only (CP159); empty for the other families (`family`)
 TRIPLES = {'triple_bottom', 'triple_top'}
 # name in the profile, figure in the labels, side, whole number, which types it judges, what it is (for the file)
@@ -174,6 +174,14 @@ def refuse_cases(items, loose, evidence):
         cost, lim, t = best
         loose[lim[0]] = t
         evidence.setdefault(lim[0], {})['by_case'] = f'{c["source"]} (costs {cost} Y)'
+
+
+def known(items, name):
+    """an answer letter that is neither accepted, a refusal nor unsure would be left out of every count without a word
+    (gallery R11: "L", neckline wrong, the first of its kind for a double or triple, ERRORS M1023)"""
+    odd = sorted({i['answer'] for i in items} - {'Y'} - REFUSE - UNSURE)
+    if odd:
+        raise SystemExit(f'chart_pattern_limits: the {name} labels hold answer {", ".join(odd)}, which is neither Y, a refusal {sorted(REFUSE)} nor unsure {sorted(UNSURE)}: add it to the set it belongs to')
 
 
 def derive(items):
@@ -387,6 +395,7 @@ def tidy_max(items):
 
 
 def render(items, witems=None, aitems=None):
+    known(items, 'double and triple')
     strict, loose, ev, kept = derive(items)
     n = {a: sum(1 for i in items if i['answer'] == a) for a in sorted({i['answer'] for i in items})}
     lines = [
