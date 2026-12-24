@@ -81,3 +81,9 @@ export const WAVE_BOX_LIMITS = {
   strict: { minBoxBars: 21, minBoxPole: 0.31, maxBoxSlope: 0.318, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 189, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
   loose: { minBoxBars: 21, minBoxPole: 0.28, maxBoxSlope: 0.325, maxBoxDepth: 0.6, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 196, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
 } as const;
+/* The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers engine, flag). Answers read: R 10, Y 28; Y kept by Loose: 28.
+   minCorrPole (the pause against the pole (its bars over the pole's) before main's reading shows it): Strict 0.38, Loose 0.0; Y 28, kept 28; refusals 0, refused here 0; Strict moved in by the majority: 6 unsure or refused pictures beyond it, 0 accepted. */
+export const WAVE_PULLBACK_LIMITS = {
+  strict: { minCorrPole: 0.38 },
+  loose: { minCorrPole: 0.0 },
+} as const;

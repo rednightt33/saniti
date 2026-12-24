@@ -2,7 +2,7 @@
    SYNTHETIC series: the rules and the timing, not evidence of accuracy on market data. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
 function fromCloses(closes: number[], wick = 0.2): Raw {
@@ -174,4 +174,30 @@ test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles tak
   assert.equal(FLAG_V0.wave.box.on, 1); assert.equal(FLAG_V0_LOOSE.wave.box.on, 1);
   for(const [cfg, d] of [[FLAG_V0, WAVE_BOX_LIMITS.strict], [FLAG_V0_LOOSE, WAVE_BOX_LIMITS.loose]] as const)
     for(const [k, v] of Object.entries(d)) assert.equal((cfg.wave.box as unknown as Record<string, number>)[k], v, k);
+});
+
+test('a correction is shown only once it is long enough against its pole (wave.minCorrPole, CP177); Loose has no such limit', () => {
+  const B = fromCloses(DEEP), cfg = (minCorrPole: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minCorrPole } });
+  const free = scanPatterns(B, cfg(0)), p0 = confirmed(free)[0], l0 = p0.anchors[0].index, h1 = p0.anchors[1].index, pole = h1 - l0, t = p0.times.confirmed!;
+  const seen = (r: ScanResult) => r.events.find(e => e.id === p0.id && e.type === 'seen')?.t ?? null;
+  assert.equal(seen(free), h1 + FLAG_V0.wave.minBars + 1, 'with no limit: from the shortest correction');
+  /* a share the correction reaches before its breakout: first shown at the first bar that has that many bars behind it,
+     at no cut before it (the bars up to the cut alone), and the breakout is the same */
+  const share = 1, r = scanPatterns(B, cfg(share)), first = h1 + Math.ceil(share * pole) + 1;
+  assert.ok(first > h1 + FLAG_V0.wave.minBars + 1 && first < t, 'the fixture tells the two limits apart');
+  assert.equal(seen(r), first, show(r));
+  for(let u = h1 + 1; u < t; u++){
+    const at = scanPatterns(head(B, u + 1), cfg(share)).patterns.filter(p => p.id === p0.id);
+    assert.equal(at.length, u >= first ? 1 : 0, `cut ${u}`);
+    if(at.length) assert.ok(at[0].checks.some(c => c.rule === 'correction_to_pole' && c.pass && Math.abs(c.value - (u - 1 - h1) / pole) < 1e-12));
+  }
+  assert.deepEqual(confirmed(r).map(p => [p.id, p.times.confirmed]), [[p0.id, t]]);
+  /* a share the correction never reaches: the breakout comes while the rule fails, and this reading names no continuation */
+  const never = scanPatterns(B, cfg((t - h1) / pole + 1));
+  assert.equal(never.patterns.filter(p => p.id === p0.id).length, 0, show(never));
+  assert.equal(seen(never), null);
+  /* the mirror, and the profiles: Strict carries the limit derived from the user's answers, Loose none */
+  const m = scanPatterns(mirror(B, 260), cfg(share));
+  assert.equal(m.events.find(e => e.type === 'seen' && e.id.startsWith('continuation_down:'))?.t, first);
+  assert.ok(FLAG_V0.wave.minCorrPole > 0 && FLAG_V0_LOOSE.wave.minCorrPole === 0);
 });

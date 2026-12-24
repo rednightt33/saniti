@@ -349,6 +349,29 @@ LIMITS_A = [
 BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0, 'minBoxShape': 0, 'minShapeHeightAtr': 0} for p in ('strict', 'loose')}
 
 
+# the continuation as a pullback to buy (CP173 to CP177, galleries P1 and P2; the user 2026-12-24: "yang saya mau adalah
+# kepala cangkul itu panjang enough, baru ke titik dia terdetek oleh filter kita"): verification/chart_patterns/labels/
+# pullback.json. The limit is of main's reading of the continuation (wave.ts, a pole of pole.ts), so only the pictures
+# whose pole that reader read judge it: pole_reader `engine` (what the engine showed) and `flag` (scanPoles); a picture
+# drawn on the box reading's pole (`move`, from the start of the whole move) measures the pause against another pole and
+# is the box reading's (its own minBoxPole). Every "Bukan" letter refuses; an unsure answer counts against a picture in
+# Strict only and Strict follows the majority (CP159, CP164, applied here as for the doubles and triples: the user's
+# unsure pictures are the shortest pauses against their pole). Loose keeps its own split.
+LABELS_P = ROOT / 'verification/chart_patterns/labels/pullback.json'
+READERS_P = {'engine', 'flag'}
+LIMITS_P = [
+    ('minCorrPole', 'corr_pole', 'min', False, None, "the pause against the pole (its bars over the pole's) before main's reading shows it"),
+]
+REFUSE_P = {'P', 'L', 'D', 'T', 'N'}
+BASE_P = {p: {'minCorrPole': 0} for p in ('strict', 'loose')}
+
+
+def pullback_items(doc):
+    """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases"""
+    out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] for i in g['items'] if i['pole_reader'] in READERS_P]
+    return out + [{**c, 'kind': 'case', 'type': 'continuation'} for c in doc['cases']]
+
+
 def family(limits, refuse, base, unsure=frozenset()):
     """derive with another family's limits, refusals and starting values (the functions above read the globals); only the
     doubles and triples count an unsure answer against Strict (UNSURE)"""
@@ -356,9 +379,9 @@ def family(limits, refuse, base, unsure=frozenset()):
     LIMITS, REFUSE, BASE, UNSURE = limits, refuse, base, set(unsure)
 
 
-def block(name, title, items, limits, refuse, base, more=None, notes=()):
+def block(name, title, items, limits, refuse, base, more=None, notes=(), unsure=frozenset()):
     saved = (LIMITS, REFUSE, BASE, UNSURE)
-    family(limits, refuse, base)
+    family(limits, refuse, base, unsure)
     try:
         strict, loose, ev, kept = derive(items)
     finally:
@@ -434,7 +457,7 @@ def tidy_max(items):
     return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
 
 
-def render(items, witems=None, aitems=None):
+def render(items, witems=None, aitems=None, pitems=None):
     known(items, 'double and triple')
     odd = sorted({i['via'] for i in items if i.get('via')} - VIA)
     if odd:
@@ -482,6 +505,12 @@ def render(items, witems=None, aitems=None):
     if aitems is not None:
         lines += block('WAVE_BOX_LIMITS', 'The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2).',
                        aitems, LIMITS_A, wedge_refuse(aitems), BASE_A)
+    if pitems is not None:
+        odd = sorted({i['answer'] for i in pitems} - {'Y'} - REFUSE_P - {'R'})
+        if odd:
+            raise SystemExit(f'chart_pattern_limits: the pullback labels hold answer {", ".join(odd)}, which is neither Y, a refusal {sorted(REFUSE_P)} nor unsure')
+        lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
+                       pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
     return '\n'.join(lines) + '\n'
 
 
@@ -490,7 +519,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'])
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())))
     if a.write:
         OUT.write_text(text)
         print(text)
