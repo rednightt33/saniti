@@ -12,6 +12,8 @@
      5. a ticker whose data fails does not end on that ticker's page (the reload), or ends in a loop;
      6. a drawing made just before a pick is not on the account before the new page reads;
      7. chart 1 built in place ends the grid's watch on a chart frame's pop-ups (ERRORS M1090).
+     8. the page keeps an ended build in memory: after tickers and timeframes in turns, with everything unreachable collected, it
+        holds more elements, listeners or memory than after the first of them (ERRORS M1091).
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build): node ticker_switch_check.mjs [OUT] */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -144,6 +146,13 @@ try {
     check('7 a ticker chosen in chart 2 is built in place and kept as the chart\'s own', await frame().evaluate(() => window.__born) === cid && JSON.parse(await g.evaluate(() => localStorage.getItem('ml.grid'))).cells[1].s === 'BBRI', await g.evaluate(() => localStorage.getItem('ml.grid')));
   } else check('7 chart 2 opens', false, await g.evaluate(() => localStorage.getItem('ml.grid')));
   await g.close();
+  /* 8: what a build made goes with it. Counted after a garbage collection, on a page with panes, drawings' tools and panels */
+  const h = await open({ 'ml.stats.collapsed':'0' }); const hc = await h.context().newCDPSession(h); await hc.send('Performance.enable'); await hc.send('HeapProfiler.enable');
+  const held = async () => { for (let i = 0; i < 3; i++) await hc.send('HeapProfiler.collectGarbage'); const x = Object.fromEntries((await hc.send('Performance.getMetrics')).metrics.map(v => [v.name, v.value])); return { nodes:x.Nodes, listeners:x.JSEventListeners, mb:+(x.JSHeapUsedSize / 1e6).toFixed(1) } };
+  const round = async () => { for (const [t, tf] of [['IHSG', null], ['BBRI', null], ['BBRI', 'W'], ['BBRI', 'D']]) { if (tf) await h.click(`#timeframeGroup button[data-timeframe="${tf}"]`); else await h.evaluate(t => window.__mcChart.pick(t), t); await settled(h, t, tf) } };
+  await round(); const h1 = await held(); await round(); await round(); const h3 = await held();
+  check('8 eight more builds leave no element, listener or megabyte behind', h3.nodes <= h1.nodes * 1.05 && h3.listeners <= h1.listeners * 1.05 && h3.mb <= h1.mb + 4, { after4:h1, after12:h3 });
+  await h.close();
 } catch (e) { const last = b.contexts().flatMap(c => c.pages()).at(-1); await last?.screenshot({ path:join(OUT, 'stopped.png') }).catch(() => {}); bad.push(String(e).split('\n').slice(0, 3).join(' ')) }
 if (errs.length) bad.push(`page errors: ${errs.slice(0, 3).join(' | ')}`);
 console.log(JSON.stringify(R, null, 1)); await b.close(); close();

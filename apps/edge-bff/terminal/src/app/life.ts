@@ -20,6 +20,7 @@ const disposers: (() => void)[] = [], resets: (() => void)[] = [];
 const observers = new Set<{ disconnect(): void }>();
 const intervals = new Set<number>();
 const charts = new Set<{ remove(): void }>();
+const tools = new Set<{ destroy(): void }>();
 let installed = false;
 
 /** a signal that never aborts: for a listener meant for the page's whole life (a module-level once flag) */
@@ -34,6 +35,10 @@ export const onDispose = (fn: () => void) => { disposers.push(fn) };
 export const onEveryDispose = (fn: () => void) => { resets.push(fn) };
 /** a chart the life made (removed when it ends) */
 export function ownChart<T extends { remove(): void }>(chart: T): T { charts.add(chart); return chart }
+/** a drawing tool the life made on a chart: ended with it, before its chart is removed. The library keeps every tool in a list
+    of its own until destroy(), and the tool holds its chart: one left undestroyed keeps the whole ended page in memory
+    (ERRORS M1091) */
+export function ownTool<T extends { destroy(): void }>(tool: T): T { tools.add(tool); return tool }
 
 const pageTarget = (t: unknown) => t === window || t === document || t === document.body || t === document.documentElement;
 
@@ -110,6 +115,8 @@ export function disposeLife() {
   observers.clear();
   for (const id of intervals) window.clearInterval(id);
   intervals.clear();
+  for (const t of tools) { try { t.destroy() } catch { /* destroyed with its pane */ } }
+  tools.clear();
   for (const c of charts) { try { c.remove() } catch { /* already removed */ } }
   charts.clear();
   while (disposers.length) { try { disposers.pop()!() } catch (e) { console.error('Terminal: a part could not be reset', e) } }

@@ -72,7 +72,8 @@ export const drawingScope = (() => {
   let layout: string | null | undefined, read: () => string | null = () => null;
   let flusher: () => Promise<void> = async () => {};
   const inherited = new Set<string>(), watch = new Set<ScopeWatch>();
-  const at = (): string | null => { if (layout === undefined) { const v = read(); layout = typeof v === 'string' && LAYOUT_ID.test(v) ? v : null } return layout };
+  // `read` is let go once it answered: it belongs to the page's first build, which it would keep in memory (ERRORS M1091)
+  const at = (): string | null => { if (layout === undefined) { const v = read(); layout = typeof v === 'string' && LAYOUT_ID.test(v) ? v : null; read = () => null } return layout };
   return {
     /** the open layout's id, or null (the drawings kept without a layout) */
     layout: at,
@@ -121,6 +122,12 @@ export const drawingsApi = {
   remove: (ticker: string, setId: string, layout: string | null = null) => call<void>('DELETE', `/${ticker}/${setId}${scoped(layout, '?')}`)
 };
 
+type Unsent = Map<string, { json: string; timer: any; local: string }>;
+/* the changes no build of this page has sent yet. The account ended or changed (a 401, the 'cleared' broadcast): they are
+   dropped, never stamped or sent. One listener for the module: one of each build kept every ended build in memory (ERRORS M1091) */
+const unsent = new Set<Unsent>();
+onReset(() => { unsent.forEach(waiting => { waiting.forEach(p => clearTimeout(p.timer)); waiting.clear() }); unsent.clear() });
+
 /** keeps the stored text of every set in step with the account: load (with the one-time move of this browser's set), save
     (a short pause after the last change, then one write), remove; `say` reports a refusal in a plain sentence. RF36: the
     sets are the open layout's (drawingScope); setLayout moves to another, `taken` hears a layout's first save or removal of
@@ -136,7 +143,7 @@ export function accountDrawings(say: (text: string, error?: boolean) => void, SA
   const rev = new Map<string, number | null>();                              // `${ticker}/${set}` -> the revision held
   const last = new Map<string, string>();                                    // the text the account holds
   const shownInherited = new Set<string>();                                  // RF36: sets the layout shows from those without one
-  const pending = new Map<string, { json: string; timer: any; local: string }>();
+  const pending: Unsent = new Map();
   let warned = false;
   const k = (t: string, s: string) => `${t}/${s}`;
   const fits = (t: string, s: string) => TICKER.test(t) && SET_ID.test(s);
@@ -169,8 +176,6 @@ export function accountDrawings(say: (text: string, error?: boolean) => void, SA
     say(e.message, true);
   };
   primeToken();
-  // the account ended or changed (a 401, the 'cleared' broadcast): pending changes are dropped, never stamped or sent
-  onReset(() => { pending.forEach(p => clearTimeout(p.timer)); pending.clear() });
 
   /** the stored text of a set; `local` is this browser's key for it (kept, or moved to the account once) */
   async function load(t: string, s: string, local: string): Promise<string> {
@@ -247,7 +252,8 @@ export function accountDrawings(say: (text: string, error?: boolean) => void, SA
     if (!fits(t, s)) { if (!foreign(local)) store.set(local, text); return }
     const key = k(t, s), was = pending.get(key);
     if (was) clearTimeout(was.timer);
-    const timer = setTimeout(() => { pending.delete(key); send(t, s, text, local) }, SAVE_MS);
+    const timer = setTimeout(() => { pending.delete(key); if (!pending.size) unsent.delete(pending); send(t, s, text, local) }, SAVE_MS);
+    unsent.add(pending);
     pending.set(key, { json:text, timer, local });
   }
 

@@ -90,6 +90,34 @@ describe('a build of the page is a life', () => {
     expect(made).toBeGreaterThan(0);
   });
 
+  /* ERRORS M1091: each build of the page stayed in memory (41 MB a timeframe switch on the user's layout), because something it
+     made had joined a list that lives as long as the page. In the browser: ticker_switch_check.mjs path 8 */
+  it('ends the drawing tools a life made, before their charts', async () => {
+    const life = await import('../../src/app/life'), ended: string[] = [];
+    life.ownChart({ remove: () => ended.push('chart') }); life.ownTool({ destroy: () => ended.push('tool') });
+    life.ownTool({ destroy: () => { throw new Error('destroyed with its pane') } });
+    life.disposeLife(); expect(ended).toEqual(['tool', 'chart']);
+    life.disposeLife(); expect(ended).toEqual(['tool', 'chart']);
+  });
+
+  it('leaves a list that outlives a build when the build ends (a tool\'s own, a hook\'s, a feed\'s)', async () => {
+    // @ts-ignore node's own module (the test run is node; the Terminal has no node types)
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    // @ts-ignore
+    const { join } = await import('node:path'), { fileURLToPath } = await import('node:url');
+    const src = fileURLToPath(new URL('../../src', import.meta.url)), files: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.ts$/.test(f)) files.push(p) } }; walk(src);
+    let tools = 0, joined = 0;
+    for (const f of files) for (const line of readFileSync(f, 'utf8').split('\n')) {
+      for (const m of line.matchAll(/(.{0,8})new LibAny\.DrawingManager\(/g)) { tools++; expect(m[1], `${f}: a drawing tool not ended with its page (life.ts ownTool)`).toMatch(/ownTool\($/) }
+      // a call that answers with "leave the list": inside a function (indented) its answer is kept, to be called at the end
+      if (/(?:^|[\s.;(])(?:onReset|onCleared|onVersion|onSignedOut|drawingScope\.onChange|liveFeed\.on(?:Bars|State))\(/.test(line) && !/^\s*(?:export |import |\/\/|\*|on\w+\(fn)/.test(line)) {
+        joined++; if (/^\s/.test(line)) expect(line, `${f}: joins a list of the page and never leaves it`).toMatch(/(?:const|let) \w+ = |onDispose\(/);
+      }
+    }
+    expect(tools).toBeGreaterThan(2); expect(joined).toBeGreaterThan(3);
+  });
+
   it('runs an animation frame of an ended life with its error kept quiet', async () => {
     const life = await import('../../src/app/life');
     let ran = 0;

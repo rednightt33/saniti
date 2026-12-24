@@ -9,7 +9,7 @@
 import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
-import { onDispose } from './life';
+import { onDispose, ownTool } from './life';
 import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
@@ -251,7 +251,7 @@ export function initDrawings(ctx: Ctx) {
     if(base.backgroundColor){ o.backgroundColor = INK; o.transparency = Math.max(base.transparency ?? 0, 85); if(base.textColor === '#ffffff') o.textColor = '#ffffff' }
     return o;
   });
-  const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
+  const dm = ownTool(new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false }));
   patternPreview(dm);
   /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
      holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
@@ -704,7 +704,7 @@ export function initDrawings(ctx: Ctx) {
   const FLOW_TOOLS = new Set([...LINES.map(l => l.id).filter(id => id !== 'parallel-channel'), 'brush', 'text']);
   function attachFlow(fchart: any, fseries: any, fEl: HTMLElement, fkey: string) {
     const fwrap = fEl.parentElement as HTMLElement;
-    const fdm = new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
+    const fdm = ownTool(new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false }));
     const finput = document.createElement('input');
     finput.className = 'dr-text'; finput.hidden = true; finput.placeholder = 'Text'; finput.setAttribute('aria-label', 'Drawing text');
     fwrap.appendChild(finput);
@@ -1019,7 +1019,7 @@ export function initDrawings(ctx: Ctx) {
     const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
   } });
   function paneManager(host: PaneHost, series: any) {
-    const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
+    const m = ownTool(new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false }));
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
     m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
