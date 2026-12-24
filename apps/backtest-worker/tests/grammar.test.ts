@@ -36,7 +36,7 @@ const TESTS: Record<string, unknown> = {
   value_transform: { kind: 'value', metric: { kind: 'transform', fn: 'zscore', of: close, args: { length: 20 } }, op: 'gt', value: 0.5 },
   value_vs_index: { kind: 'value', metric: { kind: 'transform', fn: 'vs_index', of: close, args: {} }, op: 'gt', value: 0 },
   window_at_least: { kind: 'window', mode: 'at_least', length: 10, count: 3, test: { kind: 'value', metric: rsi, op: 'gt', value: 55 } },
-  // the category forms (EXEC-PINE-INDICATORS, Alpha KAMA's colour; a lab indicator, which the worker computes)
+  // the category forms (EXEC-PINE-INDICATORS, EDGE KAMA's colour; a lab indicator, which the worker computes)
   category_state: { kind: 'value', metric: { kind: 'transform', fn: 'in_categories', of: kamaState, args: { categories: 'yellow,yellow_green,green' } }, op: 'gt', value: 0.5 },
   category_change_within: { kind: 'window', mode: 'ever', length: 10, test: { kind: 'value', metric: { kind: 'transform', fn: 'category_change', of: kamaState,
     args: { changes: 'red>orange,orange>yellow,yellow>yellow_green,yellow_green>green,green>yellow_green,yellow_green>yellow,yellow>orange,orange>red' } }, op: 'gt', value: 0.5 } },

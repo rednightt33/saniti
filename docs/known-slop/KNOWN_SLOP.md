@@ -690,6 +690,29 @@ names what to measure.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
   worker's log).
 
+### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
+
+- **Looks like.** In one table some columns stand 14 px apart and others 80 px: a wide empty strip beside two columns that
+  almost touch, so the eye does not follow a row; a head starts left over figures that end right, or ends 3 px beside them;
+  a figure and the text column after it read as one ("+Rp 8.7BOpposite").
+- **Why.** The widths are written by hand, or shared out as percentages of the box, while the content of each column has its
+  own width; the room left over goes into one column instead of the gaps; a head carries the room of its sort mark, so its
+  text is pushed off the edge its figures share. A mockup made with a few made-up rows hides it, the real figures show it.
+- **Detect (measured).** From the rows as drawn: per pair of neighbouring columns the median empty room between one cell's
+  content and the next one's; the largest and the smallest gap differ by at most 1.5 px where the table has the room
+  (`UI_TABLES_LAYOUT.md` T1; `shared/table-fit.ts` `gapSpread`), and where it has not, the narrowest gap still reads (6 px or
+  more). The head's text, without its sort mark and its ⓘ, ends (figures) or starts (texts) on the edge its cells share,
+  within 1 px. Measured again after a sort by three columns and after a scroll: the widths come from every row of the list,
+  not from the rows drawn when they were measured. The probe's kinds: `column-gaps-uneven` (a fact to judge: a gap more than
+  24 px wider than another), `head-off-its-figures` (more than 2 px off).
+- **Code.** Before: `<col style="width:18%">` per column, `.ar{margin-left:3px}` for the mark in the flow. After: the
+  columns measured, the room left over shared by `gapSpread(widths, medians, left, room, …)`; the mark in a zero-width box
+  inside the cell's padding, so the head's text keeps the figures' edge.
+- **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
+- **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
+  perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1033,6 +1056,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1011 | Two bundle tests kept the icons' version as eight digits by hand; RF47 made it `20261219b`, the Screener's red on `main` | KS-29 |
 | M1012 | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history again on the main thread (found by the user) | KS-13 |
 | M1013 | I68 slid a name into the plot for a pattern wholly outside the view (the M960 clamp); the Hide button with it (found by the user) | KS-04 |
+| M1014 | EDGE's open tabs gone after a sign-out and a new sign-in: the browser's copy was the only one (found by the user) | KS-12 |
+| M1015 | An alert opened its ticker, not the layout that holds its drawing, in three places (found by the user) | KS-24 |
+| M1016 | Texts and figures cut on seven pages, some only after a sort or at 1152 px (found by the user and the audit asked for) | KS-01, KS-05 |
+| M1017 | Uneven column gaps in the Leaderboard's Nego + Cash tables, heads 3 px beside their figures in the Pattern Scan, a header button under a sticky bar's band (found by the user and the main agent) | KS-40, KS-08 |
+| M1018 | The Alerts page read an indicator's group from its name's first word; the rename to EDGE broke it (found by the main agent) | KS-23 |
+| M1019 | Terminal: boxes that kept their first height, a × that removed two lines, icons off their middle, a pick that zoomed (found by the user and the main agent) | KS-05, KS-11, KS-34 |
+| M1020 | Pattern Scan: the first view too close, the chart outside the shared navigation (found by the user) | KS-07 |
+| M1021 | A choice of drawings let go, removed and undone per chart; the wheel, a box and an automatic axis of the shared charts; a table that built every cell for its widths (found by checkers) | KS-02, KS-04, KS-13, KS-24 |
+| M1022 | An alert sent drawing settings the worker refuses; an alert opened in a layout of several charts replaced another chart (found by checkers) | KS-24 |
+| M1023 | A period picked in days answered by weekly and monthly candles; boxes, labels, a window and legend rows placed by the parent's size (found by checkers) | KS-01, KS-03, KS-04, KS-08, KS-21, KS-24, KS-30, KS-36 |
+| M1024 | The Leaderboard's Foreign card cut at 1,280 and 1,366 px, uneven gaps, a sort mark that did not say the order (found by checkers) | KS-01, KS-24, KS-40 |
+| M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
 | M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 
@@ -1041,7 +1076,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 The rows of `verification/records/recheck_ledger.json` whose run is a checker's and that name no ERRORS entry, by key
 (run plus finding id), under their class. A new such row adds its key here in the same task.
 
-- **KS-01**: `check/C1207/C1207-D01`, `check/C1207/C1207-D07`, `check/C1207/C1207-E04`, `check/C1207/C1207-E07`, `check/C1207/C1207-F09`, `check/C1207/C1207-H08`
+- **KS-01**: `check/C1207/C1207-D01`, `check/C1207/C1207-D07`, `check/C1207/C1207-E04`, `check/C1207/C1207-E07`, `check/C1207/C1207-F09`, `check/C1207/C1207-H08`, `agents_20261223-refine-r1/A2-F9`
 - **KS-02**: `check/C1207/C1207-H11`
 - **KS-03**: `check/C1207/C1207-J04`
 - **KS-04**: `example-mode/wf_ce647f0d-9a8/view-layer-shell-radar-scrollbar-hidden`, `check/C1207/C1207-D02`, `check/C1207/C1207-J02`
@@ -1062,7 +1097,7 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`
 - **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`
 - **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`
-- **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`
+- **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`
 - **KS-25**: `recheck-r1/R1-16`, `recheck-r2/R2-37`, `live-site/wf_0799ce99-16e/accounts:ACC-5`, `live-site/wf_0799ce99-16e/shared:SH3`, `a2-3e/wf_90d1d0d6-db9/ATK-1`, `a2-3e/wf_90d1d0d6-db9/ATK-2`, `a2-3e/wf_90d1d0d6-db9/ATK-3`, `a2-3e/wf_90d1d0d6-db9/CW-1`, `a2-3e/wf_90d1d0d6-db9/CW-2`, `a2-3e/wf_90d1d0d6-db9/A2C-1`, `phase4/wf_9a01b336-48e/gates-2`, `phase4/wf_9a01b336-48e/actions-1`, `phase4/wf_9a01b336-48e/actions-2`, `phase4/wf_9a01b336-48e/deploy-2`, `wf_c72ae04c-a73/a2-3e:CW-2`, `round-2026-11-22/round:R1-16`
 - **KS-26**: `check-3c/wf_02484734-f40/C3-9`, `a2-3e/wf_0f14e7f0-edd/3E-CW-1`, `3f/CAT-3`, `example-mode/wf_33a88511-3e1/guest-exposure-6`, `example-mode/wf_33a88511-3e1/pages-shell-ended-plan-example`, `wf_c72ae04c-a73/round:L2-CAT-3`, `check/C1207/C1207-C02`
 - **KS-27**: `recheck-r1/R1-2`, `recheck-r2/R2-36`, `live-site/wf_b98c2b6c-166/site:S1`, `live-site/wf_b98c2b6c-166/site:S2`, `live-site/wf_0799ce99-16e/accounts:ACC-4`, `live-site/wf_0799ce99-16e/visitor:F3`, `live-site/wf_0799ce99-16e/shared:SH1`, `live-site/wf_0799ce99-16e/shared:SH2`, `live-site/wf_0799ce99-16e/ops:F2`, `live-site/wf_0799ce99-16e/ops:F3`, `live-site/wf_0799ce99-16e/ops:F6`, `live-site/wf_0799ce99-16e/ops:F7`, `live-site/wf_0799ce99-16e/ops:F8`, `live-site/wf_0799ce99-16e/ops:F11`, `phase4/wf_9a01b336-48e/actions-4`, `wf_c72ae04c-a73/round:SH1`, `wf_c72ae04c-a73/deploy-compat`

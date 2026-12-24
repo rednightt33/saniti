@@ -40,7 +40,7 @@ svg{flex:none}
    grey band around it (a spread of the page's background, as Broker P&L's frozen bar), so the cards scroll under the band */
 /* the tabs and the filter bar stay at the top together while the page scrolls (UI-ENHANCE-BATCH item 6, the user 2026-12-12:
    "tab flow partisipan nego and transaction masih kelihatan"); a phone keeps the page scrolling under them */
-@media (min-width:900px){.lbhead{position:sticky;top:-20px;z-index:6;background:var(--bg);box-shadow:0 0 0 16px var(--bg);padding-top:4px}}
+@media (min-width:900px){.lbhead{position:sticky;top:-20px;z-index:6;background:var(--bg);box-shadow:0 0 0 16px var(--bg);padding-top:4px;margin-top:16px}}   /* the band is 16 px: the header above keeps clear of it ("Open in Terminal" lost its last 3 px, KS-36) */
 .tb .g,.fw-k .g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .tb .seg button.on,.tb .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);box-shadow:none}
@@ -77,6 +77,7 @@ svg{flex:none}
 /* the legend above a chart (shared/legend.css) */
 .card-b .xlg,.fw .xlg{margin:2px 0 4px}
 .card-b{flex:1;min-height:0;padding:4px 16px 12px;position:relative;min-width:0}
+.card-f[hidden]{display:none}
 .card-f{border-top:1px solid var(--border);padding:10px 16px;font-size:var(--fs-12);color:var(--text-3);line-height:1.5}
 .cust{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex-basis:100%;justify-content:flex-end}
 .cust label{display:inline-flex;align-items:center;gap:6px}
@@ -188,7 +189,7 @@ svg{flex:none}
 .p3h span:nth-child(n+3),.p3r>span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 .p3r{height:28px;cursor:pointer;border-radius:var(--r-sm);position:relative}
 .p3r:hover{background:var(--hover)}.p3r.on,.p3r.pk{background:var(--pick)}
-.p3r.on::before,.b6r.on::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--text)}
+.p3r.on::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--text)}
 .p3r b{font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dv{position:relative;height:8px;display:block}
 .dv i{position:absolute;top:0;height:8px;border-radius:2px}.dv i.up{background:var(--up)}.dv i.down{background:var(--down)}
@@ -209,15 +210,6 @@ svg{flex:none}
 .wgx .wgd i.up{background:var(--up)}.wgx .wgd i.dn{background:color-mix(in srgb,var(--down) 40%,var(--surface))}
 .wgx .n,.wgh span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* ---------- b6: two diverging bars per stock ---------- */
-.b6{font-size:var(--fs-12)}
-.b6h,.b6r{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 66px;align-items:center;gap:10px;padding:0 4px}
-.b6h{font-size:10.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps);min-height:26px;border-bottom:1px solid var(--border);line-height:1.2}
-.b6r{height:30px;cursor:pointer;border-radius:var(--r-sm);position:relative}
-.b6r:hover{background:var(--hover)}.b6r.on{background:var(--pick)}
-.b6c{display:grid;grid-template-columns:minmax(20px,1fr) auto;align-items:center;gap:6px;min-width:0}
-.b6c>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-size:11.5px}
-.b6r .opp{color:var(--amber-tag);font-weight:var(--fw-medium)}
 
 /* ---------- tables ---------- */
 /* a search box is as wide as its longest placeholder at every width (C1207-E07: 130 px on a phone cut "Search ticker or name") */
@@ -229,10 +221,37 @@ svg{flex:none}
 .tbar .cnt{font-size:var(--fs-12);color:var(--text-3)}
 .spq{margin-bottom:6px}
 .sptab{height:520px;min-height:0}
-.lbcard[data-p="b4"] .sptab,.lbcard[data-p="b5"] .sptab{height:330px}
+.lbcard[data-p="b4"] .sptab,.lbcard[data-p="b5"] .sptab,.lbcard[data-p="b6"] .sptab{height:330px}
+/* EXEC-REFINE-23DEC D18: a text column after a figure takes its share of the gap on its left (table.ts --gp), so every gap
+   of a typical row is equal */
+.tbl.lbt .gpl,.tbl.lbt th.gpl{padding-left:calc(var(--pl,4px) + var(--gp,0px))}
+.tbl.lbt td.opp{color:var(--amber-tag);font-weight:var(--fw-medium)}
+/* D16: a term's ⓘ, on a header or beside a panel's title; read on hover, tap and focus by the page's tooltip */
+.inf{display:inline-flex;align-items:center;vertical-align:-2px;color:var(--text-3);cursor:help;border-radius:var(--r-full,999px)}
+.inf:hover,.inf:focus-visible{color:var(--text)}
+.inf[hidden]{display:none}
+/* label, 3 px, the ⓘ, 1 px, the sort mark in the cell's padding; the figures under a head with an ⓘ end where its text ends (KS-40) */
+.tbl.lbt th .inf{margin:0 1px 0 3px}.tbl.lbt:not(.noinf) td.hi{padding-right:calc(14px + var(--inf,0px))}.tbl.lbt.dn1:not(.noinf) td.hi{padding-right:calc(12px + var(--inf,0px))}
+button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;min-height:0;justify-content:center;font:inherit;vertical-align:-3px}
+.tbl.lbt.noinf .inf{display:none}
+.inf:focus-visible{outline:2px solid var(--focus-ring)}
+/* D15: what the bar of a ranked list is, one sentence in a tinted box */
+.lbtip .tipb{text-wrap:balance;margin-top:6px;padding:5px 8px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--blue) 45%,transparent);color:inherit}
+.lbtip .inft+.inft{margin-top:4px}
 .tw{height:100%;overflow:auto;border-top:1px solid var(--border)}
 .tbl.lbt{table-layout:fixed;width:100%}
-.tbl.lbt th,.tbl.lbt td{padding:0 var(--s-4)}
+/* EXEC-REFINE-23DEC D18, UI_TABLES_LAYOUT T9 (as the Terminal's tables): the sort mark stands in the cell's right padding, so a
+   head is as wide as its label, reads right-aligned with its figures and never moves when it is sorted */
+.tbl.lbt th,.tbl.lbt td{padding:0 14px 0 var(--pl,0px)}   /* --pl: a window's cells start 10 px in (its rule gives the value only, so the sort mark's room and --gp hold there too) */
+.tbl.lbt th:first-child,.tbl.lbt td:first-child{padding-left:max(var(--s-4),var(--pl,0px))}
+/* the denser type of a card that cannot hold its columns whole with equal gaps (table.ts fit): 10 px heads (the sort mark still
+   whole in the padding), then 11 px figures, then, on a phone, narrow paddings with the
+   mark's arrow alone, and at 360 px the figures without "Rp" (the ones that carry `.cur`) */
+.tbl.lbt.dn1 th,.tbl.lbt.dn1 td{padding-right:12px}.tbl.lbt.dn1.lr th:first-child,.tbl.lbt.dn1.lr td:first-child{padding-right:4px}   /* lr: a figure follows the first column */
+.tbl.lbt.dn1 th{font-size:10px;letter-spacing:0}.tbl.lbt.dn1 th .ar{font-size:8px;letter-spacing:-.9px}
+.tbl.lbt.dn2 td,.tbl.lbt.dn2 td .sym{font-size:11px}
+.tbl.lbt.dn3 th,.tbl.lbt.dn3 td{padding-right:6px}.tbl.lbt.dn3 th.wr:not(:first-child){padding-left:2px}.tbl.lbt.dn3 th:first-child,.tbl.lbt.dn3 td:first-child{padding-left:max(4px,var(--pl,0px))}
+.tbl.lbt.dn3 th .ar{font-size:7px;text-indent:0}.tbl.lbt.dn3 th .ar span,.tbl.lbt.dn4 .cur{display:none}
 .tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
@@ -253,7 +272,11 @@ svg{flex:none}
 /* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */
 .tbl.lbt th.sort{text-overflow:clip}
 .tbl.lbt th .lb{display:inline-block;max-width:calc(100% - var(--mk,2.2em));overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.tbl.lbt th .ar{white-space:nowrap}
+.tbl.lbt th .ar{display:inline-block;width:0;overflow:visible;white-space:nowrap;font-size:9px;letter-spacing:-.6px;text-align:left;text-indent:.6px}
+.tbl.lbt:not(.noinf) th:has(.inf) .lb{max-width:calc(100% - var(--inf,18px))}
+/* the mark with its rank ("▼3", 13.4 px) is whole in the 14 px beside the head, after an info icon too, and never touches the
+   next head: a head that may take two lines keeps 5 px on its left (EXEC-REFINE-23DEC D23, KNOWN SLOP KS-01) */
+.tbl.lbt th.wr:not(:first-child){padding-left:5px}
 .tbh.xr::after,.tbh.xl::before{content:"";position:absolute;z-index:3;top:var(--tw-t,0px);height:var(--tw-h,100%);width:28px;pointer-events:none}
 .tbh.xr::after{left:calc(var(--tw-l,0px) + var(--tw-w,100%) - 28px);background:linear-gradient(to right,transparent,var(--surface))}
 .tbh.xl::before{left:var(--tw-l,0px);background:linear-gradient(to left,transparent,var(--surface))}
@@ -290,10 +313,10 @@ body.fw-on .page{overflow:hidden}
 /* EXEC-REFINE-17DEC RF15 B1 (UD407): a window's table head is the standard one, its top on the left column's: no line above it,
    one line under it, 10 px cell padding, the grey label (ink while sorted) and a small sort mark */
 .fw .tw{border-top:0}
-.fw .tbl.lbt th,.fw .tbl.lbt td{padding:0 10px}
+.fw .tbl.lbt{--pl:10px}
 .fw .tbl.lbt th{color:var(--text-3);font-weight:var(--fw-medium);border-bottom:1px solid var(--border)}
 .fw .tbl.lbt th[aria-sort=ascending],.fw .tbl.lbt th[aria-sort=descending]{color:var(--text)}
-.fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px;margin-left:2px}
+.fw .tbl.lbt th .ar{font-size:9px;vertical-align:1px}
 .fw-dist{flex:none;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
 /* EXEC-TERMINAL-REFINE R17: the table's search and "Enlarge table" on one row at the right of its title (the Sector windows'
    .xv-tbh); enlarged, the chart is not drawn and the table fills the right panel (.fw-r.tfull) */
@@ -357,7 +380,6 @@ body.fw-on .page{overflow:hidden}
   .tmh{height:240px}
   .p3h,.p3r{grid-template-columns:minmax(56px,1fr) minmax(16px,.6fr) 74px 50px 70px;gap:4px}
   .wgh,.wgx{grid-template-columns:42px minmax(60px,1fr) 46px 48px 70px;gap:5px}
-  .b6h,.b6r{grid-template-columns:46px minmax(0,1fr) minmax(0,1fr) 58px;gap:6px}
   .kpi b{font-size:var(--fs-md)}
 }
 @media (max-width:420px){.lbb{grid-template-columns:minmax(0,1fr)}.kpis3{grid-template-columns:repeat(3,minmax(0,1fr))}}

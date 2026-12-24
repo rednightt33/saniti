@@ -26,7 +26,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'pattern_scan-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
-  const M = build({ stocks: o.stocks ?? 900 });
+  const M = build({ stocks: o.stocks ?? 900, held: o.held });
   const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '' };
   const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [], storedProf: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's

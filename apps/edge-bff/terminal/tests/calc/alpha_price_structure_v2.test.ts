@@ -1,4 +1,4 @@
-// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha Price Structure V2 (I64; the user's Pine v6 "Nic -
+// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula EDGE Price Structure V2 (I64; the user's Pine v6 "Nic -
 // HH LL V4") against the Pine itself, run on TradingView (UD253 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
 // the SMI (with the Pine's numerator EMA called only where the denominator is not 0), the last swing levels, the
 // developing swing, its state and the events. Plus One Signal per Swing Level, the Terminal's labels (a drawing, never an
@@ -22,7 +22,7 @@ function smiOf(B: { H: number[]; L: number[]; C: number[] }, K = 14, D = 5) {
   return smiV2(hh.map((h, i) => h === null ? null : B.C[i] - (h + (ll[i] as number)) / 2), hh.map((h, i) => h === null ? null : h - (ll[i] as number)), D, 5);
 }
 
-describe('Alpha Price Structure V2 (I64) against the Pine on TradingView', () => {
+describe('EDGE Price Structure V2 (I64) against the Pine on TradingView', () => {
   it('SMI within 1e-9; levels, developing swing, state and events exact', () => {
     const r = tv.runs.alpha_price_structure_v2, B = tvBars(), o = run(B), { smi } = smiOf(B);
     const seen = { bh: 0, bl: 0, ch: 0, cl: 0 };
@@ -39,7 +39,7 @@ describe('Alpha Price Structure V2 (I64) against the Pine on TradingView', () =>
   });
 });
 
-describe('Alpha Price Structure V2 (I64) rules', () => {
+describe('EDGE Price Structure V2 (I64) rules', () => {
   it('One Signal per Swing Level: at most one Break Swing High per confirmed level; off, at least as many', () => {
     const B = path(900), on = run(B), off = run(B, { one_signal_per_level: false });
     let since = 0;

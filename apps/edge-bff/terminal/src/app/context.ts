@@ -148,7 +148,7 @@ export interface IndSurface {
   onChange: (() => void) | null;
   /** EXEC-IND-CARDS: an indicator as the chart has it, for its card */
   /** EXEC-INV-SYNC: a broker picked in the right panel (Broker Inventory indicators take it) */
-  brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }) => void;
+  brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line?: boolean) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -208,6 +208,10 @@ export interface Ctx {
   axisLabel: (v: number) => string;
   /** EXEC-TERMINAL-LOOK 2: the price as the axis writes it (thousands, the instrument's decimals) */
   priceText: (v: number) => string;
+  /** EXEC-REFINE-23DEC D13: selects the drawings in a box given in client px (app/drawings.ts) */
+  pickDrawings?: (r: { left: number; top: number; right: number; bottom: number }) => void;
+  /** EXEC-REFINE-23DEC D26: the colours of candle `i` while a band colours them (app/bandCandles/, the lab build alone) */
+  candleLook?: (i: number) => { color: string; borderColor: string; wickColor: string };
   priceDecimals: number;
   formatMode: () => LWC.PriceFormatCustom;
   updateMainDisplay: () => void;
@@ -293,6 +297,8 @@ export interface Ctx {
   drawFlowCum?: () => void;
   /* EXEC-TERMINAL-POPOUT (broker.ts): what Broker activity shares with its windows (popout.ts), live */
   brokerShared?: BrokerShared;
+  /** EXEC-REFINE-23DEC D3: a Ctrl+clicked broker joins the Broker inventory window's lines, open or closed (app/popout.ts) */
+  invWindowAdd?: (b: string) => void;
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
   invHL?: Set<string>;
@@ -336,7 +342,8 @@ export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
   /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
   color(b: string): string;
-  pick(b: string): void;                                // highlight a broker and add it to Broker inventory
+  /** `line` (EXEC-REFINE-23DEC D3: Ctrl/Cmd + click): also on the price chart's Broker Inventory lines, added when the chart has none */
+  pick(b: string, line?: boolean): void;                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)
   ready(): boolean;                                     // the broker data has arrived

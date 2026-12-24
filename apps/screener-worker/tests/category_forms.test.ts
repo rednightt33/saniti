@@ -1,5 +1,5 @@
-// EXEC-PINE-INDICATORS (the user 2026-11-23, Alpha KAMA "1a", "2a"): the category forms, generic over any output the
-// registry codes in categories (indRegistry outs[].categories; today I58 Alpha KAMA's color_state, a lab item, so this
+// EXEC-PINE-INDICATORS (the user 2026-11-23, EDGE KAMA "1a", "2a"): the category forms, generic over any output the
+// registry codes in categories (indRegistry outs[].categories; today I58 EDGE KAMA's color_state, a lab item, so this
 // runs in the worker suite, which holds the full registry, and not in the page suites, which read the public build).
 // The transforms in_categories and category_change against the formula's own series, the canonical arguments, the
 // refusals (each naming the field, the keys it may hold and a right and a wrong example), the test forms, and the page's

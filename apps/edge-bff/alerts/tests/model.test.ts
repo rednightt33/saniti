@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-ALERTS A8: the Alerts page's pure rules (src/model.ts).
 import { describe, expect, it } from 'vitest';
-import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isAlpha, kindOf, olderKept, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
+import { conditionWords, conditionsWords, copyName, counts, expiredNow, dataOf, groupOf, intervalWords, isEdge, kindOf, olderKept, sentParts, sentWords, terminalTf, watches, whenWords } from '../src/model.ts';
 
 const price = { kind: 'test', test: { kind: 'event', signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } };
 const rsi = { kind: 'test', test: { kind: 'value', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } } };
@@ -9,11 +9,11 @@ const flow = { kind: 'test', test: { kind: 'value', lhs: { kind: 'flow', metric:
 const drawing = { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 's', drawing_id: 'd' } };
 
 describe('what an alert watches', () => {
-  it('is its drawing, then a Flow, then an Alpha (by its registry name), another indicator, else the price', () => {
+  it('is its drawing, then a Flow, then an EDGE indicator (by its registry group), another indicator, else the price', () => {
     expect(kindOf({ conditions: [price] })).toBe('Price');
     expect(kindOf({ conditions: [rsi] })).toBe('Indicator');
-    expect(isAlpha('I58')).toBe(true); expect(isAlpha('I13')).toBe(false);
-    expect(kindOf({ conditions: [alpha] })).toBe('Alpha');
+    expect(isEdge('I58')).toBe(true); expect(isEdge('I13')).toBe(false);
+    expect(kindOf({ conditions: [alpha] })).toBe('EDGE');
     expect(kindOf({ conditions: [rsi, flow] })).toBe('Flow');
     expect(kindOf({ conditions: [flow, drawing] })).toBe('Drawing');
     expect(watches({ conditions: [rsi] })).toMatch(/^Indicator · /);
@@ -52,8 +52,8 @@ describe('the conditions in words', () => {
     expect(conditionWords(price)).toBe('Close Crossing 4,300');
     expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } }))).toBe('RSI Greater Than 70');
     expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'crosses_above', rhs: { value: 0.5 } } })))
-      .toMatch(/^Alpha KAMA · .+ appears$/);
-    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^Alpha KAMA · .+ appears$/);
+      .toMatch(/^EDGE KAMA · .+ appears$/);
+    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^EDGE KAMA · .+ appears$/);
     expect(conditionWords(c({ kind: 'channel', of: { kind: 'price', field: 'close' }, op: 'enters', upper: { value: 4420 }, lower: { value: 4310 } }))).toBe('Close Entering Channel 4,420–4,310');
     expect(conditionWords(c({ kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { bars: 5 } }, op: 'ge', value: 10 })))
       .toBe('RSI Moving Up 10 in 5 bars');
@@ -72,7 +72,7 @@ describe('the conditions in words', () => {
     expect(conditionWords(ref('FL14', 'asym_out', { ref: 'sd', ref_sd: 1, ref_sd_len: 120 }))).toMatch(/ · Outside ±1 SD \(120\) starts$/i);
     expect(conditionWords(ref('FL01', 'sell_below', { ref: 'avg', ref_avg: 20 }))).toMatch(/ · Sell below Average 20 starts$/i);
     expect(conditionWords(c({ kind: 'window', mode: 'streak', length: 3, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } } })))
-      .toMatch(/^Alpha KAMA · .+ holds 3 bars$/);
+      .toMatch(/^EDGE KAMA · .+ holds 3 bars$/);
     expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');
     expect(conditionWords(drawing)).toBe('Close Crossing a drawing no longer on the chart');
     expect(conditionsWords({ conditions: [price, drawing], drawing_kinds: { 's/d': 'horizontal-ray' } })).toBe('Close Crossing 4,300 · Close Crossing horizontal ray');

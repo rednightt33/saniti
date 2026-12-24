@@ -29,19 +29,24 @@ export function gapExtras(med: number[], max: number[], free: number): number[] 
     widens the gap after it), a right-aligned one's on its left (the gap before it); `w` the columns' widths, `med` each
     column's median text width, `left` its alignment, `free` the width left over. A gap no column can widen (a figure
     followed by a text) keeps its padding; whatever cannot even the gaps out goes to the last column. */
-export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] {
-  const n = w.length, extra = Array(n).fill(0) as number[];
-  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return extra }
-  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : -1);                 // the column that widens gap g
+export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] { return gapSpread(w, med, left, free, pl, pr, false).extra }
+/** the same arithmetic, with `pads`: a text column after a figure is widened too, by room on its left (`pad`, added to the
+    cell's left padding and part of `extra`), so that every gap of a typical row is equal (EXEC-REFINE-23DEC D18, the user
+    2026-12-23: "jarak antara kolom foreign net regular dengan total dan direction tidak sama") */
+export function gapSpread(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = [], pads = true): { extra: number[]; pad: number[] } {
+  const n = w.length, extra = Array(n).fill(0) as number[], pad = Array(n).fill(0) as number[];
+  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return { extra, pad } }
+  const byPad = (g: number) => pads && left[g + 1] && !left[g];
+  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : byPad(g) ? g + 1 : -1);  // the column that widens gap g
   const G = [...Array(n - 1).keys()].filter(g => own(g) >= 0), base = G.map(g => gapAt(w, med, left, g, pl, pr));
-  if (!G.length) { extra[n - 1] = free; return extra }
+  if (!G.length) { extra[n - 1] = free; return { extra, pad } }
   // water-filling: the level T at which the gaps below it take up `free`
   const srt = [...base].sort((a, b) => a - b); let T = srt[0], left2 = free;
   for (let i = 0; i < srt.length; i++) { const next = i + 1 < srt.length ? srt[i + 1] : Infinity, cost = (next - srt[i]) * (i + 1);
     if (cost >= left2) { T = srt[i] + left2 / (i + 1); left2 = 0; break } left2 -= cost; T = next }
-  G.forEach((g, i) => (extra[own(g)] += Math.max(0, T - base[i])));
+  G.forEach((g, i) => { const e = Math.max(0, T - base[i]); extra[own(g)] += e; if (byPad(g)) pad[g + 1] += e });
   const used = extra.reduce((q, v) => q + v, 0); if (free - used > 0.01) extra[n - 1] += free - used;
-  return extra;
+  return { extra, pad };
 }
 /** the gap of a typical row between columns g and g + 1: from the end of g's text to the start of g + 1's (paddings `pl`, `pr`) */
 export function gapAt(w: number[], med: number[], left: boolean[], g: number, pl: number[] = [], pr: number[] = []): number {
@@ -92,19 +97,23 @@ export function median(v: number[]): number {
 }
 
 /* ---- the DOM side ---- */
-const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
+export const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
 
-/** sets a table's column widths (a colgroup) for equal gaps in its container's width */
-export function equalGaps(table: HTMLTableElement): void {
+/** sets a table's column widths (a colgroup) for equal gaps in its container's width. `o.head` the width of a head's text when
+    its cell holds more (a sort mark drawn in the cell's padding, which must not move the columns: T9); `o.seen` the width a
+    reader sees of a body cell that also holds something hidden (a button shown on hover: its room is part of the gap); `o.keep`
+    how many last columns keep their own width (a column of × buttons is no figure: no gap of the row is evened with it) */
+export function equalGaps(table: HTMLTableElement, o: { head?: (th: Element) => number; seen?: (td: Element) => number; keep?: number } = {}): void {
+  const headW = o.head ?? textW, seenW = o.seen ?? textW;
   table.querySelector(':scope > colgroup')?.remove();
   table.style.tableLayout = 'auto'; table.style.width = 'auto';
   const head = table.rows[0]; if (!head) return;
   const n = head.cells.length, box = [...head.cells].map(c => c.getBoundingClientRect().width);
   const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.cells.length === n);
-  const med = [...Array(n)].map((_, c) => median(rows.map(r => textW(r.cells[c]))));
-  const max = [...Array(n)].map((_, c) => Math.max(textW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
-  const W = (table.parentElement as HTMLElement).clientWidth, free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
-  const extra = gapExtras(med, max, free);
+  const med = [...Array(n)].map((_, c) => median(rows.map(r => seenW(r.cells[c]))));
+  const max = [...Array(n)].map((_, c) => Math.max(headW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
+  const at = table.parentElement as HTMLElement, cs = getComputedStyle(at), W = at.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
+  const m = n - (o.keep ?? 0), extra = [...gapExtras(med.slice(0, m), max.slice(0, m), free), ...Array(n - m).fill(0)];
   const cg = document.createElement('colgroup');
   cg.innerHTML = box.map((w, c) => `<col style="width:${(w + extra[c]).toFixed(2)}px">`).join('');
   table.prepend(cg); table.style.tableLayout = 'fixed'; table.style.width = '100%';

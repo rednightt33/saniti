@@ -6,7 +6,7 @@
    one the indicator no longer has, and Net Buy Flow (Line)'s style colour (its lines take a colour per broker).
      - an indicator hidden by its eye or folded draws nothing;
      - a registry indicator, per output drawn (`part`): its four quadrant colours (FL49), its palette where the indicator
-       colours the line per bar (Alpha KAMA), the state colours of a state histogram, both colours of a histogram, a
+       colours the line per bar (EDGE KAMA), the state colours of a state histogram, both colours of a histogram, a
        strip, cells, a two-colour line and dots that follow a direction, else its one colour;
      - lines per broker: the lines' colours; one series: its colour, and its sell colour as bars. */
 

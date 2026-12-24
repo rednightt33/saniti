@@ -21,6 +21,8 @@ import { cls, int, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
 import { followTab } from './tab';
+import { gridHooks } from './gridHooks';
+import { chartWith } from '../../../shared/alert-open';
 import { floatAt } from '../ui/floatPlace';
 import { eventWords } from '../data/watchlistApi';
 
@@ -395,6 +397,7 @@ export function initRail(ctx: Ctx): void {
           return `<div class="al-row${off ? ' off' : ''}" data-id="${a.alert_id}" tabindex="0"><div class="nm">${esc(a.name)}</div><span class="when">${esc(dayOf(a.last_fired_at ?? a.created_at))}</span>
             <div class="meta">${hasLogos() ? logoHtml(a.ticker, 'tk-sm') : ''}<b>${esc(a.ticker)}</b>${isFlow(a) ? 'Daily' : TF_WORD[a.timeframe] ?? a.timeframe}<span class="sp"></span><span class="st ${ST_CLS[a.status] ?? ''}">${STATUS[a.status] ?? a.status}</span>${kindIcon(a) ? `<span class="sp"></span>${kindIcon(a)}` : ''}</div>${acts}</div>`;
         }).join('') : `<p class="rl-empty c">${q ? 'No alert matches the search.' : scope === 'ticker' ? `No alert on ${esc(ticker)} yet.` : 'No alert yet.'} Make one with + or the Alert button (Alt + A).</p>`;
+        const grid = gridHooks.layoutGrid;
         alBody.querySelectorAll<HTMLElement>('.al-row').forEach(li => { li.onclick = async e => {
           const a = alerts.find(x => x.alert_id === li.dataset.id)!, act = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
           try {
@@ -402,6 +405,8 @@ export function initRail(ctx: Ctx): void {
             else if (act?.dataset.act === 'pause' || act?.dataset.act === 'resume') { await alertsApi.patch(a.alert_id, { status: act.dataset.act === 'pause' ? 'paused' : 'active' }, a.revision); await loadAlerts() }
             else if (act?.dataset.act === 'delete') { if (await confirmBox(`Delete the alert “${a.name}”?`, 'Delete')) { await alertsApi.remove(a.alert_id); await loadAlerts(); ctx.alerts?.refresh() } }
             // EXEC-ALERT-LAYOUTS L4: the alert's line shown (another ticker's: once the Terminal opened on it)
+            // (a chart of the grid that shows it already: that chart, and chart 1 keeps its ticker)
+            else if (a.ticker !== ticker && grid?.held() && chartWith(grid.get(), a.ticker)) { ctx.alerts?.later(a); grid.show(chartWith(grid.get(), a.ticker)!, null) }
             else if (a.ticker !== ticker) { ctx.alerts?.later(a); store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
             else await ctx.alerts?.focus(a);
           } catch (err: any) { say(err?.message || 'Not changed. Try again in a minute.', true) }

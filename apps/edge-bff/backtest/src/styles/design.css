@@ -284,7 +284,7 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .xfb-l>*{flex:none}
 .xfb-l .fchip[data-fc]{flex:none;min-width:0}.xfb-l .fchip[data-fc]:not(:has(~ .fchip[data-fc])){flex:0 1 auto;min-width:150px}.xfb-l .seg.sm button{padding:0 7px!important}.xfb-l .inp.fn{width:38px!important}.sigtop.xfb{gap:8px!important;padding:10px 12px!important}.xfb-l{gap:5px!important}.sigtop.xfb .chart-tools .seg button{padding:0 9px}
 .xfb-l .fchip[data-fc] .nm{flex:none}
-.xfb-l .fchip[data-fc] b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.xfb-l .fchip[data-fc]{height:auto;min-height:30px;padding-block:4px}.xfb-l .fchip[data-fc] b{min-width:0;white-space:normal;line-height:1.3;text-align:left}   /* a long condition on two lines, never cut (KS-01) */
 .fchip.more{font-weight:600;padding:0 10px;gap:6px}
 .fchip.more .k{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--text);color:var(--surface);font-size:10.5px}
 .xs-tg{position:absolute;z-index:3;width:28px;height:16px;padding:0;border:0;border-radius:999px;background:var(--border-2);cursor:pointer;transition:background .15s}
@@ -966,8 +966,19 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 #cw .qact:not(.on):hover{background:var(--hover);border-color:var(--border-2)}
 /* C3: the Condition column grows to 330 px when the window has the room (1440 px wide), so the longest conditions show
    whole; a narrower window keeps 232 px and a label that still does not fit ends in "…"; a parameter select shows its
-   whole option and the parameters go to a second line when the cell is full (Alpha Divergence's Swing Detection Mode) */
-#cw .qwin[data-mode=B].xs-sc .qcols,#cw .qwin[data-mode=B].xs-sc .qrow:not(.na){grid-template-columns:minmax(240px,1fr) minmax(232px,330px) minmax(260px,1.1fr) 80px!important}
+   whole option and the parameters go to a second line when the cell is full (EDGE Divergence's Swing Detection Mode) */
+/* the check of 2026-12-23 (KS-04): this rule also reached the phone, whose two-line row it undid, so Add stood off the screen
+   again (M460 item 6); and at 1152 px its narrowest widths passed the list by 22 px and cut Add and Added */
+@media (min-width:601px){#cw .qwin[data-mode=B].xs-sc .qcols,#cw .qwin[data-mode=B].xs-sc .qrow:not(.na){grid-template-columns:minmax(190px,1fr) minmax(206px,330px) minmax(260px,1.1fr) 80px!important}}
+/* a tablet or a narrow window: the list is narrower than the four columns, so the row takes the phone's lines */
+@media (min-width:601px) and (max-width:1130px){
+  #cw .qwin[data-mode=B].xs-sc .qcols{display:none!important}
+  #cw .qwin[data-mode=B].xs-sc .qrow:not(.na){grid-template-columns:232px minmax(0,1fr) 80px!important;row-gap:6px!important}
+  #cw .qwin[data-mode=B].xs-sc .qrow:not(.na)>.qnm{grid-column:1/-1!important}
+  #cw .qwin[data-mode=B].xs-sc .qrow:not(.na)>.qs{grid-column:1!important;grid-row:2!important}
+  #cw .qwin[data-mode=B].xs-sc .qrow:not(.na)>.qt{grid-column:2!important;grid-row:2!important}
+  #cw .qwin[data-mode=B].xs-sc .qrow:not(.na)>.qact{grid-column:3!important;grid-row:2!important}
+}
 #cw .qrow select{text-overflow:ellipsis}
 #cw .qbox .sel{max-width:100%;flex:0 0 auto}
 #cw .qt .qbox{flex-wrap:wrap;row-gap:4px;min-width:0;max-width:100%}

@@ -347,7 +347,10 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
   - after the session read, it loads the server copy into memory and storage;
   - writes go to both, the server debounced;
   - on the first sign-in after this ships, a local value with no server copy is uploaded once, only when the page
-    identity equals the login that wrote it.
+    identity equals the login that wrote it;
+  - a key marked `mine` (EXEC-REFINE-23DEC D11: `edge-workspace-account`, the account's copy of the open tabs) is written
+    whole by the window in use: on a 409 that window's own value is written once more, with the version the refusal names,
+    instead of the server's taking its place; a sign-out sends it before the browser is cleared (at most 2.5 s).
 - **Sign-out** keeps clearing the browser (Phase 0), so nothing remains on a shared computer and nothing is lost.
 
 ## 5. Email

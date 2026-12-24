@@ -40,13 +40,13 @@ describe('UD442 B: the window heads', () => {
     /* a 'popin' head without a dock has only its close (no pin either) */
     expect(buttons(headButtons({ title:'X', head:'popin' })).map(x => x.act)).toEqual(['close']);
   });
-  it('only the Broker inventory window asks for the "popin" head, at both of its openings, and it never stores a pin', () => {
+  it('only the Broker inventory window asks for the "popin" head, and it never stores a pin', () => {
     const pop = read('src/app/popout.ts');
     const calls = [...pop.matchAll(/openWin\(\{[^\n]*/g)].map(m => m[0]);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);                                    // EXEC-REFINE-23DEC D4/D22: a pick on the chart no longer opens the window a second way
     expect(calls[0]).toContain("head:k === 'inv' ? 'popin' : 'terminal'");
-    expect(calls[1]).toContain("head:'popin'");                       // the second opening is the inventory window's only
-    expect([...pop.matchAll(/store\.set\('ml\.win\.inv', JSON\.stringify\(\{[^}]*\}\)\)/g)].map(m => /pin:false/.test(m[0]))).toEqual([true, true]);
+    expect(pop).not.toContain('ml.win.inv');                          // its place is the window's own to keep (ui/floatwin.ts) ...
+    expect(read('src/ui/floatwin.ts')).toContain('p = p && !!pinBtn;');   // ... which never pins a window without the pin button
     for (const f of ['src/app/instRetail.ts', 'src/app/algo/edgeAlgo.ts']) expect(read(f)).not.toContain("'popin'");
   });
 });

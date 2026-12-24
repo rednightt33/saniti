@@ -131,7 +131,7 @@ export interface MarketData {
       candle shows (timeframe.ts dayOfCandles), the timeframe's bars per year and its first and last bar */
   /** live (EXEC-INV-AUTO): the daily sessions' closes behind any timeframe (Broker inventory's Corr. reads daily returns;
       a weekly or monthly chart's candles are not sessions). Absent in the fixture (its candles are the sessions) */
-  dailyClose?: { d: string[]; c: number[] };
+  dailyClose?: { d: string[]; c: number[]; o?: number[]; h?: number[]; l?: number[] };
   intraday?: { dayOf: Int32Array; days: string[]; daily: { d: string; o: number; h: number; l: number; c: number; v: number | null }[];
     barsPerYear?: number; first?: string; last?: string };
   /** EXEC-FI-TERMINAL (user go 2026-11-01): the chart is a government bond: the metric drawn (yield by default, or its

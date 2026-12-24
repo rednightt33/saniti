@@ -95,10 +95,10 @@ describe('a bar whose K-bar window lost its high or low has no SMI (ERRORS M735)
 /* UD261 (the user 2026-12-15, "Perbaiki 261"): the released ports of the user's Pine scripts against TradingView on the
    same synthetic bars, as integers and divided by 3 (flat stretches at a price with decimals), digests over bars 0-1468
    of the user's scripts run on TradingView (IDX:BBCA 1D, calc_bars_count 1470) on 2026-12-15 with the bars built in
-   Pine: Alpha Volatile, Inside Bar, Alpha Price Action BUY and SELL, Alpha Extract, Alpha Divergence (one script,
-   digests by name) and Alpha KAMA (simwai's script, its source the bars). They hold with Pine's float comparison
-   (PINE_EPS), TradingView's EMA step (ERRORS M739), Alpha KAMA's two math.sum call sites (M738) and Alpha Extract's
-   median window and lazy `or` (M740); without the comparison Alpha KAMA's digests differ. */
+   Pine: EDGE Volatile, Inside Bar, EDGE Price Action BUY and SELL, EDGE Extract, EDGE Divergence (one script,
+   digests by name) and EDGE KAMA (simwai's script, its source the bars). They hold with Pine's float comparison
+   (PINE_EPS), TradingView's EMA step (ERRORS M739), EDGE KAMA's two math.sum call sites (M738) and EDGE Extract's
+   median window and lazy `or` (M740); without the comparison EDGE KAMA's digests differ. */
 const TV_PORTS: Record<number, Record<string, number>> = {
   1: { vn: 1444, vs: -459.3333434365768, vw: -230277.34830100628, us: 1107.328445316439, uw: 509010.50161213626, ao: 9, aw: 12851, bo: 53, bw: 35810, ibn: 1344, ibw: 1001374, bun: 9, buw: 7723, bdn: 16, bdw: 11638, pa1s: 1402890, pa1w: 1047554968, paAn: 192, paAs: 188442, paBn: 171, paBs: 168171, brAn: 11, brAw: 7977, brBn: 9, brBw: 3496, ps1s: 1404002, psAn: 157, psAs: 154287, bsAn: 6, bsAw: 1720, bsBn: 3, bsBw: 1551, on: 1441, os: -219.61659981304817, ow: -107636.72061045584, ss: -217.20501724973573, sw: -112067.22405553919, ups: 216.5233861787538, bln: 13, blw: 4326, ben: 14, bew: 5400, psn: 189, psw: 55065, dbn: 2, dbw: 2885, dsn: 1, dsw: 54, dyn: 0, dyw: 0, shs: 1407957, sls: 1380539 },
   3: { vn: 1444, vs: -153.11111447894518, vw: -76759.11610042753, us: 369.1094817720592, uw: 169670.16720394653, ao: 9, aw: 12851, bo: 53, bw: 35810, ibn: 1344, ibw: 1001374, bun: 9, buw: 7723, bdn: 16, bdw: 11638, pa1s: 467629.99999999907, pa1w: 349184989.3333333, paAn: 192, paAs: 62814.00000000001, paBn: 171, paBs: 56057, brAn: 11, brAw: 7977, brBn: 9, brBw: 3496, ps1s: 468000.6666666665, psAn: 157, psAs: 51428.99999999991, bsAn: 6, bsAw: 1720, bsBn: 3, bsBw: 1551, on: 1441, os: -216.85124396775512, ow: -104881.83163465059, ss: -214.43966140526257, sw: -109302.65633548312, ups: 216.54403361062867, bln: 13, blw: 4310, ben: 14, bew: 5400, psn: 189, psw: 55065, dbn: 2, dbw: 2885, dsn: 1, dsw: 54, dyn: 0, dyw: 0, shs: 469318.99999999173, sls: 460179.66666665924 },
@@ -113,7 +113,7 @@ function syntheticBy(div: number) {
 }
 const fl = (x: readonly V[]) => { let n = 0, w = 0; for (let k = 0; k < UPTO; k++) if (x[k] === 1) { n++; w += k } return { n, w } };
 describe('the released Pine ports equal TradingView on flat and moving bars (UD261; ERRORS M738, M739, M740)', () => {
-  for (const div of [1, 3]) it(`bars divided by ${div}: 52 digests of six ports and Alpha KAMA`, () => {
+  for (const div of [1, 3]) it(`bars divided by ${div}: 52 digests of six ports and EDGE KAMA`, () => {
     const S = syntheticBy(div), d = (x: readonly V[]) => dig(x, 0, UPTO);
     const v = F.alpha_volatile(S, DEFAULTS.alpha_volatile), ib = F.inside_bar(S, {}), pb = F.price_action_buy(S, DEFAULTS.price_action_buy);
     const ps = F.price_action_sell(S, DEFAULTS.price_action_sell), ae = F.alpha_extract(S, DEFAULTS.alpha_extract), dv = F.alpha_divergence(S, DEFAULTS.alpha_divergence);
@@ -137,7 +137,7 @@ describe('the released Pine ports equal TradingView on flat and moving bars (UD2
 
 /* UD261 (rc1215 A4-02): a window of equal values gives the exact average and a deviation of 0, so every formula reads a
    flat price with decimals as it reads a whole one: the same bars with a value, the same bars at 0 (CCI 0, no %B or Band
-   Width residue, MACD 0, no Alpha Extract event); before, a flat 1000.47 left rounding residue (CCI -66.67, %B 0.4999,
+   Width residue, MACD 0, no EDGE Extract event); before, a flat 1000.47 left rounding residue (CCI -66.67, %B 0.4999,
    MACD +-1e-13). Every formula of the calc registry, at its defaults. */
 describe('a flat price with decimals reads as a whole one in every formula (UD261)', () => {
   it('the same values and zeros as a flat whole price', () => {
@@ -162,9 +162,9 @@ describe('a flat price with decimals reads as a whole one in every formula (UD26
 });
 
 /* Check round rc1215b (B2-01, B2-02; ERRORS M744, M745): measured on TradingView on 2026-12-15 by the main agent, after
-   checker B2 found them. Alpha KAMA's ta.sma of the KAMA skips the KAMA's missing bars and holds its last mean there
+   checker B2 found them. EDGE KAMA's ta.sma of the KAMA skips the KAMA's missing bars and holds its last mean there
    (on checker B2's bars, a Park-Miller generator: flat stretches and walks of three sizes, 5,000 bars, read over bars
-   0-4998); Alpha Volatile's rolling decile is the value at its place of the last lookback bars sorted with na last (on
+   0-4998); EDGE Volatile's rolling decile is the value at its place of the last lookback bars sorted with na last (on
    the bars above, closes only). */
 function parkMiller(N: number) {
   let s = 987654321, pc = 2150; const H: number[] = [], L: number[] = [], C: number[] = [];
@@ -178,7 +178,7 @@ function parkMiller(N: number) {
   }
   return { O: C, H, L, C, V: C.map(() => 1), T: C.map((_, i) => String(i)) };
 }
-describe('Alpha KAMA reads ta.sma over its missing bars and Alpha Volatile its decile as TradingView (ERRORS M744, M745)', () => {
+describe('EDGE KAMA reads ta.sma over its missing bars and EDGE Volatile its decile as TradingView (ERRORS M744, M745)', () => {
   it('KAMA, its SMA and ENTER LONG / SHORT on 5,000 bars equal TradingView to the bit', () => {
     const S = parkMiller(5000), o = F.alpha_kama(S, DEFAULTS.alpha_kama), ma = pineSma(o.kama, 14), d = (x: readonly V[]) => dig(x, 0, 4999);
     const k = d(o.kama), m = d(ma), lf = fl5(o.long), sf = fl5(o.short);

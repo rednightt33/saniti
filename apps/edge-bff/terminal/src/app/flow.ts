@@ -171,7 +171,7 @@ export function initFlow(ctx: Ctx) {
     localization:{ locale:'en-US' }
   } as any);
   /* the smooth navigation of the main chart (app/smoothNav.ts, the user 2026-12-12); its dates are the chart's */
-  attachSmoothNav(flowChart, $('flowChart'), { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed });
+  attachSmoothNav(flowChart, $('flowChart'), { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed, pickBox:r => ctx.pickDrawings?.(r) });
   // ERRORS M326 (F5): an intraday Flow axis reads the candles' time like the main chart's, not the same day repeated
   if(ctx.M.intraday) flowChart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   // axis text is padded to a fixed length with figure spaces so every axis label / badge box has the same width

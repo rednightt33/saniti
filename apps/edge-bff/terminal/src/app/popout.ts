@@ -14,7 +14,8 @@ import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, 
 import { fdTrail } from './broker';
 import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
-import { invState, mountInvWindow, type InvWindow } from './invWindow';
+import { invState, mountInvWindow, type InvState, type InvWindow } from './invWindow';
+import { joinLine } from '../data/invWindow';
 import { smoothDraw } from '../../../shared/smooth-scatter';
 import { capList, equalGaps, fillList, scrollToRow } from '../../../shared/table-fit';
 import { numberFormat } from '../data/intlCache';
@@ -22,9 +23,8 @@ import { numberFormat } from '../data/intlCache';
 type Key = 'bs' | 'acc' | 'inv' | 'fd';
 const KEYS: Key[] = ['bs', 'acc', 'inv', 'fd'];
 const TITLE: Record<Key, string> = { bs:'Broker summary', acc:'Top brokers', inv:'Broker inventory', fd:'Foreign × Domestic map' };
-/* inv: EXEC-FEATURE-ADD-17DEC FA6 (mockup v4, the user 2026-12-17: "by default sudah auto resize ya, jadi user tidak perlu
-   repot-repot untuk meresize lagi"): as wide as the screen allows (at most 1720 px) and as tall as its content (at most the
-   screen), opened in the middle; the size here is the floor for an old remembered one */
+/* the first size of each window; Broker inventory opens over the whole Terminal (openKey, EXEC-REFINE-23DEC D22), its size here
+   the most it takes when the user drags it off by its title (ui/floatwin.ts) */
 const SIZE: Record<Key, { w: number; h: number }> = { bs:{ w:880, h:520 }, acc:{ w:640, h:460 }, inv:{ w:1720, h:620 }, fd:{ w:860, h:540 } };
 const ICON = {
   pop:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
@@ -109,7 +109,7 @@ export function initPopout(ctx: Ctx) {
     w.body.querySelectorAll('select[data-k]').forEach((s: any) => s.onchange = () => { state[k][s.dataset.k] = s.value; keep(k); render() });
     w.body.querySelectorAll('button[data-k]:not([data-k=p])').forEach((b: any) => b.onclick = () => { state[k][b.dataset.k] = b.dataset.v; keep(k); render() });
     wirePeriod(k, w, render);
-    w.body.querySelectorAll('[data-b]').forEach((el: any) => el.onclick = () => S.pick(el.dataset.b));
+    w.body.querySelectorAll('[data-b]').forEach((el: any) => el.onclick = (e: MouseEvent) => S.pick(el.dataset.b, e.ctrlKey || e.metaKey));
   };
 
   /* ---- Broker summary (EXEC-TERMINAL-BS-SIDE, user 2026-10-28: "dijajarin aja kiri dan kanan"; "Opsi B: Ringkas +
@@ -165,7 +165,7 @@ export function initPopout(ctx: Ctx) {
       <div class="pw-foot">${left.rows.length} of ${left.count} ${word[0]} · ${right.rows.length} of ${right.count} ${word[1]} · largest first${net ? '' : ' (buy value, sell value)'} · ${st.q ? 'each Total sums the matching brokers of its side' : 'each Total sums every broker of its side'} · click a broker to add it to Broker inventory${st.board === 'Nego' || st.board === 'All' ? ' · Nego trades are priced by negotiation, so an average can sit outside the market range' : ''}</div>`
       : `<div class="rp-empty">${st.q ? 'No broker matches the search' : net && bsTable.total.bv > 0 ? 'Trades exist, but every broker nets to 0 (crossing)' : `No ${word[0]} or ${word[1]} in this period`}</div>`);
     w.setSub(`${B().label} · ${spanText(f, t)}${st.p.n === 'view' ? ' · follows chart' : ''} · ${scope}${tf}`);
-    wire();
+    restRows(w); wire();
     function wire() {
       wireCtl('bs', w, () => renderBS(w));
       const q = w.body.querySelector('.pw-search') as HTMLInputElement | null;
@@ -182,6 +182,16 @@ export function initPopout(ctx: Ctx) {
     // re-test N-1: in Gross the share is of the row's own side, as the table's "% of buy" / "% of sell"
     return toCsv(keep(['Side', ...COLS.map(c => c[0] === 'share' && !net ? '% of own side (buy for buyers, sell for sellers)' : c[1])]), [...bsTable.left.rows.map(num(lw)), num(lw)(bsTable.left.total), ...bsTable.right.rows.map(num(rw)), num(rw)(bsTable.right.total), num('All')(bsTable.total)].map(keep), context);
   };
+
+  /** T2 (KNOWN SLOP KS-03): a table taller than its window ends on a whole row above its Total, never on half a row */
+  function restRows(w: Win) {
+    const sc = w.body.querySelector('.pw-scroll') as HTMLElement | null; if (!sc) return;
+    sc.style.maxHeight = '';
+    const t = sc.querySelector('table'), row = t?.tBodies[0]?.rows[0]?.getBoundingClientRect().height || 0;
+    if (!t || !row || sc.scrollHeight <= sc.clientHeight + 1) return;
+    const own = (t.tHead?.getBoundingClientRect().height || 0) + (t.tFoot?.getBoundingClientRect().height || 0), room = sc.clientHeight - own, n = Math.floor(room / row + 0.01);
+    if (n >= 1) sc.style.maxHeight = (sc.offsetHeight - (room - n * row)).toFixed(2) + 'px';
+  }
 
   /* ---- Top brokers: the period's largest net buyers beside its largest net sellers ---- */
   function renderAcc(w: Win) {
@@ -207,13 +217,16 @@ export function initPopout(ctx: Ctx) {
         <th></th>${IDX ? '' : '<th data-tip="Avg sell|Sell value ÷ (sell lots × 100)">Avg sell</th>'}<th>Net ${lot ? 'lot' : 'value'}</th><th class="r">Top distributors<i class="down"></i></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pw-foot">Both bars share one scale · click a broker to add it to Broker inventory${split ? ' · ' + SPLIT_LEGEND : ''}</div>` : `<div class="rp-empty">No net buyer or seller in this period</div>`);
     w.setSub(`${B().label} · ${spanText(f, t)}${st.p.n === 'view' ? ' · follows chart' : ''}${tf}`);
-    wireCtl('acc', w, () => renderAcc(w));
+    restRows(w); wireCtl('acc', w, () => renderAcc(w));
   }
 
   /* ---- Broker inventory: EXEC-FEATURE-ADD-17DEC FA6, the window the user finalized on 2026-12-17 (app/invWindow.ts). It
      keeps its own view (the whole broker history by default, Reset zoom gives it back) and follows the chart's crosshair
      both ways (C8); the R5 window that followed the chart's visible range is replaced. ---- */
   let invWin: InvWindow | null = null;
+  /* D3 (UD514 A): Ctrl+click on a broker also adds it to the Broker inventory window. A closed window keeps its own list for the ticker, so
+     the broker joins that list; without one the window starts from the panel's list, which has the broker already */
+  ctx.invWindowAdd = b => { const st = state.inv as InvState; if (invWin) invWin.join(b); else if (st.sym === B().label && st.lines.length) { st.lines = joinLine(st.lines, b); keep('inv') } };
   /** the Broker inventory window is the one in front (C14: Alt+B picks on its chart then) */
   const invInFront = () => { const mine = getWin('inv')?.el; if (!mine) return false; let top: HTMLElement | null = null, zt = -1;
     document.querySelectorAll('.fw').forEach(e => { const z = +((e as HTMLElement).style.zIndex || 0); if (z >= zt) { zt = z; top = e as HTMLElement } }); return top === mine };
@@ -335,18 +348,15 @@ export function initPopout(ctx: Ctx) {
     // a cascade from the widest window's place left of the panel: each later window starts 36 px left of and below the
     // one before, so a part of every window stays in view to be clicked
     const s = SIZE[k];
-    let x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36, ww = s.w;
+    const x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36;
     /* R5 (KNOWN SLOP probe, KS-04): a first window is as tall as the screen leaves under its place (the Broker inventory
        window's 620 px ran 36 px past a 720 px screen); a place and size the user gave are kept (floatwin) */
-    let h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
-    /* FA6: Broker inventory opens screen wide (at most 1720 px) and, first, screen tall in the middle; once drawn it takes the
-       height of its content (below, `need`). Each opening sizes it again (the old 720 x 620 kept by floatwin is not reused);
-       a size the user drags to holds while it is open */
-    /* UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
-       and no pin, so it is never pinned (a pin kept from before is not carried) */
-    if (k === 'inv') { ww = Math.min(innerWidth - 32, s.w); h = Math.max(460, innerHeight - 32); x = Math.round((innerWidth - ww) / 2); y = 16;
-      store.set('ml.win.inv', JSON.stringify({ x, y, w:ww, h, pin:false })) }
-    const w = openWin({ id:k, title:TITLE[k], w:ww, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal',
+    const h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
+    /* EXEC-REFINE-23DEC D22 (UD526, the user 2026-12-23): Broker inventory fills the whole Terminal each time it opens (it was at
+       most 1720 px wide and as tall as its content); a place or size the user drags it to holds while it is open.
+       UD442 B (the user 2026-12-18): its head has the final mockup's two buttons, Pop in and Close (floatwin `head:'popin'`),
+       and no pin, so it is never pinned */
+    const w = openWin({ id:k, title:TITLE[k], w:s.w, h, x, y, minW:k === 'bs' ? 520 : k === 'inv' ? 560 : 420, minH:k === 'inv' ? 460 : 280, head:k === 'inv' ? 'popin' : 'terminal', fill:k === 'inv',
       tools:k === 'bs' ? [{ act:'csv', label:'Copy the table as CSV', icon:ICON.csv }] : [],
       onTool:async (act, btn) => {
         if (act !== 'csv') return;
@@ -358,25 +368,13 @@ export function initPopout(ctx: Ctx) {
       onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invWin?.destroy(); invWin = null } remember() },
       // the windows whose drawing is sized in code draw again at the new size, once a frame (UI_TABLES_LAYOUT.md L3: the
       // map and its table kept their first size when the window was resized, UD188); the others follow their CSS
-      onResize:() => { if ((k === 'inv' || k === 'fd') && !rzf[k]) rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; renders[k]?.() }) } });
+      onResize:() => { if (rzf[k]) return; rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; if (k === 'inv' || k === 'fd') renders[k]?.(); else restRows(w) }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
     if (k === 'inv') {
       S.ensureDefaults();
       invWin = mountInvWindow({ ctx, S, w, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
       renders.inv = () => invWin?.render(); invWin.render();
-      /* as tall as its content, at most the screen: the window is opened again at that height (one task: nothing is painted
-         between) */
-      const need = Math.max(460, Math.min(innerHeight - 32, invWin.need()));
-      if (Math.abs(need - h) > 2) { const W0 = w.el.offsetWidth, y0 = Math.max(16, Math.round((innerHeight - need) / 2)); invWin.destroy(); invWin = null; delete renders.inv;
-        w.close(); store.set('ml.win.inv', JSON.stringify({ x, y:y0, w:W0, h:need, pin:false }));
-        const w2 = openWin({ id:k, title:TITLE[k], w:W0, h:need, x, y:y0, minW:560, minH:460, head:'popin', onDock:() => dock(k),
-          onClose:() => { delete renders.inv; invWin?.destroy(); invWin = null; remember() },
-          onResize:() => { if (!rzf.inv) rzf.inv = requestAnimationFrame(() => { rzf.inv = 0; renders.inv?.() }) } });
-        w2.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
-        w2.el.addEventListener('pointerleave', ctx.hideStTip);
-        invWin = mountInvWindow({ ctx, S, w:w2, st:state.inv, keep:() => keep('inv'), IDX, tf:IDX ? ' · Rupiah' + tf : tf, inFront:invInFront });
-        renders.inv = () => invWin?.render(); invWin.render() }
       remember(); return;
     }
     renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : () => renderFD(w);

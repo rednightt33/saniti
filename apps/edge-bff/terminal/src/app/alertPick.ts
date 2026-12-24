@@ -71,6 +71,7 @@ export function pick(opts: readonly PickOpt[], value: string, label: string, onC
   (btn.querySelector('.al-pick-t') as HTMLElement).textContent = cur?.label ?? cur?.t ?? '';
   if (cur?.pre) (btn.querySelector('.al-pick-pre') as HTMLElement).textContent = cur.pre;
   if (cur?.sub) (btn.querySelector('.al-pick-k:not(.al-pick-pre)') as HTMLElement).textContent = cur.sub;
+  btn.title = [cur?.pre, cur?.label ?? cur?.t, cur?.sub].filter(Boolean).join(' ');   // a name longer than its box is read whole here (KS-01)
   btn.dataset.fk = label;                                  // the dialog gives it the focus back after drawing again (ERRORS I2-06)
   btn.dataset.value = cur?.v ?? '';
   btn.onclick = () => {

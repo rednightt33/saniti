@@ -14,11 +14,14 @@ import './app/grid/index';
 // FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo of the Flow Timeline (it joins through app/algoHooks.ts), the lab build only;
 // none in the public one
 import '@edge-lab-algo';
+// EXEC-REFINE-23DEC D26: the band candles (they join through app/bandHooks.ts), the lab build only
+import '@edge-lab-bands';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 /* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
    for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's
    shell. Loaded before trackLives(): its listeners live as long as the page (app/life.ts PAGE_ATTRS keeps its attribute) */
 import '../../shared/focus-modality.ts';
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import './styles/terminal.css';
 import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
@@ -50,7 +53,7 @@ import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { initLayouts, layoutButtonFirst } from './app/layouts';
+import { alertLayoutFirst, initLayouts, layoutButtonFirst } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -108,11 +111,15 @@ if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
   if (b && !b.classList.contains('active') && !b.disabled) b.click();
 });
 
-function timeframeButtons(): Timeframe {
-  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+/* the buttons before the ticker's own timeframes are known: `tf` pressed, those seen before */
+function timeframesFirst(tf: Timeframe) {
   let offered: string[] = [];
   try { offered = JSON.parse(store.get('ml.tfs') || '[]') } catch {}
   paintTimeframes(tf, isIntraday(tf) && !offered.includes(tf) ? [...offered, tf] : offered);
+}
+function timeframeButtons(): Timeframe {
+  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+  timeframesFirst(tf);
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopImmediatePropagation();                           // the reference's handler only zooms
@@ -338,10 +345,15 @@ function boot() {
   const loading = prepare(stored);
   chromeFirst();
   mark('page script');
-  const tf = timeframeButtons();
-  liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
-    e => { loading.remove();
-      fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  const open = () => {
+    const tf = timeframeButtons();
+    liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
+      e => { loading.remove();
+        fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  };
+  // EXEC-REFINE-23DEC D17: opened for an alert in another layout, the page starts on that layout (app/layouts.ts)
+  const first = inCell() ? null : alertLayoutFirst(stored);
+  if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
 }
 
 /* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is

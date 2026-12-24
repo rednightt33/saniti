@@ -288,6 +288,7 @@ body.has-pv .page{max-width:1736px;grid-template-columns:minmax(0,1fr) 360px}
 .builder-b{padding:0 var(--s-8) var(--s-8);display:grid;gap:10px}
 .adder{position:relative}
 .adder .searchbox{height:36px}
+@media (max-width:720px){.adder .ph-l{display:none}}   /* the examples only where they read whole (KS-01) */
 .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);max-height:380px;overflow:auto;padding:6px}
 .suggest[hidden]{display:none}
 .suggest .hd{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;padding:8px 9px 4px}
@@ -440,7 +441,7 @@ th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-we
 .mc.cus{border-color:var(--blue)}
 .mc.off{background:var(--surface-2)} .mc.off b{color:var(--text-3)}
 .mc .mrow{display:flex;align-items:center;gap:6px;min-width:0}
-.mc .mrow b{flex:1;min-width:0;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .mrow b{flex:1;min-width:0;font-weight:600;font-size:12px;line-height:1.35;overflow-wrap:break-word}   /* the whole name, on two lines where the card is narrow (KS-01) */
 .mc .cdot{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
 .mc .sw{transform:scale(.85);transform-origin:right center}
 .mc .mx{width:20px;height:20px;margin-right:-4px}
@@ -639,11 +640,15 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 
 /* universe card: one slim strip across the full width */
 #cardU{display:flex;flex-wrap:wrap;align-items:stretch}
-#cardU .toolbar{flex:0 0 auto;padding:var(--s-3) var(--s-6);gap:var(--s-3);flex-wrap:nowrap}
+/* the filter row breaks to a second line when the window is narrower than it (EXEC-REFINE-23DEC D14, KNOWN SLOP KS-04: with
+   the Timeframe field it ran under the Filters rail and past the screen at 1152 px) */
+#cardU .toolbar{flex:0 1 auto;max-width:100%;padding:var(--s-3) var(--s-6);gap:var(--s-3);flex-wrap:wrap}
 #cardU .qf{height:var(--h-md);min-width:0;flex-direction:row;align-items:center;gap:var(--s-3);padding:0 26px 0 var(--s-5)}
 #cardU .qf span{font-size:var(--fs-sm)}
 #cardU .qf .ico{top:50%;margin-top:-7px}
 #cardU .toolbar .btn,#cardU .toolbar .na-btn{height:var(--h-md)}
+/* the two buttons after the fields break to the second line together (KS-36: "Not available yet" went alone at 1216-1376 px) */
+#cardU .toolbar .tb-more{display:inline-flex;align-items:center;gap:var(--s-3)}
 #cardU .chipbar{flex:1 1 360px;min-width:0;min-height:0;border-top:0;border-left:1px solid var(--border);padding:var(--s-3) var(--s-6);gap:var(--s-3)}
 #cardU .fchip,#cardU .chip{height:24px}
 /* min-width 0: the row never grows past the card (which clips it); on a phone the category tabs scroll instead */
@@ -1399,6 +1404,8 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
 #cardC .builder-h{column-gap:4px}
 #cardC .builder-h .logic{flex:1 1 180px;min-width:0;flex-wrap:wrap;gap:4px;row-gap:4px}
 #cardC .builder-h .logic .seg button{padding:0 5px}
+/* the count and its words break to the next line together (KS-36: "of 2 active" stood alone under Match) */
+#cardC .builder-h .logic .lg-n{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #cardC .builder-h [data-act="clearconds"]{flex:none;margin-left:auto;align-self:flex-start;height:28px;padding:0 5px;color:var(--text-2)}
 #cardC .builder-h [data-act="clearconds"]:hover:not(:disabled){color:var(--red-tag);background:var(--red-bg);box-shadow:none}
 
@@ -1597,6 +1604,20 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .qnm .qside{font-size:var(--fs-xs)}
 .qpop>strong .qside{margin-left:4px;font-size:var(--fs-2xs)}
 .mc .mrow .pill.qside{flex:none;height:18px;padding:0 6px;font-size:var(--fs-2xs)}
+/* a card's name keeps its room (EXEC-REFINE-23DEC D14, KNOWN SLOP KS-01: "Piercing Line" read "P…" at 1152 px): in a narrow
+   builder a pattern's side goes under the name (164 px: the dot, the timeframe, the switch, the remove button and their
+   gaps); in a phone's half-width card the name has its own line, the controls the next one */
+.mc .mrow:has(>.sw){container-type:inline-size;flex-wrap:wrap;row-gap:var(--s-2)}
+.mc .mrow:has(>.qside):has(>select.ctf)>b{flex:1 1 90px}
+@container (max-width:300px){
+  .mc .mrow:has(>.qside):has(>select.ctf)>b{flex-basis:calc(100cqw - 164px)}
+  .mc .mrow:has(>.qside):has(>select.ctf)>.qside{order:9;margin-left:0}
+}
+@container (max-width:200px){
+  .mc .mrow:has(>.sw)>b{flex:1 1 calc(100cqw - 20px)!important}
+  .mc .mrow:has(>.sw)>.iconbtn{margin-left:auto}
+}
+.mc .mrow:has(>.qside):has(>select.ctf){column-gap:4px}
 .pill.qside.s-bullish{background:var(--green-bg)} .pill.qside.s-bearish{background:var(--red-bg)}
 /* the timeframe: shown as in the reference, never chosen (the data is daily) */
 .tf-seg.tf-add{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:2px;border-radius:var(--r-md);background:var(--sel);cursor:default;user-select:none}
@@ -1747,6 +1768,10 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 /* U3 (audit): the rows follow the list's own width, not the screen's: denser below 1000 px of list, stacked below 820 px,
    so a window made narrower never scrolls sideways */
 #acl{container:qlist / inline-size}
+/* the check of 2026-12-23 (KS-02, KS-04): two boxes wider than the column ran over each other and under Add (EDGE Divergence: "Swing
+   Detection Mode" and "within 5 1h bars"). The second goes under the first and a chosen option shows whole, as on the Backtest (C3) */
+.qrow>.rr.qt{flex-wrap:wrap;row-gap:4px;min-width:0}
+.qrow .rr.qt .qbox>.sel{max-width:100%;flex:0 1 auto}
 @container qlist (max-width:1000px){
   .qcols,.qrow{grid-template-columns:minmax(150px,1fr) 156px 150px 252px 72px}
   .tf-add span{padding:0 3px}
@@ -1831,6 +1856,8 @@ div.bpk-o{min-height:38px;box-sizing:border-box}   /* a chosen row's height (its
 .flist[hidden]{display:none}
 #cardU .chipbar{flex:1 1 400px}
 #cardU .chipbar>span:first-child,#cardU .chipbar .ucount{white-space:nowrap;flex:none}
+/* on a phone the count is never cut (D14): the row's label stays for screen readers only */
+@media (max-width:430px){#cardU .chipbar>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* EXEC-SCREENER-TABLE-LOOK (user 2026-11-08/09): A, a near-miss row marked by a small dot after its ticker; B, a
    condition's header on two lines centred both ways (name, then rule and chip); C, the header's toolbar */
 .neard{display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;background:var(--amber,#f59e0b);vertical-align:middle}

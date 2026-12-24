@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "0e67f32a37c230e6",
+  "registry_version": "446bde919c9ff12f",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "59f03eaf0cacb9ca29c9aa390afe65e04533e59f2bfec240fdf3991c80373ee2"
+      "sha256": "9d937d3efac0ffc01a593d2499c84b535b2d817bf7e9e57add261b9a888008d3"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "216765c34df94a9999cd5d22507009b772224978c355b76a54019fd94e5c4298"
+      "sha256": "56226da0aa935db16cf9b3bdb3de919083453f3292d281bf555d06b9cd0d5f34"
     }
   ],
   "indicators": [
@@ -2269,7 +2269,7 @@
     {
       "id": "I54",
       "key": "alpha_volatile",
-      "name": "Alpha Volatile",
+      "name": "EDGE Volatile",
       "category": "Volatility",
       "function": "F.alpha_volatile",
       "inputs": [
@@ -2362,7 +2362,7 @@
     {
       "id": "I56",
       "key": "price_action_buy",
-      "name": "Alpha Price Action BUY",
+      "name": "EDGE Price Action BUY",
       "category": "Trend",
       "function": "F.price_action_buy",
       "inputs": [
@@ -2404,7 +2404,7 @@
     {
       "id": "I57",
       "key": "price_action_sell",
-      "name": "Alpha Price Action SELL",
+      "name": "EDGE Price Action SELL",
       "category": "Trend",
       "function": "F.price_action_sell",
       "inputs": [
@@ -2446,7 +2446,7 @@
     {
       "id": "I58",
       "key": "alpha_kama",
-      "name": "Alpha KAMA",
+      "name": "EDGE KAMA",
       "category": "Trend",
       "function": "F.alpha_kama",
       "inputs": [
@@ -2539,7 +2539,7 @@
     {
       "id": "I59",
       "key": "alpha_extract",
-      "name": "Alpha Extract",
+      "name": "EDGE Extract",
       "category": "Momentum",
       "function": "F.alpha_extract",
       "inputs": [
@@ -2657,7 +2657,7 @@
     {
       "id": "I60",
       "key": "alpha_divergence",
-      "name": "Alpha Divergence",
+      "name": "EDGE Divergence",
       "category": "Momentum",
       "function": "F.alpha_divergence",
       "inputs": [
@@ -2690,7 +2690,7 @@
     {
       "id": "I61",
       "key": "alpha_price_structure",
-      "name": "Alpha Bullish Price Structure",
+      "name": "EDGE Bullish Price Structure",
       "category": "Trend",
       "function": "F.alpha_price_structure",
       "inputs": [
@@ -2746,7 +2746,7 @@
     {
       "id": "I62",
       "key": "alpha_block_money",
-      "name": "Alpha Block Money Anomaly",
+      "name": "EDGE Block Money Anomaly",
       "category": "Volume",
       "function": "F.alpha_block_money",
       "inputs": [
@@ -2837,7 +2837,7 @@
     {
       "id": "I63",
       "key": "alpha_stochastic",
-      "name": "Alpha Stochastic",
+      "name": "EDGE Stochastic",
       "category": "Momentum",
       "function": "F.alpha_stochastic",
       "inputs": [
@@ -2909,7 +2909,7 @@
     {
       "id": "I64",
       "key": "alpha_price_structure_v2",
-      "name": "Alpha Price Structure V2",
+      "name": "EDGE Price Structure V2",
       "category": "Trend",
       "function": "F.alpha_price_structure_v2",
       "inputs": [
@@ -2972,7 +2972,7 @@
     {
       "id": "I65",
       "key": "alpha_sma_band",
-      "name": "Alpha SMA Band",
+      "name": "EDGE SMA Band",
       "category": "Trend",
       "function": "F.alpha_sma_band",
       "inputs": [
@@ -3017,7 +3017,7 @@
     {
       "id": "I66",
       "key": "alpha_atr_score",
-      "name": "Alpha ATR Score",
+      "name": "EDGE ATR Score",
       "category": "Volatility",
       "function": "F.alpha_atr_score",
       "inputs": [
@@ -3079,7 +3079,7 @@
     {
       "id": "I67",
       "key": "alpha_smi_mtf",
-      "name": "Alpha SMI Multitimeframe",
+      "name": "EDGE SMI Multitimeframe",
       "category": "Momentum",
       "function": "F.alpha_smi_mtf",
       "inputs": [

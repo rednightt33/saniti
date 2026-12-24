@@ -1,10 +1,10 @@
 /* EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"; ALERTS_PAGE_MOCKUP.html, "Sudah OK"): every alert of the
    account (made in the Terminal), its log and the notification settings.
    - Alerts tab: Status (All / Active / Triggered / Paused / Stopped with their counts), ticker, kind (Price, Indicator,
-     Alpha, Flow, Drawing) and a search; a 36 px table, Last triggered ▼ first, every header sortable (T9, multiple);
+     EDGE, Flow, Drawing) and a search; a 36 px table, Last triggered ▼ first, every header sortable (T9, multiple);
      ticking rows shows the bulk bar (Pause, Resume, Delete with a confirm naming them, Clear selection); a row opens the
-     Terminal at its ticker and interval; ⋯ per row: Open chart, Edit (the Terminal's dialog), Duplicate, Pause / Resume,
-     Delete. The foot says the plan's use ("9 of 25 alerts used").
+     Terminal at its ticker and interval, in the layout its drawing or indicator is in (D17, openAlert); ⋯ per row: Open
+     chart, Edit (the Terminal's dialog), Duplicate, Pause / Resume, Delete. The foot says the plan's use ("9 of 25 alerts used").
    - Log tab: Today / 7D / 30D / All (the 90 days kept), ticker, Mark all read, Export CSV; time (WIB), alert, ticker,
      message, the data it read, what was sent.
    - Notification settings: the defaults of a new alert and the schedule (24/7, market hours, custom days and hours);
@@ -54,6 +54,16 @@ export function start(api: Api, PAGE: HTMLElement) {
     // ERRORS P-08: the interval goes with the request, so a Terminal tab already open on the ticker takes it too
     try { parent.postMessage({ type: 'edge-nav', route: 'terminal', ...(tf ? { tf: M.terminalTf(tf) } : {}) }, location.origin) } catch { /* not framed */ }
     if (parent === window) toast(`${esc(t)} is set for the Terminal. Open the Terminal page to see it.`);
+  }
+  /* EXEC-REFINE-23DEC D17 (the user 2026-12-23: "klik alert > langsung buka layout yang ada alert drawingnya disitu"): an
+     alert's chart is the shell's to open (static/edge-app.js openAlertChart, the one rule a toast's Open chart follows too):
+     the Terminal on the alert's ticker and timeframe, in the layout its drawing or indicator is in. The timeframe is not
+     stored here: it is a setting of the layout open now, which may not be the alert's */
+  function openAlert(a: Alert) {
+    if (parent === window) { openTerminal(a.ticker, a.timeframe); return }
+    try { localStorage.setItem('ml.symbol', a.ticker) } catch { /* storage off */ }
+    parent.postMessage({ type: 'edge-nav', route: 'terminal', tf: M.terminalTf(a.timeframe),
+      alert: { alert_id: a.alert_id, ticker: a.ticker, timeframe: a.timeframe, conditions: a.conditions } }, location.origin);
   }
 
   /* ---------- data ---------- */
@@ -227,7 +237,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     m.onclick = async e => {
       const k = (e.target as HTMLElement).closest<HTMLElement>('[data-mact]')?.dataset.mact; if (!k) return;
       closeMenu();
-      if (k === 'open') openTerminal(a.ticker, a.timeframe);
+      if (k === 'open') openAlert(a);
       else if (k === 'edit') openTerminal(a.ticker, a.timeframe, a.alert_id);
       else if (k === 'dup') {
         // ERRORS P-06: a copy of an alert whose expiry has passed is made without it (a past expiry is refused), and says so
@@ -372,7 +382,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const cell = (e.target as HTMLElement).closest('td');
     if (!act_ && a && cell?.classList.contains('chk')) { picked.has(a.alert_id) ? picked.delete(a.alert_id) : picked.add(a.alert_id); render(); return }
     if (!act_ && a && cell?.classList.contains('act')) return;
-    if (!act_ && a) { openTerminal(a.ticker, a.timeframe); return }
+    if (!act_ && a) { openAlert(a); return }
     // the Log: a click on an unread firing marks it read (the user 2026-12-19: "klik row alert ya maka otomatis akan mark alert
     // as read"); the count and the dot follow at once, the server's answer kept (a failure puts the row back and says so)
     const ev = (e.target as HTMLElement).closest<HTMLElement>('tr[data-ev].unread');

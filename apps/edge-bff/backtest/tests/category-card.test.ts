@@ -2,7 +2,7 @@
    changed" with an empty choice (a card that could not run, "Check fields"): it built the entry's default condition and
    only renamed it. A test card at a condition now holds that condition's own default choice, ready to run; over a
    public catalog with one output coded in categories (the Screener's tests/fixture/coded.ts; the coded output in the
-   lab build is Alpha KAMA's colour). */
+   lab build is EDGE KAMA's colour). */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogResponse } from '../../screener/src/core/contract.ts';
 import { entriesOf } from '../../screener/src/entries.ts';

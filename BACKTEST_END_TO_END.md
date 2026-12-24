@@ -1097,7 +1097,7 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals 
 
 ### 19.x EXEC-ALPHA-SMI-MTF (2026-12-14): an indicator that reads other timeframes
 
-An indicator whose registry parameters carry `reads_timeframe` (Alpha SMI Multitimeframe, I67) reads the bars of the
+An indicator whose registry parameters carry `reads_timeframe` (EDGE SMI Multitimeframe, I67) reads the bars of the
 timeframes they name in every run, daily or intraday: the request's check lists them (`checked.frames`, counted in
 `max_timeframes`), the job loads them beside the run's bars, and the core's `Calc` hands them to the formula as
 `bars.mtf`, which reads each as of the bar's close (`apps/edge-bff/backtest/CONTRACT.md` 14.9). The Screener reads them

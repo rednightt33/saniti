@@ -3821,11 +3821,11 @@
 "id": "I54",
 "cat": "Volatility",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Volatile",
+"name": "EDGE Volatile",
 "key": "alpha_volatile",
-"short": "Alpha Volatile",
+"short": "EDGE Volatile",
 "req": "C",
 "zone": "panel",
 "unit": "price_difference",
@@ -4017,7 +4017,7 @@
 },
 "fill": null,
 "tip": "Jarak harga penutupan dari moving average, dengan pita Z dan desil dari riwayat jaraknya sendiri.",
-"info": "Alpha Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
+"info": "EDGE Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
 "display": "Titik jarak, desil dan pita Z di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -4114,11 +4114,11 @@
 "id": "I56",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Action BUY",
+"name": "EDGE Price Action BUY",
 "key": "price_action_buy",
-"short": "Price Action BUY",
+"short": "EDGE Price Action BUY",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4251,11 +4251,11 @@
 "id": "I57",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Action SELL",
+"name": "EDGE Price Action SELL",
 "key": "price_action_sell",
-"short": "Price Action SELL",
+"short": "EDGE Price Action SELL",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4388,11 +4388,11 @@
 "id": "I58",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha KAMA",
+"name": "EDGE KAMA",
 "key": "alpha_kama",
-"short": "Alpha KAMA",
+"short": "EDGE KAMA",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4638,11 +4638,11 @@
 "id": "I59",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Extract",
+"name": "EDGE Extract",
 "key": "alpha_extract",
-"short": "Alpha Extract",
+"short": "EDGE Extract",
 "req": "OHLC",
 "zone": "panel",
 "unit": "dimensionless",
@@ -4939,7 +4939,7 @@
 }
 ],
 "tip": "Jarak harga dari garis dasarnya dalam satuan ATR, dengan batas atas/bawah dinamis dan label BULL/BEAR.",
-"info": "Alpha Extract (Baseline Deviation Oscillator): garis dasar = median 4 nilai EMA 23 harga; BDO = EMA 5 dari (close - garis dasar) / ATR 14; Signal = EMA BDO. Batas atas/bawah = EMA 10 dari BDO tertinggi/terendah 120 sesi (0 sebelum ada), ekstrem 1,2 kalinya. BULL saat BDO menembus ke atas batas bawah atau ekstrem bawah; BEAR saat menembus ke bawah batas atas atau ekstrem atas.",
+"info": "EDGE Extract (Baseline Deviation Oscillator): garis dasar = median 4 nilai EMA 23 harga; BDO = EMA 5 dari (close - garis dasar) / ATR 14; Signal = EMA BDO. Batas atas/bawah = EMA 10 dari BDO tertinggi/terendah 120 sesi (0 sebelum ada), ekstrem 1,2 kalinya. BULL saat BDO menembus ke atas batas bawah atau ekstrem bawah; BEAR saat menembus ke bawah batas atas atau ekstrem atas.",
 "display": "Garis BDO dua warna, Signal, batas dan zona dinamis, awan BDO-Signal dan label BULL/BEAR di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -4947,11 +4947,11 @@
 "id": "I60",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Divergence",
+"name": "EDGE Divergence",
 "key": "alpha_divergence",
-"short": "Alpha Divergence",
+"short": "EDGE Divergence",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -5062,11 +5062,11 @@
 "id": "I61",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Bullish Price Structure",
+"name": "EDGE Bullish Price Structure",
 "key": "alpha_price_structure",
-"short": "Alpha Price Structure",
+"short": "EDGE Price Structure",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -5270,11 +5270,11 @@
 "id": "I62",
 "cat": "Volume",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Block Money Anomaly",
+"name": "EDGE Block Money Anomaly",
 "key": "alpha_block_money",
-"short": "Alpha Block Money",
+"short": "EDGE Block Money",
 "req": "CV",
 "zone": "panel",
 "unit": "volume_derived",
@@ -5461,7 +5461,7 @@
 ],
 "fill": null,
 "tip": "Frequency Analyzer dengan harga sebagai pengganti frekuensi; bar oranye saat lonjakan (block money).",
-"info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; Alpha Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
+"info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; EDGE Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
 "display": "Histogram FA abu-abu dan oranye, garis rata-rata merah di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -5469,11 +5469,11 @@
 "id": "I63",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Stochastic",
+"name": "EDGE Stochastic",
 "key": "alpha_stochastic",
-"short": "Alpha Stochastic",
+"short": "EDGE Stochastic",
 "req": "C",
 "zone": "panel",
 "unit": "oscillator",
@@ -5842,11 +5842,11 @@
 "id": "I64",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Structure V2",
+"name": "EDGE Price Structure V2",
 "key": "alpha_price_structure_v2",
-"short": "Alpha Price Structure V2",
+"short": "EDGE Price Structure V2",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -6068,11 +6068,11 @@
 "id": "I65",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha SMA Band",
+"name": "EDGE SMA Band",
 "key": "alpha_sma_band",
-"short": "Alpha SMA Band",
+"short": "EDGE SMA Band",
 "req": "C",
 "zone": "overlay",
 "unit": "price",
@@ -6268,11 +6268,11 @@
 "id": "I66",
 "cat": "Volatility",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha ATR Score",
+"name": "EDGE ATR Score",
 "key": "alpha_atr_score",
-"short": "Alpha ATR Score",
+"short": "EDGE ATR Score",
 "req": "HLC",
 "zone": "panel",
 "unit": "index_0_100",
@@ -6472,11 +6472,11 @@
 "id": "I67",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha SMI Multitimeframe",
+"name": "EDGE SMI Multitimeframe",
 "key": "alpha_smi_mtf",
-"short": "Alpha SMI MTF",
+"short": "EDGE SMI MTF",
 "req": "HLC",
 "zone": "panel",
 "unit": "oscillator",

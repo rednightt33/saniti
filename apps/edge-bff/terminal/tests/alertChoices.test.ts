@@ -1,6 +1,6 @@
 /* ERRORS M843, M844 (the visual check of 2026-12-17 against ALERTS_MOCKUP.html, UD342 "Perbaiki semua 7"): what the
    alert dialog shows of a condition's source and of a drawing's level, from app/alertModel.ts (pure, no DOM).
-   - the output's own name comes first, so a field too narrow for "Alpha KAMA (89, 0.66, 0.0645, T3, 3, 14, 20)" still
+   - the output's own name comes first, so a field too narrow for "EDGE KAMA (89, 0.66, 0.0645, T3, 3, 14, 20)" still
      tells ENTER LONG from the KAMA line, and a smoothing line keeps the parameters its own title adds;
    - an indicator's outputs open on its first signal, then its first state, category, line (box 4: signals first);
    - a drawing's level is written in the unit of the place it is drawn on (a price rounded, a percent with its sign). */
@@ -9,7 +9,7 @@ import { OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, messageOf, messageParts
 
 describe('the alert dialog choices', () => {
   it('names an output by itself, with the parameters only its own title adds', () => {
-    const kama = 'Alpha KAMA (89, 0.66, 0.0645, T3, 3, 14, 20)';
+    const kama = 'EDGE KAMA (89, 0.66, 0.0645, T3, 3, 14, 20)';
     expect(outputLabel('ENTER LONG', kama, kama)).toBe('ENTER LONG');
     expect(outputLabel('RSI', 'RSI (14, close)', 'RSI (14, close)')).toBe('RSI');
     expect(outputLabel('Smoothing MA', 'RSI (14, close, SMA, 14, 2)', 'RSI (14, close)')).toBe('Smoothing MA (SMA, 14, 2)');

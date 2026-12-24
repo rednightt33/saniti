@@ -268,6 +268,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   the Direction filter 41-48 ms, a sort 22-34 ms; the candles come from the stock's published files (CP70 B, rule 6: by
   their sha256 from the browser's file cache), so a chart no longer waits for a sleeping worker; to be measured on the
   beta.
+  The longer first view (EXEC-REFINE-23DEC D5, 2026-12-23; same sandbox, the made-up market, 1440 px, a 4x slower
+  processor, each frame that moved the view, before → after): a wheel's zoom on a pattern of its own timeframe 5.2-7.2 →
+  4.8-7.9 ms median, at most 10.1 → 12.2 ms, none over 16.7 ms; the longest daily pattern on 1h candles 12.5 → 9.9 ms
+  median, nine in ten 17.7 → 11.4 ms, on 15m candles 24.2 → 10.4 ms median, nine in ten 29.8 → 12 ms (over the budget
+  before, with 1,499 and 3,067 candles in view, now 2,448 and 5,599: every candle of the view was drawn, now several share one stroke where a candle has less
+  than a pixel, `src/model.ts` `joinStep`; guard `check.mjs` G2); a row chosen at full speed, its bars held, 36.6 → 36.4 ms.
 
 ## 6. Updating this document
 

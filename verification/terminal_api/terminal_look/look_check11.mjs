@@ -203,10 +203,10 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
         hit:hit.map((h, k) => [+(q[k].width - 2 * parseFloat(getComputedStyle(bs[k]).borderLeftWidth) - parseFloat(h.left) - parseFloat(h.right)).toFixed(1), +(q[k].height - 2 * parseFloat(getComputedStyle(bs[k]).borderTopWidth) - parseFloat(h.top) - parseFloat(h.bottom)).toFixed(1)]),
         toBar:br === null ? null : +(mb.left - br).toFixed(1), toText:+(tx - mb.right).toFixed(1), del:bs[2]?.dataset.act, aria:bs[2]?.getAttribute('aria-label') } });
     const R10 = r.rf10, coarse = nm === 'phone';
-    check(`${nm} RF10: Move up, Move down and Remove on one line, middles within 0.5 px, one look, 2 px apart, 24 px hits (32 px tall on a touch screen), clear of the toolbar and the title`,
+    check(`${nm} RF10: Move up, Move down and Remove on one line, middles within 0.5 px, one look, 2 px apart, hits 24 px tall (32 px on a touch screen) and at least 22 px wide (EXEC-REFINE-23DEC D1: 20 px buttons, clear of the axis line), clear of the toolbar and the title`,
       !!R10 && R10.labels.join() === 'Move up,Move down,Remove' && R10.del === 'del' && /^Remove /.test(R10.aria) && Math.max(...R10.mids) - Math.min(...R10.mids) <= 0.5
         && new Set(R10.sizes.map(String)).size === 1 && new Set(R10.look).size === 1 && R10.gaps.every(g => Math.abs(g - 2) <= 0.5)
-        && R10.hit.every(([w, h]) => w >= 24 && h >= (coarse ? 32 : 24)) && (R10.toBar === null || R10.toBar >= 2) && R10.toText >= 2, R10);
+        && R10.hit.every(([w, h]) => w >= 22 && h >= (coarse ? 32 : 24)) && (R10.toBar === null || R10.toBar >= 2) && R10.toText >= 2, R10);
     if (!coarse) {
       const n0 = await p.$$eval('.ind-row.in-pane', x => x.length);
       await p.locator('.ind-move.on button[data-act="del"]').click(); await p.waitForTimeout(400);
@@ -502,10 +502,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && s.knob[0] === 13 && s.knob[1] === 13 && Math.abs(s.dy) <= 0.5), [I.swSel, I.swAuto]);
   /* the user 2026-12-08: the columns as the Loaders table (8 px padding each side), no blank space right of the table,
      also in a box the user dragged wider (415 px, the user's screenshot) */
-  I.wide = await p.evaluate(() => { const b = document.querySelector('.ind-box[data-def="FL52"]'), w0 = b.style.width; b.style.width = '415px';
-    const r = { blank:+(b.getBoundingClientRect().right - b.querySelector('.ldb-inv').getBoundingClientRect().right).toFixed(1), w:Math.round(b.getBoundingClientRect().width) }; b.style.width = w0; return r });
-  check('Broker Inventory table: columns as the Loaders table (8 px padding), no header or value cut, no blank space right of the table (natural and 415 px wide)',
-    I.box0.th.length === 3 && I.box0.pad.every(x => x === '8px/8px') && !I.box0.cut && I.box0.blank <= 6 && I.wide.w === 415 && I.wide.blank <= 6, { th:I.box0.th, pad:I.box0.pad, cut:I.box0.cut, blank:I.box0.blank, wide:I.wide });
+  /* EXEC-REFINE-23DEC D21 (UI_TABLES_LAYOUT T1): one gap between every two of its columns, read from the typical (median) row, at
+     the box's own width and after its right edge is dragged 120 px wider and back */
+  const wideOf = () => p.evaluate(() => { const b = document.querySelector('.ind-box[data-def="FL52"]'), t = b.querySelector('.ldb-inv'), R = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect() };
+    const rows = [...t.querySelectorAll('tr[data-hl]')], med = v => { const x = [...v].sort((a, c) => a - c), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2 }, n = 3;
+    const w = [...Array(n)].map((_, c) => med(rows.map(q => R(q.cells[c]).width))), e = [...Array(n)].map((_, c) => { const q = R(rows[0].cells[c]); return c ? [q.right - w[c], q.right] : [q.left, q.left + w[c]] }), g = b.querySelector('.rz-r').getBoundingClientRect();
+    return { blank:+(b.getBoundingClientRect().right - t.getBoundingClientRect().right).toFixed(1), w:Math.round(b.getBoundingClientRect().width), gaps:e.slice(1).map((q, k) => +(q[0] - e[k][1]).toFixed(1)), cut:[...t.querySelectorAll('th, td')].some(c => c.scrollWidth > c.clientWidth + 0.5), at:[g.left + 2, g.top + g.height / 2] } });
+  const dragW = async dx => { const [x, y] = (await wideOf()).at; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(300) };
+  I.own = await wideOf(); await dragW(120); I.wide = await wideOf(); await dragW(-120);
+  check('Broker Inventory table: the gaps between its columns equal, no header or value cut, no blank space right of the table (its own width, and its right edge dragged 120 px wider)',
+    I.box0.th.length === 3 && !I.box0.cut && I.box0.blank <= 6 && I.wide.w === I.own.w + 120 && [I.own, I.wide].every(x => x.blank <= 6 && !x.cut && Math.max(...x.gaps) - Math.min(...x.gaps) <= 1.5), { own:I.own, wide:I.wide });
   /* the price axis: every line's value badge in its colour; a highlight keeps only the highlighted ones */
   const cols = I.box0.rows.map(r => r.col);
   await p.mouse.move(5, 5); await p.waitForTimeout(300); I.axis0 = await axisInk(cols);
@@ -849,6 +855,12 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
         /* UD251: the toolbar has no Session lines switch (each chart's is in its legend line) */
         ses:!document.querySelector('#sessionPill, .ses-pill') } });
     J.tbD = await tb();
+    /* EXEC-REFINE-23DEC D14 (the user 2026-12-23: "nanti di audit juga sekalian mana2 saja yang seperti ini"; ERRORS M1016, KS-01): with the
+       right panel open the word "Layout" and the Broker summary's choices are read whole (they were "La…" and "All invest") */
+    J.words = await p.evaluate(() => { const n = document.querySelector('#layoutBtn .lay-name'), c = document.createElement('canvas').getContext('2d');
+      const sel = [...document.querySelectorAll('.bs-ctl select')].map(e => { const st = getComputedStyle(e); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return [e.id, +(e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - c.measureText(e.selectedOptions[0].text).width).toFixed(1)] });
+      return { layout:[n.scrollWidth, n.clientWidth], sel } });
+    check(`D14 (${nm}, right panel open): "Layout" and the Broker summary's investor and market choices whole`, J.words.layout[0] <= J.words.layout[1] && J.words.sel.length === 2 && J.words.sel.every(([, free]) => free >= -0.5), J.words);
     const lefts = () => p.evaluate(() => ['indBtn', 'evBtn', 'modeGroup', 'symSearch', 'fullBtn'].map(i => document.getElementById(i)?.getBoundingClientRect()).map(r => r ? +r.left.toFixed(2) : null));
     J.open = {};
     for (const id of ['indBtn', 'evBtn']) {
@@ -894,7 +906,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   await p.waitForSelector('.ind-row[data-def="bollinger"]', { timeout:15000 });
   await p.evaluate(() => (document.querySelector('.ind-row[data-def="bollinger"] [data-act="cfg"]')).click());
   await p.waitForSelector('.idlg-tabs [data-tab="Style"]', { timeout:5000 }); await p.click('.idlg-tabs [data-tab="Style"]');
-  const btns = p.locator('.idlg .idlg-cbtn'); await btns.nth((await btns.count()) - 1).click(); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
+  /* the last LINE's colour button (EXEC-REFINE-23DEC D25: the fill's button follows it, its box has Opacity only) */
+  const btns = p.locator('.idlg .idlg-cbtn'); await btns.nth((await btns.count()) - 2).click(); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
   const C = await p.evaluate(() => { const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }, box = document.querySelector('.idlg-cpop'), a = box.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect();
     const btnTops = [...document.querySelectorAll('.idlg .idlg-cbtn')].map(x => x.getBoundingClientRect()).filter(r => r.top > a.top - 1);
     return { inside:a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight, side:box.dataset.side,
@@ -1825,7 +1838,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     const ctl = w.querySelector('.iw-ctl'), kids = [...ctl.children].filter(e => e.offsetParent), sw = ctl.querySelector('.iw-tipsw');
     return { panes:panes.length, widths:svgs.map(s => +(R(chart).right - R(s).right).toFixed(1)), touch:+(R(panes[1]).top - R(panes[0]).bottom).toFixed(1),
       splitIn:+(R(split).top - R(panes[0]).top).toFixed(1) >= 0 && R(split).bottom <= R(panes[0]).bottom + 0.5,
-      area:!!w.querySelector('.iw-area'), grid1:w.querySelectorAll('.iw-pane[data-p="1"] .iw-grid').length, title:w.querySelector('.iw-pane[data-p="1"] .iw-title')?.textContent || '',
+      area:!!w.querySelector('.iw-area'), cndl:[...w.querySelectorAll('.iw-cndl .iw-bd')].reduce((n, e) => n + (e.getAttribute('d').match(/M/g) || []).length, 0), px:w.querySelector('.iw-ctl [data-v="candle"]')?.getAttribute('aria-pressed') ?? null, grid1:w.querySelectorAll('.iw-pane[data-p="1"] .iw-grid').length, title:w.querySelector('.iw-pane[data-p="1"] .iw-title')?.textContent || '',
       title2:w.querySelector('.iw-pane[data-p="2"] .iw-title')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
       win:[Math.round(wr.width), Math.round(wr.height)], screen:[innerWidth, innerHeight], centred:Math.abs((wr.left + wr.right) / 2 - innerWidth / 2) <= 1,
       ends:ends.length, endsIn:ends.every(e => R(e).right <= plotR + 0.5), endText:[...w.querySelectorAll('.iw-end text')].every(t => R(t).right <= R(t.previousElementSibling).right + 0.5),
@@ -1838,9 +1851,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
       lineCols:Object.fromEntries([...w.querySelectorAll('path.iw-ln')].filter(l => !l.dataset.k.includes('·')).map(l => [l.dataset.k, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent,
       tblSide:(() => { const t = w.querySelector('.iw-tbl'); return t.scrollWidth <= t.clientWidth + 1 })() } }, W);
   F.win = await geo();
-  check(`FA6 window (${nm}): screen wide in the middle, the close an area without grid above the lines, two panes to the chart's right edge inside the window, the border between them inside the upper pane's foot, titles "Close …" and "Net lots · cumulative", the end badges inside the plot with their text, R4 its colours the panel's`,
-    F.win.panes === 2 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.touch) <= 0.5 && F.win.splitIn && F.win.area && F.win.grid1 === 0 && /^Close [\d,.]+$/.test(F.win.title) && /^Net (lots|value) · (cumulative|per session)$/.test(F.win.title2)
-      && F.win.inside && F.win.win[0] === Math.min(F.win.screen[0] - 32, 1720) && F.win.centred && F.win.win[1] <= F.win.screen[1] - 32 && F.win.endsIn && F.win.endText && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`FA6 window (${nm}): fills the Terminal (EXEC-REFINE-23DEC D22), the price as candles first without grid above the lines, two panes to the chart's right edge inside the window, the border between them inside the upper pane's foot, titles "Close …" and "Net lots · cumulative", the end badges inside the plot with their text, R4 its colours the panel's`,
+    F.win.panes === 2 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.touch) <= 0.5 && F.win.splitIn && !F.win.area && F.win.cndl > 20 && F.win.grid1 === 0 && /^Close [\d,.]+$/.test(F.win.title) && /^Net (lots|value) · (cumulative|per session)$/.test(F.win.title2)
+      && F.win.inside && F.win.win[0] === F.win.screen[0] && F.win.win[1] === F.win.screen[1] && F.win.endsIn && F.win.endText && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
   check(`FA6 controls (${nm}): the chips with "+ Add", "+ EDGE pick", "Pick period" on their row, each chip's parts inside it; the control row one line with the Tooltip switch at its right; two tables Net accum | Net dist, no sideways scroll`,
     F.win.addRow && F.win.chipIn && F.win.ctlOne && Math.abs(F.win.swRight) <= 1 && F.win.tables === 2 && F.win.tblSide, F.win);
   check(`R6 dim (${nm}): one layer under the window, below its z-index, taking no pointer, the page at 16 % ink`,
@@ -1940,18 +1953,21 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   await p.locator(W + ' .iw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
   F.reset = { ...(await zst()), x:await xl() };
   check(`FA6 Reset zoom (${nm}): the whole history again, no note, the button hidden`, !F.reset.reset && !/^Zoomed/.test(F.reset.note) && F.reset.x === F.x0, F.reset);
-  /* Alt+B (mockup v11, v13, v14): a period dragged; the view starts at its first session, the lines start there at exactly 0 and
-     end at its last session, the table reads "Pick: …"; Esc clears the pick (the zoom stays) */
+  /* Alt+B (mockup v11, v13, v14; EXEC-REFINE-23DEC D4, the user: "tidak perlu hasil yang di alt B di zoom in"): a period dragged; the
+     view stays, the lines start at the period's first session at exactly 0 and end at its last, the table reads "Pick: …"; Esc
+     clears the pick */
+  F.xPick0 = await xl();
   await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5); await p.keyboard.press('Alt+KeyB'); await p.waitForTimeout(150);
   await p.mouse.move(p2.x + p2.width * .35, p2.y + p2.height * .5); await p.mouse.down(); await p.mouse.move(p2.x + p2.width * .5, p2.y + p2.height * .5, { steps:8 }); await p.mouse.move(p2.x + p2.width * .6, p2.y + p2.height * .5, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(400);
   F.pick = await p.evaluate(W => { const w = document.querySelector(W), sv = w.querySelector('.iw-pane[data-p="2"] svg'), pl = w.querySelector('.iw-pane[data-p="2"]').dataset.plot.split(',').map(Number);
     const firsts = [...sv.querySelectorAll('path.iw-ln')].map(l => l.getAttribute('d').match(/^M([\d.]+),([\d.]+)/)).map(m => [+m[1], +m[2]]), z = sv.querySelector('line.iw-zero');
     const band = sv.querySelector('rect.iw-band'), bx = band ? +band.getAttribute('x') + +band.getAttribute('width') : null, lastX = [...sv.querySelectorAll('path.iw-ln')].map(l => +l.getAttribute('d').match(/([\d.]+),[\d.]+$/)[1]);
-    return { L:pl[0], firsts, zero:z ? +z.getAttribute('y1') : null, bandRight:bx, lastX, scope:w.querySelector('.iw-scope').textContent, clear:!w.querySelector('.iw-clear').hidden } }, W);
+    return { L:pl[0], bandLeft:band ? +band.getAttribute('x') : null, firsts, zero:z ? +z.getAttribute('y1') : null, bandRight:bx, lastX, scope:w.querySelector('.iw-scope').textContent, clear:!w.querySelector('.iw-clear').hidden } }, W);
+  F.pick.same = (await xl()) === F.xPick0;
   await p.mouse.move(2, 2); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   F.pick.after = await p.evaluate(W => ({ scope:document.querySelector(W + ' .iw-scope').textContent, band:!!document.querySelector(W + ' rect.iw-band') }), W);
-  check(`FA6 Alt+B (${nm}): the view starts at the pick's first session, every line starts there at exactly 0 and ends at the pick's last session, the table reads the pick; Esc clears it`,
-    F.pick.firsts.length > 0 && F.pick.firsts.every(([x, y]) => Math.abs(x - F.pick.L) <= 0.6 && F.pick.zero !== null && Math.abs(y - F.pick.zero) <= 0.6) && F.pick.lastX.every(x => F.pick.bandRight !== null && Math.abs(x - F.pick.bandRight) <= 0.6)
+  check(`FA6 Alt+B (${nm}): the view stays as it was, every line starts at the pick's first session at exactly 0 and ends at the pick's last session, the table reads the pick; Esc clears it`,
+    F.pick.firsts.length > 0 && F.pick.firsts.every(([x, y]) => F.pick.same && Math.abs(x - F.pick.bandLeft) <= 0.6 && F.pick.zero !== null && Math.abs(y - F.pick.zero) <= 0.6) && F.pick.lastX.every(x => F.pick.bandRight !== null && Math.abs(x - F.pick.bandRight) <= 0.6)
       && /^Pick: /.test(F.pick.scope) && F.pick.clear && /^View: /.test(F.pick.after.scope) && !F.pick.after.band, F.pick);
   /* C19: the border between the panes drags as a row (a 1 px black line under the pointer), a double-click gives equal heights back */
   const sb = await p.locator(W + ' .iw-split').boundingBox(), hs = () => p.evaluate(W => [1, 2].map(k => document.querySelector(`${W} .iw-pane[data-p="${k}"]`).offsetHeight), W);

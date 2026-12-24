@@ -1,5 +1,5 @@
 /* EXEC-PINE-INDICATORS UD33 option B (user 2026-11-24: "UD33: Alpha KAMA --> ok pakai opsi B", then "Untuk 2-5 bisa go"):
-   a recursive indicator carries the start of its data for a long while (Alpha KAMA: its T3 and its KAMA start from 0, as
+   a recursive indicator carries the start of its data for a long while (EDGE KAMA: its T3 and its KAMA start from 0, as
    the Pine), so its first bars are not the values a longer history would give. The Terminal draws such an indicator only
    from the bar where the start of the data no longer matters. The formula (F), the Screener and the Backtest are
    unchanged (option C was not chosen): this lives beside F, as DRAWINGS does, and only the Terminal reads it
@@ -28,7 +28,7 @@ export interface Settle {
   cut: { default: number; [timeframe: string]: number };
 }
 export const SETTLE: Record<string, Settle> = {};
-// Alpha Kama (I58, released 2026-11-26 from src/lab/index.ts)
+// EDGE Kama (I58, released 2026-11-26 from src/lab/index.ts)
 SETTLE.alpha_kama = { measure: 'kama', hides: ['kama', 'color_index', 'color_state', 'long', 'short'], tolerance: 0.005, cut: { default: 50, M: 12 } };
 
 /** a run of bars [from, to) the formula computes in one go, drawn from `at` (`at` = `to`: not in this run) */

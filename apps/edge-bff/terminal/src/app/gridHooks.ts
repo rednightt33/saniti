@@ -17,6 +17,10 @@ export interface LayoutGridHook {
   /** the principal holds the grid as the page shows it (terminal.multichart, and no more charts than the plan's number):
       only then is the grid sent with a save; otherwise the save names no grid and the stored one stays as it is */
   held(): boolean;
+  /** an alert's chart (EXEC-REFINE-23DEC D17): chart k is chosen and takes the timeframe. `start`: before the reload that opens its layout;
+      `show`: on the page as it is, its alerts read again when nothing else is built */
+  start(k: number, tf: string | null): void;
+  show(k: number, tf: string | null): void;
   /** `fn` hears every change of what get() returns; byUser: within a moment of the user's pointer or key in any chart.
       One listener: a build of the page sets it and takes it away when it ends (null) */
   watch(fn: ((byUser: boolean) => void) | null): void;

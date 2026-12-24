@@ -29,7 +29,7 @@ const sigOf = (c: (typeof S.cards)[number]) => canonical(toWire(entryOf(c), c).t
 describe('the rows (from the catalog)', () => {
   it('every indicator once, by group in the page order, the ones without data last in their group', () => {
     const rows = listItems('', ALL, 'group');
-    // EXEC-ALPHA-GROUP: a collection (Alpha) lists its entries again, first; every entry is listed once outside it
+    // EXEC-ALPHA-GROUP: a collection (EDGE) lists its entries again, first; every entry is listed once outside it
     expect(rows.filter(r => !r.copy).length).toBe(ctx.entries.length);
     expect(new Set(rows.filter(r => !r.copy).map(r => r.key)).size).toBe(ctx.entries.length);
     const order = groupsOf().map(g => g.g);
@@ -161,16 +161,16 @@ describe('the preview chart draws price overlays only (ERRORS M368)', () => {
 /* EXEC-ALPHA-GROUP (the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah indikator alpha", answered "10
    indikator Alpha" and "Muncul di keduanya"): the catalog's `collections` (indRegistry.json and flowRegistry.json) make a
    group of their own, first, listing its entries again; each stays in its category. Chosen from the catalog, never by id. */
-describe('a collection of the catalog (Alpha)', () => {
-  const alpha = () => ctx.entries.filter(e => e.collections?.includes('Alpha'));
+describe('a collection of the catalog (EDGE)', () => {
+  const alpha = () => ctx.entries.filter(e => e.collections?.includes('EDGE'));
   it('is a group first, holding every entry the catalog marks, and each stays in its own group', () => {
     expect(alpha().length).toBeGreaterThan(0);
-    expect(groupsOf()[0]).toMatchObject({ g:'Alpha', n:alpha().length });
-    const rows = listItems('', ALL, 'group'), inAlpha = rows.filter(r => r.group === 'Alpha');
-    expect(inAlpha.map(r => r.key)).toEqual(alpha().map(e => e.key));
-    expect(inAlpha.every(r => r.copy)).toBe(true);
-    expect(rows.slice(0, inAlpha.length)).toEqual(inAlpha);
-    for (const e of alpha()) expect(rows.some(r => !r.copy && r.key === e.key && r.group === e.group && r.group !== 'Alpha')).toBe(true);
+    expect(groupsOf()[0]).toMatchObject({ g:'EDGE', n:alpha().length });
+    const rows = listItems('', ALL, 'group'), inEdge = rows.filter(r => r.group === 'EDGE');
+    expect(inEdge.map(r => r.key)).toEqual(alpha().map(e => e.key));
+    expect(inEdge.every(r => r.copy)).toBe(true);
+    expect(rows.slice(0, inEdge.length)).toEqual(inEdge);
+    for (const e of alpha()) expect(rows.some(r => !r.copy && r.key === e.key && r.group === e.group && r.group !== 'EDGE')).toBe(true);
   });
   it('a search, On the screen and a sort by name list an entry once', () => {
     const e = alpha()[0];

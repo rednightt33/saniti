@@ -1,4 +1,4 @@
-// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha ATR Score (I66; the user's Pine v6 "Nic - ATR Score
+// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula EDGE ATR Score (I66; the user's Pine v6 "Nic - ATR Score
 // (All Alert States)") against the Pine itself, run on TradingView (UD253 A: tradingview/antm_alpha_2026-12-14.json,
 // IDX:ANTM 1D): the score, ATR / close and the alerts with the user's per-direction additions. Plus the user's "2B"
 // (no score until the lookback is full), a score worked by hand, flat prices and causality.
@@ -12,7 +12,7 @@ type Out = Record<string, N[]>;
 const run = (B: any, p: Record<string, unknown> = {}) => F.alpha_atr_score(B, p) as unknown as Out;
 const BITS = tv.flag_bits.alpha_atr_score;
 
-describe('Alpha ATR Score (I66) against the Pine on TradingView', () => {
+describe('EDGE ATR Score (I66) against the Pine on TradingView', () => {
   it('the score bit for bit, ATR / close within 1e-12, every alert exact and seen', () => {
     const r = tv.runs.alpha_atr_score, o = run(tvBars()), seen = new Set<string>();
     for (const [j, i] of closedBars(r)) {
@@ -26,7 +26,7 @@ describe('Alpha ATR Score (I66) against the Pine on TradingView', () => {
   });
 });
 
-describe('Alpha ATR Score (I66) by hand', () => {
+describe('EDGE ATR Score (I66) by hand', () => {
   // close 100, high 100 + x, low 100 - x: the true range is 2x, ATR 1 is the true range, ATR / close 2x %
   const xs = [1, 3, 2, 5, 4], C = xs.map(() => 100), B = { O: C, H: xs.map(x => 100 + x), L: xs.map(x => 100 - x), C, V: C };
   it('lookback 3: the share of the 3 bars (this one included) whose ratio is above this one, x 100', () => {

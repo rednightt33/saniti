@@ -5,8 +5,8 @@ import { REG_BY } from './reg.ts';
 
 const OPM: Record<string, RegCard['op']> = { gt: 'gt', lt: 'lt', crosses_above: 'ca', crosses_below: 'cb' };
 /* ERRORS M554: the other output of an output-vs-output choice is the option's `with_output`, the Screener registry's own
-   partner (MACD's signal, Alpha Volatile's upper_z or lower_z), never guessed from the label's words or taken as the
-   first output not named `direction` (which would pair Alpha Volatile's distance with its decile). */
+   partner (MACD's signal, EDGE Volatile's upper_z or lower_z), never guessed from the label's words or taken as the
+   first output not named `direction` (which would pair EDGE Volatile's distance with its decile). */
 export function cwMap(code: string, opt: { key: string; with_output?: string } | undefined): Pick<RegCard, 'lhs' | 'op' | 'rhs'> | null {
   const t = REG_BY[code], key = opt?.key;
   if (!t || !key) return null;

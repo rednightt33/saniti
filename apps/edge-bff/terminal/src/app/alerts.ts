@@ -13,12 +13,13 @@ import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { justLinked } from '../../../shared/telegram-link';
 import type { TelegramState } from '../../../shared/telegram-link';
-import { followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { alertParams, followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
 import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
+import { FOCUS_KEY } from '../../../shared/alert-open';
 
 const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
 const FLOW_UNIT: Record<string, string> = Object.fromEntries(((FLOW_REG as any).indicators as any[]).filter(x => x && x.id).map(x => [x.id, String(x.unit)]));
@@ -117,7 +118,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out: AlertSourceOption[] = PRICE.map(([s, label]) => ({ id: `price:${s.field}`, label, source: s, unit: s.field === 'volume' ? 'raw_volume' : 'price', kind: 'value',
       group: 'price', groupLabel: 'Price', outLabel: label, pid: null }));
     for (const x of ctx.Ind.alertSources?.() ?? []) {
-      const params = Object.fromEntries(Object.entries(x.params).filter(([, v]) => v !== undefined));
+      const params = alertParams(x.flowId, x.params);
       const source: Source = x.flowId ? { kind: 'flow', metric: x.flowId, output: x.output, params } : { kind: 'indicator', indicator: x.reg.id, output: x.output, params };
       const kind = kindOf(source);
       if (kind === 'none') continue;
@@ -213,8 +214,9 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       if (!x.iid) continue;
-      // ERRORS M1026: a setting that moves with the chart's view (a start date on "view") is not the user's change
-      const params = Object.fromEntries(Object.entries(x.params).filter(([k, v]) => v !== undefined && !x.moves?.includes(k)));
+      // ERRORS M1022: the settings a condition reads; M1026: one that moves with the chart's view (a start date on "view") is not
+      // the user's change
+      const params = Object.fromEntries(Object.entries(alertParams(x.flowId, x.params)).filter(([k]) => !x.moves?.includes(k)));
       const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
@@ -291,7 +293,6 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      another layout: a note naming that layout, with Open layout (the page opens it and shows the alert there). A price alert
      reads no line: nothing to show. Another ticker's alert: the Terminal opens on its ticker (rail.ts) and shows it then
      (the session key edge-alert-focus, read once the chart's drawings and indicators are built). */
-  const FOCUS_KEY = 'edge-alert-focus';
   const later = (a: Alert) => { try { sessionStorage.setItem(FOCUS_KEY, a.alert_id) } catch { /* storage off: the chart opens without it */ } };
   const elsewhere = async (a: Alert, layoutId: string | undefined, what: 'line' | 'indicator') => {
     if (!layoutId) { say(`This alert's ${what} is on the chart without a layout. Close the layout to see it.`); return }
