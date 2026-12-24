@@ -2868,7 +2868,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1035` | The personal-data records did not name the Telegram alerts | - | bukan kode | M1035 | 0 |
+| `errors/M1035` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1035 | 0 |
 
 ## Hitungan per status
 

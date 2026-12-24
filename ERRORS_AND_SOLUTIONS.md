@@ -10628,7 +10628,7 @@ in its staleness check.
   refused. Ledger `errors/M1034`.
 - **Lesson:** a unit belongs to an output, not to its indicator.
 
-### M1035 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written on the branch, no code change; tested by its author only)
+### M1035 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
 
 - **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
   `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
@@ -10640,7 +10640,7 @@ in its staleness check.
   sent to Telegram for a person who did not link it.
 - **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
 - **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
-- **Status:** the records written on the branch. `test_contract_records.py` 2 of 2.
+- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
   Ledger `errors/M1035`.
 - **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
   (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.

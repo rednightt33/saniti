@@ -46447,7 +46447,9 @@
    "errors": [
     "M1035"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "ad865f94"
+   ],
    "fix_note": "verification/edge_multiuser/access_tiers/CONTRACT.md sections 10 and 18 (records only)",
    "runs_on": "not_code",
    "author_test": "By its author only: test_contract_records.py 2 of 2",
