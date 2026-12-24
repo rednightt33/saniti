@@ -339,7 +339,7 @@ before step 9.
    limits; when the engine no longer shows one of the Terminal's 36 drawing instances, find another with
    `verification/pattern_scan/find_cp_instance.ts` and list the old one in `cp_instances.ts` `MOCKUP_GONE`.
 5. **Replay on real bars, training set only.** `snapshot.py` (read-only, through pgweb; the datasets `idx_1d_300`,
-   `idx_4h_200`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
+   `idx_4h_200`, `idx_4h_300`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
    (ignored by Git: market data never goes into Git).
 6. **Look with the user.** Pictures cut at the breakout (`render.ts`, `sample.ts`, `gallery.ts`, `gallery3.ts`;
    `wedge_gallery.ts` for the falling wedge, with each picture's fingerprint kept in the key file, not in the page (the user 2026-12-19)): two to
@@ -395,6 +395,16 @@ before step 9.
      `second` in the labels, so its answer moves the second set only. A type gets a second way only when the user asks
      for one; while there is none, the answer line stays in `labels/reversal_answers.txt` as a comment (`# HELD`),
      with the reason and the register row that releases it.
+   - a reading that is to be shown BEFORE its breakout (the continuation as a pullback to buy, CP173, CP174) is looked at
+     in pictures cut inside the pause, not at the breakout: `pullback_gallery.ts` takes the engine's poles (both readers:
+     the flags' `scanPoles` and the continuation box's, read with the box's rules opened; the reader stays in the key),
+     walks the bars after the pole's end while the pause lives (no close beyond the pole's end, no low at its start) and
+     draws one bar of it a picture with the two figures the user named: A, the pause's length in bars and against the
+     pole's bars, and X, its depth as a share of the pole. The sample is spread evenly over A and X so that the answers
+     can place a limit anywhere; that grid is the sample's design and never a limit of the engine. It reads the
+     datasets `idx_1h_300`, `idx_4h_300` and `idx_1d_300`, each cut at its manifest's `test_from` (2025-01-01 for all
+     three: the hourly sets are pulled with the same split as the daily one, so that no picture comes from the locked
+     final-test period).
 7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked

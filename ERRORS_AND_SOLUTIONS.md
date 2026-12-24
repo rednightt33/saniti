@@ -9567,6 +9567,15 @@ in its staleness check.
 - **Status:** fixed on the session branch, not deployed. Tested by its author only (ledger `feature/chart-patterns-cp170-lower-tf`, errors M1026): `tests/model.test.ts`, a box, a triple top, a triple bottom and a continuation.
 - **Lesson:** when a mark is given to a new type, read every place a page words that mark.
 
+### M1027 — A report said the engine shows a continuation only at its breakout; it shows one from the bar its rules pass (found 2026-12-24 by the author reading `core.ts` for the pullback gallery; corrected the same day in the records and to the user; no code changed)
+
+- **Symptom:** the agent told the user "pembaca continuation yang ada baru melapor saat harga menembus puncak tiang" and wrote in `EXEC.md` CP173 that `wave.ts` "reports a continuation only at the close beyond the pole's end". The user's next decisions (a signal while the pause forms) were taken with that sentence in front of them.
+- **Verified cause (code):** the sentence was read from the header of `wave.ts` ("the LATEST signal of a pole"), which speaks of the breakout signal, not of when a pattern is first shown. The life cycle is in `core.ts`: at every bar the family's gates are judged, and a candidate whose gates all pass is `forming`, then `awaiting`, and is reported (`core.ts` line 203 and the `seen` event after it); `pattern-worker/src/patterns.ts` keeps `forming` and `awaiting` rows (`ACTIVE`) and the Pattern Scan page lists them with the distance to the breakout. For the continuation's box the gates are `boxGates` in `wave.ts`: the box so far is at least `minBoxBars` (21) bars and `minBoxPole` (0.31) of the pole's bars, at most `maxBoxDepth` (0.6) of the pole deep, its closes lean at most `maxBoxSlope` (0.318) of the pole, one touch of its top.
+- **General class:** a claim about when or where the engine shows something, taken from one family's file. Stages, timing, the one-pattern-a-move rule and what is emitted belong to `core.ts` for every family, and what a page keeps belongs to the worker; the same wrong reading is possible for any family (a wedge, a double) and for any question of the kind "does the engine already show this before X".
+- **Solution:** the record is corrected in place (`EXEC.md` CP173, its answered note) and the user is told with gallery P1 (CP174). What stays true is said there: the box limits were derived from daily pictures cut at the breakout (galleries C1 to C9), never from pictures cut inside the pause, and a slanting pause is not read as a continuation.
+- **Status:** corrected in the records; no code changed, nothing deployed depends on it.
+- **Lesson:** before saying when the engine shows a pattern, read the life cycle in `core.ts` and what the worker keeps, not only the family's file; a header's "signal" is the breakout, not the first report.
+
 ### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the session branch, not deployed)
 
 - **Symptom:** gallery I2 (24 wedges at random after M1014's fix, stocks never shown): 17 accepted, one short of the 18

@@ -1,0 +1,236 @@
+/* EXEC-CHART-PATTERNS CP174 (the user 2026-12-24: "continuation patternnya itu seperti kepala cangkul ... Ada 2 kepala
+   cangkul dan ada yang straight out horizontal", "pattern ini lebih diperuntukkan untuk buy on pullback", "A adalah
+   panjang cankulnya dan X adalah seberapa dalam pullbacknya"; a blade too short is refused and the signal comes while the
+   pause forms, CP173): gallery P1, the first look at the hoe INSIDE its pause.
+
+   The pole is the engine's own, and the engine has two readers of it; half the pictures come from each, so that the
+   answers say which one is a hoe's handle (the reader is kept in the key, not shown):
+     flag   poles.ts scanPoles: the flags' pole (pole.ts findPole, Strict: at most maxPoleBars bars, at least minPoleEff
+            straight), the one the user judged in the pole gallery of 2026-12-15
+     move   wave.ts, the continuation box's pole (CP115: from the start of the whole move, no straightness rule), read
+            with the box's own rules opened so that every pole is reported
+   The engine's files are not touched. After the pole's end the blade is walked
+   bar by bar while it lives: no close beyond the pole's end (it went on) and no low at or beyond the pole's start (the
+   pole is undone), at most wave.box.maxBoxBars bars. At a bar t of the blade:
+     A      t minus the pole's end, in bars; a_ratio = A over the pole's bars
+     X      the blade's deepest point under the pole's end, as a share of the pole's height
+     lean   the slope of the blade's closes over its span, in poles (wave.ts boxSlope, read at t + 1); level while its
+            size is at most the profile's wave.box.maxBoxSlope, slanting when it leans further against the pole
+   A bar is left out when the engine's own rule on bars without a range fails there (maxStillShare, from the pole's start).
+   One state a pole and a cell, at most KEEP states a cell (a random sample of them); 24 pictures: 2 readers x 3 lengths
+   (a_ratio 0.1-0.3, 0.3-0.8, 0.8-2) x 4 depths (X 0.05-0.25, 0.25-0.45, 0.45-0.65, 0.65-0.95), the form level or slanting
+   in turn where the cell has both. The grid is the sample's design, spread evenly over A and X so that the answers can
+   place a limit anywhere in it; it is not a limit, and nothing of it enters the engine.
+   Training set only: the pole, the cut and the blade's end are all before the dataset's test_from. Each picture is cut
+   at t; nothing after it is drawn. The key (stock, bars, figures, what the blade did after, what the engine of today
+   reports at t) is written to out/pullback_gallery/key-<tag>.json, outside Git.
+
+     node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
+       verification/chart_patterns/pullback_gallery.ts --tag P1 --out verification/chart_patterns/out/gallery_P1.html \
+       [--sets idx_1h_300,idx_4h_300,idx_1d_300] [--seed 5] [--stocks 0] */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FLAG_V0, scanPatterns, scanPoles } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { rng } from './items.ts';
+import { loadFrom, type Stock } from './replay.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
+const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
+const TAG = opt('--tag', 'P1'), target = opt('--out'), seed = Number(opt('--seed', '5')), SETS = opt('--sets', 'idx_1h_300,idx_4h_300,idx_1d_300').split(','), ONLY = Number(opt('--stocks', '0'));
+if(!target) throw new Error('pullback_gallery: --out <file.html>');
+const box = FLAG_V0.wave.box, LEVEL = box.maxBoxSlope;
+/* the pole as the Strict box reading finds it; the box's own rules opened (they are what the answers will set) */
+const OPEN = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...box, minBoxBars: 1, minBoxPole: 0, maxBoxDepth: 1, maxBoxSlope: 20, minTouchTop: 0, minTouchBottom: 0 } } };
+const LENGTHS = [0.1, 0.3, 0.8, 2], DEPTHS = [0.05, 0.25, 0.45, 0.65, 0.95], MIN_BARS = 3, KEEP = 300;
+const bandOf = (edges: number[], v: number) => edges.findIndex((e, k) => k < edges.length - 1 && v >= e && v < edges[k + 1]);
+type Src = 'flag' | 'move';
+type Form = 'level' | 'slant';
+interface State { src: Src; set: string; tf: string; ticker: string; dir: 1 | -1; l0: number; h1: number; known: number; poleBars: number; t: number; A: number; ratio: number; X: number; lean: number; form: Form; len: number;
+  end: 'went_on' | 'undone' | 'too_long'; endAt: number; depth?: number }
+
+/** the blade's lean at the cut t, as wave.ts boxSlope reads it one bar later (the closes after the pole's end up to t;
+    only up to the blade's low when that low comes in its second half) */
+function leanAt(cl: (x: number) => number, h1: number, t: number, lowAt: number, P: number): number {
+  const a = h1 + 1, u = t + 1, half = a + (u - a) / 2, end = lowAt >= a && lowAt < u && lowAt >= half ? lowAt + 1 : u, n = end - a;
+  if(n < 3) return 0;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for(let x = a; x < end; x++){ const k = x - a; sx += k; sy += cl(x); sxx += k * k; sxy += k * cl(x) }
+  return (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / P;
+}
+
+const r = rng(seed), stocks = new Map<string, Stock>(), cells = new Map<string, { list: State[]; seen: number }>(), counts = { poles: 0, states: 0 }, manifests: Record<string, { snapshot_id: string; test_from: string; timeframe: string }> = {};
+for(const set of SETS){
+  const dir = path.join(HERE, 'datasets', set), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  manifests[set] = { snapshot_id: man.snapshot_id, test_from: man.split.test_from, timeframe: man.timeframe };
+  const tickers: string[] = man.tickers.map((x: { ticker: string }) => x.ticker);
+  for(const ticker of ONLY ? tickers.slice(0, ONLY) : tickers){
+    const s = loadFrom(dir, ticker);
+    if(s.dropped || s.C.length < 300) continue;
+    const cutN = s.T.findIndex(k => k >= man.split.test_from), n = cutN < 0 ? s.C.length : cutN;
+    if(n < 300) continue;
+    const bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
+    const seenPole = new Set<string>();
+    const walk = (src: Src, d: 1 | -1, i0: number, price0: number, i1: number, price1: number, known: number) => {
+      if(seenPole.has(`${src}|${d}|${i0}|${i1}`)) return;
+      seenPole.add(`${src}|${d}|${i0}|${i1}`);
+      const lo = (x: number) => d === 1 ? s.L[x] : -s.H[x], cl = (x: number) => d * s.C[x];
+      const top = d * price1, base = d * price0, P = top - base, poleBars = i1 - i0;
+      if(!(P > 0) || poleBars < 1) return;
+      /* the walk: every bar the blade lives; its end read to the end of the training bars */
+      const alive: { t: number; X: number; lean: number }[] = [];
+      let low = Infinity, lowAt = -1, end: State['end'] | null = null, endAt = -1, still = 0;
+      for(let x = i0; x <= i1; x++) if(s.H[x] === s.L[x]) still++;
+      for(let t = i1 + 1; t < n; t++){
+        if(s.H[t] === s.L[t]) still++;
+        if(lo(t) < low){ low = lo(t); lowAt = t }
+        if(low <= base){ end = 'undone'; endAt = t; break }
+        if(cl(t) > top){ end = 'went_on'; endAt = t; break }
+        if(t - i1 > box.maxBoxBars){ end = 'too_long'; endAt = t; break }
+        if(t >= known && t - i1 >= MIN_BARS && still / (t - i0 + 1) <= FLAG_V0.maxStillShare) alive.push({ t, X: (top - low) / P, lean: leanAt(cl, i1, t, lowAt, P) });
+      }
+      if(end === null || !alive.length) return;                          // the blade is still open at the training set's end: its label is not known
+      counts.poles++;
+      /* one state a pole, a form and a length: a random one of its bars there */
+      const pick = new Map<string, { t: number; X: number; lean: number; seen: number }>();
+      for(const q of alive){
+        const len = bandOf(LENGTHS, (q.t - i1) / poleBars), depth = bandOf(DEPTHS, q.X);
+        const form: Form | null = Math.abs(q.lean) <= LEVEL ? 'level' : q.lean < 0 ? 'slant' : null;
+        if(len < 0 || depth < 0 || !form) continue;
+        const k = `${src}|${len}|${depth}|${form}`, had = pick.get(k), seen = (had?.seen ?? 0) + 1;
+        if(!had || r() < 1 / seen) pick.set(k, { ...q, seen }); else had.seen = seen;
+      }
+      for(const [k, q] of pick){
+        const [, len, depth, form] = k.split('|');
+        const st: State = { src, set, tf: man.timeframe, ticker, dir: d, l0: i0, h1: i1, known, poleBars, t: q.t, A: q.t - i1, ratio: (q.t - i1) / poleBars, X: q.X, lean: q.lean,
+          form: form as Form, len: Number(len), depth: Number(depth), end, endAt };
+        const cell = cells.get(k) ?? cells.set(k, { list: [], seen: 0 }).get(k)!; cell.seen++; counts.states++;
+        if(cell.list.length < KEEP) cell.list.push(st); else { const j = Math.floor(r() * cell.seen); if(j < KEEP) cell.list[j] = st }
+      }
+    };
+    for(const e of scanPoles(bars, FLAG_V0)) walk('flag', e.dir, e.start, e.startPrice, e.end, e.endPrice, e.knownAt);
+    for(const p of scanPatterns(bars, OPEN).patterns){
+      if(p.type !== 'continuation_up' && p.type !== 'continuation_down' || p.id.endsWith(':ltf')) continue;
+      const a0 = p.anchors.find(a => a.role === 'pole_start'), a1 = p.anchors.find(a => a.role === 'pole_end');
+      if(a0 && a1) walk('move', p.dir, a0.index, a0.price, a1.index, a1.price, a1.knownAt);
+    }
+    stocks.set(`${set}|${ticker}`, s);
+  }
+}
+/* 24 cells. Each wants a timeframe and a direction (the timeframes in equal shares; three of four a pole up: the user
+   buys the pullback, the pole down is its mirror), dealt at random, and a form in turn; one stock a picture */
+const SRCS: Src[] = ['flag', 'move'], FORMS: Form[] = ['level', 'slant'], N = SRCS.length * (LENGTHS.length - 1) * (DEPTHS.length - 1);
+const deal = <T,>(xs: T[]) => { for(let k = xs.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [xs[k], xs[j]] = [xs[j], xs[k]] } return xs };
+const wantSets = deal(Array.from({ length: N }, (_, k) => SETS[k % SETS.length])), wantDirs = deal(Array.from({ length: N }, (_, k) => (k % 4 === 3 ? -1 : 1) as 1 | -1));
+const picked: State[] = [], usedStock = new Set<string>(), sizes: Record<string, number> = {};
+let turn = 0;
+SRCS.forEach((src, si) => { for(let len = 0; len < LENGTHS.length - 1; len++) for(let depth = 0; depth < DEPTHS.length - 1; depth++){
+  const of = (form: Form) => cells.get(`${src}|${len}|${depth}|${form}`) ?? { list: [], seen: 0 };
+  for(const form of FORMS) sizes[`${src}|${len}|${depth}|${form}`] = of(form).seen;
+  const first = FORMS[(si + len + depth) % 2], wantSet = wantSets[turn], wantDir = wantDirs[turn]; turn++;
+  for(const form of [first, FORMS.find(f => f !== first)!]){
+    const free = of(form).list.filter(s => !usedStock.has(s.ticker));
+    const pool = [free.filter(s => s.set === wantSet && s.dir === wantDir), free.filter(s => s.dir === wantDir), free.filter(s => s.set === wantSet), free].find(x => x.length);
+    if(!pool) continue;
+    const s = pool[Math.floor(r() * pool.length)]; picked.push(s); usedStock.add(s.ticker); break;
+  }
+} });
+for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
+
+/* ---- the picture: candles to the cut; the pole red, the blade's lean blue, the pole's two levels dashed; A along the
+   top, X at the right (the user's sketch) ---- */
+function draw(s: Stock, q: State): string {
+  const W = 680, H = 400, padL = 8, padR = 96, padT = 34, padB = 10, last = q.t, i0 = Math.max(0, q.l0 - Math.max(12, Math.round((q.t - q.l0) * 0.18))), slots = last - i0 + 1;
+  let lo = Infinity, hi = -Infinity; for(let i = i0; i <= last; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const pw = W - padL - padR, ph = H - padT - padB, X = (i: number) => padL + (i - i0 + 0.5) / slots * pw, Y = (v: number) => padT + (hi - v) / (hi - lo) * ph, f = (v: number) => v.toFixed(1);
+  const cw = Math.max(1, Math.min(9, pw / slots * 0.62)), up = q.dir === 1;
+  const p0 = up ? s.L[q.l0] : s.H[q.l0], p1 = up ? s.H[q.h1] : s.L[q.h1];
+  let ext = up ? Infinity : -Infinity; for(let i = q.h1 + 1; i <= q.t; i++) ext = up ? Math.min(ext, s.L[i]) : Math.max(ext, s.H[i]);
+  let g = `<rect width="${W}" height="${H}" fill="#fff"/>`;
+  for(let k = 1; k < 5; k++) g += `<line x1="${padL}" x2="${W - padR}" y1="${f(padT + ph * k / 5)}" y2="${f(padT + ph * k / 5)}" stroke="#f2f2f2"/>`;
+  for(let i = i0; i <= last; i++){
+    const c = s.C[i] >= s.O[i] ? '#089981' : '#f23645', x = X(i);
+    g += `<line x1="${f(x)}" x2="${f(x)}" y1="${f(Y(s.H[i]))}" y2="${f(Y(s.L[i]))}" stroke="${c}"/><rect x="${f(x - cw / 2)}" y="${f(Y(Math.max(s.O[i], s.C[i])))}" width="${f(cw)}" height="${f(Math.max(1, Math.abs(Y(s.O[i]) - Y(s.C[i]))))}" fill="${c}"/>`;
+  }
+  /* the pole's two levels */
+  g += `<line x1="${f(X(q.l0))}" x2="${f(X(last) + 10)}" y1="${f(Y(p0))}" y2="${f(Y(p0))}" stroke="#8f8f8f" stroke-width="1.2" stroke-dasharray="5 4"/>`
+    + `<line x1="${f(X(q.h1))}" x2="${f(X(last) + 10)}" y1="${f(Y(p1))}" y2="${f(Y(p1))}" stroke="#8f8f8f" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  /* the pole */
+  g += `<line x1="${f(X(q.l0))}" y1="${f(Y(p0))}" x2="${f(X(q.h1))}" y2="${f(Y(p1))}" stroke="#e5484d" stroke-width="2.4"/>`;
+  /* the blade: the fitted line of its closes */
+  { const a = q.h1 + 1, n = q.t - a + 1;
+    if(n >= 2){ let sx = 0, sy = 0, sxx = 0, sxy = 0; for(let x = a; x <= q.t; x++){ const k = x - a; sx += k; sy += s.C[x]; sxx += k * k; sxy += k * s.C[x] }
+      const m = (n * sxy - sx * sy) / (n * sxx - sx * sx), b = (sy - m * sx) / n;
+      g += `<line x1="${f(X(a))}" y1="${f(Y(b))}" x2="${f(X(q.t))}" y2="${f(Y(b + m * (n - 1)))}" stroke="#0070f3" stroke-width="2.4"/>`; } }
+  /* A: along the top */
+  { const y = padT - 12, x0 = X(q.h1), x1 = X(q.t);
+    g += `<path d="M${f(x0)} ${y + 5} V${y} H${f(x1)} V${y + 5}" fill="none" stroke="#0070f3" stroke-width="1.6"/>`
+      + `<text x="${f(Math.min((x0 + x1) / 2, W - padR - 60))}" y="${y - 5}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="600" fill="#0070f3">A = ${q.A} candle (${q.ratio.toFixed(2).replace('.', ',')}× tiang)</text>`; }
+  /* X: at the right, from the pole's end to the blade's deepest point */
+  { const x = X(last) + 18, y0 = Y(p1), y1 = Y(ext);
+    g += `<path d="M${f(x - 5)} ${f(y0)} H${f(x)} V${f(y1)} H${f(x - 5)}" fill="none" stroke="#7928ca" stroke-width="1.6"/>`
+      + `<text x="${f(x + 6)}" y="${f((y0 + y1) / 2 + 4)}" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="600" fill="#7928ca">X = ${Math.round(q.X * 100)}%</text>`
+      + `<text x="${f(x + 6)}" y="${f((y0 + y1) / 2 + 18)}" font-family="Inter,Arial,sans-serif" font-size="10.5" fill="#7928ca">dari tiang</text>`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+/* what the engine of today (Strict, every family) reports at the cut: the bars up to t only */
+function today(s: Stock, q: State) {
+  const n = q.t + 1, bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
+  return scanPatterns(bars, FLAG_V0).patterns.filter(p => p.dir === q.dir && (p.stage === 'forming' || p.stage === 'awaiting' || p.stage === 'confirmed' && (p.times.confirmed ?? 0) > q.h1)
+    && p.anchors.some(a => a.index >= q.l0 && a.index <= q.t) && p.anchors[p.anchors.length - 1].index >= q.h1 - 2)
+    .map(p => ({ type: p.type, stage: p.stage, id: p.id, lowerTf: p.flags.lowerTimeframe === true, anchors: p.anchors.map(a => a.index) }));
+}
+
+const TF: Record<string, string> = { '1h': '1 jam', '4h': '4 jam', '1D': 'harian', '15m': '15 menit', '30m': '30 menit' };
+const tfs = [...new Set(Object.values(manifests).map(m => TF[m.timeframe] ?? m.timeframe))], before = Object.values(manifests).map(m => m.test_from.slice(0, 4)).sort()[0];
+const svgs: string[] = [], key: unknown[] = [], items: { id: string; dir: string }[] = [];
+picked.forEach((q, i) => {
+  const id = 'p' + String(i + 1).padStart(2, '0'), s = stocks.get(`${q.set}|${q.ticker}`)!;
+  svgs.push(draw(s, q));
+  items.push({ id, dir: `tiang ${q.dir === 1 ? 'naik' : 'turun'}, candle ${TF[q.tf] ?? q.tf}` });
+  key.push({ id, pole_reader: q.src, set: q.set, timeframe: q.tf, ticker: q.ticker, dir: q.dir, form: q.form, cell: { length: q.len, depth: q.depth }, pole_start: q.l0, pole_end: q.h1, pole_end_known: q.known, pole_bars: q.poleBars, cut: q.t,
+    keys: { pole_start: s.T[q.l0], pole_end: s.T[q.h1], cut: s.T[q.t] }, A: q.A, a_ratio: +q.ratio.toFixed(4), X: +q.X.toFixed(4), lean: +q.lean.toFixed(4),
+    after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: today(s, q) });
+});
+fs.mkdirSync(path.join(OUT, 'pullback_gallery'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'pullback_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, sets: manifests, level_lean: LEVEL, lengths: LENGTHS, depths: DEPTHS, keep: KEEP, counts, cell_sizes: sizes, items: key }, null, 1));
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
+const imgs: string[] = [];
+for(let k = 0; k < svgs.length; k += 12){
+  const part = svgs.slice(k, k + 12);
+  await page.setContent('<body style="margin:0">' + part.map((x, j) => `<div id="g${j}" style="display:inline-block;line-height:0">${x}</div>`).join('') + '</body>');
+  for(let j = 0; j < part.length; j++) imgs.push((await page.locator(`#g${j}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
+}
+await browser.close();
+const BTN = [['Y', 'Ya, kepala cangkul: layak di sini'], ['P', 'Bukan: cangkul terlalu pendek (A)'], ['L', 'Bukan: cangkul terlalu panjang (A)'], ['D', 'Bukan: pullback terlalu dalam (X)'], ['T', 'Bukan: tiang salah'], ['N', 'Bukan pola'], ['R', 'Ragu']];
+const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri kepala cangkul (${TAG})</title>
+<style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
+img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
+textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
+kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
+<h1>Galeri kepala cangkul (${TAG})</h1><p>${items.length} gambar dari harga nyata saham (tanpa nama saham, tanggal atau harga), candle ${tfs.length > 1 ? tfs.slice(0, -1).join(', ') + ' dan ' + tfs[tfs.length - 1] : tfs[0]}, sebelum ${before}. Setiap gambar BERHENTI DI TENGAH JEDA: candle terakhir adalah saat mesin akan memberi tahu Anda, apa yang terjadi sesudahnya tidak digambar. Garis merah = tiang (dari pembaca tiang mesin). Garis biru = arah mata cangkul sampai candle terakhir. Dua garis putus-putus abu-abu = ujung dan kaki tiang; jeda masih hidup selama harga belum tutup melewati ujung tiang dan belum menyentuh kaki tiang. <b>A</b> (biru, di atas) = panjang cangkul, dalam candle dan dibanding panjang tiang. <b>X</b> (ungu, di kanan) = dalamnya pullback, dalam persen tinggi tiang. Gambar sengaja disebar dari cangkul sangat pendek sampai sangat panjang, dangkal sampai dalam, miring dan mendatar, supaya batasnya bisa dihitung dari jawaban Anda. Tiang turun adalah cerminnya (pullback-nya naik).</p>
+<div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Kalau berhenti di candle terakhir ini: apakah ini kepala cangkul yang layak ditandai (buy on pullback)?</div>
+<div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
+<input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
+<div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
+<div class="card" id="fin" style="margin-top:14px"><b id="ft">Jawaban Anda (terisi sendiri)</b><textarea id="ta" readonly></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#6b6b6b"></span></div></div>
+<script>const ITEMS=${JSON.stringify(items.map((x, i) => ({ id: x.id, dir: x.dir, img: imgs[i] })))},KEY='cp-pullback-${TAG}',TAG='${TAG}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
+try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
+function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}
+function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
+ for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('nt').value=N[it.id]||'';$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
+ $('ta').value=text();const all=ITEMS.every(x=>A[x.id]);$('fin').classList.toggle('done',all);$('ft').textContent=all?'Selesai. Salin teks ini lalu tempel ke chat:':'Jawaban Anda (terisi sendiri)'}
+function ans(v){A[ITEMS[i].id]=v;try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}if(i<ITEMS.length-1){i++;show()}else{show();$('fin').scrollIntoView({behavior:'smooth'});$('ta').focus();$('ta').select()}}
+for(const b of B)b.onclick=()=>ans(b.dataset.v);$('pv').onclick=()=>{if(i>0){i--;show()}};$('nx').onclick=()=>{if(i<ITEMS.length-1){i++;show()}};
+$('nt').oninput=()=>{const v=$('nt').value.trim();if(v)N[ITEMS[i].id]=v;else delete N[ITEMS[i].id];try{localStorage.setItem(KEY+'-n',JSON.stringify(N))}catch(e){}$('ta').value=text()};
+document.addEventListener('keydown',e=>{if(e.target===$('nt'))return;const b=B[Number(e.key)-1];if(b)ans(b.dataset.v)});
+$('cp').onclick=async()=>{$('ta').focus();$('ta').select();try{await navigator.clipboard.writeText($('ta').value);$('msg').textContent='Tersalin.'}catch(e){$('msg').textContent='Teks sudah terpilih: tekan Ctrl+C / Cmd+C.'}};
+const first=ITEMS.findIndex(x=>!A[x.id]);i=first<0?ITEMS.length-1:first;show();</script></main></body></html>`;
+fs.writeFileSync(target, html);
+console.log(JSON.stringify({ tag: TAG, items: items.length, poles: counts.poles, states: counts.states, empty: Object.entries(sizes).filter(([, n]) => !n).map(([k]) => k), kb: Math.round(html.length / 1024), file: target }));
