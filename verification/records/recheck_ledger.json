@@ -46956,6 +46956,32 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1061"
   },
   {
+   "key": "errors/M1067",
+   "finding_id": "M1067",
+   "title": "57 crypto coins are read from an exchange that hardly trades them",
+   "errors": [
+    "M1067"
+   ],
+   "finding": "ERRORS M1067 symptom: BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's. The exchange was chosen by the order of the list alone. Check that the 42 moved coins hold one exchange per period, no hole at the switch and no shorter history, and that the 15 that stayed have no better exchange.",
+   "fix_note": "discover.py traded, from_intraday; loader.py move; runs d7ba8a3a and dfba1753",
+   "author_test": "By its author only: test_loader.py (36 passed) and the load's report of 486 coins before and after (2026-12-24 10:21 UTC).",
+   "recheck_action": "Read ten moved coins on TradingView and in Postgres-Assets, every timeframe, around the switch; run audit_coins.py.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "598b4239",
+    "f81f8d5e"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1067; verification/asset_door/audit_20261224.md"
+  },
+  {
    "key": "feature/index-stage",
    "finding_id": "INDEX-STAGE",
    "title": "INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581)",
