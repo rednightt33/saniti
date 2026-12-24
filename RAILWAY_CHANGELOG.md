@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Redis-Assets, asset-redis-worker (live crypto prices); the page-cache cleaner on Postgres-Assets
+
+- **The user's words:** "Go, Redis terpisah" (UD560 A); after the cost answer "Lanjut dengan keduanya" (UD561 A, UD562 A).
+- **New, private, without a domain or a volume:** `Redis-Assets` (`a38ac692`, `redis:8.2`, 300 MB maxmemory, nothing saved to disk; deployment
+  `51af3e54`) and `asset-redis-worker` (`0ab8e91d`, CLI upload, restart ALWAYS; `f0eff895` 08:46 UTC, `4dfcb67e` 08:52 UTC).
+- **Variables (names only):** `REDIS_PASSWORD`, `REDIS_URL` on Redis-Assets; `DATABASE_URL`, `REDIS_URL`, `TELEGRAM_NOTIFY_SECRET` (references),
+  `TELEGRAM_NOTIFY_URL` on the worker, and for the one-hour test `RESNAPSHOT_S`, `CHECK_ON_START`; `ASSET_LIVE_PASSWORD` (generated) on
+  asset-price-loader. Its run `e9ad574b` made the read-only login `asset_live_login`.
+- **Sync (08:47 UTC):** `origin/main` `55f9d810`, nothing newer; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests: telegram-monitor 77,
+  loader and cron 32, worker 16, CI coverage 7, records 15 (11 skipped).
+- **Push:** `main` `55f9d810` -> `37905800` (08:49 UTC, fast-forward): **telegram-monitor `a2a45d38`** SUCCESS (the source `Asset_Redis_Live`).
+- **asset-price-loader `81e29215`** (08:52 UTC, `LOADER_STEPS=migrate`): migration 004 and the first cache drop: Postgres-Assets 1.41 GB -> 0.30 GB.
+  **asset-price-cron `face9693`** (08:53 UTC): the same code; it drops the cache after its daily run.
+- **Not touched:** the IDX Postgres, its postgres-memory-cron, the IDX Redis and idx-redis-worker, terminal-api, the beta and the live site.
+- **Rollback:** remove the worker's deployment, then Redis-Assets; telegram-monitor `b01dc694`; asset-price-cron `d52427ad`.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
 
 - **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push

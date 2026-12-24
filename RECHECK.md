@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 211 item
+## Fitur baru menunggu cek pertama: 212 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -236,6 +236,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Alert ke Telegram | `feature/alert-telegram` | Alerts to the account's own Telegram: link, send, test, disconnect | `5e979bdd` | beta |
 | Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864`, `d9537db6` | branch |
 | Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | branch |
+| Pintu aset (crypto) | `feature/asset-door-f4-live` | Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets | `37905800`, `9309e939` | branch |
 
 ## Menunggu uji ulang: 937 item
 
@@ -2903,9 +2904,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 122 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 211 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 212 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1732** |
+| **Total** | | **1733** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

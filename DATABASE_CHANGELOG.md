@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Postgres-Assets, `evict_file_cache()` and the login of the live worker
+
+The user 2026-12-24: "Lanjut dengan keduanya". No table or row changes; the IDX database is not touched.
+
+- **`database/asset_migrations/20261224_004_evict_file_cache.sql`** (08:52 UTC, run `81e29215`; sha256 printed by the job equals `APPLIED.sha256`): the IDX
+  Postgres's function word for word, EXECUTE revoked from PUBLIC. Called by the loader after its steps.
+- **Login `asset_live_login`** (role `asset_reader`, five connections at most), made by the step `prepare` (run `e9ad574b`, 08:44 UTC) for
+  asset-redis-worker, which opens read-only sessions.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
 
 The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.

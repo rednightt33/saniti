@@ -10798,6 +10798,20 @@ in its staleness check.
 - **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
 - **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
 
+### M1044 — TradingView gives two versions of the same past candle, so live and stored prices are never equal to the last candle (found 2026-12-24 by its author at the first check of the live crypto prices; OPEN: the size of a difference that is told is the user's, UD563)
+
+- **Symptom:** the first check of asset-redis-worker for 2026-12-23: of 193,339 candles 6 prices differ and 1 candle is absent; the same check
+  five minutes later, on a new connection and with the database unchanged: 2 and 1, partly on other coins.
+- **Root cause (VERIFIED):** the source. `verification/asset_door/probe_same_question.py` asks the same series on six connections at once: 3 of
+  1,100 candles of the four coins above came in two versions (GATE:DOGUSDT 30m 00:30: high 0.0006252 or 0.0006253), 0 of 8,382 on 36 coins
+  across the list. Why its servers differ is not known. Neither the worker nor the store changes a candle.
+- **General class:** two readings of an outside source compared for equality. It reaches every asset class read this way, and any later
+  check of Redis against the store.
+- **Consequence:** the daily check reports to Telegram when one price differs (EXEC.md C7), so it would speak on many days without a fault.
+- **Solution (proposed, UD563):** tell a difference only above a share of the candles or when one coin has many; always keep the counts and both
+  versions in the log (`check_bar`).
+- **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

@@ -5,10 +5,10 @@ F2"). A PostgreSQL of its own on Railway, apart from the IDX database (UD553); `
 is written by hand from `database/asset_migrations/` (the source of the exact types and constraints).
 
 - Service `Postgres-Assets`, private network only (`postgres-assets.railway.internal`), 2 GB memory, 50 GB volume.
-- Roles without login: `asset_loader` (writes), `asset_reader` (reads). The loader connects with the service's own
+- Roles without login: `asset_loader` (writes), `asset_reader` (reads; login `asset_live_login` for asset-redis-worker). The loader connects with the service's own
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
-- Nothing reads this database yet: no terminal-api, page, Redis or AI connection exists.
+- Its one reader is asset-redis-worker (the coin list and the daily check); no terminal-api, page or AI connection exists.
 
 ## Tables
 
@@ -40,11 +40,17 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
   the switch.
 - **Price** is in the quote currency of the pair (USDT, USD or USDC), not converted, and is `double precision`: some coins trade
   below 0.00001.
+- **Two versions:** TradingView gives a few past candles in two versions, depending on the connection (ERRORS M1044): about 1 in 30,000.
+  Never test for equality with a second reading.
 - **A missing candle** means no trade in that period on that exchange. It is not filled.
 - **The switch between exchanges** (`asset_venue.used_to` of the prefix) is at 00:00 UTC of the primary's first full day. A coin that
   the user moved later has one more switch (`former`, `used_to`). `stitch_status`: `ok` gap up to 2 %, `flagged` above 2 % and used, `held` above 50 % and not loaded.
 - **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1038). For coins that changed their
   name (S, A, KAIA, POL) the older history is the coin's own and stays.
+
+## Memory
+
+`public.evict_file_cache()` (migration 004, the owner only) drops the page cache a load leaves behind; the loader calls it after its steps.
 
 ## Changing it
 

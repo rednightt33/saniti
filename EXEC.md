@@ -17462,8 +17462,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD558 | (answered 2026-12-24: neither, "drop saja coin2 itu, tidak perlu ada": the twelve coins are taken out, 862,990 candles deleted, `DROPPED` in `discover.py`; the order of the exchanges stays) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, a preferred exchange that hardly trades: the order of the exchanges alone chose KuCoin, Gate or Kraken for twelve coins that hardly trade there or whose price is off (ELF by 71 %), while another exchange trades every day (ELF, SPYx, SPYon, QQQon, NVDAon, TSLAon, INTCx, MUon, GOOGLon, POWER, USDP, USDGO). A (proposal): a pair is preferred only when it traded on at least 27 of the last 30 days and its price is within 3 % of the middle of the other exchanges (7 days); when none passes, the most traded one; those coins are loaded again from the next exchange. B: keep the order as it is | 2026-12-24 | the right price of these coins | before a page or a feature reads them |
   | UD559 | (answered 2026-12-24 A: "Keluarkan 6, lalu push"; 422,241 candles deleted) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, six more coins with an unreliable price after the twelve of UD558: QQQx (KuCoin, 21 % off CoinMarketCap), MUx (KuCoin, 7 days silent), POD (HTX, silent, 63 % off), ARDR (HTX, 46 %), TORN (HTX, 26 %), UNP (MEXC, 23 %). A (proposal): take them out as well. B: keep them | 2026-12-24 | the price of these coins | before a page or a feature reads them |
   | UD560 | (answered 2026-12-24 A: "Go, Redis terpisah"; the build paused the same day on the user's question about the cost) (asked 2026-12-24 with context) EXEC-ASSET-DOOR C2, where the live crypto prices are kept: A (proposal) a Redis of their own; B the Redis of the IDX live prices | 2026-12-24 | F4, the live prices | before F4 is deployed |
-  | UD561 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR C3, how a live candle is kept: A (proposal) one hash per coin and timeframe with short rows, 97 bytes a candle, 69 MB for 512 coins x 3 days; B the IDX form, one hash per candle, 507 bytes, 360 MB | 2026-12-24 | F4 | before F4 is built |
-  | UD562 | (asked 2026-12-24 with context) Postgres-Assets stands at 1.89 GB of memory after the load of 2026-12-24 (metrics, limit 2 GB; most likely the page cache, as M443 and M660 on the IDX Postgres; not proven here) and no cleanup reaches it: A (proposal) the same cache drop after the daily cron; B leave it | 2026-12-24 | up to USD 19 a month | with F4 |
+  | UD561 | (answered 2026-12-24 A: "Lanjut dengan keduanya") (asked 2026-12-24 with context) EXEC-ASSET-DOOR C3, how a live candle is kept: A (proposal) one hash per coin and timeframe with short rows, 97 bytes a candle, 69 MB for 512 coins x 3 days; B the IDX form, one hash per candle, 507 bytes, 360 MB | 2026-12-24 | F4 | before F4 is built |
+  | UD562 | (answered 2026-12-24 A: "Lanjut dengan keduanya"; the same message asks how the IDX one works and whether it fits: EXEC-ASSET-DOOR "Pembersih cache") (asked 2026-12-24 with context) Postgres-Assets stands at 1.89 GB of memory after the load of 2026-12-24 (metrics, limit 2 GB; most likely the page cache, as M443 and M660 on the IDX Postgres; not proven here) and no cleanup reaches it: A (proposal) the same cache drop after the daily cron; B leave it | 2026-12-24 | up to USD 19 a month | with F4 |
+  | UD563 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR C7, ERRORS M1044: TradingView itself gives a few candles in two versions (2 to 7 of 193,339 in a day's check). When does the daily check send a Telegram message: A (proposal) above 0.05 % of the day's candles (about 100) or when one coin has 10 or more; below that only the log; B at every difference, as C7 says now. The same limit decides "three clean days" (C8) | 2026-12-24 | F4 accepted | the first daily check, 2026-12-25 01:20 UTC |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28844,7 +28845,7 @@ beda jauh dari CMC ditanyakan bersama laporan F2.
 **Yang ditanyakan ke user:** go untuk B, termasuk dua layanan yang disentuh (`asset-price-cron` baru, `telegram-monitor`), dan
 UD556 (batas pindah bursa B5) serta UD557 (pesan harian B6).
 
-### Rencana implementasi F4 = "C", Redis harga live crypto (ditulis 2026-12-24, user: "Susun rencana Redis"; menunggu go)
+### Rencana implementasi F4 = "C", Redis harga live crypto (ditulis 2026-12-24, user: "Susun rencana Redis"; go user 2026-12-24: "Go, Redis terpisah", lalu "Lanjut dengan keduanya")
 
 Menggantikan R7. Tujuan (kata user): "sudah ada redis yang update price feed daily", "Live seperti IDX" (Q4A), "melihat crypto price
 feed tidak break". Database berisi candle sampai akhir kemarin (UTC); Redis memegang hari yang sedang berjalan.
@@ -28882,7 +28883,7 @@ satu-satunya penulis.
 
 **C7. Cek harian dan peringatan.** 01:20 UTC (08:20 WIB): semua candle tutup hari kemarin di Redis dibanding database, enam timeframe. Beda harga,
 candle hilang atau belum tutup dilaporkan ke Telegram; volume dihitung terpisah karena TradingView merevisinya. Hari bersih tidak mengirim
-pesan (seperti IDX). Tidak ada data sama sekali 60 detik, atau satu bursa dengan 5 koin atau lebih diam 10 menit: peringatan. Koin sepi satu per
+pesan (seperti IDX). Tidak ada data sama sekali 60 detik, atau satu bursa dengan 5 koin atau lebih diam 15 menit: peringatan. Koin sepi satu per
 satu tetap urusan cron (UD556 C).
 
 **C8. Langkah.** (1) Kode dan tes, termasuk hari yang berganti, sambungan putus, koin pindah bursa. (2) Pasang Redis, login, worker. (3) Uji 1 jam:
@@ -28904,4 +28905,17 @@ USD 10 per GB per bulan, disk 0,15 (docs.railway.com/pricing/plans, dibaca 2026-
 sekitar USD 3,5. Perkiraan C10 (USD 5-7) berasal dari bentuk simpan IDX yang boros untuk pasar 24 jam. Dengan baris ringkas (UD561 A,
 `probe_redis_memory_compact.py`) Redis 69 MB; worker sekitar 0,1 GB (alat ukur memuncak di 73 MB); total sekitar USD 2.
 
-**Yang ditanyakan ke user:** UD561 dan UD562 (go untuk C dan UD560 A sudah diberikan 2026-12-24).
+**Jawaban user 2026-12-24:** "Saya sudah ganti memori Postgres menjadi 2 GB. Lanjut dengan keduanya, lalu kemudian baca saja bagaimana Postgres yang
+menyimpan harga saham currently works. Karena Postgres tersebut bisa membersihkan cache secara otomatis. Lihat kodenya, kapan sistem tersebut
+ke-trigger, dan kita cek apakah kita bisa aplikasikan ini ke database crypto juga." (UD561 A, UD562 A). Batas memori Postgres-Assets terbaca 2 GB.
+
+**Pembersih cache.** Saham: `public.evict_file_cache()` dipanggil `postgres-memory-cron` tiap menit ke-15 dan ke-45, hanya bila saklar menyala,
+memori minimal 0,5 GB, tidak ada cron layanan lain dalam 45 menit, di luar jam B6, dan tidak ada pekerjaan berjalan. Crypto: fungsi yang sama
+(`asset_migrations/20261224_004`), dipanggil pemuat sendiri di akhir setiap proses (`loader.py evict`), dua kali berjarak 75 detik. Tidak ada
+perubahan di `postgres-memory-cron`. Terukur 08:52 UTC: 1,41 GB menjadi 0,30 GB dalam 1,5 detik, jadi yang menumpuk memang cache. Yang tidak
+dicakup: pembaca lain (nanti: situs, fitur) dapat mengisi cache lagi di antara dua proses; bila terjadi, tambahkan database ini sebagai sasaran
+kedua `postgres-memory-cron`.
+
+**Dibangun 2026-12-24, beda dari rencana di atas.** Kunci `asset:bars:{tf}:{asset_id}` (satu hash per koin dan timeframe, UD561 A), bukan bentuk IDX.
+Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-5, bukan sekali sehari. Login baca dibuat langkah `prepare` pemuat
+(`asset_live_login`, peran `asset_reader`), tanpa migrasi. `apps/asset-redis-worker/README.md`.
