@@ -27754,7 +27754,7 @@ Daftar periksa cacat yang dikenal (`docs/known-slop/CHECKLIST.md`), dijalankan a
 | KS-24, KS-26, KS-27 | lulus | halaman baru dengan terminal-api lama dan sebaliknya, 503 lalu satu percobaan lagi (`opening_ask.test.ts`, 221 tes terminal-api) |
 | KS-29 | lulus | penjaga merah pada kode sebelum perbaikan; dua pemeriksaan tampilan yang salah baca dibetulkan (M1082) |
 | KS-30, KS-31 | lulus | tes catatan 31 lulus; bagian yang terbuka: sebab lambatnya izin pertama (M1081, menunggu log `grant_slow`), UD547, M1083 |
-| KS-07, 09, 14 sampai 19, 21, 22, 23, 25, 28, 32, 35, 37 sampai 39, 41 | tidak berlaku | tidak ada tampilan, angka, input, formula atau layanan baru |
+| KS-07, 09, 14 sampai 19, 21, 22, 23, 25, 28, 32, 37 sampai 39, 41 | tidak berlaku | tidak ada tampilan, angka, input, formula atau layanan baru |
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
