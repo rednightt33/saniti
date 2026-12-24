@@ -25,3 +25,33 @@ What moves or merges:
 
 Checked 2026-12-24: the slop probe on every board at 1384, 1224, 1064 and 390 px (page widths without the rail), 0 failing;
 no script, no outside file, no sideways scroll; the list of today's controls and the 26 presets, none missing.
+
+## The interactive version (`interactive/`, 2026-12-24)
+
+The user, 2026-12-24, on the static mockup: "yang bagian sini hilangkan saja chartnya, jadi yang di display hanya why it
+passed / kemudian boleh buat HTML fully operational? pakai data dummy saja. / kemudian untuk bagian angka2 ynag bisa dirubah
+(mis. yang saya buletin merah) bisa mengikuti format old screener. / untuk add indicator box bisa pakai yang ada diterminal
+juga saja design wise dengan tetap memperhatiakn EDGE design."
+
+Still a mockup: no change of `apps/edge-bff`, no deploy. One HTML file that works by itself in a browser.
+
+| Asked | In the page |
+|---|---|
+| Stock detail without the chart | who the stock is, its price, "Why it passed" (or "Why it is a near miss") and the actions; the Company block went with the chart |
+| Fully operational, dummy data | conditions, settings, numbers, filters, presets, near misses, sorting, columns, saved screens, My metrics, CSV, light and dark |
+| Numbers as in the old Screener | the small fields with up and down arrows and "default N" under a setting; a changed value is blue |
+| Add indicator window as in the Terminal | the Terminal's Indicators window (groups at the left, search, favourites, Add); timeframe, condition and numbers are set in the builder card |
+
+- Real: the page's own rules, registries and formulas (`apps/edge-bff/screener`, its core), bundled as they are.
+- Made up: the data of 94 names (the page's own test fixture: prices, volumes, broker figures). No market data.
+- Left out: the indicators at `lab` in `apps/edge-bff/catalog/releases.json`, through the project's own release filter
+  (`apps/edge-bff/shared/release-filter.mjs`), because their formulas are not public. The build stops if one stands in the page.
+- Notes to ourselves in the registries (decisions, record ids) are replaced with "internal record".
+- Not in Git: the built HTML. Build: `node interactive/build.mjs <output.html>` (needs `apps/edge-bff/screener/node_modules`;
+  `--plain` keeps the script readable, `--counts` prints the matches of each preset).
+- In a viewer's frame a page may not save files: Export then says so; opened as a file in a browser it saves the CSV.
+
+Checked by its author only, 2026-12-24: 147 indicators and 14 presets run; 1,182 conditions and 137 operator modes, none
+wrong (84 "Sell" conditions ask for Side first, as today's page does); 90 mouse and keyboard checks; menus at 1384, 1064, 390
+and 360 px; the slop probe at 360 to 1536 px, light and dark: one kind of row left, a long indicator name shown in full on two
+lines (KS-01, kept on purpose instead of cutting the name); no request to another host. The test scripts were scratch files.

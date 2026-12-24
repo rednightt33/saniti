@@ -1672,6 +1672,9 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
   - UD547: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
+    Revisi user pada hari yang sama: panel saham tanpa chart ("hanya why it passed"), HTML yang bisa diklik dengan data dummy,
+    kolom angka mengikuti Screener lama, jendela Add indicator mengikuti Terminal. Versi interaktif dikirim 2026-12-24
+    (`old_refined_mockup/interactive/`); menunggu tinjauan.
   - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
     ya: biaya hitung ulang diukur dulu (belum diukur).
   - UD353: perbaikan M1028 di Screener lama.
