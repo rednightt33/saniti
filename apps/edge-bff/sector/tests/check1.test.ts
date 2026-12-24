@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import * as M from '../src/model.ts';
 import { calc, cloneState, DEFAULT_STATE, type Ctx, type StocksState } from '../src/ctx.ts';
 import { compare, drillRows } from '../src/cards/rs.ts';
-import { lineStyle, mmReading } from '../src/cards/ov.ts';
+import { mmReading } from '../src/cards/ov.ts';
+import { secC } from '../src/sector-colors.ts';
 import { pmT } from '../src/cards/pm.ts';
 import { audOf, brN } from '../src/cards/br.ts';
 import { rotA } from '../src/cards/rot.ts';
@@ -96,8 +97,9 @@ describe('agents_20261127-sector-ovrs', () => {
     expect(W.rsA.read(true, 'IHSG', 5)).not.toMatch(/chosen in this window/);
     expect(W.rsB.note('Thu 19 Nov 2026', 5)).not.toMatch(/vs the date shown/);
   });
-  it('OR-10: lines past the sixth colour are dashed', () => {
-    expect(lineStyle(0).dash).toBe(false); expect(lineStyle(6).dash).toBe(true); expect(lineStyle(6).c).toBe(lineStyle(0).c);
+  it('OR-10, changed by RF8 (UD401 "2A"): every sector has its own colour, whatever others are on, so no line is dashed', () => {
+    const names = ['Financials', 'Energy', 'Basic Materials', 'Consumer Cyclicals', 'Consumer Non-Cyclicals', 'Healthcare', 'Industrials', 'Infrastructures', 'Properties & Real Estate', 'Technology', 'Transportation & Logistic'];
+    expect(new Set(names.map(secC)).size).toBe(11);
   });
 });
 

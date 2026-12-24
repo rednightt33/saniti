@@ -3244,7 +3244,7 @@
     "I54": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Volatile",
+        "EDGE Volatile",
         "tail move",
         "distance from moving average",
         "Z band"
@@ -3597,7 +3597,7 @@
         "price action",
         "candle A",
         "candle B",
-        "Alpha Price Action BUY"
+        "EDGE Price Action BUY"
       ],
       "description": "Levels of Candle 1, A and B from the last N completed candles (highs above the lowest low) and their breaks.",
       "default_test": {
@@ -3790,7 +3790,7 @@
         "price action",
         "candle A",
         "candle B",
-        "Alpha Price Action SELL"
+        "EDGE Price Action SELL"
       ],
       "description": "Levels of Candle 1, A and B from the last N completed candles (lows below the highest high) and their breaks.",
       "default_test": {
@@ -3980,7 +3980,7 @@
     "I58": {
       "shape": "line",
       "synonyms": [
-        "Alpha KAMA",
+        "EDGE KAMA",
         "KAMA",
         "adaptive moving average",
         "VHF",
@@ -4146,7 +4146,7 @@
     "I59": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Extract",
+        "EDGE Extract",
         "BDO",
         "Baseline Deviation Oscillator",
         "BULL",
@@ -4243,7 +4243,7 @@
     "I60": {
       "shape": "line",
       "synonyms": [
-        "Alpha Divergence",
+        "EDGE Divergence",
         "divergence",
         "SMI",
         "swing high",
@@ -4408,7 +4408,7 @@
     "I61": {
       "shape": "line",
       "synonyms": [
-        "Alpha Bullish Price Structure",
+        "EDGE Bullish Price Structure",
         "higher high",
         "higher low",
         "HH HL",
@@ -4659,7 +4659,7 @@
     "I62": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Block Money Anomaly",
+        "EDGE Block Money Anomaly",
         "block money",
         "orange bar",
         "frequency analyzer",
@@ -4822,7 +4822,7 @@
     "I63": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Stochastic",
+        "EDGE Stochastic",
         "WaveTrend",
         "WT1",
         "WT2",
@@ -5401,7 +5401,7 @@
     "I64": {
       "shape": "line",
       "synonyms": [
-        "Alpha Price Structure V2",
+        "EDGE Price Structure V2",
         "price structure",
         "swing high",
         "swing low",
@@ -5712,7 +5712,7 @@
     "I65": {
       "shape": "line",
       "synonyms": [
-        "Alpha SMA Band",
+        "EDGE SMA Band",
         "SMA percent band",
         "SMA envelope",
         "percent band",
@@ -6078,7 +6078,7 @@
     "I66": {
       "shape": "osc",
       "synonyms": [
-        "Alpha ATR Score",
+        "EDGE ATR Score",
         "ATR score",
         "ATR percentile",
         "volatility rank",
@@ -6341,7 +6341,7 @@
     "I67": {
       "shape": "osc",
       "synonyms": [
-        "Alpha SMI Multitimeframe",
+        "EDGE SMI Multitimeframe",
         "SMI MTF",
         "multi timeframe SMI",
         "stochastic momentum index",

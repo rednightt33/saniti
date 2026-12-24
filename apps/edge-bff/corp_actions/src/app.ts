@@ -2,11 +2,12 @@
    (src/api.ts) and draws the user's prototype with it: the Events card (searches, Status, Period, the type panel, the table
    sorted by one column, UI_TABLES_LAYOUT.md T9 single) and the History panel of the selected stock with Open in Terminal. Everything that depends on the
    day or on the viewer's choices is computed here (src/model.ts): today's date in WIB, each event's status and which of the
-   file's figures its Remarks show. Nothing is kept in the browser's storage but the Terminal's symbol on Open in Terminal
+   file's figures its Remarks show. Nothing is kept in the browser's storage but the History panel's fold (RF18) and the Terminal's symbol on Open in Terminal
    (ml.symbol, as every page) and the shared issuer logo list (shared/issuer-logos.ts). */
 import { CorpError, readEvents } from './api.ts';
 import { sortMark, sortNote } from '../../shared/table-sort.ts';   // T9 multiple (UI-ENHANCE-BATCH 8; was single, UD92)
 import { colBorders, type ColBorders } from '../../shared/col-borders.ts';   // UD248: the column borders over the table's height
+import { fillList, listMetrics } from '../../shared/table-fit.ts';             // UD426 A: whole rows in the table box (T2)
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -23,7 +24,7 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
 /** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
-const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1112;   // #tb's CSS min-width
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1250;   // #tb's CSS min-width
 /** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
 export const RAIL_DEFAULT = 176;
 
@@ -138,17 +139,46 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
      sets that column's width (at least 48 px), a double-click gives its default back; the table grows sideways (it
      scrolls) and never shrinks under its default. Kept for the visit (S.colw). A drag never sorts (it is not a header). */
   let borders: ColBorders | null = null;
+  /* ERRORS M972: while a border is dragged, the table's width follows from the widths read once when the drag starts (the
+     other columns do not move), so a frame of the drag reads no layout before the handles are placed; the rows are fitted
+     to whole rows once the drag ends (their heights change only as text wraps) */
+  let dragSum: { k: string; rest: number } | null = null;
   function fitTableWidth() {
-    const tb = $('#tb') as HTMLElement, cols = [...tb.querySelectorAll('col')] as HTMLElement[];
-    const sum = cols.reduce((n, c) => n + c.getBoundingClientRect().width, 0);
+    const tb = $('#tb') as HTMLElement;
+    let sum: number;
+    if (dragSum && S.colw[dragSum.k]) sum = dragSum.rest + S.colw[dragSum.k];
+    else sum = ([...tb.querySelectorAll('col')] as HTMLElement[]).reduce((n, c) => n + c.getBoundingClientRect().width, 0);
     tb.style.minWidth = Object.keys(S.colw).length ? `${Math.max(TABLE_DEFAULT_MIN, Math.round(sum))}px` : '';
   }
   function wireColResize() {
     borders = colBorders({ box:$('#wrap') as HTMLElement, table:$('#tb') as HTMLTableElement, head:() => $('#thr') as HTMLTableRowElement,
       keys:() => COLS.map(([k]) => k), colOf:k => $(`#cols col.c-${k}`) as HTMLElement | null, min:48, title:W.colResize,
-      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth() },
-      onReset:k => { delete S.colw[k]; renderHead() } });
+      onStart:k => { const cols = [...($('#tb') as HTMLElement).querySelectorAll('col')] as HTMLElement[];
+        dragSum = { k, rest: cols.filter(c => !c.classList.contains(`c-${k}`)).reduce((n, c) => n + c.getBoundingClientRect().width, 0) } },
+      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth(); if (!dragSum) fitSoon() },
+      onEnd:() => { dragSum = null; fitTableWidth(); fitSoon() },
+      onReset:k => { delete S.colw[k]; renderHead(); fitSoon() } });
   }
+  /* UD426 "A" (the user 2026-12-17: the Events table's last row was cut inside its sideways scroller at 1440 and 1152 px;
+     UI_TABLES_LAYOUT T2, KNOWN SLOP KS-03): the table box took whatever height the card left it (`.ct-body`, a flex share),
+     so its foot fell inside a row. It now shows the header and whole rows: the room as laid out, less the sideways
+     scrollbar (a table wider than its box scrolls sideways; that bar is not a row's room), the rows grown on the layout's
+     grid to fill it (shared/table-fit.ts fillList: at most 1.5 times their height); a table whose rows all fit keeps them as
+     they are. Again after each drawing and each change of the room: the card's size (a resize, the History fold, the
+     search note, a bar that wraps), the box's width (the type panel's drag), a column's width, Show more. A phone lists the
+     rows as cards in the page's own scroll: nothing to fit. */
+  function fitRows() {
+    const x = $('#wrap') as HTMLElement | null, trs = () => $$<HTMLElement>('#tbody tr');
+    if (!x) return;                                   // the page's frame was emptied (a later callback of the observer)
+    x.style.height = ''; x.style.maxHeight = '';
+    if (phone() || !x.getClientRects().length) { trs().forEach(r => (r.style.height = '')); return }
+    // listMetrics counts the sideways scrollbar in the frame (shared/table-fit.ts, ERRORS M897), so the room is the box's
+    const h = x.getBoundingClientRect().height, m = listMetrics(x);
+    if (m.head + m.first + m.n * m.row + m.fr <= h + 0.01) return;
+    fillList(x, h);
+  }
+  let fitQ = 0;
+  const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitRows() }) };
 
   /* ---------- the rows ---------- */
   const newTip = () => W.newTip(M.fdw(M.dateWIB(doc.round?.started ?? null)) || null);
@@ -166,6 +196,12 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const sub = r.check ? `<span class="chk">${esc(W.remark.check)}</span>` : esc(r.sub);
     return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${sub}</small>${tipx}</td>`;
   }
+  /** the event's second line, part by part: a part that does not fit the row is left out whole (the row's tooltip, the Value
+      column and the History have it), never cut in a figure (EXEC-REFINE-23DEC D14, KS-01) */
+  const detailHtml = (d: string | null | undefined) => (d ? d.split(' · ').map((x, i) => `<span>${i ? '\u00a0·\u00a0' : ''}${esc(x)}</span>`).join('') : '&nbsp;');
+  /** the History's lines break between their parts, never inside a date or an amount ("Rp | 250", "13 | Jan 27"); a part longer
+      than the line (a venue) breaks inside itself */
+  const wholeParts = (t: string) => t.split(' · ').map((x, i, all) => `<span class="pt">${esc(x)}${i < all.length - 1 ? '\u00a0·' : ''}</span>`).join(' ');
   function rowHtml(e: M.Ev) {
     const info = M.kindInfo(e.kind), on = S.selI === e.i, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
     const name = e.outside ? `<small class="out" title="${esc(W.outside)}">${esc(W.outsideShort)}</small>` : `<small title="${esc(e.name || W.noName)}">${e.name ? esc(e.name) : DASH}</small>`;
@@ -173,9 +209,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const role = W.roles[e.role || ''] || (e.role ? M.humanize(e.role) : W.cols.key);
     return `<tr data-tk="${esc(e.t)}" data-i="${e.i}" tabindex="-1" aria-selected="${on}" class="${on ? 'on' : ''}">`
       + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
-      + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${e.detail ? esc(e.detail) : '&nbsp;'}</small></span></div></td>`
+      + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${detailHtml(e.detail)}</small></span></div></td>`
       + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
-      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2, M.ratioCounts(e.ro, e.rn)].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
         : `<td class="r two nil" data-c="val" data-l="${esc(W.cols.val)}">${DASH}</td>`)
       + remarkCell(e)
       + `<td class="l" data-c="stat"><span class="tag ${e.status}" title="${esc(stip)}">${esc(sl)}</span></td>`
@@ -192,6 +228,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
     roving();
     renderFooter();
+    fitRows();
     cue();
   }
   /** one row takes the Tab stop: the first of the selected stock, else the first */
@@ -219,16 +256,42 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   }
 
   /* ---------- the History panel ---------- */
+  /* EXEC-REFINE-17DEC RF18 (the user 2026-12-17: "opsi to coallpse"): the panel folds to a 40 px rail with its name written
+     upright, as the Screener's side panes (screener/src/layout/panes.ts, its .rail); the rail opens it again with one click
+     and the Events table takes the room. The fold is kept in this browser (edge.corp_actions.history, shared/edge-session.ts
+     STORAGE). At one column (1180 px and less) the panel stands under the table, always open, and neither control shows. */
+  const FOLD_KEY = 'edge.corp_actions.history';
+  let folded = (() => { try { return localStorage.getItem(FOLD_KEY) === 'folded' } catch { return false } })();
+  const foldBtn = () => `<button type="button" class="pane-x hit" data-act="pvfold" title="${esc(W.hist.fold)}" aria-label="${esc(W.hist.fold)}" aria-controls="pv" aria-expanded="true">${ic('chev-r')}</button>`;
+  function syncFold() {
+    const g = $('#grid'), r = $('#pvRail') as HTMLButtonElement;
+    g.classList.toggle('pv-folded', folded); r.hidden = !folded; r.setAttribute('aria-expanded', 'false');
+    const tk = S.sel;
+    r.innerHTML = `${ic('chev-l')}<span class="rail-t">${esc(W.hist.title)}</span>${tk ? `<span class="rail-l">${esc(tk)}</span>` : ''}`;
+    r.title = W.hist.unfoldOf(tk); r.setAttribute('aria-label', W.hist.unfoldOf(tk));
+  }
+  function setFold(on: boolean) {
+    folded = on;
+    try { if (on) localStorage.setItem(FOLD_KEY, 'folded'); else localStorage.removeItem(FOLD_KEY) } catch { /* storage off: the fold lasts this visit */ }
+    syncFold();
+    // the table's width changed: its column borders and scroll cues are placed again (the page's resize path)
+    dispatchEvent(new Event('resize'));
+    (on ? $('#pvRail') : ($('#pv [data-act="pvfold"]') as HTMLElement | null))?.focus();
+  }
+  /** the History head's count: the words always shown and those a narrow panel leaves out (`.opt`, hidden from the eye only:
+      the count is read whole, and its title holds it) */
+  const headCount = ([shown, opt]: [string, string], long = false) => `<span class="ttlx" title="${esc(shown + opt)}">${esc(shown)}<span class="opt${long ? ' l' : ''}">${esc(opt)}</span></span>`;
   function renderPanel() {
+    syncFold();
     const pv = $('#pv'), tk = S.sel;
     const part = heldFrom !== null;                 // the history lists every date: short until the older part is held
     if (!tk && waiting()) {
-      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div></div><div class="cbar h2"><span class="ttlx">${esc(W.older.histCount)}</span></div><div class="tl-list">${restHtml('tl-rest')}</div>`;
+      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div>${foldBtn()}</div><div class="cbar h2"><span class="ttlx">${esc(W.older.histCount)}</span></div><div class="tl-list">${restHtml('tl-rest')}</div>`;
       return;
     }
     if (!tk) {
       const [t, b] = W.hist.noneBody;
-      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div></div><div class="cbar h2"><span class="ttlx">${esc(W.hist.none)}</span></div><div class="tl-list"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}</div></div>`;
+      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div>${foldBtn()}</div><div class="cbar h2"><span class="ttlx">${esc(W.hist.none)}</span></div><div class="tl-list"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}</div></div>`;
       return;
     }
     const mine = rows.filter(e => e.t === tk), first = mine[0], out = !!first?.outside, name = first?.name ?? null;
@@ -251,17 +314,19 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
         // EXEC-SELECT-HOVER UD108 A: the event chosen in the table is marked on the timeline (where it sits in time)
         const mark = e.i === S.selI;
         h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}${mark ? ' mark' : ''}" data-i="${e.i}"${mark ? ' aria-current="true"' : ''} title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
-          + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${esc(what)}</span></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`
+          + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${wholeParts(what)}</span></div>${sub ? `<div class="s">${wholeParts(sub)}</div>` : ''}</div>`
           + `<div class="r">${e.isNew ? `<span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : ''}${e.status !== 'past' ? `<span class="tag ${e.status}">${esc(W.status[e.status][0])}</span>` : ''}</div></div>`;
       }
     }
     const [et, eb] = W.hist.empty(S.histAll, tk);
     pv.innerHTML = `<div class="pback"><button type="button" class="btn sm" data-act="back" title="${esc(W.hist.backTip)}">${esc('↑ ' + W.hist.back)}</button></div>`
       + `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
-      + (lc ? `<div class="px"><b>${esc(M.price(lc.c))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
+      + (lc ? `<div class="px"><b>${esc(M.price(lc.c))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + foldBtn() + '</div>'
       + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
-      + `<div class="cbar h2"><span class="ttlx">${esc(part ? W.older.histCount : W.hist.count(n))}</span><span class="grow"></span>`
-      + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}">${esc(W.hist.all)}</button></div></div>`
+      // UD436 "B" (the user 2026-12-18): one line at every laptop width: the switch's short labels (their full meaning in their
+      // name and title), the switch pushed to the end (no second gap), and a narrow panel leaves out the count's last words
+      + `<div class="cbar h2">${part ? headCount(W.older.histCountParts, true) : headCount(W.hist.countParts(n))}`
+      + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}" aria-label="${esc(W.hist.selName)}" title="${esc(W.hist.selTip)}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}" aria-label="${esc(W.hist.allName)}" title="${esc(W.hist.allTip)}">${esc(W.hist.all)}</button></div></div>`
       + `<div class="pscope">${esc(W.hist.scope)}</div>`
       + `<div class="tl-list">${part ? h + restHtml('tl-rest') : h || `<div class="empty"><strong>${esc(et)}</strong>${esc(eb)}</div>`}</div>`
       + (out ? '' : `<div class="acts"><button type="button" class="btn sm primary" data-act="terminal" data-tk="${esc(tk)}">${ic('terminal')}${esc(W.hist.terminal(tk))}</button></div>`);
@@ -424,7 +489,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       const had = !!(document.activeElement as HTMLElement | null)?.closest?.('[data-act="more"]');
       const from = S.limit; S.limit += pageSize();
       $('#tbody').insertAdjacentHTML('beforeend', shown.slice(from, S.limit).map(rowHtml).join(''));
-      renderFooter(); cue();
+      renderFooter(); fitRows(); cue();
       // ca-check1 I-8: the focused button was replaced; the focus goes to the new one, else to the first row added
       if (had) (($('#more [data-act="more"]') as HTMLElement | null) || ($(`#tbody tr[data-i="${shown[from]?.i}"]`) as HTMLElement | null))?.focus();
     });
@@ -433,9 +498,11 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       const t = e.target as HTMLElement, h = t.closest('[data-hist]') as HTMLElement | null;
       if (h) { S.histAll = h.dataset.hist === 'all'; renderPanel(); $(`#pv [data-hist="${h.dataset.hist}"]`)?.focus(); return }
       if (t.closest('[data-act="back"]')) { back(); return }
+      if (t.closest('[data-act="pvfold"]')) { setFold(true); return }
       if (t.closest('[data-act="older"]')) { void readRest(); return }
       const b = t.closest('[data-act="terminal"]') as HTMLElement | null; if (b) terminal(b.dataset.tk as string);
     });
+    $('#pvRail').addEventListener('click', () => setFold(false));
     // the type panel's width: a pointer drag (captured, so a release outside ends it) or the keyboard
     const body = $('#ctBody'), hd = $('#rsz');
     hd.setAttribute('aria-label', W.types.resize); hd.title = W.types.resizeTip;
@@ -458,6 +525,16 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     });
     addEventListener('resize', () => { if (!phone()) apply(S.rail); cue() });
     $('#wrap').addEventListener('scroll', cue, { passive: true });
+    // UD426 A: the table box's room changes with the card's size and with its own width (fitRows); its own height is fitRows'
+    if (typeof ResizeObserver === 'function') {
+      let wW = -1;
+      const ro = new ResizeObserver(es => {
+        let go = false;
+        for (const e of es) if (e.target === body) go = true; else if (Math.abs(e.contentRect.width - wW) > 0.5) { wW = e.contentRect.width; go = true }
+        if (go) fitSoon();
+      });
+      ro.observe(body); ro.observe($('#wrap'));
+    }
     apply(S.rail);
     // a page left open past midnight (WIB) takes the new day's statuses when it is looked at again
     const fresh = () => { const t = M.todayWIB(now()); if (doc && t !== today) { today = t; rows = M.buildRows(doc, today); renderMeta(); update() } };

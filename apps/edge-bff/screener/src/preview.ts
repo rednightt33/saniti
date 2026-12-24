@@ -8,6 +8,7 @@
    the previous ticker's candles. */
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time } from 'lightweight-charts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
+import { wholeLabels } from '../../shared/lw-axis.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
 import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
@@ -15,9 +16,8 @@ import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
-import { formatOfOpt } from './entries.ts';
 import { dataChanged, screenedCards, screenedDefinition } from './run.ts';
-import { condText, optOf, shortName } from './forms.ts';
+import { condText, formatOfCard, optOf, shortName } from './forms.ts';
 import { brokerDataText, cellTitle, dayWord, eventText, flowDateTitle, methodText, remarkText, remarkTitle, T } from './texts.ts';
 import { colorOf } from './builder.ts';
 import { toast } from './dialogs.ts';
@@ -261,8 +261,8 @@ export const candleOverlays = (ov: PreviewResponse['overlays']) => ov.filter(o =
 function drawChart(a: PreviewResponse) {
   const el = document.getElementById('dChart'); if (!el) return;
   const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  chart = createChart(el, { autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
-    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false });
+  chart = createChart(el, wholeLabels({ autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
+    grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false }));
   const N = a.bars.d.length, from = Math.max(0, N - CHART_BARS), days = a.bars.d.slice(from);
   // an intraday preview's axis shows the exchange's hours (shared/bar-time.ts chartTime)
   if (a.timeframe && a.timeframe !== 'daily') chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
@@ -360,7 +360,7 @@ export function bindPreview() {
     const tk = S.pick; if (!tk) return;
     const a = previewAnswer(), A = screenedCards(), row = ctx.R?.rows.find(r => r.ticker === tk), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last;
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
-      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
+      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfCard(e, c));
       const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${price(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;

@@ -363,6 +363,12 @@ export interface TickerFlow {
   /** the caller's meter (the worker's cost model, QA unit B, QA4): the window's context is built through it, once per
       view, so its time is the context's own and not the flow series' that happens to build it first */
   meter?: { context<T>(build: () => T): T };
+  /** EXEC-ALERT-LINE-GAP decision 6: a value series reads, on every bar from its first value, the latest value published
+      up to it (the alert worker's readings, CalcMeta.carryFlow): on the bars after the window (the live bar) and on a
+      candle inside it whose value is empty (ERRORS T-07; check round r2 P-01: carried here, at the Flow series, so a
+      transform over it and the price, such as gap, reads the day's price against the line, not the day before's result).
+      The Screener and the Backtest never set it: a candle reads its own value there. */
+  carry?: boolean;
 }
 /** The candles of a ticker inside the window: bars [lo, lo + N) (found by date, cheap), and the FlowContext on them
     (built on the first computeFlow the memo does not answer). */
@@ -458,9 +464,15 @@ function presenceOf(t: TickerBars): { lo: number; out: FlowOut } {
   return { lo: fr.lo, out };
 }
 /** A series of the window's candles placed on the ticker's bars (null outside). */
-function aligned(n: number, lo: number, s: ArrayLike<Num> | undefined): Num[] {
+function aligned(n: number, lo: number, s: ArrayLike<Num> | undefined, carry = false): Num[] {
   const o: Num[] = new Array(n).fill(null);
   if (s) for (let k = 0; k < s.length; k++) o[lo + k] = s[k];
+  // TickerFlow.carry: from the first value on, an empty bar (inside the window, and every bar after it) reads the latest
+  // value published up to it
+  if (carry && s && s.length) {
+    let v: number | null = null;
+    for (let i = lo; i < n; i++) { const x = o[i]; if (typeof x === 'number' && Number.isFinite(x)) v = x; else if (v !== null) o[i] = v }
+  }
   return o;
 }
 
@@ -517,11 +529,11 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     integer: kind === 'D' || kind === 'F' || kind === 'B',
     flowEntry: e, outputKind: kind, flowDepth: indicatorDepth(e, output, params), flowReads, flowFromStart, flowPriceSides: [],
     full: (t: TickerCalc) => {
-      if (reach !== undefined) { const { lo, s } = lazyOutOf(t, e, params, key, reach); return aligned(t.dates.length, lo, s) }
+      if (reach !== undefined) { const { lo, s } = lazyOutOf(t, e, params, key, reach); return aligned(t.dates.length, lo, s, !!t.flow!.carry) }
       const { lo, out } = flowOutOf(t, e, params);
       // EXEC-FL-SD-REF: a reference test reads the series' earlier values, which the point-in-time guard leaves missing, so
       // it is missing too (as an operator over the history is)
-      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? (probed?.ref ? undefined : currentOnly(t, lo, out[key])) : out[key]);
+      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? (probed?.ref ? undefined : currentOnly(t, lo, out[key])) : out[key], !!t.flow!.carry);
     },
   };
 }

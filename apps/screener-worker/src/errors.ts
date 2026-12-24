@@ -13,8 +13,13 @@ export type ErrorBody = ApiError['error'];
 /** A protocol answer outside the contract's codes (the key, a route, a method), with its status. */
 export class HttpError extends Error {
   status: number; code: string; headers: Record<string, string>;
-  constructor(status: number, code: string, message?: string, headers: Record<string, string> = {}) {
+  /** EXEC-CHART-PATTERNS F3: the field and details of a refusal outside the core's codes, in the contract's shape (the
+      pattern-worker's 400 TIMEFRAME_UNAVAILABLE and its 404 NOT_FOUND of a key or a ticker; it imports this module) */
+  field?: string; details?: Record<string, unknown>;
+  constructor(status: number, code: string, message?: string, headers: Record<string, string> = {}, field?: string, details?: Record<string, unknown>) {
     super(message ?? code); this.name = 'HttpError'; this.status = status; this.code = code; this.headers = headers;
+    if (field !== undefined) this.field = field;
+    if (details !== undefined) this.details = details;
   }
 }
 
@@ -39,7 +44,7 @@ const body = (code: string, field?: string, message?: string, details?: Record<s
 /** The status, body and extra headers of an error; `known` false = an unexpected error (the caller logs it). */
 export function toApiError(e: unknown): { status: number; error: ErrorBody; headers: Record<string, string>; known: boolean } {
   if (e instanceof ScreenerError) return { status: e.status, error: e.toApi().error, headers: retryHeaders(e), known: true };
-  if (e instanceof HttpError) return { status: e.status, error: body(e.code, undefined, e.message === e.code ? undefined : e.message), headers: e.headers, known: true };
+  if (e instanceof HttpError) return { status: e.status, error: body(e.code, e.field, e.message === e.code ? undefined : e.message, e.details), headers: e.headers, known: true };
   if (e instanceof DataError) {
     const code = e.code === 'DATA_INTEGRITY' ? 'DATA_INTEGRITY' : 'DATA_UNAVAILABLE';
     return { status: 424, error: body(code, e.field, e.message, e.details), headers: {}, known: true };

@@ -26,6 +26,7 @@ from app.auth_flows import RECOVERY_FAILURE_CAP
 from test_auth_pages import page  # noqa: F401 (fixture)
 from test_auth_pages_live import db, serve
 from test_beta_live_site import PASSWORD, live_of
+from e2e_people import reveal_menu
 
 
 @pytest.fixture
@@ -128,6 +129,7 @@ def test_a_signed_in_admin_sets_up_a_new_authenticator_from_password_and_sign_in
     sign_in(page, on)
     page.locator('svg.auth-qr path').first.wait_for()
     confirm(page, secrets_of(on, store)[0], mfa.step_now())     # signed in, the second factor passed just now
+    reveal_menu(page)                    # RF30: on the Terminal the menu shows at the left edge (ERRORS M984)
     page.get_by_role('button', name='Account menu').first.click()
     page.get_by_role('menuitem', name='Password and sign-in').click()
     page.get_by_role('button', name='Set up a new authenticator').click()

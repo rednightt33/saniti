@@ -12,6 +12,8 @@ Reference implementations of the SVG ones: `../assets/edge-ds.js` (`spark`, `tre
 in the EDGE Reference Pack (`charts.md` there; not in Git because it ships market data).
 
 ## Rules for every chart
+- **Sector colour:** a sector's line, dot, swatch or chip takes its own token `--sec-<name>` (SKILL.md, RF8), whatever its rank
+  or the order it was added; a highlighted one is thicker in that colour and the other coloured lines are muted (RF13).
 - **Colour:** direction = `--up` / `--down` (sparklines: last vs first point). Several series = `--c1`…`--c6` in order;
   the benchmark (IHSG) is `--text`, 1.4 px, dashed `4 3`. Neutral series `--text-3`. Fills at `--up-bg`/`--down-bg`.
 - **Lines:** 1.6 px (sparkline 1.5), round joins; a null value lifts the pen (no line through gaps).

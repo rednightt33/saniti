@@ -17,16 +17,24 @@ import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 
 export const SITES = ['beta', 'live'] as const;
 export type Site = typeof SITES[number];
-export const PENDING_MAX = 5000;
+/* check round r2 L-06: one reading of 10,000 alerts made 3,550 firings, and the waiting ones past 5,000 were dropped
+   unseen (the alert's state had moved on, so the firing was lost for good). The bound stays (a memory guard) at 50,000 a
+   site, edge-bff takes the waiting ones page after page at once (`more`, app/alerts.py AlertLoop), and a firing that is
+   still dropped is counted (/health pending_dropped) and logged. */
+export const PENDING_MAX = 50_000;
 export const FIRINGS_PER_ANSWER = 500;
 
 export interface HeldAlert {
   alert_id: string; ticker: string; timeframe: string; trigger: Trigger;
   conditions: AlertCondition[];        // checked and normalized, each drawing condition with its geometry
   reads_flow: boolean;
+  reads_bars: boolean;                  // with reads_flow: read on the live bar too (conditions.ts Checked)
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
   look: string;                         // def plus the geometry: an evaluation is kept while it stays
   state: AlertState | null;
+  /** EXEC-ALERT-LAYOUTS L3 (ERRORS M996): edge-bff's revision of the alert; a state is handed with it, and handed again when
+      a feed brings a new revision of the same definition (an edit of its name, its notices), so edge-bff never loses it */
+  rev: number | null;
   error?: { code: string; field: string; message: string };
 }
 interface SiteHeld { version: string; alerts: Map<string, HeldAlert> }
@@ -44,15 +52,16 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const def = JSON.stringify([raw.map(c => isObj(c) ? Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'geometry')) : c), timeframe, trigger]);
   const look = def + JSON.stringify(raw.map(c => isObj(c) ? c.geometry ?? null : null));
   const state = before && before.def === def ? before.state : stateOf(a.state);
-  const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state };
-  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
+  const rev = typeof a.revision === 'number' && Number.isInteger(a.revision) ? a.revision : null;
+  const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state, rev };
+  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
     const checked = checkConditions(raw, limits);
     const conditions = checked.conditions.map((c, k): AlertCondition => c.kind === 'drawing' ? { ...c, geometry: (raw[k] as DrawingCondition).geometry ?? null } : c);
-    return { ...base, conditions, reads_flow: checked.reads_flow };
+    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string };
-    return { ...base, conditions: [], reads_flow: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
+    return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
   }
 }
 
@@ -61,6 +70,9 @@ export class Sites {
   private pending = new Map<Site, Map<string, Firing>>();
   private changed = new Map<Site, Map<string, AlertState>>();
   private limits?: GrammarLimits;
+  /** the waiting firings dropped past PENDING_MAX since the start (check round r2 L-06; /health) */
+  dropped = 0;
+  private droppedLoggedAt = 0;
   constructor(limits?: GrammarLimits) { this.limits = limits }
 
   alerts(site: Site): HeldAlert[] { return [...(this.held.get(site)?.alerts.values() ?? [])] }
@@ -69,10 +81,12 @@ export class Sites {
     return Object.fromEntries(SITES.map(s => { const a = this.alerts(s); return [s, { alerts: a.length, unreadable: a.filter(x => x.error).length, pending: this.pending.get(s)?.size ?? 0 }] }));
   }
 
-  /** The firings and the new state of an evaluation of one alert of a site. */
-  record(site: Site, alertId: string, firings: readonly Firing[], state: AlertState): void {
+  /** The firings and the new state of an evaluation of one alert of a site. `def`: the definition it was read under; an
+      evaluation of a definition the feed has since replaced (the person edited the alert while the cycle ran) records
+      nothing: the edited alert starts afresh at the next reading (CONTRACT 2.2; check round r2 E-04). */
+  record(site: Site, alertId: string, firings: readonly Firing[], state: AlertState, def?: string): void {
     const h = this.held.get(site)?.alerts.get(alertId);
-    if (!h) return;
+    if (!h || (def !== undefined && h.def !== def)) return;
     const was = JSON.stringify(h.state);
     h.state = state;
     if (was !== JSON.stringify(state)) { let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(alertId, state) }
@@ -80,11 +94,16 @@ export class Sites {
     let p = this.pending.get(site);
     if (!p) this.pending.set(site, p = new Map());
     for (const f of firings) p.set(f.firing_id, f);
-    while (p.size > PENDING_MAX) p.delete(p.keys().next().value as string);
+    while (p.size > PENDING_MAX) {
+      p.delete(p.keys().next().value as string);
+      this.dropped++;
+      const t = Date.now();
+      if (t - this.droppedLoggedAt > 60_000) { this.droppedLoggedAt = t; console.warn(JSON.stringify({ event: 'alert_firings_dropped', site, dropped: this.dropped, pending_max: PENDING_MAX })) }
+    }
   }
 
   /** POST /v1/exchange: the acks applied, the feed replaced when one came, the waiting firings and changed states. */
-  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; resend: boolean } {
+  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; revs?: Record<string, number | null>; resend: boolean; more?: boolean } {
     const p = this.pending.get(site);
     for (const id of acks) p?.delete(id);
     if (alerts === null) {
@@ -92,13 +111,28 @@ export class Sites {
     } else {
       const before = this.held.get(site)?.alerts, next = new Map<string, HeldAlert>();
       for (const a of alerts) {
-        const h = heldOf(a, before?.get((a as { alert_id?: string })?.alert_id ?? ''), this.limits);
-        if (h) next.set(h.alert_id, h);
+        const was = before?.get((a as { alert_id?: string })?.alert_id ?? ''), h = heldOf(a, was, this.limits);
+        if (!h) continue;
+        next.set(h.alert_id, h);
+        // check round r2 E-04: an alert whose definition changed starts afresh (heldOf takes the state edge-bff reset): the
+        // state the old definition left, not yet handed over, is not handed (edge-bff would save it onto the edited alert),
+        // and a firing of the old definition still waiting goes to the Log without a state
+        if (was && was.def !== h.def) {
+          this.changed.get(site)?.delete(h.alert_id);
+          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;
+        } else if (was && was.rev !== h.rev && h.state) {
+          // L3 (ERRORS M996): the same definition at a new revision: its state is handed again, under the new revision
+          let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(h.alert_id, h.state);
+        }
       }
       this.held.set(site, { version, alerts: next });
     }
     const states = Object.fromEntries(this.changed.get(site) ?? []);
     this.changed.delete(site);
-    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, resend: false };
+    // L3: the revision each state was read under (the alert's revision held now: a reading records only onto its definition)
+    const held = this.held.get(site)?.alerts, revs = Object.fromEntries(Object.keys(states).map(k => [k, held?.get(k)?.rev ?? null]));
+    const waiting = this.pending.get(site)?.size ?? 0;
+    // r2 L-06: `more` tells edge-bff that more firings wait than one answer carries, so it asks again at once
+    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, revs, resend: false, more: waiting > FIRINGS_PER_ANSWER };
   }
 }

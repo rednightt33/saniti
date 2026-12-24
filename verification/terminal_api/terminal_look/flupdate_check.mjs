@@ -4,7 +4,8 @@
      - ERRORS M760: the Flow Timeline's "By type" pop with eight brokers and its "+ Add broker" list open is whole inside
        the window at 1440 x 900, 1152 x 720 and a phone (390 x 844, touch), its Done answers a click where it is drawn,
        and the page is not scrolled by its focus (A10-01, A4-02, A5-02, A6-02, A9-01);
-     - ERRORS M761: on the phone the Flow Timeline's By type and Reset are on the screen (A4-04, A9-02), and FL52's
+     - ERRORS M761: on the phone the Flow Timeline's By type and Reset are within the screen's width and answer a tap (Reset
+       once its panel, which scrolls inside itself since R20, is scrolled to it: ERRORS M978) (A4-04, A9-02), and FL52's
        settings dialog fits a 360 x 740 phone with Ok in view (A9-03);
      - A6-01: a broker code typed in box A's search and Enter adds that broker, for every code the list offers;
      - ERRORS M763 (A3-01): FL23's list keeps every change made in the open dialog after its first pick;
@@ -60,8 +61,18 @@ for (const [nm, view] of [['d1440', { viewport:{ width:1440, height:900 } }], ['
   if (nm === 'd1440') await p.screenshot({ path:join(OUT, 'bytype_1440.png') });
   if (nm === 'phone') {                      // Reset shows once a filter is changed (By type holds 8 brokers now)
     await p.click('.fl-bytype-pop [data-act="done"]'); await p.waitForTimeout(300);
+    /* ERRORS M978 (M965): since R20 (6d1ed6e05, after this fix) the Flow Timeline scrolls inside itself on a phone and its head
+       scrolls away above its chart; since RF21 (595b73b80) the head is stacked, so Reset, on a third row of choices, starts in
+       the panel's last 13 px and ends under the screen's foot. M761's finding was a control past the screen's side in a head
+       nothing could scroll: what holds is that Reset is within the screen's width and, its panel scrolled to it (a swipe on the
+       head), whole on the screen and tapped, the page itself not scrolled */
     const reach = { byType:byBtn, reset:await hit(p, '#flReset:not([hidden])') };
-    check(`M761 (${nm}): the Flow Timeline's By type and Reset are on the screen and answer a tap`, reach.byType?.in && reach.byType.hits && reach.reset?.in && reach.reset.hits, reach);
+    reach.scrolled = await p.evaluate(() => { const r = document.getElementById('flReset'), panel = document.getElementById('flowPanel'), b = r.getBoundingClientRect();
+      const side = b.left >= 0 && b.right <= innerWidth; r.scrollIntoView({ block:'nearest', inline:'nearest' });
+      return { side, panelTop:panel.scrollTop, panelScrolls:getComputedStyle(panel).overflowY, page:document.scrollingElement.scrollTop } });
+    reach.resetInView = await hit(p, '#flReset:not([hidden])');
+    check(`M761 (${nm}): the Flow Timeline's By type and Reset are within the screen's width and answer a tap (Reset once its panel is scrolled to it, R20)`,
+      reach.byType?.in && reach.byType.hits && reach.scrolled.side && reach.scrolled.panelScrolls === 'auto' && reach.scrolled.page === 0 && reach.resetInView?.in && reach.resetInView.hits, reach);
     await p.screenshot({ path:join(OUT, 'bytype_phone_head.png') });
   }
   await ctx.close();

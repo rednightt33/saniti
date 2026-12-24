@@ -295,6 +295,17 @@ describe('depth (K1): derived from the indicator and the loaded window, never a 
     expect(bind({ kind: 'event', within: 51, signal: { lhs: fl24(10), op: 'crosses_above', rhs: { value: 0 } } })!.details).toMatchObject({ needed: 61 });
     expect(bind({ kind: 'value', metric: fl24(61), op: 'gt', value: 0 })!.details).toMatchObject({ limit: 'broker_depth', allowed: 60, needed: 61 });
   });
+  it('gap of a Flow price line (FL43, EXEC-ALERT-LINE-GAP): the line\'s sessions and, in its unit sd only, N more; its price sides the base field and the close; a value test on it binds in a screen', () => {
+    const fl43 = { kind: 'flow', metric: 'FL43', params: { window: 10 } } as never;
+    const g = (unit: string, length = 20) => resolveSeries({ kind: 'transform', fn: 'gap', of: fl43, args: { unit, base: 'low', length } } as never, 'f', { ...OPTS, flow: FLOW_CTX });
+    const own = resolveSeries(fl43, 'f', { ...OPTS, flow: FLOW_CTX }).flowDepth as number;
+    expect(own).toBeGreaterThan(0);
+    expect([g('price').flowDepth, g('pct').flowDepth, g('sd').flowDepth, g('sd', 30).flowDepth]).toEqual([own, own, own + 20, own + 30]);
+    expect(g('sd').flowPriceSides!.map(s => s.label)).toEqual(['low', 'close']);
+    expect(g('pct').inputs).toEqual(['L', 'C']);
+    expect(bind({ kind: 'value', metric: { kind: 'transform', fn: 'gap', of: fl43, args: { unit: 'sd', base: 'low' } } as never, op: 'le', value: -2 })).toBe(null);
+    expect(bind({ kind: 'value', metric: { kind: 'transform', fn: 'gap', of: fl43, args: { unit: 'sd', length: 60 - own + 1 } } as never, op: 'le', value: -2 })!.details).toMatchObject({ limit: 'broker_depth', allowed: 60, needed: 61 });
+  });
   it('the limit is the loaded window: with 40 sessions the same percentile over 35 is refused (45 > 40); a built-in baseline left out is capped to the window less the indicator\'s own, one stated is not', () => {
     expect(bind({ kind: 'value', metric: pct(fl24(10), 35), op: 'ge', value: 90 }, at(40))!.details).toMatchObject({ allowed: 40, needed: 45 });
     const r = resolveFlow({ kind: 'flow', metric: 'FL37' }, 'f', { flow: at(40) });

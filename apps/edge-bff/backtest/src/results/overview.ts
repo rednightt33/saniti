@@ -4,6 +4,7 @@
 import * as L from 'lightweight-charts';
 import { $, CMP_COLORS, css, esc, fmtD, ico, MONTHS, PAL, pctf, pctfu, toastError } from '../format.ts';
 import { cls, num, rp } from '../../../shared/fmt.ts';
+import { wholeLabels } from '../../../shared/lw-axis.ts';
 import { API, STOCKS } from '../env.ts';
 import { S } from '../state.ts';
 import type { PageResult } from '../api/adapt.ts';
@@ -55,7 +56,7 @@ export const tabOverview = (el: HTMLElement) => {
   $('cmpBox').querySelectorAll('[data-cdel]').forEach((b: HTMLElement) => b.onclick = () => { S.cmp = S.cmp.filter(k=>k!==b.dataset.cdel); reTab() });
   // equity chart
   if(eqc){ eqc.remove(); eqc = null }
-  eqc = L.createChart($('eqChart'), {autoSize:true, localization:{locale:'en-US'}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border')}}, grid:{vertLines:{visible:false},horzLines:{color:css('--border')+'80'}}, rightPriceScale:{borderColor:css('--border')}, timeScale:{borderColor:css('--border'), timeVisible:!!R.raw.meta.timeframe}});
+  eqc = L.createChart($('eqChart'), wholeLabels({autoSize:true, localization:{locale:'en-US'}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border')}}, grid:{vertLines:{visible:false},horzLines:{color:css('--border')+'80'}}, rightPriceScale:{borderColor:css('--border')}, timeScale:{borderColor:css('--border'), timeVisible:!!R.raw.meta.timeframe}}));
   // the out-of-sample band: one stepped area on a hidden 0-1 scale (0 before the cut, 1 from it), a solid fill at any
   // bar width; one histogram column per bar left gaps once a bar was wider than about a pixel (ERRORS M630, UD181 A)
   const ser = new Map<string, L.ISeriesApi<any>>();

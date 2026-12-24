@@ -7,8 +7,8 @@
   --sans:Inter,"Segoe UI",system-ui,sans-serif;
 }
 :root[data-theme="dark"]{
-  --bg:#0a0a0a;--surface:#111;--surface-2:#161616;--border:#262626;--border-2:#333;--hover:#1c1c1c;--sel:#222;
-  --text:#ededed;--text-2:#b4b4b4;--text-3:#8a8a8a;--green:#3ecf8e;--red:#ff6369;--green-bg:rgba(62,207,142,.12);--red-bg:rgba(255,99,105,.12);
+  --bg:#141414;--surface:#212121;--surface-2:#282828;--border:#3f3f3f;--border-2:#4b4b4b;--hover:#2f2f2f;--sel:#363636;
+  --text:#f0f0f0;--text-2:#c8c8c8;--text-3:#a0a0a0;--green:#45d497;--red:#ff6b70;--green-bg:rgba(69,212,151,.12);--red-bg:rgba(255,107,112,.12);
   --amber:#f5b041;--amber-bg:rgba(245,176,65,.14);--blue:#52a8ff;--blue-bg:rgba(82,168,255,.12);--navy:#7d9bff;--violet:#bf7af0;
   --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -8px rgba(0,0,0,.7);
 }
@@ -688,14 +688,8 @@ body.wsopen::after{content:"";position:fixed;inset:0;z-index:84;background:rgba(
 .exb .tpls{margin-bottom:10px}
 .exempty{font-size:var(--fs-2);color:var(--text-3);padding:10px 12px;border:1px dashed var(--border-2);border-radius:8px}
 .exb .addc{margin:0}
-.ws-tabs{display:flex;gap:4px;background:var(--chipbtn);border-radius:9px;padding:3px}
-.ws-tabs button{height:30px;padding:0 12px;border-radius:7px;font-size:var(--fs-3);font-weight:500;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
-.ws-tabs button span{font-size:var(--fs-1);background:var(--sel);border-radius:999px;padding:1px 6px;color:var(--text-2)}
-.ws-tabs button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.ws-tabs button.on span{background:var(--text);color:var(--surface)}
 body.bx .exf{grid-template-columns:repeat(4,minmax(0,1fr))}
 .exseg button{white-space:nowrap}
-.ws-tabs button{white-space:nowrap}
 .ews-h{gap:12px}
 .sigtop{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 8px}
 .sigtop .chips{flex:1;min-width:0}

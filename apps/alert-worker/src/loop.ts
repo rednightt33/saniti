@@ -3,10 +3,16 @@
    on every bar (conditions.ts), their AND, and the trigger (engine.ts step); the firings and states go to the site
    (sites.ts) for edge-bff's next exchange. A condition's reading is kept while the bars (the frame's stamp) and the
    alert (its definition and its drawings' geometry) stay the same, so a quiet market costs a manifest check and a Redis
-   read per pair, not a computation. One pair that fails (its files, its data) is logged and passed over; the others go on. */
+   read per pair, not a computation. One pair that fails (its files, its data) is logged and passed over; the others go on.
+
+   What a reading computes and keeps (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18; README "What a reading costs"):
+   - the series of a condition on every bar, as before (an indicator's newest value is its value on the whole history);
+   - the signal and the message values only on the bars the alert's state has not read (tailOf): step reads no other bar;
+   - a kept reading holds those and the frame's keys and closes, nothing of the frame's Calc; the Calc lets go of what it
+     computed when its alerts are read (conditions.ts releaseCalc). */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
-import { dataDaysOf, readCondition } from './conditions.ts';
+import { dataDaysOf, readCondition, releaseCalc } from './conditions.ts';
 import type { ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import type { AlertState, Evaluated, Values } from './engine.ts';
@@ -18,25 +24,77 @@ import type { HeldAlert, Site, Sites } from './sites.ts';
 const r12 = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? Number(x.toPrecision(12)) : null;
 const at = (s: ConditionRead['value'] | ConditionRead['target'], i: number): number | null => s === null ? null : typeof s === 'number' ? r12(s) : r12(s[i]);
 
-/** An alert on a frame: its conditions' AND per bar, the message values, a Flow alert's data dates. */
-export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits): { e: Evaluated; prev: AlertState['prev'] } {
-  const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
-  const reads = a.conditions.map((cond, k) => readCondition(c, cond, `conditions[${k}]`, { limits, prev }));
-  const signal = new Uint8Array(n);
-  for (let i = 0; i < n; i++) signal[i] = +reads.every(r => r.signal[i] === 1);
-  const first = reads[0], C = c.bars.C;
-  const values = (i: number): Values => ({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: f.keys[i] });
-  return { e: { keys: f.keys, closeMs: f.closeMs, signal, values, dataDays: a.reads_flow ? dataDaysOf(c) : null }, prev: Object.keys(prev).length ? prev : undefined };
+/** The newest bar key a state has read (`seen` for the bars, `day` for the broker data; the older of the two when it has
+    both), or null for a state that has read nothing. engine.ts step fires only on bars after it and on the newest bar
+    (tests/engine.test.ts "a reading fires only on the bars after what its state has read"), so a kept reading holds the
+    message values of those bars alone. */
+export function floorOf(state: AlertState | null): string | null {
+  const seen = state?.seen, day = state?.day;
+  return seen === undefined ? day ?? null : day === undefined || seen < day ? seen : day;
+}
+/** whether floor `a` is older than `b` (null: nothing read yet, so only the newest bar is read: never older) */
+const before = (a: string | null, b: string | null): boolean => a !== null && (b === null || a < b);
+
+/** The bars of a reading whose message values are kept: `from` on, the bars after `floor`, the oldest key the state can
+    stand at from here on: what it has read and, for a part it has not read yet (a first reading), where step starts it
+    (the newest closed bar; with broker data, the newest data date). Always the newest bar. */
+export function tailOf(keys: readonly string[], closeMs: readonly (number | null)[], dataDays: ArrayLike<number> | null, state: AlertState | null): { from: number; floor: string } {
+  const n = keys.length, last = n - 1, closed = n ? keys[closeMs[last] === null ? last - 1 : last] ?? '' : '';
+  let data: string | undefined;
+  if (dataDays) for (let i = last; i >= 0; i--) if (dataDays[i]) { data = keys[i]; break }
+  const seen = state?.seen ?? closed, day = dataDays ? state?.day ?? data : undefined, floor = day === undefined || seen < day ? seen : day;
+  let lo = 0, hi = Math.max(0, last);
+  while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] > floor) hi = m; else lo = m + 1 }
+  // UD470 B: a Flow alert's first reading may fire its newest data date (engine.ts step), so that date's values are kept
+  if (dataDays && state?.day === undefined && data !== undefined) { const i = keys.indexOf(data); if (i >= 0 && i < lo) lo = i }
+  return { from: lo, floor };
 }
 
-export interface CycleReport { alerts: number; pairs: number; firings: number; failed: number; ms: number }
+/** The message values of the kept bars. Made here, outside evaluate: a function made inside it would hold everything
+    evaluate's other functions name (the frame's Calc and every series computed on it) for as long as the reading is kept. */
+function keptValues(alertId: string, from: number, tail: readonly Values[]): (i: number) => Values {
+  return i => {
+    const v = tail[i - from];
+    if (!v) throw new RangeError(`alert ${alertId}: the values of bar ${i} are not kept (from bar ${from}, ${tail.length} bars).`);
+    return { ...v };
+  };
+}
+
+/** An alert on a frame: its conditions' AND per bar, the message values, a Flow alert's data dates.
+    What it answers holds nothing of the frame's Calc (EXEC-ALERT-LINE-GAP, the load test of 2026-12-18: a kept reading
+    that held its series held every indicator of its pair, 89 KB an alert): the keys and closes the frame's alerts
+    share, and the signal and the message values of the bars the state has not read yet (`from` on: those after `floor`,
+    always the newest bar). Before `from` the signal is 0 and `values` throws: step never reads there, and the loop reads
+    an alert again when its state went back. */
+export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits): { e: Evaluated; prev: AlertState['prev']; floor: string } {
+  const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
+  const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
+  // each condition's signal on the bars from `from` (conditions.ts ReadContext.from), and their AND there
+  const reads = a.conditions.map((cond, k) => readCondition(c, cond, `conditions[${k}]`, { limits, prev, from }));
+  let signal: Uint8Array;
+  if (reads.length === 1) signal = reads[0].signal;
+  else {
+    signal = new Uint8Array(n);
+    for (let i = from; i < n; i++) { let on = 1; for (let k = 0; k < reads.length; k++) if (reads[k].signal[i] !== 1) { on = 0; break } signal[i] = on }
+  }
+  const first = reads[0], C = c.bars.C;
+  const tail: Values[] = [];
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i] });
+  return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };
+}
+
+/** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
+    read), the rest kept their reading; `ms` its time (EXEC-ALERT-LINE-GAP L2 and L7: the load test's and /health's measure). */
+export interface CycleReport { alerts: number; pairs: number; read: number; firings: number; failed: number; ms: number }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 export class Evaluator {
-  private kept = new Map<string, { stamp: string; look: string; e: Evaluated; prev: AlertState['prev'] }>();
+  private kept = new Map<string, { stamp: string; look: string; e: Evaluated; prev: AlertState['prev']; floor: string }>();
   private running = false;
   last: CycleReport | null = null;
   lastAt: number | null = null;
+  /** when the reading now running started (null between readings): check round r2 L-02 */
+  startedAt: number | null = null;
   private sites: Sites; private src: HistorySource; private live: LiveSource | null;
   private o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number };
   constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number } = {}) {
@@ -48,25 +106,28 @@ export class Evaluator {
     if (this.running) return null;
     this.running = true;
     const now = this.o.now ?? Date.now, t0 = now(), log = this.o.log ?? (() => {});
-    const report: CycleReport = { alerts: 0, pairs: 0, firings: 0, failed: 0, ms: 0 };
+    this.startedAt = t0;                // check round r2 L-02: a reading still running is seen (/health, the watchdog)
+    const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
-      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; items: [Site, HeldAlert][] }>();
+      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
         if (a.error) continue;
-        const k = `${a.ticker}|${a.timeframe}|${a.reads_flow}`;
+        // a frame per (ticker, timeframe, what its alerts read): the bars with the live bar; the broker data without it; both,
+        // the live bar against the latest published Flow values (market.ts buildFrame `mixed`)
+        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}`;
         let g = groups.get(k);
-        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, items: [] });
+        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, items: [] });
         g.items.push([site, a]);
         report.alerts++;
       }
-      const seen = new Set<string>(), list = [...groups.values()];
+      const seen = new Set<string>(), list = [...groups.values()], once = new Map<string, Promise<unknown>>();
       let next = 0;
       const lane = async () => {
         while (next < list.length) {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now()) }
+          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
           catch (e) { report.failed++; log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
           if (!f) continue;
           for (const [site, a] of g.items) {
@@ -74,27 +135,32 @@ export class Evaluator {
             seen.add(key);
             try {
               let k = this.kept.get(key);
-              if (!k || k.stamp !== f.stamp || k.look !== a.look) {
+              // read again when the bars or the alert changed, or when its state went back before what the reading kept
+              // (edge-bff handed an older one: an alert taken out of the feed and put back between two readings)
+              if (!k || k.stamp !== f.stamp || k.look !== a.look || before(floorOf(a.state), k.floor)) {
                 const r = evaluate(a, f, a.state, this.o.limits);
+                report.read++;
                 k = { stamp: f.stamp, look: a.look, ...r };
                 this.kept.set(key, k);
               }
               const out = step(a.alert_id, a.trigger, k.e, a.state, now());
               const state = k.prev ? { ...out.state, prev: k.prev } : out.state;
               for (const x of out.firings) if (k.prev) x.state = { ...x.state, prev: k.prev };
-              this.sites.record(site, a.alert_id, out.firings, state);
+              this.sites.record(site, a.alert_id, out.firings, state, a.def);
               report.firings += out.firings.length;
             } catch (e) {
               report.failed++;
               log('warn', 'alert_evaluation_failed', { site, alert_id: a.alert_id, error: (e as Error).name, code: (e as { code?: string }).code ?? null, message: (e as Error).message });
             }
           }
+          const c = f.built();
+          if (c) releaseCalc(c);
         }
       };
       await Promise.all(Array.from({ length: Math.max(1, Math.min(this.o.concurrency ?? 4, list.length)) }, lane));
       for (const k of this.kept.keys()) if (!seen.has(k)) this.kept.delete(k);
     } finally {
-      this.running = false;
+      this.running = false; this.startedAt = null;
       report.ms = now() - t0;
       this.last = report; this.lastAt = now();
     }

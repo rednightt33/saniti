@@ -1,4 +1,4 @@
-// EXEC-ALPHA-INDICATORS (2026-12-06): the lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency
+// EXEC-ALPHA-INDICATORS (2026-12-06): the lab Flow indicators FL53 EDGE Frequency Analyzer, FL54 EDGE Block Frequency
 // Anomaly, FL55 Foreign Strength and FL56 Broker Strength, registered from src/lab/index.ts with the kit, against values
 // computed by hand from a few broker rows (INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator", step 3). The page tests run
 // the public build, whose registry leaves the lab entries out, so their registry defaults are not merged here: every
@@ -23,7 +23,7 @@ const FA_ROWS = ctx([
   r(D[3], 'AA', 'Domestic', 'Regular', 0, 0, 8, 0, 2, 0)]);
 const fa0 = 10000 / 6 ** 3, fa1 = 2000 / 4 ** 3, fa3 = 800 / 2 ** 3;
 
-describe('FL53 Alpha Frequency Analyzer', () => {
+describe('FL53 EDGE Frequency Analyzer', () => {
   it('FA per candle by hand: all boards, a board filter, a candle without counts, the multiplier', () => {
     const o = computeFlow('FL53', FA_ROWS, { multiplier:1, avg:2, pct_window:2, pct:50 });
     expect(o.fa).toEqual([fa0, fa1, null, fa3]);
@@ -51,7 +51,7 @@ describe('FL53 Alpha Frequency Analyzer', () => {
   });
 });
 
-describe('FL54 Alpha Block Frequency Anomaly', () => {
+describe('FL54 EDGE Block Frequency Anomaly', () => {
   it("is FL53's FA with I62's rules on the same broker volume", () => {
     const p = { multiplier:1, average_length:2, accumulation_multiplier:1.1, z_length:2, z_threshold:0.5, spike_method:'FA Multiplier' };
     const o = computeFlow('FL54', FA_ROWS, p), vol = [10000, 2000, 5000, 800];

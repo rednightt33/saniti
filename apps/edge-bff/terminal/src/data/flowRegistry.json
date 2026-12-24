@@ -6580,7 +6580,7 @@
        "STD band"
       ]
      ],
-     "default": "rolling",
+     "default": "std",
      "terminal_only": true
     },
     {
@@ -9663,10 +9663,10 @@
   },
   {
    "id": "FL53",
-   "name": "Alpha Frequency Analyzer",
+   "name": "EDGE Frequency Analyzer",
    "family": "Transactions",
    "collections": [
-    "Alpha"
+    "EDGE"
    ],
    "place": "pane",
    "unit": "index",
@@ -9800,10 +9800,10 @@
   },
   {
    "id": "FL54",
-   "name": "Alpha Block Frequency Anomaly",
+   "name": "EDGE Block Frequency Anomaly",
    "family": "Transactions",
    "collections": [
-    "Alpha"
+    "EDGE"
    ],
    "place": "pane",
    "unit": "index",
@@ -9817,7 +9817,7 @@
     "vol_z",
     "fa_ratio"
    ],
-   "tip": "FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money). FA adalah volume dibagi jumlah transaksi pangkat tiga, seperti di Alpha Frequency Analyzer; batang oranye muncul menurut Spike Method: FA lebih dari 3 kali rata-ratanya, volume jauh di atas biasanya (z-score di atas 2), atau keduanya. Gunanya untuk dibandingkan dengan Alpha Block Money Anomaly, yang memakai harga penutupan sebagai pengganti jumlah transaksi.",
+   "tip": "FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money). FA adalah volume dibagi jumlah transaksi pangkat tiga, seperti di EDGE Frequency Analyzer; batang oranye muncul menurut Spike Method: FA lebih dari 3 kali rata-ratanya, volume jauh di atas biasanya (z-score di atas 2), atau keduanya. Gunanya untuk dibandingkan dengan EDGE Block Money Anomaly, yang memakai harga penutupan sebagai pengganti jumlah transaksi.",
    "params": [
     {
      "key": "boards",

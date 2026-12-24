@@ -32,7 +32,7 @@ import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, p
 import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
-/* ---- I61 Alpha Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
+/* ---- I61 EDGE Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
    port plus the HH/HL/LH/LL class of each confirmed swing and the structure state). As the Pine, bar by bar:
    - SMI = 200 x EMA(EMA(close - (highest(high, K) + lowest(low, K)) / 2, D), E) / EMA(EMA(highest - lowest, D), E)
      (K 14, D 5, E 5; missing where the range average is 0);
@@ -129,7 +129,7 @@ DRAWINGS.alpha_price_structure = (B: Bars, p0: Params) => {
   return d;
 };
 
-/* ---- I62 Alpha Block Money Anomaly: the user's Pine v6 "Nic - AHP Frequency Analyzer V2", ported as it is (the user's
+/* ---- I62 EDGE Block Money Anomaly: the user's Pine v6 "Nic - AHP Frequency Analyzer V2", ported as it is (the user's
    "A", 2026-12-06: the price source as the frequency proxy, the three spike methods, Volume Z-Score by default):
    - FA = volume / (source / divisor)^3 x the display multiplier (close, 1, 10^8), missing where the proxy is 0 or less;
    - FA average = SMA(FA, 55); FA / average where the average is above 0;
@@ -194,14 +194,14 @@ export function percentileLine(x: Series, n: number, q: number): Series {
 }
 const flag = (x: Series, line: Series): Series => x.map((v, i) => v === null || line[i] === null ? null : above(v, line[i] as number) ? 1 : 0);
 
-/* FL53 Alpha Frequency Analyzer (the user: "bisa dikalkulate dulu baru nanti di indikator tersebut kita bisa tambahkan
+/* FL53 EDGE Frequency Analyzer (the user: "bisa dikalkulate dulu baru nanti di indikator tersebut kita bisa tambahkan
    average line, rolling percentile"): FA, its average (SMA) and its rolling percentile line, each adjustable, and
    whether FA is above each line */
 registerFlow('FL53', (c, p) => {
   const { fa } = faOf(c, p), average = sma(fa, K.int(p.avg, 20)), pctl = percentileLine(fa, Math.max(2, K.int(p.pct_window, 40)), Number(p.pct));
   return { fa, average, pctl, above_avg: flag(fa, average), above_pctl: flag(fa, pctl) };
 });
-/* FL54 Alpha Block Frequency Anomaly (the user's "B ... jadi saya bisa contrast"): I62's rules on FL53's FA and the same
+/* FL54 EDGE Block Frequency Anomaly (the user's "B ... jadi saya bisa contrast"): I62's rules on FL53's FA and the same
    broker volume, so the orange bar of the two can be compared */
 registerFlow('FL54', (c, p) => {
   const { fa, vol } = faOf(c, p);
@@ -285,7 +285,7 @@ export { PINE_EPS, pineNe, pineLt } from '../calc/indicators';
 /** a whole-number parameter that def does not floor (its key is no length key): floored, or null below `min` */
 const whole = (v: unknown, min: number): number | null => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= min ? n : null };
 
-/* ---- I63 Alpha Stochastic: the user's Pine "Nic- Oscilator WT1 V5" (a WaveTrend), as it is:
+/* ---- I63 EDGE Stochastic: the user's Pine "Nic- Oscilator WT1 V5" (a WaveTrend), as it is:
    esa = EMA(close, 5 x tuner); d = EMA(|close - esa|, 5 x tuner); ci = (close - esa) / (0.015 x d) (missing where d is 0,
    the user's accepted assumption); WT1 = EMA(ci, 10 x tuner); WT2 = SMA(WT1, 3); middle = (OB + OS) / 2.
    The WT1 colour as the Pine's priority (wt1_color: 0 aqua, 1 purple on a WT1/WT2 cross between OS and OB, 2 yellow,
@@ -353,7 +353,7 @@ F.alpha_stochastic = def('alpha_stochastic', WT_OUTS, () => 'C', (B: Seg, p) => 
   return out;
 });
 
-/* ---- I64 Alpha Price Structure V2: the user's Pine "Nic - HH LL V4", as it is (not I61's rules):
+/* ---- I64 EDGE Price Structure V2: the user's Pine "Nic - HH LL V4", as it is (not I61's rules):
    - SMI = 200 x EMA(EMA(close - (highest(high, K) + lowest(low, K)) / 2, D), D) / EMA(EMA(highest - lowest, D), D),
      0 where that denominator is 0 or has no value yet (Pine: `denominator != 0 ? ... : 0.0`, a comparison with na is
      false); signal = EMA(SMI, E); crossDown / crossUp: SMI crosses its signal;
@@ -479,10 +479,10 @@ DRAWINGS.alpha_price_structure_v2 = (B: Bars, p0: Params) => {
   return d;
 };
 
-/* ---- I65 Alpha SMA Band: the user's Pine "Nic - SMA Percent Band (Adjustable)": SMA(close, length), the bands
+/* ---- I65 EDGE SMA Band: the user's Pine "Nic - SMA Percent Band (Adjustable)": SMA(close, length), the bands
    SMA x (1 +- width / 100). The Pine's alerts: close above the upper band, below the lower band, outside the band (0/1
    outputs: a percent band moves by (1 +- width) x a shift of the prices, so the Screener's close-vs-level forms, which
-   need a level that moves with the price, do not take it); and, as Alpha Volatile's flags (the user's "Sudah OK",
+   need a level that moves with the price, do not take it); and, as EDGE Volatile's flags (the user's "Sudah OK",
    2026-12-14), inside the band, leaving it (above the upper band on the bar, not on the bar before; below the lower band
    likewise) and coming back inside from above or below; distance_pct = (close - SMA) / SMA x 100. */
 DEFAULTS.alpha_sma_band = { sma_length: 50, band_pct: 1 };
@@ -510,7 +510,7 @@ F.alpha_sma_band = def('alpha_sma_band', SB_OUTS, () => 'C', (B: Seg, p) => {
   return out;
 });
 
-/* ---- I66 Alpha ATR Score: the user's Pine "Nic - ATR Score (All Alert States)":
+/* ---- I66 EDGE ATR Score: the user's Pine "Nic - ATR Score (All Alert States)":
    ratio = ATR / close with Pine's ta.atr (RMA of the true range; the first bar's true range is high - low, Pine's
    ta.tr(true)); score = the count of the last `lookback` bars (this one included) whose ratio is above this bar's, over
    lookback x 100, as the Pine counts it (a high score: the range is low against its own history, the Pine's "Liquid";
@@ -552,13 +552,13 @@ F.alpha_atr_score = def('alpha_atr_score', AS_OUTS, () => 'HLC', (B: Seg, p) => 
 });
 
 /* ==== EXEC-ALPHA-SMI-MTF (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A / 252 B"): lab ====
-   I67 Alpha SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
+   I67 EDGE SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
    V4 form `denominator != 0 ? 200 * emaEma(relative, D) / denominator : 0.0`, smiV2) and its EMA are computed on the bars
    of each of three timeframes (tf1 1h, tf2 4h, tf3 daily by default; 5m, 15m, 1h, 4h or daily) and put on the chart's
    bars by calc/mtf.ts (request.security with lookahead off: the last bar of the timeframe known by the chart bar's close;
    a lower timeframe gives its last bar inside the chart bar). Outputs: the three SMI and their EMA and the Pine's alerts
    as 0/1 (each SMI OB / OS / outside; SMI +1 and +2 both; all three; SMI +1 crossing SMI +2 with
-   both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for Alpha Stochastic). A
+   both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for EDGE Stochastic). A
    timeframe the input does not hold (not loaded, no file for the ticker) gives no value. The OB and OS lines are the
    Pine's `hline(input)`: guide levels of their parameters in the Terminal (indRegistry.json `guideParams`), not outputs:
    a series of a parameter's value says nothing a condition's value does not, and where it would be drawn follows the
@@ -643,3 +643,235 @@ export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
 }
 DEFAULTS.alpha_smi_mtf = SMI_MTF_DEFAULTS;
 F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
+
+/* ==== EXEC-CHART-PATTERNS F4 (the user 2026-12-17: "Gas both.", after the Terminal mockup v2): I68 Chart Patterns, lab ====
+   The EDGE pattern engine (apps/edge-bff/chartpatterns: 36 types, causal bar by bar, final test read 2026-12-17) on the
+   chart's candles. Every pattern is named "Potential ..." (the user 2026-12-17: "untuk setiap pattern kita harus menulis
+   bahwa ini potential").
+   Causal outputs (the Screener and the Backtest; the look-ahead gate): breakout_up and breakout_down, 1 on the bar a
+   pattern of that direction confirms its breakout (the engine's `times.confirmed`, known at that bar's close, the engine's
+   knownBy property), else 0; a reading the engine hides as a duplicate of another (`duplicateOf`) is not counted.
+   The Terminal's drawing (DRAWINGS `patterns`, never an output; painted by app/cpDraw.ts for app/indicators.ts
+   DrawingPrim): the area, the lines and zigzag, the name and the points (Bottom 1, Head ...) as labels, the target as a
+   dotted measured move ending in a "Target" label (CP82, mockup v1: one colour per family, the lines to the breakout bar,
+   no invalidation drawn: its level is in the card); hover lifts one pattern with a card, a click marks it
+   (CHART_INTERACTIONS C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
+   newest of the last 260 bars, "cumaujung2nya aja yang ada") or "Recent, one per move" (those three newest; a pattern
+   whose bars mostly overlap a newer or active one is another reading of the same move).
+   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 36 types of the
+   engine ticked in the settings (the registry's `hidden_types`, the list of the types left unticked; data/typeChoice.ts):
+   an unticked type is neither drawn nor counted in the outputs. Its quick choice All · Bullish · Bearish · None replaced
+   Direction ("yes"); a saved Direction Bullish or Bearish reads as the other column unticked (the registry's `was`).
+   Duplicates are left out before the types, as the Pattern Scan worker does (apps/pattern-worker patterns.ts): a reading
+   the engine holds as a duplicate stays out when the first of its group is of an unticked type.
+   T-R2 (the user: "bisa tambahkan yang achieve dan yang fail filter dan all di settingsnya nanti? jadi nant tidak perlu
+   terlalu penuh chartnya"; mockup v2 "Ok"): Status All · Active (forming, awaiting, confirmed) · Reached (target) ·
+   Failed (invalidation); expired and ambiguous only under All. The drawing only: an output is the breakout on its
+   confirmation bar, known at that bar's close, while Reached and Failed are known only on a later bar, so a Status on
+   the outputs would make a bar's value depend on later bars (the look-ahead gate); at the breakout every pattern is
+   confirmed (Active). "Active only" left Show for it: a saved "Active only" reads as Recent, one per move with Status
+   Active (the registry's `was`): that mode kept one pattern per move as Recent does, and drew the same patterns on 400
+   of 400 synthetic walks of 900 bars (Every pattern with Active: 202 of 400, 2.4 patterns drawn for 0.8). */
+import { scanPatterns, FLAG_V0, FLAG_V0_LOOSE, endKind, endReason, END_KINDS, END_WORDS } from '../../../chartpatterns/src/index.ts';
+/* the formula reads the profile and the unticked types (CP95, the user 2026-12-20: "Bagian terminal fully remove": the Textbook
+   filter went; a saved `textbook_only` is read by nothing, so every pattern shows); Show and Status only choose what the drawing
+   shows, so they are the drawing's defaults (CP_VIEW), not the formula's: the Backtest and the Screener record them as not
+   read by the calculation module (backtest-worker scripts/build-registry.mjs) and never probe or offer them */
+DEFAULTS.chart_patterns = { hidden_types: [], profile: 'Strict' };
+const CP_VIEW = { show: 'Every pattern', status: 'All' };
+/** what each Status draws (T-R2; CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti dipecah", "Setuju
+    usulan"): Active the stages before an ending, the others how a pattern ended (the engine's outcome.ts `endKind`: a failure
+    or an expiry before any breakout is Not broken out, never Failed or Expired); All draws every pattern */
+const CP_STATUS: Record<string, (x: any) => boolean> = {
+  Active: x => ACT_STAGES.has(x.stage),
+  ...Object.fromEntries(END_KINDS.map(k => [END_WORDS[k], (x: any) => endKind(x.stage, x.times.confirmed !== null) === k])),
+};
+/** the unticked types of the parameters (a list of the engine's type names; anything else hides none) */
+const cpHidden = (p: Params) => new Set(Array.isArray(p.hidden_types) ? p.hidden_types.filter((t: unknown) => typeof t === 'string') : []);
+const cpBars = (B: { O: ArrayLike<any>; H: ArrayLike<any>; L: ArrayLike<any>; C: ArrayLike<any>; V?: ArrayLike<any>; T?: ArrayLike<string> }, s: number, n: number) => {
+  const cut = (x: ArrayLike<any> | undefined) => Array.from({ length: n - s }, (_, i) => x && x.length > s + i ? x[s + i] : null);
+  const T = B.T && B.T.length >= n ? cut(B.T) as string[] : Array.from({ length: n - s }, (_, i) => 'b' + String(i).padStart(7, '0'));
+  return { T, O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
+};
+/* one scan serves the outputs and the drawing of the same bars (the Terminal asks both): the last scan is kept by the
+   close column it read, the key column (the engine reads the bar length from the keys: no tight flag under one hour,
+   EXEC-CHART-PATTERNS CP68 A, the user 2026-12-18: "No, terminal juga tetap hide it"), its length, its newest close and
+   the profile. The keys are the chart's own (app/indicators.ts BARS.T: the candles' time, data/timeframe.ts barKey
+   'YYYY-MM-DDTHH:MM' on an intraday chart, the date on D, W and M); bars without keys get 'b0000000', 'b0000001' ...,
+   which tell the engine no length, so every type is reported (padded: the engine wants keys in time order as text, and
+   'b10' before 'b9' made it refuse the bars as bad data) */
+let cpLast: { C: unknown; T: unknown; n: number; c: unknown; profile: string; res: any } | null = null;
+const cpScan = (bars: any, profile: string, C?: unknown, T?: unknown) => {
+  const n = bars.C.length, c = bars.C[n - 1];
+  if (C && cpLast && cpLast.C === C && cpLast.T === T && cpLast.n === n && cpLast.c === c && cpLast.profile === profile) return cpLast.res;
+  const res = scanPatterns(bars, profile === 'Loose' ? FLAG_V0_LOOSE : FLAG_V0);
+  if (C) cpLast = { C, T, n, c, profile, res };
+  return res;
+};
+F.chart_patterns = def('chart_patterns', ['breakout_up', 'breakout_down'], () => 'HLC', (B: Seg, p) => {
+  const up = Array.from({ length: B.N }, () => 0), dn = Array.from({ length: B.N }, () => 0);
+  if (B.N < 30) return { breakout_up: up, breakout_down: dn };
+  const res = cpScan(cpBars(B, 0, B.N), p.profile, B.C, B.T), hidden = cpHidden(p);
+  for (const x of res.patterns as any[]) if (!x.duplicateOf && !hidden.has(x.type) && x.times.confirmed !== null) (x.dir === 1 ? up : dn)[x.times.confirmed] = 1;
+  return { breakout_up: up, breakout_down: dn };
+});
+const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_flag: 'Bearish Flag', bullish_pennant: 'Bullish Pennant', bearish_pennant: 'Bearish Pennant',
+  bullish_tight_flag: 'Bullish Tight Flag', bearish_tight_flag: 'Bearish Tight Flag', double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top',
+  inverse_head_and_shoulders: 'Inverse Head and Shoulders', head_and_shoulders: 'Head and Shoulders', ascending_triangle_up: 'Ascending Triangle', ascending_triangle_down: 'Ascending Triangle',
+  descending_triangle_up: 'Descending Triangle', descending_triangle_down: 'Descending Triangle', symmetrical_triangle_up: 'Symmetrical Triangle', symmetrical_triangle_down: 'Symmetrical Triangle',
+  rectangle_up: 'Rectangle', rectangle_down: 'Rectangle', falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge', cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle',
+  cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', cup_short_handle: 'Cup with Short Handle', inverted_cup_short_handle: 'Inverted Cup with Short Handle',
+  rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop', drop_base_rally: 'Drop-Base-Rally', rally_base_drop: 'Rally-Base-Drop', continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
+  resistance_breakout: 'Resistance Breakout', support_breakdown: 'Support Breakdown' };
+/* EXEC-CHART-PATTERNS CP82 (the user 2026-12-18, after two reference pictures: "chart pattern masih kurang yang di terminal,
+   tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1 verification/pattern_scan/
+   mockup_i68_drawing_v1.html, its recommended switches: "Pakai rekomendasi"): one colour per family, whatever the drawing
+   order or the direction (before: EDGE's six series colours in turn, so a bullish pattern could be red). The families are
+   the Patterns list's (data/indRegistry.json I68 hidden_types groups; tests/calc/chart_patterns.test.ts holds the two
+   equal). The one place of these colours. */
+export const CP_FAMILIES: readonly { label: string; color: string; types: readonly string[] }[] = [
+  { label: 'Flag and pennant', color: '#e8890c', types: ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag'] },
+  { label: 'Continuation', color: '#7928ca', types: ['continuation_up', 'continuation_down'] },
+  { label: 'Base', color: '#17348c', types: ['rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] },
+  { label: 'Sideways channel', color: '#a16207', types: ['resistance_breakout', 'support_breakdown'] },
+  { label: 'Triangle and rectangle', color: '#2962ff', types: ['ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
+    'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge'] },
+  { label: 'Reversal', color: '#0e8f7e', types: ['double_bottom', 'double_top', 'triple_bottom', 'triple_top', 'inverse_head_and_shoulders', 'head_and_shoulders'] },
+  { label: 'Cup', color: '#c026d3', types: ['cup_and_handle', 'inverted_cup_and_handle', 'cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle'] },
+];
+const CP_FAMILY: Record<string, { label: string; color: string }> = Object.fromEntries(CP_FAMILIES.flatMap(f => f.types.map(t => [t, f])));
+/* the card's stage: an active one by its stage; a closed one by how it ended (CP83: Not broken out before any breakout) */
+const STAGE_TXT: Record<string, string> = { forming: 'Forming', awaiting: 'Awaiting breakout', confirmed: 'Breakout confirmed', reached: 'Target reached', failed: 'Failed', expired: 'Expired', no_breakout: 'Not broken out' };
+const ACT_STAGES = new Set(['forming', 'awaiting', 'confirmed']);
+type CpPt = [number, number];
+/** a stroke of a pattern: solid where the price drew it, dotted (`dash`) where it is the breakout line or projected */
+interface CpLine { i0: number; v0: number; i1: number; v1: number; dash: boolean; role: string }
+const cpLineAt = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index);
+const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price) / (l.b.index - l.a.index);
+/* CP82: one pattern's geometry in the scan's bar indices, as mockup v1 draws it (its generator's `draw`, view "Usulan"):
+   - the breakout bar `bi`: the confirmation's; before it, the newest bar for a pattern still in play (the target is drawn
+     from there, as before), else the last point (an ended one projects nothing);
+   - two lines (flags, pennants, triangles, wedges, rectangles, the sideways box): each from its first touch (the first high
+     on the upper line, the first low on the lower, the pole's points excepted; the box square from its start) to the
+     breakout bar, or to the apex where the lines meet before it; solid, the zigzag thinner; the area between them from the
+     later of the two first touches (CP90 (2), the user 2026-12-19: "ganti dengan your proposed kecuali yang diatas": a left
+     edge from one line's first touch to the other's shaded the move into the pattern), the wedges' from each line's own
+     first touch as before (the user kept them as they were: "Falling Wedge / Rising Wedge ... keep as is");
+   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
+     before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
+     the breakout line dotted;
+   - a measured move (continuation waves, tight flags; CP89, the user 2026-12-19 with a sketch: "Opsi D tapi yang di draw
+     hanya garis merah saja"): the pole, the breakout line dotted from the pole's end to the breakout bar, and the target as a
+     dotted leg from the breakout to the target's level (`leg`, half the breakout line's run, at least 3 bars); no correction
+     line and no area: the correction has no shape of its own (core.ts wave: two points only), and drawn straight and closed
+     to the breakout line it made a triangle the price did not draw;
+   - every other shape (reversals, cups): the zigzag solid, the breakout line (neckline, rim) dotted from the first point to
+     the breakout bar, a dotted leg from the last point to the breakout, the area its points closed to the line up to the
+     breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from where that leg crosses the neckline;
+   - a pole (flags, bases, continuation waves) solid: the price drew it (before: dotted).
+   Every pattern but a measured move keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"). */
+function cpShape(x: any, last: number) {
+  const up = x.dir === 1, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
+  const lead = an.find((a: any) => a.role === 'lead_in'), own = an.filter((a: any) => a.role !== 'lead_in');
+  const role = (r: string) => x.lines.find((l: any) => l.role === r);
+  const upper = role('upper'), lower = role('lower'), neck = role('neckline'), pole = role('pole');
+  const conf: number | null = x.times.confirmed, brk: number = x.levels.breakout, fe = own[own.length - 1].index;
+  /* CP89, CP90 (1): a continuation wave and a tight flag are measured moves (see above) */
+  const measured = /^continuation_|_tight_flag$/.test(x.type);
+  const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
+  const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
+  const fill: CpPt[] = [], lines: CpLine[] = [], seg = (i0: number, v0: number, i1: number, v1: number, dash: boolean, r: string) => lines.push({ i0, v0, i1, v1, dash, role: r });
+  let zig: CpPt[] = zigA.length > 1 ? zigA.map((a: any) => [a.index, a.price]) : [], zw = 2, nameAt: number = own[0].index;
+  if (upper && lower) {
+    let xe = bi;
+    const du = cpSlope(upper), dl = cpSlope(lower);
+    if (Math.abs(du - dl) > 1e-12) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
+    const touch = (k: 'H' | 'L') => own.find((a: any) => a.kind === k && !/^pole_/.test(a.role));
+    let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
+    if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
+    xe = Math.max(xe, ux, lx);
+    /* CP90 (2): the area from the later first touch of the two lines; a wedge's from each line's own (kept by the user) */
+    const fu = /_wedge$/.test(x.type) ? ux : Math.max(ux, lx), fl = /_wedge$/.test(x.type) ? lx : fu;
+    fill.push([fu, cpLineAt(upper, fu)], [xe, cpLineAt(upper, xe)], [xe, cpLineAt(lower, xe)], [fl, cpLineAt(lower, fl)]);
+    seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
+    if (!pole) nameAt = Math.min(ux, lx);
+    zw = 1.6;
+  } else if (/_base_/.test(x.type)) {
+    const e = own.find((a: any) => a.role === 'leg_end'), b = own.find((a: any) => a.role === 'base_low');
+    if (e && b) { const far = Math.abs(b.price - brk) > Math.abs(e.price - brk) ? b.price : e.price;
+      fill.push([e.index, brk], [bi, brk], [bi, far], [e.index, far]); seg(e.index, brk, bi, brk, true, 'neckline') }
+    zig = [];
+  } else {
+    const br = neck || (up ? upper : lower) || upper || lower, P = (i: number) => br ? cpLineAt(br, i) : brk;
+    let pts: CpPt[] = zigA.map((a: any) => [a.index, a.price]);
+    if (lead && zigA.length) {
+      const f = zigA[0], t = (P(lead.index) - lead.price) / ((f.price - lead.price) - (P(f.index) - P(lead.index)) || 1), cx = lead.index + t * (f.index - lead.index);
+      seg(lead.index, lead.price, f.index, f.price, false, 'lead_in');
+      if (t > 0 && t < 1) pts = [[cx, P(cx)], ...pts];
+      nameAt = lead.index;
+    }
+    const lastA = own[own.length - 1];
+    if (measured) zig = [];      // CP89, CP90 (1): no correction line, no area (the user's sketch: the pole, the breakout line, the leg)
+    else {
+      if (conf !== null && lastA.index < bi) seg(lastA.index, lastA.price, bi, brk, true, 'breakout_leg');
+      if (pts.length) fill.push(...pts, conf !== null ? [bi, brk] : [lastA.index, P(lastA.index)], [pts[0][0], P(pts[0][0])]);
+    }
+    const nx0 = Math.min(pts.length ? pts[0][0] : bi, br ? br.a.index : bi);
+    seg(nx0, P(nx0), bi, P(bi), true, br ? br.role : 'neckline');
+  }
+  if (pole) seg(pole.a.index, pole.a.price, pole.b.index, pole.b.price, false, 'pole');
+  /* the points TradingView names: the bottoms or tops of a double or triple, the shoulders and the head */
+  const word = /double|triple/.test(x.type) ? (/bottom/.test(x.type) ? 'Bottom' : 'Top') : '', hs = /head_and_shoulders/.test(x.type);
+  const named = hs ? own.filter((a: any) => /^(shoulder_left|head|shoulder_right)$/.test(a.role)) : word ? own.filter((a: any) => /^extreme_\d+$/.test(a.role)) : [];
+  const labels = named.map((a: any, j: number) => ({ i: a.index, v: a.price, label: word ? `${word} ${j + 1}` : ['Left shoulder', 'Head', 'Right shoulder'][j] ?? '', below: a.kind === 'L' }));
+  /* a measured move's leg: half the breakout line's run (the user's sketch: a short dotted leg to the label), at least 3 bars */
+  const leg = measured && pole ? Math.max(3, Math.round(0.5 * Math.max(0, bi - pole.b.index))) : 0;
+  return { fill, lines, zig, zw, nameAt, bi, labels, leg };
+}
+DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
+  const p: Params = { ...CP_VIEW, ...DEFAULTS.chart_patterns, ...p0 }, n = B.C.length;
+  /* `high`: the candles' highs, so the painter keeps a pattern's name clear of the candles under it (CP82); `low` and `close`
+     with it: the price axis widens to the targets in view over the candles' range (CP84 (1), app/cpDraw.ts cpAxis) */
+  const d: any = { marks: [], segments: [], shades: [], patterns: [], high: B.H, low: B.L, close: B.C };
+  let s = 0; while (s < n && !Number.isFinite(B.C[s] as number)) s++;
+  if (n - s < 30) return d;
+  const bars = cpBars(B as any, s, n);
+  let res; try { res = cpScan(bars, p.profile, s === 0 ? B.C : null, B.T) } catch { return d }
+  const last = n - 1 - s, ACT = ACT_STAGES;
+  const span = (x: any) => [x.times.start, x.times.confirmed ?? x.times.outcome ?? last];
+  const hidden = cpHidden(p), stages = CP_STATUS[p.status];
+  let ps = (res.patterns as any[]).filter(x => !x.duplicateOf && !hidden.has(x.type) && (!stages || stages(x)));
+  if (p.show !== 'Every pattern') {
+    /* one per move: a pattern whose bars mostly overlap one kept already is another reading of the same move (active and newer first) */
+    ps.sort((a, b) => (ACT.has(b.stage) ? 1 : 0) - (ACT.has(a.stage) ? 1 : 0) || span(b)[1] - span(a)[1]);
+    const one: any[] = [];
+    for (const x of ps) { const [a0, a1] = span(x); if (!one.some(y => { const [b0, b1] = span(y); return Math.min(a1, b1) - Math.max(a0, b0) > 0.4 * Math.min(a1 - a0, b1 - b0) })) one.push(x) }
+    ps = one.filter(x => span(x)[1] > last - 260).slice(0, 3);
+  }
+  ps.sort((a, b) => span(a)[0] - span(b)[0]);
+  ps.forEach((x, k) => {
+    const I = (i: number) => s + i, P = (q: CpPt): CpPt => [I(q[0]), q[1]], g = cpShape(x, last), fam = CP_FAMILY[x.type] ?? { label: '', color: CP_FAMILIES[0].color };
+    /* CP83: a closed pattern says how it ended beside its name and why on its card; one that ended before its breakout has
+       no target and no invalidation (the levels it never came to) */
+    const confirmed = x.times.confirmed !== null, ended = endKind(x.stage, confirmed), noBreak = ended === 'no_breakout';
+    const stage = ended === null ? '' : ' · ' + (ended === 'reached' ? 'target reached' : END_WORDS[ended].toLowerCase());
+    const L = x.levels, bx = I(g.bi);
+    /* CP82: no invalidation is drawn (the reference shows none); its level stays in the hover card (`info`).
+       CP85 (3) B, saved with the chart: `key`, the engine's id of the pattern, its type and the bar keys (dates, or dates and
+       times) of its points, never their indices ("Pola dikenali dari jenisnya dan tanggal titik-titiknya, jadi tetap dikenali
+       walaupun data bertambah"); `t0` and `t1` the bar keys of its start and of its breakout, end or newest bar, for the list
+       of hidden patterns (app/cpHide.ts) */
+    d.patterns.push({ g: k, key: x.id, t0: bars.T[x.times.start] ?? null, t1: bars.T[span(x)[1]] ?? null,
+      type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
+      closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
+      why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
+      fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
+      nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,
+      target: L.target !== null && !noBreak ? { i: bx, v0: L.breakout, v1: L.target, ...(g.leg ? { i1: bx + g.leg } : {}) } : null,
+      /* CP88 B (the user 2026-12-19: "Pakai opsi B"): a pattern that never broke out has no target (CP83) unless it is
+         selected: then the target it would have had, marked "if broken" (the engine's conditional level, M959) */
+      ifTarget: L.target !== null && noBreak ? { i: bx, v0: L.breakout, v1: L.target, ...(g.leg ? { i1: bx + g.leg } : {}) } : null,
+      info: { breakout: L.breakout, target: noBreak ? null : L.target, inval: noBreak ? null : L.invalidation, close: bars.C[last] } });
+  });
+  return d;
+};

@@ -107,7 +107,7 @@ export const TEST_FORMS = {
   event_output: { ops: EVENT_OPS, with: true },
   event_instance: { ops: EVENT_OPS },
   event_vs_ma: { ops: EVENT_OPS, defaults: ['ma', 'length'] },
-  // EXEC-PINE-INDICATORS (the user 2026-11-23, Alpha KAMA "1a", "2a"): an output with categories (indRegistry outs[].
+  // EXEC-PINE-INDICATORS (the user 2026-11-23, EDGE KAMA "1a", "2a"): an output with categories (indRegistry outs[].
   // categories): in one of the chosen categories (transform in_categories), and changed from one category to another,
   // several changes joined by OR, within N sessions (transform category_change). `gt` is the form's one operator ("is").
   state_category: { ops: ['gt'], needs: 'categories', defaults: ['categories'] },
@@ -198,7 +198,7 @@ export const PROBE = Object.freeze({
     // break_every and measures the window at the user's `tolerance`. The factors span the actions in the data
     // (stockbit_corporate_action, 2026-11-26: splits up to 1:100, so the old prices up to 100 times the new; reverse
     // splits up to 100000:1, so down to 1e-5; RDTX's unrecorded 1:20 of 2026-11-24). Re-check round 3 (H3-1): every size
-    // the data holds, not a sample of them (a 10:1 or 20:1 reverse split held Alpha KAMA at its other sources longer than
+    // the data holds, not a sample of them (a 10:1 or 20:1 reverse split held EDGE KAMA at its other sources longer than
     // the 5:1 the set had): 1:100, 1:50, 1:25, 1:20, 1:10, 1:2, 2:1, 5:1, 10:1, 20:1, 25:1, 100000:1
     break_factors: Object.freeze([100, 50, 25, 20, 10, 2, 0.5, 0.2, 0.1, 0.05, 0.04, 1e-5]), break_every: 111,
     // H3-2: a break planted every real_every bars misses the worst position by a few bars (RSI 1-3 bars past its window
@@ -206,7 +206,7 @@ export const PROBE = Object.freeze({
     // never left unmarked inside it
     window_margin: 0.05,
     // and on the Terminal's real-price fixtures (apps/edge-bff/terminal/tests/calc/fixtures: a stock pinned at its floor
-    // for years, GOTO, holds a recursion such as Alpha KAMA's longer than any shape; H2-1): a break every real_every bars
+    // for years, GOTO, holds a recursion such as EDGE KAMA's longer than any shape; H2-1): a break every real_every bars
     // from real_from while real_margin bars follow it, the measure of tests/core/reach.test.mjs
     real_from: 60, real_every: 97, real_margin: 300,
   }),
@@ -289,7 +289,7 @@ export function scaleOf(s) { const v = finite(s).map(Math.abs).sort((a, b) => a 
 /** other[i] equals f(base[i]) on every bar from unit_from on where both are finite, the two have the same finite bars
     (on every bar), and there are at least min_common_bars such bars; equality within unit_tolerance x the larger
     magnitude. A unit is a property of the series once its start has decayed (ERRORS M555): a recursion that starts
-    from 0 rather than from the first price (the Pine `nz(x[1])` start, Alpha KAMA I58) is a price level that only reaches
+    from 0 rather than from the first price (the Pine `nz(x[1])` start, EDGE KAMA I58) is a price level that only reaches
     the shifted level after some hundred bars, so its values are compared on the second half of the fixture (bar 2000 of
     4000), where such a start has decayed below the tolerance. Every released output's unit is the same either way (the
     registry check of 2026-11-23). The scaled and shifted inputs
@@ -365,7 +365,7 @@ export function reachProbe(run, outputs) {
     history: 'recursive', the existing class whose lookback is the whole history and whose start's effect ends (a state
     the start left out is rebuilt by a later swing, compression or band exit), rather than 'cumulative' (a level that
     depends on the start forever, which the page notes as such). Its reach is not bounded by a parameter (the last swing
-    of Alpha Divergence can be a year old), and the contract has no window longer than the first valid bar. */
+    of EDGE Divergence can be a year old), and the contract has no window longer than the first valid bar. */
 export const reachClass = (cutClass, beyond) => cutClass === 'window' && beyond > 0 ? 'recursive' : cutClass;
 
 /* ---- the effective window (UD55; the user 2026-11-25, "3. Ok boleh": option (a) at 0.1 %; src/core/effective.ts) ----
@@ -379,7 +379,7 @@ export const reachClass = (cutClass, beyond) => cutClass === 'window' && beyond 
    0.1 % (EMA 20: 67 sessions on DEWI against 44), and the decay of a recursion is geometric, so a hundred times the
    tolerance covers a gap a hundred times larger. A price break is a larger gap than a cut, and a split far larger than
    1:2 a gap no margin bounds (re-check round 2, H2-1: a 1:20 split moved EMA, MACD and ADX past their window, a 5:1
-   reverse split on GOTO, pinned at its floor, held Alpha KAMA 688 moving bars against 140): so the probe also plants
+   reverse split on GOTO, pinned at its floor, held EDGE KAMA 688 moving bars against 140): so the probe also plants
    breaks of every size the data holds (PROBE.effective.break_factors) on the shapes and on the eight real-price
    fixtures, measured at the user's tolerance, and the window is the most moving bars any cut or break still differs
    on. The eight fixtures test both at 0.1 % at every measured setting (tests/core/reach.test.mjs). An
@@ -465,8 +465,16 @@ export function effectiveProbe(run, outputs, fieldsOf) {
     if (x.decay > r.decay) { r.decay = x.decay; r.decayAt = at }
     if (x.end > r.end) { r.end = x.end; r.endAt = at }
   };
-  E.shapes.forEach((shape, k) => {
-    const B = shapeFixture(shape, E.seed + k), full = run(B);
+  // the full histories first: an output whose values there are all whole numbers is 'discrete' (EFFECTIVE_REASONS: a
+  // whole-number value gets no window, whatever the cuts and breaks show), so when every output is whole on every shape
+  // and on every real fixture's own history the cuts and breaks are not run. They are the probe's cost (about 1,800 runs
+  // of the formula per configuration), which an expensive formula (the chart-pattern engine, about 0.26 s a run: ERRORS
+  // M837) cannot pay; the result is the same for every output of the committed registry (npm run registry:check). An
+  // output with one fractional value on any of them takes the whole probe, as before.
+  const shapes = E.shapes.map((shape, k) => { const B = shapeFixture(shape, E.seed + k); return { shape, k, B, full: run(B) } });
+  const wholeOn = fulls => outputs.every(o => { let n = 0; for (const f of fulls) for (const v of f[o]) if (isN(v)) { if (!Number.isInteger(v)) return false; n++ } return n > 0 });
+  if (wholeOn(shapes.map(x => x.full)) && wholeOn(REAL_BARS().map(({ bars }) => run(bars)))) return Object.fromEntries(outputs.map(o => [o, { bars: null, reason: 'discrete', at: null }]));
+  shapes.forEach(({ shape, B, full }) => {
     const mv = Object.fromEntries(outputs.map(o => [o, movingBars(B, fieldsOf(o))]));
     const tol = Object.fromEntries(outputs.map(o => [o, E.probe_tolerance * scaleOf(full[o])]));
     for (const o of outputs) for (const v of full[o]) if (isN(v)) { res[o].values++; if (!Number.isInteger(v)) res[o].whole = false }

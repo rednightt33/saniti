@@ -161,6 +161,19 @@ def database():
             # EXEC-TERMINAL-ALERTS A3: the alerts, their log and settings; the alerts as a right of the plan (UD324, UD336)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_010_edge_bff_alerts.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_011_edge_bff_alert_rights.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_013_edge_bff_alerts_tab.sql').read_text())   # A8: the Alerts tab
+            # EXEC-CHART-PATTERNS CP56, CP57: Pattern Scan's stored results and the port's events
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_020_edge_bff_pattern_scan.sql').read_text())
+            # EXEC-CHART-PATTERNS CP58 A: the Pattern Scan tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql').read_text())
+            # EXEC-CHART-PATTERNS PS-R3, CP63: the 15m timeframe in the stored results and the port's events
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
+            # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
+            # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_010_edge_bff_alert_deliver_at.sql').read_text())
+            # EXEC-REFINE-17DEC RF36 (UD500 A): the drawings per layout, the layouts' drawings_inherit
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

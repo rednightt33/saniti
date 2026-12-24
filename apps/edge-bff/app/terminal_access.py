@@ -224,17 +224,22 @@ def headers(settings, p):
 _guards = {}
 
 
-def guard(base):
+def guard(base, relays=True):
     """A dependency: the principal of `base` (an auth.need(...) dependency), after refusing a request that carries a
     header edge-bff sets itself (RESERVED). Every route that calls terminal-api depends on it (the route walk of
-    tests/test_terminal_access.py finds it in the dependant tree)."""
-    if base not in _guards:
+    tests/test_terminal_access.py finds it in the dependant tree). `relays` says whether the route's answer carries what
+    terminal-api answered (the proxy, the page files, the examples, Broker P&L): those are the routes the relay walk of
+    tests/test_decisions_small.py plants private values into. A route that reads terminal-api only for itself, with the
+    owner's headers, and answers from elsewhere (Pattern Scan: the data versions of /state; the worker's and the store's
+    answers) passes relays=False and proves its answers clean in its own tests (ERRORS M852)."""
+    if (base, relays) not in _guards:
         async def terminal_guard(request: Request, p=Depends(base)):
             refuse_reserved(request)
             return p
         terminal_guard.terminal_guard = True
-        _guards[base] = terminal_guard
-    return _guards[base]
+        terminal_guard.terminal_relay = relays
+        _guards[(base, relays)] = terminal_guard
+    return _guards[(base, relays)]
 
 
 def refuse_reserved(request):

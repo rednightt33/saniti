@@ -189,6 +189,79 @@ export function measure(opts = {}) {
     }
   }
 
+  /* KS-36 (EXEC-REFINE-17DEC RF22; UI_TABLES_LAYOUT.md L9): a row of controls that wraps keeps its lines on one start
+     edge (no group alone at the far side of a line, no line starting at another edge than the line above it), and a group
+     of controls (a segmented control, a radio group, a tab list, or a flex row of controls only) is never split across
+     lines. Measured at every width the probe runs (--widths laptop: 1152 to 1536 px in 32 px steps, 1280 and 1366). The
+     sticky heads' part (rows showing above or inside a stuck head) needs scrolling: slop_probe.mjs stickyBands. */
+  const isCtl = k => k.matches('button,select,input:not([type="hidden"]),textarea,[role="button"],[role="radiogroup"],[role="tablist"],[role="group"],.seg') || !!k.querySelector('button,select,input:not([type="hidden"])');
+  const inFlow = k => !/^(absolute|fixed)$/.test(getComputedStyle(k).position);
+  const linesOf = kids => {
+    const q = kids.map(k => ({ k, r:k.getBoundingClientRect() })).filter(x => x.r.width > 0 && x.r.height > 0).sort((a, b) => a.r.top - b.r.top);
+    const out = [];
+    // one flex line: the items' heights overlap (a line's items share its cross axis, whatever their alignment); the next
+    // line starts below the previous one's tallest item
+    for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1);
+      if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.right = Math.max(l.right, x.r.right); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) }
+      else out.push({ items:[x], top:x.r.top, bottom:x.r.bottom, left:x.r.left, right:x.r.right }) }
+    return out;
+  };
+  for (const el of all) {
+    const s = getComputedStyle(el);
+    if (!s.display.includes('flex') || s.flexDirection.startsWith('column') || s.flexWrap !== 'wrap') continue;
+    const kids = [...el.children].filter(visible).filter(inFlow);
+    if (kids.length < 2 || kids.filter(isCtl).length < 1) continue;
+    const lines = linesOf(kids);
+    if (lines.length < 2) continue;
+    const off = Math.max(...lines.map(l => Math.abs(l.left - lines[0].left)));
+    if (off > 1.5) add('KS-36', 'control-row-lines-apart', 'fail', el, off, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 14) || label(x.k)).join(' + ')).join(' / '));
+  }
+  for (const g of all) {
+    const s = getComputedStyle(g);
+    if (!s.display.includes('flex') || s.flexDirection.startsWith('column')) continue;
+    const kids = [...g.children].filter(visible).filter(inFlow);
+    /* a labelled control (its label and its control) is one group too; a row of chips or of buttons alone (a legend, quick
+       picks, templates) is a list that may wrap, not a group */
+    const lab = k => k.matches('label,.lbl') || (!isCtl(k) && !k.children.length && !!textOf(k));
+    const group = g.matches('.seg,[role="radiogroup"],[role="tablist"]') || (kids.length >= 2 && kids.length <= 3 && kids.some(lab) && kids.some(isCtl)
+      && kids.every(k => lab(k) || k.matches('button,select,input:not([type="hidden"]),.seg,[role="radiogroup"],[role="tablist"]')));
+    if (!group || kids.length < 2) continue;
+    const lines = linesOf(kids);
+    if (lines.length > 1) add('KS-36', 'control-group-split', 'fail', g, lines.length, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 12)).join(' ')).join(' / '));
+  }
+
+  /* KS-34 (ERRORS M851, the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan alignment horizontally
+     dan vertically"): an icon alone in a badge (a box of at most 48 px drawn as a shape: rounded with a fill, a border or a
+     shadow) sits in its middle on both axes. The icon's drawn box is its shapes' (each SVG shape's box on the screen, half
+     its stroke around it), so an icon whose own drawing is off its viewBox is caught too, as is a default button padding
+     that pushes it aside (M851: 3 px). More than 1 px off on either axis fails. */
+  for (const el of all) {
+    if (el instanceof SVGElement) continue;
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (r.width < 8 || r.height < 8 || r.width > 48 || r.height > 48 || ownText(el)) continue;
+    const bg = rgba(s.backgroundColor), shaped = parseFloat(s.borderTopLeftRadius) > 0 &&
+      ((bg && bg.a > 0) || parseFloat(s.borderTopWidth) > 0 || (s.boxShadow && s.boxShadow !== 'none'));
+    if (!shaped) continue;
+    const kids = [...el.children].filter(visible);
+    if (kids.length !== 1 || !(kids[0] instanceof SVGSVGElement || kids[0] instanceof HTMLImageElement)) continue;
+    const ink = inkBox(kids[0]);
+    if (!ink) continue;
+    const dx = (ink.left + ink.right) / 2 - (r.left + r.width / 2), dy = (ink.top + ink.bottom) / 2 - (r.top + r.height / 2);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 1)
+      add('KS-34', 'icon-off-centre-in-badge', 'fail', el, Math.max(Math.abs(dx), Math.abs(dy)), `${textOf(el)} (dx ${r1(dx)}, dy ${r1(dy)})`);
+  }
+
+  /* KS-35 (ERRORS M850, the user 2026-12-17: "di alert box masih ada tulisan {{}}?"): a template's codes ({{ticker}}) shown
+     where the person reads words: in a text, a field's value or its placeholder. */
+  const CODE = /\{\{\s*[\w.]+\s*\}\}/;
+  for (const el of all) {
+    if (el instanceof SVGElement) continue;
+    const field = el.matches('input,textarea') ? (el.value || el.placeholder || '') : '';
+    const own = ownText(el) ? [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ') : '';
+    const hit = (field.match(CODE) || own.match(CODE) || [])[0];
+    if (hit) add('KS-35', 'template-code-shown', 'fail', el, 0, `${hit} in ${textOf(el) || field.slice(0, 60)}`);
+  }
+
   // KS-08: one text drawn over another (the drawn parts of the text boxes of two elements that are not each other's
   // ancestor: a row scrolled out of its list or a clamped line is not drawn, R23)
   const boxes = all.filter(ownText).map(el => ({ el, rs:drawnTextRects(el) })).filter(b => b.rs.length);
@@ -202,8 +275,72 @@ export function measure(opts = {}) {
     }
     if (best > 2) add('KS-08', 'text-over-text', 'fail', A.el, best, `${textOf(A.el)} | ${textOf(B.el)}`);
   }
+
+  /* KS-01: a closed select that cuts its choice (its text is not in the page's own text boxes): the chosen text's width in the
+     select's font against its room, the browser's arrow (about 18 px) left out where the page draws it itself */
+  const pen = document.createElement('canvas').getContext('2d');
+  for (const el of all) {
+    if (!(el instanceof HTMLSelectElement) || el.multiple || el.size > 1 || !el.selectedOptions[0]) continue;
+    const s = getComputedStyle(el); pen.font = s.font;
+    const need = pen.measureText(el.selectedOptions[0].textContent.trim()).width, room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 18);
+    if (need > room + 1) add('KS-01', 'select-choice-cut', 'look', el, need - room, el.selectedOptions[0].textContent.trim());
+  }
+
+  /* KS-40 (EXEC-REFINE-23DEC D18, D20): a table's columns, as drawn. The gap between two columns is the median over the rows of
+     the empty room from one cell's content to the next one's; a head stands on the edge its figures share (its sort mark and
+     its info icon left out). A row, a head and a cell are counted as drawn, so a hidden column is no column. */
+  for (const t of all) {
+    if (!(t instanceof HTMLTableElement) || !t.tHead) continue;
+    const rows = [...t.tBodies].flatMap(b => [...b.rows]).filter(r => r.getBoundingClientRect().height > 4 && ![...r.cells].some(c => c.colSpan > 1) && getComputedStyle(r).display === 'table-row').slice(0, 40);
+    const head = [...t.tHead.rows].pop();
+    if (rows.length < 3 || !head || rows.some(r => r.cells.length !== head.cells.length) || [...head.cells].some(c => c.colSpan > 1) || getComputedStyle(head).display !== 'table-row') continue;
+    // a pill, a badge or a circle is drawn to its own edge, not to its text's
+    const boxed = n => { const c = getComputedStyle(n), bg = rgba(c.backgroundColor); return (bg && bg.a > 0.02) || (parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none' && (rgba(c.borderLeftColor)?.a ?? 0) > 0.02) };
+    const ink = (cell, marks) => {
+      let l = Infinity, r = -Infinity;
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (n.nodeType === 3) {
+          if (!n.textContent.trim() || !n.parentElement || getComputedStyle(n.parentElement).visibility === 'hidden' || (marks && /^\s*[▲▼↑↓]\s*\d?\s*$/.test(n.textContent))) continue;
+          const g = document.createRange(); g.selectNodeContents(n);
+          if (marks) { const m = n.textContent.search(/\s*[▲▼↑↓]\s*\d?\s*$/); if (m > 0) g.setEnd(n, m) }
+          for (const q of g.getClientRects()) if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) }
+        } else if (!marks && (n instanceof SVGSVGElement || n instanceof HTMLImageElement || n instanceof HTMLCanvasElement || boxed(n))) { const q = n.getBoundingClientRect(); if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) } }
+      }
+      const b = cell.getBoundingClientRect();
+      return l < r ? [Math.max(l, b.left), Math.min(r, b.right)] : null;
+    };
+    const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
+    const cols = [...head.cells].map((h, k) => ({ h, x:rows.map(r => (r.cells[k] && r.cells[k].offsetWidth > 1 ? ink(r.cells[k]) : null)) })).filter(c => c.x.filter(Boolean).length >= 3);
+    const gaps = cols.slice(1).map((c, k) => med(c.x.map((q, i) => (q && cols[k].x[i] ? q[0] - cols[k].x[i][1] : null)).filter(v => v !== null).concat([]))).filter(v => v !== undefined);
+    if (gaps.length >= 2) {
+      const d = Math.max(...gaps) - Math.min(...gaps);
+      if (d > 24) add('KS-40', 'column-gaps-uneven', 'look', t, d, gaps.map(v => Math.round(v)).join(' '));
+    }
+    for (const { h, x } of cols) {
+      const hd = ink(h, true); if (!hd) continue;
+      const ls = x.filter(Boolean).map(q => q[0]), rs = x.filter(Boolean).map(q => q[1]), dl = Math.max(...ls) - Math.min(...ls), dr = Math.max(...rs) - Math.min(...rs);
+      if (dr <= 1 && dl > 1 && Math.abs(hd[1] - med(rs)) > 2) add('KS-40', 'head-off-its-figures', 'fail', h, Math.abs(hd[1] - med(rs)));
+      else if (dl <= 1 && dr > 1 && Math.abs(hd[0] - med(ls)) > 2) add('KS-40', 'head-off-its-figures', 'look', h, Math.abs(hd[0] - med(ls)));
+    }
+  }
   return out;
 
+  /** an icon's drawn box on the screen: an SVG's shapes (half the stroke around each), an image's box */
+  function inkBox(icon) {
+    if (icon instanceof HTMLImageElement) return icon.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const sh of icon.querySelectorAll('circle,ellipse,path,line,rect,polyline,polygon,use,text')) {
+      let bb; try { bb = sh.getBBox() } catch { continue }
+      const m = sh.getScreenCTM(); if (!m || (!bb.width && !bb.height)) continue;
+      const cs = getComputedStyle(sh), half = cs.stroke && cs.stroke !== 'none' ? (parseFloat(cs.strokeWidth) || 0) / 2 : 0;
+      for (const [px, py] of [[bb.x - half, bb.y - half], [bb.x + bb.width + half, bb.y - half], [bb.x - half, bb.y + bb.height + half], [bb.x + bb.width + half, bb.y + bb.height + half]]) {
+        const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f;
+        x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y);
+      }
+    }
+    return x0 < x1 && y0 < y1 ? { left:x0, top:y0, right:x1, bottom:y1 } : icon.getBoundingClientRect();
+  }
   function* ancestors(el) { for (let a = el.parentElement; a && a !== document.body.parentElement; a = a.parentElement) yield a }
   function rgba(str) {
     const m = str.match(/rgba?\(([^)]+)\)/); if (!m) return null;

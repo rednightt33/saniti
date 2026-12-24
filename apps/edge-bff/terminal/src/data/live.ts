@@ -274,7 +274,7 @@ async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timef
 }
 
 /* EXEC-ALPHA-SMI-MTF F1 (UD252): one timeframe's bars of a ticker for an indicator that reads timeframes besides the
-   chart's (Alpha SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
+   chart's (EDGE SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
    checked job as the chart's (the browser's file cache holds the bytes: a second ask downloads nothing). null when the
    ticker has none of that timeframe or the plan does not hold it (the indicator's line is then empty and says why). The
    last FRAME_CAP asked are kept for the page's life. */
@@ -520,12 +520,18 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const firstCandleOn = (d: string) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < d) lo = m + 1; else hi = m } return lo };
   const barOf = (d: string) => intraday ? (N ? dates[Math.min(firstCandleOn(d), N - 1)] : null) : candleOf(d, groups, sessions);
   /* the daily figures on the candles: a session's values on the candles that show it (dayOf), its broker rows' first and
-     last session as candle indices */
+     last session as candle indices. EXEC-REFINE-17DEC RF49 (ERRORS M1012): one plain loop per combination; the typed array's
+     `from` with a function per candle held the page 134-142 ms at a 15M switch (AALI, 6,065 candles), the loop 10 times less */
   const onTheCandles = <T extends { combos: any[]; flowFrom: number; flowTo: number; flow?: any }>(b: T): T => {
     if (!dayOf) return onAllCandles(b, N);
     let from = N, to = -1;
     dayOf.forEach((d, i) => { if (d >= 0 && d >= b.flowFrom && d <= b.flowTo) { if (i < from) from = i; to = i } });
-    return { ...b, flowFrom:from, flowTo:to, combos:b.combos.map(c => ({ ...c, net:Float64Array.from(dayOf, d => d >= 0 ? c.net[d] || 0 : 0) })) };
+    const n = dayOf.length;
+    return { ...b, flowFrom:from, flowTo:to, combos:b.combos.map(c => {
+      const src = c.net, out = new Float64Array(n);
+      for (let i = 0; i < n; i++) { const d = dayOf[i]; if (d >= 0) out[i] = src[d] || 0 }
+      return { ...c, net:out };
+    }) };
   };
 
   /* IHSG for Statistics → Relative performance; sessions before its first close take its first close */
@@ -629,7 +635,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,
-    dailyClose:{ d:sessions, c:rows.map(r => r.c) },                       // EXEC-INV-AUTO: the Corr. of Broker inventory's defaults
+    // EXEC-INV-AUTO: the Corr. of Broker inventory's defaults; EXEC-REFINE-23DEC D22: the candles of the Broker inventory window
+    dailyClose:{ d:sessions, c:rows.map(r => r.c), o:rows.map(r => r.o), h:rows.map(r => r.h), l:rows.map(r => r.l) },
     through: files.through,
     // EXEC-INTRADAY-FEATURES C3-C4: the timeframes the ticker has, and on an intraday chart the daily sessions behind
     // the daily figures, the session each candle shows (dayOf) and the timeframe's bars per year

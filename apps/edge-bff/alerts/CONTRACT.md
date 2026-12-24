@@ -45,21 +45,33 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event
-  operator `crosses` (either way) and the test kind `channel`). The thirteen conditions of the dialog map onto it:
+  operator `crosses` (either way) and the test kind `channel`). The fifteen conditions of the dialog map onto it:
 
   | Dialog | Grammar |
   |---|---|
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
+  | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
-  | a signal (Alpha, candle pattern, Flow flag) | event on the output `crosses_above` 0.5, `within: 1` ("Appears") |
+  | a signal (EDGE, candle pattern, Flow flag) | event on the output `crosses_above` 0.5, `within: 1` ("Appears") |
   | a state that lasts | window `streak` N on state `gt` 0.5 ("Holds for N bars"); "Starts" = the signal case |
   | a category changes | transform `category_change` / `in_categories` (From … To …) |
 
-  An indicator in a `test` keeps the parameters it was made with (7B); the chart changing them later does not change
-  the alert.
+  An indicator in a condition follows the indicator's settings on the chart (UD464 nomor 5, the user 2026-12-19: "alert should
+  stick to value"; replacing 7A/7B; EXEC-ALERT-LAYOUTS L1). A condition names the chart's indicator each of its sources was
+  read from: `src: [{at, iid, layout_id?}]`, `at` the source's place in the condition ("test.signal.lhs", "subject"), `iid`
+  the indicator's id on the chart (16 lowercase hexadecimal digits, kept with its settings in `ml.ind.v1`; a pane
+  indicator's is its pane's id), `layout_id` the layout it is in (absent: the chart without a layout). It is edge-bff's
+  alone: edge-bff checks it (each place an indicator or Flow source of the condition, each once, at most 8), keeps it
+  through the worker's normalization and leaves it out of the worker's check and feed. When that indicator's settings
+  change on a page of that layout, the Terminal sends the alert the new settings (PATCH conditions: the settings the source
+  holds, each the indicator's now; the default name and message with the new title), on every ticker; the worker reads
+  the alert anew. A copy of the layout, or another tab, never sends its own settings back on an unrelated save (only an
+  indicator whose settings changed on that page is followed). Removing the indicator asks first and deletes its alerts;
+  deleting the layout counts and deletes them with its drawings' (LAYOUT_ALERTS). An alert made before L1 (no `src`) keeps
+  the parameters it was made with.
 
   The worker checks a test with the grammar's binding (every reference resolved, its parameters completed and capped, the
   sides' units comparable, the channel's and the cross's own rules), not with the Screener's catalog of offered forms, and
@@ -67,7 +79,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   per transaction or a price level, no cross of lots against a fixed number) keep a screen of many stocks comparable and
   are not applied to one stock's alert (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and the
   Flow indicators). A universe attribute, a cross-section value or rank is refused (a screen-date value), as a Flow entry
-  with no per-bar value. The dialog builds its tests from `apps/edge-bff/terminal/src/app/alertModel.ts`;
+  with no per-bar value. A parameter's choices are the registry's own, the ones the chart computes (`oneStock` in the
+  grammar's limits and the registry's `ParamOptions`, EXEC-ALERT-LAYOUTS L7, ERRORS M908 A-01): the Screener's narrowing
+  of them (P17 a, VWAP without Session) is for a screen and is not applied to an alert, so VWAP Session reads as on the
+  chart. The dialog builds its tests from `apps/edge-bff/terminal/src/app/alertModel.ts`;
   `apps/alert-worker/tests/dialog-contract.test.ts` checks that every test it can build passes the worker.
 
 - **`drawing`**: `{ "kind": "drawing", "subject": <Side>, "op": <op>, "drawing": <DrawingRef> }`. The subject is a price
@@ -77,13 +92,24 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   channel, rectangle or price range; `crosses` with `level` for a fib retracement; `target_hit`, `stop_hit` for a long
   position.
 
-  `DrawingRef = { "set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "…", "level"?: 0.618 }`.
+  `DrawingRef = { "set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "…", "level"?: 0.618, "layout_id"?: "lay_<32 hex>" }`.
 
-  The alert follows the drawing (decision 5): edge-bff reads the drawing's current geometry from
-  `edge_bff.terminal_drawings` whenever the worker asks for the alert, so moving the drawing moves the alert. Removing the
-  drawing removes the alert: the Terminal asks first ("This drawing is used in an alert. Remove it anyway?"), and the
-  server removes the alerts of every drawing a `PUT /api/v1/terminal/drawings/{ticker}/{set_id}` no longer holds, so the
-  rule holds from any client.
+  The alert follows the drawing (decision 5): edge-bff reads the drawing's current geometry whenever the worker asks for
+  the alert, so moving the drawing moves the alert. Removing the drawing removes the alert: the Terminal asks first ("This
+  drawing is used in an alert. Remove it anyway?"), and the server removes the alerts of every drawing a
+  `PUT /api/v1/terminal/drawings/{ticker}/{set_id}` no longer holds, so the rule holds from any client.
+
+  Per layout (EXEC-REFINE-17DEC RF36, UD500 A): `layout_id` is the layout the drawing is in (absent: the drawings kept
+  without a layout, every alert made before). It is edge-bff's alone: the worker's normalized condition may leave it out,
+  and edge-bff keeps the given one. Every read of the drawing (the check of a new alert, the geometry handed to the
+  worker, the kinds the Alerts page names, the feed) goes through one resolution, `apps/edge-bff/app/drawing_sets.py`
+  `resolve`: the layout's own set, else (a layout saved before RF36) the set kept without a layout, else gone. An alert
+  made on a drawing a layout shows from the kept set makes that set the layout's own first (a copy). An alert made before
+  RF36 names no layout and stays on the kept set (register UD502 B, the user 2026-12-19: "B: alert tetap pada gambar lama
+  yang tidak terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."): a layout's save never deletes
+  or changes it, and its mark shows in a layout only while that layout still shows the kept set. Deleting a layout deletes its drawings and, once the person confirms (409
+  `LAYOUT_ALERTS`, then `alerts=delete`), the alerts that read them; an alert on a layout deleted by older code reads its
+  drawing as gone.
 
   A line on a pane follows the pane's settings (user 2026-12-17): the alert stores the pane's series as it is set
   (`subject`), and the Terminal sends the new subject whenever the pane's
@@ -99,12 +125,19 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 | `minute` | every minute while the conditions hold on the live bar |
 
 A Flow condition reads daily broker data: the dialog offers `once` and `bar` only, and `bar` means at most once per data
-day (2A of the dialog's derived rules). Broker data that arrives for several days at once is checked day by day, in order,
+day (2A of the dialog's derived rules). An alert that reads both the ticker's bars and broker data (a price against a Flow
+line: `reads_flow` and `reads_bars`) is daily with `once` or `bar` too, and is read on the live bar against the Flow values
+as last published, then again when the day's broker data is out (EXEC-ALERT-LINE-GAP decisions 6 and 7; `engine.ts`
+intraday path): `bar` fires once per candle, so the evening re-check fires only where the day's candle has not. Broker data that arrives for several days at once is checked day by day, in order,
 each firing naming its data date (UD329 2A).
 
-The first reading of an alert (no state yet) fires nothing that closed, or was published, before the alert was made: a
-bar that is still forming fires when its conditions hold now (once, bar, minute); a Flow alert starts at the next data
-date. A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
+The first reading of an alert (no state yet) judges the price now (UD470 B, the user 2026-12-19: "langsung lah"; "A harusnya
+alert langsung bunyi, B tidak"): a bar that is still forming fires when its conditions hold now (once, bar, minute); with no
+bar forming (the market closed), the newest closed candle fires once at once when it already meets every condition
+(`at_creation: true` on the firing, dated by that candle, sent as any firing, whatever trigger); a Flow alert its newest
+data date the same. Older candles and data dates never fire. A line that starts after the newest candle has no value on
+it, so nothing fires until a candle reaches it. An edit that changes the definition is a new first reading; a candle that
+already fired does not fire again (its firing id, `alert_id:bar`, is applied once). A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
 held only at its close fires then. once per minute fires again on the forming bar after 60 seconds.
 
 ### 2.3 Expiry, late bars, corporate actions
@@ -151,7 +184,9 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
 - A parallel channel: its two lines (upper, lower) by the same rule; a rectangle and a price range: their top and bottom,
   only between their two times unless extended.
 - A fib retracement: the price of the chosen level between its two points.
-- A long position: its target and stop prices from the bar of its entry point.
+- A long position: its target and stop prices from the bar of its entry point to the bar of its second point (the box's
+  right edge; UD348 C, the user 2026-12-18), NaN after it; without a second point, on to the last bar. The dialog says the
+  edge's date ("Read up to the box's right edge, Fri 26 Dec").
 
 ## 4. Tables (migrations under `database/migrations/`, expand-only)
 
@@ -159,14 +194,33 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   jsonb, `revision`, `next_check`; an index on (owner_key) and on (status, ticker, timeframe) for the worker's feed.
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
-  muted_schedule | email_limit | email_failed), `read_at`. Purged after 90 days (UD335 8A) by edge-bff's hourly
-  housekeeping.
+  no_page | muted_schedule | deferred | stopped | email_limit | email_failed | too_late | plan_ended; `deliver_at`: a
+  firing that read broker data (a data date) while the owner's schedule was closed is held, its channels `deferred` and
+  `deliver_at` the schedule's next opening (`next_open`: Market hours the next weekday's 08:45, Custom its next day's
+  `from`; UD467, the user 2026-12-19), and edge-bff's alert loop (`deliver_due`, every exchange) sends it then, judged at
+  that moment (`stopped` when its alert is no longer active, held again when its schedule changed), gives it a new
+  `event_id` so the stream sends it, and sets `deliver_at` to the moment it went; the stream leaves a held row out until
+  then; a once alert stops when it reached the person; an email is `sent` when queued and turns
+  `email_failed`, `email_suppressed` or `email_expired` when its outbox row ends unsent, check round r2 D-06), `read_at`.
+  The stream's rows also carry `show` (check round r2 D-01): whether the firing is still within the hour it is delivered
+  in (`deliverable`, UD330 3A); the shell toasts and notifies only then. Purged after 90 days (UD335 8A) by edge-bff's hourly
+  housekeeping. Every row the log route and the stream send carries `data_words`, the data the firing read in one wording
+  ("Broker data of Wed 16 Dec", "15m bar of 10:30" on the day it fired, "15m bar of Wed 09 Dec, 10:15" before, " · late"; `app/alerts.py` `data_words`, ERRORS M847),
+  which the toast, the browser notification, the email and the page's Log show as given.
 - `edge_bff.alert_settings`: per owner: default notify, the schedule (`24/7`, `market_hours`, or custom days and hours),
   the last right panel opened.
 - Plan rights (`20261217_011`): `terminal.alerts` (make alerts), `terminal.alerts_max` (Paid 25, every alert counted,
   UD336 1A) and `terminal.alert_emails_day` (Paid 20; a number of the plan, so it changes without code). The admin's `*`
-  holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`alerts.view`
-  for Paid, `alerts.teaser` for a visitor and a Free account, UD336 3A) come with the page (A8).
+  holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`20261217_013`,
+  A8): `alerts.view` for every plan holding `terminal.alerts` (Paid), `alerts.teaser` for the visitors' and the default
+  plan (UD336 3A), derived from the rows.
+- Line alerts (`20261218_030`, UD465, the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"):
+  `terminal.line_alerts_max` (Paid 5, within the 25, every status counted). An alert is a line alert (`alerts.line_alert`)
+  when the worker's reading says it reads a price's distance from a line (`line_gap`: Above By / Below By, the transform
+  `gap`) or both the ticker's bars and broker data (`reads_flow` and `reads_bars`: read on the live bar against the latest
+  Flow line). edge-bff writes it at every create and every edit of what is read (`line_alert_of`); an alert that becomes
+  one past the number is refused 403 LIMIT_REACHED with `details.limit` `terminal.line_alerts_max`; an edit of one held
+  is not. `GET /api/v1/alerts` answers `line_held` and `limits.line_alerts` beside `held` and `limits.alerts`.
 
 ## 5. Routes
 
@@ -179,7 +233,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
-| `GET /api/v1/alerts/stream` | server-sent events of the account's firings, for the shell's toast, browser notification and sound |
+| `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, and for `sent.browser` = sent on the tab being looked at (UD468 A), a browser notification for `sent.browser` = sent whether EDGE is seen or not (UD468 B), the sound with either; only rows with `show`, check round r2 D-01) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;
@@ -187,22 +241,38 @@ the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
-| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, values, state}], states: {alert_id: state}, resend}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
-| `GET /health` | open: `{ok, live, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}` |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, at_creation?, values, state}], states: {alert_id: state}, revs: {alert_id: revision}, resend}`; each feed alert carries its `revision` (EXEC-ALERT-LAYOUTS L3). edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
+| `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 
 The worker (`apps/alert-worker`, README there) holds the feed in memory and reads every alert every ALERT_EVAL_SECONDS
 (15): the published bars of its (ticker, timeframe) from terminal-api, the live bars from Redis joined by their links,
 the conditions on every bar, the trigger. An alert's state is the worker's while its definition (conditions without the
-geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the worker has none.
+geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the worker has none. The worker hands a state
+with the revision it holds (`revs`) and edge-bff saves it only onto that revision; a feed that brings a new revision of the
+same definition (an edit of the name, the message, the notices) makes the worker hand its state again, so a state dropped
+for an edit that overlapped the exchange is never lost (ERRORS M996). A worker that sends no `revs`: edge-bff keeps the
+older guard (a state is not saved onto an alert edited after the exchange began).
 
 ## 6. Limits and email
 
 - Alerts per account: the plan's number (Paid 25); the admin none.
 - Alert emails per person per day (WIB day): the plan's number (Paid 20); the admin none. A firing past it is shown as
   toast and browser notification and logged "Email not sent: daily limit".
-- Shared guard: alert emails stop for the day before they reach the Resend quota that sign-in codes and MFA also use; its
-  value follows EDGE's Resend plan (UD337), set as a variable of edge-bff.
+- No shared cap (UD347 C, the user 2026-12-18): only each person's limit above; the Resend quota that sign-in codes and MFA
+  also use is weighed with EDGE's Resend plan (UD337).
+- A "once only" alert stops when a notice reached the person (UD346 B): a toast or a browser notification sent while one of
+  their EDGE pages had the stream open, or an email queued; one muted by the schedule, over the day's email limit or with no
+  page open reads on; one none of whose channels can ever send (no channel on, an email with no address, a plan that ended)
+  stops on its firing.
 - Emails go through the existing outbox (`app/mailer.py` `enqueue`, purpose `alert`), so the suppression list, retries
   and the Resend webhook apply as to every EDGE email.
 - Browser notifications only while an EDGE tab is open (UD332 5A); Web Push, Telegram and webhooks come later.
+
+## 7. The pages (A6, A8)
+
+- The Terminal: the dialog, the entry points and the right rail's Alerts panel (A6).
+- The Alerts page (`apps/edge-bff/alerts`, A8): the account's alerts and log, the notification settings; New alert and Edit
+  open the Terminal's one dialog through the session key `edge-alert-open` (`shared/edge-session.ts` STORAGE).
+- Every page of the shell: the toast, the browser notification, the sound and the red dot of the Alerts tab.
+- The plain-language rules for people: `ALERTS_RULES.md` (repository root).

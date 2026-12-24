@@ -352,7 +352,7 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   `setting`, below). Coded is read from the registries, never from a list of ids (`robustness.ts codedSide`): an
   indicator output the Terminal's registry draws as a state or a marker (`indRegistry.json` `outs[].r` `state` or
   `marker`) or that lists categories (today Supertrend's and Parabolic SAR's `direction`, the lab I54-I60 flags and
-  states, Alpha KAMA's colour state); a Flow output of kind F, "0/1 signal", in the Screener's `flow-kinds.json` (FL09,
+  states, EDGE KAMA's colour state); a Flow output of kind F, "0/1 signal", in the Screener's `flow-kinds.json` (FL09,
   FL27); a transform with category arguments (`screener-metrics.json` `category_args`: `in_categories`,
   `category_change`), whose setting is that of the indicator it reads (`of`). Any other transform and every other
   output keep the threshold axis. The setting is the first of kind integer or number in its registry's Settings order
@@ -373,11 +373,11 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   out): xs = base + k × step, k = −2..2, step 20 % of the base, at least 1 for a whole number (so Top N 3 gives 1-5 instead of repeating
   after rounding), rounded to a whole number where the setting is one (six significant digits otherwise; at a base of
   0 its registry step), clamped into its min and max (a value at or below an exclusive min is a null cell). Supertrend
-  ATR length 10: 6, 8, 10, 12, 14; Alpha Price Action BUY lookback 30: 18, 24, 30, 36, 42; FL09 Top N 3: 1, 2, 3, 4, 5.
+  ATR length 10: 6, 8, 10, 12, 14; EDGE Price Action BUY lookback 30: 18, 24, 30, 36, 42; FL09 Top N 3: 1, 2, 3, 4, 5.
   The cell writes the value into the compared reference's `params` (`x_field`: `params.atr_length`,
   `test.lhs.params.lookback_length`, `test.metric.params.top`, `test.metric.of.params.kama_length`); the run's own
   column keeps the condition as it is, so it is the run. A yes/no condition without a numeric setting (Inside Bar,
-  Alpha Divergence), or none of whose settings changes it on the run's data (a flag that never fires), passes x to the
+  EDGE Divergence), or none of whose settings changes it on the run's data (a flag that never fires), passes x to the
   next enabled entry condition with a numeric threshold, read by the same rule (way A); none: `x_param` `none`, one column at the condition as it is, and only the stop setting varies (5 runs, the run
   one of them). `x_label` is the setting's label in its registry (null for a threshold and `none`). Strategies whose
   first such condition compares a real number are unchanged. The worker checks every column of a test condition with
@@ -437,7 +437,9 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   with no action; the Screener's rule, `screener/src/core/pricecheck.ts`, through `engine.ts priceDistortions`, with
   the window the signal read from the grammar's lookback rule, `Calc.reach`: the Screener's cell-mark rule,
   `screener/src/core/evaluate.ts seriesLookbackStarts`, a recursive output's effective window included, UD55, and the
-  class of the setting in use, UD52; values are never changed by it); `DATA_GAP` (calendar days without a bar for a held
+  class of the setting in use, UD52, and for a local operator each series it reads over the sessions it reads before the
+  signal bar, `evaluate.ts lookbackSides`: gap in standard deviations over N sessions reads its line N sessions further
+  back than its own first value shows, EXEC-ALERT-LINE-GAP; values are never changed by it); `DATA_GAP` (calendar days without a bar for a held
   or signalled ticker; `count` = distinct (ticker, day) pairs, `tickers`); `ARB_NOT_MODELLED` (stops always fill at
   min(open, level); no lower-limit lock) **[D-K5a]**; `TICK_NOT_MODELLED`.
 - Events: per condition and ticker, a `SignalTrack` on the result calendar; entries and exits per ticker; every trade
@@ -1277,7 +1279,7 @@ results, `origin/main` against the branch).
 ### 14.9 EXEC-ALPHA-SMI-MTF (2026-12-14): a formula that reads other timeframes (UD252, UD255 A, UD256 A, UD257 A)
 
 - An indicator parameter with `reads_timeframe: true` in `indRegistry.json` (carried into `backtest-registry.json` by
-  `build-registry.mjs`) names a timeframe whose bars the formula reads (Alpha SMI Multitimeframe I67: `tf1`-`tf3`,
+  `build-registry.mjs`) names a timeframe whose bars the formula reads (EDGE SMI Multitimeframe I67: `tf1`-`tf3`,
   `5m`, `15m`, `1h`, `4h` or `daily`). `registry.ts` `readsTimeframes` lists them for a call, `indicatorTimeframes` for a
   whole condition (an indicator condition or any `{kind: 'indicator'}` reference inside a test; an explicit stack, M524).
 - Such a formula receives `bars.mtf` (terminal `calc/mtf.ts` `MtfInput`): the Calc's timeframe, the key each of its bars'

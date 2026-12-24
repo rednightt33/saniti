@@ -65,6 +65,31 @@ harian Watchlist terbit, edge-bff memotongnya sendiri (`apps/edge-bff/app/exampl
   pertama, merah bila lebih rendah. BBCA: dari 6.175 (5 Okt) ke 5.500 (13 Nov), jadi merah, meskipun 1M-nya positif
   (1M hanya 20 sesi, Trend 30 sesi).
 
+**Harga live (EXEC-TERMINAL-ALERTS A7; keputusan user 2026-12-17: "327 A" untuk panel Watchlist di Terminal, "7B" untuk
+halaman ini).** Untuk akun yang punya hak harga live (`terminal.dataset:live`: paket berbayar dan admin), **Last** dan
+**1D** daftar milik akun itu sendiri diganti harga live selama halaman (atau panel Watchlist di Terminal) terbuka. 1M,
+Trend, indikator dan badge **tetap** dari penutupan harian. Satu aturan untuk halaman dan panel
+(`apps/edge-bff/shared/live-quote.ts`):
+- **Sumbernya:** rute `GET /api/v1/live/quotes` (`apps/edge-bff/app/live_prices.py`) membaca dari Redis, untuk setiap
+  saham, bar harian terbarunya (harga terakhir) dan bar sesi sebelumnya yang ditunjuk bar itu. Redis yang sama dengan
+  candle live Terminal, jadi datanya juga **tertunda sekitar 10 menit** dari bursa. Satu permintaan memuat seluruh list
+  (paling banyak 50 saham, batas list); halaman bertanya lagi setiap 30 detik selama halaman terlihat, dan server membaca
+  Redis paling sering sekali per 5 detik per saham, berapa pun jumlah pembukanya.
+- **Kapan dipakai:** hanya bila hari bar live **sesudah** tanggal harga file. Pada tanggal harga itu sendiri penutupan
+  file sudah final, jadi tetap dipakai.
+- **1D live** = (harga live ÷ penutupan sesi sebelumnya − 1) × 100. Penutupan sesi sebelumnya diambil dari Redis bila
+  masih tersimpan; bila tidak (Redis menyimpan 2 hari, jadi sesudah akhir pekan bar Jumat sudah hilang), dipakai Last
+  file **hanya bila tanggal file adalah sesi itu**. Bila keduanya bukan penutupan sesi itu (file tertinggal lebih dari
+  satu sesi), harga live tetap tampil **tanpa** 1D, tidak pernah perubahan yang melompati dua sesi.
+  Contoh (angka buatan, seperti di uji `watchlist/tests/live-quote.test.ts`): file harga sampai 16 Des dengan Last
+  5.500; bar live 17 Des 5.550 → Last 5.550, Chg +50, 1D +0,91%. Bila file masih 15 Des, Last 5.550 tanpa Chg dan 1D.
+- **Tulisan tanggalnya:** pil "Delayed 10 min · updated 14:35 WIB" (jam pembaruan terbaru dan tunda terbesar di antara
+  saham yang tampil), sama dengan badge candle live Terminal (SY14 A); pil "Prices to …" tetap ada untuk 1M, Trend dan
+  indikator. Di panel Terminal kalimat yang sama ada di kaki panel.
+- **Tanpa hak harga live** (pengunjung, paket gratis, mode contoh LQ45), atau bila Redis tidak terbaca: halaman memakai
+  penutupan harian seperti sebelumnya. Angka live diperbarui di tempatnya (halaman tidak dibangun ulang), kecuali tabel
+  yang diurutkan menurut Last atau 1D, yang dibangun ulang agar urutannya benar (tidak saat menu atau dialog terbuka).
+
 ## 4. Indikator (14 pilihan)
 
 Daftar indikator datang dari file itu sendiri (bagian `catalog`), bukan ditulis tetap di halaman. Indikator baru cukup

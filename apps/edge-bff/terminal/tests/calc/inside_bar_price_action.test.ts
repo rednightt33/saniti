@@ -1,5 +1,5 @@
 // EXEC-PINE-INDICATORS (2026-11-23): the lab formulas Inside Bar Detection (Pine "Nic- Inside Bar Chain Break Alert") and
-// Alpha Price Action BUY / SELL (Pine "Nic - Candle A BUY" / "Nic - Candle A SELL") against implementations written here
+// EDGE Price Action BUY / SELL (Pine "Nic - Candle A BUY" / "Nic - Candle A SELL") against implementations written here
 // line by line from the Pine (its offsets, its loops, its na rules), on a deterministic path with compressions and runs,
 // plus the edges and causality. INDICATOR_BETA_TO_LIVE.md Part A step 7.
 import { describe, expect, it } from 'vitest';
@@ -70,7 +70,7 @@ describe('Inside Bar Detection (lab)', () => {
   });
 });
 
-describe('Alpha Price Action BUY / SELL (lab)', () => {
+describe('EDGE Price Action BUY / SELL (lab)', () => {
   const cases: [string, boolean, Record<string, unknown>, number, boolean][] = [
     ['price_action_buy', true, {}, 30, false], ['price_action_buy', true, { break_source: 'Close', lookback_length: 12 }, 12, true],
     ['price_action_sell', false, {}, 30, false], ['price_action_sell', false, { break_source: 'Close', lookback_length: 50 }, 50, true]];

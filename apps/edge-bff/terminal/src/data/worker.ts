@@ -5,7 +5,8 @@
    120 s). The shapes match what live.ts built before on the main thread. */
 import type { BrokerRow } from './types';
 import { boardIndex, investorIndex, type FlowRows } from '../calc/flow';
-import { barKey, buckets, type Buckets, type Timeframe } from './timeframe';
+import { buckets, type Buckets, type Timeframe } from './timeframe';
+import { barRows, priceRows, type PriceRow } from '../../../shared/price-rows';
 import { fileCache, readVerified, type FileRef } from './rack';
 
 /** one file to read: its presigned URL and, from /bundle, the sha256 (the browser cache key) and size of its bytes
@@ -20,7 +21,8 @@ export interface WorkerJob { id: number; price: FileRef[]; broker: FileRef[]; ev
   priceFirst?: boolean }
 /** EXEC-TERMINAL-SPEED step 1: what each download cost, for ?perf=1 */
 export interface FileStat { name: string; ms: number; bytes: number; cached: boolean }
-export interface PriceRow { d: string; o: number; h: number; l: number; c: number; v: number | null }
+/* the price rows and their reading are shared with the other pages that draw candles (shared/price-rows.ts, CP70 B) */
+export { barRows, priceRows, type PriceRow };
 export interface WorkerCombo { broker: string; investor: string; board: string; gross: number; net: Float64Array }
 export type WorkerAnswer =
   | { id: number; type: 'price'; rows: PriceRow[]; bars?: PriceRow[] }
@@ -56,31 +58,6 @@ export async function download(file: string | FileRef): Promise<Columnar> {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-/* price rows with four finite prices, oldest first */
-export function priceRows(docs: Columnar[]): PriceRow[] {
-  const out: PriceRow[] = [];
-  for (const doc of docs) {
-    const { d, o, h, l, c, v } = doc;
-    for (let k = 0; k < d.length; k++) {
-      if ([o[k], h[k], l[k], c[k]].every(Number.isFinite)) out.push({ d:d[k], o:o[k], h:h[k], l:l[k], c:c[k], v:v ? v[k] : null });
-    }
-  }
-  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-}
-
-/* EXEC-INTRADAY-FEATURES C3: intraday bars (columns t,o,h,l,c,v; t the bar's open in UTC seconds) as price rows keyed by
-   their open time on the exchange's clock (timeframe.ts barKey); the archive and the current period do not overlap */
-export function barRows(docs: Columnar[], offset: number): PriceRow[] {
-  const out: PriceRow[] = [];
-  for (const doc of docs) {
-    const { t, o, h, l, c, v } = doc;
-    for (let k = 0; k < t.length; k++) {
-      if ([o[k], h[k], l[k], c[k]].every(Number.isFinite)) out.push({ d:barKey(t[k], offset), o:o[k], h:h[k], l:l[k], c:c[k], v:v ? v[k] : null });
-    }
-  }
-  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-}
-
 const board = (m: string) => /nego/i.test(m) ? 'Nego' : /cash|tunai/i.test(m) ? 'Cash' : 'Regular';
 
 /* Flow Timeline: net value (buy − sell) per broker × investor type × board on each session of the chart; Broker
@@ -108,20 +85,23 @@ export function brokerData(docs: Columnar[], dates: string[], groups: Buckets | 
     }
   }
   const all = [...byDate.keys()].sort();
-  return { combos:[...combos.values()], flowFrom, flowTo, dates:all, rows:all.map(t => byDate.get(t)!), flow:flowRowsOf(docs, idx, N) };
+  return { combos:[...combos.values()], flowFrom, flowTo, dates:all, rows:all.map(t => byDate.get(t)!), flow:flowRowsOf(docs, idx, N, !!groups) };
 }
 
 /* EXEC-TERMINAL-FLOW-IND (user go 2026-10-30): the raw broker rows for the Flow indicators (calc/flow.ts FlowRows), one
    typed array per column, on the chart's candles (a weekly or monthly candle holds its sessions' rows). bf/sf are NaN in
    a file published before the transaction counts (the formulas that need them then give null). */
-export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number): FlowRows {
+/* The check of 2026-12-23 (D19): on a weekly or monthly chart a candle holds several days, so its rows also carry their own
+   day (`day`, YYYYMMDD): a period picked on the chart counts its own days, not the whole candles it touches */
+export type DayRows = FlowRows & { day?: Int32Array };
+export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number, days = false): DayRows {
   let n = 0;
   const codes = new Set<string>();
   for (const doc of docs) for (let k = 0; k < doc.d.length; k++) if (idx.has(doc.d[k])) { n++; codes.add(doc.b[k]) }
   const brokers = [...codes].sort(), at = new Map(brokers.map((b, k) => [b, k]));
-  const R: FlowRows = { n, N, t:new Int32Array(n), b:new Uint16Array(n), inv:new Uint8Array(n), brd:new Uint8Array(n),
+  const R: DayRows = { n, N, t:new Int32Array(n), b:new Uint16Array(n), inv:new Uint8Array(n), brd:new Uint8Array(n),
     bv:new Float64Array(n), sv:new Float64Array(n), bl:new Float64Array(n), sl:new Float64Array(n), bf:new Float64Array(n), sf:new Float64Array(n),
-    brokers, has:new Uint8Array(N) };
+    brokers, has:new Uint8Array(N), ...(days ? { day:new Int32Array(n) } : {}) };
   let j = 0;
   for (const doc of docs) {
     const { d, b, i: inv, m, bv, sv, bl, sl, bf, sf } = doc;
@@ -130,14 +110,27 @@ export function flowRowsOf(docs: Columnar[], idx: Map<string, number>, N: number
       R.t[j] = t; R.b[j] = at.get(b[k])!; R.inv[j] = investorIndex(inv[k]); R.brd[j] = boardIndex(m[k]);
       R.bv[j] = bv[k] || 0; R.sv[j] = sv[k] || 0; R.bl[j] = bl[k] || 0; R.sl[j] = sl[k] || 0;
       R.bf[j] = bf && bf[k] != null ? bf[k] : NaN; R.sf[j] = sf && sf[k] != null ? sf[k] : NaN;
+      if (R.day) R.day[j] = dayNumber(d[k]);
       R.has[t] = 1; j++;
     }
   }
   return R;
 }
+const dayNumber = (d: string) => Number(d.slice(0, 10).replace(/-/g, ''));
+/** the rows of the days from..to (dates, both included; no `to`: to the end) on the same candles; the rows as they are when
+    they carry no day of their own (a daily chart: a row's candle is its day) */
+export function rowsOfDays(R: DayRows, from: string, to: string | null): DayRows {
+  if (!R.day) return R;
+  const a = dayNumber(from), z = to ? dayNumber(to) : Infinity, keep: number[] = [];
+  for (let k = 0; k < R.n; k++) if (R.day[k] >= a && R.day[k] <= z) keep.push(k);
+  const pick = <T extends Int32Array | Uint16Array | Uint8Array | Float64Array>(x: T): T => { const o = new (x.constructor as any)(keep.length) as T; keep.forEach((k, j) => { o[j] = x[k] }); return o };
+  const has = new Uint8Array(R.N); for (const k of keep) has[R.t[k]] = 1;
+  return { n:keep.length, N:R.N, t:pick(R.t), b:pick(R.b), inv:pick(R.inv), brd:pick(R.brd), bv:pick(R.bv), sv:pick(R.sv), bl:pick(R.bl), sl:pick(R.sl), bf:pick(R.bf), sf:pick(R.sf),
+    brokers:R.brokers, has, day:pick(R.day) };
+}
 /** the buffers of a FlowRows, to move it to the page without a copy */
-export const flowBuffers = (R: FlowRows): ArrayBuffer[] =>
-  [R.t, R.b, R.inv, R.brd, R.bv, R.sv, R.bl, R.sl, R.bf, R.sf, R.has].map(a => a.buffer as ArrayBuffer);
+export const flowBuffers = (R: DayRows): ArrayBuffer[] =>
+  [R.t, R.b, R.inv, R.brd, R.bv, R.sv, R.bl, R.sl, R.bf, R.sf, R.has, ...(R.day ? [R.day] : [])].map(a => a.buffer as ArrayBuffer);
 
 export const rowsOf = (doc: Columnar) => {
   const n = doc[doc.columns[0]].length;

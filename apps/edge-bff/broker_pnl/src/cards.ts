@@ -4,15 +4,16 @@
    the price chart of the cost card is lightweight-charts (lw.ts). The table's figures come from the published files; a
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
-import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
-import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
+import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, widen, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { smoothClear, smoothDraw, smoothRepaint, widthOf, type Ink } from '../../shared/smooth-scatter.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
-import { lwChart, type RsHost } from './lw.ts';
+import { closeStart, lwChart, type RsHost } from './lw.ts';
 import { BEH, BSH, W } from './words.ts';
 import { logo } from './logos.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
 import { pct } from '../../shared/fmt.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { ariaSort, clickSort, keysOf, markHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -86,6 +87,11 @@ export function scatterPeek(cv: HTMLElement | null, t: string | null): boolean {
 const live = () => { for (const el of [...SCATTERS.keys()]) if (!el.isConnected) SCATTERS.delete(el); return [...SCATTERS.values()] };
 export const scattersSelect = () => live().forEach(s => s.sel());
 export const scattersRedraw = () => live().forEach(s => s.redraw());
+/* the plot follows its card's box, whatever changed it (KNOWN SLOP KS-02): the selected stock's card may take the whole row after
+   the scatter was drawn (renderTrap's tc-full), and a drawing kept from the narrower box stood 328 px wide in a 646 px card */
+const DRAWN = new WeakMap<Element, string>(), box = (el: Element) => sizeOf(el).join('x'); let boxRaf = 0;
+const boxRo = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (boxRaf) return; boxRaf = requestAnimationFrame(() => { boxRaf = 0; live();
+  for (const [el, s] of [...SCATTERS]) if (el.clientWidth && el.clientHeight && DRAWN.get(el) !== box(el)) s.redraw() }) });
 /** quads: the plates outside the plot (the window); onView: the stocks in view after each drawing, null at the full view
     (the depth window's list follows it) */
 /** `sel`: the stock this scatter marks (a window's own pick, the user 2026-12-06: a window does not change the page; the
@@ -110,6 +116,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt), peek: t => peek(t) });
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); smoothClear(cv); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
+  DRAWN.set(cv, box(cv)); boxRo?.observe(cv);
   const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 62, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
   const xs = pts.map(p => p.dpt * 100), ys = pts.map(p => Math.log10(Math.abs(p.val)));
   const F: Win = mode === 'uw' ? { x0: Math.min(...xs) * 1.08, x1: 0, y0: 0, y1: 0 } : { x0: 0, x1: Math.max(...xs) * 1.08, y0: 0, y1: 0 };
@@ -272,6 +279,8 @@ const TBASE: SortKey[] = [{ k: 'avg', dir: -1 }];
 export function cardHead(r: M.Row, sub: string) {
   return `<div class="card-h"><div class="ttl"><h3 class="tk2">${logo(r.t, 20)}${esc(r.t)}<span class="nm">${esc(r.name)}</span></h3><span class="ttl-s">${esc(sub)}</span></div><div class="px2"><b>${M.fPx(r.last)}</b><span class="${M.cls(r.chg)}">${M.fPct(r.chg)}</span></div><span class="ctools"><button type="button" class="iconbtn sm" id="openT" title="${esc(W.side.terminal)}" aria-label="${esc(W.side.terminal)}"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg></button>${fwx('trap', W.trap.expand)}</span></div>`;
 }
+/** UD450 B d: the columns of the cost card's list that give way, in this order, where the list does not fit its card */
+export const TRAP_GIVE = ['beh', 'inv'] as const;
 export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void }, r: M.Row | null, d: Detail | null) {
   if (el._lwc) { el._lwc.remove(); el._lwc = null }
   if (!r) { el.innerHTML = `<div class="card-h"><h3>${W.side.none}</h3></div><div class="tc-empty">${W.side.noRows}</div>`; return }
@@ -280,26 +289,67 @@ export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void
   const R = (d as Detail).r as M.StockResult, prep = (d as Detail).prep as M.StockPrep, held = R.positions.filter(p => p.inv > 0);
   const ROWS = held.slice().sort((a, b) => Math.abs(b.unreal) - Math.abs(a.unreal)).slice(0, 8);
   if (!ROWS.length) { el.innerHTML = cardHead(r, sub) + `<div class="tc-empty">${W.trap.empty}</div>`; return }
-  const Wd = el.clientWidth, leadW = 28, rowH = 36, HH = 24, budget = 8 * rowH;
+  const leadW = 28, rowH = 36, HH = 24, budget = 8 * rowH;
   const itH = (list: M.Pos[]) => bgList(list, { flat: true }).reduce((s, g) => s + (g.flat ? 0 : 28) + (GCOL.has(gk('trap', g.id)) ? 0 : g.ps.length * rowH), 0);
   while (ROWS.length > 1 && itH(ROWS) > budget) ROWS.pop();
   const ks = keysOf(UI.TSORT, TBASE), rowsS = orderBy(ROWS, ks, (p, k) => TK[k](p));
-  const head = sortHead(ks, 'key', W.trap.heads.key) + sortHead(ks, 'beh', W.trap.heads.beh) + sortHead(ks, 'inv', W.trap.heads.inv, 'r') + sortHead(ks, 'pct', W.trap.heads.pct, 'r') + sortHead(ks, 'avg', W.trap.heads.avg, 'r');
   const GR = bgList(rowsS, { flat: true }), IT: { p?: M.Pos; g?: Grp; op?: boolean; gid?: string; h: number }[] = [];
   GR.forEach(g => { if (g.flat) { g.ps.forEach(p => IT.push({ p, h: rowH })); return } const op = !GCOL.has(gk('trap', g.id)); IT.push({ g, op, h: 28 }); if (op) g.ps.forEach(p => IT.push({ p, gid: g.id, h: rowH })) });
-  const gRow = (it: typeof IT[0]) => { const g = it.g as Grp, a = M.groupAgg(g.ps, r.last); return `<div class="lgh${it.op ? ' op' : ''}" data-gid="${g.id}" data-gs="trap"${it.op ? '' : ` data-k="g:${g.id}"`} title="${esc(W.trap.groupTip(!!it.op))}" style="grid-template-columns:__G__;height:${it.h}px"><span class="lgn"><i class="tw">▸</i>${bgPill(g)}<span class="gnum">${g.ps.length}</span></span><b>${M.fKu(a.inv)}</b><b class="${M.cls(a.pct)}">${M.fPct(a.pct, 1)}</b><b>${M.fPx(a.avg)}</b></div>` };
-  const mRow = (p: M.Pos, gid?: string) => `<div class="lr" data-k="${p.key}"${gid ? ` data-gid="${gid}"` : ''} tabindex="0" title="${esc(`${p.key} · ${BEH[p.beh]} · ${M.fLots(p.inv)} lots · avg ${M.fPx(p.avg)} · ${M.fRp(p.unreal)} · ${W.trap.rowTip}`)}" style="grid-template-columns:__G__;height:${rowH}px">${bkTag(p)}<span>${BSH[p.beh]}</span><b>${M.fKu(p.inv)}</b><b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b><b>${M.fPx(p.avg)}</b></div>`;
-  const inner = `<div class="lh" role="row" style="grid-template-columns:__G__">${head}</div>${IT.map(it => (it.g ? gRow(it) : mRow(it.p as M.Pos, it.gid))).join('')}`;
-  const cw = measureCols(el, `<div class="ls">${(`<div class="lh" style="grid-template-columns:__G__">${head}</div>` + rowsS.map(p => mRow(p)).join('')).split('__G__').join('repeat(5,max-content)')}</div>`, '.lh,.lr');
-  if (IT.some(it => it.gid)) cw[0] += 12;
+  /* the list's columns: each its key, its head, a broker-side's cell and (a figure) a group's. A group's name spans the
+     broker's column and the behaviour's when it is shown */
+  const TC: { k: string; h: string; c: (p: M.Pos) => string; g?: (a: ReturnType<typeof M.groupAgg>) => string }[] = [
+    { k: 'key', h: sortHead(ks, 'key', W.trap.heads.key), c: p => bkTag(p) },
+    { k: 'beh', h: sortHead(ks, 'beh', W.trap.heads.beh), c: p => `<span>${BSH[p.beh]}</span>` },
+    { k: 'inv', h: sortHead(ks, 'inv', W.trap.heads.inv, 'r'), c: p => `<b>${M.fKu(p.inv)}</b>`, g: a => `<b>${M.fKu(a.inv)}</b>` },
+    { k: 'pct', h: sortHead(ks, 'pct', W.trap.heads.pct, 'r'), c: p => `<b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b>`, g: a => `<b class="${M.cls(a.pct)}">${M.fPct(a.pct, 1)}</b>` },
+    { k: 'avg', h: sortHead(ks, 'avg', W.trap.heads.avg, 'r'), c: p => `<b>${M.fPx(p.avg)}</b>`, g: a => `<b>${M.fPx(a.avg)}</b>` },
+  ];
+  /** the list with these columns: its html (columns `__G__`), its columns' natural widths and its width with 16 px gaps */
+  const listOf = (cols: typeof TC) => {
+    const span = cols.some(c => c.k === 'beh') ? 3 : 2;
+    const gRow = (it: typeof IT[0]) => { const g = it.g as Grp, a = M.groupAgg(g.ps, r.last); return `<div class="lgh${it.op ? ' op' : ''}" data-gid="${g.id}" data-gs="trap"${it.op ? '' : ` data-k="g:${g.id}"`} title="${esc(W.trap.groupTip(!!it.op))}" style="grid-template-columns:__G__;height:${it.h}px"><span class="lgn"${span === 3 ? '' : ' style="grid-column:1/2"'}><i class="tw">▸</i>${bgPill(g)}<span class="gnum">${g.ps.length}</span></span>${cols.filter(c => c.g).map(c => (c.g as NonNullable<typeof c.g>)(a)).join('')}</div>` };
+    const mRow = (p: M.Pos, gid?: string) => `<div class="lr" data-k="${p.key}"${gid ? ` data-gid="${gid}"` : ''} tabindex="0" title="${esc(`${p.key} · ${BEH[p.beh]} · ${M.fLots(p.inv)} lots · avg ${M.fPx(p.avg)} · ${M.fRp(p.unreal)} · ${W.trap.rowTip}`)}" style="grid-template-columns:__G__;height:${rowH}px">${cols.map(c => c.c(p)).join('')}</div>`;
+    const head = cols.map(c => c.h).join('');
+    const inner = `<div class="lh" role="row" style="grid-template-columns:__G__">${head}</div>${IT.map(it => (it.g ? gRow(it) : mRow(it.p as M.Pos, it.gid))).join('')}`;
+    const cw = measureCols(el, `<div class="ls">${(`<div class="lh" style="grid-template-columns:__G__">${head}</div>` + rowsS.map(p => mRow(p)).join('')).split('__G__').join(`repeat(${cols.length},max-content)`)}</div>`, '.lh,.lr');
+    if (IT.some(it => it.gid)) cw[0] += 12;
+    return { inner, cw, n: cols.length, w: cw.reduce((q, x) => q + x, 0) + (cols.length - 1) * 16 + 12 };
+  };
+  let L = listOf(TC);
   // D-17: a card narrower than its list and a chart side by side draws the chart over the list (no connector lines)
-  const g = cw.map(x => x + 'px').join(' '), listW = cw.reduce((a, b) => a + b, 0) + 4 * 16 + 12, narrow = Wd - 32 - leadW - listW < 240;
+  const listW = L.w;
+  /* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L5, KNOWN SLOP KS-03): in the row of three cards (a window wider than 1380 px)
+     the cost card is 620 px and the row 452 px tall; where its chart and list do not fit side by side there, the chart over
+     the list did not fit the row either and the card hid the list from its third row (1384-1480 px, the laptop widths).
+     There the card spans the row as under 1380 px (tc-full), decided from the width it has in the row of three, so the
+     choice does not undo itself */
+  const rowA = el.parentElement;
+  if (rowA?.classList.contains('rowA')) {
+    const three = matchMedia('(min-width:1381px)').matches, gap = parseFloat(getComputedStyle(rowA).columnGap) || 16;
+    const w3 = Math.max(620, (rowA.clientWidth - 2 * gap) * 1.5 / 3.5);
+    rowA.classList.toggle('tc-full', three && w3 - 32 - leadW - listW < 240);
+  }
+  const Wd = el.clientWidth, narrow = Wd - 32 - leadW - listW < 240;
+  /* UD450 B d (the user 2026-12-18: "B: perbaiki di ronde refine sekarang"; KNOWN SLOP KS-04): under its chart the list is as
+     wide as the card, and its columns (each as wide as its widest cell) with 16 px gaps did not fit a phone: on a 360 px
+     screen its Avg column ran 29 px past the screen. Its gaps narrow first (16 down to 8 px); where that is not enough the
+     columns give way, Behaviour first (a filter of the page as well), then Lots; the broker, its % against the close and its
+     average cost (the line on the chart) always stay, their gaps down to 6 px */
+  const gapFor = (l: typeof L, min: number) => { const gq = Math.min(16, Math.floor((Wd - 32 - (l.w - (l.n - 1) * 16)) / (l.n - 1))); return gq >= min ? gq : null };
+  let gp = 16, left: readonly string[] = [];
+  if (narrow && L.w > Wd - 32) {
+    let fit = gapFor(L, 8);
+    for (let i = 0; fit == null && i < TRAP_GIVE.length; i++) { left = TRAP_GIVE.slice(0, i + 1); L = listOf(TC.filter(c => !left.includes(c.k))); fit = gapFor(L, i === TRAP_GIVE.length - 1 ? 6 : 8) }
+    gp = fit ?? 6;
+  }
+  // under the chart the room the columns leave is shared between them (no blank space at the list's right, as the inventory's)
+  const g = L.cw.map(x => (narrow ? `minmax(${x}px,1fr)` : x + 'px')).join(' '), inner = L.inner;
   const chartW = narrow ? Wd - 32 : Wd - 32 - leadW - listW, H = narrow ? HH + 240 : Math.max(HH + budget, 180);
   const LN: { k: string; avg: number; uw: boolean; ry: number }[] = [];
   { let y = HH; IT.forEach(it => { const c = y + it.h / 2; if (it.p) LN.push({ k: it.p.key, avg: it.p.avg, uw: it.p.st === 'uw', ry: c }); else if (!it.op) { const a = M.groupAgg((it.g as Grp).ps, r.last); LN.push({ k: 'g:' + (it.g as Grp).id, avg: a.avg, uw: a.pct < 0, ry: c }) } y += it.h }) }
   let curK: string | null = null;
   const nUW = held.filter(p => p.st === 'uw').length;
-  el.innerHTML = cardHead(r, sub) + `<div class="bd${narrow ? ' nar' : ''}" style="height:${H}px"><div class="tr-t" style="height:${HH}px">${W.trap.title}</div><div class="tr-c" style="top:${HH}px"></div>${narrow ? '' : `<svg class="tr-ln" width="${leadW}" height="${H}" style="left:${chartW}px" aria-hidden="true"></svg>`}<div class="ls" style="width:${narrow ? Wd - 32 : listW}px">${inner.split('__G__').join(g)}</div></div>
+  el.innerHTML = cardHead(r, sub) + `<div class="bd${narrow ? ' nar' : ''}" style="height:${H}px"><div class="tr-t" style="height:${HH}px">${W.trap.title}</div><div class="tr-c" style="top:${HH}px"></div>${narrow ? '' : `<svg class="tr-ln" width="${leadW}" height="${H}" style="left:${chartW}px" aria-hidden="true"></svg>`}<div class="ls" style="width:${narrow ? Wd - 32 : listW}px${gp !== 16 ? `;--lg:${gp}px` : ''}"${left.length ? ` data-left="${left.join(' ')}"` : ''}>${inner.split('__G__').join(g)}</div></div>
     <div class="ft"><span><span class="sw2" style="color:var(--gray-500)"></span>${W.trap.keyUw} <span class="sw2" style="color:var(--up);margin-left:8px"></span>${W.trap.keyPf} · ${W.trap.keyLink}</span><span>${esc(W.trap.foot(ROWS.length, held.length, nUW))}</span>${noteHtml(UI.TSORT, k => (W.trap.heads as Record<string, string>)[k])}</div>`;
   const bd = $('.bd', el) as HTMLElement, rows = $$('.lr', el), host = $('.tr-c', bd) as RsHost, lnk = $('.tr-ln', bd) as unknown as SVGSVGElement, CH = H - HH, plotB = CH - 20 - 28;
   if (S.canCustom) host.dataset.rsPage = '1'; else host.dataset.rsOff = '1';
@@ -346,7 +396,22 @@ export function invPick(k: string | null) { UI.INVSEL = k && UI.INVSEL !== k ? k
 const niceR = M.niceR;
 const fullAx = (z: DWin, F: DWin, a: 'y' | 'r') => (z as any)[a + '1'] - (z as any)[a + '0'] >= (F as any)[a + '1'] - (F as any)[a + '0'] - 1e-9;
 const tzDates = (z: DWin) => { const a = Math.ceil(z.x0 - 1e-9), b = Math.floor(z.x1 + 1e-9); return [a, Math.round((a + b) / 2), b] };
-export interface InvChart { top: M.Pos[]; rest: M.Pos[]; layers: number[][]; tot: number[]; PS: number[]; mark(i: number | null): void }
+export interface InvChart { top: M.Pos[]; rest: M.Pos[]; layers: number[][]; tot: number[]; PS: number[]; home: number; mark(i: number | null): void }
+/** the inventory chart's narrowest span of dates, in sessions (its dateZoom min.x) */
+export const INV_MIN_X = 4;
+/** RF34 (the user 2026-12-19 on the Terminal's Broker inventory window, UD487 C: "mulai dari 2018 saja agar tidak ada blank
+    space merah spt terlampir"; the same class here, ROUND5-T's note): where the inventory chart's default view (and Reset
+    zoom, and a double-click on its date axis) starts, read from the data, never a date written in code. `ps` the period's
+    closes (NaN before the stock's first close: a stock listed inside the period, or one whose prices start after its broker
+    rows), `tot` the lots held each session. `x0`: the first session with a close (0 when the close is there from the start
+    or there is none at all), never so late that fewer than `min` sessions follow it; the sessions before it stay reachable by
+    a zoom out or a move left (the limits keep 0). `early`: the first session before x0 that holds lots (-1: none), so the
+    chart says they exist while they are out of view */
+export function invHome(ps: ArrayLike<number>, tot: ArrayLike<number>, min = INV_MIN_X): { x0: number; early: number } {
+  const x0 = closeStart(i => M.fin(ps[i]), ps.length, min);       // the one rule with the Close and avg cost chart (lw.ts)
+  let early = -1; for (let i = 0; i < x0; i++) if (tot[i] > 0) { early = i; break }
+  return { x0, early };
+}
 /** the plot's left edge in the inventory chart (its legend starts there, UD142) */
 export const INV_L = 60;
 /** the inventory chart's legend (EXEC-UI-CONSISTENCY decision 10, shared/legend.ts): above the chart, its layers, Other and
@@ -370,7 +435,18 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   // the close scale over the sessions with a close (none before the stock's first close: check C1207-G02)
   const PF = PS.filter(M.fin), lt = niceR(0, Math.max(1, ...tot), 4), pt = PF.length ? niceR(Math.min(...PF), Math.max(...PF), 4) : niceR(0, 1, 4);
   const FF: DWin = { x0: 0, x1: n - 1, y0: 0, y1: lt.hi, r0: pt.lo, r1: pt.hi };
-  const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), FF);
+  /* RF34: a period that starts before the stock's first close opens where the close starts (invHome); its limits keep every
+     session of the period (a value axis may still be stretched three spans either way, as without a default view of its own) */
+  const H = invHome(PS, tot), HOME: DWin = { ...FF, x0: H.x0 }, [ly0, ly1] = widen(FF.y0, FF.y1), [lr0, lr1] = widen(FF.r0 as number, FF.r1 as number);
+  const LIM: DWin = H.x0 ? { x0: 0, x1: n - 1, y0: ly0, y1: ly1, r0: lr0, r1: lr1 } : FF;
+  const atHome = () => (['x0', 'x1', 'y0', 'y1', 'r0', 'r1'] as const).every(k => Math.abs((z as any)[k] - (HOME as any)[k]) < 1e-9);
+  const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), H.x0 ? HOME : FF);
+  /* the date axis' title says when lots held before the first close are out of view (the longest words that fit) */
+  const axisTitle = () => {
+    if (H.early < 0 || z.x0 <= H.early + 1e-9) return W.inv.axX;
+    const fit = (t: string) => widthOf('500 11px Inter, sans-serif', t) <= R - L;
+    return [W.inv.early(M.fD(prep.dates[r.s0 + H.x0])), W.inv.earlyShort].find(fit) ?? W.inv.earlyShort;
+  };
   let X = (i: number) => 0, Y = (v: number) => 0, Yp = (v: number) => 0, ax: AxLayer | null = null, sv: SVGSVGElement | null = null;
   host.innerHTML = '<div class="ctip" style="display:none"></div>';
   const tip = $('.ctip', host) as HTMLElement;
@@ -391,18 +467,20 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
     if (showClose) { let d = '', pen = false; PS.forEach((v, i) => { if (!M.fin(v)) { pen = false; return } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Yp(v).toFixed(1); pen = true }); if (d) s += `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="1.6"/>` }
     s += `</g><line class="mk" x1="0" x2="0" y1="${T}" y2="${Bt}" stroke="var(--text)" stroke-width="1" visibility="hidden"/>`;
     const st = 'font-size="11" font-weight="500" fill="var(--text-2)" font-family="var(--sans)"', cy = (T + Bt) / 2;
-    s += `<text ${st} x="${(L + R) / 2}" y="${h - 2}" text-anchor="middle">${W.inv.axX}</text><text ${st} transform="rotate(-90 11 ${cy})" x="11" y="${cy}" text-anchor="middle">${W.inv.axY}</text>${showClose ? `<text ${st} transform="rotate(90 ${w - 11} ${cy})" x="${w - 11}" y="${cy}" text-anchor="middle">${W.inv.axR}</text>` : ''}`;
+    s += `<text ${st} x="${(L + R) / 2}" y="${h - 2}" text-anchor="middle" data-inv-x>${esc(axisTitle())}</text><text ${st} transform="rotate(-90 11 ${cy})" x="11" y="${cy}" text-anchor="middle">${W.inv.axY}</text>${showClose ? `<text ${st} transform="rotate(90 ${w - 11} ${cy})" x="${w - 11}" y="${cy}" text-anchor="middle">${W.inv.axR}</text>` : ''}`;
     tzDates(z).forEach((i, q) => (s += `<text data-ax="x" x="${q === 0 ? L : q === 2 ? R : X(i)}" y="${Bt + 15}" font-size="10.5" fill="var(--text-3)" text-anchor="${['start', 'middle', 'end'][q]}">${M.fD(prep.dates[r.s0 + i])}</text>`));
     host.querySelector(':scope > svg')?.remove();
     host.insertAdjacentHTML('afterbegin', s + '</svg>');
     sv = host.querySelector(':scope > svg'); ax = axHover(sv as SVGSVGElement, [L, R]);
   }
   paint(); host.classList.toggle('tz-picked', !!UI.INVSEL);
+  host.dataset.home = String(H.x0);                                   // RF34: the default view's first session (the look check reads it)
   const at = (mx: number) => Math.max(0, Math.min(n - 1, Math.round(z.x0 + ((mx - L) / (R - L)) * (z.x1 - z.x0))));
   const layerAt = (mx: number, my: number) => { const i = at(mx), v = z.y0 + ((Bt - my) / ih) * (z.y1 - z.y0); let a = 0; for (let k = 0; k < layers.length; k++) { if (off(k)) continue; const b = a + layers[k][i]; if (v >= a && v < b && layers[k][i] > 0) return k; a = b } return -1 };
   const rsVisible = () => !(host.querySelector(':scope > .zrs') as HTMLElement | null)?.hidden;
   dateZoom(host, {
-    view: () => ({ z, F: FF }), svg: () => sv, plot: () => ({ L, R, T, B: Bt }), min: { x: 4, r: 4 }, paint, reset: W.zoom.reset,
+    view: () => ({ z, F: LIM }), svg: () => sv, plot: () => ({ L, R, T, B: Bt }), min: { x: INV_MIN_X, r: 4 }, paint, reset: W.zoom.reset,
+    ...(H.x0 ? { home: () => HOME, atDefault: atHome, toDefault: () => HOME } : {}),
     leave: () => { ax?.hide(); tip.style.display = 'none' },
     hover: (mx, my) => {
       const i = at(mx), fr = (Bt - my) / ih;
@@ -418,36 +496,73 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   });
   host.onclick = e => { if (!sv) return; const b = sv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; if (mx < L || mx > R || my < T || my > Bt) return; const k = layerAt(mx, my); invPick(k >= 0 && k < top.length ? top[k].key : null) };
   zoomSync(host);
-  return { top, rest, layers, tot, PS, mark: i => { const mk = sv?.querySelector('.mk'); if (!mk) return; if (i == null || i < z.x0 || i > z.x1) { mk.setAttribute('visibility', 'hidden'); ax?.hide(); return } const x = X(i); mk.setAttribute('x1', String(x)); mk.setAttribute('x2', String(x)); mk.setAttribute('visibility', 'visible'); ax?.show({ chips: [{ ax: 'x', x, y: Bt + 15, a: 'middle', t: M.fD(prep.dates[r.s0 + i]) }] }) } };
+  return { top, rest, layers, tot, PS, home: H.x0, mark: i => { const mk = sv?.querySelector('.mk'); if (!mk) return; if (i == null || i < z.x0 || i > z.x1) { mk.setAttribute('visibility', 'hidden'); ax?.hide(); return } const x = X(i); mk.setAttribute('x1', String(x)); mk.setAttribute('x2', String(x)); mk.setAttribute('visibility', 'visible'); ax?.show({ chips: [{ ax: 'x', x, y: Bt + 15, a: 'middle', t: M.fD(prep.dates[r.s0 + i]) }] }) } };
 }
+/** a column of the Broker inventory card's list: its key, its head (`short`: the short words of a list under its chart) and its
+    cell */
+interface InvCol { k: string; head: (short: boolean) => string; cell: (p: M.Pos) => string }
+/** UD450 B d: the columns of that list that give way, in this order, where the list does not fit its card */
+export const INV_GIVE = ['share', 'corr'] as const;
 export function renderInv(el: HTMLElement, r: M.Row | null, d: Detail | null) {
   if (!r) { el.innerHTML = `<div class="card-h"><h3>${W.inv.titleNone}</h3></div><div class="tc-empty">${W.side.noRows}</div>`; return }
-  const narrow = el.clientWidth < 700, p0 = perLabel(S.F);
-  const head = `<div class="card-h"><div class="ttl"><h3>${esc(W.inv.title(r.t))}</h3><span class="ttl-s">${esc(narrow ? W.inv.subShort(p0) : W.inv.subLong(p0, filtTxt()))}</span></div>${fwx('inv', W.inv.expand)}</div>`;
+  const p0 = perLabel(S.F), Wd = el.clientWidth;
+  const head = `<div class="card-h"><div class="ttl"><h3>${esc(W.inv.title(r.t))}</h3><span class="ttl-s">${esc(Wd < 700 ? W.inv.subShort(p0) : W.inv.subLong(p0, filtTxt()))}</span></div>${fwx('inv', W.inv.expand)}</div>`;
   const wait = pending(d); if (wait) { el.innerHTML = head + wait; return }
   const R = (d as Detail).r as M.StockResult, prep = (d as Detail).prep as M.StockPrep, { hold, top, rest } = invSplit(R.positions), corr = corrOf(R, prep);
   if (!hold.length) { el.innerHTML = head + `<div class="tc-empty">${W.trap.empty}</div>`; return }
-  const tot = hold.reduce((s, p) => s + p.inv, 0), Wd = el.clientWidth, cw = Math.max(120, narrow ? Wd - 32 : Math.round((Wd - 32) * 0.58)), chH = narrow ? 160 : 264, listW = narrow ? cw : Wd - 32 - cw - 24;
+  const tot = hold.reduce((s, p) => s + p.inv, 0), room = Wd - 32;
   // the legend above the chart (decision 10), its first item at the plot's left edge (UD142: it crowded the axis title)
   const lgd = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(top, rest, UI.INVHIDE)}</div>`;
   const ks = keysOf(UI.ISORT, IBASE), rowsS = orderBy(hold, ks, (p, k) => IK[k](p, corr));
   const colOf = (p: M.Pos) => { const k = top.indexOf(p); return k < 0 ? 'var(--bp-dim)' : serOf(k) };
-  // D-18: Share is the lots' share, so it is not a sort of its own (Lots held sorts both)
-  // UD142 (definition A): the broker-side's Corr. beside the broker, its number only (the bar dropped 2026-12-06)
-  const ihead = `<div class="ilh" role="row" style="grid-template-columns:__G__">${sortHead(ks, 'key', W.inv.heads.key)}${sortHead(ks, 'corr', W.inv.heads.corr, 'r crh', W.inv.corrTip)}${sortHead(ks, 'inv', narrow ? W.inv.heads.invS : W.inv.heads.inv, 'r')}<span class="r">${W.inv.heads.share}</span>${sortHead(ks, 'avg', narrow ? W.inv.heads.avgS : W.inv.heads.avg, 'r')}${sortHead(ks, 'dist', narrow ? W.inv.heads.distS : W.inv.heads.dist, 'r')}</div>`;
-  const irows = rowsS.map(p => `<div class="ilr${p.key === UI.INVSEL ? ' on' : ''}" data-k="${p.key}" role="button" tabindex="0" aria-pressed="${p.key === UI.INVSEL}" style="grid-template-columns:__G__"><span style="display:flex;align-items:center;white-space:nowrap"><i class="sq2" style="background:${colOf(p)}"></i>${bkTag(p)}</span>${corrCell(corr(p))}<b>${M.fKu(p.inv)}</b><b>${M.fPct(p.inv / tot, 0, false)}</b><b>${M.fPx(p.avg)}</b><b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b></div>`).join('');
-  const icw = measureCols(el, `<div class="il">${(ihead + irows).split('__G__').join('repeat(6,max-content)')}</div>`, '.ilh,.ilr');
-  // the room the columns leave is shared between them, so no column holds a blank gap (the user 2026-12-06: "keep antara
-  // column length bagus agar tidak leave much blank space")
-  const g = icw.map(x => `minmax(${x}px,1fr)`).join(' ');
+  /* the list's columns. D-18: Share is the lots' share, so it is not a sort of its own (Lots held sorts both); UD142
+     (definition A): the broker-side's Corr. beside the broker, its number only (the bar dropped 2026-12-06). `short`: the
+     heads' short words (a list under its chart) */
+  const COLS: InvCol[] = [
+    { k: 'key', head: () => sortHead(ks, 'key', W.inv.heads.key), cell: p => `<span style="display:flex;align-items:center;white-space:nowrap"><i class="sq2" style="background:${colOf(p)}"></i>${bkTag(p)}</span>` },
+    { k: 'corr', head: () => sortHead(ks, 'corr', W.inv.heads.corr, 'r crh', W.inv.corrTip), cell: p => corrCell(corr(p)) },
+    { k: 'inv', head: sh => sortHead(ks, 'inv', sh ? W.inv.heads.invS : W.inv.heads.inv, 'r'), cell: p => `<b>${M.fKu(p.inv)}</b>` },
+    { k: 'share', head: () => `<span class="r">${W.inv.heads.share}</span>`, cell: p => `<b>${M.fPct(p.inv / tot, 0, false)}</b>` },
+    { k: 'avg', head: sh => sortHead(ks, 'avg', sh ? W.inv.heads.avgS : W.inv.heads.avg, 'r'), cell: p => `<b>${M.fPx(p.avg)}</b>` },
+    { k: 'dist', head: sh => sortHead(ks, 'dist', sh ? W.inv.heads.distS : W.inv.heads.dist, 'r'), cell: p => `<b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b>` },
+  ];
   const sk = (k: string) => (W.inv.heads as Record<string, string>)[k];
-  const list = `<div class="il" style="width:${listW}px">${ihead.split('__G__').join(g)}<div class="ilb">${irows.split('__G__').join(g)}</div><div class="ilf"><span>${esc(W.inv.foot(hold.length, M.fKu(tot)))}</span>${noteHtml(UI.ISORT, sk)}</div></div>`;
+  /* the list of these columns: each column at least as wide as its widest cell, the room they leave shared between them, so
+     no column holds a blank gap (the user 2026-12-06: "keep antara column length bagus agar tidak leave much blank space").
+     `nat`: the width its columns, their gaps and its paddings need */
+  const listOf = (cols: InvCol[], short: boolean, w: number | null) => {
+    const ihead = `<div class="ilh" role="row" style="grid-template-columns:__G__">${cols.map(c => c.head(short)).join('')}</div>`;
+    const irows = rowsS.map(p => `<div class="ilr${p.key === UI.INVSEL ? ' on' : ''}" data-k="${p.key}" role="button" tabindex="0" aria-pressed="${p.key === UI.INVSEL}" style="grid-template-columns:__G__">${cols.map(c => c.cell(p)).join('')}</div>`).join('');
+    const icw = measureCols(el, `<div class="il">${(ihead + irows).split('__G__').join(`repeat(${cols.length},max-content)`)}</div>`, '.ilh,.ilr');
+    const g = icw.map(x => `minmax(${x}px,1fr)`).join(' '), nat = icw.reduce((a, x) => a + x, 0) + 8 * (cols.length - 1) + 16;
+    return { nat, html: `<div class="il"${w ? ` style="width:${w}px"` : ''}${cols.length < COLS.length ? ` data-left="${COLS.filter(c => !cols.includes(c)).map(c => c.k).join(' ')}"` : ''}>${ihead.split('__G__').join(g)}<div class="ilb">${irows.split('__G__').join(g)}</div><div class="ilf"><span>${esc(W.inv.foot(hold.length, M.fKu(tot)))}</span>${noteHtml(UI.ISORT, sk)}</div></div>` };
+  };
+  /* UD450 B d, e (the user 2026-12-18: "B: perbaiki di ronde refine sekarang"; KNOWN SLOP KS-04, KS-01): the list is never wider
+     than its room. Beside the chart only where its columns fit beside a chart of at least half the card (the chart 58% of
+     the card, or what the list leaves it): with a fixed 42% the list's columns did not fit (420 px in 261-281 px at cards of
+     712-760 px; on the old code the chart's column, as wide as its legend, pushed the whole list out of the card). Under the
+     chart otherwise, at the card's width; where its columns still do not fit (a 360 px phone: Avg 29 px past the screen),
+     columns give way, Share first (it is Lots held over their total), then Corr.; the broker, its lots, its average cost and
+     the close against it always stay */
+  const full = listOf(COLS, false, null), side = Wd >= 700 && room - 24 - full.nat >= Math.round(room * 0.5);
+  const cw = Math.max(120, side ? Math.min(Math.round(room * 0.58), room - 24 - full.nat) : room), chH = side ? 264 : 160, listW = side ? room - cw - 24 : null;
   const cvh = `<div class="cv icv" style="width:${cw}px;height:${chH}px"></div>`;
-  el.innerHTML = head + (narrow ? `<div class="ibd vst">${lgd}${cvh}${list}</div>` : `<div class="ibd"><div class="icol">${lgd}${cvh}</div>${list}</div>`);
+  /* UD450 B e: the chart's column is as wide as its chart, so the legend wraps inside it. Without a width the column took its
+     legend's one-line width (12 chips of the 849 stocks' broker-sides, 789 px at 1504 px), ran past the card, and the card's
+     edge cut "XI-F" and hid "Other", "Close" and the list; the column grows down with the legend's lines, within the card */
+  el.innerHTML = head + (side ? `<div class="ibd"><div class="icol" style="width:${cw}px">${lgd}${cvh}</div>${listOf(COLS, false, listW).html}</div>` : `<div class="ibd vst">${lgd}${cvh}${listOf(COLS, true, null).html}</div>`);
+  /* a list a little wider than its room narrows its gaps first, as before (8 down to 2 px: 390 px keeps every column); where
+     that is not enough a column gives way (INV_GIVE) and the gaps are tried again */
+  const over = () => { const b = $('.ilb', el) as HTMLElement; return b.scrollWidth - b.clientWidth };
+  const tighten = (n: number) => { const o = over(); if (o <= 0) return true; const gp = Math.max(2, 8 - Math.ceil(o / (n - 1))); $$('.ilh,.ilr', el).forEach(x => (x.style.columnGap = gp + 'px')); return over() <= 0 };
+  let n = COLS.length;
+  for (let i = 0; !tighten(n) && !side && i < INV_GIVE.length; i++) { const keep = COLS.filter(c => !(INV_GIVE.slice(0, i + 1) as readonly string[]).includes(c.k)); n = keep.length; ($('.il', el) as HTMLElement).outerHTML = listOf(keep, true, null).html }
   const draw = () => { invChart($('.icv', el) as HTMLElement, { r: R, prep, w: cw, h: chH, id: 'inv', hide: UI.INVHIDE }) };
   draw();
   const ilb = $('.ilb', el) as HTMLElement; ($('.ilh', el) as HTMLElement).style.paddingRight = 4 + ilb.offsetWidth - ilb.clientWidth + 'px';
-  { const over = ilb.scrollWidth - ilb.clientWidth; if (over > 0) { const gp = Math.max(2, 8 - Math.ceil(over / 4)); $$('.ilh,.ilr', el).forEach(x => (x.style.columnGap = gp + 'px')) } }
+  /* its body scrolls in the share the card leaves it, under the chart or beside it: it ends on its last whole row, its rows
+     grown at most 1.5x (UI_TABLES_LAYOUT T2; the list under the chart cut its third row with the 849 stocks at 1504 px) */
+  fitList(ilb, { rows: '.ilr' });
   // EXEC-UI-CONSISTENCY 3A (T5, T6): the layer picked on the chart has its row in view (its list scrolls, not the page)
   const on = $('.ilr.on', ilb) as HTMLElement | null;
   if (on) { const rr = on.getBoundingClientRect(), br = ilb.getBoundingClientRect(); if (rr.top < br.top || rr.bottom > br.bottom) ilb.scrollTop += rr.top - br.top - 2 * rr.height }

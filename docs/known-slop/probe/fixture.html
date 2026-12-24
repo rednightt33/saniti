@@ -23,6 +23,13 @@
   .lab{flex:0 0 78px;color:var(--text-2);font-size:12px}
   .seg button{white-space:nowrap}
   .num{font-weight:600;font-variant-numeric:tabular-nums}
+  /* KS-34: an 18 px round mark with a 12 px icon; the wrong one keeps the button's default padding */
+  .mark{width:18px;height:18px;display:grid;place-items:center;border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border);border:0;cursor:pointer;padding:0 0 0 6px}  /* a padding the icon does not fit beside */
+  .mark.flush{padding:0}
+  .note{font-size:11px;color:var(--text-3)}
+  /* KS-35 */
+  .msg{width:200px;height:44px;font:inherit;font-size:12px}
+  .msgv{font-size:12px}
   /* KS-01 */
   .headline{font-size:13px;line-height:1.4;width:268px}
   .ell{display:block;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -83,6 +90,25 @@
   .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:16px;font-size:12px;width:220px}
   .clamp.cut{overflow:hidden}
   .val{font-size:12px;font-weight:600}
+  /* KS-36 (EXEC-REFINE-17DEC RF22): a control row at a laptop width, a sticky head scrolled under */
+  .panel.wide{width:520px}
+  #ks36 .side{width:auto;flex:none}   /* the design system's .side is a 320 px side panel */
+  .cth{display:flex;flex-direction:column;gap:8px}
+  .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .ctl .sortg{display:flex;align-items:center;gap:6px}
+  .ctl .lbl{font-size:12px;color:var(--text-3)}
+  .ctl .seg{flex:none}
+  .wrong .ctl .push{margin-left:auto}
+  .wrong .ctl .narrowseg{flex-wrap:wrap;width:96px}
+  .stk{height:150px;overflow:auto;padding-top:14px;margin-top:10px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box}
+  .stk .sh{position:sticky;top:0;z-index:1;height:28px;display:flex;align-items:center;padding:0 10px;background:var(--surface);font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border)}
+  .stk .rw{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:12px;border-bottom:1px solid var(--border)}
+  .right .stk .sh::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:15px;background:var(--surface);pointer-events:none}
+  /* KS-40: the columns of a five-column table: the wrong side by hand-set widths, the right side with one gap everywhere */
+  .gtb{border-collapse:collapse;font-size:12px;width:100%} .gtb th{font-weight:400;color:var(--text-3)} .gtb th,.gtb td{padding:6px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+  .gtb.off{table-layout:fixed} .gtb.off th{text-align:left} .gtb.off td{text-align:right} .gtb.off td:first-child,.gtb.off td:last-child{text-align:left}
+  .gtb.off th:nth-child(1){width:42%} .gtb.off th:nth-child(2){width:20%} .gtb.off th:nth-child(3){width:17%} .gtb.off td:last-child,.gtb.off th:last-child{padding-left:4px}
+  .gtb.even :is(th,td):not(:first-child){padding-left:22px;text-align:right} .gtb.even :is(th,td):last-child{text-align:left;padding-left:44px}
 </style>
 </head>
 <body>
@@ -189,6 +215,55 @@
       <div class="clamp cut">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
       <div class="val">Value 12</div>
     </div>
+  </div>
+</section>
+<section class="pair" id="ks34">
+  <div class="side wrong"><div class="cap">KS-34 an icon off its badge's middle</div>
+    <div class="row"><button class="mark" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">a padding pushes it 3 px right</span></div>
+  </div>
+  <div class="side right"><div class="cap">The icon in the middle, both axes</div>
+    <div class="row"><button class="mark flush" type="button" aria-label="1 alert"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg></button><span class="note">padding 0, the grid centres it</span></div>
+  </div>
+</section>
+
+<section class="pair" id="ks35">
+  <div class="side wrong"><div class="cap">KS-35 a template's codes shown</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><textarea class="msg" aria-label="Message">{{ticker}}, {{interval}} Close crossing 4,300</textarea></div>
+    <div class="row end"><button class="btn sm">{{close}}</button></div></div>
+  </div>
+  <div class="side right"><div class="cap">Its words, with example values</div>
+    <div class="panel"><div class="row"><span class="lab">Message</span><span class="msgv">AAAQ, 1D Close crossing 4,300</span></div>
+    <div class="row end"><button class="btn sm">Close <span class="num">4,310</span></button></div></div>
+  </div>
+</section>
+<section class="pair" id="ks36">
+  <div class="side wrong"><div class="cap">KS-36 a row that wraps apart, a group split, a head that lets rows through</div>
+    <div class="panel wide">
+      <div class="cth"><b>Candidates</b>
+        <div class="ctl"><div class="sortg"><span class="lbl">Met</span><div class="seg sm"><button class="on">All 12</button><button>Fully met 8</button><button>Partly met 4</button></div></div>
+          <div class="sortg"><span class="lbl">Sort</span><div class="seg sm narrowseg"><button class="on">By net</button><button>New first</button></div></div>
+          <input class="q2 push" aria-label="Search" placeholder="Search"></div></div>
+      <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
+        <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Whole groups on one start edge, the band covered</div>
+    <div class="panel wide">
+      <div class="cth"><b>Candidates</b>
+        <div class="ctl"><div class="sortg"><span class="lbl">Met</span><div class="seg sm"><button class="on">All 12</button><button>Fully met 8</button><button>Partly met 4</button></div></div>
+          <div class="sortg"><span class="lbl">Sort</span><div class="seg sm"><button class="on">By net</button><button>New first</button></div></div>
+          <input class="q2" aria-label="Search" placeholder="Search"></div></div>
+      <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
+        <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
+    </div>
+  </div>
+</section>
+<section class="pair" id="ks40">
+  <div class="side wrong"><div class="cap">KS-40 uneven gaps, heads off their figures</div>
+    <div class="panel"><table class="gtb off"><thead><tr><th>Stock</th><th>Off-board</th><th>Regular</th><th>Direction</th></tr></thead><tbody><tr><td>AAAA</td><td>+12.4B</td><td>+197.1B</td><td>Same</td></tr><tr><td>BBBB</td><td>+1.8B</td><td>&minus;8.8B</td><td>Opposite</td></tr><tr><td>CCCC</td><td>&minus;90.5M</td><td>+34.1B</td><td>Opposite</td></tr><tr><td>DDDD</td><td>+691.3M</td><td>+6.2B</td><td>Same</td></tr></tbody></table></div>
+  </div>
+  <div class="side right"><div class="cap">Equal gaps, heads on their figures' edge</div>
+    <div class="panel"><table class="gtb even"><thead><tr><th>Stock</th><th>Off-board</th><th>Regular</th><th>Direction</th></tr></thead><tbody><tr><td>AAAA</td><td>+12.4B</td><td>+197.1B</td><td>Same</td></tr><tr><td>BBBB</td><td>+1.8B</td><td>&minus;8.8B</td><td>Opposite</td></tr><tr><td>CCCC</td><td>&minus;90.5M</td><td>+34.1B</td><td>Opposite</td></tr><tr><td>DDDD</td><td>+691.3M</td><td>+6.2B</td><td>Same</td></tr></tbody></table></div>
   </div>
 </section>
 <script>

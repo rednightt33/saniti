@@ -9,7 +9,9 @@ from pathlib import Path
 
 EDGE = Path(__file__).resolve().parents[1]
 ROOT = EDGE.parents[1]
-PAGES = sorted(p.parent.name for p in EDGE.glob('*/package.json'))
+# a page app is a folder with its Vite build (vite.config.ts and index.html, as test_backtest's page stages read it); a
+# folder with only a package.json is a library a page imports (chartpatterns: the chart pattern engine, EXEC-CHART-PATTERNS)
+PAGES = sorted(p.parent.name for p in EDGE.glob('*/vite.config.ts') if (p.parent / 'index.html').is_file() and (p.parent / 'package.json').is_file())
 DOCKERFILE = (EDGE / 'Dockerfile').read_text()
 DOCKERIGNORE = (EDGE / '.dockerignore').read_text().splitlines()
 MAIN = (EDGE / 'app/main.py').read_text()
@@ -18,7 +20,7 @@ CI = (ROOT / '.github/workflows/backend-tests.yml').read_text()
 
 def test_the_pages_are_derived():
     assert {'terminal', 'backtest', 'screener', 'radar', 'overview', 'sector', 'watchlist', 'admin', 'corp_actions',
-            'broker_pnl', 'leaderboard'} <= set(PAGES)
+            'broker_pnl', 'leaderboard', 'pattern_scan'} <= set(PAGES)
 
 
 def test_every_page_has_its_build_stage_and_its_copy_into_static():

@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard')
+PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard', 'pattern_scan', 'alerts')
 CANON = {'edge-canonical.css', 'spec-v1.2.css'}
 
 

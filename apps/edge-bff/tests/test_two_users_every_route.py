@@ -261,6 +261,9 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                 (('PUT', f'/api/v1/terminal/presets/{PRESET}'), BODIES[('PUT', '/api/v1/terminal/presets/{preset_id}')]),
                 (('PUT', '/api/v1/terminal/drawings/BBRI/chart'),
                  BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]),
+                # RF36 (UD500 A): a set of A's layout (edge_bff.terminal_layout_drawings)
+                (('PUT', f'/api/v1/terminal/drawings/BBRI/flow?layout={LAYOUT}'),
+                 BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]),
                 (('PUT', f'/api/v1/screener/items/{ITEM}'), BODIES[('PUT', '/api/v1/screener/items/{item_id}')]),
                 (('PUT', '/api/v1/screener/watchlist/BBCA'), None),
                 (('PUT', '/api/v1/preferences/ml.my'), BODIES[('PUT', '/api/v1/preferences/{key}')])):
@@ -273,8 +276,10 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
         assert made_alert.status_code == 201, made_alert.text
         alert_id = made_alert.json()['alert_id']
         assert a.put('/api/v1/alerts/settings', headers=ha, json={'panel': 'watchlist'}).status_code == 200
+        # ERRORS M926 (3): `now` is the moment the firing is applied, a datetime since the D-03 rule (app/alerts.py apply: a
+        # firing dated when the worker read it); the number 60 this call passed before broke at `(now - fired).total_seconds()`
         assert alerts_module.AlertStore(store, on.site).apply({'firing_id': 'alice-1', 'alert_id': alert_id, 'values': {}},
-                                                              app.state.auth.owner_principal, 60) is not None
+                                                              app.state.auth.owner_principal) is not None
         listed = a.post('/api/v1/watchlist/lists', headers=ha, json=BODIES[('POST', '/api/v1/watchlist/lists')])
         assert listed.status_code == 201, listed.text
         list_id = listed.json()['list']['id']
@@ -368,6 +373,14 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                     orc_before = orc.state_of(alice['owner_key'])
         assert problems == [], '\n'.join(problems)
         assert walked > 60, walked                                      # the walk really covers the table
+        # RF36: A's layout named by B in the drawings routes' `layout` answers as a layout nobody made, and changes nothing
+        for method, path in (('GET', '/api/v1/terminal/drawings'), ('PUT', '/api/v1/terminal/drawings/BBRI/flow'),
+                             ('DELETE', '/api/v1/terminal/drawings/BBRI/flow')):
+            got = [b.request(method, path, headers=hb if method != 'GET' else None, params={'ticker': 'BBRI', 'layout': lid},
+                             json=as_bob(BODIES[('PUT', '/api/v1/terminal/drawings/{ticker}/{set_id}')]) if method == 'PUT' else None)
+                   for lid in (LAYOUT, twin(LAYOUT))]
+            assert [(r.status_code, code_of(r), r.json()['error'].get('field')) for r in got] == [(404, 'NOT_FOUND', 'layout')] * 2, (method, [r.text for r in got])
+        assert rows_of(store, alice['owner_key'], tables) == before
 
         # ---- B's own backtest on A's strategy line gets B's trials only ---------------------------------------------
         b_jobs = db(store, "SELECT request_id FROM edge_bff.backtest_jobs WHERE owner_key = %s AND state = 'QUEUED'",

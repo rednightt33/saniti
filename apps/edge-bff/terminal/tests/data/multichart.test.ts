@@ -168,3 +168,29 @@ describe('the grid by right', () => {
     expect(lockOf(rightsOf(acc([MULTICHART], { [CHARTS_KEY]:2 }))).id).toBe(CHARTS_KEY);
   });
 });
+
+/* The check of 2026-12-23 (EXEC-REFINE-23DEC D17): an alert opened in a layout of several charts took chart 1's place and the next save wrote it
+   over the layout; and a new workspace tab opened the layout's chart 2 on a new chart's defaults, saved the same way */
+import { chartWith, tabTicker } from '../../../shared/alert-open';
+import { layoutCell } from '../../src/app/grid/layoutGrid';
+describe('an alert in a layout of several charts, and a new tab on it', () => {
+  const g: any = { v:1, a:'2v', max:false, sync:{}, cells:{ 0:{ s:'TLKM' }, 1:{ s:'BBRI', state:{ 'ml.tf':'D' } }, 2:{ s:'ASII' } } };
+  it('the first chart that shows the ticker shows the alert; none, or one chart: null', () => {
+    expect(chartWith(g, 'BBRI')).toBe(1); expect(chartWith(g, 'TLKM')).toBe(0);
+    expect(chartWith(g, 'ASII')).toBeNull();                               // a third cell of an arrangement of two is not on screen
+    expect(chartWith(g, 'BBCA')).toBeNull(); expect(chartWith(null, 'BBRI')).toBeNull();
+    expect(chartWith({ ...g, a:'1' }, 'BBRI')).toBeNull();
+  });
+  it('the tab an alert opens in: the layout\'s chart 1 when another chart of the open layout shows the ticker, else the alert\'s', () => {
+    const L = 'lay_' + 'a'.repeat(32), ask = (ticker: string, layout: string | null = L) => ({ alert:'x', ticker, tf:'W', layout });
+    const get = (grid: any, id = L) => (k: string) => k === 'ml.layout.active' ? JSON.stringify({ id, name:'Swing', revision:1 }) : k === 'ml.layout.gridbase' && grid ? JSON.stringify(grid) : null;
+    expect(tabTicker(ask('BBRI'), get(g))).toBe('TLKM'); expect(tabTicker(ask('TLKM'), get(g))).toBe('TLKM');
+    expect(tabTicker(ask('BBCA'), get(g))).toBe('BBCA'); expect(tabTicker(ask('BBRI'), get(null))).toBe('BBRI');
+    expect(tabTicker(ask('BBRI'), get(g, 'lay_' + 'b'.repeat(32)))).toBe('BBRI'); expect(tabTicker(ask('BBRI', null), get(g))).toBe('BBRI');
+    expect(tabTicker(ask('BBRI'), () => 'no json')).toBe('BBRI');
+  });
+  it('a chart\'s settings are read from the open layout\'s saved grid; anything else is none', () => {
+    expect(layoutCell(JSON.stringify(g), 1)).toEqual({ 'ml.tf':'D' });
+    expect(layoutCell(JSON.stringify(g), 0)).toBeNull(); expect(layoutCell(null, 1)).toBeNull(); expect(layoutCell('no json', 1)).toBeNull();
+  });
+});

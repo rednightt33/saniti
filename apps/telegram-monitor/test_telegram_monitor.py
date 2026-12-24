@@ -1118,7 +1118,7 @@ class EdgeAccountTests(unittest.TestCase):
     def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
         import telegram_monitor as tm
         self.assertIn(tm.ACCOUNT_SOURCE, tm.SUPPORTED_SOURCES)
-        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE})
+        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE, tm.ALERT_HEALTH_SOURCE})
         own = tm.secret_opens("support-secret", "main-secret", "support-secret")
         main = tm.secret_opens("main-secret", "main-secret", "support-secret")
         self.assertTrue(own(tm.ACCOUNT_SOURCE) and own(tm.SUPPORT_SOURCE))
@@ -1298,3 +1298,144 @@ class RedisWatchTests(unittest.TestCase):
                 (self.RUN, "silent")):
             with self.assertRaises(ValueError, msg=(execution_id, details)):
                 parse_redis_watch(execution_id, details)
+
+
+class AlertWorkerHealthTests(unittest.TestCase):
+    """EXEC-ALERT-LINE-GAP step 7 (the user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila
+    melewati anggaran"): edge-bff's report of the alert worker's health (apps/edge-bff/app/alert_health.py), source
+    Alert_Worker_Health, opened by edge-bff's own secret and accepted in one fixed shape: an event, the site, a time and
+    numbers."""
+    SLOW = "alert-worker-beta-slow-2026-12-18-101600"
+
+    @staticmethod
+    def details(**over):
+        return {"event": "slow", "site": "beta", "at": "2026-12-18 10:16:00", "slow_cycles": 3, "budget_ms": 5000,
+                "last_ms": 6234, "alerts": 10000, "live_failing": False, "live_since": None, **over}
+
+    def read(self, execution_id, **over):
+        import telegram_monitor as tm
+        return tm.build_alert_worker_health_message(tm.parse_alert_worker_health(execution_id, self.details(**over)))
+
+    def test_each_event_reads_in_plain_words(self):
+        self.assertEqual(self.read(self.SLOW), (
+            "⚠️ Alert worker lambat: 3 putaran berturut-turut di atas 5 dtk (terakhir 6,2 dtk, 10.000 alert)\n"
+            "Alert tetap dibaca, tetapi bisa berbunyi terlambat. Dicek oleh EDGE situs beta, Fri 18 Dec 2026 10:16 WIB. "
+            "Lihat log layanan alert-worker di Railway (alert_cycle_over_budget)."))
+        live = dict(event="live", at="2026-12-18 10:19:00", slow_cycles=0, last_ms=3300, live_failing=True,
+                    live_since="2026-12-18 10:13:30")
+        self.assertEqual(self.read("alert-worker-beta-live-2026-12-18-101900", **live), (
+            "⚠️ Sumber harga live tidak terbaca sejak 10:13 WIB (sekitar 6 menit)\n"
+            "Sampai terbaca lagi, alert hanya membaca bar yang sudah terbit (tanpa bar live dari Redis). "
+            "Dicek oleh EDGE situs beta, Fri 18 Dec 2026 10:19 WIB. "
+            "Lihat log layanan alert-worker (alert_live_unreadable) dan idx-redis-worker di Railway."))
+        self.assertIn("sejak 17 Dec 16:00 WIB (sekitar 18 jam)",
+                      self.read("alert-worker-beta-live-2026-12-18-101900", **{**live, "live_since": "2026-12-17 16:00:00"}))
+        self.assertIn("tidak terbaca sejak alert worker mulai\n",
+                      self.read("alert-worker-beta-live-2026-12-18-101900",
+                                **{**live, "live_since": None, "budget_ms": None, "last_ms": None, "alerts": None}))
+        normal = dict(event="normal", at="2026-12-18 10:22:00", slow_cycles=0, last_ms=3400)
+        self.assertEqual(self.read("alert-worker-beta-normal-2026-12-18-102200", **normal), (
+            "✅ Alert worker normal lagi\nPutaran terakhir 3,4 dtk (anggaran 5 dtk, 10.000 alert); "
+            "sumber harga live tidak bermasalah. Dicek oleh EDGE situs beta, Fri 18 Dec 2026 10:22 WIB."))
+        self.assertEqual(self.read("alert-worker-live-normal-2026-12-18-102200",
+                                   **{**normal, "site": "live", "budget_ms": None, "last_ms": None, "alerts": None}), (
+            "✅ Alert worker normal lagi\nSumber harga live tidak bermasalah. "
+            "Dicek oleh EDGE situs live, Fri 18 Dec 2026 10:22 WIB."))
+        self.assertIn("di atas 7,5 dtk (terakhir 27 dtk, 1.234.567 alert)",
+                      self.read(self.SLOW, budget_ms=7500, last_ms=27000, alerts=1234567))
+
+    def test_r2_the_stalled_down_stale_and_files_warnings_read_in_plain_words(self):
+        # check round r2 L-02 to L-05 (run agents_20261218-alerts-r2): a stalled reading, a worker away, a live feed that
+        # stopped, the published files unreadable; each with how long, in minutes
+        quiet = dict(slow_cycles=0, budget_ms=None, last_ms=None, alerts=None)
+        self.assertIn("macet: tidak ada putaran baca yang selesai selama 3 menit\n",
+                      self.read("alert-worker-beta-stalled-2026-12-18-101600", event="stalled", minutes=3, **quiet))
+        self.assertIn("tidak bisa dihubungi sejak sekitar 3 menit\n",
+                      self.read("alert-worker-beta-down-2026-12-18-101600", event="down", minutes=3, **quiet))
+        self.assertIn("bar live terbaru sudah 52 menit lalu, di jam bursa",
+                      self.read("alert-worker-beta-stale-2026-12-18-101600", event="stale", minutes=52, **quiet))
+        self.assertIn("terminal-api) tidak terbaca sejak sekitar 2 jam",
+                      self.read("alert-worker-beta-files-2026-12-18-101600", event="files", minutes=130, **quiet))
+        import telegram_monitor as tm
+        for event in ("stalled", "down", "stale", "files"):
+            for bad in (None, 0, -1, "3", True):
+                with self.assertRaises(ValueError, msg=(event, bad)):
+                    tm.parse_alert_worker_health(f"alert-worker-beta-{event}-2026-12-18-101600",
+                                                 self.details(event=event, minutes=bad, **quiet))
+        # a sender before r2 (no "minutes") is still read
+        self.assertIsNone(tm.parse_alert_worker_health(self.SLOW, self.details()).minutes)
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        live = dict(event="live", live_failing=True)
+        for execution_id, details in (
+                ("alert-worker-beta-slow-2026-12-18-1016", self.details()),                 # no seconds in the id
+                ("alert-worker-prod-slow-2026-12-18-101600", self.details(site="prod")),     # an unknown site
+                ("alert-worker-live-slow-2026-12-18-101600", self.details()),                # the id and the site differ
+                ("alert-worker-beta-live-2026-12-18-101600", self.details()),                # the id and the event differ
+                ("alert-worker-beta-gone-2026-12-18-101600", self.details(event="gone")),     # an unknown event
+                (self.SLOW, self.details(at="2026-12-18 10:16:01")),                         # the id and the time differ
+                (self.SLOW, self.details(at="18-12-2026 10:16:00")),
+                (self.SLOW, self.details(at=1734491760)),
+                (self.SLOW, self.details(slow_cycles=0)),                                    # slow without a slow reading
+                (self.SLOW, self.details(last_ms=4000)),                                     # slow within the budget
+                (self.SLOW, self.details(budget_ms=None)),
+                (self.SLOW, self.details(budget_ms=99)),
+                (self.SLOW, self.details(budget_ms=300_001, last_ms=400_000)),
+                (self.SLOW, self.details(alerts=None)),
+                (self.SLOW, self.details(alerts=-1)),
+                (self.SLOW, self.details(slow_cycles=True)),
+                (self.SLOW, self.details(last_ms="6234")),
+                (self.SLOW, self.details(last_ms=86_400_001)),
+                (self.SLOW, self.details(live_failing="no")),
+                (self.SLOW, self.details(live_since="2026-12-18 10:00:00")),                 # a since without a failing
+                ("alert-worker-beta-live-2026-12-18-101600", self.details(**live, live_since="2026-12-18 10:17:00")),
+                ("alert-worker-beta-live-2026-12-18-101600", self.details(**live, live_since="10:00")),
+                ("alert-worker-beta-live-2026-12-18-101600", self.details(event="live")),    # live while not failing
+                ("alert-worker-beta-normal-2026-12-18-101600", self.details(event="normal")),  # normal while slow
+                ("alert-worker-beta-normal-2026-12-18-101600", self.details(event="normal", slow_cycles=0,
+                                                                            live_failing=True)),
+                (self.SLOW, {**self.details(), "key": "x" * 40}),                            # an extra field
+                (self.SLOW, {k: v for k, v in self.details().items() if k != "alerts"}),
+                (self.SLOW, "slow")):
+            with self.subTest(execution_id=execution_id, details=details):
+                with self.assertRaises(ValueError):
+                    tm.parse_alert_worker_health(execution_id, details)
+
+    def test_the_monitor_sends_it_once_per_id(self):
+        import telegram_monitor as tm
+        sent, claims = [], {}
+
+        class Conn:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def claim(connection, source, execution_id):
+            if (source, execution_id) in claims:
+                return "duplicate", claims[(source, execution_id)]
+            claims[(source, execution_id)] = len(claims) + 1
+            return "claimed", claims[(source, execution_id)]
+
+        monitor = TelegramMonitor.__new__(TelegramMonitor)
+        monitor.database_url, monitor.token, monitor.chat_id = "postgresql://unused", "t", "c"
+        monitor.send_message = lambda token, chat, text, *a: sent.append(text) or len(sent)
+        saved = tm.psycopg.connect, tm.claim_delivery, tm.mark_sent
+        tm.psycopg.connect = lambda *a, **k: Conn()
+        tm.claim_delivery, tm.mark_sent = claim, lambda c, log_id, ids: None
+        try:
+            self.assertEqual(monitor.notify(tm.ALERT_HEALTH_SOURCE, self.SLOW, self.details())[0], "sent")
+            self.assertEqual(monitor.notify(tm.ALERT_HEALTH_SOURCE, self.SLOW, self.details())[0], "duplicate")
+            with self.assertRaises(ValueError):
+                monitor.notify(tm.ALERT_HEALTH_SOURCE, self.SLOW, self.details(last_ms=10))
+        finally:
+            tm.psycopg.connect, tm.claim_delivery, tm.mark_sent = saved
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Alert worker lambat", sent[0])
+
+    def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.ALERT_HEALTH_SOURCE, tm.SUPPORTED_SOURCES)
+        own = tm.secret_opens("support-secret", "main-secret", "support-secret")
+        main = tm.secret_opens("main-secret", "main-secret", "support-secret")
+        self.assertTrue(own(tm.ALERT_HEALTH_SOURCE))
+        self.assertFalse(main(tm.ALERT_HEALTH_SOURCE))

@@ -8,18 +8,27 @@ import { SEL_SECTOR } from './ov.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
+import { secC } from '../sector-colors.ts';
+import { QUAD_HUE, QUAD_TEXT, angHue, quadName, quadTints } from '../quad-colors.ts';
 
-/* one hue per quadrant (the prototype's Rotation colours, as tokens) */
-const QC: Record<M.Quad, string> = { Leading: 'var(--up)', Weakening: 'var(--amber-400)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
-const QT: Record<M.Quad, string> = { Leading: 'var(--green-tag)', Weakening: 'var(--amber-tag)', Lagging: 'var(--red-tag)', Improving: 'var(--blue-tag)' };
-const QB: Record<M.Quad, string> = { Leading: 'color-mix(in srgb,var(--up) 7%,transparent)', Weakening: 'color-mix(in srgb,var(--amber-400) 8%,transparent)', Lagging: 'color-mix(in srgb,var(--down) 6%,transparent)', Improving: 'color-mix(in srgb,var(--blue) 6%,transparent)' };
+/* one hue per quadrant (the prototype's Rotation colours, as tokens): the tab's one palette with the windows (UD450 B f,
+   quad-colors.ts); a quadrant's words take its tag ink and its tint is mixed from its hue, one look with the windows
+   (UD462 B: quad-colors.ts QUAD_TEXT, quadTints, quadName) */
+const QC: Readonly<Record<M.Quad, string>> = QUAD_HUE;
+const QT: Readonly<Record<M.Quad, string>> = QUAD_TEXT;
 /** UD288 B (the owner 2026-12-16: "288 = B") and the owner's rule for the Rotation map window (2026-12-13: "its card's own
     selected state (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): how a
     chosen sector and the others look on the Rotation map, one rule for the card (rotA) and its window (xv-rot.ts rmWin).
-    Chosen: the head `r` px in its quadrant's colour, a `sw` px ring of the surface, the name bold (`weight`), the tail `tailW`
-    px at `tailOp` with `tailDot` px weekly points, in the head's colour. Once a sector is chosen the others fade: the head to
-    `op`, the tail to `tailOp`, the name to `labelOp`. No ink dot, guides or chips (opsi 2) on this map. */
+    Chosen: the head `r` px in its sector's colour (`rotFill`), a `sw` px ring of the surface, the name bold (`weight`), the
+    tail `tailW` px at `tailOp` with `tailDot` px weekly points, in the head's colour. Once a sector is chosen the others fade:
+    the head to `op`, the tail to `tailOp`, the name to `labelOp`. No ink dot, guides or chips (opsi 2) on this map. */
 export const ROT_SEL = { on: { r: 9, sw: 2, weight: 700, tailW: 2, tailOp: 0.95, tailDot: 2.4 }, off: { op: 0.28, tailOp: 0.1, labelOp: 0.3 } } as const;
+/** UD422 "B" (the user 2026-12-17, the window) and UD433 "B" (2026-12-18, the card "as the window"): the colour of a sector's
+    head, its tail and its weekly points (and the window's legend chip) on the Rotation map, one rule for the card (rotA) and
+    its window (xv-rot.ts rmWin): a chosen sector takes its own sector colour (sector-colors.ts, the token --sec-<name>, as its
+    swatch in every table and legend), every other sector its quadrant's colour `qc` (each map's quadrant hue, with its tints
+    unchanged) */
+export const rotFill = (name: string, chosen: boolean, qc: string) => (chosen ? secC(name) : qc);
 export const rotQ = (q: M.Quad | null) => (q ? `<span class="rq" style="--c:${QC[q]};--t:${QT[q]}">${esc(W.quad[q])}</span>` : '—');
 /** the 52 weekly points of the strip and the timeline: every 5 sessions back from the date */
 const weekly = (E: number) => Array.from({ length: 52 }, (_, j) => E - 5 * (51 - j)).filter(i => i >= 0);
@@ -40,6 +49,9 @@ function pick(c: Ctx, nm: string) {
   if (S.rotSel.length) { S.rotSel = [nm]; S.pin = nm; c.redraw(); return }
   c.lock(nm);
 }
+/** UD449 B: the sectors the Rotation cards highlight together (the map's large heads, the compass's and the detail's marked
+    tiles and rows), the page's order; their windows open with every one chosen (Card.hi) */
+export const rotHi = (c: Ctx) => c.S.rotSel.filter(n => c.D.names.includes(n));
 /** a click on a tile or a detail row: highlight it alone (Ctrl or Cmd: add or remove it) and lock it */
 function multi(c: Ctx, nm: string, add: boolean) {
   const S = c.S, s = new Set(S.rotSel);
@@ -55,7 +67,7 @@ function multi(c: Ctx, nm: string, add: boolean) {
 export const rotA: Card = {
   // visual round 2 (V8): in a window the Timeline takes the whole width (no readings table, as the prototype); the Map
   // keeps its readings on the right, the window as tall as they are so the plot keeps the prototype's wide proportions
-  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl',
+  id: 'rotA', tab: 'rot', cls: 'rot-a', wide: true, fit: ['.rrg'], hideDetail: c => c.S.rotV === 'tl', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), V = S.rotV, TW = S.rotT, K = mapDate(c), wk = weekly(D.E), sel = S.rotSel, dl = (i: number) => M.dateIn(D.dates[i], D.ref);
     el.classList.toggle('noih', !S.rotIh);
@@ -107,10 +119,10 @@ export const rotA: Card = {
       box.classList.toggle('lk', lk); box.classList.toggle('sl', sel.length > 0);
       const ink = (k: Ink) => {
         const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100)));
-        k.rect(cx, Tp, R - cx, cy - Tp, { fill: QB.Leading }); k.rect(cx, cy, R - cx, B - cy, { fill: QB.Weakening }); k.rect(L, cy, cx - L, B - cy, { fill: QB.Lagging }); k.rect(L, Tp, cx - L, cy - Tp, { fill: QB.Improving });
+        quadTints(k, { L, T: Tp, R, B }, cx, cy);                    // UD462 B: one look with the windows (quad-colors.ts)
         if (X(100) >= L && X(100) <= R) k.line(cx, Tp, cx, B, { c: 'var(--chart-base)' });
         if (Y(100) >= Tp && Y(100) <= B) k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
-        corners.forEach(({ t, x, y, an }) => k.text(W.quad[t].toUpperCase(), x, y, { a: an, font: '700 10.5px', ls: 0.63, c: QT[t], tag: 'qn' }));
+        corners.forEach(({ t, x, y, an }) => quadName(k, t, W.quad[t], x, y, an, 'qn'));
         k.axis('x', { ticks: xt.v, fmt: xt.f, at: B + 16 });
         k.axis('y', { ticks: yt.v, fmt: yt.f, at: L - 6 });
         k.text(`${W.rot.xAxis} →`, (L + R) / 2, Hh - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
@@ -122,9 +134,10 @@ export const rotA: Card = {
         const pOp = (nm: string) => (any && !on(nm) ? OFF.op : 1);
         const lOp = (nm: string) => (any && !on(nm) ? OFF.labelOp : 1);
         k.clip(() => {
-          // the chosen tails last, over the faded ones; each in its sector's quadrant colour (UD288 B: as the window)
+          // the chosen tails last, over the faded ones; a chosen one in its sector's colour, the others in their quadrant's
+          // (rotFill: UD288 B, UD433 B, one rule with the window)
           [...T].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(t => {
-            const pk = on(t.nm), q = t.q as M.Quad, col = QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
+            const pk = on(t.nm), q = t.q as M.Quad, col = rotFill(t.nm, pk, QC[q] || 'var(--text-3)'), P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
             k.poly(P, { c: col, w: pk ? ON.tailW : 1.6, op: a, smooth: 12, n: t.nm });
             P.slice(0, -1).forEach(([x, y]) => k.dot(x, y, pk ? ON.tailDot : 2, { fill: col, op: a }));
           });
@@ -145,7 +158,7 @@ export const rotA: Card = {
             hidden.push(h.nm); return { h, bx: null as Bx | null };
           });
           // the chosen heads last, over the faded ones
-          [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(h => { const pk = on(h.nm), q = h.q as M.Quad; k.dot(h.x, h.y, hr(h.nm), { fill: QC[q] || 'var(--text-3)', op: pOp(h.nm), stroke: 'var(--surface)', sw: pk ? ON.sw : 1.5, sop: 1, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
+          [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).forEach(h => { const pk = on(h.nm), q = h.q as M.Quad; k.dot(h.x, h.y, hr(h.nm), { fill: rotFill(h.nm, pk, QC[q] || 'var(--text-3)'), op: pOp(h.nm), stroke: 'var(--surface)', sw: pk ? ON.sw : 1.5, sop: 1, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
           labs.forEach(({ h, bx }) => { if (bx) k.text(D.short(h.nm), bx.l + 2, bx.t + 10, { font: fnt(h.nm), c: 'var(--text)', halo: 3, op: lOp(h.nm), tag: 'lb' }) });
           footSet(el, W.rot.foot(false), (hidden.length > 0 ? W.rot.hidHint : '') + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
         });
@@ -262,13 +275,13 @@ function timeline(c: Ctx, box: HTMLElement, K: number) {
 
 /* ===================== direction and speed (logic.js L425-438): every tile shown (defect D05) ===================== */
 export const rotD: Card = {
-  id: 'rotD', tab: 'rot', cls: 'rot-d',
+  id: 'rotD', tab: 'rot', cls: 'rot-d', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, Kc = calc(D), K = mapDate(c), NW = S.cmpW, LB = 5 * NW, sel = S.rotSel;
     const v = D.names.map(nm => ({ nm, m: M.move(Kc.rot[nm], K, LB), q: Kc.q[nm][K] as M.Quad })).filter(x => x.m) as { nm: string; m: NonNullable<ReturnType<typeof M.move>>; q: M.Quad }[];
     const mx = Math.max(...v.map(x => x.m.sp)) || 1;
     v.sort((p, q) => (S.cmpS === 'sp' ? q.m.sp - p.m.sp : p.m.deg - q.m.deg));
-    const CMPC = (deg: number) => (deg < 90 ? 'var(--up)' : deg < 180 ? 'var(--blue)' : deg < 270 ? 'var(--down)' : 'var(--amber-400)');
+    const CMPC = angHue;
     el.innerHTML = H3(W.rotD.title, W.rotD.sub(NW, M.dateIn(D.dates[K], D.ref)), SEG('w', W.rotD.window, [[1, '1W'], [2, '2W'], [4, '4W']], NW) + SEG('s', W.rotD.sort, [['ang', W.rotD.angle], ['sp', W.rotD.speed]], S.cmpS), c.win ? null : 'rotD')
       + `<div class="cmp">${v.map(x => {
         const L2 = 10 + (22 * x.m.sp) / mx, col = CMPC(x.m.deg), a0 = (x.m.deg * Math.PI) / 180, ex = 40 + L2 * Math.cos(a0), ey = 40 - L2 * Math.sin(a0);
@@ -334,7 +347,7 @@ function c1Pick(c: Ctx, nm: string, add: boolean, cur: string[]) {
   c.redraw();
 }
 export const rotB: Card = {
-  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1',
+  id: 'rotB', tab: 'rot', cls: 'rot-b', layout: 'c1', hi: rotHi,
   render(el, c) {
     const D = c.D, S = c.S, { rows, SK, DEF, E, pk, pl, mo } = rbRows(c), sel = S.rotSel;
     const LAB = { sn: W.col.sector, qo: W.rotB.now, po: W.rotB.prev(pl), sp: W.rotD.speed, li: W.rotB.last };

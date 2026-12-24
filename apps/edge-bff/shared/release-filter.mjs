@@ -38,7 +38,8 @@ export const REGISTRIES = [
   // EXEC-TERMINAL-REFINE R7: the Flow indicators' list lines and "Arti angka ini" templates, keyed by id (generated beside
   // flowRegistry.json by scripts/build_flow_registry.py)
   { file: 'terminal/src/data/flowTexts.json', keyedParts: [['indicators', ['flow_indicator']]] },
-  { file: 'backtest/src/core/backtest-registry.json', kind: 'indicator', ...asList('indicators') },
+  // its indicators and, apart, the Terminal-only rows (EXEC-CHART-PATTERNS CP55 B: `terminal_only`, I68): both named by id
+  { file: 'backtest/src/core/backtest-registry.json', lists: [['indicators', 'indicator'], ['terminal_only', 'indicator']] },
   { file: 'backtest/src/core/candle-registry.json', kind: 'candle_pattern', ...asList('patterns') },
   { file: 'screener/src/core/screener-metrics.json', kind: 'screener_metric', ...asList('metrics') },
   { file: 'screener/src/core/presets.json', kind: 'screener_preset', ...asList('presets') },
@@ -55,7 +56,7 @@ export const REGISTRIES = [
   { file: 'screener/src/core/flow-kinds.json', keyedParts: [['indicators', ['flow_indicator']], ['screener_entries', ['flow_indicator']]] },
   { file: 'screener/src/core/screener-overlay.json', keyedParts: [['indicators', ['indicator']]], lists: [['overrides', 'indicator', 'indicator'], ['cost_reviews', 'indicator', 'indicator']] },
   // EXEC-TERMINAL-ALERTS A2: each output's alert kind, keyed by indicator and Flow id (the Terminal's alert dialog reads it)
-  { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']]] },
+  { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']], ['flow_params', ['flow_indicator']]] },
 ];
 
 /** The release stages of an item (app/releases.py STAGES). */

@@ -30,6 +30,28 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## ALERT-WORKER-LONG-READINGS — the alert worker's two long readings at 10,000 alerts (ERRORS M952, L-07 and E-03; found 2026-12-18)
+
+- **What:** at 10,000 alerts the first reading after a start (about 21 s) and the evening publish reading (about 22 s, every
+  Flow line computed again) are longer than the 15 s cycle; the tick inside them is skipped, so their firings come up to
+  about 10 s later (`apps/alert-worker/README.md`). The live readings stay within their 5 s budget.
+- **To do:** compute the Flow lines of a publish on more than one thread (the worker's own threads, as the screener-worker
+  does), or spread the publish over the cycles; measure with `scripts/loadtest.ts` at 10,000 alerts.
+- **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the active alerts of a site pass 3,000 (`/health` `alerts`), or
+  the Telegram `slow` event on the evening publish.
+
+## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
+
+- **What:** only a sloped line with a point drawn after the last candle (a trend line into the future): its price on a
+  later day depends on how many candles come before it (decision 2A "per bar"). The worker counts every weekday as a
+  candle (`apps/edge-bff/shared/alert-geometry.ts barIndexOf`). A horizontal line, and a line whose points are both on
+  real candles, never depend on it. The user 2026-12-19: "Garis adalah suatu fakta ... kenapa mesti dihitung dan take into
+  account daftar libur bursa?": the fact is the line as the chart draws it, so the alert must read that same line.
+- **To do:** measure where the Terminal draws a future point across a weekday holiday; if it counts weekdays as the
+  worker does, nothing changes and the item closes; a holiday list only if the chart and the worker differ.
+- **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the next change of `alert-geometry.ts`, or before drawing
+  alerts reach the live site.
+
 ## EDGE-ALGO-OPEN — open parts of check round agents_20261217-edgealgo-r1 (ERRORS M825-M827; found 2026-12-17)
 
 - **C-10 (M825):** a fast run of choices then Escape moved the main chart's right axis 82 → 90 px; isolate the cause (an
@@ -1817,3 +1839,5 @@ untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menung
 ## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
 
 ## TERMINAL-ALERTS — dipindah ke `EXEC.md` EXEC-TERMINAL-ALERTS (go user 2026-12-17: "Go 1A 2A")
+
+## ALERT-LINE-GAP — dipindah ke `EXEC.md` EXEC-ALERT-LINE-GAP (go user 2026-12-18: "Ya, kamu siapkan saja untuk uji beban")

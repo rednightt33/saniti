@@ -3,7 +3,7 @@
    the sellers, the fill) is calc/invPick.ts, one implementation the Backtest's point-in-time FL23 shares; this module
    feeds it the panel's broker sessions and closes, and holds the list rules of the three places (`growList`: the
    user's saved list kept, the rule's brokers added; user 2026-12-07 B, "A, ketiganya"). */
-import { parseEntry } from '../../../shared/broker-entries';
+import { entryString, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 import type { BrokerRow } from './types';
 import { viewFollower, type FollowOptions } from '../app/viewFollow';
 import { InvPick, closeReturn, type PickOptions, type PickResult } from '../calc/invPick';
@@ -135,10 +135,20 @@ export function dropBroker(l: GrowList, b: string): GrowList {
   const a = notKept(l.auto, b);
   return { saved:l.saved.filter(x => x !== b), auto:{ ...a, add:a.add.filter(x => x !== b), off:uniq([...a.off, b]) } };
 }
+/** EXEC-REFINE-23DEC D9: the user took one line off a split broker (`side`, its Foreign or its Domestic clients): the broker stays with
+    its other clients, as the user's entry with its type ("KZ" less D: "KZ:F") in the place it had; a broker of that type alone
+    leaves the list as with × on its one line (dropBroker) */
+export function dropSide(l: GrowList, b: string, side: 'F' | 'D', investors?: unknown): GrowList {
+  const e = parseEntry(b), t = e ? e.type ?? typeOfInvestors(investors) : null; if (!e || t !== 'FD') return dropBroker(l, b);
+  const rest = entryString({ ...e, type:side === 'F' ? 'D' : 'F' }), a = notKept(l.auto, b);
+  return { saved:l.saved.includes(b) ? l.saved.map(x => (x === b ? rest : x)) : [...l.saved, rest], auto:{ ...a, add:a.add.filter(x => x !== b) } };
+}
 /** the user added b: one of the user's (no longer dismissed); on a full list the oldest added broker makes room, else
     the oldest saved one (the user's own choice of a new broker) */
 export function addBroker(l: GrowList, b: string, cap: number): GrowList {
   if (l.saved.includes(b)) return l;
+  /* D9: a broker on the list with one type of its clients, added again: the same place, every type of it (never two entries of one) */
+  if (l.saved.some(x => codeOf(x) === b)) return { ...l, saved:uniq(l.saved.map(x => (codeOf(x) === b ? b : x))) };
   let saved = [...l.saved, b], add = l.auto.add.filter(x => x !== b);
   const off = l.auto.off.filter(x => x !== b);
   while (saved.length + add.length > cap) { if (add.length) add = add.slice(1); else saved = saved.slice(1) }

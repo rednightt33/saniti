@@ -3,6 +3,7 @@
    line, the Custom range popover and colour scales. A card never uses an element id: a card is drawn on the page and in
    its floating window at the same time, so it finds its parts by data attributes inside its own element. */
 import { keepFocusClear } from '../../shared/focus-in-view.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { sortMark, sortNote } from '../../shared/table-sort.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
@@ -92,6 +93,16 @@ export function scrollCues(root: ParentNode) {
   const all = [...(root instanceof HTMLElement && root.matches(CUED) ? [root] : []), ...$$<HTMLElement>(CUED, root)];
   // check 3 RB-2: a control the keyboard reaches is moved clear of the fade (shared/focus-in-view.ts)
   for (const x of all) { cue(x); keepFocusClear(x); if (!x.dataset.cueOn) { x.dataset.cueOn = '1'; x.addEventListener('scroll', () => cue(x), { passive: true }) } }
+}
+
+/** UD450 B a (the user 2026-12-18: "B: perbaiki di ronde refine sekarang"; UI_TABLES_LAYOUT T2, KNOWN SLOP KS-03): a card's
+    table scrolls in the share its card leaves it (sector.css `.tc .tbl-wrap`, a flex share; on a phone its cap), which ended
+    5-18 px into a row (the Rotation detail at 1152-1536 px, and the tables of the other tabs as well). It ends on its last whole
+    row instead, its rows grown (at most 1.5x) to fill the share: the shared fit (shared/table-fit.ts fitList), after each
+    drawing of the card and once more when its head and foot have settled. A table whose rows all fit keeps them as they are;
+    a card drawn in a window is the window's to fit */
+export function fitCardTables(el: HTMLElement) {
+  for (const sc of el.querySelectorAll<HTMLElement>('.tbl-wrap[data-scroll]')) if (!sc.closest('.swin,.xvw')) fitList(sc);
 }
 
 /* ---------- colour scales: the Overview's seven solid steps (user decision UD77 2A, visual round 2 V6) ----------

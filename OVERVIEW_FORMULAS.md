@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=0eafbf0e8e9067d4a34c18cd88ff66f6, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
+<!-- explained-for: overview.py=0eafbf0e8e9067d4a34c18cd88ff66f6, model.ts=41c726bf8eee6a85b4afee42edd0b86e, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -198,8 +198,20 @@ ETF dan kode indeks tidak dihitung.
   - Performance: rata-rata return saham sektor itu, **dibobot ukuran kotak**;
   - Foreign buy: **jumlah** net asingnya;
   - saham tanpa nilai tidak ikut.
-- **Universe** = semua saham, atau satu daftar indeks/grup Stockbit (`Stock_List` dan anggotanya, sama dengan Screener).
-  Bawaan: **LQ45**.
+- **Universe** = semua saham, atau satu daftar indeks/grup Stockbit (`Stock_List` dan anggotanya, sama dengan Screener),
+  atau **satu sektor IDX** (EXEC-REFINE-17DEC RF25, user 2026-12-17: "index all group saat ini masih belum bisa memfilter
+  sektor-sektor tersebut di bagian market map"; UD418 "Tidak, pemilih saja"). Bawaan: **LQ45**.
+  - Bagian "Sector" di pemilih: 11 sektor dari file meta (`meta.sectors` yang punya kode indeks, sama dengan indeks yang
+    digambar Sector Performance), urutan seperti di meta. Anggotanya = saham yang sektornya (`meta.stocks.sector`, kolom
+    sektor `IDX_Stock_Universe`) sektor itu; jumlah saham di kanan dihitung seperti pilihan lain (saham yang ada di hari
+    itu).
+  - Nama yang tampil = nama pendek seperti di Sector Performance (mis. "Non-Cyc"), kode indeks di sebelahnya
+    (mis. "IDXNONCYC"). Pencarian menemukan nama pendek, nama panjang dan kode indeks: "financi", "Financials" dan
+    "IDXFINANCE" sama-sama menemukan Financials.
+  - Contoh: Financials dipilih → peta hanya berisi saham Financials (satu kelompok), judulnya "Financials · Sector".
+  - Angka di judul sektor tetap rata-rata saham di peta dibobot ukuran kotak (di atas), bukan indeks resmi IDX; untuk
+    periode yang sama angkanya dekat dengan Sector Performance tetapi tidak harus sama. Klik di Sector Performance tidak
+    mengubah peta, dan industri tidak ditawarkan (UD418).
 - **Universe hanya untuk peta pasar** (keputusan user 2026-11-15: "treemap itu hanya kalau toggle ke LQ45 misalkan,
   maka hanya isolated di treemap saja, tidak merubah % Above EMA, Top Movers dll"). Panel lain selalu seluruh pasar.
 - Arahkan kursor ke kotak: kartu kecil dengan nama saham, return dan net asing periode itu (bila data broker
@@ -244,7 +256,17 @@ ETF dan kode indeks tidak dihitung.
 - Garis putus-putus hitam = IHSG dengan rumus yang sama.
 - Batang di kanan = nilai akhir tiap sektor, diurutkan dari yang terbaik.
 - Garis berwarna = 2 sektor terbaik dan 2 terburuk; sektor lain abu-abu. Arahkan kursor ke nama sektor untuk menyorot
-  garisnya.
+  garisnya (lebih tebal, dengan warnanya sendiri).
+- **Warna sektor tetap** (EXEC-REFINE-17DEC RF8, user 2026-12-17: UD401 "2A", UD419 "Setuju, jalankan"): setiap sektor
+  punya satu warna yang sama di Overview dan di halaman Sector Analysis, apa pun urutannya hari itu: Financials #0070f3,
+  Infrastructures #17348c, Properties #7928ca, Energy #f5a623, Consumer Cyclicals #d6409f, Basic Materials #a16207,
+  Consumer Non-Cyclicals #65a30d, Healthcare #0891b2, Industrials #475569, Technology #4f46e5, Transportation #e8590c.
+  Di tema gelap empat sektor memakai varian yang lebih terang supaya garisnya terbaca di latar gelap (UD421 B, user
+  2026-12-17; UD434 B, user 2026-12-18): Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8, Technology
+  #818cf8; tema terang tidak berubah.
+  Warnanya token design system (`--sec-…`, nama sektor ditulis huruf kecil dengan tanda hubung), jadi tidak ada daftar
+  sektor di kode halaman. Sebelumnya warna dibagi menurut posisi (terbaik hijau, kedua biru tua, dst.), sehingga satu
+  sektor bisa berganti warna saat periode diganti.
 - Contoh 60D (20 Agu → 13 Nov):
   - IDXFINANCE 1.365,65 → 1.246,64 = **−8,7%**;
   - IHSG 6.501,59 → 5.344,41 = **−17,8%**.
@@ -428,7 +450,7 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
 | `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `0eafbf0e8e9067d4a34c18cd88ff66f6` |
-| `model.ts` | `apps/edge-bff/overview/src/model.ts` | `0a9652f146aaa0e5569ce466c0b8b5e6` |
+| `model.ts` | `apps/edge-bff/overview/src/model.ts` | `41c726bf8eee6a85b4afee42edd0b86e` |
 | `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `c92044bc9b3f37ce497a4fa30212a332` |
 
 <!-- overview-live:end -->

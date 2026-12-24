@@ -28,8 +28,8 @@ It is a module-by-module port of the reference page `03-terminal-right-panel.htm
 | the multi-chart Terminal (EXEC-TERMINAL-MULTICHART; in every build since EXEC-SYNC-15DES SY6, shown by right: `terminal.multichart` and `terminal.charts_max`, without the right the arrangement button is locked and asks for EDGE's box): charts 2-4 as chart frames, the arrangements, Sync across charts, and what a saved layout holds of it (`grid`: arrangement, switches, every chart's ticker, the settings of charts 2-4) | `terminal/src/app/grid/` (`coordinator.ts`, `rights.ts`, `layoutGrid.ts`), `terminal/src/app/gridHooks.ts`, tests `terminal/tests/data/multichart.test.ts`, `tests/test_tab_states_browser.py`, the browser checks `verification/terminal_api/terminal_look/multichart_check.mjs` and `multichart_rights_check.mjs` |
 | indicator presets (EXEC-IND-PRESETS): Save as preset, the My presets group of the Indicators window, the name and confirmation dialogs | `terminal/src/app/presets.ts`, `terminal/src/app/indMenu.ts`, `terminal/src/ui/dialogs.ts`, `terminal/src/data/presetsApi.ts` |
 | the presets API on edge-bff, table `edge_bff.indicator_presets` (migration `20261106_002`) | `app/presets.py`, `tests/test_presets.py` |
-| drawings (EXEC-DRAW-PANES): the price chart's, each Flow Timeline's and each indicator pane's, kept on the EDGE account | `terminal/src/app/drawings.ts`, `terminal/src/data/drawingsApi.ts`, pane ids in `terminal/src/app/indicators.ts` |
-| the drawings API on edge-bff, table `edge_bff.terminal_drawings` (migration `20261107_001`) | `app/drawings.py`, `tests/test_drawings.py` |
+| drawings (EXEC-DRAW-PANES): the price chart's, each Flow Timeline's and each indicator pane's, kept on the EDGE account; per layout since RF36 (UD500 A: the open layout's, `drawingScope`) | `terminal/src/app/drawings.ts`, `terminal/src/data/drawingsApi.ts`, pane ids in `terminal/src/app/indicators.ts`, tests `terminal/tests/data/layout_drawings.test.ts` |
+| the drawings API on edge-bff, tables `edge_bff.terminal_drawings` (migration `20261107_001`, the sets kept without a layout) and `edge_bff.terminal_layout_drawings` (migration `20261219_020`, a layout's own; `terminal_layouts.drawings_inherit`) | `app/drawings.py`, `app/drawing_sets.py` (where a set is kept, the one resolution a reference goes through), `tests/test_drawings.py`, `tests/test_layout_drawings.py` |
 
 Saved layouts (user 2026-11-06: "di akun edge. Tidak usah mengganti saham."), EDGE session, writes with CSRF:
 
@@ -37,9 +37,9 @@ Saved layouts (user 2026-11-06: "di akun edge. Tidak usah mengganti saham."), ED
 | --- | --- |
 | GET `/api/v1/terminal/layouts` | `{layouts: [Layout without state], limit}` of the owner, the most recently opened first |
 | GET `/api/v1/terminal/layouts/{layout_id}` | the Layout with `state` (setting name -> text) and, for an account that holds `terminal.multichart`, `grid` (the charts of a multi-chart layout; null = one chart); 404 `NOT_FOUND` |
-| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?, grid?}`: `grid` needs `terminal.multichart` (403 `CAPABILITY_REQUIRED` or `PLAN_EXPIRED` without it; a save without `grid` keeps the stored one) and holds at most the plan's `terminal.charts_max` charts (403 `LIMIT_REACHED`; above 4, the code's ceiling, 422 `LIMIT_EXCEEDED`); no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
+| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?, grid?, drawings_from?}`: `drawings_from` (a create only, RF36) copies the drawings the page shows into the new layout in the same transaction, a layout's (`lay_…`: its own and those it inherits) or `"no_layout"` (the sets kept without a layout); without it a new layout starts with none (404 `NOT_FOUND` field `drawings_from` when that layout is gone, 422 `LIMIT_EXCEEDED` `stored_sets` past 20,000 sets stored); `grid` needs `terminal.multichart` (403 `CAPABILITY_REQUIRED` or `PLAN_EXPIRED` without it; a save without `grid` keeps the stored one) and holds at most the plan's `terminal.charts_max` charts (403 `LIMIT_REACHED`; above 4, the code's ceiling, 422 `LIMIT_EXCEEDED`); no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
 | PATCH `/api/v1/terminal/layouts/{layout_id}` | `{favorite?, opened?: true}`: the star, or the Recently used order; no revision |
-| DELETE `/api/v1/terminal/layouts/{layout_id}` | 204; 404 `NOT_FOUND` |
+| DELETE `/api/v1/terminal/layouts/{layout_id}[?alerts=delete]` | 204, its drawings deleted with it (RF36); 409 `LAYOUT_ALERTS` (`details.alerts`, every site and status) when an alert reads one of its drawings, until it is sent with `alerts=delete`, which deletes those alerts too; 404 `NOT_FOUND` |
 
 Without the table (migration not applied) every route answers 503 `LAYOUTS_NOT_READY` with `Retry-After`; `/ready` never
 reads it. `layout_id` is `lay_` and 32 lowercase hex digits, made by the page.
@@ -64,15 +64,27 @@ Drawings (user 2026-11-07: "semua gambar harus di simpan di akun EDGE, sama sepe
 set per ticker and place, `set_id` `chart` (the price chart), `flow` (the Flow Timeline) or `pane_` and the indicator
 pane's 16 hexadecimal digits (kept with the indicator in `ml.ind.v1`, so a layout brings its panes' drawings back). The
 panes take the Flow Timeline's tools (lines, Brush, Text); a pane's drawings go with the pane when the user removes it and
-come back with Undo. EDGE session, writes with CSRF:
+come back with Undo.
+
+Per layout (EXEC-REFINE-17DEC RF36, the user 2026-12-19, UD500: "A Gambar per layout"; ERRORS M990): every route takes
+`layout`, the open layout's id (it needs `terminal.layouts` as well; 422 by field when malformed, 404 `NOT_FOUND` field
+`layout` when the owner holds no such layout). Its sets are the layout's own (`edge_bff.terminal_layout_drawings`); a layout
+saved before RF36, or made by older code, inherits (`drawings_inherit`): it also shows the sets kept without a layout it has
+none of its own for (`inherited` true, their revision), and its first save of one (sent with that revision) writes its own
+row, its revision after the inherited one; its removal of one keeps an empty set of its own. An alert made before RF36
+(naming no layout) stays on the set kept without a layout (UD502 B): a layout's save never deletes or changes it. Without `layout`, the sets kept without a layout, as before (the page with no layout open; the
+live site's older page). The plan's `terminal.drawings_max` counts places, each once whatever the layouts that hold it; the
+code bounds the sets stored across both tables at 20,000 (`drawing_sets.ROWS_HARD`, 422 `LIMIT_EXCEEDED` `stored_sets`).
+EDGE session, writes with CSRF:
 
 | Route | Contract |
 | --- | --- |
-| GET `/api/v1/terminal/drawings?ticker=BBRI` | `{sets: [{ticker, set_id, drawings, revision, ...}], limits}` of the owner for that ticker |
-| PUT `/api/v1/terminal/drawings/{ticker}/{set_id}` | `{drawings, revision?}`: no `revision` creates (201), the revision it was read with replaces (revision + 1); `drawings` is the drawing library's list (at most 10 levels, at most 100,000 bytes); 409 `REVISION_CONFLICT` (`details.revision`), 422 `INVALID_INPUT` by field, 422 `LIMIT_EXCEEDED` (`set_bytes`), 403 `LIMIT_REACHED` (the plan's `terminal.drawings_max`, at most 5,000 sets per owner) |
-| DELETE `/api/v1/terminal/drawings/{ticker}/{set_id}` | 204; 404 `NOT_FOUND` |
+| GET `/api/v1/terminal/drawings?ticker=BBRI[&layout=lay_…]` | `{sets: [{ticker, set_id, drawings, revision, layout_id, inherited, ...}], limits}` of the owner for that ticker (and layout) |
+| PUT `/api/v1/terminal/drawings/{ticker}/{set_id}[?layout=lay_…]` | `{drawings, revision?}`: no `revision` creates (201), the revision it was read with replaces (revision + 1); `drawings` is the drawing library's list (at most 10 levels, at most 100,000 bytes); 409 `REVISION_CONFLICT` (`details.revision`), 422 `INVALID_INPUT` by field, 422 `LIMIT_EXCEEDED` (`set_bytes`), 403 `LIMIT_REACHED` (the plan's `terminal.drawings_max`, at most 5,000 places per owner) |
+| DELETE `/api/v1/terminal/drawings/{ticker}/{set_id}[?layout=lay_…]` | 204; 404 `NOT_FOUND` |
 
-Without the table every drawings route answers 503 `DRAWINGS_NOT_READY` with `Retry-After: 30`; the page then keeps the
+Without the table every drawings route answers 503 `DRAWINGS_NOT_READY` with `Retry-After: 30` (a route naming a layout
+without migration `20261219_020`, too); the page then keeps the
 drawings in the browser (and says so once) and moves them to the account the next time it can read it. The sets kept in
 the browser before (`ml.drawings.*`) move to the account once, merged by drawing id. A change is written 0.4 s after the
 last one (a drag sends many); one still waiting when the page goes away is sent then (keepalive).
@@ -1142,8 +1154,10 @@ visible changes. With the switch on, access comes from data, never from code (CO
   the line to add.
 - **Tab stages:** the file's `tabs` list gives each tab its stage; an unlisted tab is `lab`. A tab is the first part
   of a capability key or a page of the shell.
-  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included, and its rail entry is
-    hidden (`hidden_tabs`). The beta keeps it.
+  - On the live site a lab tab's keys are refused to everyone, the admin's `*` included. The beta keeps it for the
+    admin. No public file names a lab tab (auth/config, the shell's files): its rail entry is declared in
+    `catalog/lab_tabs.json` and handed in the session answer's `lab_tabs` to its holders only (`app/lab_tabs.py`;
+    EXEC-CHART-PATTERNS CP53 B), and its address `/<tab>` answers 404 to everyone else.
   - `tests/test_live_switch.py` fails when a tab has no entry.
   - How work moves from the beta to the live site: `LIVE_PROMOTION.md` and `scripts/live_diff.py`.
 - **Catalog route:** `GET /api/v1/catalog/{kind}` lists the entries the principal holds. The page module reads it with
@@ -1324,6 +1338,29 @@ summary ("Kirimkan juga ke email saya juga, kita sudah pakai service resend"; "B
   200 again, at most 5 times within a day. Rows older than 90 days are deleted (`store.PURGES` `notices`).
 - **Readiness** reads the table when the site has accounts (`EDGE_MULTIUSER`): the migration is applied before the code
   is deployed.
+
+## The alert worker's health (EXEC-ALERT-LINE-GAP step 7, 2026-12-18)
+
+The user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila melewati anggaran" (the load test of
+10,000 alerts: 3.3-4.1 s a reading against a budget of 5 s of the 15 s cycle); it also reads `live_source`, which nobody
+read before (ERRORS D2-02). `app/alert_health.py`, `tests/test_alert_health.py`.
+
+- **Who reads:** the beta's edge-bff only (`Watch.ready`: `EDGE_SITE` beta, `ALERT_WORKER_URL`, `TELEGRAM_NOTIFY_URL` and
+  `TELEGRAM_SUPPORT_SECRET` set, the loops on). The worker serves both sites; one reader sends each message once. No new
+  variable: the ones the beta already holds.
+- **What:** every 60 s the worker's open `GET /health` (no key sent): `slow_cycles` (readings in a row over
+  `cycle_budget_ms`, the worker's `ALERT_CYCLE_BUDGET_MS`, 5000), `last_cycle` and `live_source.failing`.
+- **When it tells Telegram** (source `Alert_Worker_Health`, edge-bff's own secret, the support summaries' way): `slow` when
+  `slow_cycles` >= 3; `live` when every reading of the watcher saw `live_source.failing` for 5 minutes; `normal` once both
+  clear after a warning (`slow_cycles` 0 after a finished reading, the live source not failing). A warning is sent once per
+  condition and at most once per kind per hour; a lasting condition is not repeated. The message holds the site, a time
+  and numbers only.
+- **Again until answered:** a post not answered 200 is sent again at the next reading with the same id (telegram-monitor
+  sends one message per id), at most 5 times; a 4xx (the shape or the secret refused) is logged
+  (`alert_health_telegram_dropped`) and not sent again.
+- **State in memory only:** a restart forgets which warnings went out; a condition that still holds is told once more,
+  and the "normal" of a warning sent before the restart is not sent. A worker that cannot be read is logged
+  (`alert_health_unreadable`, the first reading and every 30th), not sent to Telegram.
 
 ## Admin page (EXEC-MU-ACCOUNTS Phase 4, 2026-11-22)
 

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CP84: tiga pilihan sisa I68 (ilustrasi)</title>
+<!-- EXEC-CHART-PATTERNS CP84 (the user 2026-12-19: "CP84 boleh kasih ilustrasinya yang kamu maksud dalam HTML cepat saja"):
+     a quick illustration of the three open choices left by CP82 and CP83, on MADE-UP bars (no market data). Hand-written,
+     no generator. -->
+<style>
+  :root { --bg:#fafafa; --surface:#fff; --border:#eaeaea; --text:#171717; --text-2:#4d4d4d; --text-3:#6b6b6b; --up:#089981; --down:#f23645;
+    --rev:#0e8f7e; --tri:#2962ff; --track:#f1f1f1; --tag:#e8f5ef; --tag-ink:#0a6b4d; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif }
+  main { max-width:1280px; margin:0 auto; padding:28px 24px 60px }
+  h1 { font-size:22px; margin:0 0 4px }
+  .lead { color:var(--text-2); margin:0 0 24px; max-width:880px }
+  section { margin:0 0 36px }
+  h2 { font-size:17px; margin:0 0 4px }
+  .why { color:var(--text-2); margin:0 0 14px; max-width:960px }
+  .row { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(min(360px, 100%), 1fr)) }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 14px 12px }
+  .card h3 { font-size:14px; margin:0 0 2px; display:flex; gap:8px; align-items:center }
+  .card p { margin:8px 0 0; color:var(--text-2); font-size:13px }
+  .tag { font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--tag); color:var(--tag-ink) }
+  svg.ch { width:100%; height:auto; display:block; margin-top:8px; background:#fff }
+  .note { font-size:12px; color:var(--text-3) }
+  /* item 3: the controls */
+  .win { width:420px; max-width:100%; border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-top:10px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.08); position:relative }
+  .win .t { font-weight:600; font-size:15px; margin-bottom:8px }
+  .r { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px }
+  .r > span { color:var(--text) }
+  .sel { border:1px solid var(--border); border-radius:8px; padding:6px 30px 6px 12px; min-width:150px; position:relative; background:#fff }
+  .sel::after { content:""; position:absolute; right:12px; top:50%; width:7px; height:7px; border-right:1.6px solid var(--text-2); border-bottom:1.6px solid var(--text-2); transform:translateY(-70%) rotate(45deg) }
+  .list { position:absolute; right:16px; top:128px; width:190px; background:#fff; border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.14); padding:4px; z-index:2 }
+  .list div { padding:5px 10px; border-radius:6px } .list div.on { background:#f2f2f2; font-weight:600 }
+  .seg { display:inline-grid; background:var(--track); border-radius:8px; padding:3px; gap:2px }
+  .seg b { font-weight:500; padding:4px 10px; border-radius:6px; text-align:center; color:var(--text-2); white-space:nowrap }
+  .seg b.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12) }
+  .fbar { border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-top:12px; overflow-x:auto; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; background:#fff }
+  .fbar .plab { color:var(--text-3) }
+  .spacer { height:150px }
+</style>
+</head>
+<body>
+<main>
+<h1>CP84: tiga pilihan yang tersisa dari I68</h1>
+<p class="lead">Ilustrasi cepat dengan harga buatan, bukan data pasar. Setiap bagian menunjukkan pilihannya berdampingan.
+Yang bertanda <span class="tag">Usulan</span> adalah rekomendasi saya.</p>
+
+<section>
+  <h2>1. Sumbu harga: target pola di luar layar</h2>
+  <p class="why">Sumbu harga Terminal hanya mengikuti candle yang terlihat. Target pola sering lebih tinggi (atau lebih rendah)
+  dari semua candle, jadi garis targetnya keluar dari layar.</p>
+  <div class="row">
+    <div class="card"><h3>A. Sumbu dilebarkan sampai target <span class="tag">Usulan</span></h3>
+      <svg class="ch" id="c1a" viewBox="0 0 560 300"></svg>
+      <p>Target langsung terlihat. Candle jadi lebih pendek karena sumbunya lebih tinggi.</p></div>
+    <div class="card"><h3>A2. Kalau targetnya jauh sekali</h3>
+      <svg class="ch" id="c1c" viewBox="0 0 560 300"></svg>
+      <p>Usulan saya mengikuti aturan halaman Pattern Scan: sumbu dilebarkan paling jauh 1,3×. Kalau target lebih jauh lagi,
+      label "Target ↑" menempel di tepi atas, supaya candle tidak terlalu gepeng.</p></div>
+    <div class="card"><h3>B. Dibiarkan (seperti sekarang)</h3>
+      <svg class="ch" id="c1b" viewBox="0 0 560 300"></svg>
+      <p>Candle tetap besar, tetapi garis target hilang ke atas layar. Target baru terlihat kalau sumbunya digeser.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Label yang tidak kebagian tempat kosong</h2>
+  <p class="why">Dua pola di tempat yang sama dan dekat tepi atas. Semua posisi untuk label kedua sudah terpakai.</p>
+  <div class="row">
+    <div class="card"><h3>A. Label dihilangkan (aturan C10) <span class="tag">Usulan</span></h3>
+      <svg class="ch" id="c2a" viewBox="0 0 560 300"></svg>
+      <p>Tidak ada label yang menimpa. Nama pola kedua muncul di kartu saat kursor diarahkan ke polanya. Halaman Pattern
+      Scan sudah bekerja seperti ini.</p></div>
+    <div class="card"><h3>B. Dibiarkan menimpa (seperti sekarang)</h3>
+      <svg class="ch" id="c2b" viewBox="0 0 560 300"></svg>
+      <p>Semua nama tetap tertulis, tetapi saling menimpa dan sulit dibaca. I68 dicatat sebagai pengecualian dari C10.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>3. Pilihan Status (I68) dan Stage (Pattern Scan)</h2>
+  <p class="why">Status punya 6 pilihan dan Stage punya 9 pilihan. Deretan tombol di mockup hanya muat 4. Design system
+  memakai deretan tombol untuk 2 sampai 5 pilihan saja.</p>
+  <div class="row">
+    <div class="card"><h3>A. Dropdown (seperti build sekarang) <span class="tag">Usulan</span></h3>
+      <div class="win" style="margin-bottom:96px"><div class="t">Chart Patterns</div>
+        <div class="r"><span>Show</span><span class="sel">Every pattern</span></div>
+        <div class="r"><span>Status</span><span class="sel">All</span></div>
+        <div class="list" title="Status dibuka"><div class="on">All</div><div>Active</div><div>Reached</div><div>Failed</div><div>Expired</div><div>Not broken out</div></div>
+        <div class="r"><span>Textbook only</span><span class="note">…</span></div>
+        <div class="r"><span>Detection profile</span><span class="sel">Strict</span></div>
+      </div>
+      <div class="fbar"><span class="plab">Direction</span><span class="seg" style="grid-template-columns:repeat(3,auto)"><b class="on">All</b><b>Bullish</b><b>Bearish</b></span>
+        <span class="sel">Stage: Active</span><span class="sel">To breakout: Any</span></div>
+      <p>Satu baris untuk setiap kontrol, dan kata-katanya tetap utuh ("Not broken out"). Pilihannya baru terlihat setelah
+      dropdown dibuka.</p></div>
+    <div class="card"><h3>B. Deretan tombol dua baris, kata dipendekkan</h3>
+      <div class="win"><div class="t">Chart Patterns</div>
+        <div class="r"><span>Show</span><span class="sel">Every pattern</span></div>
+        <div class="r" style="align-items:flex-start;padding-top:6px"><span style="padding-top:5px">Status</span>
+          <span class="seg" style="grid-template-columns:repeat(3,auto)"><b class="on">All</b><b>Active</b><b>Reached</b><b>Failed</b><b>Expired</b><b>No breakout</b></span></div>
+        <div class="r"><span>Textbook only</span><span class="note">…</span></div>
+        <div class="r"><span>Detection profile</span><span class="sel">Strict</span></div>
+      </div>
+      <div class="fbar"><span class="plab">Direction</span><span class="seg" style="grid-template-columns:repeat(3,auto)"><b class="on">All</b><b>Bullish</b><b>Bearish</b></span>
+        <span class="plab">Stage</span><span class="seg" style="grid-template-columns:repeat(5,auto)"><b class="on">Active</b><b>Forming</b><b>Awaiting</b><b>In play</b><b>Closed</b><b>Reached</b><b>Failed</b><b>Expired</b><b>No breakout</b></span>
+        <span class="sel">To breakout: Any</span></div>
+      <p>Semua pilihan langsung terlihat, tetapi jendela dan baris filter jadi lebih tinggi. "Not broken out" harus disingkat
+      menjadi "No breakout". Di layar ponsel, Stage tetap tidak muat dalam dua baris.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* made-up bars: a decline, two alike bottoms, a breakout over the neckline (no market data) */
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function bars(path, seed) {
+  const r = rng(seed), out = []; let prev = path[0][1];
+  for (let k = 1; k < path.length; k++) {
+    const [i0, v0] = path[k - 1], [i1, v1] = path[k];
+    for (let i = i0; i < i1; i++) {
+      const c = v0 + (v1 - v0) * (i - i0 + 1) / (i1 - i0) + (r() - .5) * 34, o = prev;
+      out.push({ o, c, h: Math.max(o, c) + r() * 14, l: Math.min(o, c) - r() * 14 }); prev = c;
+    }
+  }
+  return out;
+}
+const B = bars([[0, 3600], [14, 3330], [24, 3200], [37, 3480], [51, 3215], [62, 3500], [80, 3600]], 7);
+const NS = 'http://www.w3.org/2000/svg';
+function el(svg, tag, at, text) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e }
+function badge(svg, x, y, text, col, o = {}) {
+  const w = text.length * 7 + 20, h = 24;
+  el(svg, 'rect', { x, y, width: w, height: h, rx: 4, fill: col, opacity: o.op ?? 1 });
+  el(svg, 'text', { x: x + 10, y: y + 16.5, fill: '#fff', 'font-size': 12.5, 'font-weight': 600, 'font-family': 'Inter, system-ui, sans-serif', opacity: o.op ?? 1 }, text);
+  return [x, y, x + w, y + h];
+}
+/* one chart: price axis on the left as the Terminal's, the bars, then what `draw` adds */
+function chart(id, lo, hi, draw) {
+  const svg = document.getElementById(id), L = 52, R = 552, T = 8, Bt = 278, n = B.length + 10;
+  const X = i => L + (i + .5) / n * (R - L), Y = v => T + (hi - v) / (hi - lo) * (Bt - T);
+  const step = (hi - lo) > 700 ? 200 : 100;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    el(svg, 'line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: '#f0f0f0' });
+    el(svg, 'text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: '#6b6b6b', 'font-size': 11, 'font-family': 'Inter, system-ui, sans-serif' }, v.toLocaleString('en-US'));
+  }
+  const cw = Math.max(2, (R - L) / n * .62);
+  B.forEach((b, i) => { const col = b.c >= b.o ? '#089981' : '#f23645', x = X(i);
+    el(svg, 'line', { x1: x, x2: x, y1: Y(b.h), y2: Y(b.l), stroke: col });
+    el(svg, 'rect', { x: x - cw / 2, y: Y(Math.max(b.o, b.c)), width: cw, height: Math.max(1, Math.abs(Y(b.o) - Y(b.c))), fill: col }) });
+  const clip = el(svg, 'clipPath', { id: id + 'cl' }); el(clip, 'rect', { x: L, y: T, width: R - L, height: Bt - T });
+  const g = el(svg, 'g', { 'clip-path': `url(#${id}cl)` });
+  draw({ svg, g, X, Y, L, R, T, Bt });
+  el(svg, 'line', { x1: L, x2: L, y1: T, y2: Bt, stroke: '#e5e5e5' });
+}
+/* the double bottom of the bars, as I68 draws it (CP82): the lead-in, the zigzag, the neckline dotted to the breakout, the area */
+function doubleBottom(c, target, o = {}) {
+  const { g, svg, X, Y } = c, col = '#0e8f7e', neck = 3480, bo = 62;
+  const p = [[0, B[0].h], [24, B[24].l], [37, B[37].h], [51, B[51].l]];
+  const cross = 9;
+  el(g, 'polygon', { points: [[cross, neck], p[1], p[2], p[3], [bo, neck]].map(([i, v]) => `${X(i)},${Y(v)}`).join(' '), fill: col, 'fill-opacity': .14 });
+  el(g, 'polyline', { points: p.map(([i, v]) => `${X(i)},${Y(v)}`).join(' '), fill: 'none', stroke: col, 'stroke-width': 2 });
+  el(g, 'polyline', { points: `${X(51)},${Y(p[3][1])} ${X(bo)},${Y(neck)}`, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' });
+  el(g, 'line', { x1: X(37), x2: X(bo), y1: Y(neck), y2: Y(neck), stroke: col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' });
+  el(g, 'polyline', { points: `${X(bo)},${Y(neck)} ${X(bo)},${Y(target)} ${X(bo) + 34},${Y(target)}`, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-dasharray': '2 4', 'stroke-linecap': 'round' });
+  if (!o.noLabels) {
+    badge(svg, X(24) - 34, Y(p[1][1]) + 8, 'Bottom 1', col); badge(svg, X(51) - 34, Y(p[3][1]) + 8, 'Bottom 2', col);
+  }
+  return { col, p, neck, bo };
+}
+
+/* 1A: the axis widened to the target (3,760) */
+chart('c1a', 3150, 3800, c => { const d = doubleBottom(c, 3760); badge(c.svg, c.X(d.bo) + 34 - 70, c.Y(3760) - 29, 'Target', d.col); badge(c.svg, c.X(0) + 4, c.Y(B[0].h) - 30, 'Potential Double Bottom', d.col) });
+/* 1B: the axis on the candles only: the target leaves the plot */
+chart('c1b', 3150, 3650, c => { const d = doubleBottom(c, 3760); badge(c.svg, c.X(0) + 4, Math.max(10, c.Y(B[0].h) - 30), 'Potential Double Bottom', d.col);
+  el(c.svg, 'text', { x: c.X(62) + 8, y: 22, fill: '#6b6b6b', 'font-size': 11, 'font-style': 'italic', 'font-family': 'Inter, system-ui, sans-serif' }, 'target di atas layar') });
+/* 1A2: a far target (4,300): the axis widened by at most 1.3 times, the label held at the top edge */
+chart('c1c', 3150, 3800, c => { const d = doubleBottom(c, 4300); badge(c.svg, c.X(d.bo) - 6, c.T + 4, 'Target ↑', d.col); badge(c.svg, c.X(0) + 4, c.Y(B[0].h) - 30, 'Potential Double Bottom', d.col) });
+
+/* 2: a triangle over the same bars, near the top: its name has no free place */
+function triangle(c, col = '#2962ff') {
+  const { g, X, Y } = c, a = [[20, 3590], [40, 3500], [58, 3430]], b = [[24, 3210], [51, 3225]];
+  el(g, 'polygon', { points: `${X(20)},${Y(3590)} ${X(58)},${Y(3430)} ${X(58)},${Y(3232)} ${X(24)},${Y(3210)}`, fill: col, 'fill-opacity': .1 });
+  el(g, 'line', { x1: X(20), y1: Y(3590), x2: X(58), y2: Y(3430), stroke: col, 'stroke-width': 2 });
+  el(g, 'line', { x1: X(24), y1: Y(3210), x2: X(58), y2: Y(3232), stroke: col, 'stroke-width': 2 });
+}
+chart('c2a', 3150, 3640, c => { const d = doubleBottom(c, 3760); triangle(c);
+  badge(c.svg, c.X(0) + 4, 10, 'Potential Double Bottom', d.col);
+  /* the pointer on the triangle and its card: the name left out of the plot is on the card */
+  const px = c.X(45), py = c.Y(3480);
+  el(c.svg, 'path', { d: `M${px},${py} l0,16 l4,-4 l3,7 l2.5,-1 l-3,-7 l6,0 z`, fill: '#171717', stroke: '#fff', 'stroke-width': 1 });
+  el(c.svg, 'rect', { x: px + 14, y: py + 12, width: 214, height: 58, rx: 8, fill: '#fff', stroke: '#eaeaea' });
+  el(c.svg, 'rect', { x: px + 24, y: py + 24, width: 8, height: 8, rx: 2, fill: '#2962ff' });
+  el(c.svg, 'text', { x: px + 38, y: py + 32, 'font-size': 12, 'font-weight': 600, fill: '#171717', 'font-family': 'Inter, system-ui, sans-serif' }, 'Potential Symmetrical Triangle');
+  el(c.svg, 'text', { x: px + 24, y: py + 52, 'font-size': 11.5, fill: '#4d4d4d', 'font-family': 'Inter, system-ui, sans-serif' }, 'Awaiting breakout · Breakout 3,450') });
+chart('c2b', 3150, 3640, c => { const d = doubleBottom(c, 3760); triangle(c);
+  badge(c.svg, c.X(0) + 4, 10, 'Potential Double Bottom', d.col);
+  badge(c.svg, c.X(20) - 20, 18, 'Potential Symmetrical Triangle', '#2962ff') });
+</script>
+</body>
+</html>

@@ -251,6 +251,9 @@ export interface BuildInput extends Record<ReadFile, Columnar> {
   /** the presets: every series their enabled conditions read (bound as a run binds them, lagged sides included) is
       pinned too; a condition that does not bind (an unavailable metric) is left out and listed */
   presets: readonly PresetDefinition[];
+  /** EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the pattern-worker's build, the bars and the universe rows only:
+      no series is listed, so nothing is pre-warmed and the tails are empty (the Screener's build never sets it) */
+  barsOnly?: boolean;
   /** P4: the broker days read now (decoded, broker.ts decodeBrokerDay), those carried from the held snapshot's store
       and the window's days left for a follow-up refresh; none: an empty store */
   broker?: { days: readonly BrokerDay[]; carry: { from: BrokerStore; names: readonly string[] } | null; missing: number };
@@ -402,15 +405,15 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   // EXEC-ALPHA-SMI-MTF: nor a series whose formula reads other timeframes (the snapshot holds daily bars only; it is
   // computed on request with the frames it reads, run.ts withFrames)
   const add = (r: ResolvedSeries) => { if (readsFlow(r) || readsFrames(r.ref)) return; const key = seriesKey(dv, r); if (!seen.has(key)) { seen.add(key); list.push({ ref: r.ref, key }) } };
-  for (const ind of INDICATORS) {
+  for (const ind of input.barsOnly ? [] : INDICATORS) {
     const params = startParams(ind, opts);
     for (const o of ind.outputs) add(resolveSeries({ kind: 'indicator', indicator: ind.id, params, output: o.key }, `start.${ind.id}.${o.key}`, opts));
   }
   // the contract-declared derived series (core condition.ts declaredDerivedSeries: the five bar fields, the prior bar
   // of the Donchian bands a price comparison reads, the lag and moving average the rising and vs-MA forms open with),
   // so every default card is a snapshot lookup (stage S2, 6.7)
-  for (const r of declaredDerivedSeries(opts)) add(r);
-  for (const p of input.presets) {
+  if (!input.barsOnly) for (const r of declaredDerivedSeries(opts)) add(r);
+  for (const p of input.barsOnly ? [] : input.presets) {
     p.definition.conditions.forEach((c, k) => {
       if (!c.enabled) return;
       try { bindCondition(c, `presets.${p.id}.conditions[${k}]`, { ...opts, withinMax: input.withinMax, catalog: METRICS_CATALOG }).series.forEach(add) }

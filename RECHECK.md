@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 129 item
+## Fitur baru menunggu cek pertama: 205 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -145,17 +145,93 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Skrip uji beban aliran harga | `feature/exec-idx-redis-pilot-load-test-script` | Load test of the live-price streams through the public domain | `e2b5d415` | live |
 | Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 | Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | live |
-| Bahasa kondisi: operator alert (Crossing dua arah, channel) | `feature/exec-terminal-alerts-a1-operators` | The grammar's crosses (either way) and channel test read as TradingView's Crossing and Entering/Exiting/Inside/Outside Channel | `2e16b74` | beta |
-| Daftar indikator: jenis output untuk menu alert (2A) | `feature/exec-terminal-alerts-a2-output-kinds` | Every indicator and Flow output has its alert kind (value, event, state, category, none) | `2e16b74` | beta |
-| Database: tabel alert dan hak paket alert | `feature/exec-terminal-alerts-a3-migrations` | Migrations 20261217_010 (alerts, log, settings) and 20261217_011 (Terminal alert rights) | `2e16b74` | beta |
-| edge-bff: rute alert, batas paket, email, log | `feature/exec-terminal-alerts-a4-edge-bff` | edge-bff /api/v1/alerts: create, edit, pause, delete, bulk, log, CSV, read marks, stream, settings; firings applied once; email limits | `57227ac`, `01a08c9` | beta |
-| alert-worker: mesin alert (kondisi, gambar, pemicu, bar live) | `feature/exec-terminal-alerts-a5-alert-worker` | apps/alert-worker: the alerts read every 15 s on published and live bars with the shared grammar; the drawing geometry; the triggers | `01a08c9` | beta |
-| Indikator: garis smoothing SMA/EMA/RSI/CCI/OBV, swing I61, alert satu saham | `feature/exec-terminal-alerts-a2-smoothing-i61` | Smoothing outputs on I01, I02, I13, I19, I40 (scoped settings, UD338 B'); I61 confirmed swings; the one-stock binding | `738e9cc`, `90a8a1e` | beta |
-| Terminal: dialog alert, pintu masuk, konfirmasi hapus gambar | `feature/exec-terminal-alerts-a6-dialog` | The Create / Edit alert dialog, the toolbar Alert button (Alt + A), the legend alarm button, the drawing menu item, the removal confirm and the alarm marks | `90a8a1e` | beta |
-| Terminal: rel kanan, panel Watchlist dan Alerts | `feature/exec-terminal-alerts-a6-rail` | The Terminal's right rail (Broker activity, Watchlist, Alerts) with the Watchlist panel and the Alerts panel (Alerts / Log) | `c454153` | beta |
-| Alert worker di Railway: akun terminal-api, variabel, beta | `feature/exec-terminal-alerts-m1-wiring` | The alert-worker service, its own terminal-api service account (migration 20261217_012) and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY | `4cd5a39` | beta |
+| Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | beta |
+| Terminal: indikator Chart Patterns (I68, lab) — gambar, interaksi, sinyal untuk Screener dan Backtest | `feature/chart-patterns-f4-terminal-indicator` | The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals | `d0ffa5a3`, `95001602`, `63beeb4b`, `80641b18`, `431426d6`, `421997f5` | beta |
+| Screener: pembuat registri dengan rumus mahal (I68) | `errors/M837` | The Screener registry generator would take over an hour with the chart-pattern indicator I68 | `63beeb4b` | beta |
+| Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus | `errors/M838` | The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts) | `63beeb4b`, `80641b18` | beta |
+| Pattern Scan: rute worker dan relay edge-bff | `feature/chart-patterns-f3-pattern-scan-backend` | The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay | `818f5dd0`, `431426d6`, `d5c6b1b4`, `0353f8ba` | beta |
+| Terminal: kode I68 mengikuti aturan Terminal | `errors/M840` | I68's Terminal code broke three Terminal rules and its Terminal-only list named a lab item in the public Backtest registry | `421997f5`, `431426d6`, `5e1ced82`, `3cfb618f` | beta |
+| Screener: tidak ada hitungan pola di screener-worker | `errors/M839` | Every screener-worker publication would compute the chart-pattern indicator I68 for every stock | `421997f5` | beta |
+| Tab tahap lab: entri rel dari server (CP53 B), Pattern Scan keluar dari shell publik | `feature/chart-patterns-cp53-lab-tabs` | Lab-tab support: the server hands a lab tab's rail entry to its holders, the shell draws and routes it, and no public shell file names a lab tab | `e28ecdfc` | beta |
+| Pattern Scan: pattern-worker, hasil tersimpan, scan per jam, port | `feature/chart-patterns-cp55-pattern-worker` | The pattern-worker (CP55 B), the stored results and the hourly scan (CP56), the port (CP57) | `d5c6b1b4`, `0353f8ba`, `db778c14` | beta |
+| Pattern Scan: hasil tersimpan mengikuti versi mesin pola | `feature/chart-patterns-cp60-engine-freshness` | A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B) | `889c9960` | beta |
+| Pattern Scan: hak pattern_scan.view | `feature/chart-patterns-cp58-capability` | The capability pattern_scan.view, held by no plan (CP58 A) | `889c9960` | beta |
+| Terminal: "Arti angka ini" tertutup saat setelan dibuka | `feature/refine17-rf5` | "Arti angka ini" closed when the settings dialog opens | `304d02806` | beta |
+| Sector Analysis: 5D di Cumulative return | `feature/refine17-rf9` | 5D on the Cumulative return card and window | `eda4d2258` | beta |
+| Terminal: tombol X di panel indikator | `feature/refine17-rf10` | Remove (X) beside a pane's up and down arrows | `304d02806` | beta |
+| Terminal: kunci sorotan pill Broker inventory | `feature/refine17-rf11` | A pill click locks its broker's highlight in the panel and its window | `e09786970` | beta |
+| Corporate Actions: panel History bisa dilipat | `feature/refine17-rf18` | Corporate Actions History panel folds to a rail | `ba4ed167c` | beta |
+| KNOWN SLOP: probe lebar laptop (KS-34) | `feature/refine17-rf22` | Probe kinds for KS-34 and --widths laptop | `f0315eb41`, `252e40787` | beta |
+| Terminal: tulisan "Daily" dihapus | `feature/refine17-rf23` | No "Daily" badge under Broker activity nor in the Flow Timeline head | `304d02806` | beta |
+| Terminal: ikon pilih periode di legenda FL51/FL52 | `feature/refine17-fa1` | Legend pick icon on Loaders and Broker Inventory | `b19638724`, `caf23c729` | beta |
+| Terminal: klik broker di kotak Loaders | `feature/refine17-fa3` | Loaders row click highlights its line; the hint in both boxes | `b19638724`, `38a7e966a` | beta |
+| Terminal: kotak centang Net accum / Net dist | `feature/refine17-fa4` | Net accum and Net dist checkboxes and the grouped table | `b19638724` | beta |
+| Terminal: Split Dom / Foreign | `feature/refine17-fa5` | Split Dom / Foreign lines and B4 badges | `b19638724` | beta |
+| Terminal: jendela Broker inventory baru | `feature/refine17-fa6` | The Broker inventory window as the final mockup | `e09786970`, `f11aeb0f5`, `d71dacc8c` | beta |
+| Warna sektor di mode gelap | `feature/refine17-ud421` | Dark variants of three sector colours | `45f02386f` | beta |
+| Sector Analysis: Rotation map, titik terpilih berwarna sektor | `feature/refine17-ud422` | Rotation map window: chosen dots in sector colour | `b0f28b3a6` | beta |
+| Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
+| Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
+| Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
+| Chart pattern: tight flag hanya di bar 1 jam ke atas | `feature/chart-patterns-cp68a-tight-1h` | The engine reports no tight flag on bars shorter than one hour, in the Pattern Scan and in the Terminal's I68 | `84397f50` | beta |
+| Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | beta |
+| Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | beta |
+| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | beta |
+| Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka | `feature/pattern-scan-scheduled-no-wake` | The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles | `98425562`, `bb3e296f` | beta |
+| Chart pattern: identitas mesin otomatis | `feature/chart-patterns-engine-identity` | The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules | `98425562`, `f927ea2d` | beta |
+| Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | beta |
+| Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | beta |
+| Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | beta |
+| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | beta |
+| Terminal I68: gambar pola | `feature/i68-drawing-mockup-v1` | I68 draws every pattern as mockup v1 with its recommended switches | `fe7cd63b` | beta |
+| Chart pattern: status | `feature/cp83-end-split` | How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page | `9f04d0ff` | beta |
+| Terminal I68: sumbu harga | `feature/cp84-axis-to-target` | I68 widens the price axis to the targets of the patterns in view, at most 1.3 times | `ba1639b7` | beta |
+| Terminal I68: sembunyikan pola | `feature/cp85-hide-pattern` | Hide a pattern from the I68 drawing; the selection rule | `ba1639b7` | beta |
+| Terminal I68: pola terpilih | `feature/i68-selected-mutes-others` | A selected pattern mutes every other pattern of I68 | `4f6f7bf3` | beta |
+| Terminal I68: target pola terpilih | `feature/i68-selected-target` | A selected pattern draws its target even when it ended; "Target if broken" when it never broke out | `d1ef73d1` | beta |
+| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | beta |
+| Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
+| Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
+| Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
+| Warna sektor Technology di mode gelap | `feature/refine17-ud434` | Technology dark variant | `25f4eadcc` | beta |
+| Tab workspace: duplikat menyalin setelan | `feature/refine17-ud439` | A duplicated tab starts from its source tab | `80085f6fc`, `d5b6a280a` | beta |
+| Terminal: tombol kepala jendela Broker inventory | `feature/refine17-ud442` | The window head as the mockup: Pop in and Close | `b6f008f42`, `1884cfbf0` | beta |
+| Terminal: jarak label sumbu harga | `feature/terminal-price-axis-density` | Price axes labelled 1.8 font heights apart on every Terminal chart | `d4fdefe7` | beta |
+| FL34 tampil dengan STD band | `feature/refine17-ud456` | FL34 is added with Display "STD band" | `eec504785` | beta |
+| Garis FL mati saat ditambahkan | `feature/refine17-ud457` | A line beside a Flow indicator's bars starts off, with its switch | `eec504785` | beta |
+| Sector Analysis: jendela Rotation dengan semua sektor sorotan kartu | `feature/refine17-ud449` | A Rotation map, direction or detail window opens with every sector its card highlights | `1fbb7083f`, `141f962eb` | beta |
+| Terminal: baris footer dan logo TradingView | `feature/terminal-footer-attribution-logo` | The Terminal's footer row removed; the chart library's attribution logo on the price chart | `90f2b41c` | beta |
+| Alert worker: garis Flow intraday dan cek malam | `feature/alert-flow-intraday` | An alert on the bars and the broker data read on the live bar against the T-1 Flow line, and again on the day's data | `d811d20f`, `bb5a91cb` | beta |
+| Terminal: dialog setelan mengambang | `feature/refine17-rf26` | The indicator, compared-asset and alert dialogs float: no grey layer, dragged by the title, the chart usable behind | `0291f3054`, `4e17716e2` | beta |
+| Terminal: rel kanan di Full screen dan panel diperbesar | `feature/refine17-rf27` | The right rail usable in Full screen and in the pane maximised by a double-click | `889307a35`, `cfe327aa4` | beta |
+| Terminal: candle mengisi 30% panel harga | `feature/refine17-rf28` | The price pane's auto-fit: the visible candles fill about 30 % of the pane | `e83734180` | beta |
+| Terminal: ruang chart (menu dan tab tersembunyi, pin, logo) | `feature/refine17-rf30` | On the Terminal the left menu and the tab strip are hidden, revealed at the edges, pinned per browser; the TradingView logo in the chart in place of the footer | `b70631bb9`, `941e22600`, `3bd9f1df7` | beta |
+| Menu kiri: pita terpilih di kanan | `feature/refine17-rf29` | The left menu's selected ribbon at the menu's right edge | `f91d1ff10` | beta |
+| Terminal: klik broker menyorot di Broker inventory | `feature/refine17-rf38` | A broker picked anywhere becomes the one locked broker of Broker inventory | `ff8485348` | beta |
+| Terminal: jendela Broker inventory mulai dari harga pertama | `feature/refine17-rf34` | The Broker inventory window opens at the first session with a daily close | `523b37735` | beta |
+| Terminal: tombol Statistics milik Terminal | `feature/refine17-ud491` | The Terminal's own Statistics opener inside EDGE | `9c477e38c` | beta |
+| Terminal: Flow Timeline terlipat di bawah 700 px dan pin | `feature/refine17-ud496` | The Flow Timeline folds by itself under 700 px, and a pin keeps it open | `8f3d58f15` | beta |
+| Menu kiri Terminal bisa dilebarkan | `feature/refine17-rf33` | The Terminal's left menu dragged wider from its edge (56 to 240 px, names beside the icons) | `78140ccb5`, `21a870fe2` | beta |
+| Menu dipin untuk pengunjung | `feature/refine17-ud489` | A visitor's menu starts pinned on the Terminal | `78140ccb5` | beta |
+| Satu bingkai dialog Universe | `feature/refine17-ud497` | One frame for both Universe dialogs (Leaderboard and Broker P&L) | `3ecb51683`, `be144671b` | beta |
+| Alert: mesin | `feature/alert-layouts-l6` | An alert made while its newest candle (or data date) already meets every condition fires once at once | `9d359818` | beta |
+| Alert: dialog | `feature/alert-layouts-l1` | An indicator alert follows its indicator's later settings (iid, src) | `4efefa6c` | beta |
+| Alert: halaman, panel, Screener/Backtest | `feature/alert-layouts-l4` | A click on an alert in the Terminal's Alerts panel shows its line | `4efefa6c` | beta |
+| Alert: halaman, panel, Screener/Backtest | `feature/alert-log-row-read` | A click on an unread firing in the Log marks it read | `413070e4` | beta |
+| Ikon Indicators baru | `feature/refine17-rf40` | The Terminal's Indicators icon a curve inside its axes | `168784ca7` | beta |
+| Logo baru dan favicon | `feature/refine17-rf41` | The user's new logo as every brand mark and the favicon | `168784ca7` | beta |
+| Terminal: room | `feature/refine17-rf43` | RF43: a Show tabs / Hide tabs button at the top of the Terminal's right rail | `0ea9b962f` | beta |
+| Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
+| Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | beta |
+| Terminal: price pane fit | `feature/refine17-rf48` | RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A) | `60c02d937` | beta |
+| Pattern Scan: fitur | `feature/cp91-matrix-tree` | Pattern Scan matrix: an open family's sub-patterns hung from it by a tree line (CP91 A) | `fe3708b2` | beta |
+| Pattern Scan: fitur | `feature/cp94-matrix-head-line` | Pattern Scan matrix: no line over its head (CP94) | `65736c87` | beta |
+| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab` | beta |
+| Terminal I68: fitur | `feature/cp92-i68-select` | I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint | `26a1c7d5` | beta |
+| Terminal I68: fitur | `feature/cp93-hover-card-only` | I68: the hover shows the card only (CP93 B) | `65736c87` | beta |
+| Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | branch |
 
-## Menunggu uji ulang: 716 item
+## Menunggu uji ulang: 919 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -166,10 +242,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
 | Situs live: cek sebelum dan sesudah dibuka | EXEC-MU-ACCOUNTS | 21 | 17 | 0 | 0 | 4 | 0 |
-| Item lab dan saringan rilis (3f) | EXEC-MU-ACCOUNTS | 16 | 11 | 0 | 0 | 5 | 0 |
+| Item lab dan saringan rilis (3f) | EXEC-MU-ACCOUNTS | 19 | 11 | 3 | 0 | 5 | 0 |
 | Mode contoh untuk pengunjung dan paket gratis | EXEC-MU-ACCOUNTS | 11 | 11 | 0 | 0 | 0 | 0 |
 | Halaman admin dan support (Fase 4) | EXEC-MU-ACCOUNTS | 3 | 3 | 0 | 0 | 0 | 0 |
-| Test-out fix round 1 (2026-11-22) | EXEC-MU-ACCOUNTS | 19 | 14 | 0 | 0 | 4 | 1 |
+| Test-out fix round 1 (2026-11-22) | EXEC-MU-ACCOUNTS | 19 | 13 | 1 | 0 | 4 | 1 |
 | Perbaikan sesudah ledger langkah 8 (2026-11-22/23) | EXEC-MU-ACCOUNTS | 7 | 7 | 0 | 0 | 0 | 0 |
 | Panduan lab, lab dibuka, jendela registrasi (test-out 2026-11-23) | EXEC-MU-ACCOUNTS | 17 | 13 | 0 | 0 | 4 | 0 |
 | Tahap preview dan Flow lab (cek langkah 2-3) | EXEC-MU-ACCOUNTS | 20 | 20 | 0 | 0 | 0 | 0 |
@@ -332,6 +408,113 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | edge-bff: build lab halaman dan tahap data set | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | EDGE: gambar pertama halaman menunggu hak pengguna | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Terminal: catatan grafik bertumpuk (riwayat dan lencana per jam) | EXEC-SYNC-15DES | 1 | 1 | 0 | 0 | 0 | 0 |
+| Halaman: tombol terpilih (segmented) di mode gelap | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: warna sektor dan model klik jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tabel dan Terminal: garis batas kolom yang bisa digeser | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: urutkan tabel pohon dan matriks pasangan | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Market Overview: pilihan Sector di Market map | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: tile 1D/5D/1M dan kepala tabel jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: pita abu-abu di kolom terpilih | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: catatan urutan di baris pencarian | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: sinkron Symbol dan Interval | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: zoom tetap setelah Alt+B | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: kepala Flow Timeline di lebar laptop | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Radar: kepala Candidates di lebar laptop | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: baris Top N dan board di panel kanan | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: kartu Close and avg cost di 1384-1480 px | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: filter hasil terpotong | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: legenda di bawah catatan grafik (1H) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Radar: jarak baris kartu pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: jendela Broker inventory (cacat saat dibangun) | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: satu aturan warna garis Domestik | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: Loaders Show Sellers tanpa garis biaya | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: catatan legenda FL52 | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: legenda Loaders keluar jendela | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: langkah look check yang tidak menggeser tampilan | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: nama slot b10 pada values() | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: teks badge jendela Broker inventory | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: teks badge garis putih/gelap menurut kontras | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek: skrip yang membaca jendela lama | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Dialog alert dan worker | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Re-check alert: engine | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Re-check alert: page | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 10 | 0 | 10 | 0 | 0 | 0 |
+| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab workspace: tab duplikat membawa setelan asalnya | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: susunan tab ditulis saat pertama dibuka | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: kepala panel History satu baris | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: tabel Stocks baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes edge-bff sesudah CP53 B, M841, CP56 | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: angka ubin terpotong | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab kerja Terminal: setelan tab yang masih terbuka | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab kerja Terminal: salinan saat Duplicate | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: tabel kartu berakhir di baris utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: kontrol kepala kartu di tepi judul | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert: mesin | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
+| Alert: dialog | EXEC-TERMINAL-ALERTS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Alert: halaman, panel, Screener/Backtest | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 7 | 0 | 7 | 0 | 0 | 0 |
+| Alert: CI | EXEC-TERMINAL-ALERTS, EXEC-ALERT-LAYOUTS | 6 | 0 | 4 | 0 | 2 | 0 |
+| Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: geser lebar kolom tidak patah-patah | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Radar: tanda tabel Candidates bisa digeser | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: panel kanan di Full screen dan panel diperbesar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: menu di atas garis batas panel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Radar: judul kolom salinan sejajar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Menu kiri: pita terpilih di layar pendek | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Radar: kepala tabel tidak tembus | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: dialog Universe lega | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: dialog Universe nama utuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Universe: satu rancangan untuk dua halaman | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: memilih periode di chart tanpa tertutup jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: ikon Search markets di tengah | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: nama seri alert garis pane | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: cek Reset Flow Timeline di ponsel | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Menu kiri bisa digulir di layar pendek | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alt+T di Terminal untuk trend line | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Menu akun satu baris | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes browser yang mengklik menu Terminal | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: gambar per layout | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector: tampilan kuadran jendela sama dengan kartu | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: chart mulai dari harga pertama | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Label sumbu harga utuh dan jarak di bawah toolbar | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tema gelap: kartu lebih jelas | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alerts | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Teks terpotong | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Leaderboard, Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Leaderboard: tab Nego + Cash | EXEC-REFINE-23DEC | 6 | 0 | 0 | 6 | 0 | 0 |
+| Teks terpotong di semua halaman (audit D14) | EXEC-REFINE-23DEC | 13 | 0 | 0 | 13 | 0 | 0 |
+| Terminal: jendela Broker inventory dan panel kanan | EXEC-REFINE-23DEC | 7 | 0 | 0 | 7 | 0 | 0 |
+| Terminal: kotak Loaders dan Broker Inventory | EXEC-REFINE-23DEC | 6 | 0 | 0 | 6 | 0 | 0 |
+| Terminal: indikator EDGE, pita deviasi, warna candle | EXEC-REFINE-23DEC | 7 | 0 | 0 | 7 | 0 | 0 |
+| Terminal dan Pattern Scan: gerak chart dan pilih gambar | EXEC-REFINE-23DEC | 9 | 0 | 0 | 9 | 0 | 0 |
+| Terminal: alert membuka layout | EXEC-REFINE-23DEC | 6 | 0 | 0 | 6 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -477,20 +660,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `live-site/wf_0799ce99-16e/ops:F9` | Some records lag the running site (M512, M500, M513 A1, PROJECT_CONTEXT) | `d810d88b` | bukan kode | M500, M512, M513 | 0 |
 | `live-site/wf_0799ce99-16e/ops:F10` | The admin's first password is in the live site's process environment (duplicate of ACC-6) | `6db6cf2e` | live | - | 0 |
 
-### Item lab dan saringan rilis (3f) (16)
+### Item lab dan saringan rilis (3f) (19)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `3f/SERVE-2` | Lab build files readable from the browser cache after sign-out | `55ce548c`, `c5674188` | live | M523 | 0 |
+| `3f/SERVE-3` | A lab tab's id/name/route/wrapper reach visitors via public shell and auth/config | `f9853cd5`, `f1242690`, `e28ecdfc` | beta | - | 0 |
 | `3f/SERVE-7` | 'The second factor passed' never applies on the deployed beta (records) | `33c84c1f` | bukan kode | M523 | 0 |
 | `3f/L2` | Screener worker refusals list and describe every registry item before the plan gate | `37297b74`, `f1242690` | live | M523 | 0 |
 | `3f/L5` | Until 3f reaches live, a lab item on main reaches live principals via shared workers | `ec1bd29c`, `4b35b5ed`, `27e33943`, `af1dc9f4` | live | - | 0 |
 | `3f/L8` | Code-defined items are outside the release filter | `48c8d522`, `f1242690` | live | - | 0 |
+| `3f/L10` | A lab tab's assets cached public; lab tab names reach visitors | `33c84c1f`, `f9853cd5`, `e28ecdfc` | beta | - | 0 |
 | `3f/CAT-1` | A catalog entry's release kind is the first kind listing its id; nothing refuses a repeat | `33c84c1f` | live | - | 0 |
 | `3f/CAT-3` | Worker INVALID_CONDITION 'allowed' lists every id of a kind | `37297b74`, `f1242690` | live | - | 0 |
 | `3f/CAT-5` | Lab item names stay in Screener catalog text outside the lists | `55ce548c`, `f1242690` | live | M523 | 0 |
 | `3f/B4` | Screener page unfiltered; four REGISTRIES entries dead; lists branch fails open | `33c84c1f`, `9723caf7`, `c9aef344` | bukan kode | M523 | 0 |
 | `3f/B7` | Backtest legacy Flow cards (fnet, broker, top5) are release items the filter cannot cover | `48c8d522`, `f1242690` | live | - | 0 |
+| `3f/TR-13` | Lab-tab gating covers only the six <tab>-app pages; a shell-page lab tab ships in the public shell | `f9853cd5`, `f1242690`, `e28ecdfc` | beta | - | 0 |
 | `3f/W2` | restrict's raw walk overflows the stack on deep nesting | `9723caf7`, `f1242690` | live | M524 | 0 |
 | `3f/W3` | Records: engine-version attribution and the after-normalize wording stale | `9723caf7`, `f1242690` | bukan kode | - | 0 |
 | `3f/BUN2-7` | B4 recorded FIXED while two of three parts unchanged | `9723caf7`, `c9aef344` | bukan kode | M523 | 0 |
@@ -536,7 +722,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `wf_c72ae04c-a73/round:CRIT-3` | Items the built-ins compute by key (I10, I29) could be set to lab | `48c8d522`, `f1242690` | live | - | 0 |
 | `wf_c72ae04c-a73/3f:W2` | A deep request overflows the stack: 500 instead of 422 (Backtest refKinds, Screener core validate) | `f1242690` | live | - | 0 |
 | `wf_c72ae04c-a73/3f:W3` | Records: CONTRACT 1248-1261's engine-version attribution and run.ts:201's wording were stale after M521 and TR-2 | `f1242690` | bukan kode | M521 | 0 |
-| `wf_c72ae04c-a73/round:SERVE-3` | A lab tab named in the public shell files; PUBLIC_SHELL not derived (edge-boot.js omitted) | `f9853cd5`, `f1242690` | live | - | 0 |
+| `wf_c72ae04c-a73/round:SERVE-3` | A lab tab named in the public shell files; PUBLIC_SHELL not derived (edge-boot.js omitted) | `f9853cd5`, `f1242690`, `e28ecdfc` | beta | - | 0 |
 | `wf_c72ae04c-a73/round:CRIT-1` | The Terminal restore drops a saved indicator its build lacks: no browser round-trip test, and a throw during restore loses drawn entries | `7ba76c39`, `c5674188` | live | - | 0 |
 | `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5` | Lab files left in the browser cache after sign-out-all; CAT-5 did not scan screener-registry.json; L11 probe file | `55ce548c`, `c5674188`, `f1242690` | live | - | 0 |
 | `wf_c72ae04c-a73/round:RULE-9` | Record statuses edited by hand and left stale after deploys | `d33aeb35`, `c9aef344` | bukan kode | M289, M311, M417, M506, M520, M541 | 0 |
@@ -1904,21 +2090,756 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M829` | The history note and the hourly badge drawn over each other at the chart's top right | `c975ff05` | live | M829 | 0 |
 
+### Halaman: tombol terpilih (segmented) di mode gelap (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M858` | Dark theme: the selected segment could not be seen | `5b8740ede` | beta | M858 | 0 |
+
+### Sector Analysis: warna sektor dan model klik jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M859` | Sector colours followed position, not the sector; picked stocks took sector colours | `eda4d2258`, `9356e93d3`, `66a77311d` | beta | M859 | 0 |
+
+### Tabel dan Terminal: garis batas kolom yang bisa digeser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M873` | Column border drawn 3 px with a glow | `61f4a63f6`, `304d02806` | beta | M873 | 0 |
+
+### Sector Analysis: urutkan tabel pohon dan matriks pasangan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M853` | Sector tables that could not be sorted | `eda4d2258` | beta | M853 | 0 |
+
+### Market Overview: pilihan Sector di Market map (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M854` | The Market map picker offered no sector | `9356e93d3` | beta | M854 | 0 |
+
+### Leaderboard: tile 1D/5D/1M dan kepala tabel jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M855` | Leaderboard tiles and window table heads not the design system's | `2ff6d083c` | beta | M855 | 0 |
+
+### Sector Analysis: pita abu-abu di kolom terpilih (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M856` | A grey band on the chosen column read as a sort box | `eda4d2258` | beta | M856 | 0 |
+
+### Leaderboard: catatan urutan di baris pencarian (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M857` | A sort note on its own line beside an empty slot | `2ff6d083c` | beta | M857 | 0 |
+
+### Terminal multi-chart: sinkron Symbol dan Interval (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M860` | Sync Symbol and Interval left the charts apart | `7387b0cad` | beta | M860 | 0 |
+
+### Broker P&L: zoom tetap setelah Alt+B (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M861` | An Alt+B pick re-zoomed the charts | `e8a239061` | beta | M861 | 0 |
+
+### Terminal: kepala Flow Timeline di lebar laptop (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M862` | Flow Timeline head wrapped apart at laptop widths | `595b73b80`, `12f59430a` | beta | M862 | 0 |
+
+### Radar: kepala Candidates di lebar laptop (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M863` | Radar Candidates head wrapped apart at laptop widths | `dbcb6d69f` | beta | M863 | 0 |
+
+### Terminal: baris Top N dan board di panel kanan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M864` | Top N and the board wrapped the board alone | `595b73b80` | beta | M864 | 0 |
+
+### Broker P&L: kartu Close and avg cost di 1384-1480 px (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M865` | The cost card hid its list at 1384-1480 px | `dbcb6d69f`, `f02f4e453` | beta | M865 | 0 |
+
+### Screener: filter hasil terpotong (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M866` | Screener results filter cut at 1184-1248 px | `dbcb6d69f` | beta | M866 | 0 |
+
+### Terminal: legenda di bawah catatan grafik (1H) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M867` | The legend drawn under the chart's notes on 1H | `595b73b80` | beta | M867 | 0 |
+
+### Radar: jarak baris kartu pertama (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M868` | Radar Cards touched the Candidates head under All and Fully met | `273d19fe5` | beta | M868 | 0 |
+
+### Terminal: jendela Broker inventory (cacat saat dibangun) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M871` | Broker inventory window: six build-time defects | `f11aeb0f5` | beta | M871 | 0 |
+
+### Terminal: satu aturan warna garis Domestik (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M872` | Two rules for one Domestic shade | `e6347d7a8` | beta | M872 | 0 |
+
+### Terminal: Loaders Show Sellers tanpa garis biaya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M880` | Loaders with Show Sellers drew no cost lines | `b19638724` | beta | M880 | 0 |
+
+### Terminal: catatan legenda FL52 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M881` | FL52's legend said "No value" where its lines had values | `b19638724`, `36f10d195` | beta | M881 | 0 |
+
+### Terminal: legenda Loaders keluar jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M882` | The Loaders legend ran past the window | `36f10d195` | beta | M882 | 0 |
+
+### Terminal: langkah look check yang tidak menggeser tampilan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M883` | look_check11 view-move steps passed without moving the view | `caf23c729`, `3b2348df7`, `2e70d6150` | beta | M883 | 0 |
+
+### Terminal: nama slot b10 pada values() (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M884` | values() named slot b10 "b10" | `b19638724` | beta | M884 | 0 |
+
+### Terminal: teks badge jendela Broker inventory (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M890` | Window end badges drew grey text | `23baf5cfe`, `04275ce42` | beta | M890 | 0 |
+
+### Terminal: teks badge garis putih/gelap menurut kontras (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M891` | Badge text by contrast (UD427 A) | `b981484c9`, `23baf5cfe` | beta | M891 | 0 |
+
+### Cek: skrip yang membaca jendela lama (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M892` | Checks read the removed window classes | `f6f540d06` | beta | M892 | 0 |
+
+### Corporate Actions: baris terakhir tabel Events (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M895` | Events table last row cut | `3da2bab65`, `773e3b355` | beta | M895, M896 | 0 |
+
+### Tabel: scrollbar mendatar dihitung (table-fit) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M897` | listMetrics counts a sideways scrollbar | `773e3b355` | beta | M897 | 0 |
+
+### Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M899` | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups | `32a6a215f`, `d1e9fcb33` | beta | M899 | 0 |
+
+### Dialog alert dan worker (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
+
+### Re-check alert: engine (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r1/E2-07` | The code comment says a position's level ends where it is drawn to; the geometry has no end and the alert keeps reading after the drawn end (T-09 part 2) | `9f841541` | beta | M914 | 0 |
+
+### Re-check alert: delivery (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r1/D2-03` | The last bar of every session fires after the Market hours schedule ends, so such an alert is always muted | `a2f87a81`, `f7c6457d` | beta | M915 | 1 |
+| `check/agents_20261218-alerts-r1/D2-04` | A once alert is spent on a toast or browser notice that nobody saw (no tab open, permission not granted) | `a2f87a81`, `19611c32` | beta | M915 | 1 |
+
+### Re-check alert: dialog (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r1/I2-06` | Keyboard focus is lost after every list choice, channel toggle or screen change in the dialog | `6cca8638`, `afcf6a90` | beta | M916 | 1 |
+| `check/agents_20261218-alerts-r1/I2-09` | The dialog's layout departs from ALERTS_MOCKUP boxes 2-5 in structure and in every shared control | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-12` | Alpha signal, state and category choices are plain selects with '— Signals —' rows, not the mockup's list (box 4) | `6cca8638` | beta | M916 | 0 |
+| `check/agents_20261218-alerts-r1/I2-13` | Smaller differences from the mockup in the dialog body, the toast, the legend menu, the alarm mark and the email | `6cca8638` | beta | M916 | 0 |
+
+### Re-check alert: page (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r1/P2-04` | The 60 s refresh and every reload drop the older Log pages the reader opened | `6cca8638`, `f7c6457d` | beta | M917 | 1 |
+| `check/agents_20261218-alerts-r1/P2-08` | Export CSV ignores the Log search and stops at 10,000 rows without saying | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-09` | Duplicate of an alert with a name over 113 characters fails with a field sentence and no way forward | `6cca8638` | beta | M917 | 0 |
+| `check/agents_20261218-alerts-r1/P2-11` | Remaining departures from ALERTS_PAGE_MOCKUP.html | `6cca8638` | beta | M917 | 0 |
+
+### Terminal: dialog alert 1:1 dengan mockup (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M911` | The Terminal's alert dialog was not the agreed mockup (its structure) | `6cca8638` | beta | M911 | 0 |
+
+### Tab lab: hak teaser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-3` | Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab | `a1889131` | beta | M852 | 0 |
+
+### Pattern Scan: rute dan data terminal-api (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
+
+### Pattern Scan: teks panel baris sebelumnya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M920` | While a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps | `28caba93` | beta | M920 | 0 |
+
+### Pattern Scan: heatmap terpotong, halaman bergeser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M921` | The heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | `28caba93` | beta | M921 | 0 |
+
+### Chart pattern: perbaikan (10)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M928` | Pattern Scan: a heatmap count or a filter at the foot threw the page up | `bb3e296f` | beta | M928 | 0 |
+| `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | beta | M929 | 0 |
+| `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
+| `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
+| `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
+| `errors/M959` | A pattern that ended before its breakout took the bar that ended it as its last low | `9f04d0ff` | beta | M959 | 0 |
+| `errors/M960` | I68: a pattern's name cut at the plot's edge | `4b3c764a` | beta | M960 | 0 |
+| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | beta | M958 | 0 |
+| `errors/M944` | CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12 | `4b05e212` | beta | M944 | 0 |
+| `errors/M945` | CI red: the sleeping-worker wake test raced its own timer | `e5857021` | beta | M945 | 0 |
+
+### Pattern Scan: perbaikan (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M961` | Pattern Scan: the Pattern menu cut at the filter bar's edge | `a8359408` | beta | M961 | 0 |
+| `errors/M962` | Pattern Scan: two instances could scan the same data version twice | `0a2bf3da` | beta | M962 | 0 |
+
+### Tab lab: rel di tes browser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M852-6` | The Screener browser test pinned a rail without the lab tab the beta's admin is handed | `be69f67a` | beta | M852 | 0 |
+
+### Terminal: panel kanan Watchlist dan Alerts (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M918` | The right Alerts panel compared with a replaced mockup box, and not the agreed right panels | `9f841541` | beta | M918 | 0 |
+
+### Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M874` | The Sector Rank change legend wrote a mouse word outside tap() | `85d1c5c49`, `2590b713e`, `ca348eb10`, `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` | beta | M874 | 0 |
+
+### Tab workspace: nomor tab unik di semua jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M875` | Workspace tab ids repeated across windows and after a reload | `80085f6fc` | beta | M875 | 0 |
+
+### Tab workspace: tab duplikat membawa setelan asalnya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M876` | A duplicated tab opened on the shared settings | `80085f6fc`, `d5b6a280a` | beta | M876 | 0 |
+
+### Terminal multi-chart: susunan tab ditulis saat pertama dibuka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M877` | A tab with no own ml.grid entry followed the tab written last | `80085f6fc` | beta | M877 | 0 |
+
+### Corporate Actions: kepala panel History satu baris (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M885` | History head broke onto two lines | `a1c6c13a5` | beta | M885 | 0 |
+
+### Broker P&L: tabel Stocks baris utuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M898` | Stocks table cut its last row | `0cdf943c0` | beta | M898 | 0 |
+
+### Tes edge-bff sesudah CP53 B, M841, CP56 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M894` | Five edge-bff tests kept the shape before another execution's change | `6f114db6b`, `2439340de`, `21e52fe31`, `9e5914c6b` | beta | M894 | 0 |
+
+### Jendela Broker inventory dan kotak FA5: 1:1 dengan mockup (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M923` | The Broker inventory window and box still departed from the agreed FA5/FA6 mockups after M899 | `6a6c046fa` | beta | M923 | 0 |
+
+### Leaderboard: angka ubin terpotong (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M924` | The Leaderboard p1 card's 1D figure was cut to "−Rp 385…" at 1440 px | `6a6c046fa` | beta | M924 | 0 |
+
+### Tab kerja Terminal: setelan tab yang masih terbuka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M930` | More than 8 Terminal tabs open across windows: the oldest open tabs lost their settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | beta | M930 | 0 |
+
+### Tab kerja Terminal: salinan saat Duplicate (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M931` | Copies not opened at once took their sources' later settings | `7439f9b23`, `2af5c3f9e`, `835ff3a1e` | beta | M931 | 0 |
+
+### Sector Analysis: tabel kartu berakhir di baris utuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M935` | Sector Analysis: card tables ended inside a row | `172ce5cdb` | beta | M935 | 0 |
+
+### Sector Analysis: kontrol kepala kartu di tepi judul (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M936` | Sector Analysis: a card head's controls alone at the right of a second line | `377e6e0c4` | beta | M936 | 0 |
+
+### Broker P&L: tombol pilihan filter tidak terpecah di ponsel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M937` | Broker P&L: the filter bar's segmented controls broke inside on a phone | `4d40ed11e`, `87c814033` | beta | M937 | 0 |
+
+### Broker P&L: daftar cost dan inventory di dalam kartu (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M938` | Broker P&L: the cost and inventory lists past their card; the inventory legend's column pushed its list out | `62bc2bb1a`, `87c814033` | beta | M938 | 0 |
+
+### Sector Analysis: satu warna kuadran Weakening (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M939` | Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window | `696d43ac4`, `20481c48d` | beta | M939 | 0 |
+
+### Alert: mesin (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r2/E-01` | A weekly or monthly bar-close/once/bar alert is lost when the period's last weekday is a holiday (the kept reading never learns the period ended) | `857c6a4c` | beta | M951 | 0 |
+| `check/agents_20261218-alerts-r2/E-02` | Firings beyond 5,000 waiting for an exchange are dropped silently, and only 500 are handed per exchange (10 s) | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/E-04` | A state saved by edge-bff can overwrite the reset state of an alert whose conditions were just edited | `25972daf` | beta | M951 | 0 |
+| `errors/M996` | An alert's worker state not saved after it was edited soon after its first reading | `9d359818` | beta | M996 | 0 |
+
+### Alert: kecepatan dan kesehatan worker (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r2/L-01` | A Redis (or terminal-api) that hangs instead of refusing stretches one cycle to minutes or hours: no alert is read meanwhile, even those that need no live price | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-02` | A cycle that never finishes, or a worker that stopped reading, is invisible: /health stays ok, slow_cycles stays 0, Telegram says nothing, Railway never restarts it | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-03` | An alert worker that cannot be read (down, crash loop, wrong URL) is only logged by the health watch, never sent to Telegram | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-04` | No freshness check of the live bars: if idx-redis-worker stops writing while Redis still answers, /health says the live source is fine and alerts silently read frozen bars | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-05` | A failing terminal-api is silent and asked again at every 15 s cycle per ticker; the stale published bars are served with no log and no health flag | `b24197cd` | beta | M952 | 0 |
+| `check/agents_20261218-alerts-r2/L-06` | Waiting firings beyond PENDING_MAX (5000) per site are dropped silently, oldest first | `b24197cd` | beta | M952 | 0 |
+
+### Alert: pengiriman (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r2/D-01` | A firing the server calls 'sent' but older than 10 minutes never toasts, sounds or notifies in the shell | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-02` | A Custom schedule ending at HH:MM mutes the closing bar read seconds after HH:MM (same mechanism as D2-03) | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-03` | A Flow alert (and a price-vs-Flow alert's evening check) under the Market hours schedule can never notify | `5eff4f01`, `804d1f15` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-04` | After an edge-bff restart or during a deploy overlap, firings are 'no_page' although the person's tab is open | `19611c32` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-05` | No audio unlock: a tab never clicked after load may play no alert sound | `19611c32` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-06` | Email 'sent' means queued: a once alert with email as its only reaching channel is spent although the email may fail later | `f7c6457d` | beta | M953 | 0 |
+| `check/agents_20261218-alerts-r2/D-07` | A browser-only alert (toast off) on a focused tab shows nothing but counts as sent and spends a once alert | `ce6e3bef` | beta | M953 | 0 |
+
+### Alert: dialog (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r2/I-01` | Focus restore after repaint targets the first condition's control when several conditions exist | `afcf6a90` | beta | M955 | 0 |
+| `check/agents_20261218-alerts-r2/I-02` | Auto name of a gap alert carries an extra ' · <output>' suffix, not the agreed 'Low Below By 3% SMA (20, close)' | `afcf6a90` | beta | M955 | 0 |
+| `errors/M995` | A drawing with an alert offers Add alert again on right-click and Alt+A | `9d359818` | beta | M995 | 0 |
+
+### Alert: halaman, panel, Screener/Backtest (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/agents_20261218-alerts-r2/P-01` | Above By / Below By against a Flow line reads yesterday's distance, not today's price against the last published line, on a bar where the line is empty | `dcfb1e71` | beta | M951 | 0 |
+| `check/agents_20261218-alerts-r2/P-02` | Alerts page refresh keeps Log rows that left the chosen period, and an empty fresh page keeps every old row (Today after midnight WIB) | `f7c6457d` | beta | M954 | 0 |
+| `check/agents_20261218-alerts-r2/P-03` | A firing is not pushed to the open Alerts page or the Terminal rail: the toast is at once, the Log, the red dot in the rail and the alert's status wait up to 60 s | `f7c6457d` | beta | M954 | 0 |
+| `check/agents_20261218-alerts-r2/P-04` | The Terminal rail's Log shows at most the newest 200 firings of 30 days with no sign that more exist | `f7c6457d` | beta | M954 | 0 |
+| `errors/M1002` | The Terminal's Alerts panel stale after the page's own alert changes | `4efefa6c` | beta | M1002 | 0 |
+| `errors/M1003` | A drawing's alarm mark left at the old height after the price scale settled | `4efefa6c` | beta | M1003 | 0 |
+| `errors/M1004` | The Alerts page's Mark all read read as plain text | `413070e4` | beta | M1004 | 0 |
+
+### Alert: CI (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M956` | CI red on main 0ca09496: the capability count and a comment read as an import | `7c035c7d` | beta | M956 | 0 |
+| `errors/M957` | CI red on main f0b38993: the Terminal panel foot formatted with toLocaleString | `51dc1a3a` | beta | M957 | 0 |
+| `errors/M994` | CI red once on main 265964f6: the Backtest timeout test's next job under the same 1-second limit | `b9e097b9` | beta | M994 | 0 |
+| `errors/M997` | CI red on main 3920f48d: SCREENER_ONBOARDING.md's line pointer into the Screener registry moved by L7 | `52628034` | bukan kode | M997 | 0 |
+| `errors/M1000` | The alerts browser check's Alt+A step red since the M995 fix | `4efefa6c` | beta | M1000 | 0 |
+| `errors/M1005` | CI red on main since fd772493: SCREENER_ONBOARDING.md's pointers into main.py moved by RF41 | `9e69bc4a` | bukan kode | M1005 | 0 |
+
+### Halaman: tombol terpilih di mode gelap (jendela kondisi Backtest) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M980` | A page rule outranked the system's dark selected-segment rule: the Backtest condition window's Entry / Exit invisible in dark | `f397a553e` | beta | M980 | 0 |
+
+### Corporate Actions: geser lebar kolom tidak patah-patah (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M972` | Corporate Actions: a column border drag lagged (the whole table laid out several times per pointer move) | `96ba835ba` | beta | M972 | 0 |
+
+### Radar: tanda tabel Candidates bisa digeser (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M981` | Radar Candidates table cut at the card's edge with no cue | `8261ecdee`, `2ecaf39f0` | beta | M981 | 0 |
+
+### Terminal: panel kanan di Full screen dan panel diperbesar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M993` | The right panel lost or restored wrongly across Full screen and the maximised pane | `889307a35`, `cfe327aa4` | beta | M993 | 0 |
+
+### Terminal: menu di atas garis batas panel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M963` | The chart's menus lay under the pane borders' resize handles | `78a8c2676` | beta | M963 | 0 |
+
+### Radar: judul kolom salinan sejajar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M967` | The Radar's copied Candidates heads off their columns after a sideways scroll | `08a03a7a1` | beta | M967 | 0 |
+
+### Menu kiri: pita terpilih di layar pendek (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M968` | The left menu's selected ribbon a 2 px dash on a short window | `f91d1ff10` | beta | M968 | 0 |
+
+### Radar: kepala tabel tidak tembus (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M970` | The Radar's stuck Candidates head let rows show through (UD488 A's first build) | `2ecaf39f0` | beta | M970 | 0 |
+
+### Leaderboard: dialog Universe lega (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M973` | The Leaderboard's Universe dialog cut its names and last rows and grew past the window | `87f72171f` | beta | M973 | 0 |
+
+### Broker P&L: dialog Universe nama utuh (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M974` | The Broker P&L Universe picker cut long names and its phone lists; scrollbars on the dividers | `87f72171f` | beta | M974 | 0 |
+
+### Universe: satu rancangan untuk dua halaman (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M975` | The Universe picker drawn two ways on the Leaderboard and Broker P&L | `87f72171f` | beta | M975 | 0 |
+
+### Terminal: memilih periode di chart tanpa tertutup jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M976` | Terminal: a pick of a period on the chart left a pop-out window and other floating surfaces over the chart | `4328dbc3c`, `ff8485348` | beta | M976 | 0 |
+
+### Terminal: ikon Search markets di tengah (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M964` | Terminal: Search markets' icon off its box's middle when the box shrinks to it | `078e776d9` | beta | M964 | 0 |
+
+### Terminal: nama seri alert garis pane (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M977` | Terminal alert dialog: a pane line's series named with its indicator's whole title (M845's check red since UD457) | `434b0e3a9` | beta | M977, M965 | 0 |
+
+### Terminal: cek Reset Flow Timeline di ponsel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M978` | flupdate_check M761 (phone) no longer matched the page (Reset reachable in its scrolling panel) | `434b0e3a9` | beta | M978, M965 | 0 |
+
+### Menu kiri bisa digulir di layar pendek (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M969` | The left menu ran past the bottom of a short window | `78140ccb5` | beta | M969 | 0 |
+
+### Alt+T di Terminal untuk trend line (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M982` | Terminal in a tab: Alt+T opened a new tab instead of arming the trend line | `cef4e4e34` | beta | M982 | 0 |
+
+### Menu akun satu baris (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M983` | The account menu's items without an icon broke into one word a line | `78140ccb5` | beta | M983 | 0 |
+
+### Tes browser yang mengklik menu Terminal (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M984` | Three browser tests broken by the Terminal's hidden menu (RF30) | `28e1749b5` | beta | M984 | 0 |
+
+### Terminal: gambar per layout (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M990` | A new Terminal layout showed the drawings of the layout before it | `a8c1591de`, `086552c81`, `363adf84f`, `636216785`, `346f1ef86`, `b6ed1ca7d`, `89f756d93` | beta | M990 | 0 |
+
+### Sector: tampilan kuadran jendela sama dengan kartu (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M987` | Sector: the Rotation map window and the windows' quadrant words drawn from their own values, below 4.5:1 | `b3b10013e`, `f22dddd24` | beta | M987 | 0 |
+
+### Broker P&L: chart mulai dari harga pertama (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M989` | Broker P&L: the inventory and Close and avg cost charts opened on a stretch with no close | `d47f69132`, `b52a6db97` | beta | M989 | 0 |
+
+### Label sumbu harga utuh dan jarak di bawah toolbar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M998` | Terminal: the top price label cut by or touching the toolbar's border | `168784ca7` | beta | M998 | 0 |
+
+### Tema gelap: kartu lebih jelas (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M999` | The dark theme's cards barely stood out from their page, on every page | `4ef766a30` | beta | M999 | 0 |
+
+### Terminal: view-change work (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1006` | The 15M chart not smooth in a two-chart layout: work redone on every frame of a pan or zoom, and in parts no one sees | `e417135df`, `72af22ee4` | beta | M1006 | 0 |
+
+### Terminal: first paint (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1007` | The Terminal opened with the shipped page's defaults, then changed to the person's settings once the chart was drawn | `e417135df`, `72af22ee4` | beta | M1007 | 0 |
+
+### Terminal: grid (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | beta | M1008 | 0 |
+
+### Terminal I68: perbaikan (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1009` | I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern) | `2a783a62` | beta | M1009 | 0 |
+| `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | beta | M1010 | 0 |
+| `errors/M1013` | I68 names stuck at the plot's edge after the patterns scrolled out of view | `b4085ead` | beta | M1013 | 0 |
+
+### Screener and Backtest pages: perbaikan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1011` | CI red on main: the Screener's bundle test wrote the icons' version as eight digits (RF47 made it 20261219b) | `1c957fe4` | beta | M1011 | 0 |
+
+### Terminal: indicator computations (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1012` | The Terminal froze 0.4-0.9 s on 1H, 15M and 5M at a timeframe switch and at every live price change: Chart Patterns scanned the whole history on the main thread | `caabeecca` | beta | M1012 | 0 |
+
+### Alerts (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1015` | A click on an alert opened the Terminal on its ticker, not on the layout that holds its drawing | `e9e286d37` | branch | M1015 | 1 |
+
+### Teks terpotong (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1016` | Texts and figures cut on seven pages | `6d2fde030`, `533db772b`, `f74f952d2`, `aabde7569` | branch | M1016 | 1 |
+
+### Leaderboard, Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1017` | Nego + Cash tables with uneven column gaps, heads beside their figures, a header button under the tab bar's band | `9354ca89b`, `533db772b` | branch | M1017 | 1 |
+
+### Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | branch | M1020 | 1 |
+
+### Leaderboard: tab Nego + Cash (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A1-F1` | The Foreign card cuts off Direction (and at 390 Total too) at 1280, 1366, 390 and 360 | `b976dbfb7` | branch | M1024 | 0 |
+| `agents_20261223-refine-r1/A1-F2` | Uneven gaps in the Foreign card at normal desktop widths | `b976dbfb7` | branch | M1024 | 0 |
+| `agents_20261223-refine-r1/A1-F4` | D15's sentence cannot be read on a phone in b2 and p4 | `b976dbfb7` | branch | M1024 | 0 |
+| `agents_20261223-refine-r1/A1-F5` | "Net flow by sector" (p3) bars have no explanation | `b976dbfb7` | branch | M1024 | 0 |
+| `agents_20261223-refine-r1/A1-F6` | First click on "Foreign net (Off-board)" reorders but the mark does not change | `b976dbfb7` | branch | M1024 | 0 |
+| `agents_20261223-refine-r1/A1-F8` | Rank 11-20 bars use their own scale | `b976dbfb7` | branch | M1024 | 0 |
+
+### Teks terpotong di semua halaman (audit D14) (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A2-F1` | Pattern Scan: hover shows one bar while the drawn candle joins several | `1fcdcceab` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F2` | Corporate Actions: Value and Remarks figures are still cut with "…" | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F3` | Pattern Scan: the Sector select cuts its chosen text (D14's own class) | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F4` | Pattern Scan: heatmap counts are cut on phones | `aabde7569`, `68c786ecf` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F5` | Backtest "Add a condition": the Add/Added buttons are cut at 1152 | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F6` | Screener "Add a condition": the Divergence row overlaps itself | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F7` | Corporate Actions History: figures and date ranges now split across lines | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F8` | Screener condition card name still cut | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F10` | Radar on phones: sparklines draw over the text | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F11` | Backtest: chosen texts are cut | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F12` | Pattern Scan: the Pattern filter's popover runs below the window | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F13` | Pattern Scan Detection settings at 390: the close × drops onto its own line under the title. Same on the beta (a2_dlg_beta_390.png) | `aabde7569` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A2-F14` | Terminal alert dialog (D14's dialog) at 390: the source and condition rows are squeezed to 18px and 22px high against 36px for the others; the text is not clipped. Same on the beta (a2_tm_oc_390.png, check/a2/tm3.py) | `ab5665f37` | branch | M1025 | 0 |
+
+### Terminal: jendela Broker inventory dan panel kanan (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A3-F1` | D3: Ctrl+click does not put the broker in the Broker inventory window when the window already has its own list | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A3-F2` | The two tables stack one above the other below about 1200 px wide, although the window is full screen | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A3-F3` | Moving the full-screen window by its title keeps it full size, so its buttons leave the screen | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A3-F4` | The verification README says Line has no filled area; the build draws one | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A3-F5` | Broker summary window cuts a row above its Total line | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A3-F6` | Ctrl+drag box zoom in the window shows a different value range than the one boxed, and cuts candles | `1fcdcceab`, `ab5665f37` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A3-F7` | Right panel Broker inventory keeps the default value axis when zoomed out or dragged to the past | `1fcdcceab`, `ab5665f37` | branch | M1021 | 0 |
+
+### Terminal: kotak Loaders dan Broker Inventory (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A4-F1` | A pick made on Daily gives wrong Broker Inventory figures on W and M ("Lines until: End of pick") | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A4-F2` | The picked period's day labels stay on the time axis when the period is scrolled out of view, under other dates | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A4-F3` | Loaders box at its narrowest cuts the "Buy days" column (new) | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A4-F4` | On a short pick the start day's label is covered by the end day's | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A4-F6` | Loaders has F1's fault on W and M | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A4-F7` | A Loaders pick wholly after the broker data shows a reversed period | `ab5665f37` | branch | M1023 | 0 |
+
+### Terminal: indikator EDGE, pita deviasi, warna candle (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A5-F1` | Alerts on Flow price lines are now refused (FL17 Buy VWAP Rolling and the other five band lines) | `6103358f8` | branch | M1022 | 0 |
+| `agents_20261223-refine-r1/A5-F2` | The indicator legend row's buttons go off screen on hover. This comes from the D14 CSS, not D25, and may also be another checker's area | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A5-F3` | A band line already on a chart shows no fill when Deviation bands are turned on | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A5-F5` | At 360 the Band candles switch pushes the last value of the Bollinger row off screen | `ab5665f37` | branch | M1023 | 0 |
+| `agents_20261223-refine-r1/A5-F6` | Two of the renamed indicators still show without EDGE | `b91622279` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A5-F8` | Many other Flow alerts are refused on the beta for the same reason as F1: the Terminal sends display params | `6103358f8` | branch | M1022 | 0 |
+| `agents_20261223-refine-r1/A5-F9` | At 390 and 360 the Bollinger legend row's name has width 0; only its values show. The beta does the same | `ab5665f37` | branch | M1023 | 0 |
+
+### Terminal dan Pattern Scan: gerak chart dan pilih gambar (9)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A6-F1` | A press on empty space releases only that surface's selection | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F2` | The trash button removes only part of a box selection | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F3` | One Delete needs three Ctrl+Z | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F4` | Dragging one selected drawing moves only its own surface's drawings | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F6` | The Pattern Scan table got 2-3 times slower on open, filter, search and resize | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F7` | Wheel, pinch and Shift+wheel on the Flow Timeline barely move it | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F8` | Wheeling out past the widest zoom keeps sliding the view | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F9` | Alt+R within about 0.8 s of a box zoom resets the dates but not the price axis | `1fcdcceab` | branch | M1021 | 0 |
+| `agents_20261223-refine-r1/A6-F10` | Broker P&L "Depth vs size" card fills only half its width | `1fcdcceab` | branch | M1021 | 0 |
+
+### Terminal: alert membuka layout (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261223-refine-r1/A7-F1` | Opening an alert saves over a multi-chart layout: chart 1 is replaced by the alert's ticker | `abf44c2b9` | branch | M1022 | 0 |
+| `agents_20261223-refine-r1/A7-F2` | Multi-chart with chart 2 selected: the alert's timeframe goes to chart 2, a different ticker | `abf44c2b9`, `ac5816d86` | branch | M1022 | 0 |
+| `agents_20261223-refine-r1/A7-F3` | Alert whose layout was deleted, while the open layout has unsaved changes (Autosave off) | `abf44c2b9` | branch | M1022 | 0 |
+| `agents_20261223-refine-r1/A7-F4` | Alert dialog: indicator and line names are still cut with "…" and have no tooltip (title is empty) | `abf44c2b9` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A7-F5` | Phone 390x844: the alert dialog's source and operator boxes are 18 and 22 px tall instead of 36 | `ab5665f37` | branch | M1025 | 0 |
+| `agents_20261223-refine-r1/A7-F6` | Not caused by alerts: opening a second Terminal tab while a 2-chart layout is open saves chart 2's timeframe as 1h over the layout (it was D), with no change by the user | `abf44c2b9` | branch | M1022 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 716 |
-| `fixed` | diuji ulang agen lain: beres | 226 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 919 |
+| `fixed` | diuji ulang agen lain: beres | 354 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
-| `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 115 |
-| `accepted` | diterima user apa adanya | 8 |
-| `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 129 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1224** |
+| `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
+| `open` | belum diperbaiki | 123 |
+| `accepted` | diterima user apa adanya | 10 |
+| `obsolete` | tidak berlaku lagi | 10 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 205 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
+| **Total** | | **1709** |
 
-Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 123 baris `open`, 56 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

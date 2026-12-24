@@ -57,6 +57,19 @@ value axis may stretch three of the default's spans beyond it in either directio
 date chart never go past the data. A chart passes `home` when its default view is not its full window (the Terminal's
 panels: the main chart's dates); without one the full window is the default and the module adds the room (UD188, the
 user: "Kemana fitur ini?" when a drag did nothing at the first view).
+The Terminal's price pane (RF48, UD512 A, the user 2026-12-19, from pictures of FORE 1H after a reset with the candles filling
+30 %, 50 % and 70 %: "Go with 70%"; it had been 30 % since RF28, UD485 B, 2026-12-18, and the user found it flat: "chartnya jadi
+gepeng semua ... ideally harusnya kelihatan lah secara struktur"): its default view fits the visible candles and main line (grid
+cells too) and a compared asset on its own scale into 70 % of the pane, 8 % above and 22 % below (`terminal/src/data/priceRoom.ts`),
+the axis stopping at 0 in Price (UD494 asked); the right axis shared with the lots lines keeps 70 % too (UD495 asked); a
+double-click on the axis gives this view back. The label spacing is the axis's own rule (`terminal/src/ui/priceAxis.ts`, at least 30 px between labels, RF46, UD509). The Terminal's settings dialogs (indicator, compared asset, alert) float over the chart (RF26, UD483
+A): no grey layer, moved by the title, the chart behind hovered, zoomed and dragged while one is open; the boxes that ask one
+thing (a name, a confirmation, Search markets, the Indicators menu) stay modal.
+
+**C4a. Whole axis labels.** A price axis draws whole labels only: a label its pane would cut at the top or the bottom edge
+is left out, as TradingView's axis does, and a chart under a toolbar starts a little below its line (the Terminal 8 px). Every
+chart takes it from `apps/edge-bff/shared/lw-axis.ts` (lightweight-charts `entireTextOnly`); `tests/test_chart_whole_labels.py`
+fails on a `createChart` without it (RF39, the user 2026-12-19, ERRORS M998).
 
 **C5. Getting back.** A double-click on an axis gives that axis its default back. The reset control gives every axis its
 default back and hides at the default view. It is the module's: the text button "Reset zoom" on the pages' cards and
@@ -65,6 +78,15 @@ top right corner, 4 px in, or, where that corner holds a label (a quadrant's nam
 right edge on the plot's (`resetAbove`); it never covers a label or a figure. A repaint redraws only the chart's drawing:
 the host keeps the module's control (ERRORS M642: a box wiped on every repaint lost "Reset zoom" for good). A click on
 an axis belongs to the axis: it never reaches the chart's own click (the module stops it).
+Exception the user set (EXEC-CHART-PATTERNS PS-R4, CP64, 2026-12-18: "di fill ada tulisan reset zoom. Ini tidak perlu ada.
+Fungsi reset zoom kita bisa pindahkan dengan cara mengklik area chart, klik kanan, dan akan muncul pop-up tulisan reset chart
+view", then "Pattern Scan saja"): the Pattern Scan chart has no "Reset zoom" button. A right-click on it, a press held 550 ms
+on a touch screen, or the ContextMenu key or Shift+F10 on the focused chart opens its menu, drawn as the Terminal's
+(`terminal.css` `.dr-menu.ctx`, `.dr-mi`): "Reset chart view" (Alt + R) and, on a flag, pennant or tight flag, "Reset to
+EDGE target" with EDGE's target, off while no pole start of the person's is kept; ↑ ↓ Home End move between its items,
+Esc or Tab closes it and gives the focus back to the chart. Alt+R anywhere on the page and 0 on the focused chart give the
+default view back too, gliding (C15); a double-click on an axis stays as above. The module draws no control there
+(`dateZoom` `resetControl: false`) and the page calls `zoomReset(host)`; every other chart keeps its control.
 
 **C6. Selection, marked and linked.** A click on a point (or a day) selects it; the selection stays marked while the
 pointer is away: a point with the crosshair and both axis chips at its values (Broker P&L's depth window, the Foreign ×
@@ -95,9 +117,15 @@ Leaderboard's chart of that name; the Sector cards' Momentum and stock momentum 
 round the ink one; `sector/tests/look/zoom_hover.mjs` R14). The Sector Rotation map is the exception, card and window alike
 (UD288 B, the owner 2026-12-16: "288 = B"; the owner's rule for its window, 2026-12-13: "its card's own selected state
 (quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): its chosen sector's head is
-9 px in its quadrant's colour, its name bold, its tail 2 px in that colour, the other sectors faded (heads 28 %, tails 10 %),
+9 px in its sector colour (`--sec-<name>`; UD422 B for the window 2026-12-17, UD433 B for the card 2026-12-18), its name
+bold, its tail and weekly points 2 px in that colour, the other sectors faded in their quadrant's colour (heads 28 %, tails 10 %),
 and it has no ink dot, no dashed guides and no axis chips; one rule for both (`sector/src/cards/rot.ts` `ROT_SEL`, read by
-`xv-rot.ts`; `zoom_hover.mjs` UD288 B compares the card with its window). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
+`xv-rot.ts`; `zoom_hover.mjs` UD288 B compares the card with its window). The colour is one rule for both
+(`cards/rot.ts` `rotFill`): a chosen sector in its sector colour (the window's legend chips too), the others in their
+quadrant's colour; the quadrants' tints unchanged. The quadrants' hues are one palette for the card, its window, both
+compasses and the window's tags and scatter (`sector/src/quad-colors.ts`, Weakening `--amber-500`; UD450 B f, ERRORS M939). A
+window opened from a card that highlights several sectors opens with every one of them chosen, each in its colour (UD449 B,
+the user 2026-12-18: "B: jendela terbuka dengan semua sektor yang disorot di kartu"; `xv.ts` `pickOf`, `Card.hi`). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
 strength and Non-regular value windows, and Broker P&L's Depth vs size; the scatters that keep another mark until they are
 next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
 the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
@@ -175,10 +203,23 @@ frame by frame with exp(-dt/tau) (tau 70 ms, the same feel at 60 Hz and at 144 H
   down (friction 4.5 per second); released after a stop, it stays (C3: only a zoomed or stretched view pans).
 - **Ctrl (Cmd) + drag** draws a box in C14's blues; the dates and the values inside it (a scatter: both axes) fill the view in
   a glide. A Ctrl-click (a box under 8 px) stays a click.
+  **A chart that holds drawings** (the Terminal's price chart with its indicator panes, the Flow Timeline, an asset's Flow
+  Timeline) follows TradingView instead (the user 2026-12-23, EXEC-REFINE-23DEC D13, UD519 A, UD537 "ok"): Ctrl (Cmd) + drag
+  selects every drawing that has any part in the box (an ink dashed box, so it reads apart from the blue zoom box), Delete
+  removes them, a drag of one moves them all, Esc or a press on empty space lets go; the box zoom is **Shift + drag** there.
+  The choice is one over every chart it reaches (ERRORS M1021): let go, removed (Delete, the toolbar's trash, the menu), taken
+  back by one Ctrl+Z and moved together (`terminal/src/app/drawChoice.ts`). A press on a drawing, inside a filled rectangle too,
+  belongs to that drawing: a box starts beside it.
+  Every other chart keeps Ctrl + drag as the box zoom. In the code: `shared/smooth-nav.ts` `pickBox`,
+  `terminal/src/app/pickBox.ts` (which drawing a box holds), `terminal/src/app/drawings.ts` `pickDrawings`.
 - **An axis**: a drag stretches it at once (C4); a double-click glides it back (C5); the reset control glides every axis back.
+- **A value axis the chart fits itself** (`dateZoom` `autoY`) stays automatic on a wheel, a drag and a throw: only the dates move,
+  and the axis follows what is in view until the person stretches it or draws a box (ERRORS M1021). **A box on lines counted from
+  the view's first date** (cumulative lines) chooses its dates and the axis fits them; a box on prices keeps the prices inside it
+  (`boxed`).
 - **An auto-fitted value axis** (lightweight-charts) glides while the view moves, 50 ms both ways (each series' range; the user
   2026-12-13 "B" after the mockup of options A, B, C: the guide's 160 ms while narrowing left an indicator pane's bars short
-  for about a second after a zoom in, e.g. FL53 Alpha Frequency Analyzer).
+  for about a second after a zoom in, e.g. FL53 EDGE Frequency Analyzer).
 - **With reduced motion** (the system's setting) a zoom, a box or a reset is there at once and nothing glides on.
 - A press stops a glide where it is; a range set by the page (a timeframe, a synced chart, new data) is taken as the view.
 Where it lives: `shared/chart-zoom.ts` (`dateZoom`, `scatterZoom`: every hand-drawn chart of the Terminal's right panel
@@ -234,7 +275,11 @@ R3, 2026-12-15: a chip, a window row or a line spotlights its broker; `apps/edge
 by look_check11 R3); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
 on the user's word (SW5 1: "the Sector windows only for now"). The click of decision 10 holds in the Sector windows since
 SECTOR-QA-20261214 B-09 (one rule in `xv.ts`: a window's own items first, × removes a compared sector; any other item
-naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room).
+naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room). Since
+EXEC-REFINE-17DEC RF13 (the user 2026-12-17, UD402 "3A ... garis 4 warna maksimal tidak dipakai"), a click on a sector in a
+Sector window highlights it (the others fade), Ctrl/Cmd+click adds or removes one, a click on empty space clears; Esc clears
+a picked stock first, then the highlight, then closes the window; each sector keeps its own colour (`--sec-<name>`, UD401),
+with no limit on the coloured lines there (`sector/src/xv.ts`, `eda4d2258`, `66a77311d`; look `tests/look/refine17.mjs`).
 
 **C17. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
 end (cubic ease-out; the user 2026-12-11, of ten movements shown side by side: "Opsi 2 ya"), never by a jump, a bounce
@@ -260,8 +305,21 @@ visible price range is not drawn (as the library's label).
 **C19. Borders between charts and the legend line of a multi-chart Terminal.** The user, 2026-12-14 (UD247 "2A", UD246,
 UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - A border between two charts is dragged to make the charts beside it larger or smaller; a chart stops at 120 px. Under the
-  pointer and while dragged it is a black line with a soft shadow (TradingView's border in blue was the model; the user:
-  "Kita bordernya warna hitam saja dengan shadow"); a double-click makes that row or column of charts equal again. The
+  pointer and while dragged it is a 1 px black line without a shadow (TradingView's border in blue was the model; the user
+  first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD404, the same line as a table's
+  resizable column border, UI_TABLES_LAYOUT.md T12: "ya - masukan page interaction md nanti kita sbg design standard untuk
+  kolom yang bisa dirubah gapnya"; in the code since EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css`, `304d02806`); a
+  double-click makes that row or column of charts equal again.
+- A border between two panes of one chart (the close above the brokers in the Broker inventory window, any chart of
+  stacked panes) is the same thing for rows (the user, 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6: "Ini kalau kita klik, maka
+  fungsinya sama seperti melebarkan atau mengecilkan kolom. Cuma bedanya ini row"): it can be grabbed over the window's
+  whole width, the value axis included; under the pointer and while dragged it is the same 1 px black line without a shadow
+  (T12 of `UI_TABLES_LAYOUT.md`), the pointer a row-resize cursor; the drag gives one pane more height and the other less
+  (each keeps a least share); a double-click gives the default shares back; the tooltip and the crosshair stay away while
+  the pointer is on it. The same holds for the border between a chart and the table under it (the user, 2026-12-17: "berlaku
+  jg untuk broker table"): in a window of fixed height the drag gives the chart more height and the table less, or the
+  reverse, the table scrolling inside its box; a double-click gives the default back; a folded table hides the border and
+  the chart takes the table's room. The
   shares are kept per arrangement in the browser (`ml.grid`) and in a saved layout's grid (`sizes`).
 - Each chart's legend line ends with the hovered candle's change against the candle before it, signed and coloured
   ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black, without the legend's
@@ -271,6 +329,24 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
   it. None on 4H (its lines are drawn only zoomed in, so a switch there seemed broken), D, W or M.
 - Code: `terminal/src/app/grid/arrange.ts` (`tracks`, `dragShares`, `bordersOf`), `coordinator.ts`, `app/flow.ts` (`put`),
   `app/chart.ts` (`legendSessionSwitch`). Check: `verification/terminal_api/terminal_look/multichart_check.mjs`.
+
+**C20. A line split by investor type: its badge and its stroke.** The user, 2026-12-17 (EXEC-FEATURE-ADD-17DEC FA5, UD412
+"Pakai B4"; then "Badge pakai B4... ini masukan ke page interaction nanti buat consistency"): where a broker's line is split
+into its Foreign and Domestic clients (Broker Inventory on the price chart, the Broker inventory panel and window, any later
+chart that splits a series by investor type), the Foreign (or Both) line is solid in the broker's own colour and its
+end badge is filled with that colour, its text white or dark (the ink, #171717), whichever reads the higher contrast on its
+fill (UD427 A, the user 2026-12-17: dark text on the light palette colours, white on the dark ones; at least 4.5:1, design
+system decision 12, wherever either can: of the palettes only #d6409f reaches neither, the ink 4.35:1, asked as UD437); the
+Domestic line is dashed in a lighter shade of the same colour and its
+badge is filled with that lighter shade, dark text (contrast at least 4.5:1, design system decision 12). The lighter shade
+may not equal another broker's colour of the palette on the same chart. The badge reads the broker's code and the side
+("AK·F", "AK·D"); one line for all clients reads the code alone. In the code for Broker Inventory · Price Chart (EXEC-FEATURE-ADD-17DEC
+FA5: the rule in `terminal/src/data/brokerAgg.ts` `splitEntries`, `splitName`, `splitShade`, drawn by `app/flowIndicators.ts`
+and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA6: `app/invWindow.ts`, the same
+`splitShade` since `e6347d7a8`, ERRORS M872); the right panel's chips do not split. The text rule's one home is
+`terminal/src/data/brokerAgg.ts` `badgeInk`, read by `app/indicators.ts` (the axis badges and the code tags of FL23, FL51,
+FL52) and `app/invWindow.ts` (the window's end badges, an inline style: a fill attribute loses to the window's
+`.iw-svg text` rule, ERRORS M890). Checked as drawn: look_check11 FA5 and FA6 (pixels).
 
 ## 3. How a chart uses the module
 
@@ -290,8 +366,18 @@ zoomSync(host);                                                // after a drawin
   with Shift + drag; `dateScrollbar(el, { view, set })` (`set` keeps the window inside the dates with `clampWin`) draws the thin scrollbar under the date axis.
 - A chart's own "default" rule (`atDefault`/`toDefault`, Sector's Breadth) tells the default view exactly, not "at least as
   wide as the data" (an axis stretched wider is not the default).
+- A chart that offers its reset elsewhere (the user's exception, C5: Pattern Scan's right-click menu): `resetControl: false`
+  draws no control, and `zoomReset(host)` does what its click does (`toDefault`, the glide).
+- An open right edge, as the Terminal's main chart (EXEC-CHART-PATTERNS F3, the user 2026-12-17: "pure kayak di bagian
+  terminal"): `openRight: { last, keep }` lets a pan, a throw, the wheel or a box move the dates past the data into empty
+  sessions without end while at least `keep` (3) of the data's sessions stay in view; `F.x1 - F.x0` is then the widest span
+  (`clampOpenRight`). Off by default. A `toDefault` that returns a window makes Reset glide there (C15); one that returns
+  nothing moves the chart itself, as before.
 
 ## 4. Checks
+
+A mark drawn on a chart as a badge with an icon (the alarm mark of a drawing or a pane's line that has an alert) follows
+`UI_TABLES_LAYOUT.md` L8: the icon in the badge's middle within 1 px, across and down (the user 2026-12-17, ERRORS M851).
 
 A new or changed chart adds browser steps to its page's look check for C1-C5 at least (the model: Sector's
 `apps/edge-bff/sector/tests/look/zoom_hover.mjs` A1-A10, run on seven charts in light and dark), and C6-C8 where they apply
@@ -320,32 +406,37 @@ chips). "—" = the chart has no such interaction.
 
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
-| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); Ctrl/Cmd + drag selects the drawings in the box, Shift + drag is the box zoom (C15, D13); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · I68 Chart Patterns on the price chart (lab on the beta; EXEC-CHART-PATTERNS F4, CP80, CP82 2026-12-18: mockup v1 `verification/pattern_scan/mockup_i68_drawing_v1.html`, "Pakai rekomendasi"; CP84, CP85 2026-12-19: mockup `verification/pattern_scan/mockup_i68_hide_v1.html`) | the main price chart's (LW, C15); a pattern wholly outside the view is not drawn. C2-C5 axis (CP84 (1), the user 2026-12-19: "A. Sumbu dilebarkan sampai target", "A — Pakai aturan A2"): the auto-fitted price axis takes the targets of the active patterns whose breakout bar is in view, nearer first, while the range spans at most 1.3 times the candles' in view (the Pattern Scan page's rule; `app/cpDraw.ts` `cpAxis`), merged into the price series' own fit, so it keeps the series' room and glides (C15); hidden and ended patterns never widen it; a price axis the person stretched stays theirs (the auto-fit only reads it); a farther target keeps the axis, its dotted line running to the plot's edge, "Target ↑" (↓) waiting there 6 px before the target's x | LW labels; the pointer on a pattern lifts it (area 22 %, the others faded, their labels hidden) with a card (name and direction, stage, Breakout, Target and Invalidation with their % from the close); CP85: another pattern takes the hover only once the pointer rests on it 250 ms, off a pattern it stays while the pointer moves and 220 ms after it rests (the way to the Hide button); the card goes under the pointer where it would cover the button | C6 (CP85, the user 2026-12-19: "unselected adalah kalau user klik area chart patternya lagi"): a click marks it (C6a), shows its target even when it ended ("Target if broken" for one that never broke out: CP88 B) and mutes every other pattern (grey, faint, no labels, no target: the user 2026-12-19 "warna lain harus termute"), only a click on the marked pattern clears it (Esc too), a click on another marks that one, a press dragged over 5 px is no click (C3); CP92 (the user 2026-12-20): a click outside every pattern clears it (before: kept), Ctrl (⌘) + click adds or removes one, Lock beside Hide keeps one selected (a padlock in its name, saved with the chart), the pointer finds a pattern on its labels, its shape, then its box (the smallest where they overlap), an ended pattern's target thin and grey with no label. CP93 B (2026-12-20): the hover shows the card only (no lift, no fading, no buttons); Hide and Lock stand by the selected pattern's name. The Hide control (CP85 (1) A, (2) A, (3) B): the hovered or marked pattern's Hide button (26 px, an eye with a stroke and "Hide", its tooltip "Hide this pattern from the chart · signals and alerts stay on") stands still at the end of its name label; Hide takes the drawing off (its outputs and alerts stay), clears the mark, shows "<name> hidden · Undo" at the plot's foot for 5 s; the legend's "N hidden" opens the list (Show, Show all; Esc or a press outside closes it), saved with the chart per ticker and timeframe by the pattern's key (`app/cpHide.ts`). Its labels (name, points, "Target") placed by C10: a point's name under its low or over its high first, the name above the pattern's first point and a step up (30, 60 px) where a label is, never above the chart; the target labels keep clear of the chart's notes (top right); where nothing is free the name keeps its place, over another label: an exception to C10 (the user 2026-12-19, CP84 (2): "B. Dibiarkan menimpa (seperti sekarang)"), the legend at the top left included (CP90 (3) B: "tidak bergeser"). A continuation wave or a tight flag (CP89) is lines only, its target a dotted leg to its level, "Target" at the leg's end, found by the pointer near its lines (`app/cpDraw.ts`; `tests/calc/chart_patterns_paint.test.ts`, `chart_patterns_hide.test.ts`; browser `verification/terminal_api/terminal_look/i68_hide_check.mjs`) | — |
 | Terminal · multi-chart, charts 2-4 (every build, by the plan's right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART) | each chart is a Terminal of its own: as the main price chart; Sync Time and Date range carry a pan or zoom of the chart moved to the others | LW labels; Sync Crosshair draws the crosshair on the others at the bar holding that time, its horizontal line at the value under the pointer (the user 2026-12-15, ERRORS M755: never the bar's close); a chart in the other unit (Price against Return) or a pointer over an indicator pane gives the vertical line only, its horizontal line put above the pane (the chart's cursor options untouched), and the pointer leaving the chart it led clears the others (ERRORS M759) | the selected chart framed 2 px `--text`; the toolbar acts on it | each chart its own |
+| Terminal · deviation bands of a broker price line (FL17, FL18, FL19, FL42, FL43, FL44; EXEC-REFINE-23DEC D25, 2026-12-23, mockup option A) | the main price chart's (LW, C15) | the legend reads Upper and Lower after the line's value | dashed 1 px ink edges (dashes of 4, gaps of 3), a light fill whose colour and opacity are set in Style; off until "Deviation bands" is switched on | — |
+| Terminal · band candles (lab on the beta; EXEC-REFINE-23DEC D26, 2026-12-23, mockup V1 with label 2): every indicator with an upper and a lower line on the price chart | the main price chart's (LW, C15): the candles themselves take the colours, one band at a time; the volume bars, the drawings and the axis are untouched | pointing at a candle that left the band shows its distance to it in a one-line label of its colour, below its low or above its high, moved inside the chart at an edge | grey inside, blue left the band and came back, orange went on, dark grey not judged yet; the switch is on the legend row after the name and in Style | — |
+| Terminal · price chart's Loaders cost lines and Broker Inventory · Price Chart lines (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA1-FA5, 2026-12-17) | the main price chart's (LW, C15); the legend's pick icon and each box's Select on chart pick a period with the range tool (C14, as Alt+B) | LW labels; each line's code at its end and FL52's value on a badge of its colour on the axis (C20: a split Domestic line dashed, its badge in the lighter shade, dark text) | a click on a box row highlights its line (the others faded, its badge alone on the axis), Ctrl/Cmd+click adds, a second click or Esc clears (one set for both boxes and FL23); the hint under each box says so | — |
 | Terminal · Flow Timeline's EDGE algo lines (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15) | the Flow Timeline's own (LW, C15): the lines are series of that chart on their own scale (`edge`, no axis); summed again from the first candle in view when it changes (look_check11 "EDGE algo view change") | LW labels; each line's value at the pointer in the legend (look_check11 "EDGE algo legend") | — | — |
 | Terminal · EDGE algo marks A4, A5, A6, A7 and A6's cost (lab, UD309, 2026-12-16) | the charts' own (LW): the marks are markers of the Flow Timeline's anchor series (one per episode or valley, each kind its shape and colour), set again only when a choice or the file changes; A6's cost is a series of the price chart on its own scale (`left`, dots on its marked sessions, as a return on a return chart) | the legend gives A4's z, A6's cost and member count on a marked session, A7's move, else the marks in view (look_check11 "EDGE algo A4, A6, A7 on") | — | — |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
-| Terminal · Broker inventory window (EXEC-TERMINAL-REFINE R5, 2026-12-15) | module, `home` (the chart's view: it follows the chart, C8; zoomed or stretched, its own view with a note), per pane, C15; Reset zoom on the upper pane | yes, no tooltip (the chips' figures and the close's title read the day); X chip on the lower pane; follows the crosshair (C8) | — (a chip, a row or a line pointed spotlights its broker, C16) | yes, two: the close, the brokers |
+| Terminal · Broker inventory window (EXEC-FEATURE-ADD-17DEC FA6, 2026-12-17, the final mockup; replaced R5's) | module per pane (C4 both value axes, C15), its own view (the whole history by default, it no longer follows the main chart's view), Alt+B or Select on chart picks a period: the table counts it and the lines start from 0 at its first day, the view stays (EXEC-REFINE-23DEC D4); the header's Line | Candle draws the price as an area or as candles (D22); Reset zoom | yes, with a switch to hide the tooltip; the crosshair synced with the main chart both ways (C8) | a chip, a row or a line pointed spotlights its broker (C16); a pill click locks it, shared with the right panel (RF11) | yes, two (the close as an area without grid, the brokers), the border between them and the one above the tables dragged as rows (C19); end badges C20 |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
 | Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
-| Broker P&L · Who holds the inventory (card, window) | module | yes | layer ↔ list row | — |
-| Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
+| Broker P&L · Who holds the inventory (card, window) | module; default view and Reset from the stock's first close when the period starts before it (C5; RF34, `lw.ts closeStart`, ERRORS M989; look step RF34) | yes | layer ↔ list row | — |
+| Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back); the default view from the stock's first close (RF34, ERRORS M989) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
 | Leaderboard · scatters (card, window) | module, Ctrl box, C15a (canvas) | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
 | Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
 | Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
 | Sector · Momentum, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
-| Sector · Rotation map card | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the chosen sector as its window shows it (C6a exception, UD288 B: large head in its quadrant's colour, bold name, strong tail, the others faded; no ink dot, guides or chips; `cards/rot.ts` `ROT_SEL`); no scroll | — |
+| Sector · Rotation map card | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the chosen sector as its window shows it (C6a exception, UD288 B, UD433 B: large head in its sector's colour, bold name, strong tail, the others faded in their quadrant's colour; no ink dot, guides or chips; `cards/rot.ts` `ROT_SEL`, `rotFill`); no scroll | — |
 | Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
 | Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
-| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
+| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`, the chosen ones in their sector's colour, UD422 B; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
+| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; mockup v9 refinements 2026-12-18) | module, C15, measured since PS-B2 (2026-12-18, the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; `pattern_scan/tests/look/check.mjs` G1): a wheel notch, three notches, a throw, Reset chart view, Alt+R and a double-click on the dates each glide over 30 to 51 frames on one svg with nothing measured while the view moves (before: a new svg and a new hover layer every frame, 448 getBBox calls in one notch's glide, a forced layout four times a frame); at a 4x slower processor a frame takes 5.9-7.6 ms (median) and at most 9-13 ms (before: frames of 28-84 ms, 15 of 18 over 25 ms); since D5 (2026-12-23) candles narrower than 1 px are drawn joined, one stroke for 2, 4 or 8 of them (`model.ts` `joinStep`), so a daily pattern on 15m candles, 5,599 in view, glides at 10.4 ms (median, 4x slower; 24.2 ms before on 3,067, over the budget; G2); reduced motion at once; no frame runs at rest; a badge keeps its place while it stays free (9 hops in a throw's glide before, 1 now); `home` = the pattern's view (D5 of EXEC-REFINE-23DEC, UD516, the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah": three times the pattern's length of history before its first point, at least 60 candles, or what the stock has, and 0.5 of empty future after the newest bar, on every timeframe; 0.8 of its length before until then; `check.mjs` C0, C0b; PS-R1/PS-R7 2026-12-18: the price axis on every candle of those dates, every point of the pattern with the pole's start and the person's own start, the channel's ends, the breakout and the invalidation, the target when it widens the axis by at most 1.3 times, 10 % room); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; no Reset zoom button (C5 exception, PS-R4): the right-click menu (a held touch, ContextMenu, Shift+F10) with Reset chart view and Reset to EDGE target, Alt+R anywhere, 0 on the chart (`resetControl: false`, `zoomReset`); ← → + − Esc on the focused chart; PS-R2: on a flag, pennant or tight flag the pole's start is a handle (grab cursor, a ring), dragged or [ ] it snaps to a candle's low (high on a bearish pole) before the pole's top and moves the target line only ("Your target"); PS-R5: the Candles switch draws the pattern on 15m, 1h, 4h or 1D candles | yes, the OHLC line follows (none while the handle is dragged: its chip "Pole start X · target A → B"); while the view glides the crosshair stays at the pointer, and its chips and the OHLC line follow once it rests, in a frame of their own (PAGE_PERFORMANCE rule 3, PS-B2) | clicked day: band + dotted line; a table row (click or Enter brings the chart into view, ↑ ↓ keep the page) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other, a point's label or the handle, and clear of the candles where such a place is free, D5, `check.mjs` C10b: by its line, else beside the pattern; one waiting for a level outside the view on that edge's first rows; one that fits nowhere is left out); legend spotlight C16 | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |

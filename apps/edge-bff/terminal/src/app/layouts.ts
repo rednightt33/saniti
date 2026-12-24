@@ -5,7 +5,7 @@
 
    A layout is the chart's own settings: the stored values of LAYOUT_KEYS (indicators with their settings, visibility and
    fold, timeframe, chart type, Price/Return, Volume, Events, the bond price/yield choice, the Flow Timeline's filters,
-   Cumulative, open/closed and height, and whether the indicators' filters show). Drawings stay per ticker and the right panel is not part of it. Opening a layout
+   Cumulative, open/closed and height, and whether the indicators' filters show). The right panel is not part of it. Opening a layout
    writes those values (a value the layout does not hold goes back to its default) and reloads the page on the same ticker,
    so every part restores itself the way it does after any reload.
 
@@ -17,11 +17,23 @@
    arrangement, Maximise, Sync across charts, the ticker of every chart and the settings of charts 2-4), given and taken
    by gridHooks.layoutGrid (app/grid/layoutGrid.ts). The settings above stay chart 1's, so a layout of one chart is what it
    was: its grid is null and the ticker on screen stays. Opening a multi-chart layout brings back every chart with its
-   ticker, the main chart's too. The public build has no grid: it sends none, so the server keeps a layout's grid as it is. */
+   ticker, the main chart's too. The public build has no grid: it sends none, so the server keeps a layout's grid as it is.
+
+   EXEC-REFINE-17DEC RF36 (ERRORS M990; the user 2026-12-19, register UD500: "A Gambar per layout"): each layout keeps its own
+   drawings per ticker on the account (apps/edge-bff/app/drawing_sets.py; not a setting of the page, so NOT_LAYOUT keeps
+   ml.drawings: the server stores them by layout). Create new layout starts empty; Save layout and Make a copy copy the
+   drawings shown (drawings_from: the open layout, or none) after the changes still waiting are written; the drawings follow
+   the layout the page holds (data/drawingsApi.ts drawingScope), also when the open layout is deleted (none then: the
+   drawings kept without a layout show). Deleting a layout whose drawings an alert reads asks first (the server's 409
+   LAYOUT_ALERTS: the delete button asks again, naming the alerts). */
 import type { Ctx } from './context';
 import { $, store, storeWatch } from './context';
 import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGrid, type LayoutMeta } from '../data/layoutsApi';
+import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
+import { followTab } from './tab';
+import { FOCUS_KEY, HAND, HAND_MESSAGE, chartWith, chartsOf, type AlertChart } from '../../../shared/alert-open';
+export { chartWith, chartsOf };
 import { onDispose } from './life';
 import { askLocked } from './locked';
 import { dateFormat } from '../data/intlCache';
@@ -36,12 +48,21 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.winst.', 'ml.assets.', 'ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.layout.',
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
+  'ml.logo.seen',                            // RF45: the logo versions this browser drew (context.ts logoSlot), the browser's
+  'ml.calc.cost',                            // RF49: what each indicator computation cost in this browser (app/offCompute.ts), the browser's
   'ml.chart.max',                            // ERRORS M754: the maximised pane, a view as full screen is, not a setting
   'ml.grid',                                 // EXEC-TERMINAL-MULTICHART: the browser's own arrangement; a layout holds it as its grid (step 1.5), not as a setting
+  'ml.flow.pin',                             // UD496 B: the Flow Timeline kept from folding by itself on this screen (data/flowFold.ts), the screen's, not the chart's
   'ml.wl.'] as const;                        // EXEC-TERMINAL-ALERTS A6: the list the Watchlist panel shows, the account's lists, not the chart's
 
-const ACTIVE_KEY = 'ml.layout.active', AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
-const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
+export const ACTIVE_KEY = 'ml.layout.active';      // read by the shell too (shared/alert-open.ts tabTicker), with GRID_BASE_KEY
+const AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
+/** RF36: the open layout's id in its mark (the stored text of ACTIVE_KEY, written when a layout is opened or saved), or null */
+export function activeLayoutId(mark: string | null): string | null {
+  try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
+  catch { return null }
+}
+export const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;
 const TF_LABEL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 
@@ -53,8 +74,6 @@ export function snapshotOf(get: (k: string) => string | null): Record<string, st
 }
 /** one text per state, whatever the order of its keys (the unsaved-changes check) */
 export const canonical = (s: Record<string, string>) => JSON.stringify(Object.keys(s).filter(k => (LAYOUT_KEYS as readonly string[]).includes(k)).sort().map(k => [k, s[k]]));
-/** the number of charts of a layout's grid: the first character of its arrangement's id (1 without a grid) */
-export const chartsOf = (grid?: LayoutGrid | null) => grid && typeof grid.a === 'string' ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
 /** the menu's one line: the number of charts of a multi-chart layout, then the main chart's timeframe and number of indicators */
 export function summaryOf(s: Record<string, string>, grid?: LayoutGrid | null) {
   let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
@@ -73,6 +92,11 @@ export function applyState(s: Record<string, string>, set: (k: string, v: string
 }
 
 interface Active { id: string; name: string; revision: number }
+/** D17: the request the shell left on this page's frame; `why`: the sentence that says why its layout is not there; `tried`: the ticker and the
+    timeframe were asked for already (a plan may answer with others), so the page only says the sentence */
+type Asked = AlertChart & { why?: string; tried?: boolean };
+const GONE = 'This alert\'s layout no longer exists.';
+const alertWords = (n: number) => n === 1 ? 'an alert' : `${n} alerts`;
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
 const ICON = {
   chev:'<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>',
@@ -84,8 +108,73 @@ const ICON = {
   trash:'<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 10.2c.1.8.7 1.3 1.5 1.3h4.4c.8 0 1.4-.5 1.5-1.3l.8-10.2"/></svg>'
 };
 
+/* ---- an alert's chart (EXEC-REFINE-23DEC D17, the user 2026-12-23: "klik alert > langsung buka layout yang ada alert
+   drawingnya disitu") ----
+   The shell opens this Terminal for an alert (the Alerts page, a toast) and leaves the request on this page's frame
+   (shared/alert-open.ts HAND). A page that starts for it opens on the alert's layout at once when nothing here would be
+   lost (alertLayoutFirst, main.ts boot); else, and in a page already open, the layout opens as from the Layout menu, its
+   rule for unsaved changes included (initLayouts takeAlert). */
+const frame = () => { try { return window.frameElement as (HTMLElement & { [HAND]?: Asked }) | null } catch { return null } };
+/** the alert's ticker and timeframe become the page's; its line or indicator is marked once the chart is there (app/alerts.ts) */
+const markAlert = (ask: AlertChart) => { if (ask.layout && ask.alert) try { sessionStorage.setItem(FOCUS_KEY, ask.alert) } catch { /* storage off: the chart opens without the mark */ } };
+const alertOn = (ask: AlertChart) => {
+  store.set('ml.symbol', ask.ticker); followTab(ask.ticker);
+  if (ask.tf) store.set('ml.tf', ask.tf);
+  markAlert(ask);
+};
+/** the stored page becomes the layout (its settings, its mark, its saved state), for an alert on its ticker and timeframe */
+const storeLayout = (state: Record<string, string>, a: Active, ask?: AlertChart) => {
+  applyState(state, (k, v) => store.set(k, v), k => store.remove(k));
+  store.set(ACTIVE_KEY, JSON.stringify(a)); store.set(BASE_KEY, canonical(state)); store.set(REBASE_KEY, '1');
+  if (ask) alertOn(ask);
+};
+/** how long a page that starts for an alert waits for the alert's layout before it is built without it */
+const FIRST_WAIT_MS = 3000;
+/** a chart worth keeping with no layout open: indicators, or a chart type or mode of its own */
+const worthKeeping = (s: Record<string, string>) => { let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
+  return n > 0 || (s['ml.chart.style'] || 'candle') !== 'candle' || (s['ml.chart.mode'] || 'price') !== 'price' };
+/** the page starts for an alert that is in another layout: that layout, before anything is loaded, so the chart it would
+    leave a moment later is never drawn nor read (KS-33: its name is not shown meanwhile either). Only with nothing to ask
+    or save (the open layout as it was saved, or none and no chart worth keeping) and one chart before and after; null, or a
+    promise that changed nothing: takeAlert's, once the page is built. `tf`: the timeframe the page opens on */
+export function alertLayoutFirst(ticker: string | null): { tf: string | null; ready: Promise<void> } | null {
+  const f = frame(), ask = f?.[HAND], open = activeLayoutId(store.get(ACTIVE_KEY)), now = snapshotOf(k => store.get(k));
+  if (!f || !ask?.layout || ask.ticker !== ticker || open === ask.layout || store.get(REBASE_KEY) === '1') return null;
+  if (gridHooks.layoutGrid?.get() || store.get(GRID_BASE_KEY)) return null;
+  if (open ? canonical(now) !== store.get(BASE_KEY) : worthKeeping(now)) return null;
+  const name = document.querySelector<HTMLElement>('#layoutBtn .lay-name');
+  if (name) name.style.visibility = 'hidden';
+  let late = false;                                          // no answer in time: the page is built without it
+  const read = layoutsApi.get(ask.layout).then(l => {
+    if (late || l.grid || f[HAND] !== ask) return;
+    delete f[HAND];
+    layoutsApi.mark(l.layout_id, { opened:true }).catch(() => {});
+    gridHooks.layoutGrid?.apply(null);
+    storeLayout(l.state, { id:l.layout_id, name:l.name, revision:l.revision }, ask);
+    if (name) name.textContent = l.name;
+  }).catch(() => { /* gone, refused or no answer: said once the page is built */ });
+  const ready = Promise.race([read, new Promise<void>(done => setTimeout(() => { late = true; done() }, FIRST_WAIT_MS))]).then(() => { if (name) name.style.visibility = '' });
+  return { tf:ask.tf, ready };
+}
+
+/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the toolbar's Layout button, after Price / Return, drawn with the
+    first paint (main.ts chromeFirst) under the name of the layout this browser has open (ACTIVE_KEY), as initLayouts paints
+    it; initLayouts takes it over when the page is built (its menu, its unsaved mark) */
+export function layoutButtonFirst(): void {
+  const anchor = $('modeGroup') as HTMLElement | null;
+  if (!anchor || $('layoutBtn')) return;
+  let name = 'Layout';
+  try { const a = JSON.parse(store.get(ACTIVE_KEY) || 'null'); if (a && typeof a.id === 'string' && typeof a.name === 'string') name = a.name } catch { /* none open */ }
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'layoutBtn'; btn.className = 'lay-btn'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = `<span class="lay-name">${esc(name)}</span>${ICON.chev}`;
+  const sep = document.createElement('div'); sep.className = 'divider lay-div';
+  anchor.after(sep, btn);
+}
+
 export function initLayouts(ctx: Ctx) {
-  if (ctx.M.mode !== 'live' || $('layoutBtn')) return;
+  const pre = $('layoutBtn') as HTMLButtonElement | null;
+  if (ctx.M.mode !== 'live' || pre?.dataset.live) return;   // this build's button is there already
   const read = <T>(k: string, d: T): T => { try { return JSON.parse(store.get(k) || 'null') ?? d } catch { return d } };
   let active: Active | null = read<Active | null>(ACTIVE_KEY, null);
   if (active && (typeof active.id !== 'string' || typeof active.name !== 'string')) active = null;
@@ -126,16 +215,14 @@ export function initLayouts(ctx: Ctx) {
   let stale = false;
   const owns = () => { const a = read<Active | null>(ACTIVE_KEY, null); return !!active && !!a && a.id === active.id };
   /** QA round 3 (M4): with no layout open, a chart worth keeping (indicators, or a chart type or mode of its own) */
-  const unsavedWork = () => { const s = now(); let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
-    return n > 0 || (s['ml.chart.style'] || 'candle') !== 'candle' || (s['ml.chart.mode'] || 'price') !== 'price' || !!gridNow() };
+  const unsavedWork = () => worthKeeping(now()) || !!gridNow();
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   /* ---- the toolbar button, after Price / Return (the user's red box) ---- */
-  const btn = document.createElement('button');
-  btn.type = 'button'; btn.id = 'layoutBtn'; btn.className = 'lay-btn'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
-  const anchor = $('modeGroup') as HTMLElement;
-  const sep = document.createElement('div'); sep.className = 'divider lay-div';
-  anchor.after(sep, btn);
+  // RF45: the one drawn with the first paint (layoutButtonFirst), else a new one
+  if (!pre) layoutButtonFirst();
+  const btn = $('layoutBtn') as HTMLButtonElement;
+  btn.dataset.live = '1';
   /* QA round 3 (M6, L6): a message wraps and sits at the bottom (never over the menu); a failure stays until it is closed */
   const toast = document.createElement('div'); toast.className = 'lay-toast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
   document.body.appendChild(toast);
@@ -180,16 +267,20 @@ export function initLayouts(ctx: Ctx) {
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       if (loud) say(`Saved “${r.name}”`);
     } catch (e: any) {
-      if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
+      if (e instanceof LayoutApiError && e.status === 404) { setActive(null); forgetBase(); drawingScope.set(null, true); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) }
       else fail(e, 'The layout could not be saved. Try again in a minute; your chart is unchanged.');
     }
   }).catch(() => {});
   const saveAs = async (title: string, suggest: string) => {
     await fetchList();
     const name = await askName(title, freeName(suggest), async n => {
-      const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null) });
+      // RF36 (UD500 A): the new layout holds a copy of the drawings shown, once every change waiting is on the account
+      await drawingScope.flush();
+      const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null),
+        drawings_from:drawingScope.layout() ?? 'no_layout' });
       setGridBase(sent ? grid : null);                         // a new layout holds what was sent: no grid when none was
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
+      drawingScope.set(r.layout_id);                           // its drawings from now on (the same, copied)
     });
     if (name) say(`Saved “${active!.name}”`);
   };
@@ -229,25 +320,61 @@ export function initLayouts(ctx: Ctx) {
     if (active) return stale || !dirty() || await confirmBox(`Discard the unsaved changes to “${active.name}”?`, 'Discard changes');
     return !unsavedWork() || await confirmBox('This chart is not saved as a layout. Discard it? (Save layout keeps it.)', 'Discard chart');
   };
-  const load = async (state: Record<string, string>, a: Active, grid: LayoutGrid | null) => {
+  const load = async (state: Record<string, string>, a: Active, grid: LayoutGrid | null, ask?: AlertChart) => {
     switching = true; clearTimeout(timer); timer = 0;
-    applyState(state, (k, v) => store.set(k, v), k => store.remove(k));
     if (hook) { hook.apply(grid); grid ? store.set(GRID_BASE_KEY, gridCanonical(grid)) : store.remove(GRID_BASE_KEY) }   // the grid, its tickers, charts 2-4
-    store.set(ACTIVE_KEY, JSON.stringify(a)); store.set(BASE_KEY, canonical(state)); store.set(REBASE_KEY, '1');
+    /* a layout of several charts (the check of 2026-12-23): the chart that shows the alert's ticker shows the alert, and the others stay
+       as saved (chart 1 took the ticker, and the next save wrote it over the layout); none of them: chart 1 takes it, as the page */
+    const at = ask && G() ? chartWith(grid, ask.ticker) : null;
+    storeLayout(state, a, at === null ? ask : undefined);      // after the grid, which writes the main chart's ticker
+    if (ask && at !== null) { hook!.start(at, ask.tf); markAlert(ask) }
     location.reload();
   };
-  const openLayout = async (id: string) => {
-    if (active && id === active.id && !dirty()) { closeMenu(true); return }
+  /* EXEC-ALERT-LAYOUTS L4: the Alerts panel names the layout an alert's line is in and opens it (app/alerts.ts focus) */
+  ctx.layoutNameOf = async (id: string) => { if (!list.length) await fetchList(); return list.find(l => l.layout_id === id)?.name ?? null };
+  ctx.openLayout = (id: string) => openLayout(id);
+  const openLayout = async (id: string, ask?: AlertChart) => {
+    if (active && id === active.id && !ask && !dirty()) { closeMenu(true); return }
+    /* an alert's layout that no longer exists: nothing is left for it, so nothing is asked first (the check of 2026-12-23) */
+    if (ask && dirty() && await layoutsApi.get(id).then(() => false, e => e instanceof LayoutApiError && e.status === 404)) { hand({ ...ask, layout:null, why:GONE }); takeAlert(); return }
     await flush(); if (!(await okToLeave())) return;
     try {
       const l = await layoutsApi.get(id);
       await layoutsApi.mark(id, { opened:true }).catch(() => {});
-      await load(l.state, { id:l.layout_id, name:l.name, revision:l.revision }, l.grid ?? null);
+      await load(l.state, { id:l.layout_id, name:l.name, revision:l.revision }, l.grid ?? null, ask);
     } catch (e: any) {
+      if (ask && e instanceof LayoutApiError && e.status === 404) { hand({ ...ask, layout:null, why:GONE }); takeAlert(); return }
       if (e instanceof LayoutApiError && e.status === 404) { await fetchList(); redrawOpen(); say('That layout no longer exists (deleted on another device or tab). The list is updated.', true) }
+      else if (ask) { hand({ ...ask, layout:null, why:e?.message || 'The alert\'s layout could not be opened. Try again in a minute.' }); takeAlert() }   // refused or no answer: the ticker and the timeframe still open
       else fail(e, 'The layout could not be opened. Try again in a minute.');
     }
   };
+
+  /* ---- an alert's chart (D17, above): the request read when the page is built and when the shell says so. The layout the
+     alert names opens as from the menu; opened already, or none named, only the ticker and the timeframe change. A layout
+     that no longer exists: the ticker and the timeframe, then a sentence. ---- */
+  const hand = (ask: Asked) => { const f = frame(); if (f) f[HAND] = ask };
+  const takeAlert = () => {
+    const f = frame(), ask = f?.[HAND];
+    if (!f || !ask) return;
+    delete f[HAND];
+    if (ask.layout && !(active?.id === ask.layout && !stale && owns())) { openLayout(ask.layout, ask); return }
+    /* several charts: the one that shows the ticker is chosen and takes the timeframe, whichever was chosen before; none: chart 1 */
+    const at = chartWith(gridNow(), ask.ticker);
+    if (at !== null) { markAlert(ask); hook!.show(at, ask.tf); if (ask.why) say(`${ask.why} ${ask.ticker} is shown without it.`, true); return }
+    if (gridNow()) hook!.show(0, null);
+    const b = ask.tf ? document.querySelector<HTMLButtonElement>(`#timeframeGroup button[data-timeframe="${CSS.escape(ask.tf)}"]`) : null;
+    const here = !!ask.tried || ask.ticker === ctx.SYMBOL, press = !ask.tried && !!b && !b.disabled && !b.classList.contains('active');
+    // the page is built again (a reload on the ticker, the timeframe in place): the sentence is said on the new one, once
+    if (ask.why && (!here || press)) hand({ ...ask, tried:true });
+    else if (ask.why) { say(`${ask.why} ${ask.ticker} is shown without it.`, true); return }
+    alertOn({ ...ask, tf:here ? null : ask.tf });
+    if (!here) location.reload();
+    else if (press) b!.click();
+    else if (ask.layout) ctx.alerts?.refresh();                // the chart stays: its alerts are read again, then the mark
+  };
+  const onHand = (e: MessageEvent) => { if (e.origin === location.origin && e.source === window.parent && e.data?.source === 'edge' && e.data.type === HAND_MESSAGE) takeAlert() };
+  if (window.parent !== window) { addEventListener('message', onHand); takeAlert() }
 
   /* ---- the menu ---- */
   const menu = document.createElement('div');
@@ -411,7 +538,7 @@ export function initLayouts(ctx: Ctx) {
       <div class="lay-btns"><button type="button" class="lay-b2" data-x>Close</button></div>`, 'Open layout', () => { redrawOpen = () => {} });
     dlg.classList.add('wide');
     const q = dlg.querySelector('input') as HTMLInputElement, box = dlg.querySelector('.lay-list') as HTMLElement;
-    let armed = '';
+    let armed = '', armedAlerts = 0;                // RF36: the second ask, naming the alerts that read the layout's drawings
     const day = (t: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric' }).format(new Date(t)).replace('Sept', 'Sep');
     const draw = (focus?: string) => {
       if (listError) { box.innerHTML = `<div class="lay-msg">${esc(listError)}</div>`; return }
@@ -420,12 +547,14 @@ export function initLayouts(ctx: Ctx) {
         return `<div class="lay-orow${on ? ' on' : ''}" role="option" tabindex="0" data-open="${l.layout_id}" aria-selected="${on}">
           ${starBtn(l)}
           <span class="lay-iname"><b title="${esc(l.name)}">${esc(l.name)}</b><small>${esc(l.summary || '')} · saved ${day(l.updated_at)}</small></span>
-          <button type="button" class="lay-del${armed === l.layout_id ? ' armed' : ''}" data-del="${l.layout_id}" aria-label="${esc(armed === l.layout_id ? `Click again to delete “${l.name}”` : `Delete “${l.name}”`)}">${armed === l.layout_id ? 'Delete?' : ICON.trash}</button></div>` }).join('')
+          <button type="button" class="lay-del${armed === l.layout_id ? ' armed' : ''}" data-del="${l.layout_id}" aria-label="${esc(armed !== l.layout_id ? `Delete “${l.name}”`
+            : armedAlerts ? `Click again to delete “${l.name}” and ${armedAlerts === 1 ? 'the alert that uses' : `the ${armedAlerts} alerts that use`} its drawings` : `Click again to delete “${l.name}”`)}">${armed !== l.layout_id ? ICON.trash
+            : armedAlerts ? `Delete with ${alertWords(armedAlerts)}?` : 'Delete?'}</button></div>` }).join('')
         : `<div class="lay-msg">${list.length ? 'No layout matches.' : 'No saved layouts yet. Use Save layout to keep this chart.'}</div>`;
       if (focus) (box.querySelector(focus) as HTMLElement | null)?.focus();
     };
     redrawOpen = () => draw();
-    q.addEventListener('input', () => { armed = ''; draw() });
+    q.addEventListener('input', () => { armed = ''; armedAlerts = 0; draw() });
     (dlg.querySelector('[data-x]') as HTMLElement).onclick = close;
     dlg.addEventListener('keydown', e => {
       const t = e.target as HTMLElement;
@@ -440,11 +569,21 @@ export function initLayouts(ctx: Ctx) {
       if (star) { const id = star.dataset.star!; toggleStar(id, () => draw(), `.lay-list [data-star="${id}"]`); return }
       if (del) {
         const id = del.dataset.del!;
-        if (armed !== id) { armed = id; draw(`[data-del="${id}"]`); return }
+        if (armed !== id) { armed = id; armedAlerts = 0; draw(`[data-del="${id}"]`); return }
         try {
           const at = [...box.querySelectorAll('.lay-orow')].findIndex(r => (r as HTMLElement).dataset.open === id);
-          await layoutsApi.remove(id); list = list.filter(l => l.layout_id !== id); armed = '';
-          if (active && active.id === id) { setActive(null); forgetBase() }
+          try { await layoutsApi.remove(id, armedAlerts > 0) }
+          catch (er) {
+            /* RF36 (EXEC-TERMINAL-ALERTS A6, every removal of a drawing an alert reads asks first): the layout's drawings
+               go with it, so the server names the alerts that read them; the button asks once more with their number */
+            if (!(er instanceof LayoutApiError && er.code === 'LAYOUT_ALERTS') || armedAlerts) throw er;
+            armedAlerts = Math.max(1, Number(er.details?.alerts) || 1);
+            const l = list.find(x => x.layout_id === id);
+            say(`The drawings or indicators of “${l?.name ?? 'this layout'}” are used in ${alertWords(armedAlerts)}: deleting the layout deletes ${armedAlerts === 1 ? 'it' : 'them'} too. Click Delete again to delete both.`);
+            draw(`[data-del="${id}"]`); return;
+          }
+          list = list.filter(l => l.layout_id !== id); armed = ''; armedAlerts = 0;
+          if (active && active.id === id) { setActive(null); forgetBase(); drawingScope.set(null, true) }
           draw(); say('Layout deleted');
           const rows = box.querySelectorAll<HTMLElement>('.lay-orow'); (rows[Math.min(at, rows.length - 1)] || q).focus();
         } catch (er: any) { if (er instanceof LayoutApiError && er.status === 404) { await fetchList(); draw() } fail(er, 'The layout could not be deleted. Try again in a minute.') }

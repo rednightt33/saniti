@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=0f128b988f215531b87cf798ee515193bb32bc10716604de0a32e9ec69f59278 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=93658f551c2f78d05c390c82b82023c1d7cf14bdbcb38dc63bda8d66e1360c25 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -72,11 +72,15 @@ var EdgeSession = (() => {
     { key: "edge-pins-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "pinned answers panel open" },
     { key: "edge-flow-open", match: "exact", area: "local", kind: "browser", where: "shell", what: "flow panel open" },
     { key: "edge-sources-open:", match: "prefix", area: "local", kind: "browser", where: "shell", what: "a Sources part opened (by its title)" },
+    { key: "edge-terminal-pins", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu and the tab strip pinned on the Terminal ({menu, tabs}; EXEC-REFINE-17DEC RF30, UD486): pinned, a part stays; else it hides on the Terminal and shows at the window's left or top edge. Per browser: a laptop and a large screen may differ" },
+    { key: "edge-menu-width", match: "exact", area: "local", kind: "browser", where: "shell", what: "the left menu's width on the Terminal in px (EXEC-REFINE-17DEC RF33, UD499 A): dragged from its right edge, 56 icons only up to 240 with the pages' names; a double-click on the edge gives 56 back. Per browser: it is about the screen" },
     { key: "edge-last-login", match: "exact", area: "local", kind: "browser", where: "shared/edge-session.ts", what: "the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out" },
     { key: "edge-side-attach:", match: "prefix", area: "session", kind: "user", cache: true, where: "shell", what: "a passage quoted into a side chat (by conversation id)" },
-    // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
-    // opened, which name the tickers looked at, so a sign-out or another user clears them
-    { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts)", what: "the open tabs, the active one and Recently opened" },
+    // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10): the open tabs and Recently opened, which name the tickers looked at,
+    // so a sign-out or another user clears them. EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23) keeps the tabs, not
+    // Recently opened, on the account too (the entry after it): they come back at the next sign-in, on any browser
+    { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)", what: "the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window's open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window's list counts a day after its last write and goes when the window closes)" },
+    { key: "edge-workspace-account", match: "exact", area: "local", kind: "user", sync: true, mine: true, where: "shell (shared/workspace-account.ts)", what: "the account's copy of the open tabs: the tabs of the window that changed them last (at a sign-out, the window that signs out), in their order, with their pages, tickers, pins and remembered figures, the active one, and each Terminal tab's own chart settings (its ml.grid entry, its mc. keys). Read only into a browser with no tabs of its own or at a sign-in" },
     { key: "edge-model-choice", match: "exact", area: "local", kind: "user", sync: true, cap: "monitor.view", where: "shell", what: "the chosen AI model and level" },
     { key: "edge-research-context", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
     { key: "edge-research-context", match: "exact", area: "local", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
@@ -86,10 +90,14 @@ var EdgeSession = (() => {
     { key: "edge-session", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older session copy; removed on load" },
     { key: "edge-active-run", match: "exact", area: "local", kind: "user", cache: true, where: "shell (legacy)", what: "an older running question; removed on load" },
     { key: "edge-active-run", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older running question; removed on load" },
+    // EXEC-CHART-PATTERNS CP53 B: this file is built into the public shell (static/edge-session.js), so a page of a tab at the
+    // lab stage is named "a lab tab's page" here, never by its name (catalog/lab_tabs.json; tests/test_lab_tabs.py)
     // the Terminal (terminal/src): a chart's content and the account's saved things are the user's; panel sizes are the browser's
-    { key: "ml.symbol", match: "exact", area: "local", kind: "user", sync: true, where: "Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard", what: "the ticker the Terminal opens on" },
+    { key: "ml.symbol", match: "exact", area: "local", kind: "user", sync: true, where: "Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard, a lab tab's page", what: "the ticker the Terminal opens on" },
     { key: "ml.tf", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "timeframe" },
     { key: "ml.tfs", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "timeframes the data offered" },
+    { key: "ml.logo.seen", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the logo version of each ticker this browser drew, so the ticker pill shows it at the first paint (RF45)" },
+    { key: "ml.calc.cost", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "what each indicator computation cost in this browser (ms per candle), so one that holds a frame runs in a Web Worker beside the chart (RF49)" },
     { key: "ml.fi.metric", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "bond yield or price" },
     { key: "ml.chart.style", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "candle or line" },
     { key: "ml.chart.mode", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "price or return" },
@@ -106,13 +114,16 @@ var EdgeSession = (() => {
     { key: "ml.flow.filters", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline filters" },
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
-    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
+    { key: "ml.flow.pin", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen's height, not the chart, so no layout holds it` },
+    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
-    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
+    { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
+    { key: "edge-alert-focus", match: "exact", area: "session", kind: "browser", where: "Terminal", what: "the alert whose line the Terminal shows once it opened on the alert's ticker or layout (an alert id, EXEC-ALERT-LAYOUTS L4; also an alert opened from the Alerts page or a toast, EXEC-REFINE-23DEC D17)" },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754), then "|r" when the right panel was opened in it (ERRORS M993)` },
     // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
-    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
-    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
+    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab's at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -143,12 +154,17 @@ var EdgeSession = (() => {
     { key: "scr.colorder", match: "exact", area: "local", kind: "browser", where: "Screener", what: "column order" },
     // the Watchlist (watchlist/src)
     { key: "edge.watchlist.view", match: "exact", area: "local", kind: "user", sync: true, cap: "watchlist.view", where: "Watchlist", what: "the open list id and Table or Cards" },
-    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, the shell (a new tab's search)", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
+    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, a lab tab's page, the shell (a new tab's search)", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
     // the Radar (radar/src)
     { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" },
     // the Broker P&L (broker_pnl/src)
     { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" },
-    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" }
+    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" },
+    // the Corporate Actions (corp_actions/src)
+    { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
+    // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
+    // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
+    { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
   ]);
   function classify(key, area = "local") {
     let best = null;
@@ -832,6 +848,7 @@ ${identity}`;
   }
   var edge = sessionClient();
   var SYNC_KEYS = Object.freeze(STORAGE.filter((e) => e.sync && e.match === "exact" && e.area === "local").map((e) => e.key));
+  var MINE = new Set(STORAGE.filter((e) => e.mine).map((e) => e.key));
   var PREFERENCES_URL = "/api/v1/preferences";
   var DEFAULT_VALUE_BYTES = 65536;
   var asText = (v) => v == null ? null : typeof v === "string" ? v : JSON.stringify(v);
@@ -846,11 +863,13 @@ ${identity}`;
     const delay = opts.delayMs ?? 1e3;
     const state = /* @__PURE__ */ new Map();
     const timers = /* @__PURE__ */ new Map();
+    const running = /* @__PURE__ */ new Map();
     const refused = /* @__PURE__ */ new Set();
     let on = false, listening2 = false, valueBytes = DEFAULT_VALUE_BYTES;
+    let life = 0;
     const local = () => areaOf("local");
     const onStorage = (e) => {
-      if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key)) return;
+      if (!on || !e.key || e.newValue === null || !SYNC_KEYS.includes(e.key) || MINE.has(e.key)) return;
       try {
         if (e.storageArea && e.storageArea !== local()) return;
       } catch {
@@ -864,8 +883,7 @@ ${identity}`;
       } catch {
       }
     };
-    async function put(key, again = true) {
-      timers.delete(key);
+    async function put(key, again = true, leaving = false) {
       if (!on || refused.has(key)) return;
       let value = null;
       try {
@@ -879,13 +897,14 @@ ${identity}`;
         refused.add(key);
         return;
       }
-      if (!on) return;
+      const mine = life;
       let res;
       try {
         res = await client.send(`${PREFERENCES_URL}/${encodeURIComponent(key)}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ value, version: was?.version ?? null })
+          body: JSON.stringify({ value, version: was?.version ?? null }),
+          ...leaving ? { keepalive: true } : {}
         });
       } catch {
         return;
@@ -896,7 +915,7 @@ ${identity}`;
       } catch {
         body = null;
       }
-      if (!on) return;
+      if (!on || mine !== life) return;
       if (res.status === 200 || res.status === 201) {
         state.set(key, { value, version: typeof body?.version === "number" ? body.version : null });
         return;
@@ -907,7 +926,8 @@ ${identity}`;
         if (current && typeof current.version === "number") {
           const server = asText(current.value);
           state.set(key, { value: server, version: current.version });
-          keep(key, server);
+          if (!MINE.has(key)) keep(key, server);
+          else if (again) await put(key, false);
         } else if (again) {
           state.delete(key);
           await put(key, false);
@@ -917,12 +937,22 @@ ${identity}`;
       if (res.status === 422 && error?.code === "PREFERENCE_LIMIT") refused.add(key);
       else if (res.status === 403 && isAccessRefusal(readError(res.status, body))) refused.add(key);
     }
+    function write(key) {
+      const t = timers.get(key);
+      if (t) clearTimeout(t);
+      timers.delete(key);
+      const before = running.get(key), mine = (before ? before.then(() => put(key)) : put(key)).finally(() => {
+        if (running.get(key) === mine) running.delete(key);
+      });
+      running.set(key, mine);
+      return mine;
+    }
     function note(key) {
       if (!on || !SYNC_KEYS.includes(key) || refused.has(key)) return;
       const t = timers.get(key);
       if (t) clearTimeout(t);
       timers.set(key, setTimeout(() => {
-        void put(key);
+        void write(key);
       }, delay));
     }
     async function load(o = {}) {
@@ -966,7 +996,7 @@ ${identity}`;
         } catch {
           v = null;
         }
-        if (v !== null && !state.has(key)) await put(key);
+        if (v !== null && !state.has(key)) await write(key);
       }
       if (!listening2 && typeof addEventListener === "function") {
         listening2 = true;
@@ -976,17 +1006,24 @@ ${identity}`;
     }
     function stop() {
       on = false;
+      life++;
+      running.clear();
       timers.forEach((t) => clearTimeout(t));
       timers.clear();
       state.clear();
     }
     async function flush() {
-      const keys = [...timers.keys()];
-      timers.forEach((t) => clearTimeout(t));
-      timers.clear();
-      await Promise.all(keys.map((k) => put(k)));
+      await Promise.all([...timers.keys()].map((k) => write(k)));
+      await Promise.all(running.values());
     }
-    return { load, note, stop, flush, get active() {
+    function leave(key) {
+      const t = timers.get(key);
+      if (!t) return;
+      clearTimeout(t);
+      timers.delete(key);
+      void put(key, false, true);
+    }
+    return { load, note, stop, flush, leave, get active() {
       return on;
     }, state, refused };
   }

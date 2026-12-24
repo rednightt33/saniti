@@ -658,3 +658,88 @@ def test_an_audited_override_raises_one_accounts_streams_for_the_load_test(on, s
     finally:
         db(store, "DELETE FROM edge_bff.user_capability_overrides WHERE capability_key = 'terminal.live_streams'")
         db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+
+
+# ---- EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes ------------------------------------------------------
+
+def quote_redis(redis):
+    """BBCA: today's bar linking to yesterday's, both in Redis; BBRI: today's bar linking to a day Redis no longer holds
+    (after a weekend); TLKM: no daily bar at all."""
+    redis.hashes[bar_key('D', 'BBCA', DAY)] = {'open': '6000', 'high': '6100', 'low': '5950', 'close': '6050',
+                                               'volume': '10', 'seq': '7', 'status': 'live', 'prev_s': str(DAY - 86400),
+                                               'received_at_ms': str(DAY * 1000 + 3_600_000), 'feed_delay_s': '600'}
+    redis.hashes[bar_key('D', 'BBCA', DAY - 86400)] = {'open': '5900', 'high': '6000', 'low': '5900', 'close': '6000',
+                                                       'volume': '9', 'seq': '3', 'status': 'closed'}
+    redis.zsets.setdefault(index_key('D', 'BBCA'), {}).update({str(DAY): DAY, str(DAY - 86400): DAY - 86400})
+    redis.hashes[bar_key('D', 'BBRI', DAY)] = {'open': '4000', 'high': '4100', 'low': '3990', 'close': '4080',
+                                               'volume': '5', 'seq': '2', 'status': 'live',
+                                               'prev_s': str(DAY - 3 * 86400), 'feed_delay_s': 'unknown'}
+    redis.zsets.setdefault(index_key('D', 'BBRI'), {})[str(DAY)] = DAY
+
+
+def test_a_quote_is_the_newest_daily_bar_and_the_close_of_the_bar_it_links_to():
+    from app.live_prices import quote_of, wib_day
+    assert wib_day(DAY) == '2026-12-10' and wib_day(DAY - 86400) == '2026-12-09'
+    today = {'open': '1', 'high': '2', 'low': '1', 'close': '2', 'seq': '1', 'status': 'live', 'prev_s': str(DAY - 86400),
+             'received_at_ms': '5', 'feed_delay_s': '600'}
+    q = quote_of('X', (DAY, today), (DAY - 86400, {'open': '1', 'high': '1', 'low': '1', 'close': '1.5', 'seq': '1'}))
+    assert q == {'t': 'X', 'day': '2026-12-10', 'c': 2.0, 'st': 'live', 'prev_day': '2026-12-09', 'prev_c': 1.5,
+                 'at_ms': 5, 'delay_s': 600}
+    # the bar before in Redis is not the one linked to (a day missing between): no close from Redis, the day still named
+    q = quote_of('X', (DAY, today), (DAY - 3 * 86400, {'open': '1', 'high': '1', 'low': '1', 'close': '1', 'seq': '1'}))
+    assert (q['prev_day'], q['prev_c']) == ('2026-12-09', None)
+    assert quote_of('X', (DAY, {'close': 'x'}), None) is None                  # a broken bar is no quote
+
+
+def test_the_quotes_of_a_list_are_read_once_per_interval_checked_and_bounded(settings, store, fake_redis, monkeypatch):
+    quote_redis(fake_redis)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').status_code == 401
+        login(c)
+        r = c.get('/api/v1/live/quotes?tickers=BBCA,BBRI,TLKM,BBCA')
+        assert r.status_code == 200, r.text
+        assert r.headers['cache-control'] == f'private, max-age={live_prices.QUOTE_SECONDS}'
+        quotes = r.json()['quotes']
+        assert [q['t'] for q in quotes] == ['BBCA', 'BBRI']                     # in order, no repeat, TLKM has no bar
+        assert (quotes[0]['c'], quotes[0]['prev_c'], quotes[0]['prev_day'], quotes[0]['delay_s']) == (6050.0, 6000.0,
+                                                                                                     '2026-12-09', 600)
+        assert (quotes[1]['prev_c'], quotes[1]['prev_day'], quotes[1]['delay_s']) == (None, '2026-12-07', None)
+        # one read of Redis per interval: a change inside it is not seen, after it it is
+        fake_redis.hashes[bar_key('D', 'BBCA', DAY)]['close'] = '6075'
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').json()['quotes'][0]['c'] == 6050.0
+        monkeypatch.setattr(live_prices, 'QUOTE_SECONDS', 0)
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').json()['quotes'][0]['c'] == 6075.0
+        # a whole list in one request, never more than a list's hard limit
+        from app.watchlist import PER_LIST
+        names = [f'T{k:03d}' for k in range(PER_LIST + 1)]
+        assert c.get('/api/v1/live/quotes?tickers=' + ','.join(names[:PER_LIST])).status_code == 200
+        for query in ('tickers=' + ','.join(names), 'tickers=', 'tickers=bbca'):
+            r = c.get(f'/api/v1/live/quotes?{query}')
+            assert r.status_code == 422 and r.json()['error']['details']['fields'] == ['tickers'], (query, r.text)
+        fake_redis.reads_fail = True
+        r = c.get('/api/v1/live/quotes?tickers=BBRI')
+        assert (r.status_code, r.json()['error']['code']) == (503, 'LIVE_UNAVAILABLE'), r.text
+
+
+def test_the_quotes_follow_the_live_prices_right_the_tickers_and_the_daily_data_set(on, store, fake_redis, live_plan):
+    quote_redis(fake_redis)
+    make_user(store, 'pat', 'pat-password-1', role='user')                   # the default plan: no live data set
+    lia = make_user(store, 'lia', 'lia-password-1', role='user')
+    subscribe(store, lia, live_plan)                                          # live prices of BBCA only
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'pat', 'pat-password-1')
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.dataset:live'), r.text
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'lia', 'lia-password-1')
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert r.status_code == 200 and r.json()['quotes'][0]['c'] == 6050.0, r.text
+        r = c.get('/api/v1/live/quotes?tickers=BBCA,BBRI')
+        assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.tickers'), r.text
+
+
+def test_without_the_setting_the_quotes_route_answers_404(settings, store):
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        login(c)
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND'), r.text

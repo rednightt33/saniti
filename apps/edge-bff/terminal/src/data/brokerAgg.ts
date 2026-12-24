@@ -3,6 +3,7 @@
    [broker, investor, board, buyValue, sellValue, buyLots, sellLots] of each session. One lot is 100 shares, so an
    average price is value / (lots × 100). */
 import type { BrokerRow } from './types';
+import { GROUPS, entryLabel, entryString, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 
 export type RowsOf = (d: number) => BrokerRow[];
 /** one broker's sums over a period: buy and sell value (Rp), buy and sell lots */
@@ -88,6 +89,85 @@ export function inventory(rowsOf: RowsOf, f: number, t: number, brokers: string[
     out.forEach((s, k) => { s.daily.push(day[k]); s.cum.push((s.cum.at(-1) ?? 0) + day[k]) });
   }
   return out;
+}
+
+/* ---- EXEC-FEATURE-ADD-17DEC FA4 and FA5 (the user 2026-12-17: "FA4 benar", "FA5 setuju", UD412 "Pakai B4";
+   CHART_INTERACTIONS.md C20): a broker inventory line split by investor type, and its group by the sign of its net. Pure,
+   for every place that splits a broker's position by its clients (Broker Inventory on the price chart; the Broker
+   inventory panel and window read the same rule) ---- */
+
+/** one line of a split list: `entry` the typed entry drawn ("AK:F"), `from` the list's own entry it comes from (its colour,
+    its Keep and its ×), `side` the investor side of a split line (null for a line of every client) */
+export interface SplitLine { entry: string; from: string; side: 'F' | 'D' | null }
+/** Each entry of a broker list (shared/broker-entries.ts forms) as the lines it draws. Split off: the entry itself, side
+    null. Split on: one line per investor type the entry covers, Foreign first ("AK" with both types on the Investor type
+    row: "AK:F" and "AK:D"; "AK:FD" the same; "AK:F" stays one Foreign line; a group "@inst:FD" splits as a broker).
+    An entry that is not one of the forms is kept as it is. */
+export function splitEntries(list: readonly string[], investors: unknown, split: boolean): SplitLine[] {
+  return list.flatMap(from => {
+    const e = parseEntry(from);
+    if (!split || !e) return [{ entry:from, from, side:null }];
+    const t = e.type ?? typeOfInvestors(investors), sides = t === 'FD' ? (['F', 'D'] as const) : [t];
+    return sides.map(side => ({ entry:entryString({ ...e, type:side }), from, side }));
+  });
+}
+/** a split line's words on the page and its badge: "AK·F", "AK·D"; a line of every client its entry's words */
+export const splitName = (l: SplitLine) => {
+  if (!l.side) return entryLabel(l.entry);
+  const e = parseEntry(l.entry); return `${e?.group ? GROUPS[e.group].label : e?.code ?? l.entry}·${l.side}`;
+};
+
+const rgbOf = (hex: string): [number, number, number] => { const h = hex.replace('#', ''), f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  return [0, 2, 4].map(k => parseInt(f.slice(k, k + 2), 16)) as [number, number, number] };
+const hexOf = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+/** WCAG relative luminance of a #rrggbb colour */
+export function luminance(hex: string): number {
+  const [r, g, b] = rgbOf(hex).map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+/** WCAG contrast ratio of two #rrggbb colours (1 to 21) */
+export function contrast(a: string, b: string): number {
+  const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/** the dark text of a light badge (the design system's ink, --text) */
+export const SPLIT_INK = '#171717';
+/** the light text of a dark badge */
+export const BADGE_WHITE = '#ffffff';
+/** UD427 A (the user 2026-12-17, the table of UD421-UD432): the text of a line's end badge (C20) on its fill, chosen by
+    contrast: white on a dark fill, the ink (SPLIT_INK) on a light one, whichever reads the higher (the one that reads 4.5:1
+    or more, design system decision 12, where either does: no colour lets both). Before, every Foreign or Both badge had
+    white text, about 2:1 on the amber palette colour #f5a623. A Domestic badge's lighter shade (splitShade) always takes
+    the ink. The one rule of every C20 badge (KS-23): the price chart's axis badges and line tags (app/indicators.ts
+    EndLabels: FL23, FL51, FL52) and the Broker inventory window's (app/invWindow.ts). A fill that is not a #rgb or #rrggbb
+    colour keeps white, as before */
+export function badgeInk(fill: string): string {
+  if (!/^#(?:[0-9a-f]{3}){1,2}$/i.test(fill)) return BADGE_WHITE;
+  return contrast(fill, BADGE_WHITE) >= contrast(fill, SPLIT_INK) ? BADGE_WHITE : SPLIT_INK;
+}
+/** C20 (UD412 B4): the Domestic line's colour, a lighter shade of its broker's colour: the colour mixed with white, from
+    60 % colour, lightened until the dark text on its badge reads at 4.5:1 or more (design system decision 12) and it stands
+    at least 48 (RGB distance) from every other colour of the chart (`others`). The one rule of the shade: the price chart's
+    Loaders / Broker Inventory box (FA5) and the Broker inventory window (FA6, data/invWindow.ts) both read it (KS-23) */
+export function splitShade(hex: string, others: readonly string[] = []): string {
+  const c = rgbOf(hex);
+  for (let w = 0.4; w <= 0.951; w += 0.05) {
+    const s = hexOf(c.map(v => v + (255 - v) * w)), m = rgbOf(s);
+    const far = others.every(o => o.toLowerCase() === hex.toLowerCase() || Math.hypot(...rgbOf(o).map((v, k) => v - m[k])) >= 48);
+    if (contrast(s, SPLIT_INK) >= 4.5 && far) return s;
+  }
+  return hexOf(c.map(v => v + (255 - v) * 0.95));
+}
+
+/** FA4 (UD409): a line's group by its net over the period (its last value): above 0 "accum", below 0 "dist", 0 or none "flat" */
+export type NetGroup = 'accum' | 'dist' | 'flat';
+export const netGroup = (net: number | null | undefined): NetGroup => net == null || !Number.isFinite(net) || net === 0 ? 'flat' : net > 0 ? 'accum' : 'dist';
+/** whether a line of that group is shown with the box's two checkboxes: Net accum shows the lines above 0, Net dist those
+    below 0; a line at 0 (or with no value) is neither, so it shows only while both are on (the list as before FA4) */
+export const netShown = (g: NetGroup, accum: boolean, dist: boolean) => g === 'accum' ? accum : g === 'dist' ? dist : accum && dist;
+/** the box's rows in their groups: Net accum, then Net dist, then the flat ones, each from its largest net (by size) */
+export function netGroups<T extends { net: number | null }>(rows: readonly T[]): { group: NetGroup; rows: T[] }[] {
+  const by = (g: NetGroup) => rows.filter(r => netGroup(r.net) === g).sort((a, b) => Math.abs(b.net ?? 0) - Math.abs(a.net ?? 0));
+  return (['accum', 'dist', 'flat'] as const).map(group => ({ group, rows:by(group) })).filter(x => x.rows.length);
 }
 
 /** the last, highest and lowest value of a series (0 for an empty one) */

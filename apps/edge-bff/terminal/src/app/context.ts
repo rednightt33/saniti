@@ -18,7 +18,8 @@ export const storeWatch = new Set<(k: string) => void>();
 const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {} });
 /* EXEC-TERMINAL-MULTICHART: chart 2, 3 or 4 of a multi-chart Terminal keeps its own settings (indicators, timeframe,
    chart type ...) under its own prefix (`mc.<k>.`, set by the lab code at boot), so the charts never overwrite each other;
-   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers) */
+   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
+   workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
 const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
 export function setStoreSpace(prefix: string) { SPACE = prefix }
@@ -104,10 +105,33 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
   }, true);
 };
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
+const logoImg = (ticker: string, v: string, cls: string) => `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${v}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`;
 export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
-  ? `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${LOGOS[ticker]}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`
+  ? logoImg(ticker, LOGOS[ticker], cls)
   : flagOf(COUNTRY[ticker]) ? `<span class="tk-flag ${cls}" title="${COUNTRY[ticker]}">${flagOf(COUNTRY[ticker])}</span>`
   : `<span class="tk-mono ${cls}">${ticker.slice(0, 2)}</span>`;
+
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
+   the chart, ERRORS M333). The version of each logo this browser has drawn is kept (LOGO_SEEN, the newest 200), so the pill is
+   drawn with its logo at the first paint, the image the browser keeps for that version, and the list then draws the same; a
+   ticker never drawn here gets the logo's empty frame of the same size, so the ticker's text does not move when it arrives.
+   Kept outside a chart frame's space (the logos are the same in every chart). */
+const LOGO_SEEN = 'ml.logo.seen', LOGO_SEEN_MAX = 200;
+const seenLogos = (): Record<string, string> => { try { const m = JSON.parse(localStorage.getItem(LOGO_SEEN) || '{}'); return m && typeof m === 'object' ? m : {} } catch { return {} } };
+/** the ticker's logo as drawn now is its last: the logo list is there, or the ticker is a bond (its flag) */
+export const logoFinal = (ticker: string) => !!LOGOS || !!flagOf(COUNTRY[ticker]);
+export const logoSlot = (ticker: string, cls = 'tk-pill') => {
+  if (logoFinal(ticker)) return logoHtml(ticker, cls);
+  const v = seenLogos()[ticker];
+  return typeof v === 'string' && /^[\w.-]{1,128}$/.test(v) ? logoImg(ticker, v, cls) : `<span class="tk-logo tk-wait ${cls}" data-t="${ticker}" aria-hidden="true"></span>`;
+};
+export const rememberLogo = (ticker: string) => {
+  const v = LOGOS?.[ticker]; if (!v) return;
+  const m = seenLogos(); if (m[ticker] === v) return;
+  delete m[ticker]; m[ticker] = v;
+  const keys = Object.keys(m); for (const k of keys.slice(0, Math.max(0, keys.length - LOGO_SEEN_MAX))) delete m[k];
+  try { localStorage.setItem(LOGO_SEEN, JSON.stringify(m)) } catch { /* storage off: drawn when the list arrives */ }
+};
 
 export interface ActiveSeries extends CompareSpec { series: LWC.ISeriesApi<'Line'>; visible: boolean }
 
@@ -124,7 +148,7 @@ export interface IndSurface {
   onChange: (() => void) | null;
   /** EXEC-IND-CARDS: an indicator as the chart has it, for its card */
   /** EXEC-INV-SYNC: a broker picked in the right panel (Broker Inventory indicators take it) */
-  brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }) => void;
+  brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line?: boolean) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -133,8 +157,22 @@ export interface IndSurface {
   defName?: (defId: string) => string | null;
   /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
-  alertSources?: () => { key: string; output: string; label: string; title: string; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
+  alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown>;
+    /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
+    iid: string; titleOf: (params: Record<string, unknown>) => string }[];
+  /** L1: the ids made for alerts saved with the chart's indicators (an alert was made that names one) */
+  keepIds?: () => void;
+  /** L1: the alerts (every ticker's) whose conditions read one of these indicators (their iid) on this page's layout */
+  alertsOfIndicators?: (iids: string[]) => Promise<{ id: string; ticker: string }[]>;
+  /** L1: those alerts deleted with their indicators (the person said yes) */
+  deleteAlerts?: (ids: string[]) => void;
+  /** L4: the indicator's legend row shown and marked for a moment (false when the chart has no indicator with this id) */
+  revealIndicator?: (iid: string) => boolean;
   addAlert?: (instKey?: string) => void;
+  alertsOnPane?: (pid: string) => number;          // ERRORS I-03: the alerts reading the lines drawn on a pane
+  alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
+  okToRemoveAll?: () => Promise<boolean>;           // ERRORS I2-01: asks before every indicator goes when pane lines have alerts
+  saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 
 export interface HistEntry { undo(): void; redo(): void }
@@ -168,6 +206,10 @@ export interface Ctx {
   axisLabel: (v: number) => string;
   /** EXEC-TERMINAL-LOOK 2: the price as the axis writes it (thousands, the instrument's decimals) */
   priceText: (v: number) => string;
+  /** EXEC-REFINE-23DEC D13: selects the drawings in a box given in client px (app/drawings.ts) */
+  pickDrawings?: (r: { left: number; top: number; right: number; bottom: number }) => void;
+  /** EXEC-REFINE-23DEC D26: the colours of candle `i` while a band colours them (app/bandCandles/, the lab build alone) */
+  candleLook?: (i: number) => { color: string; borderColor: string; wickColor: string };
   priceDecimals: number;
   formatMode: () => LWC.PriceFormatCustom;
   updateMainDisplay: () => void;
@@ -235,6 +277,8 @@ export interface Ctx {
   /* the main chart's smooth navigation and its first view (app/smoothNav.ts, the user 2026-12-12) */
   nav?: Nav;
   navHome?: () => Range;
+  /** EXEC-REFINE-17DEC RF30: the library's attribution logo in pane k's plot (the price pane, or a maximised pane; app/attribution.ts) */
+  placeLogo?: (k?: number) => void;
   /* EXEC-TERMINAL-ASSETS, live: the ticker search used to add an asset (search.ts), the drawings of an asset's Flow
      Timeline (drawings.ts), the charts and heights the asset Flow Timelines add below the chart's own (assets.ts) */
   openTickerSearch?: (from: HTMLElement | null, use: { pick?: (r: Instrument) => void; tag?: (ticker: string) => string; label?: string }) => void;
@@ -247,8 +291,12 @@ export interface Ctx {
   extraFlowHeight?: () => number;
   axisWidths?: { left: number; right: number };
   refitFlow?: () => void;
+  /** RF44: the Flow Timeline's cumulative line sets its waiting points once it can be seen (flow.ts drawCum) */
+  drawFlowCum?: () => void;
   /* EXEC-TERMINAL-POPOUT (broker.ts): what Broker activity shares with its windows (popout.ts), live */
   brokerShared?: BrokerShared;
+  /** EXEC-REFINE-23DEC D3: a Ctrl+clicked broker joins the Broker inventory window's lines, open or closed (app/popout.ts) */
+  invWindowAdd?: (b: string) => void;
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
   invHL?: Set<string>;
@@ -279,13 +327,21 @@ export interface Ctx {
   homeView?: { span: number; end: number } | null;
   /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
   alerts?: import('./alerts').AlertsSurface;
+  alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read
+  /** EXEC-ALERT-LAYOUTS L4: the name of a saved layout (null when gone) and opening one (app/layouts.ts; the main page only) */
+  layoutNameOf?: (id: string) => Promise<string | null>;
+  openLayout?: (id: string) => Promise<void>;
+  /** L4: the drawing of a set shown, chosen and marked for a moment, the chart moved to it (app/drawings.ts); false when this
+      page does not hold it */
+  revealDrawing?: (setId: string, drawingId: string) => boolean;
 }
 
 export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
   /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
   color(b: string): string;
-  pick(b: string): void;                                // highlight a broker and add it to Broker inventory
+  /** `line` (EXEC-REFINE-23DEC D3: Ctrl/Cmd + click): also on the price chart's Broker Inventory lines, added when the chart has none */
+  pick(b: string, line?: boolean): void;                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)
   ready(): boolean;                                     // the broker data has arrived

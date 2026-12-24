@@ -14,11 +14,14 @@ import './app/grid/index';
 // FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo of the Flow Timeline (it joins through app/algoHooks.ts), the lab build only;
 // none in the public one
 import '@edge-lab-algo';
+// EXEC-REFINE-23DEC D26: the band candles (they join through app/bandHooks.ts), the lab build only
+import '@edge-lab-bands';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 /* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
    for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's
    shell. Loaded before trackLives(): its listeners live as long as the page (app/life.ts PAGE_ATTRS keeps its attribute) */
 import '../../shared/focus-modality.ts';
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
@@ -27,7 +30,7 @@ import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
 import type { MarketData, Point, Rights } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, chartNote, foldedAtStart, setCountries, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, chartNote, foldedAtStart, logoSlot, setCountries, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -36,20 +39,20 @@ import { initAxis } from './app/axis';
 import { initPicker } from './app/picker';
 import { finishFlow, initFlow } from './app/flow';
 import { initEvents } from './app/events';
-import { initDrawings } from './app/drawings';
-import { initAlerts } from './app/alerts';
-import { initRail } from './app/rail';
+import { drawBarFirst, initDrawings } from './app/drawings';
+import { alertButtonFirst, initAlerts } from './app/alerts';
+import { initRail, railFirst } from './app/rail';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
 import { initSelect } from './ui/select';
 import { initBroker } from './app/broker';
 import { initRangeSelect } from './app/rangeSelect';
 import { initReorder } from './ui/reorder';
-import { initFullscreen } from './ui/fullscreen';
+import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { initLayouts } from './app/layouts';
+import { alertLayoutFirst, initLayouts, layoutButtonFirst } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -58,8 +61,10 @@ import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
 import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
+import { PIN_KEY, startsFolded } from './data/flowFold';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
+import { densePriceAxes } from './ui/priceAxis';
 import { dateFormat } from './data/intlCache';
 import { disposeLife, lifeId, ownChart, pageShipped, restorePage, shipPage, trackLives } from './app/life';
 
@@ -97,11 +102,23 @@ function offeredWith(have: string[]): string[] {
   store.set('ml.tfs', JSON.stringify(offered));
   return offered;
 }
-function timeframeButtons(): Timeframe {
-  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+/* ERRORS P-08 (the 21-item check of 2026-12-17): EDGE asks an open Terminal for an alert's interval (the Alerts page's Open
+   chart, a toast's): the button of that timeframe is pressed, as a click would (its rights and its loading included) */
+if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
+  if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'tf' || typeof e.data.tf !== 'string') return;
+  const b = document.querySelector(`#timeframeGroup button[data-timeframe="${CSS.escape(e.data.tf)}"]`) as HTMLButtonElement | null;
+  if (b && !b.classList.contains('active') && !b.disabled) b.click();
+});
+
+/* the buttons before the ticker's own timeframes are known: `tf` pressed, those seen before */
+function timeframesFirst(tf: Timeframe) {
   let offered: string[] = [];
   try { offered = JSON.parse(store.get('ml.tfs') || '[]') } catch {}
   paintTimeframes(tf, isIntraday(tf) && !offered.includes(tf) ? [...offered, tf] : offered);
+}
+function timeframeButtons(): Timeframe {
+  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+  timeframesFirst(tf);
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopImmediatePropagation();                           // the reference's handler only zooms
@@ -193,7 +210,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (!container) return null;
   const ohlc = M.ohlc;
   const ctx = {
-    M, L:ownCharts(safeCharts(M.intraday ? keyedCharts(L) : L)), SYMBOL:M.symbol, INSTRUMENTS:M.instruments, container,
+    M, L:ownCharts(safeCharts(densePriceAxes(M.intraday ? keyedCharts(L) : L))), SYMBOL:M.symbol, INSTRUMENTS:M.instruments, container,
     dates:ohlc.map(b => b.time), ohlc, volume:M.volume, lineData:M.lineData,
     closes:ohlc.map(b => b.close), N:ohlc.length, idxByTime:new Map(ohlc.map((b, i) => [b.time, i])),
     active:new Map(), catalog:M.catalog, rawSeries, IND_REG
@@ -208,7 +225,8 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
 
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
-  M.logosLater?.then(setLogos, () => {});                  // ERRORS M333: after the chart, not before it
+  // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)
+  M.logosLater?.then(setLogos, () => { document.querySelector('#symbolPill .tk-wait')?.remove() });
   if (M.fixedIncome) bondPage(M);
   paintRights(rightsOf(M));                                 // ERRORS M821: what the first paint drew, again (idempotent)
   initChart(ctx);
@@ -250,9 +268,9 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (M.mode === 'live' && M.live) initLive(ctx, liveRebuild);
   gridHooks.life?.(ctx);                                     // EXEC-TERMINAL-MULTICHART: before the bar is fitted (its button is on it)
   fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
-  // EXEC-INTRADAY-FEATURES C4 (user 2026-11-01): on an intraday chart Broker activity and the Bandar detector are daily
-  if (M.intraday) document.querySelector('#brokerPanel .side-title strong')?.insertAdjacentHTML('afterend',
-    '<span class="flow-daily" title="Broker data is daily: each day’s figures, shown on that day’s candles">Daily</span>');
+  /* EXEC-INTRADAY-FEATURES C4 put a "Daily" badge after the panel's title on an intraday chart; EXEC-REFINE-17DEC RF23 (the
+     user 2026-12-17: "hilangkan tulisan tersebut. Tapi tetap ensure alignment") removed it: it fell to a line of its own
+     and pushed the head off the toolbar's band. The panel's figures still say they are daily in their own notes. */
   return ctx;
 }
 
@@ -324,11 +342,17 @@ function boot() {
     return;
   }
   const loading = prepare(stored);
+  chromeFirst();
   mark('page script');
-  const tf = timeframeButtons();
-  liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
-    e => { loading.remove();
-      fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  const open = () => {
+    const tf = timeframeButtons();
+    liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
+      e => { loading.remove();
+        fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+  };
+  // EXEC-REFINE-23DEC D17: opened for an alert in another layout, the page starts on that layout (app/layouts.ts)
+  const first = inCell() ? null : alertLayoutFirst(stored);
+  if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
 }
 
 /* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is
@@ -356,6 +380,7 @@ function rightsOf(M: MarketData): Rights {
 function paintRights(r: Rights) {
   const ws = $('workspace');
   $('symText').textContent = r.symbol;
+  if (liveChrome) { logoFirst(r.symbol); flowFoldFirst() }   // RF45
   const ring = document.querySelector<HTMLElement>('.ml-first');
   if (ring) ring.innerHTML = spin(`Loading ${r.symbol}`);
   if (r.bond) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
@@ -369,6 +394,36 @@ function paintRights(r: Rights) {
     if (!ws.classList.contains('right-collapsed') && ws.classList.contains('has-right')) $('bsBody').innerHTML = `<div class="rp-empty">${spin('Loading')}</div>`;
     document.body.classList.remove('rights-pending');
   }
+}
+
+/* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: "A adalah pertama kali
+   terminal dibuka / abis refresh, B setelahnya after x miliseconds"): the parts of the live page that depend on this browser's
+   settings and not on the ticker's data are drawn with the first paint, as the built page draws them, instead of the shipped
+   markup's defaults until the chart is drawn (on a 15M or 5M ticker, seconds): the exchange label goes, the right edge is the
+   icon rail, the drawing tools' column is there, the toolbar holds the Alert, arrangement, Layout and Full screen buttons
+   and is fitted with them. paintRights adds the Flow Timeline's fold and the
+   ticker's logo once the ticker is known. Each part's own module draws it (one markup), and its init takes it over. */
+let liveChrome = false;
+function chromeFirst() {
+  liveChrome = true;
+  document.querySelector('#symbolPill .exchange')?.remove();
+  railFirst();
+  drawBarFirst();
+  alertButtonFirst();
+  fullButtonFirst();
+  if (!inCell()) { layoutButtonFirst(); gridHooks.chrome?.() }
+  fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // the labels the bar can hold with every button on it
+}
+/** RF45: the Flow Timeline's fold at the first paint, by the panel's own rule (data/flowFold.ts, as flow.ts finishFlow) */
+function flowFoldFirst() {
+  const col = document.querySelector('.main-col');
+  if (col && startsFolded(store.get('ml.flow.collapsed'), store.get(PIN_KEY) === '1', document.documentElement.classList.contains('fit'), innerHeight)) col.classList.add('flow-collapsed');
+}
+/** RF45: the ticker pill's logo, or its empty frame, at the first paint (context.ts logoSlot) */
+function logoFirst(symbol: string) {
+  const have = document.querySelector<HTMLElement>('#symbolPill .tk-pill');
+  if (have?.dataset.t === symbol) return;
+  have?.remove(); $('symText')?.insertAdjacentHTML('beforebegin', logoSlot(symbol));
 }
 
 /* the page once its data is there (the first load and a timeframe built in place) */

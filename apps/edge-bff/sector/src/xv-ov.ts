@@ -10,8 +10,9 @@ import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, seedSort, seedExtra, basisHead, basisName, basketNote, choose, colOf, customOpt, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV, type XCustom } from './xv.ts';
+import { PD, addTo, pickOf, isHi, anyHi, chosenOf, dropLine, lineKind, secC, treeOrder, seedSort, seedExtra, basisHead, basisName, basketNote, choose, colOf, customOpt, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV, type XCustom } from './xv.ts';
 import { mmReading, rcSel } from './cards/ov.ts';
+import { labelInk } from './charts.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -24,19 +25,20 @@ const tkName = (D: M.Data, t: string) => D.rows.find(r => r.t === t)?.n || '';
 
 /* ===================== Cumulative return ===================== */
 export const rcWin: XDef = { mode: 'chart', open(x) {
-  // SW7 A: the card's Custom range (its own span, calc().span) is the window's "Custom" choice, chosen
+  // SW7 A: the card's Custom range (its own span, calc().span) is the window's "Custom" choice, chosen; RF9 (the user
+  // 2026-12-17: "tambah timeframe 5D"): 5D, five sessions of the same daily series, on the card and here
   const D = x.D, cs = x.c.S.rcW === 'C' ? calc(D).span('C', x.c.S.rcR) : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
   // UD242 A (A-09): the card's coloured sectors are the window's compared ones; its IHSG line as the card shows it
   const sel0 = shown(x.c);
-  const st = { per: cr ? 'C' : ['1M', '3M', '6M', 'YTD', '1Y'].includes(x.c.S.rcW) ? x.c.S.rcW : '3M', mode: 'ret', sel: sel0, extra: seedExtra(D, sel0, rcSel(x.c)), picks: [] as string[], peekS: null as string | null, peekT: null as string | null, hideIh: !x.c.S.rcIh, hideOther: false, a: 0, b: 0 };
+  const st = pickOf(x, { per: cr ? 'C' : ['5D', '1M', '3M', '6M', 'YTD', '1Y'].includes(x.c.S.rcW) ? x.c.S.rcW : '3M', mode: 'ret', sel: sel0, extra: seedExtra(D, sel0, rcSel(x.c)), picks: [] as string[], peekS: null as string | null, peekT: null as string | null, hideIh: !x.c.S.rcIh, hideOther: false, a: 0, b: 0 });
   const lo = () => (st.per === 'C' && cr ? cr.b : startOf(D, st.per)), hi = () => (st.per === 'C' && cr ? cr.e : D.E);
   const reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { if (k === 'per') { st.per = v; reset() } else st.mode = v; x.draw() });
-  x.lgClick = id => { if (id === 'ih') st.hideIh = !st.hideIh; else if (id === 'other') st.hideOther = !st.hideOther; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else if (id.startsWith('p:')) st.picks = st.picks.filter(t => t !== id.slice(2)); else return false; return true };
+  x.lgClick = id => { if (id === 'ih') st.hideIh = !st.hideIh; else if (id === 'other') st.hideOther = !st.hideOther; else if (id.startsWith('x:')) dropLine(st, id.slice(2)); else if (id.startsWith('p:')) st.picks = st.picks.filter(t => t !== id.slice(2)); else return false; return true };
   return () => {
     const IH = D.IH, rr = (a: N[]) => M.retAt(a, st.a, st.b);
-    x.el.rail.innerHTML = seg('per', W.xv.period, [['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['YTD', 'YTD'], ['1Y', '1Y'], ...customOpt(cr)], st.per) + seg('mode', W.xv.show, [['ret', 'Return %'], ['ex', `vs ${D.market} (pp)`]], st.mode);
+    x.el.rail.innerHTML = seg('per', W.xv.period, [['5D', '5D'], ['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['YTD', 'YTD'], ['1Y', '1Y'], ...customOpt(cr)], st.per) + seg('mode', W.xv.show, [['ret', 'Return %'], ['ex', `vs ${D.market} (pp)`]], st.mode);
     x.win.setTitle(W.rc.title, `${D.short(st.sel)} vs ${D.market} and the other sectors · ${M.rangeLabel(D.dates[lo()], D.dates[hi()], D.ref)}`);
     // left: the sectors over the view
     x.el.lt.textContent = W.xv.lt.stats; x.el.ls.textContent = `in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)} · ${W.xv.ctrlAdds}`;
@@ -50,7 +52,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
         { k: 'dd', label: 'Max DD', w: 64, html: r => tdNum(r.dd, pctS, false) }, { k: 'up', label: 'Up<br>days', name: 'Up days', w: 52, html: r => tdNum(r.up, v => v.toFixed(0) + '%', false) },
         { k: 'bb', label: 'Best day', w: 104, html: r => `<td class="up">${day(r.bb, r.bi)}</td>` }, { k: 'ww', label: 'Worst day', w: 104, html: r => `<td class="down">${day(r.ww, r.wi)}</td>` }],
       rows: () => D.names.map(n => secRow(n, D.sec(n))), foot: () => [secRow(D.market, IH)],
-      on: r => r.n === st.sel, onRow: (n, e) => { if (n === D.market) return; (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.picks = []); x.draw() },
+      on: r => isHi(st, r.n), onRow: (n, e) => { if (n === D.market) return; (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.picks = []); x.draw() },
       onPeek: n => { if (st.peekS !== n) { st.peekS = n; x.repaint() } } });
     // the chosen sector's stocks (its file: closes and weight shares)
     const ss = x.stocks(st.sel), f = fileOf(ss), dr = dayRows(D, st.sel);
@@ -58,17 +60,18 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
     const closes = (t: string) => (f ? M.closesOn(f, D.dates, t) : []);
     // chart
     x.el.cht.textContent = st.mode === 'ex' ? `Return − ${D.market}` : W.rc.title; x.el.chs.textContent = `rebased at the start of the view · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`;
-    legend(x, [{ id: 'sel', t: D.short(st.sel) }, ...(st.mode === 'ex' ? [] : [{ id: 'ih', t: D.market, dash: true, on: !st.hideIh }]), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther },
-      ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), ...st.picks.map((t, i) => ({ id: 'p:' + t, t, c: PC[i], rm: true }))]);
+    legend(x, [{ id: 'sel', t: D.short(st.sel), c: secC(st.sel) }, ...(st.mode === 'ex' ? [] : [{ id: 'ih', t: D.market, dash: true, on: !st.hideIh }]), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther },
+      ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: secC(n), rm: true })), ...st.picks.map((t, i) => ({ id: 'p:' + t, t, c: PC[i], dash: !!PD[i], rm: true }))]);
     lineChart(x, x.el.cv, { id: 'xv-rc', key: `${st.per}|${st.mode}`, dates: D.dates, lo: lo(), hi: hi(), rebase: true, bench: st.mode === 'ex' ? IH : null, fmt: v => M.axPct(v),
       series: () => { const out: XSeries[] = [];
         if (!st.hideOther) D.names.filter(n => n !== st.sel && !st.extra.includes(n)).forEach(n => out.push({ n, label: D.short(n), a: D.sec(n), kind: n === st.peekS ? 'peek' : 'other', lg: 'other' }));
         if (st.mode !== 'ex' && !st.hideIh) out.push({ n: D.market, a: IH, kind: 'ih', lg: 'ih' });
-        st.extra.forEach((n, i) => out.push({ n, label: D.short(n), a: D.sec(n), kind: 'col', color: XC[i], lg: 'x:' + n }));
-        if (f) { st.picks.forEach((t, i) => out.push({ n: t, a: closes(t), kind: 'col', color: PC[i], lg: 'p:' + t })); if (st.peekT && !st.picks.includes(st.peekT)) out.push({ n: st.peekT, a: closes(st.peekT), kind: 'thin', color: 'var(--text-3)', tag: true }) }
-        out.push({ n: st.sel, label: D.short(st.sel), a: D.sec(st.sel), kind: 'sel', lg: 'sel' }); return out },
+        st.extra.forEach((n, i) => out.push({ n, label: D.short(n), a: D.sec(n), kind: lineKind(st, n), color: secC(n), lg: 'x:' + n }));
+        if (f) { st.picks.forEach((t, i) => out.push({ n: t, a: closes(t), kind: 'col', color: PC[i], dash: PD[i], lg: 'p:' + t })); if (st.peekT && !st.picks.includes(st.peekT)) out.push({ n: st.peekT, a: closes(st.peekT), kind: 'thin', color: 'var(--text-3)', tag: true }) }
+        out.push({ n: st.sel, label: D.short(st.sel), a: D.sec(st.sel), kind: lineKind(st, st.sel), color: secC(st.sel), lg: 'sel' }); return out },
       view: (a, b) => { st.a = a; st.b = b; x.draw() },
-      click: s => { if (D.names.includes(s.n)) { choose(st, s.n) && (st.picks = []); x.draw() } } });
+      // RF13: a line clicked as a row: highlight (Ctrl/Cmd adds or removes another), a highlighted one again clears
+      click: (s, e) => { if (D.names.includes(s.n)) { (e.ctrlKey || e.metaKey) ? addTo(st, s.n) : choose(st, s.n) && (st.picks = []); x.draw() } } });
     // table: the chosen sector's stocks over the view
     const note = stocksNote(ss), ixR = rr(D.sec(st.sel));
     x.el.tbt.textContent = `Stocks in ${D.short(st.sel)}`;
@@ -93,15 +96,15 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
 
 /* ===================== Momentum: horizon vs horizon ===================== */
 export const mmWin: XDef = { mode: 'chart', open(x) {
-  const D = x.D, st = { X: HZ.includes(x.c.S.mmX) ? x.c.S.mmX : '3M', Y: HZ.includes(x.c.S.mmY) ? x.c.S.mmY : '1M', show: 'all', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekS: null as string | null, peekT: null as string | null, hideOther: false, inView: null as M.N[] | null };
+  const D = x.D, st = pickOf(x, { X: HZ.includes(x.c.S.mmX) ? x.c.S.mmX : '3M', Y: HZ.includes(x.c.S.mmY) ? x.c.S.mmY : '1M', show: 'all', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekS: null as string | null, peekT: null as string | null, hideOther: false, inView: null as M.N[] | null });
   railWire(x, (k, v) => { (st as any)[k] = v; st.inView = null; x.draw() });
-  x.lgClick = id => { if (id === 'other') st.hideOther = !st.hideOther; else if (id === 'stk') st.show = st.show === 'all' ? 'sec' : 'all'; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else return false; st.inView = null; return true };
+  x.lgClick = id => { if (id === 'other') st.hideOther = !st.hideOther; else if (id === 'stk') st.show = st.show === 'all' ? 'sec' : 'all'; else if (id.startsWith('x:')) dropLine(st, id.slice(2)); else return false; st.inView = null; return true };
   return () => {
     const corner = (a: number, b: number) => (a >= 0 && b >= 0 ? 'Up on both' : a < 0 && b < 0 ? 'Down on both' : b >= 0 ? `Up on ${st.Y} only` : `Up on ${st.X} only`);
     const hz = HZ.map(h => [h, h] as [string, string]);
     x.el.rail.innerHTML = seg('X', 'Horizontal', hz, st.X) + seg('Y', 'Vertical', hz, st.Y) + seg('show', W.xv.show, [['all', 'Sectors + stocks'], ['sec', 'Sectors only']], st.show);
     x.win.setTitle(W.mm.title, `Sectors and their stocks · ${M.dateIn(D.dates[D.E], D.ref)}`);
-    const sx = (a: N[]) => retHz(D, a, st.X), sy = (a: N[]) => retHz(D, a, st.Y), chosen = [st.sel, ...st.extra];
+    const sx = (a: N[]) => retHz(D, a, st.X), sy = (a: N[]) => retHz(D, a, st.Y), chosen = chosenOf(st);
     const files = chosen.map(n => [n, x.stocks(n)] as const), stocks: { t: string; sec: string; x: N; y: N; ind: string }[] = [];
     if (st.show === 'all') for (const [n, s] of files) { const f = fileOf(s); if (!f) continue; const dr = dayRows(D, n); f.ticker.forEach(t => { const c = M.closesOn(f, D.dates, t); stocks.push({ t, sec: n, x: sx(c), y: sy(c), ind: dr.get(t)?.ind || '—' }) }) }
     x.el.lt.textContent = 'Sectors on both horizons'; x.el.ls.textContent = W.xv.ctrlAdds;
@@ -111,20 +114,23 @@ export const mmWin: XDef = { mode: 'chart', open(x) {
         { k: 'd', label: () => `${st.Y} − ${st.X}`, w: 72, html: r => tdNum(r.d, ppS) }, { k: 'c', label: 'Corner', w: 104, l: true, txt: true, html: r => tdText(esc(r.c)) }],
       rows: () => D.names.map(n => { const a = sx(D.sec(n)), b = sy(D.sec(n)); return { n, x: a, y: b, d: M.minus(b, a), c: fin(a) && fin(b) ? corner(a, b) : '—' } }),
       foot: () => { const a = sx(D.IH), b = sy(D.IH); return [{ n: D.market, x: a, y: b, d: M.minus(b, a), c: fin(a) && fin(b) ? corner(a, b) : '—' }] },
-      on: r => r.n === st.sel, onRow: (n, e) => { if (n === D.market) return; (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); st.inView = null; x.draw() },
+      on: r => isHi(st, r.n), onRow: (n, e) => { if (n === D.market) return; (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); st.inView = null; x.draw() },
       onPeek: n => { if (st.peekS !== n) { st.peekS = n; x.repaint() } } });
     x.el.cht.textContent = 'Return on two horizons'; x.el.chs.textContent = `horizontal ${st.X} · vertical ${st.Y}`;
-    legend(x, [{ id: 'sel', t: D.short(st.sel) }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther }, { id: 'stk', t: 'Stocks of the chosen sectors (small dots)', c: 'var(--text-2)', on: st.show === 'all' }]);
+    legend(x, [{ id: 'sel', t: D.short(st.sel), c: secC(st.sel) }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: secC(n), rm: true })), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther }, { id: 'stk', t: 'Stocks of the chosen sectors (small dots)', c: 'var(--text-2)', on: st.show === 'all' }]);
     const tipOf = (n: string, a: number, b: number, sub = '') => `<b>${esc(n)}</b>${sub ? ' · ' + esc(sub) : ''}<br>Return ${st.X} ${esc(M.pct(a, 1))}<br>Return ${st.Y} ${esc(M.pct(b, 1))}<br>${esc(corner(a, b))}`;
     const pts = (): XPoint[] => { const out: XPoint[] = [];
-      stocks.forEach(s => { if (!fin(s.x) || !fin(s.y)) return; const c = colOf(st, s.sec), col = c === 'var(--text)' ? '#4b5563' : c; out.push({ n: s.t, x: s.x, y: s.y, r: s.t === st.peekT ? 5 : 3.6, fill: col, op: s.t === st.peekT ? 0.9 : 0.55, stroke: 'none', sw: 0, label: s.t === st.peekT ? s.t : '', lc: 'var(--text)', lg: c === 'var(--text)' ? 'sel' : 'x:' + s.sec, tip: tipOf(s.t, s.x, s.y, s.sec), data: { kind: 'stk' } }) });
-      D.names.forEach(n => { const a = sx(D.sec(n)), b = sy(D.sec(n)), c = colOf(st, n), pk = n === st.peekS; if (!fin(a) || !fin(b) || (!c && st.hideOther && !pk)) return;
-        out.push({ n, x: a, y: b, r: c ? 8 : 6.5, fill: c || (pk ? 'var(--text-3)' : 'var(--surface)'), stroke: c ? 'var(--surface)' : pk ? 'var(--text-3)' : '#9aa1ab', sw: c ? 2 : 1.6, label: D.short(n), lc: c || (pk ? 'var(--text)' : 'var(--text-3)'), strong: !!c, lg: c === 'var(--text)' ? 'sel' : c ? 'x:' + n : 'other', tip: tipOf(n, a, b), data: { kind: 'sec' } }) });
+      // RF8/RF13: every stock and every drawn sector in its sector's colour; a highlighted sector large, bold and in front, the
+      // other drawn ones muted while one is highlighted
+      stocks.forEach(s => { if (!fin(s.x) || !fin(s.y)) return; out.push({ n: s.t, x: s.x, y: s.y, r: s.t === st.peekT ? 5 : 3.6, fill: secC(s.sec), op: s.t === st.peekT ? 0.9 : 0.55, stroke: 'none', sw: 0, label: s.t === st.peekT ? s.t : '', lc: 'var(--text)', lg: s.sec === st.sel ? 'sel' : 'x:' + s.sec, tip: tipOf(s.t, s.x, s.y, s.sec), data: { kind: 'stk' } }) });
+      D.names.forEach(n => { const a = sx(D.sec(n)), b = sy(D.sec(n)), c = colOf(st, n), h = isHi(st, n), dim = !!c && !h && anyHi(st), pk = n === st.peekS; if (!fin(a) || !fin(b) || (!c && st.hideOther && !pk)) return;
+        out.push({ n, x: a, y: b, r: h ? 9 : c ? 7.5 : 6.5, fill: c || (pk ? 'var(--text-3)' : 'var(--surface)'), op: dim ? 0.45 : 1, stroke: c ? 'var(--surface)' : pk ? 'var(--text-3)' : '#9aa1ab', sw: c ? 2 : 1.6, label: D.short(n), lc: c ? labelInk(c) : pk ? 'var(--text)' : 'var(--text-3)', strong: h, lg: n === st.sel ? 'sel' : c ? 'x:' + n : 'other', tip: tipOf(n, a, b), data: { kind: 'sec' } }) });
       return out };
     // A-02: the quadrants named in their corners, as on the card (mmReading: what each corner means for these two horizons)
     const rdq = mmReading(x.c, st.X, st.Y);
     scatterChart(x, x.el.cv, { id: 'xv-mm', key: `${st.X}|${st.Y}|${st.show}|${chosen.join(',')}|${stocks.length}`, points: pts, cx: 0, cy: 0, quads: [W.mm.q.both, rdq.name(1, -1), W.mm.q.down, rdq.name(-1, 1)], xt: `Return ${st.X}`, yt: `Return ${st.Y}`, fx: v => M.axPct(v), fy: v => M.axPct(v),
-      sel: () => { if (st.pick) { const s = stocks.find(q => q.t === st.pick); return s && fin(s.x) && fin(s.y) ? { n: s.t, x: s.x, y: s.y, r: 5.5, fill: '', label: s.t } : null } const a = sx(D.sec(st.sel)), b = sy(D.sec(st.sel)); return fin(a) && fin(b) ? { n: st.sel, x: a, y: b, r: 8, fill: '', label: D.short(st.sel) } : null },
+      // the opsi 2 mark is a picked stock's (C6a); a highlighted sector is drawn large in its own colour (RF13)
+      sel: () => { if (!st.pick) return null; const s = stocks.find(q => q.t === st.pick); return s && fin(s.x) && fin(s.y) ? { n: s.t, x: s.x, y: s.y, r: 5.5, fill: '', label: s.t } : null },
       click: (p, e) => { if (p.data?.kind === 'sec') { (e.ctrlKey || e.metaKey) ? addTo(st, p.n) : choose(st, p.n) && (st.pick = null); st.inView = null } else st.pick = st.pick === p.n ? null : p.n; x.draw() },
       view: z => { st.inView = z ? [z.x0, z.x1, z.y0, z.y1] : null; x.draw() } });
     const iv = st.inView, inV = (a: N, b: N) => !iv || (fin(a) && fin(b) && a >= iv[0] && a <= iv[1] && b >= iv[2] && b <= iv[3]);
@@ -144,7 +150,7 @@ export const mmWin: XDef = { mode: 'chart', open(x) {
 
 /* ===================== Sector × horizon ===================== */
 export const hxWin: XDef = { mode: 'table', open(x) {
-  const D = x.D, st = { base: 'ret', scale: 'col', h: '1M', sel: shown(x.c), extra: [] as string[], pick: null as string | null };
+  const D = x.D, st = pickOf(x, { base: 'ret', scale: 'col', h: '1M', sel: shown(x.c), extra: [] as string[], pick: null as string | null });
   // UD242 A (A-07): the sectors in the card's order (its sort, 1M down when it has none); the stocks sorted on its horizon
   seedSort(x, 'hx-l', x.c.S.hxS, { k: 'h2', dir: -1 }, k => (k === 'sn' ? 'n' : /^h\d$/.test(k) ? HZ[+k.slice(1)] ?? null : null));
   st.h = (x.sorts['hx-l'] || []).map(s => s.k).find(k => HZ.includes(k)) || '1M';
@@ -158,14 +164,15 @@ export const hxWin: XDef = { mode: 'table', open(x) {
     HZ.forEach(h => [...secRows].filter(r => fin(r[h])).sort((a, b) => b[h] - a[h]).forEach((r, i) => (r['rk' + h] = i + 1)));
     secRows.forEach(r => { const k = HZ.filter(h => r['rk' + h]); r.ar = k.length ? k.reduce((s, h) => s + r['rk' + h], 0) / k.length : null });
     const capOf = (rows: any[]) => Object.fromEntries(HZ.map(h => [h, st.scale === 'col' ? Math.max(0, ...rows.map(r => Math.abs(r[h] ?? 0))) : Math.max(0, ...rows.flatMap(r => HZ.map(g => Math.abs(r[g] ?? 0))))]));
-    const cap = capOf(secRows), chosen = [st.sel, ...st.extra];
+    const cap = capOf(secRows), chosen = chosenOf(st);
     x.el.lt.textContent = W.hx.title; x.el.ls.textContent = W.xv.cellAdds;
     table(x, x.el.lb, { id: 'hx-l', key: r => r.n, def: { k: 'ar', dir: 1 }, note: x.el.ln, cls: 'hm',
       cols: [{ k: 'n', label: 'Sector', w: 116, l: true, txt: true, html: r => tdText(`${sw(r.n === D.market ? null : colOf(st, r.n), r.n === D.market)}${esc(D.short(r.n))}`) },
         ...HZ.map(h => ({ k: h, label: h, w: 52, hot: () => h === st.h, html: (r: any) => (fin(r[h]) ? `<td class="hc" data-c="${h}" style="${heat(r[h], cap[h] || 1, 0, 1)}">${esc(M.ppx(r[h], 1))}</td>` : '<td>—</td>') })),
         { k: 'ar', label: 'Avg<br>rank', name: 'Avg rank', w: 52, html: r => tdNum(r.ar, q => q.toFixed(1), false) }],
       rows: () => secRows, foot: () => { const r: any = { n: D.market, ar: null }; HZ.forEach(h => (r[h] = st.base === 'ex' ? 0 : retHz(D, D.IH, h))); return [r] },
-      on: r => r.n === st.sel, onRow: (n, e, cell) => { if (cell) st.h = cell; if (n !== D.market) (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() } });
+      // RF13: a cell of another horizon in a highlighted row picks that horizon only (the highlight stays)
+      on: r => isHi(st, r.n), onRow: (n, e, cell) => { const hz = !!cell && cell !== st.h && isHi(st, n) && !(e.ctrlKey || e.metaKey); if (cell) st.h = cell; if (n !== D.market && !hz) (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() } });
     const files = chosen.map(n => [n, x.stocks(n)] as const), rows: any[] = [];
     for (const [n, s] of files) { const f = fileOf(s); if (!f) continue; const dr = dayRows(D, n); f.ticker.forEach(t => { const c = M.closesOn(f, D.dates, t), r: any = { t, n: tkName(D, t), sec: n, ind: dr.get(t)?.ind || '—', val: dr.get(t)?.w ?? null }; HZ.forEach(h => (r[h] = v(c, h))); r.__h = r[st.h]; rows.push(r) }) }
     const notes = files.map(([, s]) => stocksNote(s)).filter(Boolean);
@@ -173,7 +180,8 @@ export const hxWin: XDef = { mode: 'table', open(x) {
     table(x, x.el.tw, { id: 'hx-r', key: r => r.t, def: { k: '__h', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => notes[0] || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'sec', label: 'Sector', w: 92, l: true, txt: true, html: r => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) },
         { k: 'ind', label: 'Industry', w: 100, l: true, txt: true, html: r => tdText(esc(r.ind)) },
-        ...HZ.map(h => ({ k: h, label: h, w: 56, hot: () => h === st.h, html: (r: any) => `<td class="${fin(r[h]) ? M.clsText(r[h], fmt(r[h])) : ''}${h === st.h ? ' hcol' : ''}">${fin(r[h]) ? esc(fmt(r[h]) + (st.base === 'ex' ? ' pp' : '')) : '—'}</td>` })),
+        // RF6 (the user 2026-12-17: "Hilangkan kolom highlight"): the chosen horizon is marked on the heatmap only, no band here
+        ...HZ.map(h => ({ k: h, label: h, w: 56, html: (r: any) => `<td class="${fin(r[h]) ? M.clsText(r[h], fmt(r[h])) : ''}">${fin(r[h]) ? esc(fmt(r[h]) + (st.base === 'ex' ? ' pp' : '')) : '—'}</td>` })),
         { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }, { k: '__h', label: '', w: 0, hidden: true, html: () => '' }],
       rows: () => rows, on: r => r.t === st.pick, onRow: (t, e, cell) => { if (cell) st.h = cell; st.pick = st.pick === t ? null : t; x.draw() } });
     void unit;
@@ -207,15 +215,18 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     const indRows = (n: string) => { const g = new Map<string, M.Row[]>(); D.members(n).forEach(r => { const k = r.ind || W.mk.unclassified, a = g.get(k) || []; a.push(r); g.set(k, a) });
       const t2 = D.members(n).reduce((s, r) => s + (fin(r.w) ? (r.w as number) : 0), 0);
       return [...g.entries()].map(([ind, s]) => { const w = s.reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0), k = s.filter(r => fin(r[key] as N) && fin(r.w) && (r.w as number) > 0), kw = k.reduce((p, r) => p + (r.w as number), 0);
-        const rr = kw ? k.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return { id: n + '|' + ind, sec: n, ind, k: s.length, sh: t2 ? (w / t2) * 100 : null, ex: M.minus(rr, ihR) } }).sort((a, b) => (b.sh ?? 0) - (a.sh ?? 0)) };
+        const rr = kw ? k.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return { id: n + '|' + ind, sec: n, ind: ind as string | null, n: ind, k: s.length, sh: t2 ? (w / t2) * 100 : null, ex: M.minus(rr, ihR) } }) };
     const mkt = D.names.reduce((p, n) => p + D.members(n).reduce((q, r) => q + (fin(r.w) ? (r.w as number) : 0), 0), 0);
-    table(x, x.el.lb, { id: 'mk-l', key: r => r.id, def: null, nosort: true, note: x.el.ln,
-      cols: [{ k: 'n', label: 'Sector · industry', w: 170, l: true, html: r => (r.ind ? `<td class="l ind">${esc(r.ind)}</td>` : `<td class="l secr"><span class="xv-car">${r.sec === st.sec ? '▾' : '▸'}</span>${esc(D.short(r.sec))}</td>`) },
+    // RF7 (the user 2026-12-17: "add sorted function spt yang lain"): the tree sorts by its headers (T9, multiple), the
+    // sectors by the keys and the open sector's industries under it by the same keys; Weight, largest first, by default
+    table(x, x.el.lb, { id: 'mk-l', key: r => r.id, def: { k: 'sh', dir: -1 }, note: x.el.ln,
+      cols: [{ k: 'n', label: 'Sector · industry', name: 'Sector', w: 170, l: true, txt: true, html: r => (r.ind ? `<td class="l ind">${esc(r.ind)}</td>` : `<td class="l secr"><span class="xv-car">${r.sec === st.sec ? '▾' : '▸'}</span>${esc(D.short(r.sec))}</td>`) },
         { k: 'k', label: 'Stocks', w: 56, html: r => tdNum(r.k, q => String(q), false) }, { k: 'sh', label: 'Weight', w: 62, html: r => tdNum(r.sh, q => q.toFixed(1) + '%', false) },
         // the rows' figure is their stocks' weighted mean (SECTOR_FORMULAS 8.1, the map's), named so beside the official indexes (H-01)
         { k: 'ex', label: () => `${hn()} vs ${D.market}<br>(basket)`, name: `${hn()} vs ${D.market} (basket)`, w: 84, html: r => tdNum(r.ex, ppS) }],
-      rows: () => D.names.flatMap(n => { const ks = D.members(n).filter(r => fin(r[key] as N) && fin(r.w) && (r.w as number) > 0), kw = ks.reduce((p, r) => p + (r.w as number), 0);
-        const rr = kw ? ks.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return [{ id: n, sec: n, ind: null, k: D.members(n).length, sh: mkt ? (D.members(n).reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0) / mkt) * 100 : null, ex: M.minus(rr, ihR) }, ...(n === st.sec ? indRows(n) : [])] }),
+      rows: () => [], order: (keys, def) => treeOrder(D.names.map(n => { const ks = D.members(n).filter(r => fin(r[key] as N) && fin(r.w) && (r.w as number) > 0), kw = ks.reduce((p, r) => p + (r.w as number), 0);
+        const rr = kw ? ks.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return { id: n, sec: n, ind: null as string | null, n: D.short(n), k: D.members(n).length, sh: mkt ? (D.members(n).reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0) / mkt) * 100 : null, ex: M.minus(rr, ihR) } }),
+        p => (p.sec === st.sec ? indRows(p.sec) : []), keys, def),
       on: r => (r.ind ? st.inds.includes(r.ind) : r.sec === st.sec && !st.inds.length),
       onRow: (id, e) => { const [n, ind] = id.split('|'); if (n !== st.sec) { st.sec = n; st.inds = []; st.pick = null; st.lkey = ''; st.inView = null; x.draw(); if (!ind) return }
         if (!ind) { st.inds = []; x.draw(); zoomTo([]); return }

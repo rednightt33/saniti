@@ -9,13 +9,15 @@
 .mc-ov.under{visibility:hidden}
 .mc-line{position:absolute;background:var(--border)}
 .mc-on{position:absolute;z-index:2;box-shadow:inset 0 0 0 2px var(--text);pointer-events:none}
-/* UD247 (the user 2026-12-14: "Kita bordernya warna hitam saja dengan shadow"): a border between charts is a handle,
-   7 px to the pointer around its 1 px line; under the pointer and while dragged it is black with a soft shadow */
+/* UD247 (the user 2026-12-14): a border between charts is a handle, 7 px to the pointer around its 1 px line. Under the
+   pointer and while dragged it is a 1 px black line without a shadow: EXEC-REFINE-17DEC RF17, UD404 (the user 2026-12-17,
+   the same line as a table's resizable column border, UI_TABLES_LAYOUT.md T12, CHART_INTERACTIONS.md C19), replacing
+   UD247's black with a soft shadow ("terlalu tebel ... dan ada shadow") */
 .mc-split{z-index:3;pointer-events:auto;touch-action:none}
 .mc-split::before{content:"";position:absolute}
 .mc-split.v::before{left:-3px;right:-3px;top:0;bottom:0;cursor:col-resize}
 .mc-split.h::before{top:-3px;bottom:-3px;left:0;right:0;cursor:row-resize}
-.mc-split:hover,.mc-split.on{background:var(--text);box-shadow:0 0 0 1px var(--text),0 0 8px 2px rgba(0,0,0,.22)}
+.mc-split:hover,.mc-split.on{background:var(--text);box-shadow:none}
 html.mc-drag-v,html.mc-drag-v *{cursor:col-resize!important;user-select:none!important}
 html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!important}
 .mc-btn{gap:4px}
@@ -25,7 +27,7 @@ html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!imp
 .tb-fit2 .mc-div{display:none}
 .tb-fit3 .mc-btn .mc-chev{display:none}
 .tb-fit3 .mc-btn{padding:0 5px}
-.tb-fit4 #layoutBtn{max-width:66px}
+.tb-fit4 #layoutBtn{max-width:78px}   /* the word "Layout" whole (it read "La…" at 66, EXEC-REFINE-23DEC D14) */
 /* the user 2026-12-14 ("Saya tidak mau ada scroll bar ... kan kita tidak nge-scroll apa-apa"): the menu is as wide as its
    widest row of arrangements (the Layout menu's 264 px was narrower than the six of three charts, so it scrolled); the
    note under it wraps within that width instead of widening it */
@@ -60,9 +62,11 @@ html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!imp
 /* ---- a chart frame: it covers the page, see-through; only its chart shows, at its cell (--mc-*); its toolbar stays
    invisible where the page's toolbar is (--tb-*), so the pop-ups it opens open under the button pressed ---- */
 html.ml-cell,html.ml-cell body{background:transparent!important;overflow:hidden!important}
-html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.ml-cell .dr-bar,html.ml-cell footer.foot,html.ml-cell .ev-layer{display:none!important}
+html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.ml-cell .dr-bar,html.ml-cell .ev-layer{display:none!important}
 html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;left:var(--tb-x,0)!important;top:var(--tb-y,0)!important;width:var(--tb-w,1080px)!important;height:var(--tb-h,46px)!important;z-index:1}
 html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
 html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
-html.ml-cell .chart-wrap #chart{inset:0!important}
+/* ERRORS M1008: every chart of the grid keeps the gap at its top (RF39 --chart-top, terminal.css: the top price label never touches
+   the line above it, the toolbar's or a divider), as chart 1 does */
+html.ml-cell .chart-wrap #chart{inset:0!important;top:var(--chart-top,0px)!important}
 html.ml-cell .chart-wrap>.tf-notes,html.ml-cell .chart-wrap>.tf-note{display:none!important}

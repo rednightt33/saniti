@@ -9,7 +9,8 @@ below; the contrast and touch rules (12, 14) still do not.
 - Every page's style sheets define --focus-ring, transparent under data-modality="pointer", and no focus rule paints a
   ring in blue: the old blue (#0070f3, var(--blue), #2563eb, the details tabs' #557499/#9dbbe1) is gone from every
   :focus, :focus-visible and :focus-within rule's outline and box-shadow.
-- --text-3 is #6b6b6b light and #8a8a8a dark wherever a page defines it, and the tag ink tokens are defined.
+- --text-3 is #6b6b6b light and #a0a0a0 dark (#8a8a8a until UD507 C, the user 2026-12-19, lightened with the dark surfaces)
+  wherever a page defines it, and the tag ink tokens are defined.
 - The pages that hold spec v1.2 inside their own CSS carry the canonical layer's touch block as the system writes it.
 The browser check of the same rules: verification/edge_states/round2_focus_contrast.mjs."""
 import re
@@ -129,10 +130,10 @@ def test_the_grey_reads_four_and_a_half_to_one_everywhere():
     def values(css):
         return set(re.findall(r'--text-3:\s*(#[0-9a-f]{6})', css, re.I))
     canonical = (SYSTEM / 'edge-canonical.css').read_text()
-    assert values(canonical) == {'#6b6b6b', '#8a8a8a'}
+    assert values(canonical) == {'#6b6b6b', '#a0a0a0'}
     for rel in EMBEDDING + ['backtest/src/styles/backtest.css']:
-        assert values((EDGE / rel).read_text()) <= {'#6b6b6b', '#8a8a8a'}, rel
-    assert values((EDGE / 'static/index.html').read_text()) == {'#6b6b6b', '#8a8a8a'}
+        assert values((EDGE / rel).read_text()) <= {'#6b6b6b', '#a0a0a0'}, rel
+    assert values((EDGE / 'static/index.html').read_text()) == {'#6b6b6b', '#a0a0a0'}
     for rel in EMBEDDING + [str(SYSTEM / 'edge-canonical.css')]:
         css = Path(rel).read_text() if rel.startswith('/') else (EDGE / rel).read_text()
         assert re.search(r'--green-tag:#087855;\s*--red-tag:#c92535;\s*--blue-tag:#0064d8;\s*--amber-tag:#ad5009', css), rel

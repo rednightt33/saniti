@@ -5,8 +5,9 @@
      signal (1 where every condition holds on that bar).
    - The state (kept by edge-bff between restarts, edge_bff.alerts.state): `seen` the newest closed bar already read,
      `fired` the bar of the last firing and `at` its time, `day` the newest broker data date read (a Flow alert).
-   - First reading of an alert (no `seen`): nothing that closed before it was made fires; the live bar does (once, bar,
-     minute) when its conditions hold now.
+   - First reading of an alert (no `seen`): the candle that is the price now fires when its conditions hold (UD470 B, the
+     user 2026-12-19: "langsung lah"): the live bar (once, bar, minute), or with no live bar (the market closed) the newest
+     closed candle, once, `at_creation`; older closed candles never fire. A Flow alert: its newest data date the same.
    - Closed bars after `seen`, in order: each fires when its conditions held at its close, unless the bar already fired
      while it was forming (once, bar, minute) - bar_close fires only here. A firing for a bar that closed more than
      LATE_MS before is `late`, more than LOG_ONLY_MS before `log_only` (written to the log, nothing sent: UD330 3A); a bar
@@ -17,6 +18,11 @@
    - A Flow alert (CONTRACT 2.2): its evaluation points are the bars with broker data (`dataDays`); each data date after
      `day` is read in order, and fires with its data date (several days published at once fire day by day, UD329 2A).
      The first reading reads nothing published before the alert was made.
+   - An alert that reads the bars and the broker data (EXEC-ALERT-LINE-GAP, the user 2026-12-18: decision 6 "Intraday
+     terhadap garis terbaru yang sudah terbit (T-1)", decision 7 "benar": once per bar is once per candle): read as a price
+     alert on its bars, the live bar against the latest published Flow values (market.ts carryFlow); then each broker data
+     date after `day`, read again on the data of that day, fires with its data date unless that candle already fired (the
+     same firing id, so edge-bff writes one). The first reading marks `day` and fires nothing from the data.
    A firing's id is the alert's id and its bar (and the minute, for minute), so a firing handed twice is written once
    (edge-bff's unique (owner_key, firing_id)). */
 
@@ -31,6 +37,9 @@ export interface Evaluated {
   signal: ArrayLike<number>;
   values(i: number): Values;
   dataDays?: ArrayLike<number> | null;
+  /** an alert that reads the bars and the broker data (EXEC-ALERT-LINE-GAP decisions 6, 7): read on its bars as a price
+      alert (the live bar against the latest published Flow values), then its broker data dates after `day` once more */
+  intraday?: boolean;
 }
 export interface AlertState {
   v: 1;
@@ -45,6 +54,9 @@ export interface AlertState {
 export interface Firing {
   firing_id: string; alert_id: string; bar_time: string; data_date?: string;
   late: boolean; log_only?: boolean; values: Values; state: AlertState;
+  detected_at?: number;                  // ERRORS D-03: when the worker read it (ms); edge-bff dates the firing by it
+  /** UD470 B: fired at the alert's first reading because the newest candle (or data date) already met its conditions */
+  at_creation?: boolean;
 }
 
 export const LATE_MS = 5 * 60_000;
@@ -81,16 +93,23 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
   const fire = (i: number, extra: Partial<Firing> = {}, id = `${alertId}:${e.keys[i]}`) => {
     if (done || firings.length >= MAX_FIRINGS) return;
     s.fired = e.keys[i]; s.at = now;
-    firings.push({ firing_id: id, alert_id: alertId, bar_time: e.keys[i], late: false, values: e.values(i), ...extra, state: { ...s } });
-    if (trigger === 'once') done = true;
+    firings.push({ firing_id: id, alert_id: alertId, bar_time: e.keys[i], late: false, values: e.values(i), detected_at: now, ...extra, state: { ...s } });
+    // ERRORS T-04: a log-only firing (a bar closed over an hour before, read after an outage) is recorded but does not
+    // spend a "once only" alert: it goes on reading the bars after it and the live one
+    if (trigger === 'once' && !extra.log_only) done = true;
   };
 
-  if (e.dataDays) {
+  if (e.dataDays && !e.intraday) {
     // a Flow alert: the data dates after `day`, in order (the first reading only marks where it starts)
     let newest = -1;
     for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { newest = i; break }
     if (newest < 0) return { firings, state: s };
-    if (s.day === undefined) { s.day = e.keys[newest]; return { firings, state: s } }
+    if (s.day === undefined) {
+      s.day = e.keys[newest];
+      // UD470 B (the user 2026-12-19: "langsung lah"): the newest data date already meets the conditions: it fires once now
+      if (e.signal[newest]) { fire(newest, { data_date: e.keys[newest], at_creation: true }); for (const f of firings) f.state = { ...f.state, day: s.day } }
+      return { firings, state: s };
+    }
     for (let i = 0; i <= newest && !done; i++) {
       if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
       s.day = e.keys[i];
@@ -108,25 +127,56 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
     if (newestClosed >= 0) s.seen = e.keys[newestClosed];
     else s.seen = '';
     if (live && e.signal[last] && trigger !== 'bar_close') fire(last, {}, trigger === 'minute' ? `${alertId}:${e.keys[last]}:${minuteOf(now)}` : undefined);
+    /* UD470 B (the user 2026-12-19: "langsung lah"; "A harusnya alert langsung bunyi, B tidak"): with no candle forming (the
+       market closed), the newest closed candle is the price now: when it already meets every condition the alert fires
+       once at once, dated by that candle; a line that starts after it (B) has no value on it, so nothing fires. With a
+       candle forming, that candle is judged (above), as it is the price now. */
+    else if (!live && newestClosed >= 0 && e.signal[newestClosed]) fire(newestClosed, { at_creation: true });
+    // an alert on the bars and the broker data marks its newest data date too: nothing published before it fires
+    if (e.intraday && e.dataDays) for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { s.day = e.keys[i]; break }
+    for (const f of firings) f.state = { ...f.state, seen: s.seen, ...(s.day !== undefined ? { day: s.day } : {}) };
     return { firings, state: s };
   }
-  // closed bars after `seen`, in order
-  for (let i = 0; i <= newestClosed && !done; i++) {
+  // closed bars after `seen`: the ones that hold, then which of them fire (ERRORS E2-02, the re-check of 2026-12-18): after a
+  // long gap the firings that reach the person (closed within the hour) come first and the log-only ones (older) fill
+  // what is left of MAX_FIRINGS, newest first, so a real hit is never crowded out by the catch-up; a "once only" alert
+  // records at most its newest log-only bar, then fires its first real hit
+  const cand: { i: number; old: boolean; late: boolean }[] = [];
+  for (let i = 0; i <= newestClosed; i++) {
     const key = e.keys[i];
     if (key <= s.seen) continue;
-    s.seen = key;
-    const closed = e.closeMs[i] as number, age = now - closed;
+    const age = now - (e.closeMs[i] as number);
     if (age > CATCH_UP_MS || !e.signal[i]) continue;
     if (trigger !== 'bar_close' && s.fired === key) continue;     // fired while it was forming
-    fire(i, { late: age > LATE_MS, ...(age > LOG_ONLY_MS ? { log_only: true } : {}) },
-      trigger === 'minute' ? `${alertId}:${key}:close` : undefined);
+    cand.push({ i, old: age > LOG_ONLY_MS, late: age > LATE_MS });
   }
+  if (newestClosed >= 0 && e.keys[newestClosed] > s.seen) s.seen = e.keys[newestClosed];
+  const real = cand.filter(c => !c.old), old = cand.filter(c => c.old);
+  const chosen = trigger === 'once' ? [...old.slice(-1), ...real.slice(0, 1)]
+    : [...old.slice(Math.max(0, old.length - Math.max(0, MAX_FIRINGS - real.length))), ...real.slice(-MAX_FIRINGS)];
+  for (const c of chosen) fire(c.i, { late: c.late, ...(c.old ? { log_only: true } : {}) }, trigger === 'minute' ? `${alertId}:${e.keys[c.i]}:close` : undefined);
   // the live bar
   if (live && !done && trigger !== 'bar_close' && e.signal[last]) {
     const key = e.keys[last];
     if (trigger === 'minute') { if (s.fired !== key || s.at === undefined || now - s.at >= MINUTE_MS) fire(last, {}, `${alertId}:${key}:${minuteOf(now)}`) }
     else if (s.fired !== key) fire(last);
   }
-  for (const f of firings) f.state = { ...f.state, seen: s.seen };
+  // an alert that reads the bars and the broker data: the data dates after `day`, read on that day's own data (decision 7:
+  // a candle that already fired does not fire again; the first reading marks where it starts)
+  if (e.intraday && e.dataDays) {
+    let newest = -1;
+    for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { newest = i; break }
+    if (newest >= 0) {
+      if (s.day === undefined) s.day = e.keys[newest];
+      else {
+        for (let i = 0; i <= newest && !done; i++) {
+          if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
+          if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] });
+        }
+        if (e.keys[newest] > s.day) s.day = e.keys[newest];
+      }
+    }
+  }
+  for (const f of firings) f.state = { ...f.state, seen: s.seen, ...(s.day !== undefined ? { day: s.day } : {}) };
   return { firings, state: s };
 }

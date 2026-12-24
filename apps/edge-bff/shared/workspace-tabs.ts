@@ -13,8 +13,11 @@
         while hidden and a Terminal costs about 40 MB, a light page 1-6 MB); a tab not opened since a reload loads when
         opened (a restored workspace loads only its active tab);
      5. no Ctrl+K and no "Open ticker or page" button at the tab level (the Terminal keeps its own Ctrl+K);
-     6. the tab list and Recently opened are kept in this browser only (WS_KEY, a `user` cache key of the registry, so a
-        sign-out or another user clears it);
+     6. the tab list and Recently opened are kept in this browser (WS_KEY, a `user` cache key of the registry, so a
+        sign-out or another user clears it); with them each window's open tabs (UD444 C, shared/workspace-open.ts), so a
+        page that keeps settings per tab keeps those of every tab still open in any window. EXEC-REFINE-23DEC D11 (UD518 A,
+        the user 2026-12-23) changes it for the tabs: a copy is kept on the account and comes back at the next sign-in, on
+        any browser (shared/workspace-account.ts, which holds the rules); Recently opened stays this browser's;
      7. no tabs on a phone (the shell does not mount it there).
    Measured on the beta 2026-12-10 (PLAN.md): a switch between loaded tabs takes 15-32 ms; a hidden frame keeps its size
    (visibility, not display: a frame shown again after display:none recomputed its chart, 103 ms).
@@ -23,8 +26,15 @@
    of the rail is a tab without a change here. Every word comes from EdgeLabels.workspace (static/edge-labels.js). */
 import { cachedIssuerLogos, issuerLogoIcon, issuerLogoSrc, readIssuerLogos } from './issuer-logos.ts';
 import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from './reference-file.ts';
+import { COPY_EVENT, OPEN_BEAT, TAB_ID, WS_KEY, copyText, withOpen } from './workspace-open.ts';
+import { ACCOUNT_KEY, ACCOUNT_WAIT, GRID_KEY, accountText, isTabSetting, readAccount, settingsBack, settingsOf, signature } from './workspace-account.ts';
 
-export const WS_KEY = 'edge-workspace-tabs';
+/* the saved value's key, the tab id form, the windows' open tabs (UD444 C) and the copies' hand-over (UD446 B) live in
+   shared/workspace-open.ts, which the pages in the tabs import alone */
+export { COPY_EVENT, OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, TAB_ID, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from './workspace-open.ts';
+export { accountPage } from './workspace-account.ts';
+/* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
+export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;
@@ -33,8 +43,28 @@ export const RECENT_SHOWN = 8;
 export const RESULTS_SHOWN = 8;
 /** the page of a new tab (its search and Recently opened), never a page of the rail */
 export const NEW = 'new';
+/** EXEC-REFINE-17DEC RF37: the keys the shell binds inside the tabs' pages, with Alt (KeyboardEvent.code): a new tab, close
+    the tab. A page's own binding of one of them wins inside that page (mount's onKey); tests/test_shell_keys.py reads this
+    list and every page's sources */
+export const SHELL_KEYS = { KeyT: 'new tab', KeyW: 'close the tab' } as const;
 const TICKER = /^[A-Z0-9]{1,12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** UD440 B (the user 2026-12-18, "B"): a new tab's id is unique across the browser's windows, not only in its own: 't' and
+    ID_CHARS random letters or digits (36^8, about 2.8 x 10^12 ids). The Terminal keeps a tab's chart arrangement and the
+    settings of its charts 2-4 by the tab's id (ml.grid `tabs`, `mc.<tab>.<k>.`), and the ids were a count kept by each
+    window ('t' + 1, 2, 3 ... from the highest id restored): two EDGE windows open at once gave their new tabs the same ids
+    (t3 in both), so two different tabs read and wrote one tab's settings, and a closed last tab's id was given again after
+    a reload, to a new tab that then opened on the closed tab's settings. The ids saved before (t1, t2 ...) keep their form
+    and stay as they are; a random id never takes one of them (a different length, and the model refuses an id it holds). */
+export const ID_CHARS = 8;
+export function randomTabId(bytes: (n: number) => Uint8Array = n => {
+  const a = new Uint8Array(n);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') return crypto.getRandomValues(a);
+  for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return a;
+}): string {
+  return 't' + Array.from(bytes(ID_CHARS), b => (b % 36).toString(36)).join('');
+}
 /** a quote as the Terminal sends it or as it was saved, or null */
 export function validQuote(q: unknown): Quote | null {
   const x = q as Partial<Quote> | null;
@@ -45,7 +75,13 @@ export function validQuote(q: unknown): Quote | null {
 /** a Terminal tab's last close and the one before it (sent by the Terminal in the tab, terminal/src/app/tab.ts quoteOf;
     EXEC-WORKSPACE-TABS UD194, shape C6); kept with the tab so a tab not opened since a reload shows it remembered */
 export interface Quote { d: string; c: number; pd: string; pc: number }
-export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote }
+/** `from` (UD439 B): the tab this one is a copy of (the menu's Duplicate), kept until a page of its kind has taken the
+    source's settings for it: a page that keeps settings per tab (the Terminal: its charts 2-4 and their arrangement) gives
+    the copy the source's own settings instead of the shared ones, so the copy shows what its source showed; from then on
+    each tab keeps its own. UD446 B (the user 2026-12-18): taken at the moment of Duplicate by a loaded page of the copy's
+    kind (COPY_EVENT), else by the next one that starts (its frame's `data-copies`), or the copy's own first page (its
+    frame's `data-from`) */
+export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote; from?: string }
 export interface Recent { page: string; sym: string | null; at: number }
 export interface Saved { v: 1; tabs: Tab[]; active: string | null; recent: Recent[] }
 
@@ -60,11 +96,15 @@ export class Workspace {
   anchor: string | null = null;
   recent: Recent[] = [];
   private used = new Map<string, number>();
-  private seq = 0;
   private clock = 0;
-  constructor(readonly known: (page: string) => boolean, readonly symbolic: (page: string) => boolean, readonly now: () => number = () => Date.now()) {}
+  constructor(readonly known: (page: string) => boolean, readonly symbolic: (page: string) => boolean, readonly now: () => number = () => Date.now(),
+    readonly newId: () => string = () => randomTabId()) {}
 
-  private id() { let id: string; do id = 't' + (++this.seq).toString(36); while (this.get(id)); return id }
+  /** a new tab's id (UD440 B: random, so unique across windows), never one a tab of this window holds */
+  private id() {
+    for (let i = 0; i < 64; i++) { const id = this.newId(); if (TAB_ID.test(id) && !this.get(id)) return id }
+    let id: string; do id = randomTabId(); while (this.get(id)); return id;            // a source that keeps failing: the browser's own
+  }
   get(id: string | null) { return this.tabs.find(t => t.id === id) || null }
   get current() { return this.get(this.active) }
   get full() { return this.tabs.length >= MAX_TABS }
@@ -98,6 +138,7 @@ export class Workspace {
     const t = this.get(id);
     if (!t || (page !== NEW && !this.known(page))) return false;
     if (t.page !== page || t.sym !== this.symOf(page, sym)) delete t.q;
+    if (t.page !== page) delete t.from;                    // another page: no longer a copy of its source's page (UD439 B)
     t.page = page; t.sym = this.symOf(page, sym);
     this.remember(t.page, t.sym);
     return true;
@@ -142,16 +183,26 @@ export class Workspace {
     if (!this.get(this.active)) this.activate(this.tabs[Math.min(was, this.tabs.length - 1)].id);
     else this.sel = new Set([this.active!]);
   }
-  /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count. */
+  /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count.
+      UD439 B: each copy names its source (`from`), so it takes the source's own settings; a copy of a copy that has not
+      taken its settings yet names the first source (the copy has no settings of its own yet, and its source's have not
+      changed: a page of their kind that loads takes the waiting copies first, UD446 B). */
   duplicate(ids: string[]) {
     let last: Tab | null = null, n = 0;
     for (const id of ids) {
       const t = this.get(id); if (!t || this.full) continue;
-      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}) };
+      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}), from:t.from || t.id };
       this.tabs.splice(this.index(id) + 1, 0, c); last = c; n++;
     }
     if (last) this.activate(last.id);
     return n;
+  }
+  /** a copy has taken its source's settings (its page has loaded once, or a page of its kind took them for it, UD446 B)
+      and is its own tab from now on (UD439 B); false when the tab named no source */
+  started(id: string) {
+    const t = this.get(id);
+    if (!t?.from) return false;
+    delete t.from; return true;
   }
   pin(ids: string[], on: boolean) {
     for (const id of ids) { const t = this.get(id); if (t) t.pinned = on }
@@ -168,6 +219,15 @@ export class Workspace {
     this.order();
     return true;
   }
+  /** the copies still waiting for their source's settings (UD446 B), of page `page` (any page when null) */
+  waiting(page: string | null = null) { return this.tabs.filter(t => t.from && (page === null || t.page === page)) }
+  /** the tabs of `loaded` (those whose page is loaded) that may take the waiting copies of `page`: the tabs showing that
+      page, the copies' sources first, then the strip's order */
+  hostsFor(page: string, loaded: Iterable<string>) {
+    const from = new Set(this.waiting(page).map(t => t.from));
+    const ok = new Set(loaded);
+    return this.tabs.filter(t => t.page === page && ok.has(t.id)).sort((a, b) => Number(from.has(b.id)) - Number(from.has(a.id))).map(t => t.id);
+  }
   /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (every tab since UD202;
       a new tab has no page) */
   loaded(): Set<string> {
@@ -181,15 +241,16 @@ export class Workspace {
     const s = saved as Partial<Saved> | null;
     if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
     const seen = new Set<string>();
-    this.tabs = s.tabs.filter((t: any) => t && typeof t.id === 'string' && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id)
+    this.tabs = s.tabs.filter((t: any) => t && typeof t.id === 'string' && TAB_ID.test(t.id) && !seen.has(t.id) && seen.add(t.id)
         && typeof t.page === 'string' && (t.page === NEW || this.known(t.page)))
       .slice(0, MAX_TABS).map((t: any) => {
         const tab: Tab = { id:t.id, page:t.page, sym:this.symOf(t.page, typeof t.sym === 'string' ? t.sym : null), pinned:t.pinned === true };
         const q = tab.sym ? validQuote(t.q) : null;
-        return q ? { ...tab, q } : tab;
+        // a copy not opened before the reload still starts from its source (UD439 B)
+        const from = typeof t.from === 'string' && TAB_ID.test(t.from) && t.from !== t.id ? t.from : null;
+        return { ...tab, ...(q ? { q } : {}), ...(from ? { from } : {}) };
       });
     this.order();
-    this.seq = Math.max(0, ...this.tabs.map(t => parseInt(t.id.slice(1), 36) || 0));
     this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r: any) => r && typeof r.page === 'string' && this.known(r.page) && Number.isFinite(r.at))
       .slice(0, RECENT_MAX).map((r: any) => ({ page:r.page, sym:this.symOf(r.page, typeof r.sym === 'string' ? r.sym : null), at:r.at }));
     const active = this.get(typeof s.active === 'string' ? s.active : null) || this.tabs[0];
@@ -241,6 +302,8 @@ export interface Words {
   tabsCount: string; duplicated: string; full: string; refreshed: string; heading: string; placeholder: string; searchLabel: string;
   pagesHeading: string; recentHeading: string; recentNone: string; recentOpen: string; noResults: string; noTickers: string;
   ago: { now: string; min: string; hour: string; day: string };
+  /** EXEC-REFINE-17DEC RF30: the strip's pin on the Terminal (the shell writes the one that applies) */
+  pinTabs: string; unpinTabs: string;
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
   quote: { close: string; change: string; remembered: string };
   /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
@@ -250,6 +313,8 @@ export interface ShellLink {
   /** the rail's pages this account is offered, in its order, with their names and icons (SVG markup of the rail) */
   pages(): (PageInfo & { icon: string })[];
   words: Words;
+  /** EXEC-REFINE-17DEC RF30: the SVG of the strip's pin, the shell's own pin (static/edge-app.js), so it has one home */
+  pinIcon?: string;
   /** the frame of a page (the Terminal with its ticker) */
   frameSrc(page: string, sym: string | null): string;
   frameTitle(page: string): string;
@@ -265,6 +330,9 @@ export interface ShellLink {
   route(page: string, sym: string | null, how: 'push' | 'replace'): void;
   /** the active tab or its ticker changed (the shell's Statistics button follows the active Terminal) */
   changed(): void;
+  /** EXEC-REFINE-23DEC D11: the account's copy of the tabs was written in this browser (ACCOUNT_KEY): the shell sends it a
+      moment later; `leaving`: the page is closing, what still waits is sent at once */
+  saved?(leaving: boolean): void;
 }
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]!));
@@ -318,6 +386,8 @@ export interface WorkspaceApi {
       from it is read again (which pages open in a frame, the pages offered, whether tickers are searched); a page now
       open loads in its tab, a page now closed leaves it (the shell shows its example or lock page under the strip) */
   sync(): void;
+  /** EXEC-REFINE-23DEC D11: the account's copy written now, of this window's tabs (the shell, before a sign-out) */
+  keep(): void;
   /** removes the tabs' pages (a sign-out, another user): nothing of an account stays loaded; `forget` also removes the
       saved tabs (a sign-out: the registry has cleared them already, and nothing may write them again) */
   destroy(forget?: boolean): void;
@@ -335,8 +405,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const host = doc.createElement('div');
   host.className = 'app edge-ws';
   host.setAttribute('data-ws', 'off');
+  /* EXEC-REFINE-17DEC RF30 (UD486): the strip's pin at its right end, shown on the Terminal only (static/index.html
+     html[data-room-tabs]); the shell's `room` (static/edge-app.js) handles its click and writes its state and words */
   host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
-    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ''}</button></div>
     <div class="ws-stage"></div>`;
   doc.body.appendChild(host);
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;
@@ -350,9 +423,57 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const starting = new Set<string>();
   const addBtn = host.querySelector('.ws-add') as HTMLButtonElement;
 
-  /* ---------------- storage (this browser only, decision 6) ---------------- */
-  try { model.restore(JSON.parse(localStorage.getItem(WS_KEY) || 'null')) } catch { /* storage off or unreadable: a fresh workspace */ }
-  const persist = () => { try { localStorage.setItem(WS_KEY, JSON.stringify(model.save())) } catch { /* storage off: this page only */ } };
+  /* ---------------- storage (decision 6: this browser's value, and the account's copy) ---------------- */
+  /* D11: a browser that holds no tabs of its own (after a sign-out, another browser, a sign-in: static/edge-client.js) starts
+     on the account's: the tabs this account opens, each with its own chart settings, written back before any page loads */
+  function fromAccount(): object | null {
+    const a = readAccount(localStorage.getItem(ACCOUNT_KEY));
+    if (!a) return null;
+    const tabs = a.tabs.filter(t => t.page === NEW || (typeof t.page === 'string' && !!pageInfo(t.page) && link.framed(t.page)));
+    for (const [settingKey, value] of settingsBack(a, tabs.map(t => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+    return { v:1, tabs, active:a.active, recent:[] };
+  }
+  try { const own = localStorage.getItem(WS_KEY); model.restore(own ? JSON.parse(own) : fromAccount()) } catch { /* storage off or unreadable: a fresh workspace */ }
+  /* UD444 C (shared/workspace-open.ts): this window's open tabs under `open`, beside the other windows' lists. The tabs a
+     reload restores stay those of the window that changed its tabs last (persist); a list written again (beat) keeps the
+     rest of the value as it is, and never makes a value that is not there (a sign-out in another window removed it). */
+  const win = 'w' + randomTabId().slice(1);
+  const readWs = (): Record<string, any> | null => { try { const o = JSON.parse(localStorage.getItem(WS_KEY) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) && o.v === 1 ? o : null } catch { return null } };
+  const writeWs = (o: object) => { try { localStorage.setItem(WS_KEY, JSON.stringify(o)) } catch { /* storage off: this page only */ } };
+  const openIds = () => model.tabs.map(t => t.id);
+  const persist = () => { writeWs({ ...model.save(), open:withOpen(readWs()?.open, win, openIds(), Date.now()) }); accountSoon() };
+  const beat = () => { if (destroyed) return; const was = readWs(); if (was) writeWs({ ...was, open:withOpen(was.open, win, openIds(), Date.now()) }) };
+  /* D11: the account's copy of this window's tabs. Written ACCOUNT_WAIT after the last change of the tabs or of a tab's own
+     chart settings (the Terminal writes those: a storage event of its frame), when it differs from what this window last
+     held; the state a window starts on is no change (a browser opened again does not replace what another saved since), but
+     for tabs with a page in them on an account that keeps none yet */
+  const accountNow = () => { const s = model.save();
+    return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter(t => t.page === link.tickerPage).map(t => t.id)), Object.keys(localStorage), settingKey => localStorage.getItem(settingKey)), Date.now()) };
+  let accountTimer: ReturnType<typeof setTimeout> | 0 = 0, accountSig: string | null = null;
+  const keepOnAccount = (always = false) => {
+    if (accountTimer) clearTimeout(accountTimer);
+    accountTimer = 0;
+    if (destroyed) return;
+    try {
+      const text = accountNow(), sig = signature(text);
+      if (!always && sig === accountSig) return;
+      accountSig = sig; localStorage.setItem(ACCOUNT_KEY, text); link.saved?.(false);
+    } catch { /* storage off or full: the account keeps the copy it has */ }
+  };
+  const accountSoon = () => { if (accountTimer) clearTimeout(accountTimer); accountTimer = setTimeout(keepOnAccount, ACCOUNT_WAIT) };
+  const onSetting = (e: StorageEvent) => { if (isTabSetting(e.key) && e.newValue !== null) accountSoon() };
+  addEventListener('storage', onSetting);
+  /** the window closes: a change still waiting for the account goes out now */
+  const onHide = () => { if (accountTimer) keepOnAccount(); link.saved?.(true) };
+  addEventListener('pagehide', onHide);
+  /** the window closes or takes its tabs down: its list goes (another window's tabs are not this window's to keep) */
+  const leave = () => { const was = readWs(); if (was) writeWs({ ...was, open:withOpen(was.open, win, null, Date.now()) }) };
+  const beatTimer = setInterval(beat, OPEN_BEAT);
+  const onShow = (e: PageTransitionEvent) => { if (e.persisted) beat() };        // back from the browser's back-forward cache
+  const onVisible = () => { if (doc.visibilityState === 'visible') beat() };    // shown again, or awake after a sleep
+  addEventListener('pagehide', leave); addEventListener('pageshow', onShow);
+  doc.addEventListener('visibilitychange', onVisible); doc.addEventListener('resume', beat);
+  beat();
 
   /* ---------------- the strip ---------------- */
   const iconOf = (page: string) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || '';
@@ -427,8 +548,23 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const f = doc.createElement('iframe'), src = srcOf(cur);
       f.className = 'terminal-frame ws-frame'; f.src = src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;
+      /* UD439 B: a copy's first page is told its source; once that page has loaded (it took the source's settings while it
+         started, before its load event) the copy is its own tab, and the source is forgotten */
+      if (cur.from) f.dataset.from = cur.from;
+      /* UD446 B: the other copies of this page still waiting for their source's settings are offered to the page as it
+         starts, before it reads or changes anything (`data-copies`); the page removes the offer once it took them. An offer
+         stands for this start only. */
+      const offered = model.waiting(cur.page).filter(t => t.id !== cur.id);
+      if (offered.length) f.dataset.copies = copyText(offered.map(t => [t.id, t.from!]));
       const id = cur.id; starting.add(id);
-      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id) });
+      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id);
+        if (!pageLoaded(f)) return;
+        let changed = model.started(id);
+        if (offered.length) { const took = !f.hasAttribute('data-copies'); f.removeAttribute('data-copies');
+          if (took) for (const t of offered) changed = model.started(t.id) || changed;
+          offered.length = 0 }
+        if (giveCopies()) changed = true;                    // copies made while this page started
+        if (changed) persist() });
       stage.appendChild(f); frames.set(cur.id, f); frameUrl.set(cur.id, src);
     }
     for (const [id, f] of frames) {
@@ -453,6 +589,30 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   function painted(f: HTMLIFrameElement, id: string) {
     const w = f.contentWindow, done = () => { if (frames.get(id) === f) { starting.delete(id); drawLoad() } };
     try { w!.requestAnimationFrame(() => w!.requestAnimationFrame(done)) } catch { done() }
+  }
+  /** the frame holds its page (not the blank document a frame starts with) */
+  const pageLoaded = (f: HTMLIFrameElement) => { try { return f.contentWindow!.location.href !== 'about:blank' } catch { return true } };
+  /* UD446 B (the user 2026-12-18, "B, karena itulah arti duplikat yang biasa"): a copy takes its source's settings as they
+     are at the moment of Duplicate, the copies that do not open at once too. A loaded page of the copies' kind (the
+     sources' own first, else another tab's) is handed the waiting copies on its window (COPY_EVENT, at once); a page that
+     keeps settings per tab copies them from the browser's storage and cancels the event, and the copies are their own
+     tabs from then on. Nothing here names a page: a page that keeps nothing per tab ignores the event and its copies wait
+     (for the next page of their kind that starts, or their own first page). True when copies were taken. */
+  function giveCopies() {
+    let took = false;
+    for (const page of new Set(model.waiting().map(t => t.page))) {
+      const copies = model.waiting(page);
+      for (const host of model.hostsFor(page, [...frames].filter(([, f]) => pageLoaded(f)).map(([fid]) => fid))) {
+        let done = false;
+        try { const w = frames.get(host)!.contentWindow as any;
+          done = !w.dispatchEvent(new w.CustomEvent(COPY_EVENT, { cancelable:true, detail:copyText(copies.map(t => [t.id, t.from!])) })) }
+        catch { /* the page is leaving: the next one */ }
+        if (!done) continue;
+        for (const t of copies) model.started(t.id);
+        took = true; break;
+      }
+    }
+    return took;
   }
   /* a Terminal that moved to another ticker in place keeps its frame: the frame shows the tab's page and its address
      already names the tab's ticker (ERRORS M647: a frame of another page, whose address names no ticker, is no match) */
@@ -645,7 +805,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   function menu(id: string, x: number, y: number) {
     const ids = model.targets(id), n = ids.length, allPinned = ids.every(i => model.get(i)!.pinned);
     const items: [string, () => void][] = [
-      [W.menuDuplicate + plural(n), () => { const k = model.duplicate(ids); render(); toast(k < n ? fill(W.full, MAX_TABS) : `${W.duplicated}${plural(k)}`) }],
+      // UD446 B: the copies are in this window's list before a page takes their settings (UD444 C), then taken at once
+      [W.menuDuplicate + plural(n), () => { const k = model.duplicate(ids); persist(); giveCopies(); render(); toast(k < n ? fill(W.full, MAX_TABS) : `${W.duplicated}${plural(k)}`) }],
       [(allPinned ? W.menuUnpin : W.menuPin) + plural(n), () => { model.pin(ids, !allPinned); render(null) }],
       [W.menuRefresh + plural(n), () => refresh(ids)],
       ['-', () => {}],
@@ -670,16 +831,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   /* ---------------- Alt+T a new tab, Alt+W close (in the shell and in the tabs' pages; never in a text field) ---------------- */
   // a new tab's own search field is not a page's text field: Alt+T and Alt+W work there too
   const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && !el.closest?.('.ws-ntp') && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) };
+  /* EXEC-REFINE-17DEC RF37 (the user 2026-12-19: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"): a page's
+     own shortcut wins inside that page; the shell acts only on a key the page did not take (SHELL_KEYS). The shell's
+     listener is on the window, in the bubble phase: the last place a key reaches, after every handler of the page's document
+     and elements, whenever the page added it (the Terminal binds its drawing keys after its chart loads, after this
+     listener). A page takes a key by calling preventDefault on it (tests/test_shell_keys.py reads every page's sources) */
   const onKey = (e: KeyboardEvent) => {
-    if (!shown || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
+    if (!shown || e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
     if (e.code === 'KeyT') { e.preventDefault(); newTab() }
     else if (e.code === 'KeyW' && model.active) { e.preventDefault(); closeTabs(model.targets(model.active)) }
   };
-  doc.addEventListener('keydown', onKey);
+  const view = doc.defaultView || window;
+  view.addEventListener('keydown', onKey);
   function watchFrame(f: HTMLIFrameElement, id: string) {
-    try { const d = f.contentWindow!.document; d.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true);
+    try { const w = f.contentWindow!, d = w.document; w.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true);
       // the page leaves (a Refresh, a reload of its own): the ring shows until the next page has painted
-      f.contentWindow!.addEventListener('pagehide', () => { if (frames.get(id) === f) { starting.add(id); drawLoad() } }) }
+      w.addEventListener('pagehide', () => { if (frames.get(id) === f) { starting.add(id); drawLoad() } }) }
     catch { /* another origin: never the case (every page is this site's) */ }
   }
 
@@ -740,14 +907,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     },
     activeFrame() { return model.active ? frames.get(model.active) || null : null },
     activeTab() { return model.current },
+    keep() { keepOnAccount(true) },
     tabOfWindow(w) { for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id); return null },
     destroy(forget = false) {
-      destroyed = true; closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
-      doc.removeEventListener('keydown', onKey);
-      if (forget) try { localStorage.removeItem(WS_KEY) } catch { /* storage off */ }
+      if (!forget && accountTimer) keepOnAccount();           // the tabs taken down (a narrow window): what changed is kept
+      destroyed = true; if (accountTimer) clearTimeout(accountTimer);
+      removeEventListener('storage', onSetting); removeEventListener('pagehide', onHide);
+      closeMenu(); host.remove(); frames.clear(); frameUrl.clear();
+      view.removeEventListener('keydown', onKey);
+      clearInterval(beatTimer); removeEventListener('pagehide', leave); removeEventListener('pageshow', onShow);
+      doc.removeEventListener('visibilitychange', onVisible); doc.removeEventListener('resume', beat);
+      if (forget) try { localStorage.removeItem(WS_KEY); localStorage.removeItem(ACCOUNT_KEY) } catch { /* storage off */ }
+      else leave();                                          // the tabs taken down (a narrow window): no longer open here
     },
   };
   if (!model.tabs.length) model.open(NEW, null, null);
+  try { if (readAccount(localStorage.getItem(ACCOUNT_KEY)) || model.tabs.every(t => t.page === NEW)) accountSig = signature(accountNow()) } catch { /* storage off */ }
   drawStrip();
   return api;
 }

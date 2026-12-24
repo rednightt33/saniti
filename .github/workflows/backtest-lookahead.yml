@@ -51,6 +51,38 @@ jobs:
           node-version: "22"
       - run: npm test
 
+  # EXEC-CHART-PATTERNS F1 (go 2026-12-14): the chart pattern engine's own suite (apps/edge-bff/chartpatterns; the lab
+  # indicator I68 of the Terminal, the Screener and the Backtest computes with it, F4): pivots, the flag rules, and the causality probe (a scan of the bars up to t
+  # gives exactly what the full scan dates up to t). Synthetic series, no database, no secrets.
+  chartpatterns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/edge-bff/chartpatterns
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+
+  # EXEC-CHART-PATTERNS CP55 B: the pattern worker's suite (the Pattern Scan page's scans, moved out of the screener-worker:
+  # the scan on the screener-worker's fake terminal-api, the bars-only load, the data versions edge-bff reads, the image's
+  # imports and the engine version's sources). Synthetic data, no database, no secrets.
+  pattern-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/pattern-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+
   # EXEC-TERMINAL-ALERTS A5: the alert worker's suite (it reads conditions in the shared grammar through the Backtest's
   # grammar reading, the point-in-time Flow versions included, and the shared drawing geometry)
   alert-worker:

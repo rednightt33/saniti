@@ -6,11 +6,15 @@
     (before: 8 tries of 5 s, about 40 s, against a load measured at 34-47 s from a sleeping worker). One rule for every
     page that reads a worker: a new one imports this instead of writing its own. */
 export const WARMING = 'WARMING';
+/** the codes of a worker that is starting or still loading: edge-bff's WARMING, and SCREENER_NOT_READY, the 503 the
+    screener-worker's protocol gives with its Retry-After and the pattern-worker speaks too (the Pattern Scan page's bars
+    and its scan's key, the user 2026-12-18: "Pattern Scan saja") */
+export const WARMING_CODES: readonly string[] = [WARMING, 'SCREENER_NOT_READY'];
 /** the longest a page waits for a warming worker, its waits added up: 2 minutes (24 asks of 5 s) */
 export const WARM_WAIT_MS = 120_000;
 /** the milliseconds to wait before asking again, or null: not a warming refusal, or `waitedMs` (the waits so far of this
     ask) has reached WARM_WAIT_MS */
 export function warmDelay(code: string | undefined, retryAfter: number | null | undefined, waitedMs: number): number | null {
-  if (code !== WARMING || waitedMs >= WARM_WAIT_MS) return null;
+  if (!code || !WARMING_CODES.includes(code) || waitedMs >= WARM_WAIT_MS) return null;
   return Math.min(30, Math.max(1, Number(retryAfter) || 5)) * 1000;
 }

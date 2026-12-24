@@ -1,0 +1,23 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261218_020_edge_bff_pattern_scan_15m.sql"
+ ],
+ "probes": [
+  [
+   "timeframe_checks",
+   null,
+   "SELECT c.conrelid::regclass::text, c.conname, pg_get_constraintdef(c.oid), c.convalidated FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'edge_bff' AND c.conname LIKE 'pattern_scan_%_timeframe_check' ORDER BY 1"
+  ],
+  [
+   "rows_by_timeframe",
+   null,
+   "SELECT 'results', timeframe, count(*) FROM edge_bff.pattern_scan_results GROUP BY 2 UNION ALL SELECT 'events', timeframe, count(*) FROM edge_bff.pattern_scan_events GROUP BY 2 ORDER BY 1, 2"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE table_schema='edge_bff' AND table_name LIKE 'pattern_scan%' AND grantee='edge_bff_runtime' GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

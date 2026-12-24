@@ -22,7 +22,7 @@ import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
 import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
-import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
+import { cardErrors, displayUnit, fromWire, gapFields, gapOfOpt, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
 import { defaultOp, fieldHint, fieldMax, isSignal, measureOf, measuresFor, offersOperators, OP_WORDS, opFieldUnit, operatorTitle, opsFor, opText, plainOffered, secondOptions, seriesList, signalText, testOf, testsFor, withCmp, withMeasure, withTest, type OpState } from './operators.ts';
 import { sideOf } from './texts.ts';
@@ -41,7 +41,9 @@ export const NO_INTRADAY = 'No data yet: intraday bars are not in the market dat
 type Params = Record<string, ParamValue>;
 /* tf (EXEC-MULTI-TIMEFRAME F4): the row's chosen timeframe (timeframes.ts rowTfHtml); the card keeps it only above the
    screen's base (ownTf), left out it reads the base */
-export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string; tf?: string }
+export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string; tf?: string;
+  /** a gap condition's unit and Std dev sessions (EXEC-ALERT-LINE-GAP; forms.ts Card) */
+  gapUnit?: Card['gapUnit']; gapN?: Card['gapN'] }
 /** the condition select's choice that opens the universal operators (operators.ts; P3): the row's test is then the
     operator's, set in the Customize panel */
 export const OP_OPT = '__op';
@@ -67,6 +69,8 @@ export function setOpt(e: Entry, opt: string) {
   if (r.opt !== opt) { delete r.second; delete r.pick }   // the second line's defaults and a category choice belong to the condition
   r.opt = opt;
   const o = e.opts.find(x => x.key === opt);
+  // a gap condition's unit and sessions are kept between above and below, and belong to it (EXEC-ALERT-LINE-GAP)
+  const g = gapOfOpt(o, r); delete r.gapUnit; delete r.gapN; Object.assign(r, g);
   if (o?.value === 'input' && r.value === '') r.value = e.def.value;
   if (o?.between && r.value2 === '') r.value2 = e.def.value2 === '' ? (typeof r.value === 'number' ? r.value : 0) : e.def.value2;
 }
@@ -79,6 +83,7 @@ const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
   const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
     ...(r.pick !== undefined && !r.op ? { pick:r.pick } : {}),
+    ...(r.gapUnit !== undefined && !r.op ? { gapUnit:r.gapUnit } : {}), ...(r.gapN !== undefined && !r.op ? { gapN:r.gapN } : {}),
     ...(r.second && !r.op ? { second:{ ...r.second } as Card['second'] } : {}), ...(r.op ? { op:r.op } : {}) });
   // the row's timeframe, only above the base, and never on a daily-only test (it reads daily whatever it holds)
   const own = ownTf(r.tf);
@@ -110,7 +115,7 @@ const rowWords = (e: Entry) => { const tf = cardTf(cardOfRule(e)); return (t: st
 export interface AddItem {
   kind: 'ind' | 'metric'; key: string; label: string; group: string; sub: string; ok: boolean; why: string | null;
   entry: Entry | null; metric: SavedItem | null;
-  /** the entry listed again under one of its collections (Alpha; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
+  /** the entry listed again under one of its collections (EDGE; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
       keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
   copy?: true;
 }
@@ -146,7 +151,7 @@ export function screenSigs(): Set<string> {
   for (const c of S.cards) { try { out.add(condSig(toWire(entryOf(c), c).test, cardTf(c))) } catch { /* a card the page cannot write */ } }
   return out;
 }
-/** the catalog's collections (Alpha: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
+/** the catalog's collections (EDGE: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
     the catalog first names them */
 const collections = () => [...new Set(ctx.entries.flatMap(e => e.collections || []))];
 /** the catalog's groups in the page's order, with their counts (counts ignore the search): the collections first (they
@@ -309,6 +314,9 @@ function boxesOf(e: Entry, i: number): Box[] {
   // a category form's choice (EXEC-PINE-INDICATORS), a checkbox list as a flow list is
   if (o?.pick) out.push({ name:o.pick.label || o.pick.key, control:flowControlHtml(o.pick, c.pick, `data-af="pick" data-ai="${i}"`, `${o.pick.label || o.pick.key} of ${e.label}`, er.pick || '', !!er.pick)!,
     unit:'', def:optionText(o.pick, o.pick.default), changed:String(c.pick ?? '') !== String(o.pick.default ?? ''), thr:true, group:true });
+  // a gap condition (EXEC-ALERT-LINE-GAP, ALERT_LINE_GAP_MOCKUP box 4): "At least" the amount, its unit and, in Std dev,
+  // "Std dev over" N sessions (forms.ts gapFields: the card's fields)
+  if (o?.form === 'gap') { out.push(...gapBoxes(e, c, i, er, wu)); return words(out) }
   for (const l of fieldsOf(o, wu)) {
     const v = r[l.f], d = fdef(e, l.f);
     const hint = l.f === 'within' ? withinHint(e, c.params as Params) : '';
@@ -316,6 +324,17 @@ function boxesOf(e: Entry, i: number): Box[] {
       control:`<input class="inp" type="number" step="${l.f === 'within' ? 1 : 'any'}"${l.f === 'within' ? ` min="1" max="${withinOf(e)}"` : ''} data-af="${l.f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(l.label)}${l.unit ? ` (${esc(l.unit)})` : ''} for ${esc(e.label)}"${er[l.f] ? ` aria-invalid="true" title="${esc(er[l.f])}"` : ` title="default ${esc(d)}"`}>` });
   }
   return words(out);
+}
+/** A gap condition's boxes: its fields (forms.ts gapFields), the amount and the sessions as numbers, the unit a select;
+    each field's key the card's (data-af value, gapUnit, gapN). */
+function gapBoxes(e: Entry, c: Card, i: number, er: Record<string, string>, wu: string): Box[] {
+  return gapFields(e, c).map(f => {
+    const bad = er[f.k] ? ` aria-invalid="true" title="${esc(er[f.k])}"` : ` title="default ${esc(String(f.options?.find(x => x.v === f.def)?.t ?? f.def))}"`, label = `${esc(f.label)} for ${esc(e.label)}`;
+    const control = f.options ? `<select class="sel" data-af="${f.k}" data-ai="${i}" aria-label="${label}"${bad}>${f.options.map(x => `<option value="${esc(x.v)}" ${x.v === f.v ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`
+      : `<input class="inp" type="number" step="${f.step}"${f.min != null ? ` min="${f.min}"` : ''}${f.max != null ? ` max="${f.max}"` : ''} data-af="${f.k}" data-ai="${i}" value="${esc(f.v)}" style="--n:${String(f.v).length}" aria-label="${label}"${bad}>`;
+    const def = String(f.options?.find(x => x.v === f.def)?.t ?? f.def);
+    return { name:f.label, control, unit:f.unit === 'sessions' ? wu : f.unit, def, changed:String(f.v) !== String(f.def), thr:true };
+  });
 }
 /** The operator's boxes (operators.ts; every list from the catalog's operators block): the line of the indicator (when
     it has several), the measure and its arguments, the second series of a relative comparison, the test, how it
@@ -420,6 +439,7 @@ export function resetRule(e: Entry) {
   // checker SC-1: the category choice too (newCard then gives the condition's default)
   const r = ruleOf(e); r.params = defaultParams(e) as Params; delete r.second; delete r.pick;
   r.value = e.def.value; r.value2 = e.def.value2; r.within = e.def.within;
+  Object.assign(r, gapOfOpt(e.opts.find(o => o.key === r.opt), {}));   // a gap condition's unit and sessions at their defaults
   if (r.op && e.ops) r.op = defaultOp(e.ops, e, undefined, r.params);
 }
 const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
@@ -679,6 +699,7 @@ function onField(e: Event) {
   if (f === 'opt') setOpt(it.entry, el.value);
   else if (f === 'pick') { const o = optOf(it.entry, cardOfRule(it.entry)); if (o?.pick) ruleOf(it.entry).pick = String(paramValue(o.pick, el)) }
   else if (f === 'tf') { const r = ruleOf(it.entry), own = ownTf(el.value); if (own) r.tf = own; else delete r.tf }
+  else if (f === 'gapUnit') ruleOf(it.entry).gapUnit = el.value as Rule['gapUnit'];
   else { const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value) }
   // an operator is set in the Customize panel: it opens at once (the header's box is that panel already)
   if (f === 'opt' && el.value === OP_OPT && ruleOf(it.entry).op && Number(el.dataset.ai) !== HOST) { setPop(Number(el.dataset.ai)); return }
@@ -687,7 +708,7 @@ function onField(e: Event) {
 function onInput(e: Event) {
   const el = e.target as HTMLInputElement, f = el.dataset.af, it = itemAt(el.dataset.ai);
   if (el.tagName === 'INPUT' && (setParam(el) || setOpField(el))) return;
-  if (!f || f === 'opt' || f === 'pick' || f === 'tf' || !it?.entry) return;
+  if (!f || f === 'opt' || f === 'pick' || f === 'tf' || f === 'gapUnit' || !it?.entry) return;
   const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value);
 }
 /** The open Customize panel of row `i` in the middle of the screen (user 2026-11-08: "muncul di center", "bisa dibesarkan,
@@ -782,14 +803,15 @@ const HOST = -1;
 let H: { host: HTMLElement; c: Card; e: Entry; item: AddItem; rule: Rule; centre: () => DOMRect; back: HTMLElement | null } | null = null;
 /** the card's rule as the panel keeps it */
 const ruleOfCard = (e: Entry, c: Card): Rule => ({ opt:c.op ? OP_OPT : c.opt, value:c.value, value2:c.value2, within:c.within, params:{ ...c.params } as Params,
-  ...(c.second ? { second:{ ...c.second } as Params } : {}), ...(c.op ? { op:{ ...c.op } } : {}) });
+  ...(c.second ? { second:{ ...c.second } as Params } : {}), ...(c.op ? { op:{ ...c.op } } : {}),
+  ...(c.gapUnit !== undefined ? { gapUnit:c.gapUnit } : {}), ...(c.gapN !== undefined ? { gapN:c.gapN } : {}) });
 function writeCard() {
   if (!H) return;
   /* every field the rule gives, the rule's own optional ones (op, pick) removed when it has none (re-check of checker
      SC-1: the category choice was not written back, a field list here forgot it). A My metric link (`metric`) is the
      card's, never the rule's: it stays (re-check round 1, NEW-1 of the Screener/Backtest checker) */
   const { c, e, rule } = H, { id: _id, on: _on, entry: _entry, metric: _metric, ...f } = cardOfRule(e, rule);
-  for (const k of ['op', 'pick'] as const) if (!(k in f)) delete (c as Partial<Card>)[k];
+  for (const k of ['op', 'pick', 'gapUnit', 'gapN'] as const) if (!(k in f)) delete (c as Partial<Card>)[k];
   Object.assign(c, f); syncMetric(c);           // the link holds while the parameters are the metric's (as the builder)
   checkCard(c); ui.markDirty(); ui.refresh('conds');
 }

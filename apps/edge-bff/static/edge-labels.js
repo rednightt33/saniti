@@ -168,6 +168,7 @@ window.EdgeLabels = {
   "broker_pnl": { nav:"Broker P&L", frameTitle:"Broker P&L" },
   // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L, the beta only
   leaderboard: { nav:"Leaderboard", frameTitle:"Leaderboard" },
+  alerts: { nav:"Alerts", frameTitle:"Alerts" },                 // EXEC-TERMINAL-ALERTS A8
   // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist tab, after Overview in the rail (after Sector Analysis since
   // EXEC-SECTOR-ANALYSIS)
   watchlist: { nav:"Watchlist", frameTitle:"Watchlist" },
@@ -175,7 +176,12 @@ window.EdgeLabels = {
   admin: { nav:"Admin", menu:"Admin page", frameTitle:"Admin", closed:"The admin page is for EDGE's admin." },
   // EXEC-OVERVIEW QA (user 2026-11-15: "1B"): on a phone (the left menu is hidden at 720 px or less) a menu button in the
   // EDGE bar lists the same pages
-  shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu" },
+  // EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the left menu hides until the pointer reaches the left edge; its pin
+  shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu",
+    pinMenu:"Pin menu", unpinMenu:"Unpin menu",
+    // EXEC-REFINE-17DEC RF33 (UD499 A): the menu's right edge on the Terminal, dragged to show the pages' names; the
+    // account button's name beside it when the menu is wide (its tooltip's word)
+    resizeMenu:"Resize menu", account:"Account" },
   // WORKSPACE-TABS (PLAN.md; the user 2026-12-10, mockup option 1): the tabs over the pages (shared/workspace-tabs.ts);
   // {n} a count, {name} a tab's page (and ticker)
   workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",
@@ -189,14 +195,21 @@ window.EdgeLabels = {
     quote:{ close:"Close {price} · {date}", change:"{abs} ({pct}) vs {price} · {date}",
       remembered:"Remembered from your last visit; updates when the tab opens." },
     // ERRORS M648 (UD192 A): a tab's page while it starts; {name} a Terminal tab's ticker, else the page's name
-    loading:"Loading {name}" },
+    loading:"Loading {name}",
+    // EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the strip hides until the pointer reaches the top edge; its pin
+    pinTabs:"Pin tabs", unpinTabs:"Unpin tabs",
+    // EXEC-REFINE-17DEC RF43 (UD508): the same pin as a button at the top of the Terminal's right rail, in the user's words
+    showTabs:"Show tabs", hideTabs:"Hide tabs" },
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
-    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", admin:"EDGE — Admin",
+    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
-    reset:"EDGE — New Password", mfa:"EDGE — Authenticator" },
+    reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
+    // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's
+    // words are in no public file: apps/edge-bff/catalog/lab_tabs.json)
+    tab:"EDGE — {name}" },
   // track guest (decision 1 of 2026-11-19, the user: "ketika dia klik ticker selain bbca maka akan keluar pop up box to
   // login (jika belum login) dan jika sudah login maka akan keluar pop up box (to upgrade plan)"): the box the Terminal
   // opens for a ticker, an indicator or a feature the principal does not hold ({name}: the item). Without an account:

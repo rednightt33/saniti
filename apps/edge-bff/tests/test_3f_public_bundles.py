@@ -11,8 +11,9 @@
   gives the lab module a formula marker. Every page is then built there with its own configuration, unchanged. Each
   bundle file of a public build carries every released and preview marker (the plant reached it) and no other, each
   preview list entry with its mark release 'preview' (EXEC-MU-ACCOUNTS "A preview release stage"); each one of a lab
-  build carries every marker; the lab formula is in the lab builds only; and each build names only its own files,
-  under its own base.
+  build carries every marker; the lab formula is in the lab builds of the pages that compute with it only (a lab build of
+  names only, the Alerts page's since ERRORS M841, carries every lab item of the registries it names and no formula);
+  and each build names only its own files, under its own base.
 - With EDGE_TEST_REQUIRE_NODE=1 (CI's edge-bff job builds every page first) a page that is not built, or node and the
   pages' packages missing, fails instead of skipping, so the scan can never pass by having nothing to read (checker B2).
 """
@@ -33,8 +34,8 @@ STATIC = EDGE / 'static'
 # repository (the image copies the same folders, Dockerfile)
 PUBLIC_BUILDS = (STATIC / 'terminal-app', EDGE / 'backtest' / 'dist', EDGE / 'screener' / 'dist', EDGE / 'radar' / 'dist',
                  EDGE / 'overview' / 'dist', EDGE / 'watchlist' / 'dist', EDGE / 'sector' / 'dist',
-                 STATIC / 'corp_actions-app', STATIC / 'broker_pnl-app', STATIC / 'leaderboard-app')
-LAB_BUILDS = (STATIC / 'terminal-app-lab', EDGE / 'backtest' / 'dist-lab', STATIC / 'backtest-app-lab')
+                 STATIC / 'corp_actions-app', STATIC / 'broker_pnl-app', STATIC / 'leaderboard-app', EDGE / 'alerts' / 'dist')
+LAB_BUILDS = (STATIC / 'terminal-app-lab', EDGE / 'backtest' / 'dist-lab', STATIC / 'backtest-app-lab', EDGE / 'alerts' / 'dist-lab')
 # (the admin page's build, admin/dist -> static/admin-app, is not public either: main.py serves it to the beta's admin
 # only, page_app admin_only, tests/test_admin_page.py; so it is outside this scan, as the lab builds are)
 TEXT = {'.js', '.mjs', '.html', '.css', '.json', '.svg', '.txt'}
@@ -116,12 +117,18 @@ def pages():
     return sorted(d.name for d in EDGE.iterdir() if (d / 'vite.config.ts').is_file() and (d / 'index.html').is_file())
 
 
+def libraries():
+    """The libraries a page imports: each other folder of apps/edge-bff holding a package.json without a page build (the
+    chart pattern engine, chartpatterns/, which the lab module imports since EXEC-CHART-PATTERNS F4)."""
+    return sorted(d.name for d in EDGE.iterdir() if (d / 'package.json').is_file() and d.name not in pages())
+
+
 def copy_of_edge(dest):
-    """A copy of the pages' sources, shared/ and catalog/ (every file git tracks or would track) under dest/apps/edge-bff,
-    each page's node_modules linked to the repository's."""
+    """A copy of the pages' sources, the libraries they import, shared/ and catalog/ (every file git tracks or would
+    track) under dest/apps/edge-bff, each page's node_modules linked to the repository's."""
     repo = EDGE.parents[1]
     names = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
-                            *[f'apps/edge-bff/{d}' for d in (*pages(), 'shared', 'catalog')]],
+                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog')]],
                            cwd=repo, capture_output=True, check=True).stdout.decode().split('\0')
     for rel in filter(None, names):
         if (repo / rel).is_file():
@@ -130,6 +137,13 @@ def copy_of_edge(dest):
     for page in pages():
         (dest / 'apps' / 'edge-bff' / page / 'node_modules').symlink_to(EDGE / page / 'node_modules')
     return dest / 'apps' / 'edge-bff'
+
+
+def formula_pages():
+    """The pages whose lab build computes with the lab formulas: their build resolves '@edge-lab' (labAlias), the rule of
+    terminal/tests/lab/public-entries.test.mjs FORMULA_PAGES. Another page's lab build differs from its public one only by
+    the lab items of the registries it names (the Alerts page's, ERRORS M841: "The page computes no figure")."""
+    return sorted(page for page in pages() if 'labAlias(' in (EDGE / page / 'vite.config.ts').read_text())
 
 
 def outputs(edge, page):
@@ -171,7 +185,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
     marked = sorted(m['P'] for part, m in plant['markers'].items() if part not in plant['keyed'])
     assert marked and len(plant['keyed']) >= 1, plant
     assert len(plant['markers']) == len({part for part in plant['markers']}) >= 10 and plant['entries'], plant
-    labs = []
+    labs, formulas = [], []
     for page in pages():
         lab_build = '--mode lab' in json.loads((edge / page / 'package.json').read_text())['scripts']['build']
         for lab in (False, True) if lab_build else (False,):
@@ -198,5 +212,10 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
             else:
                 labs.append(page)
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
-                assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
-    assert labs == ['backtest', 'terminal'], labs
+                if page in formula_pages():
+                    assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
+                else:           # a lab build of names only (ERRORS M841, M894): the lab items, no formula
+                    assert len(mains) == 1 and leaks(files_of(folder), [plant['formula']]) == [], (
+                        f'{page}: a lab build of names only carries the lab formula')
+    assert formula_pages() == ['backtest', 'terminal'], formula_pages()
+    assert labs == ['alerts', 'backtest', 'terminal'], labs

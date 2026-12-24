@@ -97,10 +97,10 @@
   color-scheme:light;
 }
 :root.dark,:root[data-theme="dark"]{
-  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
-  --border:#262626; --border-2:#333333;
-  --text:#ededed; --text-2:#b4b4b4; --text-3:#8a8a8a;
-  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --bg:#141414; --surface:#212121; --surface-2:#282828; --hover:#2f2f2f; --sel:#363636;
+  --border:#3f3f3f; --border-2:#4b4b4b;
+  --text:#f0f0f0; --text-2:#c8c8c8; --text-3:#a0a0a0;
+  --green:#45d497; --green-bg:rgba(69,212,151,.12); --red:#ff6b70; --red-bg:rgba(255,107,112,.12);
   --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
   --green-tag:var(--green); --red-tag:var(--red); --blue-tag:var(--blue); --amber-tag:var(--amber);
   --violet:#bf7af0; --navy:#7d9bff;
@@ -849,6 +849,13 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .ct-r .sortg{display:flex;align-items:center;gap:var(--s-4)}.ct-r .seg button{white-space:nowrap}
 /* wide card: one row (title group | search + filters + sort). Narrower: title row, then toolbar row. */
 @container (min-width:1220px){.ct-head{grid-template-columns:1fr auto;grid-template-areas:"l r"}}
+/* EXEC-REFINE-17DEC RF21 (KS-36, L9): app.ts fitCtHead decides it by the head's own need (the card's 1220 px was not it:
+   the controls wrapped apart beside the title from 1280 to 1504 px): ct-measure lays both groups out at their natural
+   width, ct-one puts them on one line, ct-two the controls under the title from the left */
+.ct-head.ct-measure{grid-template-columns:max-content max-content;grid-template-areas:"l r"}
+.ct-head.ct-measure>.card-h,.ct-head.ct-measure>.ct-r{width:max-content}.ct-head.ct-measure>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-one{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r"}.ct-head.ct-one>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-two{grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "r"}.ct-head.ct-two>.ct-r{justify-content:flex-start}
 /* preview: price chart hover */
 .pvw{position:relative}
 .ptip{position:absolute;top:0;pointer-events:none;z-index:2;display:flex;align-items:center;gap:var(--s-4);padding:5px 8px;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-md);box-shadow:var(--shadow);font-size:var(--fs-12);white-space:nowrap}
@@ -989,7 +996,14 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .rc .chip span{color:var(--text-3)}.rc .chip b{font-weight:var(--fw-semibold)}
 .rc .ft{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border);min-height:28px}
 .rc .ft .al{font-size:var(--fs-2xs);margin-right:2px}.rc .grow{flex:1}
-.rcsep{grid-column:1/-1;font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+.rcsep{grid-column:1/-1;font-size:var(--fs-12);line-height:var(--lh-base);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+/* EXEC-REFINE-17DEC RF20 (the user 2026-12-17, two screenshots A = Met All, B = Partly met: "di A perlu gap seperti kotak biru
+   di B"): the first row of cards stands as far below the Candidates head as it does under the "Near misses" band, a gap
+   only (no words): the band's height (its padding and one line) and the grid's row gap, whenever the grid does not open
+   with that band (All, Fully met, the empty card). The Table view's first row sits under its column heads in every Met
+   choice (measured, unchanged) */
+.rcg{--rcsep-band:calc(var(--s-4) + var(--fs-12) * var(--lh-base) + var(--s-6))}
+.rcg:not(:has(>.rcsep:first-child)){padding-top:var(--rcsep-band)}
 
 [data-dmet] .mn{color:var(--text-3);font-weight:var(--fw-regular);margin-left:3px;font-variant-numeric:tabular-nums}[data-dmet] .on .mn{color:inherit}
 
@@ -1028,9 +1042,19 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .kc .kh{border-bottom:0;border-right:1px solid var(--border);border-radius:var(--r-xl) 0 0 var(--r-xl);display:flex;flex-direction:column;justify-content:space-between}
 .kl{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden}
 .kl>.ki{flex:0 0 172px}.kl>.empty-col{align-self:center;margin:0 var(--s-4)}
-.kl.xs-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
-.kl.xs-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
-.kl.xs-l.xs-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* the side cue (app.ts sideCue): the board's rows, and since UD488 A (ERRORS M981) the Candidates table, which scrolls
+   sideways on a laptop with real lists (1160 px of columns in a 938 px card): a 40 px fade at the side where more lies */
+:is(.kl,.ct .tbl-wrap).xs-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+:is(.kl,.ct .tbl-wrap).xs-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+:is(.kl,.ct .tbl-wrap).xs-l.xs-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* the column heads copied under the stuck head take the same cue, painted (a band of the card's colour over their ends,
+   sticking at the copy's edges while it scrolls with the table), never by a mask: a masked copy lets the rows that scroll
+   under the stuck head show through it (KS-36, measured by the probe's sticky band) */
+.ct-head.stuck .sth{display:flex}.ct-head .sth>table{flex:none}
+.sth-fl,.sth-fr{flex:none;width:40px;position:sticky;z-index:1;pointer-events:none;visibility:hidden}
+.sth-fl{left:0;margin-right:-40px;background:linear-gradient(270deg,transparent,var(--surface))}
+.sth-fr{right:0;margin-left:-40px;background:linear-gradient(90deg,transparent,var(--surface))}
+.sth.xs-l>.sth-fl,.sth.xs-r>.sth-fr{visibility:visible}
 img.slg{object-fit:cover;background:var(--surface-2)}
 @media (max-width:720px){
  .kb{display:flex;flex-direction:column;overflow:visible;scroll-snap-type:none}
@@ -1094,13 +1118,13 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    cards, one above the other, as tall as the filter's head together; a card is its logo, the ticker over its change, the
    20-session price line in the middle and its tags stacked at the right (a fourth tag starts a second column of tags) */
 .kl>.kcol{flex:0 0 212px;display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
-.kcol>.ki{flex:1 1 0;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:var(--s-4);
+.kcol>.ki{flex:1 1 0;min-height:0;display:grid;grid-template-columns:auto minmax(max-content,1fr) minmax(0,46px) auto;align-items:center;column-gap:var(--s-4);
   grid-template-rows:minmax(0,1fr);padding:4px var(--s-4);text-align:left;width:auto;height:auto;overflow:hidden}
 .kcol>.ki .slg{font-size:10px}
 .ki .kn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .ki .kn b{font-size:var(--fs-md);font-weight:var(--fw-semibold)}
 .ki .kn>span{font-size:var(--fs-12);font-variant-numeric:tabular-nums}
-.kcol>.ki .ksp{margin:0;justify-self:end}
+.kcol>.ki .ksp{margin:0;justify-self:end;min-width:0;max-width:100%}.kcol>.ki .ksp svg{max-width:100%}   /* a card with wide tags draws the line narrower, never over the ticker and its change (KS-06) */
 .kcol>.ki .tg{align-self:stretch;flex:none;display:flex;flex-direction:column;flex-wrap:wrap;justify-content:center;align-content:flex-end;align-items:flex-end;gap:2px;max-height:100%}
 .kcol>.ki .tg .tag{height:14px;line-height:14px;font-size:10px;padding:0 4px}
 .kcol>.ki:only-child{flex:0 0 calc((100% - var(--s-3)) / 2)}   /* an odd last stock keeps a card's height, at the top */

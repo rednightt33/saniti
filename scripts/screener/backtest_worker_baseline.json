@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "6c739f7fcc2513671d96c627b28bfa727c24942f",
-  "recorded_on": "738e9cc3eb33d65e26e28ec5167ecbd9bb4d5fca",
-  "recorded_at": "2026-12-17",
-  "engine_version": "803fa5e912ffd66d",
-  "base_engine_version": "bd0fc82da4ceaed8",
-  "registry_version": "89c97d480eaef8cc",
-  "worker_tree": "c0fa172cd3528ee9cd5c026cfecb94631d64c73605f1ea40c61d4b81955e7fb6",
+  "base_commit": "f9293d8809aa4a6f008d33e1aa17a97bc38bfda2",
+  "recorded_on": "4819923d79959923e8f740195351055d78e51a20",
+  "recorded_at": "2026-12-19",
+  "engine_version": "31ad1a23fc172c9d",
+  "base_engine_version": "1dfc696ae489c14a",
+  "registry_version": "cfac082009bea381",
+  "worker_tree": "cf9394e3a72cff97c2d9be46c3d56056f9e819d71290812abfc2c6d23f0a9e3b",
   "worker_files": 73,
   "exec": {
-    "section": "EXEC-TERMINAL-ALERTS",
-    "decision": "UD338 \"Option B prime\" (2026-12-17): the smoothing parameters change the variant hash of requests with RSI or a moving average once (hash-golden-k7a); the price levels gain the smoothing lines of SMA and EMA"
+    "section": "EXEC-ALERT-LAYOUTS",
+    "decision": "\"Go gelombang 1\" with the plan L7 answered \"Ok\" (A-01, 2026-12-19); the test margin \"A, perlebar margin\" (UD469, ERRORS M994)"
   },
-  "note": "backtest-worker tests: engine LEVEL_LINES, K7 hash list"
+  "note": "grammar.ts GrammarLimits.oneStock passed to resolveSeries (set only by the alert worker); tests/server.test.ts: the timeout test under a 3 s limit"
 }

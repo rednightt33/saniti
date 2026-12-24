@@ -95,7 +95,7 @@ export interface ScreenerOutput {
 export interface OracleRow { output: string; params: ParamMap; table: string; column?: string; expr?: string; columns?: string[] }
 export interface ScreenerIndicator {
   id: string; key: string; name: string; category: string; short: string | null; formula_version: string;
-  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["EDGE"]; EXEC-ALPHA-GROUP) */
   collections?: string[];
   /** one plain-English line (screener-overlay.json): the catalog's tooltip and search text */
   description: string;
@@ -359,7 +359,10 @@ export function capProblems(capBudgetMs: number): string[] {
 
 /* ---- parameters ------------------------------------------------------------------------------------------------- */
 
-export interface ParamOptions { capBudgetMs: number }
+/** oneStock (EXEC-ALERT-LAYOUTS L7, ERRORS M908 A-01): a reading of one stock, an alert's (condition.ts BindContext.oneStock):
+    an enum takes every option the indicator computes (the chart's), not the Screener's narrowing for a screen of many stocks
+    (P17 a: VWAP's anchor Session is not offered there). The Screener and the Backtest never set it. */
+export interface ParamOptions { capBudgetMs: number; oneStock?: boolean }
 
 const rangeDetails = (p: ScreenerParam, f: string, capBudgetMs: number) => {
   const max = maxOf(p, capBudgetMs);
@@ -411,7 +414,7 @@ export function resolveScreenerParams(ind: ScreenerIndicator, given: unknown, fi
   try { params = resolveParams(BY_ID[ind.id], given, field) }
   catch (e) { throw mapCoreError(e, ind, field, opts) }
   for (const p of ind.params) {
-    if (p.type === 'enum' && p.options && !p.options.includes(params[p.key] as string)) {
+    if (p.type === 'enum' && p.options && !opts.oneStock && !p.options.includes(params[p.key] as string)) {
       // a base option the screener does not offer (P17 a), including a registry default left out of the request
       const f = `${field}.${p.key}`, sent = !!given && typeof given === 'object' && Object.prototype.hasOwnProperty.call(given, p.key);
       throw new ScreenerError('INVALID_CONDITION', `${f}: ${JSON.stringify(params[p.key])} is not offered for ${ind.id} ${ind.name}${sent ? '' : ` (it is the registry default, taken because ${p.key} was left out)`}; use one of ${p.options.join(', ')}.`, f, { allowed: p.options });

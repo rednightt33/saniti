@@ -271,7 +271,8 @@ export default defineRailway(() => {
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/screener-worker/Dockerfile",
       watchPatterns: ["/apps/screener-worker/**", "/apps/edge-bff/screener/src/core/**",
         "/apps/edge-bff/screener/scripts/build-screener-registry.mjs", "/apps/edge-bff/backtest/src/core/**",
-        "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/chartpatterns/src/**",   // EXEC-CHART-PATTERNS F4: the lab indicator I68's engine (not applied to the service yet: with the deploy's go)
+        "/apps/edge-bff/terminal/src/data/indRegistry.json",
         "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/shared/broker-entries.ts",   // ERRORS M756 (UD272 A): every file the image copies
         "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**", "/apps/backtest-worker/scripts/build-registry.mjs"] },
     healthcheck: "/ready",
@@ -281,6 +282,30 @@ export default defineRailway(() => {
     // wakes it (apps/edge-bff/app/wake.py)
     deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 2750000000 } }, sleepApplication: true },
     env: { SCREENER_CACHE_BYTES: preserve(), SCREENER_CACHE_DIR: preserve(), SCREENER_CACHE_DIR_BYTES: preserve(), SCREENER_CAP_BUDGET_MS: preserve(), SCREENER_DEADLINE_MS: preserve(), SCREENER_DOWNLOAD_CONCURRENCY: preserve(), SCREENER_DOWNLOAD_RETRIES: preserve(), SCREENER_FILE_ORIGIN: preserve(), SCREENER_HTTP_TIMEOUT_MS: preserve(), SCREENER_MAX_CONDITIONS: preserve(), SCREENER_MAX_COUNTS: preserve(), SCREENER_MAX_CPU_MS: preserve(), SCREENER_MAX_FILE_BYTES: preserve(), SCREENER_MAX_INFLATED_BYTES: preserve(), SCREENER_MAX_METRIC_FILTERS: preserve(), SCREENER_MAX_REFRESH_BYTES: preserve(), SCREENER_MAX_REQUEST_BYTES: preserve(), SCREENER_MAX_RESPONSE_BYTES: preserve(), SCREENER_OWNER_CPU_MS: preserve(), SCREENER_OWNER_INFLIGHT: preserve(), SCREENER_PREVIOUS_GRACE_S: preserve(), SCREENER_QUEUE: preserve(), SCREENER_RETRY_BASE_MS: preserve(), SCREENER_THREADS: preserve(), SCREENER_THREAD_HEAP_MB: preserve(), SCREENER_WITHIN_MAX: preserve(), SCREENER_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+  });
+  // EDGE pattern worker (apps/pattern-worker; EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
+  // Pattern Scan"): the Pattern Scan page's chart pattern scans, moved out of the screener-worker so the Screener's worker
+  // computes no pattern. DECLARED, NOT CREATED (RAILWAY_CHANGELOG.md 2026-12-17): creating it and connecting it to GitHub
+  // is the user's own action on Railway (ERRORS M514); every deploy waits for the user's go. Built from GitHub main with the
+  // repository root as context (as the screener-worker); its watch paths are every path its Dockerfile copies
+  // (scripts/tests/test_railway_ts_patterns.py). Private network only; edge-bff (the beta) reaches it with
+  // PATTERN_WORKER_URL / PATTERN_WORKER_KEY. Sleeps when idle: its /state poll pauses after PATTERN_IDLE_POLL_S without a
+  // request, and edge-bff's first call wakes it (app/wake.py); only a Screen and the scans of 11:00 and 15:00 WIB call it,
+  // and only when the data changed (EXEC-CHART-PATTERNS PS-R12, PS-R13); opening the page does not.
+  // 2 GB proposed, not measured (apps/pattern-worker/README.md "Configuration").
+  const patternWorker = service("pattern-worker", {
+    source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/pattern-worker/Dockerfile",
+      watchPatterns: ["/apps/pattern-worker/**", "/apps/edge-bff/chartpatterns/src/**",
+        "/apps/screener-worker/package.json", "/apps/screener-worker/src/**", "/apps/edge-bff/screener/src/core/**",
+        "/apps/edge-bff/backtest/src/core/**", "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**",
+        "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/shared/broker-entries.ts", "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**"] },
+    healthcheck: "/ready",
+    healthcheckTimeout: 300,
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 2000000000 } } },
+    env: { PATTERN_CACHE_DIR: preserve(), PATTERN_CACHE_DIR_BYTES: preserve(), PATTERN_DEADLINE_MS: preserve(), PATTERN_DOWNLOAD_CONCURRENCY: preserve(), PATTERN_DOWNLOAD_RETRIES: preserve(), PATTERN_FILE_ORIGIN: preserve(), PATTERN_HTTP_TIMEOUT_MS: preserve(), PATTERN_MAX_FILE_BYTES: preserve(), PATTERN_MAX_INFLATED_BYTES: preserve(), PATTERN_MAX_REFRESH_BYTES: preserve(), PATTERN_MAX_REQUEST_BYTES: preserve(), PATTERN_RETRY_BASE_MS: preserve(), PATTERN_SCANS_KEEP: preserve(), PATTERN_THREADS: preserve(), PATTERN_THREAD_HEAP_MB: preserve(), PATTERN_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"; deployed 2026-12-06, the user: "tidak usah tunggu
   // CI hijau, langsung deploy"): the broker-pnl-worker (apps/broker-pnl-worker, README.md "Deploy"), service
@@ -444,6 +469,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, screenerWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

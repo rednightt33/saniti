@@ -96,6 +96,17 @@ day's summary of registrations. It comes from the same service as `EDGE_Support`
 summary. No name, address or phone number is accepted or shown: they are in the admins' email. One message per notice
 (`Telegram_Notification_Log`); edge-bff asks again (at most 5 times within a day) until it is answered 200.
 
+`Alert_Worker_Health` (EXEC-ALERT-LINE-GAP step 7; the user, 2026-12-18: "waktu putaran di /health worker dan
+peringatan Telegram bila melewati anggaran") is asked by the beta's edge-bff (`apps/edge-bff/app/alert_health.py`), which
+reads the alert worker's `/health` every minute: `slow` when the worker's readings were over their budget three times in
+a row, `live` when its live price source has failed for five minutes, `normal` when both are clear again after a warning.
+It comes from edge-bff, so it is opened by the same secret as `EDGE_Support` (`EDGE_BFF_SOURCES`).
+`parse_alert_worker_health` accepts only the fixed shape: the event and the site (equal to those in the `execution_id`
+`alert-worker-<site>-<event>-YYYY-MM-DD-HHMMSS`, its time in WIB equal to `at`), the readings in a row over the budget,
+the budget, the last reading's milliseconds, the number of alerts, whether the live source fails and when it last
+answered; each event its own facts (a `slow` over its budget, a `live` failing, a `normal` with neither). One message
+per id (`Telegram_Notification_Log`); edge-bff asks again (at most 5 times) until it is answered 200.
+
 ## Required Railway variables
 
 - `DATABASE_URL`

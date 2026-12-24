@@ -3821,11 +3821,11 @@
 "id": "I54",
 "cat": "Volatility",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Volatile",
+"name": "EDGE Volatile",
 "key": "alpha_volatile",
-"short": "Alpha Volatile",
+"short": "EDGE Volatile",
 "req": "C",
 "zone": "panel",
 "unit": "price_difference",
@@ -4017,7 +4017,7 @@
 },
 "fill": null,
 "tip": "Jarak harga penutupan dari moving average, dengan pita Z dan desil dari riwayat jaraknya sendiri.",
-"info": "Alpha Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
+"info": "EDGE Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
 "display": "Titik jarak, desil dan pita Z di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -4114,11 +4114,11 @@
 "id": "I56",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Action BUY",
+"name": "EDGE Price Action BUY",
 "key": "price_action_buy",
-"short": "Price Action BUY",
+"short": "EDGE Price Action BUY",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4251,11 +4251,11 @@
 "id": "I57",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Action SELL",
+"name": "EDGE Price Action SELL",
 "key": "price_action_sell",
-"short": "Price Action SELL",
+"short": "EDGE Price Action SELL",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4388,11 +4388,11 @@
 "id": "I58",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha KAMA",
+"name": "EDGE KAMA",
 "key": "alpha_kama",
-"short": "Alpha KAMA",
+"short": "EDGE KAMA",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -4638,11 +4638,11 @@
 "id": "I59",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Extract",
+"name": "EDGE Extract",
 "key": "alpha_extract",
-"short": "Alpha Extract",
+"short": "EDGE Extract",
 "req": "OHLC",
 "zone": "panel",
 "unit": "dimensionless",
@@ -4939,7 +4939,7 @@
 }
 ],
 "tip": "Jarak harga dari garis dasarnya dalam satuan ATR, dengan batas atas/bawah dinamis dan label BULL/BEAR.",
-"info": "Alpha Extract (Baseline Deviation Oscillator): garis dasar = median 4 nilai EMA 23 harga; BDO = EMA 5 dari (close - garis dasar) / ATR 14; Signal = EMA BDO. Batas atas/bawah = EMA 10 dari BDO tertinggi/terendah 120 sesi (0 sebelum ada), ekstrem 1,2 kalinya. BULL saat BDO menembus ke atas batas bawah atau ekstrem bawah; BEAR saat menembus ke bawah batas atas atau ekstrem atas.",
+"info": "EDGE Extract (Baseline Deviation Oscillator): garis dasar = median 4 nilai EMA 23 harga; BDO = EMA 5 dari (close - garis dasar) / ATR 14; Signal = EMA BDO. Batas atas/bawah = EMA 10 dari BDO tertinggi/terendah 120 sesi (0 sebelum ada), ekstrem 1,2 kalinya. BULL saat BDO menembus ke atas batas bawah atau ekstrem bawah; BEAR saat menembus ke bawah batas atas atau ekstrem atas.",
 "display": "Garis BDO dua warna, Signal, batas dan zona dinamis, awan BDO-Signal dan label BULL/BEAR di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -4947,11 +4947,11 @@
 "id": "I60",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Divergence",
+"name": "EDGE Divergence",
 "key": "alpha_divergence",
-"short": "Alpha Divergence",
+"short": "EDGE Divergence",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -5062,11 +5062,11 @@
 "id": "I61",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Bullish Price Structure",
+"name": "EDGE Bullish Price Structure",
 "key": "alpha_price_structure",
-"short": "Alpha Price Structure",
+"short": "EDGE Price Structure",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -5270,11 +5270,11 @@
 "id": "I62",
 "cat": "Volume",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Block Money Anomaly",
+"name": "EDGE Block Money Anomaly",
 "key": "alpha_block_money",
-"short": "Alpha Block Money",
+"short": "EDGE Block Money",
 "req": "CV",
 "zone": "panel",
 "unit": "volume_derived",
@@ -5461,7 +5461,7 @@
 ],
 "fill": null,
 "tip": "Frequency Analyzer dengan harga sebagai pengganti frekuensi; bar oranye saat lonjakan (block money).",
-"info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; Alpha Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
+"info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; EDGE Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
 "display": "Histogram FA abu-abu dan oranye, garis rata-rata merah di panel terpisah",
 "position": "Separate indicator pane"
 },
@@ -5469,11 +5469,11 @@
 "id": "I63",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Stochastic",
+"name": "EDGE Stochastic",
 "key": "alpha_stochastic",
-"short": "Alpha Stochastic",
+"short": "EDGE Stochastic",
 "req": "C",
 "zone": "panel",
 "unit": "oscillator",
@@ -5842,11 +5842,11 @@
 "id": "I64",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha Price Structure V2",
+"name": "EDGE Price Structure V2",
 "key": "alpha_price_structure_v2",
-"short": "Alpha Price Structure V2",
+"short": "EDGE Price Structure V2",
 "req": "HLC",
 "zone": "overlay",
 "unit": "price",
@@ -6068,11 +6068,11 @@
 "id": "I65",
 "cat": "Trend",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha SMA Band",
+"name": "EDGE SMA Band",
 "key": "alpha_sma_band",
-"short": "Alpha SMA Band",
+"short": "EDGE SMA Band",
 "req": "C",
 "zone": "overlay",
 "unit": "price",
@@ -6268,11 +6268,11 @@
 "id": "I66",
 "cat": "Volatility",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha ATR Score",
+"name": "EDGE ATR Score",
 "key": "alpha_atr_score",
-"short": "Alpha ATR Score",
+"short": "EDGE ATR Score",
 "req": "HLC",
 "zone": "panel",
 "unit": "index_0_100",
@@ -6472,11 +6472,11 @@
 "id": "I67",
 "cat": "Momentum",
 "collections": [
-"Alpha"
+"EDGE"
 ],
-"name": "Alpha SMI Multitimeframe",
+"name": "EDGE SMI Multitimeframe",
 "key": "alpha_smi_mtf",
-"short": "Alpha SMI MTF",
+"short": "EDGE SMI MTF",
 "req": "HLC",
 "zone": "panel",
 "unit": "oscillator",
@@ -6917,5 +6917,360 @@
 "info": "SMI (%K 10, %D 3, EMA 3) dihitung di tiga timeframe pilihan (5m, 15m, 1h, 4h atau harian; bawaan 1h, 4h, harian) dan ditampilkan di chart mana pun: timeframe yang lebih besar dibaca pada bar terakhirnya yang sudah selesai, yang lebih kecil memakai bar terakhirnya di dalam candle chart. Screener dan Backtest: tiap SMI Overbought/Oversold, SMI +1 dan +2 keduanya, ketiganya, dan SMI +1 memotong SMI +2 di atas OB / di bawah OS. Terjemahan skrip Pine user 'Nic - SMI V4 (Custom Timeframe)'.",
 "display": "Tiga garis SMI dan EMA-nya dengan gradasi Overbought/Oversold di panel terpisah",
 "position": "Separate indicator pane"
+},
+{
+"id": "I68",
+"cat": "Pattern",
+"name": "Chart Patterns",
+"key": "chart_patterns",
+"terminal_only": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one.",
+"short": "Chart Patterns",
+"req": "HLC",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "breakout_up",
+"label": "Bullish pattern breakout",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bullish chart pattern of a type ticked in Patterns (flag, triangle, double bottom, cup, base and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
+"colors": [
+"#089981"
+],
+"marker": {
+"shape": "arrowUp",
+"position": "belowBar"
+}
+},
+{
+"k": "breakout_down",
+"label": "Bearish pattern breakdown",
+"r": "marker",
+"role": "marker_dots",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session a bearish chart pattern of a type ticked in Patterns confirms its breakdown with a close beyond its line, else 0.",
+"colors": [
+"#e5484d"
+],
+"marker": {
+"shape": "arrowDown",
+"position": "aboveBar"
+}
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Every pattern",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Recent, one per move",
+"Every pattern"
+],
+"hint": "How many patterns the chart draws: the newest one per move, or every pattern on the chart"
+},
+{
+"k": "status",
+"label": "Status",
+"type": "enum",
+"def": "All",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"All",
+"Active",
+"Reached",
+"Failed",
+"Expired",
+"Not broken out"
+],
+"title_omit": "All",
+"hint": "How a drawn pattern stands: Active = forming, awaiting or in play; Reached = target reached; Failed = invalidated after its breakout; Expired = no target or invalidation in time after its breakout; Not broken out = ended before any breakout (it broke the other way, or ran out of time). The chart only: the outputs count every confirmed breakout of a ticked type",
+"was": [
+{
+"k": "show",
+"v": "Active only",
+"set": {
+"show": "Recent, one per move",
+"status": "Active"
+}
+}
+]
+},
+{
+"k": "hidden_types",
+"label": "Patterns",
+"type": "types",
+"def": [],
+"ev": "PROPOSED_DEFAULT",
+"hint": "The pattern types the chart draws and the outputs count; a type left unticked is neither drawn nor counted",
+"cols": [
+{
+"label": "Bullish",
+"dir": "up"
+},
+{
+"label": "Bearish",
+"dir": "down"
+}
+],
+"groups": [
+{
+"label": "Flag and pennant",
+"rows": [
+[
+"bullish_flag",
+"bearish_flag"
+],
+[
+"bullish_pennant",
+"bearish_pennant"
+],
+[
+"bullish_tight_flag",
+"bearish_tight_flag"
+]
+]
+},
+{
+"label": "Continuation",
+"rows": [
+[
+"continuation_up",
+"continuation_down"
+]
+]
+},
+{
+"label": "Base",
+"rows": [
+[
+"rally_base_rally",
+"drop_base_drop"
+],
+[
+"drop_base_rally",
+"rally_base_drop"
+]
+]
+},
+{
+"label": "Sideways channel",
+"rows": [
+[
+"resistance_breakout",
+"support_breakdown"
+]
+]
+},
+{
+"label": "Triangle and rectangle",
+"rows": [
+[
+"ascending_triangle_up",
+"ascending_triangle_down"
+],
+[
+"descending_triangle_up",
+"descending_triangle_down"
+],
+[
+"symmetrical_triangle_up",
+"symmetrical_triangle_down"
+],
+[
+"rectangle_up",
+"rectangle_down"
+],
+[
+"falling_wedge",
+"rising_wedge"
+]
+]
+},
+{
+"label": "Reversal",
+"rows": [
+[
+"double_bottom",
+"double_top"
+],
+[
+"triple_bottom",
+"triple_top"
+],
+[
+"inverse_head_and_shoulders",
+"head_and_shoulders"
+]
+]
+},
+{
+"label": "Cup",
+"rows": [
+[
+"cup_and_handle",
+"inverted_cup_and_handle"
+],
+[
+"cup_breakout",
+"inverted_cup_breakout"
+],
+[
+"cup_short_handle",
+"inverted_cup_short_handle"
+]
+]
+}
+],
+"names": {
+"bullish_flag": "Bullish Flag",
+"bearish_flag": "Bearish Flag",
+"bullish_pennant": "Bullish Pennant",
+"bearish_pennant": "Bearish Pennant",
+"bullish_tight_flag": "Bullish Tight Flag",
+"bearish_tight_flag": "Bearish Tight Flag",
+"continuation_up": "Continuation Up",
+"continuation_down": "Continuation Down",
+"rally_base_rally": "Rally-Base-Rally",
+"drop_base_drop": "Drop-Base-Drop",
+"drop_base_rally": "Drop-Base-Rally",
+"rally_base_drop": "Rally-Base-Drop",
+"resistance_breakout": "Resistance Breakout",
+"support_breakdown": "Support Breakdown",
+"ascending_triangle_up": "Ascending Triangle",
+"ascending_triangle_down": "Ascending Triangle",
+"descending_triangle_up": "Descending Triangle",
+"descending_triangle_down": "Descending Triangle",
+"symmetrical_triangle_up": "Symmetrical Triangle",
+"symmetrical_triangle_down": "Symmetrical Triangle",
+"rectangle_up": "Rectangle",
+"rectangle_down": "Rectangle",
+"falling_wedge": "Falling Wedge",
+"rising_wedge": "Rising Wedge",
+"double_bottom": "Double Bottom",
+"double_top": "Double Top",
+"triple_bottom": "Triple Bottom",
+"triple_top": "Triple Top",
+"inverse_head_and_shoulders": "Inverse Head and Shoulders",
+"head_and_shoulders": "Head and Shoulders",
+"cup_and_handle": "Cup and Handle",
+"inverted_cup_and_handle": "Inverted Cup and Handle",
+"cup_breakout": "Cup Breakout",
+"inverted_cup_breakout": "Inverted Cup Breakout",
+"cup_short_handle": "Cup with Short Handle",
+"inverted_cup_short_handle": "Inverted Cup with Short Handle"
+},
+"was": [
+{
+"k": "direction",
+"v": "Bullish",
+"set": {
+"hidden_types": [
+"bearish_flag",
+"bearish_pennant",
+"bearish_tight_flag",
+"continuation_down",
+"drop_base_drop",
+"rally_base_drop",
+"support_breakdown",
+"ascending_triangle_down",
+"descending_triangle_down",
+"symmetrical_triangle_down",
+"rectangle_down",
+"rising_wedge",
+"double_top",
+"triple_top",
+"head_and_shoulders",
+"inverted_cup_and_handle",
+"inverted_cup_breakout",
+"inverted_cup_short_handle"
+]
+}
+},
+{
+"k": "direction",
+"v": "Bearish",
+"set": {
+"hidden_types": [
+"bullish_flag",
+"bullish_pennant",
+"bullish_tight_flag",
+"continuation_up",
+"rally_base_rally",
+"drop_base_rally",
+"resistance_breakout",
+"ascending_triangle_up",
+"descending_triangle_up",
+"symmetrical_triangle_up",
+"rectangle_up",
+"falling_wedge",
+"double_bottom",
+"triple_bottom",
+"inverse_head_and_shoulders",
+"cup_and_handle",
+"cup_breakout",
+"cup_short_handle"
+]
+}
+},
+{
+"k": "direction",
+"v": "All",
+"set": {}
+}
+]
+},
+{
+"k": "profile",
+"label": "Detection profile",
+"type": "enum",
+"def": "Strict",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Strict",
+"Loose"
+]
+}
+],
+"layers": [
+{
+"k": "area",
+"label": "Pattern area",
+"on": true
+},
+{
+"k": "lines",
+"label": "Pattern lines",
+"on": true
+},
+{
+"k": "names",
+"label": "Pattern names",
+"on": true
+},
+{
+"k": "points",
+"label": "Point labels (Bottom 1, Head ...)",
+"on": true
+},
+{
+"k": "levels",
+"label": "Target",
+"on": true
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup, base dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
+"info": "Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
 }
 ]

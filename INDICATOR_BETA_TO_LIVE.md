@@ -93,17 +93,21 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `apps/edge-bff/shared/alert-output-kinds.json` too, `indicators.<id>.<output>`: value, event (1 on the bar it happens),
    state (1 while it holds), category (a code that changes) or none; the alert menu is built from it and
    `apps/edge-bff/tests/test_alert_output_kinds.py` fails for an output without one. A Flow indicator's go under
-   `flows.<FL..>`.) Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
+   `flows.<FL..>`, and after it (or after a Flow setting changed) `ALERT_WRITE_FLOW_PARAMS=1` on
+   `apps/alert-worker/tests/flow-params.test.ts` writes `flow_params`, the settings the worker takes (ERRORS M1022). An indicator or output the alert-worker cannot read is none: a Terminal-only one (`terminal_only`,
+   `terminal_only_outputs`), which the Screener registry the worker reads leaves out, and a Flow whose data is not
+   published to the worker; `apps/alert-worker/tests/dialog-contract.test.ts` fails when an output with another kind is
+   one the worker refuses, ERRORS M893.) Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
    I17 for a panel line: `id`, `cat`, `name`, `key`, `short`, `req`, `zone`, `unit`, `colorRule`, `outs`, `params`,
    `guides`, `fill`, `tip`, `info`, `display`, `position`). The file is written one value per line: keep it so with
    `json.dumps(rows, indent=0, ensure_ascii=False)`. `collections` (optional, after `cat`; a Flow indicator's in
    `scripts/build_flow_registry.py`, after `family`) lists the extra groups the Terminal's, the Screener's and the
-   Backtest's pickers show the indicator in besides its category, e.g. `["Alpha"]` (EXEC-ALPHA-GROUP, the user
+   Backtest's pickers show the indicator in besides its category, e.g. `["EDGE"]` (EXEC-ALPHA-GROUP, the user
    2026-12-06); the group appears under All indicators as soon as one entry names it, nothing else is coded.
    To draw an indicator as its source draws it (EXEC-PINE-INDICATORS, 2026-11-23; `terminal/src/app/indicators.ts` reads
    them, nothing is coded per indicator): per output `colors` [main, second], `alpha` (0..1), `step` (a stepped line),
    `join` (the line drawn across days without a value, as Pine's `style_line` and `style_stepline` do; ERRORS M557),
-   `palette` with `paletteFrom` (a line or a bar coloured per bar by another output's index: Alpha KAMA, Alpha Extract,
+   `palette` with `paletteFrom` (a line or a bar coloured per bar by another output's index: EDGE KAMA, EDGE Extract,
    FL54's spike; or `paletteFrom: {"param": key}`, a select whose value names that output, "none" colouring no bar:
    FL53's "Colour bars above", EXEC-ALPHA-GROUP; `terminal/src/data/palette.ts`, a display choice that changes no
    value, so the Screener generator marks the select display-only by itself), `marker`
@@ -120,7 +124,7 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:
    the output measured, the outputs hidden, the tolerance, the bars cut per timeframe): the Terminal then draws those
    outputs only from the bar where two computations with different starts agree for good, and its legend says why they
-   are empty before it; the formula, the Screener and the Backtest are unchanged (Alpha KAMA, EXEC-PINE-INDICATORS UD33
+   are empty before it; the formula, the Screener and the Backtest are unchanged (EDGE KAMA, EXEC-PINE-INDICATORS UD33
    option B, user 2026-11-24). An output coded in categories carries
    `categories` [{value, key, label}]; the Screener's forms `state_category` and `event_category_change` then offer "is
    one of" and "changed from -> to within N" (SCREENER_ONBOARDING 2.11.1, the category forms).
@@ -140,6 +144,12 @@ All edits are on the session branch; one commit per indicator (or one per batch)
      `backtest/src/core/compare-lag.json` (it derives first valid bar, cost class, narrowing and caps by running the
      formula);
    - then `npm run registry:check` in both. Commit the generated files with their sources (AGENTS.md "Generated files").
+   **A Terminal-only indicator** (EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: I68 Chart Patterns, "I68 hanya di
+   Terminal"): its registry row carries `"terminal_only": "<why, a sentence>"`; `build-registry.mjs` leaves it out of the
+   Backtest's indicators and lists it under `terminal_only`, so the Screener (built from that artifact) neither offers,
+   probes nor pre-warms it; it has no Screener overlay (step 5 skipped) and no look-ahead case. Measure a formula's cost
+   before it enters the Screener: each publication of the screener-worker computes every registry indicator for every
+   stock (ERRORS M839), and the registry generator runs it thousands of times (M837).
 7. **A unit test of the formula.** The Terminal's page tests run the public build (`@edge-lab` is `none.ts`), so they never
    see a lab formula. Add `terminal/tests/calc/<key>.test.ts` that imports `../../src/lab/index.ts` and checks the
    formula against the reference of Part 0 (known values, the first valid bar, nulls, flat and short series), as the

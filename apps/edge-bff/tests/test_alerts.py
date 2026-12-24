@@ -1,6 +1,7 @@
 """EXEC-TERMINAL-ALERTS A4 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md): the alerts, their log and
 settings at /api/v1/alerts, the limits, the firings the worker hands back, and the drawings' rule (decision 5)."""
 from dataclasses import replace
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -26,6 +27,7 @@ def alert(**o):
 @pytest.fixture
 def app(settings, store, monkeypatch):
     monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
+    monkeypatch.setattr(A, 'page_open', lambda owner, now=None: True)      # an EDGE page of the owner is open (D2-04)
     calls = []
 
     def validate(self, a):
@@ -33,7 +35,10 @@ def app(settings, store, monkeypatch):
         bad = next((k for k, c in enumerate(a['conditions']) if c.get('kind') == 'test' and c['test'].get('kind') == 'nope'), None)
         if bad is not None:
             raise A.failure('INVALID_CONDITION', 422, f'conditions[{bad}].test.kind', 'kind must be value, state, event, channel or window.')
-        return {'ok': True, 'reads_flow': False, 'conditions': a['conditions']}
+        # UD465: the worker's reading names a line alert (Above By / Below By: the transform gap; bars and Flow in one alert)
+        text = repr(a['conditions'])
+        return {'ok': True, 'reads_flow': "'flow'" in text, 'reads_bars': "'price'" in text or "'indicator'" in text,
+                'line_gap': "'gap'" in text, 'conditions': a['conditions']}
     monkeypatch.setattr(A.WorkerClient, 'validate', validate)
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
@@ -59,7 +64,9 @@ def test_an_alert_is_made_listed_changed_paused_and_deleted(app):
     assert app.calls[-1]['ticker'] == 'BBRI'                       # the worker read the conditions before it was stored
     listed = app.get('/api/v1/alerts').json()
     assert [x['alert_id'] for x in listed['alerts']] == [a['alert_id']] and listed['held'] == 1
-    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5}      # the admin: no number
+    assert listed['limits'] == {'alerts': A.ALERTS_HARD, 'line_alerts': A.ALERTS_HARD, 'emails_day': None, 'conditions': 5,
+                                'plan_limited': False}
+    assert listed['line_held'] == 0 and a['line_alert'] is False   # the admin: no number (UD343: "no limit")
     assert app.get('/api/v1/alerts', params={'ticker': 'TLKM'}).json()['alerts'] == []
     r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': 1})
     assert r.status_code == 200 and r.json()['status'] == 'paused' and r.json()['revision'] == 2
@@ -130,6 +137,59 @@ def test_the_plans_number_counts_every_alert_paused_and_stopped_included(app, st
     assert e.value.status == 403 and e.value.error['code'] == 'LIMIT_REACHED'
 
 
+SMA = {'kind': 'indicator', 'indicator': 'I01', 'output': 'sma'}
+ABOVE_BY = {'kind': 'test', 'test': {'kind': 'value', 'op': 'ge', 'value': 3,
+                                     'metric': {'kind': 'transform', 'fn': 'gap', 'of': SMA, 'args': {'unit': 'pct', 'base': 'close', 'length': 20}}}}
+ON_FLOW = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'price', 'field': 'close'}, 'op': 'crosses_above',
+                                                                            'rhs': {'kind': 'flow', 'metric': 'FL43', 'output': 'vwap'}}}}
+FLOW_ONLY = {'kind': 'test', 'test': {'kind': 'state', 'lhs': {'kind': 'flow', 'metric': 'FL34', 'output': 'net'}, 'op': 'gt', 'rhs': {'value': 0}}}
+
+
+def test_line_alerts_count_within_the_alerts_held_by_the_plans_own_number(app, store):
+    # UD465 (the user 2026-12-18: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"): an Above By / Below By alert and
+    # one that reads bars and Flow together are line alerts; a Flow-only or a price-only alert is not
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ABOVE_BY])).json()
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_FLOW])).json()
+    c = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[FLOW_ONLY])).json()
+    assert [a['line_alert'], b['line_alert'], c['line_alert']] == [True, True, False]
+    assert app.get('/api/v1/alerts').json()['line_held'] == 2
+    o = owner(store)
+    app.patch(f'/api/v1/alerts/{b["alert_id"]}', headers=app.h, json={'status': 'paused'})      # paused still counts (UD336 1A)
+    with pytest.raises(A.LayoutError) as e:
+        s.create(o, A.checked_alert(alert(conditions=[ABOVE_BY])), 25, 2, True)
+    assert e.value.status == 403 and e.value.error['code'] == 'LIMIT_REACHED'
+    assert e.value.error['details'] == {'limit': A.LINE_KEY, 'allowed': 2, 'needed': 3}
+    assert s.create(o, A.checked_alert(alert()), 25, 2, False)['line_alert'] is False       # a plain alert still fits the 25
+    with pytest.raises(A.LayoutError) as e:                                                   # the 25 is still the first limit
+        s.create(o, A.checked_alert(alert(conditions=[ABOVE_BY])), 4, 9, True)
+    assert e.value.error['details']['limit'] == A.LIMIT_KEY
+    # an edit that makes an alert a line alert counts; an edit of one held does not refuse it
+    with pytest.raises(A.LayoutError) as e:
+        s.patch(o, c['alert_id'], {'conditions': [ABOVE_BY], 'line_alert': True}, None, 2)
+    assert e.value.error['details']['limit'] == A.LINE_KEY
+    assert s.patch(o, a['alert_id'], {'name': 'kept', 'line_alert': True}, None, 2)['line_alert'] is True
+    # an edit that ends one frees its place
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [RSI_CROSS]})
+    assert r.status_code == 200 and r.json()['line_alert'] is False
+    assert s.patch(o, c['alert_id'], {'conditions': [ABOVE_BY], 'line_alert': True}, None, 2)['line_alert'] is True
+
+
+def test_a_line_alert_past_the_plan_is_refused_with_its_words(app, monkeypatch):
+    # the route passes the plan's own number (here 1) and the refusal names the limit, the number and the way on
+    from app.principal import Principal
+    real = Principal.capped
+    monkeypatch.setattr(Principal, 'capped', lambda self, k, h: 1 if k == A.LINE_KEY else real(self, k, h))
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ABOVE_BY])).status_code == 201
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[ON_FLOW]))
+    assert r.status_code == 403, r.text
+    err = r.json()['error']
+    assert err['code'] == 'LIMIT_REACHED' and err['details'] == {'limit': A.LINE_KEY, 'allowed': 1, 'needed': 2}
+    assert err['message'] == "You have reached your plan's limit for Line alerts held (1). Remove one you no longer need, or upgrade the plan."
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert()).status_code == 201       # a plain alert is not held back
+    assert app.get('/api/v1/alerts').json()['limits']['line_alerts'] == 1
+
+
 def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, monkeypatch):
     s = A.AlertStore(store, 'beta')
     once = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
@@ -137,16 +197,21 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     p = lambda key: app.app.state.auth.owner_principal(key) if hasattr(app.app.state, 'auth') else _star(key)
     fid = 'f-' + once['alert_id'] + '-2026-12-17'
     first = s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'bar_time': '2026-12-17', 'late': False,
-                     'values': {'close': 2560, 'value': 71.2, 'target': 70, 'time': '17 Dec'}}, _star, 60)
+                     'values': {'close': 2560, 'value': 71.2, 'target': 70, 'time': '17 Dec'}}, _star)
     assert first is not None
-    assert s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None     # a repeat writes nothing
+    assert s.apply({'firing_id': fid, 'alert_id': once['alert_id'], 'values': {}}, _star) is None     # a repeat writes nothing
     got = app.get(f'/api/v1/alerts/{once["alert_id"]}').json()
     assert got['status'] == 'triggered' and got['last_fired_at']
     log = app.get('/api/v1/alerts/log').json()
     assert log['unread'] == 1 and log['events'][0]['message'] == 'BBRI, 1D at 2,560'
     assert log['events'][0]['sent'] == {'toast': 'sent', 'browser': 'sent'}
+    assert log['events'][0]['data_words'] == '1D bar of Thu 17 Dec'               # ERRORS M847, UD343: the data's date, worded once
+    # A8: the stream's row carries what was sent and the sound its alert asks for (the shell plays it with a sent toast)
+    row = s.events_after(o, 0)[0]
+    assert A.event_of(row)['data_words'] == '1D bar of Thu 17 Dec'                 # the stream sends event_of(row)
+    assert row['sent'] == {'toast': 'sent', 'browser': 'sent'} and row['sound'] == NOTIFY['sound'] and row['ticker'] == 'BBRI'
     # a triggered (once) alert fires no more
-    assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star, 60) is None
+    assert s.apply({'firing_id': fid + 'b', 'alert_id': once['alert_id'], 'values': {}}, _star) is None
     assert app.post('/api/v1/alerts/log/read', headers=app.h, json={}).json() == {'read': 1}
     assert app.get('/api/v1/alerts/log').json()['unread'] == 0
     csv = app.get('/api/v1/alerts/log.csv')
@@ -154,9 +219,19 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
     # outside the owner's schedule: logged, not sent
     assert app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'custom', 'days': [7], 'from': '01:00', 'to': '01:30'}}).status_code == 200
     bar = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
-    s.apply({'firing_id': 'x1', 'alert_id': bar['alert_id'], 'values': {}}, _star, 60,
+    s.apply({'firing_id': 'x1', 'alert_id': bar['alert_id'], 'values': {}}, _star,
             now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))                     # a Thursday, 10:00 WIB
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'muted_schedule', 'browser': 'muted_schedule'}
+    # UD346 B (the user 2026-12-18: "B"): a once alert muted by its schedule is not spent; it fires again and stops when a
+    # notice reaches the person; one with every channel off stops on its firing (the Log is its only channel)
+    quiet = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'q1', 'alert_id': quiet['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))
+    assert app.get(f'/api/v1/alerts/{quiet["alert_id"]}').json()['status'] == 'active'
+    s.apply({'firing_id': 'q2', 'alert_id': quiet['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 19, 18, 10, tzinfo=timezone.utc))   # Sun 20 Dec 01:10 WIB: in the schedule
+    assert app.get(f'/api/v1/alerts/{quiet["alert_id"]}').json()['status'] == 'triggered'
+    mute = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={'toast': False, 'browser': False, 'email': False, 'sound': None})).json()
+    s.apply({'firing_id': 'q3', 'alert_id': mute['alert_id'], 'values': {}}, _star, now=datetime(2026, 12, 17, 3, tzinfo=timezone.utc))
+    assert app.get(f'/api/v1/alerts/{mute["alert_id"]}').json()['status'] == 'triggered'
 
 
 class _P:
@@ -174,7 +249,7 @@ def _star(key):
     return _P()
 
 
-def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
+def test_email_limits_per_person_none_for_everyone_and_a_lapsed_plan(app, store):
     s = A.AlertStore(store, 'beta')
     with store.connect() as c:
         c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
@@ -183,20 +258,18 @@ def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
     when = datetime(2026, 12, 17, 3, tzinfo=timezone.utc)
     sent = []
     for k in range(4):
-        s.apply({'firing_id': f'e{k}', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(emails=2), 60, now=when + timedelta(minutes=k))
+        s.apply({'firing_id': f'e{k}', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(emails=2), now=when + timedelta(minutes=k))
     for e in app.get('/api/v1/alerts/log').json()['events']:
         sent.append(e['sent']['email'])
     assert sorted(sent) == ['email_limit', 'email_limit', 'sent', 'sent']           # 2 a day for this plan
     with store.connect() as c:
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 2
-    # the shared guard below the Resend quota: everyone's alert emails of the day
-    s.apply({'firing_id': 'g1', 'alert_id': a['alert_id'], 'values': {}}, _star, 2, now=when + timedelta(minutes=9))
-    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'email_limit'
-    # the admin (no number): sent while the budget allows
-    s.apply({'firing_id': 'g2', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=when + timedelta(minutes=10))
-    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'sent'
+    # UD347 C (the user 2026-12-18): no cap for everyone together; the admin (no number) is sent however many went today
+    for k in range(3):
+        s.apply({'firing_id': f'g{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, now=when + timedelta(minutes=9 + k / 10))
+        assert app.get('/api/v1/alerts/log').json()['events'][0]['sent']['email'] == 'sent'
     # a plan that no longer holds alerts: logged, nothing sent
-    s.apply({'firing_id': 'g3', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), 60, now=when + timedelta(minutes=11))
+    s.apply({'firing_id': 'g9', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), now=when + timedelta(minutes=11))
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
 
 
@@ -208,9 +281,10 @@ def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app,
         c.execute('DELETE FROM edge_bff.email_outbox')
     a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
     assert s.apply({'firing_id': 'old-bar', 'alert_id': a['alert_id'], 'bar_time': '2026-12-17T09:05', 'late': True, 'log_only': True,
-                    'values': {}}, _star, 60) is not None
+                    'values': {}}, _star) is not None
     e = app.get('/api/v1/alerts/log').json()['events'][0]
     assert e['late'] is True and e['sent'] == {'toast': 'too_late', 'browser': 'too_late', 'email': 'too_late'}
+    assert e['data_words'] == '1D bar of Thu 17 Dec · late'
     with store.connect() as c:
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 0
 
@@ -243,6 +317,37 @@ def test_the_loop_hands_the_feed_when_it_changed_applies_firings_and_acknowledge
     assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'expired' and seen[-1][0] == []
 
 
+def test_r2_L06_the_loop_takes_every_waiting_page_at_once(app, settings, store):
+    # check round r2 L-06: the worker says `more` while more firings wait than one answer carries; edge-bff asks again at once
+    # with the acks of the page it applied, not one page every ALERT_EXCHANGE_SECONDS
+    import asyncio
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    seen = []
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            seen.append(list(acks))
+            k = len(seen)
+            if k <= 3:
+                return {'firings': [{'firing_id': f'P{k}', 'alert_id': a['alert_id'], 'values': {'close': 61}}], 'more': k < 3}
+            return {'firings': []}
+    loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+    assert loop.boot_wait == A.PAGE_SEEN_SECONDS          # r2 D-04: after a start the pages mark before the first exchange
+    loop.boot_wait = 0
+
+    async def one_tick():
+        task = asyncio.create_task(loop.run())
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if len(seen) >= 3:
+                break
+        loop.stop()
+        await task
+    asyncio.run(one_tick())
+    assert seen[:3] == [[], ['P1'], ['P2']]           # three pages in a row, each with the acks of the one before
+    assert len(app.get('/api/v1/alerts/log').json()['events']) == 3
+
+
 def test_settings_and_their_refusals(app):
     r = app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'})
     assert r.status_code == 200 and r.json()['settings'] == {'schedule': {'mode': 'market_hours'}, 'panel': 'watchlist'}
@@ -262,8 +367,417 @@ def test_without_the_worker_nothing_is_made(settings, store):
 def test_the_log_is_purged_after_90_days(app, store):
     s = A.AlertStore(store, 'beta')
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
-    s.apply({'firing_id': 'old', 'alert_id': a['alert_id'], 'values': {}}, _star, 60, now=datetime.now(timezone.utc) - timedelta(days=91))
-    s.apply({'firing_id': 'new', 'alert_id': a['alert_id'], 'values': {}}, _star, 60)
+    s.apply({'firing_id': 'old', 'alert_id': a['alert_id'], 'values': {}}, _star, now=datetime.now(timezone.utc) - timedelta(days=91))
+    s.apply({'firing_id': 'new', 'alert_id': a['alert_id'], 'values': {}}, _star)
     with store.connect() as c:
         assert A.purge_alert_events(c, 100) == 1
         assert [r['firing_id'] for r in c.execute('SELECT firing_id FROM edge_bff.alert_events').fetchall()] == ['new']
+
+
+def test_the_data_a_firing_read_is_worded_once_for_every_notice():
+    """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10): the toast, the browser
+    notification, the email and the Log say which data a firing read, in the same words (app/alerts.py data_words)."""
+    from datetime import date
+    assert A.data_words('1D', None, '2026-12-16', False) == 'Broker data of Wed 16 Dec'
+    assert A.data_words('1D', None, date(2026, 12, 16), True) == 'Broker data of Wed 16 Dec · late'
+    # UD343 (the mockup's words): a daily or longer bar by its day; an intraday bar by its time on the day it fired, by its
+    # day and time otherwise
+    fired = datetime(2026, 12, 17, 3, 30, tzinfo=timezone.utc)                       # 10:30 WIB, Thursday 17 Dec
+    assert A.data_words('15m', '2026-12-17 10:30', None, False, fired) == '15m bar of 10:30'
+    assert A.data_words('15m', '2026-12-09T10:15', None, False, fired) == '15m bar of Wed 09 Dec, 10:15'
+    assert A.data_words('1D', '2026-12-16', None, False, fired) == '1D bar of Wed 16 Dec'
+    assert A.data_words('1h', None, None, True) == 'late' and A.data_words('1h', None, None, False) == ''
+    mail = A.alert_email({'name': 'BBCA trend line break', 'ticker': 'BBCA', 'timeframe': '15m', 'trigger': 'bar'}, 'BBCA crossed the line at 9,875',
+                         fired, '2026-12-17 10:30', None, False, {'close': 9875, 'target': 9860}, 'https://edge.example')
+    # ALERTS_MOCKUP box 10: what it read in a table, a button to the Terminal on the ticker
+    for line in ('Close: 9,875', 'Compared with: 9,860', 'Data: 15m bar of 10:30', 'Trigger: Once per bar',
+                 'Open in Terminal: https://edge.example/terminal?s=BBCA'):
+        assert line in mail['text'], (line, mail['text'])
+    # ERRORS I2-13: no row repeats the name (the heading), the rows one under another, the table not inside a paragraph
+    assert 'Condition: ' not in mail['text'] and 'Close: 9,875\nCompared with: 9,860\n' in mail['text']
+    assert '<p style="margin:0 0 14px"><table' not in mail['html'] and '<div style="margin:0 0 14px"><table' in mail['html']
+    assert '<table' in mail['html'] and 'href="https://edge.example/terminal?s=BBCA"' in mail['html'] and '>Open in Terminal</a>' in mail['html']
+    flow = A.alert_email({'name': 'Net crossing', 'ticker': 'BBCA', 'timeframe': '1D', 'trigger': 'bar'}, 'Net % 13.4% crossed 12.7%',
+                         datetime(2026, 12, 17, 10, 30, tzinfo=timezone.utc), None, '2026-12-16', False)
+    assert 'Data: Broker data of Wed 16 Dec' in flow['text'] and 'Open in Terminal' not in flow['text']   # no address, no link
+
+
+def test_an_alert_with_its_own_schedule_follows_it_and_one_without_follows_the_account(app, store):
+    """UD343 (ALERTS_MOCKUP box 8): an alert's notifications may carry their own schedule; without one, the account's decides."""
+    s = A.AlertStore(store, 'beta')
+    night = {'mode': 'custom', 'days': [1, 2, 3, 4, 5, 6, 7], 'from': '00:00', 'to': '00:01'}
+    own = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False, 'schedule': night})).json()
+    assert own['notify']['schedule'] == night
+    bad = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'schedule': {'mode': 'sometimes'}}))
+    assert bad.status_code == 422 and bad.json()['error']['field'] == 'notify.schedule.mode', bad.text
+    plain = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    assert 'schedule' not in plain['notify']
+    noon = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)                         # 12:00 WIB
+    assert s.apply({'firing_id': 'own-1', 'alert_id': own['alert_id'], 'values': {}}, _star, noon) is not None
+    assert s.apply({'firing_id': 'plain-1', 'alert_id': plain['alert_id'], 'values': {}}, _star, noon) is not None
+    sent = {e['alert_id']: e['sent'] for e in app.get('/api/v1/alerts/log').json()['events']}
+    assert sent[own['alert_id']]['toast'] == 'muted_schedule'                         # its own night-only schedule
+    assert sent[plain['alert_id']]['toast'] == 'sent'                                 # the account's 24/7
+
+
+def test_the_list_names_the_kind_of_each_drawing_an_alert_reads(app, store):
+    """UD343 (the Alerts page writes "Close Crossing trend line"): the list gives each drawing condition's kind."""
+    from psycopg.types.json import Jsonb
+    app.post('/api/v1/alerts', headers=app.h, json=alert())                          # an alert first: the owner's key
+    o = owner(store)
+    with store.connect() as c:
+        c.execute("INSERT INTO edge_bff.terminal_drawings(owner_key, ticker, set_id, drawings, schema_version) VALUES (%s, 'BBRI', 'chart', %s, 1) "
+                  "ON CONFLICT (owner_key, ticker, set_id) DO UPDATE SET drawings = EXCLUDED.drawings",
+                  (o, Jsonb([{'id': 'dw_1', 'kind': 'trend-line', 'points': [{'time': '2026-12-01', 'price': 4000}, {'time': '2026-12-10', 'price': 4100}]}])))
+        cond = {'kind': 'drawing', 'subject': {'kind': 'price', 'field': 'close'}, 'op': 'crosses', 'drawing': {'set_id': 'chart', 'drawing_id': 'dw_1'}}
+        c.execute("INSERT INTO edge_bff.alerts(alert_id, owner_key, site, name, ticker, timeframe, conditions, trigger, notify) "
+                  "VALUES (%s,%s,'beta','line','BBRI','1D',%s,'bar',%s)", ('a_' + 'd' * 20, o, Jsonb([cond]), Jsonb(NOTIFY)))
+    got = next(a for a in app.get('/api/v1/alerts').json()['alerts'] if a['alert_id'] == 'a_' + 'd' * 20)
+    assert got['drawing_kinds'] == {'chart/dw_1': 'trend-line'}
+
+
+def test_a_plain_edit_keeps_the_state_and_a_stopped_alert_stays_stopped(app, store):
+    # ERRORS I-01 (the 21-item check of 2026-12-17): the Terminal's Save sends the whole form; only what changes counts
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once')).json()
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.alerts SET status='triggered', state='{\"v\": 1, \"fired\": \"2026-12-17\"}' WHERE alert_id=%s", (a['alert_id'],))
+    got = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'trigger': 'once', 'expires_at': None,
+                                                                            'notify': {**NOTIFY, 'sound': 'bell'}, 'revision': a['revision']})
+    assert got.status_code == 200, got.text
+    assert got.json()['status'] == 'triggered' and got.json()['name'] == 'Renamed'
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'fired': '2026-12-17'}
+    # ERRORS E2-04: new conditions alone (the Terminal following a pane's settings) do not run a stopped alert again
+    cond = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'rhs': {'value': 60}}}}
+    moved = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [cond], 'revision': got.json()['revision']}).json()
+    assert moved['status'] == 'triggered'
+    again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': moved['revision']}).json()
+    assert again['status'] == 'active'                                   # a real change runs it again, afresh
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+
+
+def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(app, store):
+    # ERRORS D-03: dated by the worker's detected_at; T-04: a log-only firing leaves a "once only" alert on
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'w1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=20)).timestamp() * 1000}, _star, now=now)
+    e = app.get('/api/v1/alerts/log').json()['events'][0]
+    assert e['late'] is True and abs(datetime.fromisoformat(e['fired_at']) - (now - timedelta(minutes=20))) < timedelta(seconds=2)
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'w2', 'alert_id': b['alert_id'], 'values': {}, 'detected_at': (now - timedelta(hours=2)).timestamp() * 1000}, _star, now=now)
+    e = next(x for x in app.get('/api/v1/alerts/log').json()['events'] if x['alert_id'] == b['alert_id'])
+    assert e['sent'] == {'toast': 'too_late', 'browser': 'too_late'}
+    assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'active'
+
+
+def test_r2_d01_the_stream_shows_a_firing_by_the_window_it_was_delivered_by(app, store, monkeypatch):
+    # check round r2 D-01: a firing read 15 minutes before it is applied (a worker restart, an edge-bff outage) is sent and
+    # spends a once alert, so the stream tells the shell to show it; one past the hour is logged only and shown to nobody.
+    # The shell had judged by 10 minutes of its own and dropped the first.
+    s = A.AlertStore(store, 'beta')
+    monkeypatch.setattr(A, 'page_open', lambda owner: True)
+    now = datetime.now(timezone.utc)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'd1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=15)).timestamp() * 1000}, _star, now=now)
+    e = next(x for x in app.get('/api/v1/alerts/log').json()['events'] if x['alert_id'] == a['alert_id'])
+    assert e['sent'] == {'toast': 'sent', 'browser': 'sent'} and e['late'] is True
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'
+    with store.connect() as c:
+        row = c.execute('SELECT * FROM edge_bff.alert_events WHERE firing_id=%s', ('d1',)).fetchone()
+    assert A.event_of(row, now)['show'] is True
+    assert A.event_of(row, now + timedelta(minutes=44))['show'] is True
+    assert A.event_of(row, now + timedelta(minutes=46))['show'] is False      # a tab back after the hour: the dot only
+    assert 'show' not in A.event_of(row)                                       # the Log's rows carry no such mark
+    assert A.deliverable(now - timedelta(seconds=A.LOG_ONLY_SECONDS), now) and not A.deliverable(now - timedelta(seconds=A.LOG_ONLY_SECONDS + 1), now)
+
+
+def test_a_firing_not_applied_is_handed_again_and_dropped_only_after_tries(app, settings, store, monkeypatch):
+    # ERRORS D-01: a database hiccup loses nothing: no acknowledgement until it is applied (or failed FIRING_TRIES times)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    seen, fails = [], {'n': 1}
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            seen.append(list(acks))
+            return {'firings': [{'firing_id': 'H1', 'alert_id': a['alert_id'], 'values': {}}]}
+    store_ = A.AlertStore(store, 'beta')
+    real = store_.apply
+
+    def flaky(*x, **k):
+        if fails['n']:
+            fails['n'] -= 1
+            raise RuntimeError('hiccup')
+        return real(*x, **k)
+    monkeypatch.setattr(store_, 'apply', flaky)
+    loop = A.AlertLoop(settings, store_, Client(), _star)
+    loop.once(); loop.once(); loop.once()
+    assert seen == [[], [], ['H1']]                      # not acknowledged after the failure; applied the second time
+    assert len(app.get('/api/v1/alerts/log').json()['events']) == 1
+    fails['n'] = 99
+    seen.clear()
+    for _ in range(A.FIRING_TRIES + 1):
+        loop.once()
+    assert ['H1'] in seen                                # dropped (acknowledged) after FIRING_TRIES failures in a row
+
+
+def test_the_log_counts_calendar_days_in_wib_pages_and_its_csv_is_safe(app, store):
+    # ERRORS P-07: "Today" starts at 00:00 WIB; P-02: a page with the period's total and whether older rows follow;
+    # P-11: the CSV follows the ticker and a cell a spreadsheet reads as a formula starts with '
+    noon = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)                      # 12:00 WIB
+    assert A.AlertStore.since(1, noon) == datetime(2026, 12, 17, 0, 0, tzinfo=A.WIB)
+    assert A.AlertStore.since(7, noon) == datetime(2026, 12, 11, 0, 0, tzinfo=A.WIB)
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(name='=HYPERLINK("x")', notify={**NOTIFY, 'email': False})).json()
+    now = datetime.now(timezone.utc)
+    for k in range(3):
+        s.apply({'firing_id': f'p{k}', 'alert_id': a['alert_id'], 'values': {}}, _star, now=now - timedelta(minutes=k))
+    got = app.get('/api/v1/alerts/log?days=1').json()
+    assert got['total'] == 3 and got['more'] is False and len(got['events']) == 3
+    older = app.get(f'/api/v1/alerts/log?days=1&before={min(e["event_id"] for e in got["events"][:2])}').json()['events']
+    assert len(older) == 1
+    csv_text = app.get('/api/v1/alerts/log.csv?days=1&ticker=BBRI').text
+    assert '\'=HYPERLINK' in csv_text and csv_text.count('\n') == 4
+    assert app.get('/api/v1/alerts/log.csv?days=1&ticker=AAAQ').text.count('\n') == 1
+    assert app.get('/api/v1/alerts/log.csv?days=1&ticker=bad!').status_code == 422
+    # ERRORS P2-08: the Log page's search goes with the CSV (name, ticker, message; case not counted)
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=hyperlink').text.count('\n') == 4
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=nothing-like-it').text.count('\n') == 1
+    assert app.get('/api/v1/alerts/log.csv?days=1&q=' + 'x' * 101).status_code == 422
+
+
+def test_without_an_edge_page_open_a_toast_is_not_sent_and_a_once_alert_reads_on(app, store, monkeypatch):
+    # ERRORS D2-04, D2-05 (the re-check of 2026-12-18): no page with the stream open: toast and browser are "no_page" and a
+    # once alert is not spent (UD346 B); one whose only channel can never send (an email with no address) stops
+    s = A.AlertStore(store, 'beta')
+    monkeypatch.setattr(A, 'page_open', lambda owner, now=None: False)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'np1', 'alert_id': a['alert_id'], 'values': {}}, _star)
+    e = app.get('/api/v1/alerts/log').json()['events'][0]
+    assert e['sent'] == {'toast': 'no_page', 'browser': 'no_page'}
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'active'
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email=NULL")
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={'toast': False, 'browser': False, 'email': True, 'sound': None})).json()
+    s.apply({'firing_id': 'np2', 'alert_id': b['alert_id'], 'values': {}}, _star)
+    assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'triggered'
+    # the page marks itself while its stream is open
+    monkeypatch.undo()
+    A._pages_seen['someone'] = time.monotonic()
+    assert A.page_open('someone') and not A.page_open('nobody')
+
+
+def test_r2_d02_a_schedule_takes_its_end_minute_whole():
+    # check round r2 D-02: a schedule to 16:30 holds 16:30:08 (the day's closing bar is read seconds after 16:30:00); the
+    # minute after it does not. The same for the market hours' end (17:15) and a start minute.
+    wib = lambda h, mi, se=0: datetime(2026, 12, 17, h, mi, se, tzinfo=A.WIB)          # a Thursday
+    custom = {'schedule': {'mode': 'custom', 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '16:30'}}
+    assert A.in_schedule(custom, wib(16, 30, 8)) and A.in_schedule(custom, wib(16, 30, 59)) and A.in_schedule(custom, wib(9, 0, 0))
+    assert not A.in_schedule(custom, wib(16, 31, 0)) and not A.in_schedule(custom, wib(8, 59, 59))
+    market = {'schedule': {'mode': 'market_hours'}}
+    assert A.in_schedule(market, wib(17, 15, 40)) and not A.in_schedule(market, wib(17, 16, 0))
+
+
+def test_r2_d06_an_alert_email_that_ends_unsent_turns_its_log_row(app, store):
+    # check round r2 D-06: "sent" for an email meant queued; when its outbox row fails after the last try (or is
+    # suppressed), the firing's Log row says so; other emails and other firings are left alone
+    from app import mailer
+    s = A.AlertStore(store, 'beta')
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': True})).json()
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'm1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000}, _star, now=now)
+    with store.connect() as c:
+        ev = c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('m1',)).fetchone()['sent']
+    assert ev['email'] == 'sent'                                         # queued
+    out = mailer.OutboxStore(store)
+    for _ in range(len(mailer.BACKOFF_SECONDS) + 1):
+        with store.connect() as c:
+            c.execute("UPDATE edge_bff.email_outbox SET next_at=now() WHERE purpose='alert' AND status='pending'")
+        row = out.claim()
+        assert row is not None and row['purpose'] == 'alert'
+        out.failed(row)
+    with store.connect() as c:
+        assert c.execute("SELECT status FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['status'] == 'failed'
+        ev = c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('m1',)).fetchone()['sent']
+    assert ev['email'] == 'email_failed' and ev['toast'] in ('sent', 'no_page')
+    # a key that is not an alert's, or a firing whose email went, is not touched
+    with store.connect() as c:
+        A.alert_email_unsent(c, 'ticket:abc', 'failed')
+        A.alert_email_unsent(c, 'alert:a_x:hash:not-a-time', 'failed')
+
+
+def test_r2_e04_a_state_from_before_an_edit_is_not_saved_onto_the_edited_alert(app, store):
+    # check round r2 E-04: the worker's state (and a firing's) read under the old definition, brought by an exchange that
+    # began before the person edited the alert, is not saved onto it: it keeps the state its edit set
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False})).json()
+    started = s.db_now()
+    moved = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar_close', 'revision': a['revision']})
+    assert moved.status_code == 200, moved.text
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-17'}}, since=started) == 0
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'e4', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000,
+             'state': {'v': 1, 'seen': '2026-12-17', 'fired': '2026-12-17'}}, _star, now=now, since=started)
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+    # an exchange that began after the edit saves as before
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, since=s.db_now()) == 1
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}) == 1
+
+
+def test_r2_d04_after_a_start_the_loop_waits_for_the_pages_before_its_first_exchange(settings, store):
+    import asyncio
+    # check round r2 D-04: a firing waiting in the worker when edge-bff starts was applied before any tab had reconnected,
+    # so it was "no_page" though a tab was open; the first exchange now waits for the pages to mark (PAGE_SEEN_SECONDS)
+    calls = []
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            calls.append(time.monotonic())
+            return {'firings': []}
+    loop = A.AlertLoop(settings, A.AlertStore(store, 'beta'), Client(), _star)
+    loop.boot_wait = 0.3
+
+    async def run():
+        t0 = time.monotonic()
+        task = asyncio.create_task(loop.run())
+        await asyncio.sleep(0.15)
+        assert not calls, 'no exchange before the pages had time to mark'
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if calls:
+                break
+        loop.stop()
+        await task
+        assert calls and calls[0] - t0 >= 0.3
+    asyncio.run(run())
+
+
+def test_ud467_next_open_of_market_hours_and_a_custom_window():
+    # UD467 (the user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya"; Custom: "Pilihan 1, Custom ikut aturan A")
+    wib = lambda d, h, mi, se=0: datetime(2026, 12, d, h, mi, se, tzinfo=A.WIB)        # Dec 2026: Fri 18, Sat 19, Mon 21
+    market = {'schedule': {'mode': 'market_hours'}}
+    assert A.next_open(market, wib(18, 19, 5)) == wib(21, 8, 45)                          # Friday evening -> Monday 08:45
+    assert A.next_open(market, wib(17, 19, 5)) == wib(18, 8, 45)                          # Thursday evening -> Friday 08:45
+    assert A.next_open(market, wib(21, 7, 0)) == wib(21, 8, 45)                           # Monday before the open: that day
+    assert A.next_open(market, wib(21, 10, 0)) == wib(21, 10, 0)                          # inside: at once
+    custom = {'schedule': {'mode': 'custom', 'days': [2, 4], 'from': '09:00', 'to': '12:00'}}
+    assert A.next_open(custom, wib(17, 19, 5)) == wib(22, 9, 0)                           # Thu evening -> Tue 09:00
+    assert A.next_open(custom, wib(22, 8, 0)) == wib(22, 9, 0)
+    assert A.next_open({}, wib(18, 23, 0)) == wib(18, 23, 0)                              # 24/7: always open
+
+
+def test_ud467_a_flow_firing_out_of_the_schedule_is_held_and_sent_when_it_opens(app, store, monkeypatch):
+    # check round r2 D-03: a firing that read broker data in the evening, under Market hours, is held (logged now, its
+    # channels `deferred`), not sent to the page's stream, and sent at the next opening: toast and browser to an open page,
+    # the email queued, a "once only" alert spent then; a price firing out of the schedule stays muted
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+    app.put('/api/v1/alerts/settings', headers=app.h, json={'schedule': {'mode': 'market_hours'}})
+    s = A.AlertStore(store, 'beta')
+    wib = lambda d, h, mi: datetime(2026, 12, d, h, mi, tzinfo=A.WIB)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once')).json()
+    evening = wib(18, 19, 5)                                                      # Friday, after the broker data
+    s.apply({'firing_id': 'h1', 'alert_id': a['alert_id'], 'data_date': '2026-12-18', 'values': {'close': 4600},
+             'detected_at': evening.timestamp() * 1000}, _star, now=evening)
+    with store.connect() as c:
+        row = c.execute('SELECT * FROM edge_bff.alert_events WHERE firing_id=%s', ('h1',)).fetchone()
+        owner = row['owner_key']
+    assert row['sent'] == {'toast': 'deferred', 'browser': 'deferred', 'email': 'deferred'}
+    assert row['deliver_at'] == wib(21, 8, 45)
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'active'        # held: not spent yet
+    assert s.events_after(owner, 0) == []                                                 # not on the page's stream yet
+    with store.connect() as c:
+        assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 0
+    # a price firing out of the schedule: muted, as before
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    s.apply({'firing_id': 'p1', 'alert_id': b['alert_id'], 'bar_time': '2026-12-18', 'values': {'close': 4600},
+             'detected_at': evening.timestamp() * 1000}, _star, now=evening)
+    with store.connect() as c:
+        p1 = c.execute('SELECT sent, deliver_at FROM edge_bff.alert_events WHERE firing_id=%s', ('p1',)).fetchone()
+    assert p1['sent'] == {'toast': 'muted_schedule', 'browser': 'muted_schedule', 'email': 'muted_schedule'} and p1['deliver_at'] is None
+    # Monday 08:44: nothing yet; 08:45: sent
+    assert s.deliver_due(_star, now=wib(21, 8, 44)) == 0
+    assert s.deliver_due(_star, now=wib(21, 8, 45)) == 1
+    with store.connect() as c:
+        sent = c.execute('SELECT * FROM edge_bff.alert_events WHERE firing_id=%s', ('h1',)).fetchone()
+        assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 1
+    assert sent['sent'] == {'toast': 'sent', 'browser': 'sent', 'email': 'sent'}
+    assert sent['event_id'] > row['event_id'] and sent['deliver_at'] == wib(21, 8, 45)      # a new id: the stream sends it now
+    got = {r['event_id']: r for r in s.events_after(owner, 0)}
+    assert sent['event_id'] in got and row['event_id'] not in got                        # (the muted price row is there too)
+    assert A.event_of(got[sent['event_id']], wib(21, 8, 50))['show'] is True             # within the hour from its sending
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'     # spent when it reached the person
+    assert s.deliver_due(_star, now=wib(21, 9, 0)) == 0                                   # sent once
+
+
+def test_ud467_a_held_firing_whose_alert_stopped_or_whose_custom_window_moved(app, store, monkeypatch):
+    s = A.AlertStore(store, 'beta')
+    wib = lambda d, h, mi: datetime(2026, 12, d, h, mi, tzinfo=A.WIB)
+    custom = {'mode': 'custom', 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '12:00'}
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False, 'schedule': custom})).json()
+    evening = wib(17, 19, 5)                                                              # Thursday evening
+    s.apply({'firing_id': 'c1', 'alert_id': a['alert_id'], 'data_date': '2026-12-17', 'values': {},
+             'detected_at': evening.timestamp() * 1000}, _star, now=evening)
+    with store.connect() as c:
+        assert c.execute('SELECT deliver_at FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['deliver_at'] == wib(18, 9, 0)
+    # the person moves the alert's window to the afternoon before it opens: held to the new opening
+    moved = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'notify': {**NOTIFY, 'email': False, 'schedule': {**custom, 'from': '13:00', 'to': '15:00'}}, 'revision': a['revision']}).json()
+    assert s.deliver_due(_star, now=wib(18, 9, 0)) == 0
+    with store.connect() as c:
+        assert c.execute('SELECT deliver_at FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['deliver_at'] == wib(18, 13, 0)
+    # paused before then: not sent
+    app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': moved['revision']})
+    assert s.deliver_due(_star, now=wib(18, 13, 0)) == 1
+    with store.connect() as c:
+        assert c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['sent'] == {'toast': 'stopped', 'browser': 'stopped'}
+
+
+def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
+    # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the worker hands each state with the alert's revision it read under; edge-bff saves
+    # it only onto that revision, so an edit made meanwhile keeps its own state, and the worker's next hand-over (the new
+    # revision) is saved; the feed carries each alert's revision
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    assert [r['revision'] for r in s.feed() if r['alert_id'] == a['alert_id']] == [a['revision']]
+    renamed = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'revision': a['revision']}).json()
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-17'}}, revs={a['alert_id']: a['revision']}) == 0     # an older revision
+    assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, revs={a['alert_id']: renamed['revision']}) == 1
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'seen': '2026-12-18'}
+
+
+def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_the_worker(app, store):
+    """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names the chart's
+    indicator each source was read from; edge-bff checks and keeps it, the worker never sees it (its check, its feed), and a
+    layout's deletion counts the alerts that name one of its indicators."""
+    from app import drawing_sets
+    lay = 'lay_' + 'a' * 32
+    src = [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': lay}]
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[{**RSI_CROSS, 'src': src}]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert 'src' not in app.calls[-1]['conditions'][0]                          # the worker's check reads the test alone
+    assert a['conditions'][0]['src'] == src and app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['conditions'][0]['src'] == src
+    assert 'src' not in A.AlertStore(store, 'beta').feed()[0]['conditions'][0]  # nor does its feed
+    # a change of the conditions (the Terminal following the indicator's new settings) keeps it
+    moved = {**RSI_CROSS, 'test': {**RSI_CROSS['test'], 'signal': {**RSI_CROSS['test']['signal'], 'lhs': {**RSI_CROSS['test']['signal']['lhs'], 'params': {'length': 21}}}}, 'src': src}
+    r = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'conditions': [moved], 'revision': a['revision']})
+    assert r.status_code == 200, r.text
+    assert r.json()['conditions'][0]['src'] == src and r.json()['conditions'][0]['test']['signal']['lhs']['params'] == {'length': 21}
+    with store.connect() as c:
+        assert drawing_sets.alerts_reading(c, owner(store), lay) == 1 and drawing_sets.alerts_reading(c, owner(store), 'lay_' + 'b' * 32) == 0
+
+    def field(cond):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond]))
+        return r.status_code, r.json()['error'].get('field')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.rhs', 'iid': '0123456789abcdef'}]}) == (422, 'conditions[0].src[0].at')   # a value, not a source
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': 'XYZ'}]}) == (422, 'conditions[0].src[0].iid')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'layout_id': 'mine'}]}) == (422, 'conditions[0].src[0].layout_id')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
+    assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')

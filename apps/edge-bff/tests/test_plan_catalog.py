@@ -343,7 +343,10 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # + terminal.multichart and terminal.charts_max (20261215_055, EXEC-TERMINAL-MULTICHART step 1.6)
     # + terminal.live_streams (20261216_051, EXEC-SYNC-15DES SY15 "Opsi A")
     # + terminal.alerts, terminal.alerts_max, terminal.alert_emails_day (20261217_011, EXEC-TERMINAL-ALERTS)
-    assert len(rows) == 77                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    # + alerts.view, alerts.teaser (20261217_013, EXEC-TERMINAL-ALERTS A8: the Alerts tab)
+    # + pattern_scan.view (20261217_021, EXEC-CHART-PATTERNS F3: the Pattern Scan tab; ERRORS M852, the two counts met on main)
+    # + terminal.line_alerts_max (20261218_030, EXEC-ALERT-LINE-GAP UD465; ERRORS M956: the count was left at 80)
+    assert len(rows) == 81                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
     # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,

@@ -1,6 +1,11 @@
 /* EXEC-CORP-ACTION F5: every text the Corporate Actions page shows, in plain English (the EDGE pages' language; the shell's
    own words are static/edge-labels.js). The reasons a Remarks figure is hidden follow CORP_ACTION_FORMULAS.md section 6,
    one sentence per status, so a viewer reads why a dash stands where a figure could be. */
+/** UD436 "B" (the user 2026-12-18): the History panel's head holds its count and the type switch on one line at every laptop
+    width; a narrow panel (244 px from 1,181 px, ca-check1 V-1) leaves out the count's last words, which stay in its title and
+    are read aloud (corp_actions.css "UD436"). [the words always shown, the words a narrow panel leaves out] */
+const histParts = (n: number): [string, string] => [`History · ${n}`, ` event${n === 1 ? '' : 's'}`];
+const loadingParts: [string, string] = ['History · loading', ' earlier events'];
 export const W = {
   page: {
     title: 'Corporate Actions',
@@ -133,8 +138,12 @@ export const W = {
   },
   hist: {
     title: 'History', none: 'No stock selected', noneBody: ['Nothing to show', 'No event matches the current filters, so no stock is selected.'],
-    count: (n: number) => `History · ${n} event${n === 1 ? '' : 's'}`,
-    sel: 'Selected types', all: 'All types', aria: 'Types in the history',
+    count: (n: number) => histParts(n).join(''), countParts: histParts,
+    /* UD436 "B": the switch's labels are short ("Selected types", "All types" made the head break onto two lines at 1,181 to
+       1,272 px, and at every width with a count of two digits); the full meaning is each choice's name and title */
+    sel: 'Selected', all: 'All', selName: 'Selected types', allName: 'All types', aria: 'Types in the history',
+    selTip: 'Selected types: the types ticked in the Types panel, and those of this stock\'s rows the table shows',
+    allTip: 'All types: every corporate action of this stock on record',
     scope: 'All dates · not limited by Period, Status or search',
     upcoming: 'Upcoming',
     empty: (all: boolean, tk: string) => [`No ${all ? '' : 'selected '}corporate action on record`, all ? '' : `Switch to All types to see every event of ${tk}.`],
@@ -142,6 +151,7 @@ export const W = {
     back: 'Back to the list', backTip: 'Return to the selected event in the list',
     terminal: (tk: string) => `Open ${tk} in Terminal`,
     termSet: (tk: string) => `${tk} is set for the Terminal: open the Terminal tab to see it.`,
+    fold: 'Hide the History panel', unfold: 'Show the History panel', unfoldOf: (tk: string | null) => `Show the History panel${tk ? ' of ' + tk : ''}`,
   },
   custom: { aria: 'Custom period', from: 'Key date from', to: 'to', cancel: 'Cancel', apply: 'Apply', order: 'The start date is after the end date.', full: 'Enter a full date.', empty: 'Enter a start date, an end date or both.' },
   foot: (n: string, s: string, o: string) => `Source: Stockbit corporate actions loaded into EDGE; ${n} events of ${s} stocks and ${o} tickers outside EDGE's stock list. The source gives no announcement date: "Key date" is the event's own date. Yield and premium use the price traded that day for a past event and the last close for an upcoming or running one, and show only where that price is certain. Not a buy or sell signal.`,
@@ -150,7 +160,7 @@ export const W = {
   older: {
     loading: 'Loading earlier events',
     failed: ['The earlier events could not be read', 'The recent events above are complete. Try again in a minute.'] as [string, string],
-    histCount: 'History · loading earlier events',
+    histCount: loadingParts.join(''), histCountParts: loadingParts,
   },
   err: {
     offline: 'The Corporate Actions page could not reach EDGE. Check the connection, then try again.',

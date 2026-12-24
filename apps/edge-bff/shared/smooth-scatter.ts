@@ -219,8 +219,9 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
           ctx.stroke(); ctx.setLineDash([]) }
         if (!labels) { ctx.globalAlpha = 1; continue }
         if (o.mark && a === 'x') { ctx.globalAlpha = al; ctx.strokeStyle = colour(o.mark[1]); ctx.beginPath(); ctx.moveTo(Math.round(p) + 0.5, P.B); ctx.lineTo(Math.round(p) + 0.5, P.B + o.mark[0]); ctx.stroke() }
-        const t = o.fmt(v), al2 = a === 'x' ? (o.align ? o.align(v) : 'middle') : 'end', bx = a === 'x' ? p : o.at, by = a === 'x' ? o.at : p + (o.dy ?? 3.5);
-        const tw = widthOf(font(o.font || '10.5px'), t), l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
+        const t = o.fmt(v), al2 = a === 'x' ? (o.align ? o.align(v) : 'middle') : 'end', by = a === 'x' ? o.at : p + (o.dy ?? 3.5);
+        // a number in the middle of a tick at the chart's edge stays whole inside the canvas (EXEC-REFINE-23DEC D14, KS-01: "100%" read "100")
+        const tw = widthOf(font(o.font || '10.5px'), t), bx = a !== 'x' ? o.at : al2 === 'middle' ? Math.max(tw / 2 + 1, Math.min(L.W - tw / 2 - 1, p)) : p, l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
         const b = { a, k: (+v.toPrecision(10)).toString(), x0: l, y0: by - 9, x1: l + tw, y1: by + 2 }; L.boxes.push(b);
         if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else { setText({ font: o.font }); drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a }) }
         drawn.ticks[a].push([v, t, al, p]);

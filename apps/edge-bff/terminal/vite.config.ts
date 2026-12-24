@@ -1,18 +1,21 @@
 import { defineConfig, type Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { labAlias, labProbe, releaseFilter } from '../shared/release-filter.mjs';
+import { DRAWING_FORMATTERS, DRAWING_PATCHES } from './drawing-patches.mjs';
 
 /* The reference page inlines lightweight-charts-drawing 0.6.2 with one change: its accent colour "#1e53e5" is "#171717"
    (selection handles and default ink follow the terminal's black). The same one-constant patch is applied to the npm
    build here; the build fails if the constant is not found exactly once (a library upgrade must be re-checked). */
 function drawingInk(): Plugin {
-  const from = 'const Eo = "#1e53e5";', to = 'const Eo = "#171717";';
   return {
     name: 'terminal-drawing-ink',
     transform(code, id) {
       if (!/lightweight-charts-drawing[\\/]dist[\\/]lightweight-charts-drawing\.es\.js$/.test(id)) return null;
-      if (code.split(from).length !== 2) throw new Error('lightweight-charts-drawing: accent constant not found exactly once');
-      return { code: code.replace(from, to), map: null };
+      for (const [what, from, to] of DRAWING_PATCHES as [string, string, string][]) {
+        if (code.split(from).length !== 2) throw new Error(`lightweight-charts-drawing: ${what} not found exactly once`);
+        code = code.replace(from, to);
+      }
+      return { code: DRAWING_FORMATTERS + code, map: null };
     }
   };
 }
@@ -53,7 +56,9 @@ export function terminalConfig({ lab = false } = {}) {
     /* '@edge-lab-algo' (FUTURE_PLAN EDGE-ALGO-FLOW): the EDGE algo of the Flow Timeline (app/algo/), the lab build only, apart
        from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a page
        module (its stylesheet, the DOM) must not reach them */
-    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)) } },
+    resolve: { alias: { ...labAlias({ lab }), '@edge-lab-algo': fileURLToPath(new URL(lab ? './src/app/algo/index.ts' : './src/lab/none.ts', import.meta.url)),
+      /* EXEC-REFINE-23DEC D26: the band candles (app/bandCandles/), the lab build only, joined the same way */
+      '@edge-lab-bands': fileURLToPath(new URL(lab ? './src/app/bandCandles/index.ts' : './src/lab/none.ts', import.meta.url)) } },
     optimizeDeps: { exclude: ['lightweight-charts-drawing'] },
     build: { outDir: lab ? '../static/terminal-app-lab' : '../static/terminal-app', emptyOutDir: true, assetsDir: 'assets',
              sourcemap: false, target: 'es2022', cssCodeSplit: false, rollupOptions: { output: { format: 'iife' as const, inlineDynamicImports: true } } },

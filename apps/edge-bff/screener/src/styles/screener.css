@@ -81,10 +81,10 @@
   color-scheme:light;
 }
 :root.dark,:root[data-theme="dark"]{
-  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
-  --border:#262626; --border-2:#333333;
-  --text:#ededed; --text-2:#b4b4b4; --text-3:#8a8a8a;
-  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --bg:#141414; --surface:#212121; --surface-2:#282828; --hover:#2f2f2f; --sel:#363636;
+  --border:#3f3f3f; --border-2:#4b4b4b;
+  --text:#f0f0f0; --text-2:#c8c8c8; --text-3:#a0a0a0;
+  --green:#45d497; --green-bg:rgba(69,212,151,.12); --red:#ff6b70; --red-bg:rgba(255,107,112,.12);
   --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
   --green-tag:var(--green); --red-tag:var(--red); --blue-tag:var(--blue); --amber-tag:var(--amber);
   --violet:#bf7af0; --navy:#7d9bff;
@@ -288,6 +288,7 @@ body.has-pv .page{max-width:1736px;grid-template-columns:minmax(0,1fr) 360px}
 .builder-b{padding:0 var(--s-8) var(--s-8);display:grid;gap:10px}
 .adder{position:relative}
 .adder .searchbox{height:36px}
+@media (max-width:720px){.adder .ph-l{display:none}}   /* the examples only where they read whole (KS-01) */
 .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);max-height:380px;overflow:auto;padding:6px}
 .suggest[hidden]{display:none}
 .suggest .hd{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;padding:8px 9px 4px}
@@ -440,7 +441,7 @@ th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-we
 .mc.cus{border-color:var(--blue)}
 .mc.off{background:var(--surface-2)} .mc.off b{color:var(--text-3)}
 .mc .mrow{display:flex;align-items:center;gap:6px;min-width:0}
-.mc .mrow b{flex:1;min-width:0;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .mrow b{flex:1;min-width:0;font-weight:600;font-size:12px;line-height:1.35;overflow-wrap:break-word}   /* the whole name, on two lines where the card is narrow (KS-01) */
 .mc .cdot{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
 .mc .sw{transform:scale(.85);transform-origin:right center}
 .mc .mx{width:20px;height:20px;margin-right:-4px}
@@ -639,11 +640,15 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 
 /* universe card: one slim strip across the full width */
 #cardU{display:flex;flex-wrap:wrap;align-items:stretch}
-#cardU .toolbar{flex:0 0 auto;padding:var(--s-3) var(--s-6);gap:var(--s-3);flex-wrap:nowrap}
+/* the filter row breaks to a second line when the window is narrower than it (EXEC-REFINE-23DEC D14, KNOWN SLOP KS-04: with
+   the Timeframe field it ran under the Filters rail and past the screen at 1152 px) */
+#cardU .toolbar{flex:0 1 auto;max-width:100%;padding:var(--s-3) var(--s-6);gap:var(--s-3);flex-wrap:wrap}
 #cardU .qf{height:var(--h-md);min-width:0;flex-direction:row;align-items:center;gap:var(--s-3);padding:0 26px 0 var(--s-5)}
 #cardU .qf span{font-size:var(--fs-sm)}
 #cardU .qf .ico{top:50%;margin-top:-7px}
 #cardU .toolbar .btn,#cardU .toolbar .na-btn{height:var(--h-md)}
+/* the two buttons after the fields break to the second line together (KS-36: "Not available yet" went alone at 1216-1376 px) */
+#cardU .toolbar .tb-more{display:inline-flex;align-items:center;gap:var(--s-3)}
 #cardU .chipbar{flex:1 1 360px;min-width:0;min-height:0;border-top:0;border-left:1px solid var(--border);padding:var(--s-3) var(--s-6);gap:var(--s-3)}
 #cardU .fchip,#cardU .chip{height:24px}
 /* min-width 0: the row never grows past the card (which clips it); on a phone the category tabs scroll instead */
@@ -797,7 +802,9 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ---------- results card: column header is the first row; count, filter, near misses and preview sit in the footer with
    the pager. DOM order is unchanged (the page delegates events from #resPane / #resTools), only the boxes are re-laid. ---------- */
 @media (min-width:901px){
-  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(140px,1fr) auto auto;
+  /* EXEC-REFINE-17DEC RF21 (KS-01 at a laptop width): the results filter is at least as wide as its words, "Filter these
+     results" (at 1184-1216 px its column gave it 160 px, the words cut) */
+  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(184px,1fr) auto auto;
     grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-6)}
   #cardR .tbl-meta,#resPane,#resPane>.tbl-foot{display:contents}
   #resPane>*{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0}
@@ -816,18 +823,20 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #resPane>.tbl-foot>.acts .sel{height:var(--h-sm)}
   /* narrower centre pane: two footer rows (count · filter · tools / showing · pager) */
   @container (max-width:980px){
-    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(160px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
+    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(184px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
     #resMeta{grid-column:1;padding:var(--s-4) 0 var(--s-2) var(--s-8)}
-    #cardR .tsearch{grid-column:2;width:100%;margin-top:var(--s-2)}
-    #resTools{grid-column:3;padding:var(--s-2) var(--s-8) 0 0}
+    /* EXEC-REFINE-17DEC RF21: the pane is the container these rules read, so its own columns above stay the five of the
+       wide footer; the filter and the tools span them (the filter sat in a 126 px column, its words cut at 1184-1248 px) */
+    #cardR .tsearch{grid-column:2/4;width:100%;margin-top:var(--s-2)}
+    #resTools{grid-column:4/-1;padding:var(--s-2) var(--s-8) 0 0}
     #resPane>.tbl-foot>span{grid-row:3;grid-column:1;padding:var(--s-2) 0 var(--s-4) var(--s-8)}
     #resPane>.tbl-foot>.acts{grid-row:3;grid-column:2/-1;justify-self:end;padding-bottom:var(--s-2)}
   }
   @container (max-width:640px){
     #cardR .main-pane{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto}
     #resMeta{grid-column:1/-1}
-    #cardR .tsearch{grid-row:3;grid-column:1;width:auto;margin-left:var(--s-8)}
-    #resTools{grid-row:3;grid-column:2}
+    #cardR .tsearch{grid-row:3;grid-column:1/4;width:auto;margin-left:var(--s-8)}
+    #resTools{grid-row:3;grid-column:4/-1;padding-right:var(--s-8)}
     #resPane>.tbl-foot>span{grid-row:4}
     #resPane>.tbl-foot>.acts{grid-row:4}
   }
@@ -946,6 +955,14 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 :focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:1px}
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text) !important;color:var(--surface) !important;box-shadow:none !important}
 .seg button:focus-visible{outline-offset:-1px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.35}
 input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
@@ -989,6 +1006,8 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 #cardC .mc>select.sel{height:28px;font-size:var(--fs-12)}
 #cardC .mc .vrow{gap:var(--s-3)}
 #cardC .mc .vrow .inp{width:64px;height:26px;font-size:var(--fs-12);padding:0 var(--s-3)}
+/* EXEC-ALERT-LINE-GAP: a gap card's unit select beside its amount, the row's own height */
+#cardC .mc .vrow .sel{height:26px;font-size:var(--fs-12);padding:0 var(--s-3)}
 #cardC .mc .vrow .unit{font-size:var(--fs-xs)}
 #cardC .mc .cnt{font-size:var(--fs-xs)}
 
@@ -1385,6 +1404,8 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
 #cardC .builder-h{column-gap:4px}
 #cardC .builder-h .logic{flex:1 1 180px;min-width:0;flex-wrap:wrap;gap:4px;row-gap:4px}
 #cardC .builder-h .logic .seg button{padding:0 5px}
+/* the count and its words break to the next line together (KS-36: "of 2 active" stood alone under Match) */
+#cardC .builder-h .logic .lg-n{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #cardC .builder-h [data-act="clearconds"]{flex:none;margin-left:auto;align-self:flex-start;height:28px;padding:0 5px;color:var(--text-2)}
 #cardC .builder-h [data-act="clearconds"]:hover:not(:disabled){color:var(--red-tag);background:var(--red-bg);box-shadow:none}
 
@@ -1583,6 +1604,20 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .qnm .qside{font-size:var(--fs-xs)}
 .qpop>strong .qside{margin-left:4px;font-size:var(--fs-2xs)}
 .mc .mrow .pill.qside{flex:none;height:18px;padding:0 6px;font-size:var(--fs-2xs)}
+/* a card's name keeps its room (EXEC-REFINE-23DEC D14, KNOWN SLOP KS-01: "Piercing Line" read "P…" at 1152 px): in a narrow
+   builder a pattern's side goes under the name (164 px: the dot, the timeframe, the switch, the remove button and their
+   gaps); in a phone's half-width card the name has its own line, the controls the next one */
+.mc .mrow:has(>.sw){container-type:inline-size;flex-wrap:wrap;row-gap:var(--s-2)}
+.mc .mrow:has(>.qside):has(>select.ctf)>b{flex:1 1 90px}
+@container (max-width:300px){
+  .mc .mrow:has(>.qside):has(>select.ctf)>b{flex-basis:calc(100cqw - 164px)}
+  .mc .mrow:has(>.qside):has(>select.ctf)>.qside{order:9;margin-left:0}
+}
+@container (max-width:200px){
+  .mc .mrow:has(>.sw)>b{flex:1 1 calc(100cqw - 20px)!important}
+  .mc .mrow:has(>.sw)>.iconbtn{margin-left:auto}
+}
+.mc .mrow:has(>.qside):has(>select.ctf){column-gap:4px}
 .pill.qside.s-bullish{background:var(--green-bg)} .pill.qside.s-bearish{background:var(--red-bg)}
 /* the timeframe: shown as in the reference, never chosen (the data is daily) */
 .tf-seg.tf-add{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:2px;border-radius:var(--r-md);background:var(--sel);cursor:default;user-select:none}
@@ -1733,6 +1768,10 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 /* U3 (audit): the rows follow the list's own width, not the screen's: denser below 1000 px of list, stacked below 820 px,
    so a window made narrower never scrolls sideways */
 #acl{container:qlist / inline-size}
+/* the check of 2026-12-23 (KS-02, KS-04): two boxes wider than the column ran over each other and under Add (EDGE Divergence: "Swing
+   Detection Mode" and "within 5 1h bars"). The second goes under the first and a chosen option shows whole, as on the Backtest (C3) */
+.qrow>.rr.qt{flex-wrap:wrap;row-gap:4px;min-width:0}
+.qrow .rr.qt .qbox>.sel{max-width:100%;flex:0 1 auto}
 @container qlist (max-width:1000px){
   .qcols,.qrow{grid-template-columns:minmax(150px,1fr) 156px 150px 252px 72px}
   .tf-add span{padding:0 3px}
@@ -1817,6 +1856,8 @@ div.bpk-o{min-height:38px;box-sizing:border-box}   /* a chosen row's height (its
 .flist[hidden]{display:none}
 #cardU .chipbar{flex:1 1 400px}
 #cardU .chipbar>span:first-child,#cardU .chipbar .ucount{white-space:nowrap;flex:none}
+/* on a phone the count is never cut (D14): the row's label stays for screen readers only */
+@media (max-width:430px){#cardU .chipbar>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* EXEC-SCREENER-TABLE-LOOK (user 2026-11-08/09): A, a near-miss row marked by a small dot after its ticker; B, a
    condition's header on two lines centred both ways (name, then rule and chip); C, the header's toolbar */
 .neard{display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;background:var(--amber,#f59e0b);vertical-align:middle}

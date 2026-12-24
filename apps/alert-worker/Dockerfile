@@ -8,6 +8,10 @@
 FROM node:22-slim
 
 ENV NODE_ENV=production
+# glibc keeps a memory arena per thread (8 per CPU), each holding freed pages back; two arenas keep the process's
+# resident memory nearer what it holds (the load test of 2026-12-18: 30 MB less at 10,000 alerts, the same time), and
+# Railway bills the resident memory
+ENV MALLOC_ARENA_MAX=2
 WORKDIR /app
 COPY apps/alert-worker/package.json ./apps/alert-worker/package.json
 COPY apps/alert-worker/src ./apps/alert-worker/src
@@ -16,10 +20,14 @@ COPY apps/edge-bff/screener/scripts/build-screener-registry.mjs ./apps/edge-bff/
 COPY apps/edge-bff/backtest/src/core ./apps/edge-bff/backtest/src/core
 COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
 COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
+COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
+COPY apps/edge-bff/shared/alert-output-kinds.json ./apps/edge-bff/shared/alert-output-kinds.json
 # the weekly and monthly candles: the Terminal's own rule (aggregateRows)
 COPY apps/edge-bff/terminal/src/data/timeframe.ts ./apps/edge-bff/terminal/src/data/timeframe.ts
+# its bar key (barKey) is read from the shared price-file reader since EXEC-CHART-PATTERNS CP70 B (ERRORS M922)
+COPY apps/edge-bff/shared/price-rows.ts ./apps/edge-bff/shared/price-rows.ts
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
 COPY apps/edge-bff/shared/alert-geometry.ts ./apps/edge-bff/shared/alert-geometry.ts
 COPY apps/backtest-worker/package.json ./apps/backtest-worker/package.json

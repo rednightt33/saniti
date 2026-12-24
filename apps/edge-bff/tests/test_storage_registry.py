@@ -29,12 +29,23 @@ ENTRY = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(
 # calls whose key is a value made elsewhere: (file, argument text) -> the keys it reaches, each also found by the scan
 DYNAMIC = {
     ('static/edge-app.js', 'key'): ['edge-pins-height', 'edge-pins-open', 'edge-flow-open', 'edge-side-attach:', 'edge-sources-open:'],
-    ('terminal/src/ui/fullscreen.ts', 'k'): ['ml.stats.collapsed', 'ml.broker.collapsed', 'ml.flow.collapsed'],
     ('terminal/src/ui/reorder.ts', 'key'): ['ml.stats.order', 'ml.broker.order'],
     ('terminal/src/app/layouts.ts', 'k'): ['ml.ind.v1', 'ml.tf', 'ml.legend.hidden'],
     ('terminal/src/app/indMenu.ts', 'k'): ['ml.ind.box', 'ml.ind.navw'],
     # EXEC-SYNC-15DES SY6: the settings of charts 2-4 go when the principal does not hold the grid (every key under mc.)
     ('terminal/src/app/grid/coordinator.ts', 'cellKey'): ['mc.'],
+    # UD424 B (EXEC-REFINE-17DEC RF19 follow-up): a workspace tab's charts 2-4 started from the shared mc.<k>. (seedCell) and
+    # a tab's spaces dropped with its ml.grid entry (dropTabSpaces), every key under mc.
+    ('terminal/src/app/grid/cell.ts', 'cellKey'): ['mc.'],
+    # UD439 B: a duplicated workspace tab's first page writes its source's ml.grid entry as its own (handOver's gridKey)
+    ('terminal/src/app/grid/cell.ts', 'gridKey'): ['ml.grid'],
+    # EXEC-REFINE-23DEC D11: the Terminal tabs' own chart settings, read for the account's copy of the tabs and written back
+    # from it (shared/workspace-account.ts settingsOf, settingsBack)
+    ('shared/workspace-tabs.ts', 'settingKey'): ['ml.grid', 'mc.'],
+    # EXEC-REFINE-23DEC A7-F1: the shell asks which chart of a tab shows the alert's ticker (shared/workspace-tabs.ts tabTicker)
+    ('static/edge-app.js', 'settingKey'): ['ml.grid', 'mc.'],
+    # EXEC-REFINE-23DEC A7-F6: a tab's charts 2-4 started from their own part of the open layout, every key under mc.
+    ('terminal/src/app/grid/cell.ts', 'own + key'): ['mc.'],
     ('terminal/src/app/drawings.ts', 'key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'g.key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'repo.key(symbol'): ['ml.drawings.'],
@@ -47,10 +58,10 @@ DYNAMIC = {
     ('static/edge-client.js', 'k'): ['edge-auth-monitor-conversations', 'edge-session', 'edge-active-run', 'edge-research-context'],
     # the pages' storage wrappers: their keys are their callers', which the scan reads (store.get/set/remove/del)
     ('terminal/src/app/context.ts', 'k'): [],
-    # EXEC-TERMINAL-MULTICHART: the Terminal's wrapper puts a chart frame's keys under its prefix (mc.<k>.ml.*); the grid
-    # reads a chart frame's stored timeframe there
+    # EXEC-TERMINAL-MULTICHART: the Terminal's wrapper puts a chart frame's keys under its prefix (mc.<k>.ml.*, in a
+    # workspace tab mc.<tab>.<k>.ml.*, UD424 B); the grid reads a chart frame's stored timeframe and settings there
     ('terminal/src/app/context.ts', 'at(k'): ['mc.'],
-    ('terminal/src/app/grid/coordinator.ts', 'cellSpace(k'): ['mc.'],
+    ('terminal/src/app/grid/coordinator.ts', 'space(k'): ['mc.'],
     ('screener/src/storage.ts', 'k'): [],
 }
 
@@ -161,14 +172,17 @@ def test_user_keys_named_by_the_contract_are_user():
         assert kinds.get((key, 'local')) == 'browser', key
 
 
-FLAGS = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(local|session|idb)', kind:'(browser|user)', ((?:sync|cache):true, )?(?:cap:'[a-z][a-z0-9_.]*', )?where:")
+FLAGS = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(local|session|idb)', kind:'(browser|user)', ((?:sync|cache):true, )?(?:cap:'[a-z][a-z0-9_.]*', )?(?:mine:true, )?where:")
 # re-check R1-18: a sync entry's capability (cap), the view of the tab whose data it holds
-CAP = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'exact', area:'local', kind:'user', sync:true, (?:cap:'([a-z][a-z0-9_.]*)', )?where:")
+CAP = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'exact', area:'local', kind:'user', sync:true, (?:cap:'([a-z][a-z0-9_.]*)', )?(?:mine:true, )?where:")
 # contract 4b (EXEC-MU-ACCOUNTS Phase 1): the account preferences copied to the server (GET/PUT /api/v1/preferences)
 SYNCED = {'edge-model-choice', 'ml.symbol', 'ml.tf', 'ml.fi.metric', 'ml.chart.style', 'ml.chart.mode', 'ml.vol.on',
           'ml.vol.removed', 'ml.ind.v1', 'ml.ind.filters', 'ml.ind.favs', 'ml.legend.hidden', 'ml.events.v1',
           'ml.flow.filters', 'ml.flow.cum', 'ml.assets.v1', 'ml.my', 'scr.last', 'scr.extraCols', 'edge.watchlist.view',
-          'ml.session.lines'}   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
+          'ml.session.lines',   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
+          'edge-workspace-account',   # EXEC-REFINE-23DEC D11 (UD518 A, 2026-12-23): the account's copy of the open tabs
+          'edge.pattern_poles'}   # EXEC-CHART-PATTERNS PS-R2 (CP62 2B, 2026-12-18): kept per account, with "Reset to EDGE target"
+                                  # (named 'edge.chart_patterns.poles' until ERRORS M926: a key names no lab item)
 
 
 def test_every_user_key_is_sync_or_cache():
@@ -217,7 +231,8 @@ def test_the_server_reads_each_sync_key_with_the_capability_the_registry_names()
                                  'node shared/build-shell.mjs')
     assert set(declared) == SYNCED
     shared = {k for k, cap in declared.items() if cap is None}
-    assert shared == {'ml.symbol'}, f'sync keys with no tab capability (only a key every tab shares has none): {shared}'
+    # the shell's tabs hold every page's (a tab whose page the account no longer opens is left out as they come back, D11)
+    assert shared == {'ml.symbol', 'edge-workspace-account'}, f'sync keys with no tab capability (only a key every tab shares has none): {shared}'
     assert all(cap.endswith('.view') for cap in declared.values() if cap), declared
 
 

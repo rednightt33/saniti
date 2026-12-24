@@ -62,6 +62,9 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
   and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
   service enters that list only with the user's decision.
+  Decided, not yet in the list (EXEC-CHART-PATTERNS CP61 A, the user 2026-12-17: "Setuju CP58 sampai CP61"): the
+  pattern-worker is shared as the screener-worker is; it enters `SHARED` in the commit that gives the live site's edge-bff
+  `PATTERN_WORKER_URL`, at Pattern Scan's release (the check fails on a shared entry nothing reaches, so not before).
 - A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
   M514); the fields are read back and `railway config pull --force` records them.
 
@@ -102,7 +105,7 @@ stage. The beta (switch off) shows everything to the admin. A catalog item may a
 
 | What | Where | Unlisted means | Effect of `lab` on the live site |
 |---|---|---|---|
-| A tab: the first part of a capability key, e.g. `screener` in `screener.view`, or a page of the shell | `tabs` | lab | `principal.beta_only` refuses its keys to everyone, the admin's `*` included; `auth/config` `hidden_tabs` hides it from the rail |
+| A tab: the first part of a capability key, e.g. `screener` in `screener.view`, or a page of the shell | `tabs` | lab | `principal.beta_only` refuses its keys to everyone, the admin's `*` included; no public file names it: its rail entry is handed only to its holders (the beta's admin; `catalog/lab_tabs.json`, below), and its address and page answer 404 |
 | A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset, a Broker P&L Accumulation criterion | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
 | A catalog item at `preview` (not a tab: a tab is lab or released) | `items` | — | held by the admin (`*`, or an account given its id); no plan holds it by stage, so paid, free and guests never see it; listed to its holders only, left out of the menus for the others |
 | A tab that never goes live | `principal.BETA_ONLY_TABS` (`admin`, `monitor`) | — | its keys are refused and its routes answer 404 before any session |
@@ -119,8 +122,10 @@ release file), and the user lifted the item guard on 2026-11-23 ("Cabut tes penj
   `FLOW` was exported; the gap was a wrapped entry point and the shared building blocks;
 - the standing rules: an item no worker gates by id is never lab, nor an item the shipped code names or computes by its
   key (CRIT-3), and a released entry's text names no lab item;
-- `tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`: a lab tab's rail entry, route, frame wrapper and words are in the
-  public shell, so no tab may be lab until the server hands the rail entry to the principals holding it.
+- `tests/test_live_switch.py` `test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors`: a tab may be lab only with
+  its entry in `catalog/lab_tabs.json` and named in no public shell file. It replaced `LAB_TAB_HELD_UNTIL` (no tab could be
+  lab while its rail entry, route, frame wrapper and words sat in the public shell), closed on 2026-12-17 by
+  EXEC-CHART-PATTERNS CP53 B (the user: "membangun dukungan tab lab dulu"; "Lab tabs" below).
 
 A lab indicator follows `INDICATOR_BETA_TO_LIVE.md` (Part A: the beta only; Part B: the release), proven end to end by
 its dry run of 2026-11-23; Part C puts it on the live site for the admin only (preview) before its release.
@@ -162,7 +167,19 @@ What is built:
   left out is left out too.
 - **Lab tabs.** A tab with its own page app (`<tab>-app`) at the lab stage is served, page and assets, to the admin on the
   beta who holds the tab's own `<tab>.view`. A new tab must be its own `<tab>-app`: a tab that is a page of the shell
-  ships its whole code in the shell.
+  ships its whole code in the shell. Since 2026-12-17 (EXEC-CHART-PATTERNS CP53 B) its rail entry is the server's too:
+  - `apps/edge-bff/catalog/lab_tabs.json` declares each lab tab: `id`, `label` (its name in the rail, its frame and the
+    browser tab) and `icon` (the path data of its rail icon, the rail's 24 x 24 outline). Its address `/<id>` and page app
+    `/<id>-app/` are derived from the id. The folder is in the image and served by no route.
+  - edge-bff (`app/lab_tabs.py`) hands the entries `{id, label, path, app, icon}` of the lab tabs a principal holds in the
+    session answer's `lab_tabs` (`auth.holds_lab_tab`: the admin on the beta past the second factor holding `<tab>.view`,
+    the rule its page app is served by); everyone else gets `[]`, and on the live site no one, `*` included. The address
+    `/<id>` is the shell's page for those principals and 404 for everyone else.
+  - The shell (`static/edge-app.js` `labTabs`) draws what it is handed at the end of the rail (and the phone's pages
+    menu and the workspace tabs), routes its address, shows its page app in a frame (`LabTabPage`) and titles it with
+    `EdgeLabels.pages.tab`. No public shell file names a lab tab, by id or by name (`tests/test_live_switch.py`
+    `test_no_lab_tab_is_named_in_the_public_shell`); `tests/test_lab_tabs.py` shows the mechanism on a made-up tab, a
+    browser test included.
 - **Items no worker gates by id are never lab** (a standing rule, `test_releases.py`
   test_an_item_no_worker_gates_by_id_is_never_lab): a Screener metric with a `ref` (hi52, lo52, rs, vol_ratio: it reaches
   the wire as its composition of transforms) and a universe attribute every answer shows (`row`). Every principal
@@ -174,8 +191,10 @@ These tests enforce the switches:
 - `apps/edge-bff/tests/test_live_switch.py` fails when a capability tab (the first part of a key in
   `edge_bff.capabilities`) or a page of the shell (`static/edge-app.js`, routes with `auth:true`) has no entry. Each
   must be listed as lab or released, or belong to `BETA_ONLY_TABS`. The same file shows that a lab tab is refused on
-  the live site, the admin's `*` included, is hidden from the live rail, and stays on the beta. It refuses any lab tab
-  for now (above).
+  the live site, the admin's `*` included, is named in no public answer or shell file, and stays on the beta. A lab tab
+  needs its entry in `catalog/lab_tabs.json` (above). `tests/test_lab_tabs.py`: who is handed a lab tab's entry and its
+  address (a visitor, a Free and a paid account, admin.access without the tab, the admin before and after the second
+  factor, the live site), the declaration file's checks, and the shell drawing and routing a handed tab in Chromium.
 - `apps/edge-bff/tests/test_releases.py`: every registry id has an entry; an item is at the lab stage only in a kind
   `LAB_KIND_HELD` does not hold (a candle pattern held); a tab has no preview stage; a preview item is named by no
   shipped code but its own formula definition (`FORMULA_HOME`); an id two kinds share is held back in both or in
@@ -203,9 +222,11 @@ These tests enforce the switches:
 
 How a new piece of work enters:
 
-- **A new tab or page.** Its own `<tab>-app`, listed in `tabs`. While the lab-tab guard holds, a new tab is added as
-  `"released"` only when the user asks for it to be live, or kept off `main`. A tab you leave out is lab anyway, but
-  `test_live_switch.py` fails until it is listed.
+- **A new tab or page.** Its own `<tab>-app` (its `<TAB>_APP` and `page_app` line in `app/main.py`, its build), listed in
+  `tabs`. It may enter as `"lab"` (since 2026-12-17, CP53 B): its entry in `catalog/lab_tabs.json` (id, label, icon) and
+  nothing in the public shell (`static/edge-app.js`, `edge-labels.js`, the storage registry's texts in
+  `shared/edge-session.ts`); the server hands the entry to the beta's admin. A tab you leave out is lab anyway, but
+  `test_live_switch.py` fails until it is listed and declared.
 - **A new catalog item.** May enter as `"lab"` (since 2026-11-23; a Flow indicator not yet). A technical indicator follows
   `INDICATOR_BETA_TO_LIVE.md` literally; in short:
   - Its definition goes into its registry as usual. The public build leaves it out, and the lab build keeps it.
@@ -245,6 +266,16 @@ How a new piece of work enters:
 
 Releasing means a commit that changes the stage from `lab` to `released`. It takes the normal path (session branch →
 CI → `main` → the beta runs it), and then `live` moves to it. The user's request names it.
+
+A tab's release commit also moves its entry from the server into the public shell, as every released tab is named there:
+its rail entry (`nav`), its address (`TAB_PATHS`, `ROUTES`, `main.py`'s shell routes), its page wrapper (`<Tab>Page` and
+the page switch of `App`), its rail icon (`paths.nav<Key>`), its words (`edge-labels.js`: `nav`, `frameTitle`, `pages`),
+the storage registry's texts that say "a lab tab's page", and the released list of `test_live_switch.py`; and it deletes
+the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared.
+A lab tab has no lock page (no `<tab>.teaser`: it is handed only to the holders of its view), so its release also
+adds the flag `<tab>.teaser` with a forward migration, and which plans hold it (or its view or example) is the user's
+decision at the release, written in `ACCESS_MATRIX.md` (ERRORS M852, M894). `tests/test_tab_states.py` fails when a released
+tab has no teaser flag or a plan holds a lab tab's teaser.
 
 ## 4. Steps for each request
 
@@ -319,7 +350,9 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 
    The HTTP smoke expects:
    - `/ready` 200, and CSP and HSTS on the page;
-   - `hidden_tabs` holding `admin`, `monitor` and every lab tab;
+   - `hidden_tabs` holding the beta-only pages (`admin`, `monitor`, `leaderboard`; `principal.BETA_ONLY_PAGES`) and no
+     lab tab (since 2026-11-22 no public answer names one);
+   - `lab tabs`: every lab tab's address and page app 404 (CP53 B, `catalog/lab_tabs.json`);
    - a visitor's BBCA open and another ticker refused with the sign-in words;
    - `routes.unexpected` `{}`. Beta-only routes answer 404. Gated routes answer 401. The Terminal relay's made-up path
      answers 404;
@@ -395,7 +428,7 @@ Update this table at every promotion: what is on each site, and since when.
 | Privacy and Terms links hidden until their texts exist (both sites); Terminal footer "Charts by TradingView" only | released | 2026-11-20 (`4785d1ef`) | The user's "OK" to both; the links return when `EDGE_PRIVACY_URL` / `EDGE_TERMS_URL` are set |
 | The preview stage: an item on the live site for the admin only (EXEC-MU-ACCOUNTS; ERRORS M550, M552; `{"all": true}` holds no preview item, UD28) | released (code) | 2026-11-26 (`c4d95e8a`) | On the beta since 2026-11-23 (`fb4a5c3c`). No item is at preview. Before the first preview item reaches the live site, `live` moves to a commit at or after `fb4a5c3c` (the user's go) |
 | The lab Flow indicator's registration point (ERRORS M551, M552) | released (code) | 2026-11-26 (`c4d95e8a`) | On the beta since 2026-11-23 (`fb4a5c3c`); the shared workers run it for both sites. No Flow indicator is lab |
-| The seven Pine indicators I54-I60 (Alpha Volatile, Inside Bar, Alpha Price Action BUY and SELL, Alpha KAMA, Alpha Extract, Alpha Divergence; EXEC-PINE-INDICATORS, INDICATOR_BETA_TO_LIVE.md Part B) | released | 2026-11-26 (`c4d95e8a`) | The user 2026-11-26: "Push to main push to live beserta indikator baru", "A" (every paid user). In the Terminal, the Screener and the Backtest; the live public Terminal bundle holds their keys. The AI formula reference (Part B step 6) not done (its own approval) |
+| The seven Pine indicators I54-I60 (EDGE Volatile, Inside Bar, EDGE Price Action BUY and SELL, EDGE KAMA, EDGE Extract, EDGE Divergence; EXEC-PINE-INDICATORS, INDICATOR_BETA_TO_LIVE.md Part B) | released | 2026-11-26 (`c4d95e8a`) | The user 2026-11-26: "Push to main push to live beserta indikator baru", "A" (every paid user). In the Terminal, the Screener and the Backtest; the live public Terminal bundle holds their keys. The AI formula reference (Part B step 6) not done (its own approval) |
 | The promotion of 2026-11-26 (146 commits since `ec739a06`): EXEC-PRICE-DISTORTION (badges, effective windows, trade flags; re-check rounds 1-3, ERRORS M559-M568), EXEC-SENSITIVITY-FLAGS, EXEC-TERMINAL-SESSION-TOGGLE, EXEC-EVENTS-STAMP, the Screener quick UI, step 7's payment shell | released | 2026-11-26 (`c4d95e8a`) | Migrations `20261123_001` and `20261125_001` applied before (expand-only). Registration was still open on the live site at the move (`EDGE_PRELAUNCH=false` since the step 9 window of 2026-11-23); closed 2026-11-26 05:53 UTC (`a7f4bd93`, ERRORS M569) |
 | VISUAL-STATES (EXEC-VISUAL-STATES, ERRORS M570): the Backtest's and the Screener's focus and selected states follow the Terminal, added rows a stronger green, the Terminal's settings selects and the Backtest condition column no longer cut their choice | released | 2026-11-26 (`450f4b46`) | The user 2026-11-26: "Ok, apply it / Live dan beta". CSS only (3 files) and the design-system skill; no migration, no release-file change; `live` moved from `c4d95e8a` the same day as the beta (RAILWAY_CHANGELOG.md). Registration stays closed (`EDGE_PRELAUNCH=true`). The Admin page's copy of the design system followed on both sites at `53b4fafb` (ERRORS M571; the Admin page is beta only) |
 | Sector Analysis (EXEC-SECTOR-ANALYSIS; tab `sector`, `/sector`, `sector-app`; decisions F and J) | released | 2026-12-05 (`c5ddd6a5`) | Promoted with the 181 commits of 2026-12-05 (the user: "Promosikan semua 181 commit: Sector Analysis dan CORPORTE ACTIONS terbuka untuk berbayar"). Paid accounts open it (`sector.view`); free accounts and visitors see the example of the newest day (`sector.example`; `example_smoke.py` OK). Migrations 20261126_001 and _050 applied before; terminal-api's family `sector` and the publisher's files were live already. The fixes of checks 1-3 tested by their authors only (RECHECK.md) |

@@ -62,3 +62,18 @@ test('RESP: replies split at any byte, bulk, arrays, nil and errors; commands en
   assert.equal(encode(['HGETALL', 'idx:ohlcv:5m:BBCA:1']), '*2\r\n$7\r\nHGETALL\r\n$19\r\nidx:ohlcv:5m:BBCA:1\r\n');
   assert.equal(encode(['é']), '*1\r\n$2\r\né\r\n');
 });
+
+/* ERRORS D2-01, D2-02 (the re-check of 2026-12-18): a refused connection, tried again at once, settles both times (the
+   first socket's late close destroyed the second and the worker hung); a Redis that answers an error (LOADING) is a
+   failure of the source, not "no bars" */
+import net from 'node:net';
+import { Redis } from '../src/redis.ts';
+import { readLive } from '../src/live.ts';
+test('a refused Redis connection settles every time; an error reply is a failure', async () => {
+  const r = new Redis('redis://127.0.0.1:1', 2000);
+  for (let k = 0; k < 3; k++) await assert.rejects(r.pipeline([['PING']]), /Redis/);
+  const srv = net.createServer(c => c.on('data', () => c.write('-LOADING Redis is loading the dataset in memory\r\n')));
+  await new Promise<void>(ok => srv.listen(0, '127.0.0.1', () => ok()));
+  const port = (srv.address() as net.AddressInfo).port, q = new Redis(`redis://127.0.0.1:${port}`, 2000);
+  try { await assert.rejects(readLive(q, '5m', 'BBRI', 0), /LOADING/) } finally { q.close?.(); srv.close() }
+});

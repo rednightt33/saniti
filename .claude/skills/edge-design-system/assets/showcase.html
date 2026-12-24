@@ -80,7 +80,9 @@ body{padding:var(--s-9) var(--s-10) 64px}
 </header>
 
 <section class="sec"><h2>Tokens</h2><p class="note">Surfaces, text and market colours follow the theme. Charts use --up / --down for direction and --c1…--c6 for series, in that order.</p>
-<div class="swatch" id="swatch"></div></section>
+<div class="swatch" id="swatch"></div>
+<p class="note" style="margin-top:var(--s-6)">Sector colours (EXEC-REFINE-17DEC RF8, the user 2026-12-17): one fixed colour per IDX-IC sector on every page, a token named from the sector's name (--sec-…). Four have a lighter variant in the dark theme (UD421 B: Infrastructures, Properties &amp; Real Estate, Industrials; UD434 B: Technology), so every sector reads 3:1 or more on the dark surfaces, a hovered or selected row included; the light theme is unchanged. A picked stock on a sector chart is drawn in ink with a dash, never in a sector's colour.</p>
+<div class="swatch" id="secswatch"></div></section>
 
 <section class="sec"><h2>KPI tiles</h2><p class="note">Label (with its timeframe), one-line purpose, value at 18px/600, change line, 64×26 sparkline (up when the last value is at or above the first). A tile for broker data carries the amber date pill.</p>
 <div class="kpis" id="kpis"></div></section>
@@ -157,6 +159,8 @@ body{padding:var(--s-9) var(--s-10) 64px}
   /* tokens */
   var TOK = ['--bg','--surface','--surface-2','--sel','--border','--text','--text-2','--text-3','--up','--down','--green','--red','--blue','--amber','--violet','--navy','--c1','--c2','--c3','--c4','--c5','--c6'];
   $('#swatch').innerHTML = TOK.map(function (t) { return '<div><span style="background:var(' + t + ')"></span><code>' + t + '</code></div>'; }).join('');
+  var SEC = ['Financials','Infrastructures','Properties & Real Estate','Energy','Consumer Cyclicals','Basic Materials','Consumer Non-Cyclicals','Healthcare','Industrials','Technology','Transportation & Logistic'];
+  $('#secswatch').innerHTML = SEC.map(function (n) { var t = '--sec-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); return '<div><span style="background:var(' + t + ')"></span><code>' + n + '</code></div>'; }).join('');
   /* KPI tiles */
   var K = [['IHSG','1D','Composite · vs prior close','4,649.64','<b class="up">+81.36 · +1.78%</b>', walk(30, 4)],
            ['Breadth','1D','Advancers / decliners','564 / 143','A/D 3.94× · 129 unchanged', null],
@@ -169,7 +173,7 @@ body{padding:var(--s-9) var(--s-10) 64px}
   }).join('');
   /* line chart with hover card */
   var dates = []; for (var i = 0; i < 60; i++) { var d = new Date(Date.UTC(2026, 7, 20 + Math.round(i * 1.45))); dates.push(d.toISOString().slice(0, 10)); }
-  var S = [['Financials','var(--c1)',-8],['Energy','var(--c2)',-22],['Industrials','var(--c3)',-14],['Infra','var(--c4)',-34],['IHSG','var(--text)',-12,true]].map(function (s) {
+  var S = [['Financials','var(--sec-financials)',-8],['Energy','var(--sec-energy)',-22],['Industrials','var(--sec-industrials)',-14],['Infra','var(--sec-infrastructures)',-34],['IHSG','var(--text)',-12,true]].map(function (s) {
     var w = walk(60, s[2], .02), base = w[0]; return { name: s[0], color: s[1], dash: s[3], w: s[3] ? 1.4 : 1.6, values: w.map(function (v) { return (v / base - 1) * 100; }) }; });
   var box = $('#lineBox'); box.innerHTML = D.lines(S, dates, { zero: true, label: 'Sector Performance' }) + '<div class="ctip" hidden></div>';
   $('#lineLegend').innerHTML = S.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + s.name + ' <b class="' + D.cls(s.values[59]) + '">' + D.pct(s.values[59], 1) + '</b></span>'; }).join('');

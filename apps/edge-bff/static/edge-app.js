@@ -242,7 +242,7 @@ const paths = {
         element("path", { d: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" })),
     spark: element("path", { d: "m3 16 4-5 4 3 5-8 5 3" }), filter: element("path", { d: "M3 5h18l-7 8v6l-4 2v-8Z" }),
     // EXEC-NAV-LEFT (user 2026-11-09, icon set 2; Screener the funnel): the pages' icons in the left menu
-    navMonitor: element(fragment, null, element("path", { d: "M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z" }), element("path", { d: "M18.5 15l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" })),
+    navMonitor: element(fragment, null, element("path", { d: "M10.9 3.4l1.8 4.2L16.9 9.4l-4.2 1.8L10.9 15.4l-1.8-4.2L4.9 9.4l4.2-1.8z" }), element("path", { d: "M17.4 15.4l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" })),   // ERRORS M851: drawn in the middle of its 24 px box (it was 1.1 right, 0.4 up)
     navTerminal: element(fragment, null, element("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), element("path", { d: "M6.5 15.5l3.5-4 3 2.5 4.5-6" })),
     navBacktest: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "7.5" }), element("path", { d: "M12 9.5V13l2.5 1.5M9.5 3h5M12 3v2.5" })),
     navScreener: element("path", { d: "M4 5h16l-6 7.5V19l-4 1.5v-8z" }),
@@ -257,6 +257,8 @@ const paths = {
     // EXEC-LEADERBOARD: the Leaderboard icon (a podium: the ranked places, in the rail's outline)
     navLeaderboard: element(fragment, null, element("path", { d: "M3.5 20h17" }), element("path", { d: "M9 20V8.5h6V20" }), element("path", { d: "M3.5 20v-7H9M15 20v-4.5h5.5V20" }), element("path", { d: "M12 3.5v2" })),
     // EXEC-WATCHLIST L5: the Watchlist icon of the design (the eye, i-watch)
+    // EXEC-TERMINAL-ALERTS A8: the Alerts tab, the alarm clock of the Terminal's right rail (TERMINAL_RIGHT_PANELS_MOCKUP.html)
+    navAlerts: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "6.5" }), element("path", { d: "M12 10v3.2l2.2 1.4M5.6 6.8l2.3-2.1M18.4 6.8l-2.3-2.1" })),
     navWatchlist: element(fragment, null, element("path", { d: "M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z" }), element("circle", { cx: "12", cy: "12", r: "3" })),
     // EXEC-RADAR R7: the Radar icon of R10 (user 2026-11-14: "Untuk icon sudah oke")
     navRadar: element(fragment, null, element("path", { d: "M4 4a16 16 0 0 1 16 16" }), element("path", { d: "M4 10.5a9.5 9.5 0 0 1 9.5 9.5" }), element("path", { d: "M4 20 13 11" }), element("circle", { cx: "16.3", cy: "8.2", r: "1.3" }), element("circle", { cx: "4", cy: "20", r: ".6" })),
@@ -357,10 +359,10 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"]];
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"]];   // EXEC-TERMINAL-ALERTS A8: Alerts last
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
-const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard"];
+const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];
 // live checker S1: a tab this site does not offer (the live site: the Monitor) is never in the rail (Edge.offers).
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
@@ -370,8 +372,30 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
 const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
-    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/monitor":"monitor"};
-const tabName = tab => (nav.find(([, r]) => r === tab) || [tab])[0];
+    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/alerts":"alerts", "/monitor":"monitor"};
+/* EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): a tab at the lab stage is named
+   nowhere in this public file. The server hands its entry, as data, to the principals that hold it (the session answer's
+   lab_tabs: the admin on the beta; apps/edge-bff/app/lab_tabs.py, catalog/lab_tabs.json): its id, its name (label), its
+   address (/<id>), its own page app (/<id>-app/) and its icon's path data. The shell draws such an entry at the end of the
+   rail, routes its address and shows its page in a frame (LabTabPage), as it does a page it names; anyone else is handed
+   nothing, and the server answers the address and the page 404. An entry that is not of that form, or names a tab this
+   file names itself, is left out. */
+const LAB_TAB_ID = /^[a-z][a-z0-9_]{0,31}$/, LAB_ICON_D = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{1,400}$/;
+const labTabOk = t => !!t && typeof t === "object" && LAB_TAB_ID.test(t.id) && typeof t.label === "string" && t.label.length > 0 && t.label.length <= 40
+    && t.path === `/${t.id}` && t.app === `/${t.id}-app/` && Array.isArray(t.icon) && t.icon.length > 0 && t.icon.length <= 12
+    && t.icon.every(d => typeof d === "string" && LAB_ICON_D.test(d)) && !nav.some(([, r]) => r === t.id) && !TAB_PATHS[t.path];
+const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(list) ? list.filter(labTabOk) : []; };
+const labTab = tab => labTabs().find(t => t.id === tab) || null;
+// the rail's pages: the ones this file names, then the lab tabs the session holds
+const railNav = () => [...nav, ...labTabs().map(t => [t.label, t.id])];
+// the tab of a workspace path: one this file names, else a lab tab's address
+const tabOfPath = path => TAB_PATHS[path] || labTabs().find(t => t.path === path)?.id;
+// the rail icon of a page: its nav<Key> icon, or the lab tab's own (its path data, drawn in the rail's outline)
+const navIcon = r => { const lab = labTab(r); if (!lab) return `nav${r[0].toUpperCase()}${r.slice(1)}`;
+    const name = `lab:${lab.icon.join("|")}`;
+    if (!paths[name]) paths[name] = element(fragment, null, lab.icon.map(d => element("path", { d })));
+    return name; };
+const tabName = tab => (railNav().find(([, r]) => r === tab) || [tab])[0];
 const homeRoute = () => Edge.offers("monitor") ? "monitor" : "terminal";
 // the tab of a page frame, from its /<tab>-app/ address (3e, the example mode: the lock box's sender)
 const frameTab = frame => { try { return (new URL(frame.getAttribute("src") || "", location.href).pathname.match(/^\/([a-z][a-z0-9_]*)-app\//) || [])[1] || ""; } catch { return ""; } };
@@ -402,29 +426,375 @@ const wsRail = (page, newTab) => {
 };
 const wsIcons = new Map();
 const wsLink = {
-    pages: () => nav.filter(navShown).filter(([, r]) => r !== "monitor").map(([name, key]) => {
-        if (!wsIcons.has(key)) wsIcons.set(key, Icon({ name: `nav${key[0].toUpperCase()}${key.slice(1)}`, size: 16 }).outerHTML);
-        return { key, name, icon: wsIcons.get(key) }; }),
+    pages: () => railNav().filter(navShown).filter(([, r]) => r !== "monitor").map(([name, key]) => {
+        const icon = navIcon(key);
+        if (!wsIcons.has(icon)) wsIcons.set(icon, Icon({ name: icon, size: 16 }).outerHTML);
+        return { key, name, icon: wsIcons.get(icon) }; }),
     get words() { return EdgeLabels.workspace; },
     frameSrc: (page, sym) => page === "terminal" ? `/terminal-app/?in=edge${sym && TICKER_RE.test(sym) ? `&s=${sym}` : ""}` : `/${page}-app/`,
-    frameTitle: page => EdgeLabels[page]?.frameTitle || tabName(page),
+    frameTitle: page => labTab(page)?.label || EdgeLabels[page]?.frameTitle || tabName(page),
     framed: tabOpens,
     tickerPage: "terminal",
+    // EXEC-REFINE-17DEC RF30: the strip's pin draws the shell's one pin (ROOM_PIN_D, read when the strip is made)
+    get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
+    // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
+    saved: leaving => Edge.noteTabs(leaving),
 };
+// D11: a sign-out keeps this window's tabs on the account before anything is cleared (edge-client.js saveFirst waits for it)
+addEventListener("edge-sign-out", () => { workspace?.keep(); });
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
-    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)) return;
+    // EXEC-REFINE-23DEC D17: the Alerts page asks for an alert's chart
+    if (e.data.route === "terminal" && e.data.alert && frames.includes(e.source) && Edge.tabState("terminal") !== "absent" && openAlertChart(e.data.alert)) return;
+    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
-    if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
-    shellGo(e.data.route);
+    if (wsInUse()) workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null);
+    else shellGo(e.data.route);
+    if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
-function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
+/* the Terminal shown now (the active tab's, or the Terminal page's), once this step's render has made its frame */
+const shownTerminal = fn => { setTimeout(() => {
+    const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
+    try { if (f) fn(f); } catch { /* not there */ }
+}, 0); };
+/* ERRORS P-08: an open Terminal is asked for an interval; a Terminal opened now reads it from storage (ml.tf) as it loads */
+function terminalTf(tf) { shownTerminal(f => f.contentWindow?.postMessage({ source:"edge", type:"tf", tf }, location.origin)); }
+/* EXEC-REFINE-23DEC D17 (the user 2026-12-23: "seharusnya alert page > klik alert > langsung buka layout yang ada alert
+   drawingnya disitu"): the one way the shell opens an alert's chart, asked by the Alerts page (its row, Open chart) and by a
+   firing's toast or browser notification. The Terminal opens on the alert's ticker, in a tab as any page asked from another
+   page (decision 3), and is handed the alert's layout and timeframe (shared/alert-open.ts): it opens the layout as its
+   Layout menu does. The timeframe is stored for the page to open on only when the alert names no layout: it is one of the
+   open layout's settings, and writing it there would change a layout the alert is not in. False for an alert it cannot read */
+function openAlertChart(alert) {
+    const ask = EdgeWorkspace.alertChart(alert);
+    if (!ask || !shellGo) return false;
+    // the ticker of the tab: the alert's, or chart 1's when another chart of the layout open now shows the alert's
+    let ticker = ask.ticker;
+    try { ticker = EdgeWorkspace.tabTicker(ask, settingKey => localStorage.getItem(settingKey)); localStorage.setItem("ml.symbol", ticker); if (ask.tf && !ask.layout) localStorage.setItem("ml.tf", ask.tf); } catch { /* storage off */ }
+    if (wsInUse()) workspace.link("terminal", ticker); else shellGo("terminal");
+    shownTerminal(f => { f[EdgeWorkspace.HAND] = ask; f.contentWindow?.postMessage({ source:"edge", type:EdgeWorkspace.HAND_MESSAGE }, location.origin); });
+    return true;
+}
+/* EXEC-REFINE-17DEC RF30 (UD486, the user 2026-12-18: "selalu di terminal, tapi ada opsi PIN kali ya baik panel kiri dan
+   atas (tab)"; go "Sesuai, bangun semua"): room for the Terminal's chart on a laptop. On the Terminal (its page, or a tab
+   showing it; never on a phone, where the menu is not drawn) the left menu and the tab strip are hidden from the start
+   and the Terminal's frame takes their room. Each slides in over the page:
+   - when the pointer rests ROOM_REVEAL_MS in the band of ROOM_EDGE px along the window's left edge (the menu, 4 px) or
+     top edge (the tabs, 6 px), with no button pressed, so a pointer passing by, one leaving the window or a drag (a
+     drawing, a pan) opens nothing. The bands stop short of the Terminal's own controls (measured at 1366 x 657: its drawing
+     tools start 4 px from the frame's left edge, its toolbar's buttons 6 px from its top), so a pointer resting on one
+     never opens a part; ROUND4-T keeps them there (verification/refine17/round4-s.md, the edge rule);
+   - when the keyboard's focus enters it (a focus the browser marks :focus-visible);
+   and hides again ROOM_HIDE_MS after the pointer left it, unless the keyboard's focus is in it or one of its pops is open
+   (the account menu, a tab's menu, a tab dragged). While it shows it lies over the page: the frame does not move. Each
+   part has a pin: pinned, it stays and the frame makes room as on every other page. The pins are this browser's
+   (ROOM_KEY, a `browser` key of shared/edge-session.ts): a laptop and a large screen may differ.
+   The pointer is over the Terminal's frame most of the time, where the top document gets no event (ERRORS M611): it is
+   read in every same-origin frame document as well (the Terminal's own chart frames inside its frame included, each found
+   when the pointer enters it), and taken to the window's coordinates by the frames' offsets, read only near an edge.
+   Nothing is laid over the frame while a part is hidden: the Terminal keeps every click and drag at its edges.
+   The state is written on <html> (data-room-menu, data-room-tabs: hidden, shown or pinned), so the shell's menu in #root
+   and the tabs' host outside it follow one value; static/index.html holds the look. */
+const ROOM_KEY = "edge-terminal-pins", ROOM_EDGE = { menu: 4, tabs: 6 }, ROOM_REVEAL_MS = 300, ROOM_HIDE_MS = 300;
+// the pin (both parts): the shell's push pin drawn in the design system's 16 px box, stroke 1.6 (index.html .room-pin-ic)
+const ROOM_PIN_D = "M8 11.3v3.4M6 2h4l-.7 4 2.7 2.7H4l2.7-2.7z";
+/* EXEC-REFINE-17DEC RF33 (the user 2026-12-19: "untuk hovereted menu terminal harus bisa juga di resize ya, lebih kurang sama
+   spt expandable panel, panel kanan terminal"; UD499 A "A seperti usulan"): on the Terminal the menu, shown or pinned, is
+   dragged wider from its right edge, from MENU_W.min (icons, as on every page) to MENU_W.max; the names show beside the
+   icons once every one fits whole (`namesAt`, measured; a name longer than the widest menu ends in "…" there only); a
+   double-click on the edge gives the icons back. The width is this browser's (MENU_W_KEY, a `browser` key: it is about the
+   screen). The edge is the Terminal's right panel's (terminal/src/app/broker.ts): a 7 px handle, the col-resize cursor,
+   the double-click, the arrows by 16 px. The drag follows PAGE_PERFORMANCE.md rule 3 (ERRORS M972): the moves are gathered
+   and the last one applied once per animation frame, the names' width measured once when it starts, and the room a pinned
+   menu takes from the page (`--side-room`, which resizes the Terminal's frame) given once when it ends: while it moves the
+   menu lies over the page as a shown menu does, never narrower than that room (index.html). */
+const MENU_W = { min: 56, max: 240 }, MENU_W_KEY = "edge-menu-width", MENU_W_STEP = 16;
+// where a name starts in a row of the wide menu (the row's 7.5 px inset and the 40 px icon box) and what follows it (its
+// 10 px and the row's 8.5 px inset with the menu's 1 px line): index.html, the RF33 block
+const MENU_NAME_X = 47.5, MENU_NAME_END = 18.5;
+const room = (() => {
+    const root = document.documentElement, PARTS = ["menu", "tabs"];
+    const SEL = { menu: ".side-nav", tabs: ".edge-ws .ws-strip, .edge-ws .ws-menu" };
+    const read = () => { try { const v = JSON.parse(localStorage.getItem(ROOM_KEY) || "null"); return { menu: v?.menu === true, tabs: v?.tabs === true }; } catch { return { menu: false, tabs: false }; } };
+    /* UD489 B (the user 2026-12-19: "B untuk pengunjung, menu dipin sejak awal"): a visitor (not signed in) finds the menu
+       pinned on the Terminal at every start, its Sign in at once; an account keeps its own pins (hidden until it pins). A
+       visitor's pin changes hold for this page only: they are never written over the account's pins of this browser */
+    const visitorPins = () => ({ menu: true, tabs: false });
+    const clampW = w => Math.max(MENU_W.min, Math.min(MENU_W.max, Math.round(w)));
+    const readW = () => { try { const v = Number(localStorage.getItem(MENU_W_KEY)); return Number.isFinite(v) && v > 0 ? clampW(v) : MENU_W.min; } catch { return MENU_W.min; } };
+    let on = false, guest = false, pins = read(), changed = () => {};
+    let width = MENU_W.min, roomW = MENU_W.min, namesAt = MENU_W.max, drag = null;
+    const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus", "drag"
+    const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
+    const docs = new WeakSet(), frames = new WeakSet();
+    // RF43: the frame documents read (their pins are painted with the strip's; a document gone is dropped at the next paint)
+    const frameDocs = new Set();
+    const exists = part => part === "menu" ? !!document.querySelector(".side-nav") : !!document.querySelector('.edge-ws[data-ws="on"] .ws-strip');
+    const state = part => pins[part] ? "pinned" : holds[part].size ? "shown" : "hidden";
+    // a pop of the part is open: the account menu in the menu; a tab's menu or a tab being dragged on the strip
+    const popOpen = part => part === "menu" ? !!document.querySelector(".side-nav [role='menu']") : !!document.querySelector(".edge-ws .ws-menu, .edge-ws .ws-tab.drag");
+    const words = part => { const L = part === "menu" ? EdgeLabels.shell : EdgeLabels.workspace; return pins[part] ? (part === "menu" ? L.unpinMenu : L.unpinTabs) : (part === "menu" ? L.pinMenu : L.pinTabs); };
+    /* EXEC-REFINE-17DEC RF43 (UD508, the user 2026-12-19: "tambahkan menu saja di paling atas ... untuk show tab atau hide tab atas"):
+       a pin in a page's own frame (the Terminal's right rail) says Show tabs / Hide tabs (data-room-words="show") */
+    const showWords = part => pins[part] ? EdgeLabels.workspace.hideTabs : EdgeLabels.workspace.showTabs;
+    const setAttr = (name, v) => { if (v === null) root.removeAttribute(name); else if (root.getAttribute(name) !== v) root.setAttribute(name, v); };
+    const setVar = (name, v) => { if (v === null) root.style.removeProperty(name); else if (root.style.getPropertyValue(name) !== v) root.style.setProperty(name, v); };
+    /* the menu's width on <html>: --side-w the menu drawn, --side-room the room a pinned menu takes (equal at rest), and
+       data-room-names while the names show. Written only when a value changes (PAGE_PERFORMANCE.md rule 3) */
+    function paintWidth() {
+        setVar("--side-w", on ? `${width}px` : null);
+        setVar("--side-room", on ? `${roomW}px` : null);
+        setAttr("data-room-names", on && width >= namesAt ? "on" : null);
+        const edge = document.querySelector(".side-nav .side-edge");
+        if (edge && edge.getAttribute("aria-valuenow") !== String(width)) edge.setAttribute("aria-valuenow", String(width));
+    }
+    function paint() {
+        // the tabs' state only where the tabs are (the live site has none: its Terminal hides the menu alone)
+        for (const part of PARTS) setAttr(`data-room-${part}`, on && (part === "menu" || exists(part)) ? state(part) : null);
+        // the strip's pin is drawn once by shared/workspace-tabs.ts; the menu's by the shell's render (Shell), the same words
+        for (const b of document.querySelectorAll(".ws-room-pin[data-room-pin]")) {
+            const part = b.getAttribute("data-room-pin"), w = words(part);
+            b.setAttribute("aria-pressed", String(!!pins[part])); b.setAttribute("aria-label", w); b.title = w;
+        }
+        for (const d of frameDocs) { if (!d.defaultView) { frameDocs.delete(d); continue; } paintFramePins(d); }
+        paintWidth();
+    }
+    /* RF43: a frame's pins: shown only while the part is there (the live site has no tabs), pressed while pinned, named by
+       their words; a pin that draws its own tooltip (data-room-tip="own") gets no title. Written only when a value changes.
+       A frame that draws its pins anew (a page built again in place) says so with the event "edge-room-pins" */
+    function paintFramePins(doc) {
+        let list; try { list = doc.querySelectorAll("[data-room-pin]"); } catch { return; }
+        for (const b of list) {
+            const part = b.getAttribute("data-room-pin"), there = on && PARTS.includes(part) && exists(part);
+            if (b.hidden === there) b.hidden = !there;
+            if (!there) continue;
+            const w = b.getAttribute("data-room-words") === "show" && part === "tabs" ? showWords(part) : words(part), p = String(!!pins[part]);
+            if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+            if (b.getAttribute("aria-label") !== w) b.setAttribute("aria-label", w);
+            if (b.getAttribute("data-room-tip") !== "own" && b.title !== w) b.title = w;
+        }
+    }
+    function onFrameClick(e) { const b = e.target instanceof Element || (e.target && e.target.nodeType === 1) ? e.target.closest("[data-room-pin]") : null;
+        if (b && on) { e.preventDefault(); toggle(b.getAttribute("data-room-pin"), b); } }
+    /* the width from which every name of the menu shows whole: the widest name measured in the names' own font (a canvas,
+       no layout read), plus the row's room before and after it; MENU_W.max when one does not fit even there (it ends in
+       "…" at the widest only). Read when the menu's width or its names may have changed, never during a drag */
+    const canvas = document.createElement("canvas").getContext("2d");
+    function measureNames() {
+        const labels = [...document.querySelectorAll(".side-nav .side-label")];
+        if (!labels.length || !canvas) return MENU_W.max;
+        // the font the wide menu gives every name (--side-name-font, index.html), the logo's name bold: the names are hidden
+        // while the menu is narrow, so their own computed font is not the one to read
+        const font = getComputedStyle(labels[0].closest(".side-nav")).getPropertyValue("--side-name-font").trim() || "13px sans-serif";
+        let widest = 0;
+        for (const l of labels) {
+            canvas.font = `${l.closest(".side-brand") ? 700 : 500} ${font}`;
+            widest = Math.max(widest, canvas.measureText(l.textContent || "").width);
+        }
+        return Math.min(MENU_W.max, Math.ceil(MENU_NAME_X + widest + MENU_NAME_END));
+    }
+    const clear = (t, part) => { clearTimeout(t[part]); t[part] = 0; };
+    function show(part, why) { clear(hide, part); if (!holds[part].has(why)) { holds[part].add(why); paint(); } }
+    function drop(part, why) { if (holds[part].delete(why)) paint(); }
+    /* a pointer event for one part: over it (an element of it in the top document), at its edge of the window, a button
+       pressed. Over it or back at its edge while it shows: it stays. At its edge, no button pressed: it shows once the
+       pointer has rested there ROOM_REVEAL_MS. Elsewhere: a part the pointer showed hides ROOM_HIDE_MS later, unless a
+       pop of it is open */
+    function pointer(part, over, atEdge, pressed) {
+        if (pins[part] || !exists(part)) { clear(reveal, part); return; }
+        if (over || (atEdge && holds[part].has("pointer"))) { clear(reveal, part); clear(hide, part); if (over) show(part, "pointer"); return; }
+        if (atEdge && !pressed) { if (!reveal[part]) reveal[part] = setTimeout(() => { reveal[part] = 0; if (on && !pins[part]) show(part, "pointer"); }, ROOM_REVEAL_MS); return; }
+        clear(reveal, part);
+        if (holds[part].has("pointer") && !hide[part]) hide[part] = setTimeout(() => { hide[part] = 0; if (!popOpen(part)) drop(part, "pointer"); }, ROOM_HIDE_MS);
+    }
+    /* the offset of a document's window in the top window (its frames' boxes), so a frame's pointer is read in the window */
+    function offsetOf(doc) {
+        let x = 0, y = 0, w = doc.defaultView;
+        try { while (w && w !== window && w.frameElement) { const f = w.frameElement, r = f.getBoundingClientRect(); x += r.left + f.clientLeft; y += r.top + f.clientTop; w = w.parent; } }
+        catch { /* another origin: never the case */ }
+        return { x, y };
+    }
+    function onMove(e) {
+        if (!on) return;
+        const doc = e.currentTarget, top = doc === document, t = top && e.target instanceof Element ? e.target : null;
+        // near an edge only when the document's own coordinates are (a frame lies inside the window: its offset is >= 0)
+        let left = false, up = false;
+        if (e.clientX < ROOM_EDGE.menu || e.clientY < ROOM_EDGE.tabs) { const o = top ? { x: 0, y: 0 } : offsetOf(doc); left = e.clientX + o.x < ROOM_EDGE.menu; up = e.clientY + o.y < ROOM_EDGE.tabs; }
+        for (const part of PARTS) pointer(part, !!t?.closest(SEL[part]), part === "menu" ? left : up, e.buttons !== 0);
+    }
+    // the pointer left a document for the outside of the window (or for another of these documents, which reads it next):
+    // a rest at the edge starts again (a pointer going to the browser's own bars through the top edge opens nothing). The
+    // pointer leaving a part (in the top document) for anything not of it counts as elsewhere: a backup for a frame whose
+    // document is not read yet (one still loading); a frame read already says so itself with its next move
+    function onOut(e) {
+        if (!on) return;
+        if (!e.relatedTarget) for (const part of PARTS) clear(reveal, part);
+        if (e.currentTarget !== document || !(e.target instanceof Element)) return;
+        const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+        for (const part of PARTS) if (e.target.closest(SEL[part]) && !to?.closest(SEL[part])) pointer(part, false, false, false);
+    }
+    function onOver(e) { if (e.target?.tagName === "IFRAME") watch(e.target); }
+    function listen(doc) {
+        if (!doc || docs.has(doc)) return;
+        docs.add(doc);
+        // RF43: a pin in a frame (the Terminal's rail) toggles the part as the strip's does, and is painted with it
+        if (doc !== document) { frameDocs.add(doc); doc.addEventListener("click", onFrameClick, true); doc.addEventListener("edge-room-pins", () => paintFramePins(doc)); paintFramePins(doc); }
+        doc.addEventListener("pointermove", onMove, { capture: true, passive: true });
+        doc.addEventListener("pointerout", onOut, { capture: true, passive: true });
+        doc.addEventListener("pointerover", onOver, { capture: true, passive: true });
+        for (const f of doc.querySelectorAll("iframe")) watch(f);
+    }
+    function watch(f) {
+        if (!frames.has(f)) { frames.add(f); f.addEventListener("load", () => { try { listen(f.contentDocument); } catch { /* another origin */ } }); }
+        try { listen(f.contentDocument); } catch { /* another origin */ }
+    }
+    // the keyboard's focus in a part shows it; leaving it, the part hides unless the pointer holds it
+    const keyboardFocus = el => { try { return el.matches(":focus-visible"); } catch { return root.dataset.modality === "keyboard"; } };
+    document.addEventListener("focusin", e => { if (!on || !(e.target instanceof Element)) return;
+        for (const part of PARTS) if (!pins[part] && e.target.closest(SEL[part]) && keyboardFocus(e.target)) show(part, "focus"); });
+    document.addEventListener("focusout", e => { if (!on) return;
+        for (const part of PARTS) if (holds[part].has("focus") && !(e.relatedTarget instanceof Element && e.relatedTarget.closest(SEL[part]))) drop(part, "focus"); });
+    // a pin: the strip's (shared/workspace-tabs.ts) and the menu's (Shell), one click handler for both
+    document.addEventListener("click", e => { const b = e.target instanceof Element ? e.target.closest("[data-room-pin]") : null;
+        if (b && on) toggle(b.getAttribute("data-room-pin")); });
+    // the names' font arrived after the first measure (Inter loads after the shell's first paint): measured again
+    document.fonts?.addEventListener?.("loadingdone", () => { if (on && width > MENU_W.min && !drag) { namesAt = measureNames(); paintWidth(); } });
+    function toggle(part, from = null) {
+        if (!PARTS.includes(part)) return;
+        pins[part] = !pins[part];
+        // a visitor's pins are this page's only (UD489 B): the account's pins of this browser stay as they are
+        if (!guest) try { localStorage.setItem(ROOM_KEY, JSON.stringify(pins)); } catch { /* storage off: this page only */ }
+        // unpinned with its own pin: it stays until the pointer leaves it, or the keyboard's focus does
+        const a = document.activeElement;
+        if (pins[part]) holds[part].clear();
+        // RF43: unpinned from a button outside the part (the Terminal's rail), it hides at once: no pointer holds it
+        else if (from && !from.closest(SEL[part])) holds[part].clear();
+        else holds[part].add(a instanceof Element && a.closest(SEL[part]) && keyboardFocus(a) ? "focus" : "pointer");
+        clear(reveal, part); clear(hide, part);
+        paint(); changed();
+    }
+    /* the width: the drag's frames move the menu (`rest` false); at rest the room follows and the value is kept */
+    function setWidth(w, rest) {
+        const next = clampW(w);
+        width = next;
+        if (rest) { roomW = next; try { localStorage.setItem(MENU_W_KEY, String(next)); } catch { /* storage off: this page only */ } }
+        paintWidth();
+    }
+    function dragStart(e) {
+        if (!on || e.button !== 0 || drag) return;
+        e.preventDefault();
+        const edge = e.currentTarget;
+        try { edge.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer knows */ }
+        namesAt = measureNames();                                   // once, when the drag starts (M972)
+        drag = { edge, x0: e.clientX, w0: width, x: e.clientX, frame: 0 };
+        show("menu", "drag");                                       // a shown menu stays while it is dragged
+        root.classList.add("side-resizing");                        // on <html>: the edge's line and the cursor (index.html)
+        const apply = () => { drag.frame = 0; setWidth(drag.w0 + drag.x - drag.x0, false); };
+        const move = ev => { drag.x = ev.clientX; if (!drag.frame) drag.frame = requestAnimationFrame(apply); };
+        const end = ev => {
+            if (!drag) return;
+            for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) edge.removeEventListener(t, end);
+            edge.removeEventListener("pointermove", move);
+            if (ev.type === "pointerup") drag.x = ev.clientX;
+            if (drag.frame) cancelAnimationFrame(drag.frame);
+            setWidth(drag.w0 + drag.x - drag.x0, true);             // the last move, never lost; the room follows once
+            root.classList.remove("side-resizing");
+            const outside = drag.x > width;
+            drag = null;
+            drop("menu", "drag");
+            // let go beyond the menu (past its widest): it hides as when the pointer leaves it
+            if (outside) pointer("menu", false, false, false);
+            changed();
+        };
+        // let go, or the capture lost (the edge taken away by a render): the drag ends where the pointer last was
+        edge.addEventListener("pointermove", move);
+        for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) edge.addEventListener(t, end);
+    }
+    function widthKey(e) {
+        const next = e.key === "ArrowRight" ? width + MENU_W_STEP : e.key === "ArrowLeft" ? width - MENU_W_STEP
+            : e.key === "Home" ? MENU_W.min : e.key === "End" ? MENU_W.max : null;
+        if (next === null) return;
+        e.preventDefault();
+        namesAt = measureNames();
+        setWidth(next, true);
+        changed();
+    }
+    return {
+        /** the Terminal shows (true) or not; `onChange` renders the shell again after a pin or a width; `visitor`: the
+            principal is a visitor (UD489 B) */
+        set(next, onChange, visitor = false) {
+            if (onChange) changed = onChange;
+            next = !!next;
+            if (next && (!on || visitor !== guest)) { guest = visitor; pins = visitor ? visitorPins() : read(); width = roomW = readW(); }
+            if (next !== on) { on = next; for (const part of PARTS) { holds[part].clear(); clear(reveal, part); clear(hide, part); } }
+            // the frames shown now (the Terminal's page, a tab's new frame) are read from here; a frame made later is found
+            // when the pointer enters it (onOver), a frame's next document when it loads (watch)
+            if (on) { listen(document); for (const f of document.querySelectorAll("iframe")) watch(f); }
+            if (on && width > MENU_W.min && !drag) namesAt = measureNames();
+            paint();
+        },
+        /** after a render of the menu: its names may have changed (a theme, the pages a plan holds) */
+        names() { if (on && width > MENU_W.min && !drag) { const at = measureNames(); if (at !== namesAt) { namesAt = at; paintWidth(); } } },
+        pinned: part => !!pins[part],
+        words,
+        width: () => width,
+        dragStart, widthKey,
+        resetWidth() { if (on) { setWidth(MENU_W.min, true); changed(); } },
+        get on() { return on; },
+    };
+})();
+/* EXEC-REFINE-17DEC UD490 A (ERRORS M969; the user 2026-12-19: "A menu bisa digulir"): the left menu scrolls inside itself
+   on a window too short for it (static/index.html .side-nav), on every page. A scroll box cuts what passes its edge, so what
+   the menu draws beside itself is no longer a child's ::after:
+   - menuTip: its tooltips are one box in <body>, 12 px right of the button the pointer is over or the keyboard's focus
+     reached (its data-tip, the words as before, read again when they change), hidden when the button goes, the menu
+     scrolls or the window resizes. A button that shows its name (the wide menu of RF33) shows no tooltip;
+   - menuScroll: the thin bar while the pointer is over a menu that scrolls (UI_TABLES_LAYOUT T4), its size and place in
+     the menu's style (--sb-h, --sb-y), written on a scroll and when the pointer enters (never on every move);
+   - AccountMenu (below) fixes the account menu beside the menu. */
+const menuTip = (() => {
+    let box = null, cur = null, hover = null, focus = null;
+    const seen = typeof MutationObserver === "function" ? new MutationObserver(() => draw()) : null;
+    const named = el => document.documentElement.hasAttribute("data-room-names") && !!el.querySelector(":scope > .side-label");
+    function draw() {
+        const el = hover?.isConnected ? hover : focus?.isConnected ? focus : null;
+        const text = el && !named(el) ? el.getAttribute("data-tip") : null;
+        if (el !== cur) { seen?.disconnect(); cur = el; if (el) seen?.observe(el, { attributes: true, attributeFilter: ["data-tip"] }); }
+        if (!text) { if (box && !box.hidden) box.hidden = true; return; }
+        if (!box) { box = document.createElement("div"); box.className = "side-tip"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box); }
+        const r = el.getBoundingClientRect();
+        if (box.textContent !== text) box.textContent = text;
+        box.style.left = `${Math.round(r.right + 12)}px`; box.style.top = `${Math.round(r.top + r.height / 2)}px`;
+        box.hidden = false;
+    }
+    const tipOf = t => t instanceof Element ? t.closest(".side-nav [data-tip]") : null;
+    document.addEventListener("pointerover", e => { const t = tipOf(e.target); if (t !== hover) { hover = t; draw(); } }, true);
+    document.addEventListener("pointerout", e => { if (hover && !(e.relatedTarget instanceof Node && hover.contains(e.relatedTarget))) { hover = null; draw(); } }, true);
+    document.addEventListener("focusin", e => { const t = tipOf(e.target); let key = false; try { key = !!t?.matches(":focus-visible"); } catch { /* an old browser */ } focus = key ? t : null; draw(); }, true);
+    document.addEventListener("focusout", () => { if (focus) { focus = null; draw(); } }, true);
+    const off = () => { hover = focus = null; draw(); };
+    addEventListener("resize", off);
+    return { off, check: () => { if (cur && !cur.isConnected) draw(); } };
+})();
+const menuScroll = (() => {
+    function paint(nav) {
+        const ch = nav.clientHeight, sh = nav.scrollHeight;
+        let h = 0, y = 0;
+        if (sh > ch + 1) { h = Math.max(24, Math.round(ch * ch / sh)); y = Math.round(nav.scrollTop + nav.scrollTop / (sh - ch) * (ch - h)); }
+        for (const [name, v] of [["--sb-h", `${h}px`], ["--sb-y", `${y}px`]]) if (nav.style.getPropertyValue(name) !== v) nav.style.setProperty(name, v);
+    }
+    document.addEventListener("scroll", e => { if (e.target instanceof Element && e.target.classList.contains("side-nav")) { paint(e.target); menuTip.off(); } }, { capture: true, passive: true });
+    document.addEventListener("pointerover", e => { const nav = e.target instanceof Element ? e.target.closest(".side-nav") : null;
+        if (nav && !(e.relatedTarget instanceof Node && nav.contains(e.relatedTarget))) paint(nav); }, { capture: true, passive: true });
+    return { paint };
+})();
+function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false, terminalRoom = false }) {
     const viewRecord = currentView;
     // track guest (decision 1 of 2026-11-19): the box the Terminal asks for when the principal does not hold a ticker, an
     // indicator or a feature it chose ({type:"locked", kind, id, name} from its frame, this origin only): sign in for a
@@ -512,6 +882,24 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         again = setInterval(hello, 1000);
         return () => { removeEventListener("message", onMsg); f?.removeEventListener("load", hello); clearInterval(again); };
     }, [slim, route, wsTabId]);
+    /* EXEC-REFINE-17DEC RF30 (UD486): the Terminal's room (`room`, above): on the Terminal's page or a tab showing it, not on
+       a phone. Set after this render's patch, before the browser paints: the Terminal's frame starts at its full size. */
+    const roomOn = terminalRoom && slim;
+    // UD489 B: a visitor's menu starts pinned (room.set's third argument)
+    onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }, guest); }, [roomOn, wsOn, wsTabId, guest]);
+    onLifecycle(viewRecord, "terminal-room-end", () => () => room.set(false), []);
+    // RF33: the names of the menu may change with any render (the theme's word, the pages a plan holds): measured again
+    onLifecycle(viewRecord, "terminal-room-names", () => { room.names(); menuTip.check(); }, undefined);
+    /* RF33 (UD499 A): on the Terminal each button of the menu holds its name, shown beside its icon while the menu is wide
+       (index.html, data-room-names); the same words as its tooltip. Off the Terminal the menu is as it was: no names */
+    const sideName = text => roomOn && element("span", { className: "side-label" }, text);
+    const roomPin = roomOn && element("button", { type: "button", className: "side-pin", "data-room-pin": "menu", "aria-pressed": room.pinned("menu"),
+        "aria-label": room.words("menu"), "data-tip": room.words("menu") },
+        element("svg", { className: "room-pin-ic", viewBox: "0 0 16 16", "aria-hidden": true }, element("path", { d: ROOM_PIN_D })), sideName(room.words("menu")));
+    // RF33: the menu's right edge on the Terminal (the Terminal's right panel's edge: terminal/src/app/broker.ts)
+    const menuEdge = roomOn && element("div", { className: "side-edge", role: "separator", "aria-orientation": "vertical", tabindex: "0",
+        "aria-label": EdgeLabels.shell.resizeMenu, "aria-valuemin": MENU_W.min, "aria-valuemax": MENU_W.max, "aria-valuenow": room.width(),
+        onPointerDown: room.dragStart, onDoubleClick: room.resetWidth, onKeyDown: room.widthKey });
     return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""} ${wsOn ? "ws-on" : ""}` },
         !slim && element("header", { className: "topbar", inert: mobilePanelOpen },
             element("button", { type: "button", ref: pagesRef, className: `pages-btn ${pagesOpen ? "open" : ""}`, onClick: () => setPagesOpen(!pagesOpen),
@@ -519,7 +907,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
                 element(Icon, { name: "menu", size: 20 })),
             pagesOpen && element(PagesMenu, { route: route, go: go, trigger: pagesRef, close: closePages }),
             element("button", { className: "brand", onClick: () => go(homeRoute()) },
-                element("span", { className: "brand-mark" }, "E"),
+                element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
                 element("strong", null, "EDGE")),
             element("div", { className: "top-actions" },
                 element("span",{className:"market-search-anchor"},
@@ -538,25 +926,28 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
-            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark" }, "E")),
+            slim && element("button", { type: "button", className: "side-brand", "data-tip": Edge.offers("monitor") ? "EDGE · Monitor" : "EDGE · Terminal", "aria-label": Edge.offers("monitor") ? "EDGE: Monitor" : "EDGE: Terminal", onClick: () => go(homeRoute()) }, element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }), sideName("EDGE")),
+            roomPin,
             slim && route === "terminal" && element("button", { type: "button", className: `side-stats ${statsOpen ? "active" : ""}`, "data-tip": !statsReady ? "Statistics: loading…" : statsOpen ? "Close Statistics" : "Open Statistics", "aria-label": "Statistics", "aria-expanded": statsOpen, "aria-disabled": !statsReady,
                 onClick: () => statsReady && termFrame()?.contentWindow?.postMessage({ source: "edge", type: "stats", open: !statsOpen }, location.origin) },
-                element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: "side-stats-label" }, "Statistics")),
+                element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: `side-stats-label${roomOn ? " side-label" : ""}` }, "Statistics")),
             slim && route === "terminal" && element("span", { className: "side-sep", "aria-hidden": true }),
-            nav.filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
-            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}`,
+            railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
+            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}${r === "alerts" && alertNotices.unread() > 0 ? " has-new" : ""}`,
                 onClick: e => wsInUse() && slim && !guest && r !== "monitor" ? wsRail(r, e.ctrlKey || e.metaKey) : go(r) },
-                element(Icon, { name: `nav${r[0].toUpperCase()}${r.slice(1)}`, size: 22 })); }),
+                element(Icon, { name: navIcon(r), size: 22 }), sideName(label)); }),
             slim && element("div", { className: "side-actions" },
-                Edge.offers("monitor") && element("button", { type: "button", "data-tip": "Research", "aria-label": "Research", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, element(Icon, { name: "spark", size: 20 })),
-                adminOpen() && element("button", { type: "button", className: `side-admin ${route === "admin" ? "active" : ""}`, "data-tip": EdgeLabels.admin.nav, "aria-label": EdgeLabels.admin.nav, "aria-current": route === "admin" ? "page" : undefined, onClick: () => go("admin") }, element(Icon, { name: "shield", size: 20 })),
-                Edge.offers("support") && element("button", { type: "button", ref: supportRef, className: `side-support ${supportOpen ? "active" : ""}`, "data-tip": EdgeLabels.support.open, "aria-label": EdgeLabels.support.open, "aria-haspopup": "dialog", onClick: openSupport }, element(Icon, { name: "mailbox", size: 20 })),
-                element("button", { type: "button", "data-tip": theme === "dark" ? "Light theme" : "Dark theme", "aria-label": `Switch to ${theme === "dark" ? "light" : "dark"} theme`, onClick: toggle }, element(Icon, { name: "theme", size: 20 })),
-                element("button", { type: "button", ref: settingsRef, "data-tip": "Settings", "aria-label": "Settings", className: settingsOpen ? "active" : "", onClick: () => setSettingsOpen(true) }, element(Icon, { name: "settings", size: 20 })),
+                Edge.offers("monitor") && element("button", { type: "button", "data-tip": "Research", "aria-label": "Research", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, element(Icon, { name: "spark", size: 20 }), sideName("Research")),
+                adminOpen() && element("button", { type: "button", className: `side-admin ${route === "admin" ? "active" : ""}`, "data-tip": EdgeLabels.admin.nav, "aria-label": EdgeLabels.admin.nav, "aria-current": route === "admin" ? "page" : undefined, onClick: () => go("admin") }, element(Icon, { name: "shield", size: 20 }), sideName(EdgeLabels.admin.nav)),
+                Edge.offers("support") && element("button", { type: "button", ref: supportRef, className: `side-support ${supportOpen ? "active" : ""}`, "data-tip": EdgeLabels.support.open, "aria-label": EdgeLabels.support.open, "aria-haspopup": "dialog", onClick: openSupport }, element(Icon, { name: "mailbox", size: 20 }), sideName(EdgeLabels.support.open)),
+                element("button", { type: "button", "data-tip": theme === "dark" ? "Light theme" : "Dark theme", "aria-label": `Switch to ${theme === "dark" ? "light" : "dark"} theme`, onClick: toggle }, element(Icon, { name: "theme", size: 20 }), sideName(theme === "dark" ? "Light theme" : "Dark theme")),
+                element("button", { type: "button", ref: settingsRef, "data-tip": "Settings", "aria-label": "Settings", className: settingsOpen ? "active" : "", onClick: () => setSettingsOpen(true) }, element(Icon, { name: "settings", size: 20 }), sideName("Settings")),
                 element("span", { className: "side-account" },
-                    guest ? element("button", { type: "button", className: "avatar side-signin", "data-tip": EdgeLabels.auth.login.signInTop, "aria-label": EdgeLabels.auth.login.signInTop, onClick: () => go("/login") }, element(Icon, { name: "user" })) :
-                    element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, "data-tip": accountOpen ? undefined : "Account", onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, "E"),
-                    accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } })))),
+                    // RF33: on the Terminal the round mark is its own box, so the wide menu draws the name beside it
+                    guest ? element("button", { type: "button", className: "avatar side-signin", "data-tip": EdgeLabels.auth.login.signInTop, "aria-label": EdgeLabels.auth.login.signInTop, onClick: () => go("/login") }, roomOn ? element("span", { className: "side-av" }, element(Icon, { name: "user" })) : element(Icon, { name: "user" }), sideName(EdgeLabels.auth.login.signInTop)) :
+                    element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, "data-tip": accountOpen ? undefined : EdgeLabels.shell.account, onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, roomOn ? element("span", { className: "side-av" }, "E") : "E", sideName(EdgeLabels.shell.account)),
+                    accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } }))),
+            menuEdge),
         children,
         false && element(AccountDialog, { view: accountView, setView: setAccountView, close: () => setAccountView(null), returnFocusRef: avatarRef }),
         settingsOpen && element(SettingsDialog, { close: () => setSettingsOpen(false), notify: notify, returnFocusRef: settingsRef }),
@@ -603,10 +994,10 @@ function PagesMenu({ route, go, close, trigger }) {
    return () => off.forEach(f => f());
  }, []);
  return element("div", { ref: menu, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
-   nav.filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
+   railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
      return element("button", { key: label, type: "button", role: "menuitem", "aria-current": active ? "page" : undefined,
        className: `pages-${r} ${active ? "active" : ""}`, onClick: () => { close(false); go(r); } },
-       element(Icon, { name: `nav${r[0].toUpperCase()}${r.slice(1)}`, size: 18 }), element("span", null, label)); }));
+       element(Icon, { name: navIcon(r), size: 18 }), element("span", null, label)); }));
 }
 
 function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}) {
@@ -615,7 +1006,16 @@ function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}
    const outside=e=>{if(!menu.current?.contains(e.target)&&!trigger.current?.contains(e.target))close(false);};
    const key=e=>{if(e.key==="Escape"){e.preventDefault();close();}};
    const off=[onAllDocuments("pointerdown",outside),onAllDocuments("keydown",key)];   // ERRORS M611: a page's frame too
-   requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus());
+   /* UD490 A (ERRORS M969): in the left menu, which scrolls, the menu is fixed 6 px right of it, its top at the button's and
+      inside the window (index.html .side-account .account-menu); placed again when the left menu scrolls or the window
+      resizes. The phone's bar keeps its own place */
+   const place=()=>{const m=menu.current,t=trigger.current,nav=t?.closest(".side-nav");if(!m||!nav)return;
+     const a=t.getBoundingClientRect(),n=nav.getBoundingClientRect(),h=m.offsetHeight;
+     m.style.left=`${Math.round(n.right+6)}px`;m.style.top=`${Math.round(Math.max(8,Math.min(a.top,innerHeight-h-8)))}px`;};
+   const onScroll=e=>{if(e.target instanceof Element&&e.target.classList.contains("side-nav"))place();};
+   place();document.addEventListener("scroll",onScroll,{capture:true,passive:true});addEventListener("resize",place);
+   off.push(()=>{document.removeEventListener("scroll",onScroll,{capture:true});removeEventListener("resize",place);});
+   requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus({preventScroll:true}));
    return()=>off.forEach(f=>f());
  },[]);
  return element("div",{ref:menu,className:"account-menu",role:"menu"},
@@ -672,7 +1072,7 @@ function LockedDialog({ item, guest, go, close }) {
     onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
     // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
     const example = item.kind === "example", X = EdgeLabels.example;
-    const name = (example && TAB_PATHS[`/${item.id}`] && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
+    const name = (example && tabOfPath(`/${item.id}`) && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
     // Phase 4: the rail's mailbox asks a visitor to sign in (kind "support")
     const support = item.kind === "support";
     const title = support && guest ? L.supportGuestTitle : (guest ? L.guestTitle : L.upgradeTitle).replace("{name}", name);
@@ -980,7 +1380,7 @@ function AppLink({ to, go, children, className = "" }) {
 }
 function PublicBrand({ go }) {
     return element(AppLink, { to: "/", go: go, className: "brand public-brand" },
-        element("span", { className: "brand-mark" }, "E"),
+        element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
         element("strong", null, "EDGE"));
 }
 function PublicThemeButton() {
@@ -1008,11 +1408,21 @@ const authText = error => error?.info?.message || EdgeLabels.auth.errors[error?.
 const opens = r => !!r && r.auth === true && Edge.offers(r.title) && Edge.can(r.needs || `${r.title}.view`);
 const shownAt = () => { const loc = routeLocation(), r = routeOf(loc.pathname);
     return r && r.path === loc.pathname && r.auth === true ? loc.pathname + loc.search : ""; };
+// EXEC-REFINE-23DEC D11 (UD518 A): the tabs were showing when the account last kept them: the sign-in shows them again, on
+// their active tab; signed out from the Monitor (or on a phone, or where the site has no tabs) it lands as before
+let tabsOffered = false;
+const tabsBack = () => { try {
+    if (!tabsOffered || !wideScreen() || typeof EdgeWorkspace === "undefined") return "";
+    const t = EdgeWorkspace.accountPage(localStorage.getItem("edge-workspace-account"), page => !!routeOf(`/${page}`) && tabOpens(page));
+    return t ? `/${t.page}${t.page === "terminal" && TICKER_RE.test(t.sym || "") ? `?s=${t.sym}` : ""}` : "";
+} catch { return ""; } };
 const landing = (consume = false) => { const here = routeLocation().pathname, r = routeOf(here), from = authFlow.from;
     if (consume) authFlow.from = "";
     if (r && r.path === here && opens(r)) return r.path;
     if (from) { const u = new URL(from, "https://edge.local"), f = routeOf(u.pathname);
         if (f && f.path === u.pathname && opens(f)) return u.pathname + u.search; }
+    const back = consume || r?.auth === false ? tabsBack() : "";          // a sign-in, not an address it may not open
+    if (back) return back;
     const caps = Edge.auth?.access?.capabilities;
     return !Array.isArray(caps) || caps.includes("*") || caps.includes("monitor.view") ? "/monitor" : "/terminal"; };
 const passwordProblem = (password, repeat) => { const C = EdgeLabels.auth.check;
@@ -1290,14 +1700,14 @@ const conversationGroup = (iso) => { const days = Math.floor((Date.now() - new D
 // WORKSPACE-TABS: a page of the rail shown in a tab (shared/workspace-tabs.ts draws the strip and the page's frame over
 // the page area, outside #root, so no render reloads it); the rail marks the active tab's page ("" for a new tab)
 function WorkspacePage({ go, route }) {
-    return element(Shell, { route: route, go: go, chart: true },
+    return element(Shell, { route: route, go: go, chart: true, terminalRoom: route === "terminal" },
         element("main", { className: "ws-page", "aria-hidden": true }));
 }
 // EXEC-TERMINAL-API T3/T5: the terminal is its own page (/terminal-app/, built from apps/edge-bff/terminal) shown in a
 // same-origin frame under the EDGE top bar, so its stylesheet and EDGE's never mix; its data comes through
 // /api/terminal/... with this EDGE session.
 function TerminalPage({ go, guest = false }) {
-    return element(Shell, { route: "terminal", go: go, chart: true, guest },
+    return element(Shell, { route: "terminal", go: go, chart: true, guest, terminalRoom: true },
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/terminal-app/?in=edge", title: EdgeLabels.terminal.frameTitle })));
 }
@@ -1353,6 +1763,13 @@ function BrokerPnlPage({ go }) {
 // (/leaderboard-app/, built from apps/edge-bff/leaderboard) in the same kind of same-origin frame; its data comes from
 // /api/v1/leaderboard and /api/v1/overview (leaderboard.view: the admin on the beta only, the user 2026-12-07: "Untuk
 // leaderboard cukup di beta dulu for now"; the live site hides the tab, auth/config hidden_tabs).
+// EXEC-CHART-PATTERNS CP53 B: a lab tab the session holds (labTabs) is its own page (/<id>-app/, served to its holders
+// only) in the same kind of same-origin frame, titled with the name the server handed
+function LabTabPage({ go, tab }) {
+    return element(Shell, { route: tab.id, go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element("iframe", { className: "terminal-frame", src: tab.app, title: tab.label })));
+}
 function LeaderboardPage({ go }) {
     return element(Shell, { route: "leaderboard", go: go, chart: true },
         element("main", { className: "terminal-page" },
@@ -1370,6 +1787,13 @@ function WatchlistPage({ go }) {
     return element(Shell, { route: "watchlist", go: go, chart: true },
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle })));
+}
+// EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (/alerts-app/, built from
+// apps/edge-bff/alerts) in the same kind of same-origin frame; its data is /api/v1/alerts (alerts.view)
+function AlertsPage({ go }) {
+    return element(Shell, { route: "alerts", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element("iframe", { className: "terminal-frame", src: "/alerts-app/", title: EdgeLabels.alerts.frameTitle })));
 }
 // EXEC-MU-ACCOUNTS Phase 4 (the user, 2026-11-22: "1A, 2B, 3A"): the admin page of the beta is its own page
 // (/admin-app/, built from apps/edge-bff/admin, whose files edge-bff serves to the admin only) in the same kind of
@@ -3113,6 +3537,7 @@ const ROUTES = [
     {path:"/broker_pnl", names:["broker_pnl"], auth:true, title:"broker_pnl"},
     {path:"/leaderboard", names:["leaderboard"], auth:true, title:"leaderboard"},
     {path:"/watchlist", names:["watchlist"], auth:true, title:"watchlist"},
+    {path:"/alerts", names:["alerts"], auth:true, title:"alerts"},
     // Phase 4: the admin page of the beta (main.py /admin; the live site answers 404); opened by admin.access
     {path:"/admin", names:["admin"], auth:true, title:"admin", needs:"admin.access"},
     {path:"/login", names:["login","/"], auth:false, mode:"login", title:"signIn"},
@@ -3122,7 +3547,11 @@ const ROUTES = [
     {path:"/reset", names:["reset"], auth:false, mode:"reset", open:true, title:"reset"},
     {path:"/mfa", names:["mfa"], auth:false, mode:"mfa", title:"mfa"}
 ];
-const routeOf = name => ROUTES.find(r => r.path === name || r.names.includes(name)) || null;
+// EXEC-CHART-PATTERNS CP53 B: a lab tab's address is a route of its own while the session holds the tab (labTabs)
+const labRoutes = () => labTabs().map(t => ({path:t.path, names:[t.id], auth:true, title:t.id, lab:t}));
+const routeOf = name => ROUTES.find(r => r.path === name || r.names.includes(name)) || labRoutes().find(r => r.path === name || r.names.includes(name)) || null;
+// the browser tab's title of a route: its EdgeLabels.pages entry, or the lab tab's name in EdgeLabels.pages.tab
+const routeTitle = r => r?.lab ? EdgeLabels.pages.tab.replace("{name}", r.lab.label) : EdgeLabels.pages[r?.title];
 function App() {
     const viewRecord = currentView;
     const currentPath = () => { const p = routeLocation().pathname; return p.startsWith("/c/") ? "/monitor" : routeOf(p)?.path === p ? p : p === "/markets" ? "/monitor" : "/login"; };
@@ -3132,8 +3561,10 @@ function App() {
     const prelaunch=initialValue(viewRecord,"prelaunch",()=>false),guests=initialValue(viewRecord,"guests",()=>false);
     // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
     const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
-    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
+    // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
+    // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
@@ -3163,8 +3594,8 @@ function App() {
     // EXEC-TERMINAL-IND-EDIT (user 2026-11-05): the browser tab names the page; the words are in edge-labels.js (pages)
     onLifecycle(viewRecord, "title", () => {
         const P = EdgeLabels.pages, r = routeOf(path), m = authMode();
-        document.title = !checked ? P.loading : !authenticated && guests && TAB_PATHS[path] ? P[r?.title] || P.terminal
-            : !authenticated || r?.auth === false ? P[m === "login" ? "signIn" : m] || P.signIn : P[r?.title] || P.monitor;
+        document.title = !checked ? P.loading : !authenticated && guests && tabOfPath(path) ? routeTitle(r) || P.terminal
+            : !authenticated || r?.auth === false ? P[m === "login" ? "signIn" : m] || P.signIn : routeTitle(r) || P.monitor;
     }, [checked, authenticated, path, open, guests, prelaunch]);
     // a route may carry its query ("/admin?ticket=5", landing() after /mfa): the query follows the route's path
     const go = route => {
@@ -3175,7 +3606,7 @@ function App() {
         // the 3e checker SHELL-2: a press on the tab already shown adds no history entry; on a locked tab it reads the
         // session again (a plan raised meanwhile opens it now)
         if (nextPath === path && routeLocation().pathname === nextPath) {
-            const tab = TAB_PATHS[nextPath];
+            const tab = tabOfPath(nextPath);
             if (tab && Edge.auth && !Edge.can(`${tab}.view`)) Edge.refresh();
             return;
         }
@@ -3218,7 +3649,7 @@ function App() {
     // the address chose a page: the tabs show it (a page of the rail), or hide while the shell shows its own page
     onLifecycle(viewRecord, "workspace-follow", () => {
         if (!workspace) return;
-        const tab = TAB_PATHS[path], how = wsCause; wsCause = "go";
+        const tab = tabOfPath(path), how = wsCause; wsCause = "go";
         if (!wideScreen() || !tab || tab === "monitor" || routeOf(path)?.auth === false) { workspace.show(false); return; }
         if (how !== "ws") workspace.follow(tab, tab === "terminal" ? new URLSearchParams(routeLocation().search).get("s") : null, how);
         workspace.show(true);
@@ -3234,17 +3665,19 @@ function App() {
     // "Sign in"), its example, or nothing: the address of a tab that is absent for the visitor shows the Terminal
     const moveTo = target => { queueMicrotask(() => { if (routeLocation().pathname === target) return;
         routeHistory.replaceState({}, "", target); wsCause = "go"; setPath(target); setLoc(target); }); return element("div",{className:"auth-page"},EdgeLabels.pages.loading); };
-    if (!authenticated && guests && TAB_PATHS[path]) { const state = Edge.tabState(TAB_PATHS[path]);
+    if (!authenticated && guests && tabOfPath(path)) { const state = Edge.tabState(tabOfPath(path));
         if (path === "/terminal" && state !== "absent") return element(TerminalPage,{go,guest:true});
-        if (state === "locked") return element(LockedTabPage,{go,route:TAB_PATHS[path],guest:true});
-        if (state === "example" || state === "open") return element(ExampleTabPage,{go,route:TAB_PATHS[path],guest:true});
+        if (state === "locked") return element(LockedTabPage,{go,route:tabOfPath(path),guest:true});
+        if (state === "example" || state === "open") return element(ExampleTabPage,{go,route:tabOfPath(path),guest:true});
         if (path !== "/terminal" && Edge.tabState("terminal") !== "absent") return moveTo("/terminal"); }
     const mode = authMode();
     if (!authenticated || mode !== null) return element(AuthPage,{mode:mode || "login",go,key:mode || "login"});
     // signed in on an account page (a reload at /login): the account's landing page (re-check R2-14)
-    const shown = routeOf(path)?.auth === false ? landing() : path;
+    // (the tabs' own address without its ticker, D11: the tab holds it; the address a sign-in was shown at follows with its
+    // query at once, landing(true), and its page is not started before without it)
+    const shown = routeOf(path)?.auth === false ? authFlow.from ? landing() : landing().split("?")[0] : path;
     // 3e: a tab the account cannot open (<tab>.view; '*' opens every tab) shows LockedTabPage in its place
-    const tab = TAB_PATHS[shown];
+    const tab = tabOfPath(shown);
     // 3e, the example mode (ERRORS M527): its example where the server serves one (ExampleTabPage), else LockedTabPage
     // WORKSPACE-TABS: on a page of the rail the tabs show the page; a new tab shows its own page (no page of the rail);
     // a tab the account cannot open shows its example or lock page under the strip (as without the tabs). Also on the
@@ -3257,8 +3690,138 @@ function App() {
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
+
+// EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "1A" toast, browser notification, email, sound and a schedule; UD332 "5A":
+// browser notifications only while an EDGE tab is open; UD326 box 10: a toast stays until closed, "+N more" past three):
+// the alerts' notifications on every page of the shell. One stream per open EDGE tab (GET /api/v1/alerts/stream, the
+// account's firings as edge-bff wrote them); what each firing may send was decided there (the alert's choices, the
+// schedule: a muted one is logged and shown nowhere). The Alerts tab carries a red dot while a firing is unread.
+const alertNotices = (() => {
+    let source = null, unread = 0, ctx = null, shown = [], retryMs = 3000, retryT = 0, lastId = "", voice = typeof navigator.locks === "undefined", soundAt = 0, noticeAt = 0;
+    /* ERRORS D-07: one open EDGE tab speaks (the sound, the browser notification): the one holding the Web Lock, the next
+       one when it closes; every tab still toasts. A browser without Web Locks lets every tab speak, as before. */
+    if (!voice) navigator.locks.request("edge-alert-voice", () => new Promise(() => { voice = true; })).catch(() => { voice = true; });
+    const MAX_SHOWN = 3, box = document.createElement("div");
+    box.className = "edge-alert-toasts"; box.setAttribute("aria-live", "polite"); box.setAttribute("role", "region"); box.setAttribute("aria-label", "Alert notifications");
+    document.body.appendChild(box);
+    const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+    const WIB = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
+    const dot = () => document.querySelectorAll(".side-nav .nav-alerts, .mobile-pages .nav-alerts").forEach(b => b.classList.toggle("has-new", unread > 0));
+    const readUnread = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } })
+        .then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.unread === "number") { unread = d.unread; dot(); } }).catch(() => {});
+    // the three sounds, made by the browser (no file): chime two rising tones, bell one ringing tone, pop a short click
+    function play(sound) {
+        try {
+            ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === "suspended") ctx.resume().catch(() => {});
+            const tone = (freq, at, len, type = "sine", gain = 0.18) => {
+                const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+                o.type = type; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+                o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02); };
+            if (sound === "chime") { tone(880, 0, 0.35); tone(1318.5, 0.16, 0.5); }
+            else if (sound === "bell") { tone(660, 0, 1.2); tone(1320, 0, 0.8, "sine", 0.06); }
+            else if (sound === "pop") tone(420, 0, 0.09, "triangle", 0.25);
+        } catch { /* no audio here */ }
+    }
+    /* check round r2 D-05: a browser lets a page's sound start only after a click or a key on it (Safari: only inside
+       one), so the sounds' AudioContext is made and resumed on the first click or key in EDGE, its pages' frames included,
+       while the alert stream is on; a firing that comes later then plays */
+    const unlock = () => {
+        if (!source) return;
+        try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch { /* no audio here */ }
+    };
+    const hook = w => { try { ["pointerdown", "keydown"].forEach(t => w.addEventListener(t, unlock, { capture:true, passive:true })); } catch { /* not ours */ } };
+    hook(window);
+    document.addEventListener("load", ev => { const f = ev.target; if (f instanceof HTMLIFrameElement && f.classList.contains("terminal-frame")) hook(f.contentWindow); }, true);
+    document.querySelectorAll("iframe.terminal-frame").forEach(f => hook(f.contentWindow));
+    const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+    // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
+    const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
+    /* D17: a firing carries no conditions, so its alert is read for the layout it is in (a moment at most: an alert deleted
+       since, or no answer, opens the ticker and timeframe) */
+    async function openChart(e) {
+        const held = await Promise.race([Edge.api("/alerts/" + encodeURIComponent(e.alert_id)).catch(() => null), new Promise(r => setTimeout(() => r(null), 2500))]);
+        openAlertChart({ alert_id:e.alert_id, ticker:e.ticker, timeframe:e.timeframe, conditions:held?.conditions });
+    }
+    function paint() {
+        const more = shown.length - MAX_SHOWN;
+        // UD343 (ALERTS_MOCKUP box 10): the ticker, interval and name, the message, the data it read (a price alert's ~10 min delay)
+        box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
+            <span class="eat-ic" aria-hidden="true">${TOAST_ALARM}</span><div class="eat-top">${esc(e.ticker)}, ${esc(e.timeframe)} · ${esc(e.alert_name)}</div>
+            <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button>
+            <div class="eat-m">${esc(e.message)}</div>
+            <div class="eat-a"><span class="eat-d">${esc(dataLine(e))}</span><button type="button" data-open="${e.event_id}">Open chart</button></div></div>`).join("")
+            + (more > 0 ? `<button type="button" class="edge-alert-more" data-log>+${more} more</button>` : "");
+    }
+    box.addEventListener("click", ev => {
+        const t = ev.target.closest("button"); if (!t) return;
+        if (t.dataset.x) { shown = shown.filter(e => String(e.event_id) !== t.dataset.x); paint(); }
+        else if (t.dataset.open) { const e = shown.find(x => String(x.event_id) === t.dataset.open); if (e) { shown = shown.filter(x => x !== e); paint(); openChart(e); } }
+        else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
+    });
+    function fired(e) {
+        // ERRORS D2-08: a firing past its delivery window (a tab back after a sleep or a long disconnect) only counts in the
+        // dot; the Log shows it, no toast, sound or notification. Check round r2 D-01: the window is the server's (`show`,
+        // alerts.py deliverable, the hour of UD330 3A), the one by which it called the firing sent and spent a once alert;
+        // the shell's own 10 minutes dropped a late firing the server had delivered
+        const sent = e.sent || {}, fresh = typeof e.show === "boolean" ? e.show : !(Date.parse(e.fired_at) < Date.now() - 3600000);
+        const toast = fresh && sent.toast === "sent", browser = fresh && sent.browser === "sent";
+        unread += 1; dot();
+        // check round r2 P-03: the open pages (the Alerts page, the Terminal's Alerts panel) read the Log again at once
+        document.querySelectorAll("iframe.terminal-frame").forEach(f => { try { f.contentWindow?.postMessage({ source:"edge", type:"alert-fired", event_id:e.event_id }, location.origin); } catch { /* gone */ } });
+        /* UD468 A (the user 2026-12-18, "468 a dan b jalankan"; check round r2 D-07): a firing whose alert sends a browser
+           notification and no toast shows a toast too on a tab being looked at (the person is on EDGE: the notice alone
+           was easy to miss there, and a "Once only" alert was spent on it) */
+        const looked = !document.hidden && document.hasFocus();
+        if (toast || (browser && looked)) { shown.push(e); paint(); }
+        /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
+           the sound plays at most once in three seconds and a browser notification at most once in five */
+        const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
+        // UD468 B: the browser notification shows on a tab being looked at too (it was only for a tab not looked at, UD332 5A)
+        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
+            noticeAt = t;
+            // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
+            try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+        }
+        if (sound && (toast || browser) && e.sound) { soundAt = t; play(e.sound); }
+    }
+    function start() {
+        const on = !!Edge.auth && Edge.can("terminal.alerts");
+        // ERRORS D2-10: signed out, the tab forgets the firing it had reached (another account signs in from scratch)
+        if (!on) { clearTimeout(retryT); lastId = ""; if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
+        if (source) return;
+        clearTimeout(retryT);
+        // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
+        source = new EventSource("/api/v1/alerts/stream" + (lastId ? `?last=${encodeURIComponent(lastId)}` : ""), { withCredentials:true });
+        const keep = m => { if (m.lastEventId) lastId = m.lastEventId; };
+        source.addEventListener("fired", m => { keep(m); try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        source.addEventListener("ping", keep);
+        source.addEventListener("open", () => { retryMs = 3000; });
+        /* ERRORS D-04: an answer that is not the stream (a 502 while edge-bff deploys) closes an EventSource for good: the tab
+           opens it again after 3 s, doubling to a minute while it fails, and reads the unread count once it is back */
+        source.onerror = () => {
+            if (!source || source.readyState !== EventSource.CLOSED) return;      // the browser reconnects by itself
+            source.close(); source = null;
+            retryT = setTimeout(() => { start(); }, retryMs);
+            retryMs = Math.min(60000, retryMs * 2);
+        };
+        readUnread();
+    }
+    addEventListener("edge-auth", start);
+    // UD343 (ALERTS_MOCKUP box 8): the alert dialog's ▶ plays the chosen sound (a page's frame of this origin only)
+    addEventListener("message", e => {
+        if (e.origin !== location.origin || e.data?.type !== "edge-alert-sound" || !["chime", "bell", "pop"].includes(e.data.sound)) return;
+        if (![...document.querySelectorAll("iframe.terminal-frame")].some(f => f.contentWindow === e.source)) return;
+        play(e.data.sound);
+    });
+    addEventListener("focus", () => { if (source) readUnread(); });
+    setInterval(() => { if (source && document.visibilityState === "visible") readUnread(); }, 300000);
+    // the Alerts page marked the log read: the dot follows on the next route change
+    addEventListener("popstate", () => { if (source) readUnread(); });
+    return { start, readUnread, dot, unread: () => unread };
+})();
 
 refresh();
 })();

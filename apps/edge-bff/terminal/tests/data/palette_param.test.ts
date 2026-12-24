@@ -25,7 +25,7 @@ describe('a palette chosen by a parameter', () => {
     expect(paletteSource(o, {}, disp)).toBeNull();
     expect(paletteSource({ paletteFrom:{ param:'bar_color' } }, { bar_color:'above_avg' }, disp)).toBeNull();
   });
-  it('keeps a fixed output as before (FL54: the spike, Alpha KAMA)', () => {
+  it('keeps a fixed output as before (FL54: the spike, EDGE KAMA)', () => {
     expect(paletteSource({ ...pal, paletteFrom:'spike' }, {}, disp)).toBe(disp.spike);
     expect(paletteSource({ ...pal, paletteFrom:'gone' }, {}, disp)).toBeNull();
   });

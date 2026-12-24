@@ -18,6 +18,14 @@ tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/ter
 and update it in the same commit (user 2026-12-17: "kalo ada algo baru, might need to check it as well how to add it jadi
 gampang kalo mau tambah hal baru. buat docs mdnya as reference").
 
+Before adding, changing or removing a chart pattern (a type, a family, a threshold or a mark of the engine
+`apps/edge-bff/chartpatterns`, or what shows one: the Pattern Scan page, the pattern-worker, `apps/edge-bff/app/pattern_scan.py`,
+the Terminal's indicator I68 and its alerts), read `CHART_PATTERNS.md`, build a new pattern by its section 6 (the road every
+current pattern took: research, detector, tests, galleries with the user, measurement, versions, page, records), and update
+it in the same commit (user 2026-12-18: "how the machine works, harus well documented ... kalau kita menambahkan pattern
+baru, workflow dan lain-lain untuk build that new pattern harus bisa dilakukan dengan cara yang sama";
+`scripts/tests/test_chart_patterns_doc.py` fails when an engine type has no row there).
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).
@@ -453,9 +461,11 @@ admin only, every feature first) and the live site (`edge-bff-live`, app.edgefin
   Since 2026-11-23 (the user: "Cabut tes penjaga lab") a new catalog item may enter at `lab` (the beta only):
   indicators by `INDICATOR_BETA_TO_LIVE.md` (a Flow indicator by its section "A lab Flow indicator", since 2026-11-23);
   Screener metrics and presets as data. A candle pattern may not be lab yet (`tests/test_releases.py` `LAB_KIND_HELD`:
-  not dry-run), nor a tab (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`: its rail entry is not served by the
-  server yet); those enter as `released` only with the user's go, or stay off `main`. An item no worker gates by id, or one the shipped code names,
-  is never lab. A new tab is its own `<tab>-app`.
+  not dry-run); it enters as `released` only with the user's go, or stays off `main`. Since 2026-12-17 a tab may be lab
+  (EXEC-CHART-PATTERNS CP53 B, the user: "membangun dukungan tab lab dulu"): it is declared in
+  `apps/edge-bff/catalog/lab_tabs.json`, the server hands its rail entry only to the principals holding it (the admin on
+  the beta), and no public shell file names it (LIVE_PROMOTION.md §3). An item no worker gates by id, or one the shipped
+  code names, is never lab. A new tab is its own `<tab>-app`.
   `tests/test_live_switch.py` fails when a capability tab or a page of the shell has no entry. Migrations stay
   expand-only while the live site runs older code on the shared database.
 - Connecting a repository or changing a deploy trigger is an account action the session's project token may not do

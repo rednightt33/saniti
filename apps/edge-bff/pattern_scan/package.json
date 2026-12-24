@@ -1,0 +1,19 @@
+{
+  "name": "edge-pattern-scan",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE Pattern Scan page (EXEC-CHART-PATTERNS F3, the user's go 2026-12-17: \"Gas both.\"; design: mockup v8, locked \"Ok locked\"): the chart patterns of the EDGE engine (apps/edge-bff/chartpatterns, 36 types) found by the pattern-worker on the timeframes the viewer chooses, stored and answered by edge-bff (/api/pattern-scan/v1, verification/pattern_scan/CONTRACT.md). The page draws, filters and sorts; it computes no pattern.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "look": "node tests/look/check.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "vitest": "3.2.4"
+  }
+}

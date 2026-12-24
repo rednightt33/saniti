@@ -15,6 +15,16 @@
    "kind": "flag",
    "unit": null
   },
+  "alerts.teaser": {
+   "display_name": "Alerts locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "alerts.view": {
+   "display_name": "Alerts",
+   "kind": "flag",
+   "unit": null
+  },
   "backtest.candle_pattern": {
    "display_name": "Backtest candle patterns",
    "kind": "items",
@@ -137,6 +147,11 @@
   },
   "overview.view": {
    "display_name": "Market Overview",
+   "kind": "flag",
+   "unit": null
+  },
+  "pattern_scan.view": {
+   "display_name": "Pattern Scan",
    "kind": "flag",
    "unit": null
   },
@@ -305,6 +320,11 @@
    "kind": "limit",
    "unit": "layouts"
   },
+  "terminal.line_alerts_max": {
+   "display_name": "Line alerts held",
+   "kind": "limit",
+   "unit": "alerts"
+  },
   "terminal.live_streams": {
    "display_name": "Live price streams",
    "kind": "limit",
@@ -418,6 +438,7 @@
    "*": true
   },
   "free": {
+   "alerts.teaser": true,
    "broker_pnl.teaser": true,
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
@@ -452,6 +473,7 @@
    "watchlist.example": true
   },
   "guest": {
+   "alerts.teaser": true,
    "broker_pnl.teaser": true,
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
@@ -476,6 +498,7 @@
    "watchlist.example": true
   },
   "paid": {
+   "alerts.view": true,
    "broker_pnl.teaser": true,
    "corp_actions.view": true,
    "monitor.example": true,
@@ -525,6 +548,7 @@
    },
    "terminal.layouts": true,
    "terminal.layouts_max": 50,
+   "terminal.line_alerts_max": 5,
    "terminal.live_streams": 6,
    "terminal.megabytes_per_day": 500,
    "terminal.multichart": true,

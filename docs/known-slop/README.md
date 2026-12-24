@@ -10,8 +10,9 @@ kode juga dll". AGENTS.md "Known slop" makes reading it and updating it mandator
 |---|---|
 | `KNOWN_SLOP.md` | every class of slop found so far: what it looks like, why it happens, how to detect it with a measurement, its examples (ERRORS ids, re-check ledger keys), code before and after, pictures; and the index of every checker finding with its classes |
 | `CHECKLIST.md` | the checks the main agent runs on new work before a check round, one line or more per class |
-| `probe/slop_probe.mjs` | a browser probe that measures the UI classes on any page (text cut or wrapped, blank space, a cut last row, something past the screen, blue or native state marks, text over text as drawn, the focus walk) |
+| `probe/slop_probe.mjs` | a browser probe that measures the UI classes on any page (text cut or wrapped, blank space, a cut last row, something past the screen, blue or native state marks, text over text as drawn, an icon off its badge's middle, a template's codes shown, a table's uneven column gaps and heads off their figures, the focus walk) |
 | `probe/measure.mjs` | the probe's measurements (run inside the page) |
+| `probe/side_by_side.mjs` | KS-38: one picture per box of an agreed mockup, the mockup beside the build at the same scale, with what is the same and what still differs (sent to the user before the deploy) |
 | `probe/fixture.html`, `probe/selftest.mjs` | stand-in pairs (the slop and the rule) on the design system's style sheets, and the probe's self-test on them |
 | `screenshots/` | crops of the fixture's pairs, linked from `KNOWN_SLOP.md` |
 

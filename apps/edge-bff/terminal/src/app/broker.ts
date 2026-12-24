@@ -14,7 +14,9 @@ import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, i
 import { followPointer } from './viewFollow';
 import { lifeId, onEveryDispose } from './life';
 import { BROKER_COLORS, INV_PALETTE, brokerColor } from '../data/brokerColors';
-import { applySpot, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { applySpot, bindLockEsc, lockByClick, lockKeys, lockOnly, lockSet, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { isAside, markFloating } from '../ui/aside';
+import { dailyCloses } from '../data/invWindow';
 import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, EASE_MS, type DWin } from '../../../shared/chart-zoom';
 import { smoothDraw } from '../../../shared/smooth-scatter';
 /* the refresh icon of a right-panel chart that zoomed: back to the main chart's view (CHART_INTERACTIONS.md) */
@@ -26,6 +28,11 @@ const REFRESH_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none
 const FL24 = (FLOW_REG as any).indicators.find((i: any) => i.id === 'FL24');
 const FL24_DEF = (k: string) => FL24.params.find((q: any) => q.key === k).default;
 export const BANDAR_LEVELS = String(FL24_DEF('levels')).split(/[,;\s]+/).map(Number).filter(x => x > 0).sort((a, b) => a - b);
+/* EXEC-REFINE-23DEC D12 (UD520 A, the user 2026-12-23: "and it should be by default"; mockup d12b): the empty room after the last
+   date of the right panel's Broker inventory chart, in sessions, for `n` sessions shown: 12 % of the plot. With the last
+   `after` broker sessions out of the chart's view it shrinks by as many, so it closes as the chart moves back, not at once */
+export const invRoom = (n: number, after: number) => Math.max(0, n * 0.12 / 0.88 - Math.max(0, after));
+const LINE_HINT = 'Ctrl/Cmd + click: also a line on the price chart';
 export const BANDAR_TOP = Number(FL24_DEF('top'));
 /** the agreed verdict of a bandar balance r (a share of the traded value, 0.07 = 7%) */
 export function bandarVerdict(r: number): [string, string] {
@@ -110,6 +117,9 @@ export function initBroker(ctx: Ctx) {
   const { M, ws, showStTip, hideStTip, tipHtml, makeFilter } = ctx;
   if(M.hide.bandar) ($('brokerPanel').querySelector('.st[data-sec="bd"]') as HTMLElement).hidden = true;   // a page that hides it (none since EXEC-TERMINAL-FLOW-IND)
   const rpAside = $('brokerPanel');
+  /* RF35 (ui/aside.ts): the panel is a floating surface where it is the drawer over the chart (1100 px and below); beside the
+     chart it overlaps nothing, so a pick on the chart leaves it alone */
+  markFloating(rpAside);
   // panel state kept across redraws (declared before the first draw below can run)
   const live = M.mode === 'live';
   const kept: Record<string, { bn: string; f: string; t: string }> = {};      // each panel's period, by date
@@ -146,10 +156,12 @@ export function initBroker(ctx: Ctx) {
      Broker P&L's Corr.) and 3 largest net sellers (data/invPick.ts) not on the list and not taken off are added, until 7.
      The auto mark keeps an added broker; × takes a broker off (not added again); Auto takes the added ones off and adds
      the rule's brokers of the view again. */
+  /* EXEC-FEATURE-ADD-17DEC FA6: the daily closes from the one reader of every broker figure (data/invWindow.ts dailyCloses:
+     the daily sessions' closes first, whatever the chart's timeframe) */
   let closesMemo: { k: unknown; v: PriceDays } | null = null;
   const priceDays = (): PriceDays => {
-    const k = M.intraday || M.dailyClose || ctx.closes;
-    if(closesMemo?.k !== k) closesMemo = { k, v:M.intraday ? { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) } : M.dailyClose || { d:ctx.dates.map(x => x.slice(0, 10)), c:ctx.closes } };
+    const k = M.dailyClose || M.intraday || ctx.closes;
+    if(closesMemo?.k !== k) closesMemo = { k, v:dailyCloses(M, ctx) };
     return closesMemo.v;
   };
   /** the default brokers of the sessions from..to (dates) on an investor and board choice (null: every one) */
@@ -204,12 +216,20 @@ export function initBroker(ctx: Ctx) {
   ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, color:brokerColor, changed, ensureDefaults, brokers:brokerCodes, autoPick, isAuto:(b: string) => live && isAuto(inv, b), keep:(b: string) => { if(live) userInv(keepBroker(inv, b)) },
     isKept:(b: string) => live && isKept(inv, b), unkeep:(b: string) => { if(live) userInv(unkeepBroker(inv, b)) },
     /* a pick that adds the broker: one of the user's (live: on a full list the oldest added broker makes room); one
-       already on it only highlights it */
-    pick(b){ const before = [...invSel], was = inv; RS.broker = b;
+       already on it only highlights it.
+       RF38 (the user 2026-12-19): every pick path (the panel's sections, the pop-out windows, a legend box's broker, Inst vs
+       Retail) also locks the broker's highlight in Broker inventory, the panel's section and its window (app/invSpot.ts, one
+       lock for both): the picked broker is the only one locked; a second pick of it keeps it. The price chart's Broker
+       Inventory box keeps its own highlight (UD405 "6 B"). Undo of a pick that added the broker gives back the list and the
+       lock as they were before the click (redo adds and locks it again); a pick of a broker already on the list moves only
+       the highlight, as a click on its chip does, and like that click is not a step of the undo timeline */
+    pick(b, line = false){ const before = [...invSel], was = inv, lockWas = [...lockKeys()]; RS.broker = b;
       if(!invSel.has(b)){ if(live) setInv(addBroker(inv, b, INV_MAX)); else { if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b) } }
-      redraw(); const now = inv;
+      lockOnly(b); redraw(); const now = inv;
       /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the list's kinds too */
-      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) } redraw() } }) },
+      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) }
+        if(codes === before) lockSet(lockWas); else lockOnly(b); redraw() } }, line);
+      if(line) ctx.invWindowAdd?.(b) },
     listen:fn => { listeners.push(fn) }, ready:() => ready, selected:() => RS.broker };
   let applyChartRange = (_f: string, _t: string) => {};
   /* EXEC-TERMINAL-BS-SIDE (user 2026-10-28: "Bisa nggak dibuatkan shortcut seperti alt apa kek? ... tombol select on
@@ -244,7 +264,7 @@ export function initBroker(ctx: Ctx) {
   /* `base`: the dates the panel shows while it follows (the chart's view, or the panel's whole range before the chart has
      told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
      chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
-  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null; dates: string[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null, dates:null };
+  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null; dates: string[] | null; mode: 'pan' | 'zoom' } = { mode:'zoom', z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null, dates:null };
   /* ERRORS M683: the panel's drawing of the broker answer now on screen. The gestures are bound once (below) but the panel is
      drawn again for every broker answer (EXEC-BROKER-FULL: the recent years, then the whole history), each with its own
      dates; the gestures call this, never the drawing they were bound with (a stretch of the Y axis drew with the first
@@ -281,8 +301,9 @@ export function initBroker(ctx: Ctx) {
   };
   $('rpDrawerBtn').onclick = () => setDrawer(!ws.classList.contains('rp-drawer'));
   document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ws.classList.contains('rp-drawer') && !document.querySelector('.fw, .idlg-back:not([hidden])')) { setDrawer(false); ($('rpDrawerBtn') as HTMLElement).focus() } });
+  /* RF35: while the drawer is stepped aside for a pick on the chart, a press on the chart is the pick's: the drawer comes back */
   document.addEventListener('pointerdown', (e: PointerEvent) => { const t = e.target as HTMLElement;
-    if(ws.classList.contains('rp-drawer') && !t.closest('#brokerPanel, #rpDrawerBtn, .fw, .rc-pop, .cs-pop, .st-tip, .idlg-back, .lay-pop')) setDrawer(false) });
+    if(ws.classList.contains('rp-drawer') && !isAside(rpAside) && !t.closest('#brokerPanel, #rpDrawerBtn, .fw, .rc-pop, .cs-pop, .st-tip, .idlg-back, .lay-pop')) setDrawer(false) });
   addEventListener('resize', () => { if(!drawerMode() && ws.classList.contains('rp-drawer')) setDrawer(false) });
   $('rpCollapse').onclick = () => { if(drawerMode() && ws.classList.contains('rp-drawer')) { setDrawer(false); return } setRightCollapsed(true) };
   $('rpExpand').onclick = () => setRightCollapsed(false);
@@ -497,7 +518,7 @@ export function initBroker(ctx: Ctx) {
          (value ÷ (lots × 100)), as the window's Avg buy / Avg sell; net value ÷ net lots is not a price (NI read 11,681 in
          a 2,660-2,950 period). The fixture keeps the reference (1:1 check) */
       const avg = live ? avgPrice(side==='b'?o.bv:o.sv, side==='b'?o.bl:o.sl) : lot ? Math.round(val/(lot*100)) : 0;
-      return `<tr data-b="${o.b}" class="${o.b===RS.broker?'sel':''}" data-tip="${o.b}|Buy ${live ? 'Rp ' : ''}${cv(o.bv)} · Sell ${live ? 'Rp ' : ''}${cv(o.sv)} · Net ${live ? sgn(netOf(o)).replace(/^([+−]?)/, '$1Rp ') : sgn(netOf(o))}"><td>${bkTag(o.b)}</td>${IDX ? '' : `<td>${cv(lot)}</td>`}<td class="${side==='b'?'up':'down'}">${cv(val)}</td>${IDX ? '' : `<td>${avg == null ? '–' : numberFormat('en-US').format(Math.round(avg))}</td>`}</tr>`;
+      return `<tr data-b="${o.b}" class="${o.b===RS.broker?'sel':''}" data-tip="${o.b}|Buy ${live ? 'Rp ' : ''}${cv(o.bv)} · Sell ${live ? 'Rp ' : ''}${cv(o.sv)} · Net ${live ? sgn(netOf(o)).replace(/^([+−]?)/, '$1Rp ') : sgn(netOf(o))}${live ? '<br>' + LINE_HINT : ''}"><td>${bkTag(o.b)}</td>${IDX ? '' : `<td>${cv(lot)}</td>`}<td class="${side==='b'?'up':'down'}">${cv(val)}</td>${IDX ? '' : `<td>${avg == null ? '–' : numberFormat('en-US').format(Math.round(avg))}</td>`}</tr>`;
     }).join('') || `<tr><td colspan="${IDX ? 2 : 4}" class="rp-empty">${!live ? 'Tidak ada data' : !list.length ? 'No broker trades in this period' : gross ? 'No trades on this side' : `No net ${side === 'b' ? 'buyer' : 'seller'}: ${buyers.length || sellers.length ? 'every other broker nets to 0' : 'every broker nets to 0 (crossing)'}`}</td></tr>`;
     // live: the average's side is named, with how it is computed (EXEC-QA5-FIX H1)
     const head = (side: 'b' | 's') => IDX ? `<thead><tr><th>Broker</th><th>Value</th></tr></thead>` : `<thead><tr><th>Broker</th><th>Lot</th><th>Value</th>${live ? `<th data-tip="${side === 'b' ? 'Avg buy|Buy value ÷ (buy lots × 100): the price the broker paid' : 'Avg sell|Sell value ÷ (sell lots × 100): the price the broker received'}">${side === 'b' ? 'Avg buy' : 'Avg sell'}</th>` : '<th>Avg</th>'}</tr></thead>`;
@@ -512,7 +533,7 @@ export function initBroker(ctx: Ctx) {
       ${can?`<button class="rp-more" id="bsMore">${RS.more?'Show less':'Show top 10'}</button>`:''}`;
     $('bsHint').textContent = (gross ? 'Gross' : 'Net') + ' · ' + bsRange.text() + (live && RS.board !== 'All' ? ` · ${RS.board}` : '');   // QA round 3 (F3)
     const mb = $('bsMore'); if(mb) mb.onclick = () => { RS.more = !RS.more; renderBS() };
-    $('bsBody').querySelectorAll('tr[data-b]').forEach(tr => tr.onclick = () => selectBroker(tr.dataset.b));
+    $('bsBody').querySelectorAll('tr[data-b]').forEach(tr => tr.onclick = e => selectBroker(tr.dataset.b, e));
   }
 
   /* ---- Top accumulators / distributors ---- */
@@ -546,7 +567,7 @@ export function initBroker(ctx: Ctx) {
     const mx = Math.max(1, ...buy.map(x => x.net), ...sell.map(x => -x.net));
     // EXEC-QA5-FIX (QA F11): the tooltip names its units (Rupiah values, lots)
     const rp = (v: number) => sgn(v).replace(/^([+−]?)/, '$1Rp ');
-    const cell = (x, side) => x ? `<span class="pa-b" data-b="${x.b}" data-tip="${x.b}|${accRange.text()}${board === 'All' ? '' : ' ' + board} · net value ${rp(x.net)} · net ${sgn(x.lot)} lot · Domestic ${rp(x.d)} · Foreign ${rp(x.f)}">${bkTag(x.b)}</span>` : '<span class="pa-b"></span>';
+    const cell = (x, side) => x ? `<span class="pa-b" data-b="${x.b}" data-tip="${x.b}|${accRange.text()}${board === 'All' ? '' : ' ' + board} · net value ${rp(x.net)} · net ${sgn(x.lot)} lot · Domestic ${rp(x.d)} · Foreign ${rp(x.f)}<br>${LINE_HINT}">${bkTag(x.b)}</span>` : '<span class="pa-b"></span>';
     const val = (x, side) => `<span class="v ${side==='buy'?'up':'down'}">${x ? sgn(x.net) : ''}</span>`;
     const bar = (x, side) => `<div class="trk ${side}">${x ? splitFill(Math.abs(x.net)/mx*100, x.f, x.d, side) : ''}</div>`;
     const n = Math.max(buy.length, sell.length);
@@ -588,7 +609,7 @@ export function initBroker(ctx: Ctx) {
       /* QA M7 (2026-11-06): trades whose every broker nets to 0 (crossing on Nego or Cash) are not "no data" */
       : `<div class="rp-empty">${all.length ? 'No broker has a net buy or sell on this board in this period' : 'No broker trades in this period'}</div>`);
     $('accBoard').onchange = (e: any) => { RS.accBoard = e.target.value; renderAcc() };
-    $('accBody').querySelectorAll('.pa-b[data-b]').forEach(el => { el.classList.toggle('sel', el.dataset.b === RS.broker); el.onclick = () => selectBroker(el.dataset.b) });
+    $('accBody').querySelectorAll('.pa-b[data-b]').forEach(el => { el.classList.toggle('sel', el.dataset.b === RS.broker); el.onclick = e => selectBroker(el.dataset.b, e) });
     $('accBody').querySelectorAll('#accTop button').forEach(btn => btn.onclick = () => { RS.accN = +btn.dataset.n; store.set('ml.acc.top', String(RS.accN)); renderAcc() });
     $('accHint').textContent = accRange.text(); $('accHint').title = accRange.text();   // re-test N5   // EXEC-RP-LOOK R5 (user 2026-11-07: " · net · Acc · Regular" "tidak perlu ada, atau hapus saja")
   }
@@ -604,13 +625,15 @@ export function initBroker(ctx: Ctx) {
       return `<div class="rp-bar ${x.b===RS.broker?'sel':''}" data-b="${x.b}" data-tip="${x.b}|${accRange.text()} net ${sgn(x.net)} · ${sgn(x.lot)} lot"><span>${bkTag(x.b)}</span><div class="trk"><div class="fill" style="${buy?`left:50%;width:${w}%;background:#089981`:`right:50%;width:${w}%;background:#f23645`}"></div></div><span class="v ${buy?'up':'down'}">${sgn(x.net)}</span></div>`;
     }).join('') : `<div class="rp-empty">Tidak ada data</div>`;
     $('accHint').textContent = `${accRange.text()} · net`;
-    $('accBody').querySelectorAll('.rp-bar').forEach(el => el.onclick = () => selectBroker(el.dataset.b));
+    $('accBody').querySelectorAll('.rp-bar').forEach(el => el.onclick = e => selectBroker(el.dataset.b, e));
   }
 
   /* ---- Broker inventory: cumulative net position of up to 5 brokers over the chosen period ---- */
   /* EXEC-TERMINAL-REFINE R3 (CHART_INTERACTIONS.md C16): pointing at a broker's chip or line spotlights it (app/invSpot.ts) */
   const invRoot = $('invBody').closest('.st-body') as HTMLElement;
   spotByPointer(invRoot);
+  /* EXEC-REFINE-17DEC RF11 (UD405 "6 B"): a click on a pill locks its broker's highlight, shared with the window (app/invSpot.ts) */
+  if(live){ lockByClick(invRoot); bindLockEsc() }
   const invRange = makeRange($('invRange'), { key:'inv', presets:[10,20,30], def:20, onChange:() => renderInv() });
   const invFilter = makeFilter($('invFilter'), { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:INV_MAX,
     getOptions:() => bkList.map(b => ({ id:b, label:b })), state:invSel,
@@ -658,7 +681,7 @@ export function initBroker(ctx: Ctx) {
       // base is the view object: each window carried once; the first and last sessions drawn (ceil x0, floor x1) move to their
       // dates' index, with the window's fraction beyond them kept (the same sessions are drawn)
       for(const w of new Set([IZ.z, IZ.base, IZ.view])) if(w && old && old.length){
-        const i0 = Math.ceil(w.x0 - 1e-9), i1 = Math.floor(w.x1 + 1e-9), a = idx(i0), b = Math.max(a, idx(i1));
+        const i0 = Math.ceil(w.x0 - 1e-9), i1 = Math.min(old.length - 1, Math.floor(w.x1 + 1e-9)), a = idx(i0), b = Math.max(a, idx(i1));
         w.x0 = a - (i0 - w.x0); w.x1 = b + (w.x1 - i1);
       }
     }
@@ -671,7 +694,9 @@ export function initBroker(ctx: Ctx) {
     let none = f < 0 || t < 0 || f > t;
     /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md): not zoomed, the panel follows the chart's view; zoomed, it shows its own
        window of broker days until the refresh icon brings it back */
-    IZ.view = none ? null : { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 };
+    IZ.view = none ? null : { x0:f - 0.5, x1:t + 0.5 + invRoom(t - f + 1, BK_DAYS - 1 - t), y0:0, y1:1 };
+    /* D12: with room after the last date a zoom at the empty side could leave no session: two always stay in view */
+    if(!IZ.follow && IZ.z && IZ.z.x0 > BK_DAYS - 2.5){ const d = IZ.z.x0 - (BK_DAYS - 2.5); IZ.z.x0 -= d; IZ.z.x1 -= d }
     if(!IZ.follow && IZ.z){ f = Math.max(0, Math.ceil(IZ.z.x0 - 1e-9)); t = Math.min(BK_DAYS - 1, Math.floor(IZ.z.x1 + 1e-9)); none = f > t }
     if(!none){ invRange.bf = f; invRange.bt = t }                    // invSeries reads the period from invRange
     const n = none ? 0 : t - f + 1, all = none ? [] : picks.map(invSeries);
@@ -709,14 +734,17 @@ export function initBroker(ctx: Ctx) {
      the dates, a drag (or Shift + wheel) moves them, a drag on the Y axis stretches it both ways, a double-click gives it
      back; zoomed, the refresh icon brings the panel back to the chart's view. The crosshair still moves the main chart's
      and follows it (EXEC-TERMINAL-PANELS-2 C3). */
+  const setInvF = () => { const w = IZ.z && !IZ.follow ? IZ.z : IZ.base, full = BK_DAYS - 0.5 + invRoom(BK_DAYS, 0); if(!IZ.F || !w) return;
+    IZ.F.x1 = IZ.mode === 'pan' ? Math.max(w.x1, BK_DAYS - 10.5 + (w.x1 - w.x0)) : Math.max(full, w.x1) };
   function drawInvChart(picks: string[], all: any[], f: number, t: number, chips: (i?: number | null) => string, autoBtn: () => string, wireChips: () => void){
     const n = t - f + 1;
     if(!$('invBody').querySelector(':scope > .inv-plot')) $('invBody').innerHTML = '<div class="inv-plot own-tip"></div><div class="ir-note inv-znote"></div>';
     const host = $('invBody').querySelector('.inv-plot') as HTMLElement;
     const flat = all.flatMap(s => s.map(p => p.cum)), lo = Math.min(0, ...flat), hi = Math.max(0, ...flat), pad = (hi - lo) * .06 || 1, ay0 = lo - pad, ay1 = hi + pad, span = ay1 - ay0;
     /* the axis may be stretched three of its spans either way (the module's floor, 3 % of that, lets it narrow to a fifth) */
-    IZ.F = { x0:-0.5, x1:BK_DAYS - 0.5, y0:ay0 - 3 * span, y1:ay1 + 3 * span };
-    IZ.base = IZ.view || { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 };
+    IZ.base = IZ.view || { x0:f - 0.5, x1:t + 0.5 + invRoom(n, BK_DAYS - 1 - t), y0:0, y1:1 };
+    /* D12: a move may go right until the last 10 sessions are left; a zoom out stops at the whole range with its room */
+    IZ.F = { x0:-0.5, x1:0, y0:ay0 - 3 * span, y1:ay1 + 3 * span }; setInvF();
     /* following, the window is the chart's with this drawing's automatic axis, which becomes the one a stretch is told from
        (UD188: Auto-pick's brokers, added after the first drawing, moved the automatic axis and that counted as a stretch) */
     if(!IZ.z || IZ.follow){ IZ.z = { ...IZ.base, y0:ay0, y1:ay1 }; if(IZ.yAuto) IZ.lastY = [ay0, ay1] }
@@ -735,7 +763,12 @@ export function initBroker(ctx: Ctx) {
     for(const v of tk.out) g += `<line x1="${L}" x2="${R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? '#d4d4d4' : '#f0f0f0'}"${v === 0 ? ' stroke-dasharray="3 3"' : ''}/><text x="${L - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="inv-ax" data-ax="yl">${v === 0 ? '0' : tickCompact(v)}</text>`;
     g += `<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="#d4d4d4"/><g clip-path="url(#invc)">`;
     all.forEach((s, k) => { g += `<path class="inv-ln" data-b="${picks[k]}" d="${s.map((p, i) => (i ? 'L' : 'M') + X(f + i).toFixed(1) + ' ' + Y(p.cum).toFixed(1)).join('')}" fill="none" stroke="${brokerColor(picks[k])}" stroke-width="1.6"/>` });
-    g += `</g><text x="${L}" y="${H - 5}" class="inv-ax" data-ax="x">${axDay(f, t, f)}</text><text x="${R}" y="${H - 5}" text-anchor="end" class="inv-ax" data-ax="x">${axDay(f, t, t)}</text>`;
+    /* D12: the last date drawn: a dashed line where the lines end, its date under it (inside the plot, and alone when a move
+       to the right brings it over the first one) */
+    const xe = X(t), inRoom = xe < R - 1, lastDay = axDay(f, t, t), hw = lastDay.length * 3.1 + 1, xt = Math.max(L + hw, Math.min(R - hw, xe));
+    g += '</g>' + (inRoom ? `<line class="inv-end" x1="${xe.toFixed(1)}" x2="${xe.toFixed(1)}" y1="${T}" y2="${B}" stroke="#d4d4d4" stroke-dasharray="3 3"/>` : '')
+      + (xt - hw > L + 2 * hw + 6 ? `<text x="${L}" y="${H - 5}" class="inv-ax" data-ax="x">${axDay(f, t, f)}</text>` : '')
+      + `<text x="${xt.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="inv-ax" data-ax="x">${lastDay}</text>`;
     host.querySelector(':scope > svg')?.remove();
     host.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" role="img" aria-label="Net buying of the chosen brokers from the first session shown">${g}</svg>`);
     const svg = host.querySelector(':scope > svg') as SVGSVGElement, ax = axHover(svg, [L, R]), P = { L, R, T, B };
@@ -755,11 +788,17 @@ export function initBroker(ctx: Ctx) {
     const near = (i: number, my: number) => { const k = nearestLine(all.map(s => s[i] ? Y(s[i].cum) : null), my); return k < 0 ? null : picks[k] };
     IG = { P, f, n, z, show, day:k => bkDates[k], near };
     if(!(host as any).__invBound){ (host as any).__invBound = true;
+      /* the limits follow the gesture (D12), as the window's: a press in the plot moves, the wheel and the axis zoom */
+      host.addEventListener('pointerdown', (e: PointerEvent) => { const s = host.querySelector(':scope > svg'); if(!s || !IG) return; const r = s.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+        const m = mx >= IG.P.L && mx <= IG.P.R && my >= IG.P.T && my <= IG.P.B && !e.ctrlKey && !e.metaKey ? 'pan' : 'zoom'; if(m !== IZ.mode){ IZ.mode = m; setInvF() } }, true);
+      host.addEventListener('wheel', (e: WheelEvent) => { const m = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 'pan' : 'zoom'; if(m !== IZ.mode){ IZ.mode = m; setInvF() } }, { capture:true, passive:true });
       const atView = () => !!IZ.base && !!IZ.z && Math.abs(IZ.z.x0 - IZ.base.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.base.x1) < 1e-6 && IZ.yAuto;
       dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
         home:() => ({ ...IZ.z!, y0:IZ.autoNow ? IZ.autoNow[0] : IZ.z!.y0, y1:IZ.autoNow ? IZ.autoNow[1] : IZ.z!.y1 }),
         atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; invRender(); zoomSync(host) },
-        commit:() => { IZ.follow = atView() },
+        commit:() => { IZ.follow = atView() }, autoY:() => IZ.yAuto,
+        /* the lines count from the first session shown, so a box chooses its dates and the axis fits the lines there */
+        boxed:w => { const y = IZ.yAuto || !IZ.autoNow ? null : IZ.autoNow; if(y){ w.y0 = y[0]; w.y1 = y[1] } else { delete (w as any).y0; delete (w as any).y1 } },
         /* a stretched axis is no longer the automatic one: known before deciding whether the panel still follows the chart */
         paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); invRender() },
         hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = g.day(g.f + i), ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);
@@ -769,6 +808,9 @@ export function initBroker(ctx: Ctx) {
         leave:() => { ctx.crosshairAt(null); IG?.show(null); setSpot(invRoot, null) } });
       const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
       if(rb){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s view'; rb.setAttribute('aria-label', rb.title) }
+      /* RF11: a click on a line (the one the pointer spotlights, within 6 px) locks it as its pill does; the module stops the
+         click that ends a drag */
+      host.addEventListener('click', (e: MouseEvent) => { const b = invRoot.dataset.spot; if(b && (e.target as Element).closest('svg')) lockToggle(b, e.ctrlKey || e.metaKey) });
     }
     zoomSync(host);
   }
@@ -832,7 +874,7 @@ export function initBroker(ctx: Ctx) {
       <div class="rp-sub"><span>Top ${RS.bdN} buyers</span><span>click to inspect</span></div>
       <div>${topB.map(x=>`<div class="rp-bar ${x.b===RS.broker?'sel':''}" data-b="${x.b}" data-tip="${x.b}|Net ${sgn(x.n)}"><span>${bkTag(x.b)}</span><div class="trk"><div class="fill" style="left:50%;width:${(x.n/mx*50).toFixed(1)}%;background:#089981"></div></div><span class="v up">${sgn(x.n)}</span></div>`).join('') || '<div class="rp-empty">Tidak ada data</div>'}</div>`;
     $('bdHint').textContent = `${bdRange.text()} · ${vt}`;
-    $('bdBody').querySelectorAll('.rp-bar[data-b]').forEach(el => el.onclick = () => selectBroker(el.dataset.b));
+    $('bdBody').querySelectorAll('.rp-bar[data-b]').forEach(el => el.onclick = e => selectBroker(el.dataset.b, e));
   }
 
   /* ---- Foreign × Domestic map (EXEC-BROKER-INV-PANEL, user 2026-11-06: own panel "1B", English "2A") ----
@@ -904,7 +946,9 @@ export function initBroker(ctx: Ctx) {
   applyChartRange = (f, t) => { closeRangeCalendar(); [bsRange, accRange, fdRange, invRange, bdRange].forEach(r => r.setDates(f, t)) };
   // clicking a broker anywhere highlights it and adds it to the inventory chart (oldest one drops out past 5)
   panelRefresh = () => { invFilter.refresh(); renderAll() };
-  const selectBroker = b => ctx.brokerShared!.pick(b);
+  /* EXEC-REFINE-23DEC D3 (UD514 A, the user 2026-12-23: "ctrl + klik kiri maka tambah broker ke inventory line overlay dan chart"):
+     with Ctrl or Cmd held the broker also gets its line on the price chart; a plain click as before */
+  const selectBroker = (b, e?: MouseEvent) => ctx.brokerShared!.pick(b, live && !!e && (e.ctrlKey || e.metaKey));
   $('bsInv').onchange = e => { RS.inv = e.target.value; renderBS() };
   /* EXEC-RP-LOOK R3 (user 2026-11-07: the map's positions also "di panel broker summary"), live only (the fixture stays 1:1
      with the reference): the switch on the left, the investor and board choices on the right */

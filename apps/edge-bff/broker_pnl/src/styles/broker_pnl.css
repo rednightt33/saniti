@@ -38,7 +38,18 @@ svg{flex:none}
 .tb .plab{font-size:var(--fs-12);color:var(--text-3)}
 /* one selected pill on the page (the user 2026-12-06: the window strips showed white pills, the page bar black ones): the
    filter bar, the cards' own choices and every window strip draw a pressed button filled with the text colour */
-.tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 9px}
+.tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 var(--sp,9px)}
+/* UD450 B c (the user 2026-12-18; L9, KS-36; segfit.ts): a strip's segmented control is one line of whole buttons, never broken
+   inside; a group whose label and control do not fit side by side puts its label above (.g.stk, a column by design); a control
+   wider than its line narrows its buttons' padding (--sp) and gaps (--sg), then, as the last resort, scrolls in its line with
+   the hidden side faded (.seg.scr) */
+.tb .seg,.fw-tbar .seg,.fw-dtools .seg{flex-wrap:nowrap;gap:var(--sg,2px)}
+.tb .seg button,.fw-tbar .seg button,.fw-dtools .seg button{flex:none;white-space:nowrap}
+.tb .g.stk,.fw-tbar .g.stk,.fw-dtools .g.stk{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;max-width:100%;min-width:0}
+.seg.scr{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.seg.scr::-webkit-scrollbar{display:none}
+.seg.scr.cr{-webkit-mask-image:linear-gradient(to right,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,black calc(100% - 28px),transparent)}
+.seg.scr.cl{-webkit-mask-image:linear-gradient(to left,black calc(100% - 28px),transparent);mask-image:linear-gradient(to left,black calc(100% - 28px),transparent)}
+.seg.scr.cl.cr{-webkit-mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent)}
 .tb .seg button.on,.tb .seg button[aria-checked="true"],.fw-tbar .seg button.on,.fw-tbar .seg button[aria-checked="true"],.pctl .seg button.on,.pctl .seg button[aria-checked="true"]{background:var(--text);color:var(--surface);box-shadow:none}
 .tb .seg button:not(.on):not(:disabled):hover,.fw-tbar .seg button:not(.on):not(:disabled):hover,.pctl .seg button:not(.on):not(:disabled):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
 /* UD152: an Accumulation criterion over the group's own net, off while the group is every broker-side, and its note */
@@ -170,7 +181,7 @@ svg{flex:none}
 .tc .ls{position:absolute;top:0;right:0}
 .tc .bd .tr-t{position:absolute;left:0;top:0;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--text)}
 .tc .bd .tr-c{position:absolute;left:0}.tc .bd .tr-ln{pointer-events:none}
-.tc .lh,.tc .lr{display:grid;align-items:center;gap:16px;font-size:12px;padding:0 4px 0 8px}
+.tc .lh,.tc .lr{display:grid;align-items:center;gap:var(--lg,16px);font-size:12px;padding:0 4px 0 8px}
 .tc .lh{height:24px;color:var(--text-3);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap}
 .tc .lh>.r,.ilh>.r{text-align:right}
 [data-s]{cursor:pointer;user-select:none}[data-s]:hover,[data-s].on{color:var(--text)}
@@ -202,6 +213,9 @@ svg{flex:none}
 /* the inventory card */
 .ibd{display:flex;align-items:stretch;gap:24px;padding:0 16px}
 .icol{display:flex;flex-direction:column;flex:none;min-width:0}
+/* UD450 B e: beside its chart the list takes the card's height left under its head and scrolls in it (it ran past the card's
+   foot with the 849 stocks' broker-sides: 1233 px against 1075) */
+.inv .ibd:not(.vst){flex:1 1 auto;min-height:0;padding-bottom:12px}.inv .ibd:not(.vst) .il{min-height:0}
 .ilg .xlg{margin:0 0 6px -4px}   /* the first swatch at the plot's left edge (an item's 4 px padding) */
 .inv .ibd.vst{flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;padding-bottom:12px}
 .inv .ibd.vst .il{height:auto;flex:1 1 auto;min-height:0;width:auto!important}
@@ -437,7 +451,7 @@ body.fw-drag,body.fw-drag *{user-select:none!important}
 .fw-tb tr.fw-gm td:first-child{padding-left:22px}
 .fw-tb tr.fw-gr:hover .bgp,.lgh:hover .bgp{border-color:currentColor}
 .fw-tb tr.gsel td,.lr.gsel{box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--navy) 9%,transparent)}.fw-tb tr.gsel td:first-child{box-shadow:inset 3px 0 0 var(--navy),inset 0 0 0 9999px color-mix(in srgb,var(--navy) 9%,transparent)}
-.tc .ls .lgh{display:grid;column-gap:16px;align-items:center;padding:0 4px 0 8px;border-bottom:1px solid var(--border);background:var(--surface-2);cursor:pointer;font-size:12.5px}
+.tc .ls .lgh{display:grid;column-gap:var(--lg,16px);align-items:center;padding:0 4px 0 8px;border-bottom:1px solid var(--border);background:var(--surface-2);cursor:pointer;font-size:12.5px}
 .tc .ls .lgh .lgn{grid-column:1/3;display:flex;align-items:center;min-width:0;overflow:hidden}.tc .ls .lgh b{text-align:right;font-weight:600}
 .bgm{position:fixed;z-index:10050;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-lg);padding:4px}
 .bgm button{all:unset;box-sizing:border-box;display:block;width:100%;padding:7px 10px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--text)}.bgm button:hover,.bgm button:focus-visible{background:var(--surface-2)}
@@ -542,16 +556,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .unc .unb:focus-visible,.unx:focus-visible{border-radius:4px;box-shadow:0 0 0 2px var(--focus-ring)}
 .unx{all:unset;flex:none;width:18px;height:18px;border-radius:50%;text-align:center;font-size:14px;line-height:18px;cursor:pointer}
 .unx:hover{background:color-mix(in srgb,var(--surface) 22%,transparent)}
-.pk.pku{width:min(760px,calc(100vw - 16px))}
-.un-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.un-s{min-width:0;border-right:1px solid var(--border)}.un-s:last-child{border-right:0}
-.un-s .pk-h b{color:var(--text-2);font-weight:var(--fw-semibold)}
-.un-on{color:var(--text)}
-.un-as{padding:6px 12px 0;color:var(--text-3);font-size:11px}
-.pk-r.un-r{grid-template-columns:16px minmax(0,1fr) auto}
-.un-l{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.un-l i{color:var(--text-3);font-size:11px;font-style:normal}
-.un-c{font-variant-numeric:tabular-nums}
-.pku .pk-f{align-items:center}.un-n{margin-right:auto;color:var(--text-3);font-size:11.5px}.un-clr{margin-right:4px}
+/* its dialog: the shared body and frame (shared/uni-picker.ts, shared/uni-frame.ts, their look shared/uni-picker.css; the same
+   dialog as the Leaderboard's: round4-u, UD497 B): no rule of this page's for it */
 /* the stock window's stock: a search box showing the stock (windows.ts, controls.ts stockBox) */
 .tkq.fw-sq{position:relative;width:auto;min-width:250px;max-width:360px}
 .fw-sqc{display:inline-flex;align-items:baseline;gap:6px;flex:none;max-width:190px;overflow:hidden;white-space:nowrap}
@@ -559,7 +565,6 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fw-sq .tkq-i{min-width:60px}
 .fw-sq .pk.pk1{top:36px;left:0}
 @media (max-width:600px){
-  .un-g{grid-template-columns:1fr}.un-s{border-right:0;border-bottom:1px solid var(--border)}.un-s:last-child{border-bottom:0}.un-s .pk-list{height:132px}
   .tkq.fw-sq{width:100%;min-width:0;max-width:none;height:32px;padding:0 5px 0 10px;border:1px solid var(--border);background:var(--surface)}
   .tkq.fw-sq>.tkq-ic,.tkq.fw-sq .tkq-i{display:block}
 }
@@ -578,6 +583,11 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .rowA>.tc{grid-column:1/-1;min-height:420px}
   .rowA>#invc,.rowA>#depth{height:430px}
 }
+/* EXEC-REFINE-17DEC RF21: wider, the same rows where the cost card's chart and list do not fit side by side in the row of
+   three (cards.ts renderTrap, tc-full) */
+.rowA.tc-full{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+.rowA.tc-full>.tc{grid-column:1/-1;min-height:420px}
+.rowA.tc-full>#invc,.rowA.tc-full>#depth{height:430px}
 @media (max-width:1100px){
   .dg1{height:auto}
   .dg1>.card{height:560px}

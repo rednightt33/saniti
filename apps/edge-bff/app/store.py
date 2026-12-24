@@ -440,6 +440,19 @@ def purge_sessions(c, limit=None):
 
 
 PURGE_BATCH = 500
+# EXEC-CHART-PATTERNS CP57: a Pattern Scan port event (edge_bff.pattern_scan_events, app/pattern_scan.py) is kept this long,
+# the alert log's 90 days (its consumer reads the events in order, well within it)
+PATTERN_SCAN_EVENT_DAYS = 90
+
+
+def purge_pattern_scan_events(c, limit=None):
+    """Port events older than PATTERN_SCAN_EVENT_DAYS; nothing before migration 20261217_020 is applied."""
+    if c.execute("SELECT to_regclass('edge_bff.pattern_scan_events') IS NOT NULL AS ok").fetchone()['ok'] is not True:
+        return 0
+    return c.execute('''DELETE FROM edge_bff.pattern_scan_events WHERE event_id IN (SELECT event_id FROM edge_bff.pattern_scan_events
+        WHERE created_at < now() - make_interval(days => %s) ORDER BY event_id LIMIT %s)''', (PATTERN_SCAN_EVENT_DAYS, limit)).rowcount
+
+
 # name -> purge(connection, limit) -> rows deleted; each runs hourly in worker.Housekeeping, in this order. EXEC-MU-ACCOUNTS
 # Phase 0: throttle rows older than 2 days; Phase 1: registrations never verified, after 24 h (their identity and codes
 # cascade); ERRORS R2-24: then, each batch in a transaction of its own (seeing the registrations purged before it), the
@@ -452,4 +465,6 @@ PURGES = {'sessions': purge_sessions, 'throttle': purge_throttle, 'pending': pur
           # EXEC-SYNC-15DES: an admins' notice 90 days after it was written (notices.purge_notices)
           'notices': purge_notices,
           # EXEC-TERMINAL-ALERTS (UD335 8A): an alert's log row 90 days after it fired (alerts.purge_alert_events)
-          'alert_events': purge_alert_events}
+          'alert_events': purge_alert_events,
+          # EXEC-CHART-PATTERNS CP57: a Pattern Scan port event 90 days after it was written (purge_pattern_scan_events)
+          'pattern_scan_events': purge_pattern_scan_events}

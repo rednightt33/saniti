@@ -17,6 +17,7 @@ import { asOf } from '../../../backtest/src/core/datafile.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { ema, isN, sma } from '../../../terminal/src/calc/indicators.ts';
 import type { Num } from '../../../terminal/src/calc/indicators.ts';
+import { spreadBefore } from '../../../terminal/src/calc/deviation.ts';
 import type { HistoryClass, IndicatorRef, MetricRef, ParamMap, PatternRef, PriceField, TransformRef } from './contract.ts';
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG, metricSpec, resolveCatalogParams, transformSpec } from './catalog.ts';
@@ -40,6 +41,36 @@ const whole = (n: number, what: string, min = 0) => { if (!(Number.isInteger(n) 
 export function pctDistance(base: In, of: In): Series {
   const n = base.length, o = nul(n);
   for (let i = 0; i < n; i++) { const b = at(base, i), x = at(of, i); if (b !== null && x !== null && x !== 0) o[i] = (b / x - 1) * 100 }
+  return o;
+}
+
+/** The units of gap: a price amount, a percent of the line, standard deviations of the price around the line. */
+export type GapUnit = 'price' | 'pct' | 'sd';
+/** gap(of = x, base, unit, length = N) (EXEC-ALERT-LINE-GAP, the user 2026-12-18, UD464): how far the price `base` of
+    each bar (its close, high, low or open) is from the line x, the alerts' "Above By X" (VALUE gap ge X) and "Below By X"
+    (VALUE gap le -X). Per bar t:
+    - price: base_t - x_t;
+    - pct: (base_t / x_t - 1) x 100, null where x_t is 0;
+    - sd: (base_t - x_t) / S_t, S_t = sqrt(the mean of (close_j - x_j)^2 over the N sessions before t, t-N .. t-1), the
+      spread of the price around the line itself (UD464 1A: "Sebaran harga di sekitar garis itu sendiri"), over the
+      sessions where both are present; null with fewer than 2 such sessions or where S_t is 0. The spread reads the close
+      whatever `base` is (base is the price compared: the low for "touches"), and never bar t (the window "before t" of
+      OPERATORS.md 1: today is set against the past spread and never widens it).
+    null wherever base_t or x_t is missing. A value at t reads base_t, x_t and the N sessions before t only (no
+    look-ahead). Each window is summed afresh, no running sum (the zScore rule): the value equals a brute-force reading,
+    and a window where the price sat on the line reads S_t exactly 0, so missing, never a huge value. The spread is
+    terminal/src/calc/deviation.ts spreadBefore, which the Terminal's deviation bands draw too (EXEC-REFINE-23DEC D25). */
+export function gap(base: In, x: In, close: In, unit: GapUnit, n: number): Series {
+  whole(n, 'gap: length', 2);
+  const N = base.length, o = nul(N);
+  for (let t = 0; t < N; t++) {
+    const b = at(base, t), v = at(x, t);
+    if (b === null || v === null) continue;
+    if (unit === 'price') { o[t] = b - v; continue }
+    if (unit === 'pct') { if (v !== 0) o[t] = (b / v - 1) * 100; continue }
+    const spread = spreadBefore(close, x, t, n);
+    if (spread !== null) o[t] = (b - v) / spread;
+  }
   return o;
 }
 
@@ -99,7 +130,7 @@ export const rollingMin = (x: In, n: number): Series => rollingExtreme(x, n, fal
 /** rising_run(x): the number of consecutive bars ending at i with x[t] > x[t - 1]; 0 when x[i] <= x[i - 1]; null when
     x[i] or x[i - 1] is missing. The legacy MACD "hup" is STATE rising_run(histogram) gt 2 (report 6.9.1). */
 /** in_categories(x, values): 1 where x is one of the values (the chosen categories' values), else 0; null where x is
-    missing (EXEC-PINE-INDICATORS, Alpha KAMA's colour). */
+    missing (EXEC-PINE-INDICATORS, EDGE KAMA's colour). */
 export function inCategories(x: In, values: ReadonlySet<number>): Series {
   const n = x.length, o = nul(n);
   for (let i = 0; i < n; i++) { const v = at(x, i); if (v !== null) o[i] = values.has(v) ? 1 : 0 }
@@ -301,7 +332,7 @@ const NO_LAG = Object.freeze({ gt: 0, lt: 0 }) as { gt: 0 | 1; lt: 0 | 1 };
 
 /** The transform functions this module computes (catalog.ts catalogProblems checks the catalog lists exactly these). */
 export const IMPLEMENTED_TRANSFORMS: readonly string[] = ['pct_distance', 'band_position', 'lag', 'change', 'rolling_max', 'rolling_min', 'rising_run', 'ma', 'ratio', 'vs_index',
-  'vs_average', 'percentile', 'zscore', 'change_pct', 'relative', 'slope', 'acceleration', 'distance_to_extreme', 'in_categories', 'category_change'];
+  'vs_average', 'percentile', 'zscore', 'change_pct', 'relative', 'slope', 'acceleration', 'distance_to_extreme', 'in_categories', 'category_change', 'gap'];
 
 /** A category argument of in_categories / category_change (catalog category_args), checked against the categories of
     the transform's `of` (an indicator output the registry gives categories: indRegistry outs[].categories through the
@@ -337,27 +368,61 @@ export function categoryArg(fn: string, kind: 'set' | 'changes', v: unknown, of:
     canonical JSON of the resolved transform (args complete), historyClass: 'window' for rolling_max / rolling_min /
     ma SMA / lag / change over a window-class or bar input, else the inner series' class, 'recursive' for an EMA and for
     rising_run (its run has no fixed length), the worst operand for ratio (the PRICE_BREAK_IN_LOOKBACK rule reads it);
-    inputs: the union of its operands' inputs (vs_index adds nothing: the index is IHSG's close). `of` must be a price
-    level for pct_distance, a band instance's output for band_position (its upper and lower outputs of the same
-    parameters are read) and the close for vs_index. `index` (IHSG's bars) serves vs_index when it computes (validation
-    needs none). Nesting deeper than
+    inputs: the union of its operands' inputs (vs_index adds nothing: the index is IHSG's close; gap adds its base field
+    and the close). `of` must be a price level for pct_distance and gap, a band instance's output for band_position (its
+    upper and lower outputs of the same parameters are read) and the close for vs_index. `index` (IHSG's bars) serves
+    vs_index when it computes (validation needs none). Nesting deeper than
     MAX_DEPTH transforms is refused. */
 export function resolveTransform(ref: TransformRef, field: string, ctx: ParamOptions & { index?: TickerBars; flow?: FlowBindContext; flowReach?: number | null }): ResolvedSeries {
   const operands: ResolvedSeries[] = [];
   const r = resolveTransformCore(ref, field, ctx, operands);
-  return withFlow(r, (r.ref as TransformRef).fn, ((r.ref as TransformRef).args || {}) as Record<string, unknown>, operands);
+  const fn = (r.ref as TransformRef).fn, args = ((r.ref as TransformRef).args || {}) as Record<string, unknown>;
+  return withFlow(withLookback(r, fn, args, operands), fn, args, operands);
+}
+/** The arguments a transform reads at these arguments: every one, except gap's length outside its unit sd (only the
+    spread of the unit sd reads sessions before t; in price and percent the length, filled in at its default by the
+    catalog, changes nothing). The one place this is said: the sessions an operator reads (operatorSessions, hence the
+    lookback rule, K1 and the reach of its operands) and the work it is costed at (apps/screener-worker/src/run.ts
+    costUnits) read it (EXEC-ALERT-LINE-GAP open part b: the cost counted gap's length in every unit). */
+export function argsRead(fn: string, args: Record<string, unknown>): Record<string, unknown> {
+  if (fn !== 'gap' || args.unit === 'sd' || !('length' in args)) return args;
+  const { length: _unread, ...rest } = args;
+  return rest;
 }
 /** K1 (OPERATORS.md section 3): the sessions an operator reads before its operand's own: N for 2, 3, 4, 6, 12 and 14
     (and the lag, moving average and rolling windows), 2N for 13 (acceleration); a relative comparison or a ratio reads
-    none. */
-function operatorSessions(fn: string, args: Record<string, unknown>): number {
-  const n = typeof args.length === 'number' ? args.length : typeof args.bars === 'number' ? args.bars : 0;
+    none; gap (EXEC-ALERT-LINE-GAP) N in its unit sd (the spread over the N sessions before t), none in price and pct
+    (base_t against x_t: argsRead). */
+function operatorSessions(fn: string, args0: Record<string, unknown>): number {
+  const args = argsRead(fn, args0), n = typeof args.length === 'number' ? args.length : typeof args.bars === 'number' ? args.bars : 0;
   return fn === 'acceleration' ? 2 * n : fn === 'category_change' ? 1 : n;
+}
+/** The local operators whose window ends at t, today included (t-N+1 .. t: OPERATORS.md 1; their functions above): their
+    value at t reads N - 1 sessions before t (acceleration, the slope at t and at t - N, 2N - 1). */
+const ENDS_AT_T = ['rolling_max', 'rolling_min', 'distance_to_extreme', 'slope', 'acceleration'];
+/** The sessions before t a local operator's value at t reads its operands over, exactly, for the lookback rule: K1's
+    operatorSessions, which counts a window ending at t as N (safe for a depth, one too many for the price-break mark),
+    less one for a window ending at t (ENDS_AT_T). A lag, a change or category_change reads x[t - N]; gap in its unit sd
+    the N sessions before t (t-N .. t-1), in price and percent none. */
+const lookbackSessions = (fn: string, args: Record<string, unknown>): number => { const n = operatorSessions(fn, args); return ENDS_AT_T.includes(fn) && n > 0 ? n - 1 : n };
+/** A series read over `n` sessions before the evaluated one (a bar field a local operator reads over its window: gap's
+    close in its unit sd), for the lookback rule (metrics.ts ResolvedSeries.lookbackOperands); the series itself for 0. */
+const readOver = (s: ResolvedSeries, n: number): ResolvedSeries => n > 0 ? { ...s, lookbackOperands: [{ series: s, sessions: n }] } : s;
+/** EXEC-ALERT-LINE-GAP open part a (metrics.ts ResolvedSeries.lookbackOperands): a local operator (LOCAL) reads its
+    operands and the bar fields it reads itself over lookbackSessions before the evaluated session, which the lookback
+    rule reads beside the series' own first value (evaluate.ts lookbackSides). For an operator that waits for its whole
+    window the two agree; gap in its unit sd has a value 2 sessions after its line, so only its operands show its
+    window. Any other transform is left as it is (its first value comes after its whole window, or it reads the whole
+    history). */
+function withLookback(r: ResolvedSeries, fn: string, args: Record<string, unknown>, operands: readonly ResolvedSeries[]): ResolvedSeries {
+  if (!LOCAL.includes(fn)) return r;
+  const sessions = lookbackSessions(fn, args);
+  return { ...r, lookbackOperands: [...operands, ...ownPriceReads(fn, args)].map(series => ({ series, sessions })) };
 }
 /** The operators whose value at a session reads only the N sessions before it, each exactly (no running sum, no
     recursion): a reader of their result at its last `reach` sessions reads their operand at its last reach + N. */
 const LOCAL = ['lag', 'change', 'change_pct', 'rolling_max', 'rolling_min', 'distance_to_extreme', 'slope', 'acceleration', 'relative', 'ratio', 'pct_distance',
-  'in_categories', 'category_change'];
+  'in_categories', 'category_change', 'gap'];
 /** P5b cost (flowmetrics.ts resolveFlow's lazy anchored series): the reach of a transform's operands from the reach of
     its reader. undefined (not a screen) and null (the whole history) pass down; a local operator adds its N (2N for
     acceleration); a percentile or z-score adds its N only over a flow series itself (its readiness reads the operand's
@@ -390,14 +455,22 @@ function withFlow(r: ResolvedSeries, fn: string, args: Record<string, unknown>, 
   // EXEC-PRICE-DISTORTION D-5 (metrics.ts ResolvedSeries.flowReads): the flow operands' reads; from the window's start
   // when one of them reads so or the operator reads its operand's whole history (operandReach null: a moving average, a
   // rising run); beside them, every operand that is not flow and the close the operator reads itself, each with its own
-  // lookback
+  // lookback, read over the sessions a local operator reads before the evaluated one (readOver; EXEC-ALERT-LINE-GAP open
+  // part a: gap's close in its unit sd is read over the N sessions before t, not on t alone)
   const reads = new Set(flows.flatMap(o => o.flowReads ?? FLOW_READS));
   const fromStart = flows.some(o => o.flowFromStart !== false) || operandReach(fn, args, 0, operands[0]?.kind) === null;
-  const priceSides = [...flows.flatMap(o => o.flowPriceSides ?? []), ...operands.filter(o => o.flowDepth === undefined), ...(READS_CLOSE.includes(fn) ? [closeSeries()] : [])];
+  const over = LOCAL.includes(fn) ? lookbackSessions(fn, args) : 0;
+  const priceSides = [...flows.flatMap(o => o.flowPriceSides ?? []), ...operands.filter(o => o.flowDepth === undefined), ...ownPriceReads(fn, args)].map(s => readOver(s, over));
   return { ...r, ...kind, flowDepth: depth, flowOwn: own, flowReads: FLOW_READS.filter(x => reads.has(x)), flowFromStart: fromStart, flowPriceSides: priceSides };
 }
 /** The transforms that read the close themselves, besides their operands (pct_distance, band_position, vs_index). */
 const READS_CLOSE = ['pct_distance', 'band_position', 'vs_index'];
+/** The bar fields a transform reads itself, besides its operands: the close of READS_CLOSE; gap its `base` field and the
+    close (the spread of its unit sd). */
+function ownPriceReads(fn: string, args: Record<string, unknown>): ResolvedSeries[] {
+  if (fn === 'gap') return [...new Set<PriceField>([args.base as PriceField, 'close'])].map(priceSeries);
+  return READS_CLOSE.includes(fn) ? [closeSeries()] : [];
+}
 function resolveTransformCore(ref: TransformRef, field: string, ctx0: ParamOptions & { index?: TickerBars; flow?: FlowBindContext; flowReach?: number | null }, operands: ResolvedSeries[]): ResolvedSeries {
   if (field.split('.of').length - 1 + field.split('.args.').length - 1 >= MAX_DEPTH)
     throw new ScreenerError('INVALID_CONDITION', `${field}: transforms nest at most ${MAX_DEPTH} deep; simplify the reference.`, field);
@@ -514,6 +587,15 @@ function resolveTransformCore(ref: TransformRef, field: string, ctx0: ParamOptio
       return { ...base, label, unit: form === 'percent' ? 'percent' : differenceUnit(of), historyClass: windowed(of.historyClass), inputs: of.inputs, comparableWith: null, compareLag: NO_LAG,
         full: t => distanceToExtreme(of.full(t), extreme, num('length'), form) };
     }
+    // EXEC-ALERT-LINE-GAP (the user 2026-12-18): the price against a line, the alerts' Above By / Below By
+    case 'gap': {
+      if (of.comparableWith !== 'close')
+        throw new ScreenerError('INVALID_CONDITION', `${field}.of: gap measures how far the price is from a line, so the line must be a price level (a series comparable with close: a moving average, a band, VWAP, a Flow VWAP line); ${of.label} is ${unitWords(of)}, not a price level. Choose a line drawn on the price (right: gap of SMA(20) or of Bollinger upper; wrong: gap of RSI or of volume).`, `${field}.of`);
+      const unit = scalar.unit as GapUnit, baseField = scalar.base as PriceField;
+      return { ...base, label, unit: unit === 'price' ? 'price_change' : unit === 'pct' ? 'percent' : 'sd', historyClass: windowed(of.historyClass),
+        inputs: unionInputs(of, ...ownPriceReads('gap', scalar)), comparableWith: null, compareLag: NO_LAG,
+        full: t => gap(t.bars[BAR[baseField]], of.full(t), t.bars.C, unit, num('length')) };
+    }
   }
   throw new ScreenerError('INVALID_CONDITION', `${field}.fn: ${spec.fn} is listed in the catalog but not computed here.`, `${field}.fn`);
 }
@@ -563,7 +645,10 @@ export function operatorTakes(fn: string, of: ResolvedSeries, field: string): vo
     : tests.length ? `${takes.length ? ' and' : ', only'} the tests ${tests.join(', ')}` : '';
   throw new ScreenerError('INVALID_CONDITION', `${field}: ${of.label} ${OPS.types[type].words}, so ${name} is not offered on it; it takes ${takes.length ? takes.join(', ') : 'no measure'}${rest} (right: ${label} of RSI; wrong: ${label} of ${wrong}).`, field, { allowed: [...takes, ...(made.length ? [] : tests)] });
 }
-const closeSeries = (): ResolvedSeries => ({ kind: 'price', key: '', ref: { kind: 'price', field: 'close' }, label: 'close', unit: 'price', historyClass: null, inputs: ['C'], comparableWith: 'close', compareLag: NO_LAG, full: t => t.bars.C });
+/** A bar field a transform reads itself, as a series (its inputs and, for a flow operand, a price side). */
+const priceSeries = (field: PriceField): ResolvedSeries => ({ kind: 'price', key: '', ref: { kind: 'price', field }, label: field, unit: field === 'volume' ? 'volume' : 'price', historyClass: null,
+  inputs: [BAR[field]], comparableWith: field === 'volume' ? 'volume' : 'close', compareLag: NO_LAG, full: t => t.bars[BAR[field]] });
+const closeSeries = (): ResolvedSeries => priceSeries('close');
 
 /** The upper and lower outputs of the band instance `of` names (any of its outputs, usually basis): the instance's
     upper / lower pair, or upper1 / lower1 (VWAP), at the same parameters. */

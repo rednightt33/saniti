@@ -106,22 +106,29 @@ try:
         # Top brokers window
         page.click('.st[data-sec="acc"] .st-pop'); page.wait_for_selector('.fw[data-win="acc"] .pw-t tbody tr'); page.wait_for_timeout(300)
         report['acc'] = {'sub': page.evaluate(sub, 'acc'), 'rows': page.evaluate(rows, 'acc')}
-        # Broker inventory window, Foreign + Regular, against the panel with the same filters
-        page.click('.st[data-sec="inv"] .st-pop'); page.wait_for_selector('.fw[data-win="inv"] .pw-svg'); page.wait_for_timeout(300)
-        page.select_option('.fw[data-win="inv"] select[data-k="inv"]', 'Foreign'); page.select_option('.fw[data-win="inv"] select[data-k="board"]', 'Regular'); page.wait_for_timeout(300)
-        page.select_option('#invInv', 'Foreign'); page.select_option('#invBoard', 'Regular'); page.wait_for_timeout(300)
+        # Broker inventory window (EXEC-FEATURE-ADD-17DEC FA6: app/invWindow.ts, classes .iw-*): it has no investor select any
+        # more (each line is a broker on Both, F or D) and keeps its own line list, seeded from the panel's on a first open.
+        # Its lines on Both with the Regular board against the panel with All investors and Regular: the same brokers. The
+        # table's Net is over the window's own view (the whole history by default, UD429 A) and the panel's chips over the
+        # chart's view, so their figures differ unless both views are the same; both are recorded for the reader
+        page.click('.st[data-sec="inv"] .st-pop'); page.wait_for_selector('.fw[data-win="inv"] .iw-svg'); page.wait_for_timeout(300)
+        page.select_option('.fw[data-win="inv"] select[data-k="board"]', 'Regular'); page.wait_for_timeout(300)
+        page.select_option('#invInv', 'All'); page.select_option('#invBoard', 'Regular'); page.wait_for_timeout(300)
         chips = "(sel) => [...document.querySelectorAll(sel + ' .rp-chip')].map(c => c.innerText.replace(/\\s+/g, ' '))"
-        report['inv'] = {'sub': page.evaluate(sub, 'inv'), 'window': page.evaluate(chips, '.fw[data-win=inv]'), 'panel': page.evaluate(chips, '#invLegend'),
-                         'table': page.evaluate(rows, 'inv')}
-        # a broker clicked in Broker summary joins the inventory (panel and window)
+        lines = "() => [...document.querySelectorAll('.fw[data-win=inv] .iw-chip')].map(c => c.dataset.k)"
+        table = "() => [...document.querySelectorAll('.fw[data-win=inv] .iw-t tbody tr.r')].slice(0, 6).map(r => r.innerText.replace(/\\s+/g, ' '))"
+        report['inv'] = {'sub': page.evaluate(sub, 'inv'), 'window': page.evaluate(lines), 'panel': page.evaluate(chips, '#invLegend'),
+                         'table': page.evaluate(table)}
+        # a broker clicked in Broker summary joins the inventory (the panel, and the window as a Both line)
         page.dispatch_event('.fw[data-win="bs"]', 'pointerdown'); page.click('.fw[data-win="bs"] tbody tr[data-b]:nth-child(2)'); page.wait_for_timeout(300)
         page.dispatch_event('.fw[data-win="inv"]', 'pointerdown')
-        report['after_pick'] = {'window': page.evaluate(chips, '.fw[data-win=inv]'), 'panel': page.evaluate(chips, '#invLegend')}
-        # crosshair: hovering the window chart moves the main chart's crosshair (its legend date); since EXEC-TERMINAL-REFINE R5
-        # the window draws two panes (the close above the brokers): the brokers' pane
-        box = page.locator('.fw[data-win="inv"] .pw-pane[data-p="2"] .pw-svg').bounding_box()
+        report['after_pick'] = {'window': page.evaluate(lines), 'panel': page.evaluate(chips, '#invLegend')}
+        # crosshair: hovering the window's lines pane moves the main chart's crosshair (the panel's hover layer, the shared
+        # g.axh of shared/chart-zoom.ts, with its date chip; the old .rp-invdate is gone) and the window's tooltip names the
+        # same session (FA6: two panes, the close above the lines; the old window's .pw-pane / .pw-at are gone)
+        box = page.locator('.fw[data-win="inv"] .iw-pane[data-p="2"] > svg').bounding_box()
         page.mouse.move(box['x'] + box['width'] * .6, box['y'] + box['height'] / 2); page.wait_for_timeout(300)
-        report['cross'] = {'window_at': J("document.querySelector('.fw[data-win=inv] .pw-at')?.textContent"), 'panel_date': J("document.querySelector('#invBody .rp-invdate')?.textContent")}
+        report['cross'] = {'window_at': J("document.querySelector('.fw[data-win=inv] .iw-tip .iw-tip-h b')?.textContent"), 'panel_date': J("[...document.querySelectorAll('#invBody .inv-plot svg g.axh text')].map(t => t.textContent)")}
         page.screenshot(path=str(out / 'pop-three.png'))
         # move and resize the inventory window, pin Top brokers, then reload: the same windows in the same places
         h = page.locator('.fw[data-win="inv"] .fw-head strong').bounding_box()
@@ -133,7 +140,7 @@ try:
         report['geo_before'] = J(geo)
         page.reload(wait_until='load'); page.wait_for_function(ready, timeout=180000); page.wait_for_timeout(1500)
         report['geo_after'] = J(geo)
-        report['inv_after_reload'] = page.evaluate(chips, '.fw[data-win=inv]')
+        report['inv_after_reload'] = page.evaluate(lines)
         page.screenshot(path=str(out / 'pop-reload.png'))
         # dock Broker summary: the window closes and the panel section stays open
         page.dispatch_event('.fw[data-win="bs"]', 'pointerdown'); page.click('.fw[data-win="bs"] [data-act="dock"]'); page.wait_for_timeout(300)

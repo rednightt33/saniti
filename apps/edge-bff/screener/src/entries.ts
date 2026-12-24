@@ -23,7 +23,9 @@ export interface Opt {
   key: string;                 // unique in its entry: `${form}|${output}|${op}`
   label: string;
   kind: TestKind;
-  form: TestForm | 'metric';
+  /** a test form of the catalog; 'metric' a metric's own test; 'gap' (EXEC-ALERT-LINE-GAP step 6) "Close above / below
+      <line> by", derived on every line that is a price level (gapOpts), its unit and sessions on the card */
+  form: TestForm | 'metric' | 'gap';
   output?: string;             // indicator output the test reads
   with_output?: string;        // state_output / event_output: the other output
   op: TestOp;
@@ -51,7 +53,7 @@ export interface Entry {
   def: { opt: string; value: number | ''; value2: number | ''; within: number };
   available: boolean; availability: Availability; reason: string | null;
   synonyms: string[];
-  /** the groups the pickers also list it in besides `group` (the catalog's `collections`: "Alpha"; EXEC-ALPHA-GROUP, the
+  /** the groups the pickers also list it in besides `group` (the catalog's `collections`: "EDGE"; EXEC-ALPHA-GROUP, the
       user 2026-12-06, answered "Muncul di keduanya"); absent when none */
   collections?: string[];
   history: string | null;      // history_class note ("level depends on history start" for cumulative)
@@ -190,6 +192,30 @@ function optLabel(ind: CatalogIndicator, o: CatalogOutput, spec: TestFormSpec, o
 }
 const kindOf = (f: TestForm): TestKind => f.startsWith('value') ? 'value' : f.startsWith('state') ? 'state' : 'event';
 
+/** EXEC-ALERT-LINE-GAP step 6 (ALERT_LINE_GAP_MOCKUP box 4, approved 2026-12-18; decisions 3 and 8): the two tests
+    "Close above <line> by" and "Close below <line> by" (the transform gap: the close minus the line, in rupiah, in percent
+    of the line, or in standard deviations of the close around it, at least an amount; forms.ts gapTest), on a line whose
+    values are a price level. Derived, never listed: an indicator's output is one when the catalog says it compares with
+    the close (comparable_with, the attribute "Close above SMA" is offered by), a flow indicator's when its kind is a price
+    level (flowOutputs `comparable`); a new indicator with such an output gets them with no change here. `line`: the
+    line's words for each side, as the card's "Close above" condition names it. */
+function gapOpts(output: string, line: (op: TestOp) => string): Opt[] {
+  return (['gt', 'lt'] as TestOp[]).map(op => ({ key:`gap|${output}|${op}`, label:`Close ${op === 'gt' ? 'above' : 'below'} ${line(op)} by`, kind:'value' as TestKind, form:'gap' as const,
+    output, op, value:'input' as const, between:false, within:false, unit:null, defaults:{} }));
+}
+/** The words the gap tests name an output by on side `op`: a line the card compares with at the session before
+    (price_compare_lag, Donchian's bands: forms.ts gapLine reads it there too) by its label and "(prior session)" on that
+    side; the indicator's short name where the line is the indicator itself (its label is the short name: SMA, EMA, VWAP);
+    else the words its "Close above / below" condition names it by (the catalog's label, "Close above upper band": "upper
+    band"); else the output's own label (optLabel's) */
+function lineWords(ind: CatalogIndicator, o: CatalogOutput, op: TestOp): string {
+  const lag = o.price_compare_lag;
+  if (lag && (lag.gt || lag.lt)) return `${(o.label || o.key).toLowerCase()}${lag[op === 'gt' ? 'gt' : 'lt'] ? ' (prior session)' : ''}`;
+  if (o.label && o.label.toLowerCase() === shortOf(ind).toLowerCase()) return o.label;
+  for (const t of o.tests) if (t.form === 'state_level') for (const l of Object.values(t.labels ?? {})) { const m = /^Close (?:above|below) (.+)$/.exec(l ?? ''); if (m) return m[1] }
+  return outLabel(ind, o, o.key);
+}
+
 /** Display scale of a value field by unit: IDR values are typed in Rp B, as the prototype's money fields. */
 export const displayScale = (unit: string | null | undefined) => (unit || '').toUpperCase() === 'IDR' ? 1e9 : 1;
 
@@ -219,7 +245,12 @@ function indicatorEntry(ind: CatalogIndicator, indicators: readonly CatalogIndic
   const opts: Opt[] = [];
   const valueOuts = ind.outputs.filter(o => o.tests.some(t => t.form === 'value' || t.form === 'event_value')).length;
   for (const o of ind.outputs) {
-    for (const spec of o.tests) for (const op of spec.ops) {
+    // a price level's two gap tests, before its "Close above" ones (mockup box 4: after "% distance from", before "Close
+    // above"), or after its other tests when it has none; not on a cumulative level, whose level depends on where the
+    // history starts (its level tests are disabled, `history`)
+    const gap = o.comparable_with === 'close' && !o.drawing_only && o.history_class !== 'cumulative' ? gapOpts(o.key, op => lineWords(ind, o, op)) : [];
+    const at = o.tests.findIndex(t => t.form === 'state_level' || t.form === 'event_level');
+    o.tests.forEach((spec, k) => { if (k === at) opts.push(...gap); for (const op of spec.ops) {
       const kind = kindOf(spec.form), given = spec.labels?.[op], labelled = !!given;
       const label = given || optLabel(ind, o, spec, op, valueOuts);
       const valued = spec.form === 'value' || PCT_FORMS.includes(spec.form) || spec.form === 'event_value' || spec.form === 'state_value';
@@ -230,7 +261,8 @@ function indicatorEntry(ind: CatalogIndicator, indicators: readonly CatalogIndic
         unit:PCT_FORMS.includes(spec.form) ? '%' : o.unit || null, defaults:spec.defaults || {},
         ...(categoryPick(o, spec) ? { pick:categoryPick(o, spec) } : {}),
       });
-    }
+    } });
+    if (at < 0) opts.push(...gap);
     for (const d of o.disabled_tests || []) for (const op of ['gt', 'lt'] as TestOp[])
       opts.push({ key:`${d.form}|${o.key}|${op}`, label:cap(OPLABEL[op]), kind:kindOf(d.form), form:d.form, output:o.key, op, value:'input', between:false, within:false, unit:o.unit, defaults:{}, disabled:d.reason });
   }
@@ -454,6 +486,10 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
     if (o.comparable && ops?.measures.some(m => m.second && !m.not_on.includes(o.kind))) for (const op of ['gt', 'lt'] as TestOp[])
       opts.push({ key:`flow_level|${o.key}|state|${op}`, label:`${cap(o.comparable)} ${op === 'gt' ? 'above' : 'below'} ${o.label}`, kind:'state', form:'state_level', output:o.key, op,
         value:'none', between:false, within:false, unit:o.unit, defaults:{} });
+    // EXEC-ALERT-LINE-GAP step 6: a price level's gap tests (gapOpts), as an indicator's; read at the stock's broker data
+    // date, the newest line (decision 8; P10 a), where the sessions of Std dev fit the broker sessions held (K1: the worker
+    // judges a setup, its refusal shown on the card)
+    if (o.comparable === 'close') opts.push(...gapOpts(o.key, () => o.label));
     const label = (op: TestOp) => multi ? `${o.label} ${OPLABEL[op]}` : cap(OPLABEL[op]);
     const add = (kind: TestKind, op: TestOp) => opts.push({ key:`flow|${o.key}|${kind}|${op}`, label:label(op), kind, form:'metric', output:o.key, op, value:'input',
       between:op === 'between', within:kind === 'event', unit:o.unit, defaults:{} });

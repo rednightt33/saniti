@@ -1,5 +1,5 @@
 {
- "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker is not an event, or a key names no output. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
+ "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; and an output the alert-worker cannot read, which the dialog would offer and the worker refuse at Save: a Terminal-only indicator or output, `terminal_only` in the registries, which the Screener registry the worker reads leaves out: the chart pattern indicator by EXEC-CHART-PATTERNS CP55 B, FL49 and FL50, FL34's STD band and FL55/FL56's zero line by the user's \"A\" of 2026-11-08; a Flow whose data is not published to the worker: FL31's insider data; ERRORS M893). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker of an indicator the worker reads is not an event, a Terminal-only output is not none, or a key names no output; apps/alert-worker/tests/dialog-contract.test.ts fails when an output with a kind other than none is one the worker refuses. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
  "kinds": [
   "value",
   "event",
@@ -45,7 +45,7 @@
   },
   "I09": {
    "supertrend": "value",
-   "direction": "category"
+   "direction": "value"
   },
   "I10": {
    "upper": "value",
@@ -59,7 +59,7 @@
   },
   "I12": {
    "sar": "value",
-   "direction": "category"
+   "direction": "value"
   },
   "I13": {
    "rsi": "value",
@@ -210,7 +210,7 @@
    "decile": "value",
    "upper_z": "value",
    "lower_z": "value",
-   "direction": "category",
+   "direction": "value",
    "outside_up": "state",
    "outside_down": "state",
    "outside_any": "state",
@@ -242,7 +242,7 @@
   "I58": {
    "kama": "value",
    "ema_x": "value",
-   "color_index": "category",
+   "color_index": "value",
    "color_state": "category",
    "long": "event",
    "short": "event"
@@ -256,7 +256,7 @@
    "lower_extreme": "value",
    "bull": "event",
    "bear": "event",
-   "positive": "category"
+   "positive": "state"
   },
   "I60": {
    "bull_div": "event",
@@ -290,8 +290,8 @@
    "ob": "value",
    "os": "value",
    "middle": "value",
-   "wt1_color": "category",
-   "wt2_color": "category",
+   "wt1_color": "value",
+   "wt2_color": "state",
    "cross_ob": "event",
    "cross_ob_up": "event",
    "cross_ob_down": "event",
@@ -383,6 +383,10 @@
    "x12_os": "event",
    "x12_os_up": "event",
    "x12_os_down": "event"
+  },
+  "I68": {
+   "breakout_up": "none",
+   "breakout_down": "none"
   }
  },
  "flows": {
@@ -488,7 +492,7 @@
    "value": "value"
   },
   "FL31": {
-   "value": "value"
+   "value": "none"
   },
   "FL32": {
    "buy": "value",
@@ -501,9 +505,9 @@
   "FL34": {
    "value": "value",
    "change": "value",
-   "upper": "value",
-   "lower": "value",
-   "band": "value"
+   "upper": "none",
+   "lower": "none",
+   "band": "none"
   },
   "FL35": {
    "value": "value"
@@ -548,12 +552,12 @@
    "value": "value"
   },
   "FL49": {
-   "value": "category"
+   "value": "none"
   },
   "FL50": {
-   "foreign": "value",
-   "domestic": "value",
-   "verdict": "category"
+   "foreign": "none",
+   "domestic": "none",
+   "verdict": "none"
   },
   "FL51": {
    "lines": "none"
@@ -579,11 +583,11 @@
   },
   "FL55": {
    "value": "value",
-   "zero": "value"
+   "zero": "none"
   },
   "FL56": {
    "value": "value",
-   "zero": "value"
+   "zero": "none"
   },
   "FL57": {
    "net": "value",
@@ -635,5 +639,59 @@
    "quadrant": "signed",
    "lot": "signed"
   }
+ },
+ "flow_params": {
+  "FL01": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL02": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL03": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL04": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL05": ["scope","brokers","top","rank","boards","investors","side","window"],
+  "FL06": ["scope","brokers","top","rank","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL07": ["scope","brokers","top","rank","boards","investors","window","denom","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL08": ["scope","brokers","top","rank","boards","investors","side","window","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL09": ["scope","brokers","top","rank","boards","investors","window","baseline","pct_min","ratio_min","part_min","flow_min","use_imb","imb_min"],
+  "FL10": ["scope","brokers","top","rank","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL11": ["scope","brokers","top","rank","boards","investors","window","lag","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL12": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL13": ["scope","brokers","top","rank","boards","investors","side","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL14": ["scope","brokers","top","rank","boards","investors","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL15": ["boards","investors","window","top","unit","even","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL16": ["boards","investors","window","top","unit","even","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL17": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL18": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL19": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL20": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL21": ["scope","brokers","top","rank","boards","investors","window","baseline","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL22": ["boards","investors","window","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL23": ["start","brokers","unit","view","boards","investors"],
+  "FL24": ["top","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL25": ["top","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL26": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL27": ["recent","baseline","volx","move","n_net","x_net","n_gross","x_gross"],
+  "FL28": ["window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL29": ["top","boards","investors","window","threshold"],
+  "FL30": ["investors","window"],
+  "FL32": ["boards","investors","baseline","measure","side","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL33": ["scope","brokers","top","rank","boards","investors","recent","baseline","side","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL34": ["boards","window","investors","inst","retail","lag","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL35": ["boards","investors","window"],
+  "FL36": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL37": ["scope","brokers","top","rank","boards","investors","window","baseline","stat","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL38": ["scope","brokers","top","rank","boards","investors","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL39": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL40": ["boards","investors","baseline","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL41": ["scope","brokers","top","rank","boards","investors","window","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL42": ["top","boards","investors","window"],
+  "FL43": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL44": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL45": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL46": ["num_measure","num_scope","num_brokers","num_top","num_rank","num_boards","num_investors","den_measure","den_scope","den_brokers","den_top","den_rank","den_boards","den_investors","unit","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL47": ["boards","investors","window","stat","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL48": ["top","boards","investors","window","form","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL53": ["boards","multiplier","avg","pct_window","pct"],
+  "FL54": ["boards","multiplier","average_length","accumulation_multiplier","z_length","z_threshold","spike_method"],
+  "FL55": ["boards","window"],
+  "FL56": ["boards","window","investors","group","inst","retail"],
+  "FL57": ["boards","investors","group","inst","retail","list","rule","top_pct","lookback","min_lots"]
  }
 }

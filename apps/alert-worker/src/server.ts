@@ -2,9 +2,11 @@
    is its only caller). JSON in and out; every route except /health needs x-alert-worker-key = ALERT_WORKER_KEY, else 401
    {"error": {"code": "UNAUTHORIZED"}}.
 
-   GET  /health            {ok, live, sites: {beta|live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}
+   GET  /health            {ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta|live: {alerts, unreadable, pending}}, last_cycle,
+                           last_cycle_at, cycle_budget_ms, slow_cycles, slow_since} (CycleBudget: the readings in a row over
+                           ALERT_CYCLE_BUDGET_MS; edge-bff app/alert_health.py reads it every minute and tells Telegram)
    POST /v1/validate {ticker, timeframe, conditions}
-                           200 {ok: true, reads_flow, conditions} (normalized: parameters complete, no geometry), or
+                           200 {ok: true, reads_flow, reads_bars, line_gap, conditions} (normalized: parameters complete, no geometry), or
                            200 {ok: false, error: {code, field, message, details?}}: edge-bff answers the refusal to
                            the page as 422 naming the field (a 4xx here would read as the worker being down)
    POST /v1/exchange {site, version, alerts | null, acks}
@@ -21,7 +23,10 @@ import { describeConfig, loadConfig } from './config.ts';
 import type { Config } from './config.ts';
 import { readLive } from './live.ts';
 import { Evaluator } from './loop.ts';
+import type { CycleReport } from './loop.ts';
 import { ALERT_TIMEFRAMES, TerminalHistory } from './market.ts';
+import type { LiveSource } from './market.ts';
+import { SourceGate } from './gate.ts';
 import type { LiveSource } from './market.ts';
 import { Redis } from './redis.ts';
 import { SITES, Sites } from './sites.ts';
@@ -68,7 +73,7 @@ export function validateBody(b: unknown): unknown {
   if (!(ALERT_TIMEFRAMES as readonly string[]).includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${ALERT_TIMEFRAMES.join(', ')}.` } };
   try {
     const c = checkConditions(b.conditions);
-    return { ok: true, reads_flow: c.reads_flow, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
+    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };
     if (!x.code) throw e;
@@ -86,13 +91,56 @@ export function exchangeArgs(b: unknown): { site: Site; version: string; alerts:
   return { site: b.site as Site, version: b.version, alerts: b.alerts as unknown[] | null, acks: b.acks as string[] };
 }
 
-export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, sites: Sites, ev: Evaluator | null, live: boolean): http.Server {
+/** EXEC-ALERT-LINE-GAP step 7 (the user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila
+    melewati anggaran"): the readings in a row whose time (CycleReport.ms) is over the budget. Each finished reading is
+    counted once, known by its time stamp (Evaluator.lastAt): one over the budget adds one to `slow` (the run's start,
+    the first slow reading's start, kept in `since`), one within it sets both back; a reading still running is counted
+    when it ends. observe answers the change it saw ('slow' the first reading over, 'back' the first within after a run),
+    for the log. */
+export class CycleBudget {
+  readonly budgetMs: number;
+  slow = 0;
+  since: number | null = null;
+  private seen: number | null = null;
+  constructor(budgetMs: number) { this.budgetMs = budgetMs }
+  observe(r: CycleReport | null, at: number | null): 'slow' | 'back' | null {
+    if (!r || at === null || at === this.seen) return null;
+    this.seen = at;
+    if (r.ms > this.budgetMs) {
+      if (this.slow++ === 0) { this.since = at - r.ms; return 'slow' }
+      return null;
+    }
+    const was = this.slow;
+    this.slow = 0; this.since = null;
+    return was ? 'back' : null;
+  }
+}
+
+export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, sites: Sites, ev: Evaluator | null, live: boolean, budget: CycleBudget | null = null,
+  sources: { live?: LiveSource | null; files?: SourceGate | null } = {}): http.Server {
+  const none = new SourceGate('none'), liveGate = sources.live?.gate ?? none, filesGate = sources.files ?? none, newest = sources.live?.newest ?? { at: 0 };
   const key = Buffer.from(cfg.workerKey);
+  const iso = (ms: number | null) => ms ? new Date(ms).toISOString() : null;
   return http.createServer((req, res) => {
     const path = (req.url ?? '').split('?')[0];
     (async () => {
-      if (req.method === 'GET' && path === '/health')
-        return send(res, 200, { ok: true, live, sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: ev?.lastAt ? new Date(ev.lastAt).toISOString() : null });
+      if (req.method === 'GET' && path === '/health') {
+        budget?.observe(ev?.last ?? null, ev?.lastAt ?? null);       // a reading the loop's tick has not counted yet
+        // the budget's three fields are null without a CycleBudget (not measured), never 0 (that would read as within it)
+        const t = Date.now();
+        return send(res, 200, { ok: true, live, live_source: { ok_at: iso(liveGate.ok_at), failed_at: iso(liveGate.failed_at),
+          failing: liveGate.failing, down_until: iso(liveGate.down_until > t ? liveGate.down_until : 0),
+          // check round r2 L-04: the open of the newest live bar read, so a feed that stopped writing is seen
+          newest_bar_at: iso(newest.at) },
+          // r2 L-05: the published files (terminal-api)
+          files_source: { ok_at: iso(filesGate.ok_at), failed_at: iso(filesGate.failed_at), failing: filesGate.failing,
+            down_until: iso(filesGate.down_until > t ? filesGate.down_until : 0) },
+          sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
+          // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
+          cycle_running_ms: ev?.startedAt != null ? t - ev.startedAt : null,
+          cycle_budget_ms: budget?.budgetMs ?? null, slow_cycles: budget ? budget.slow : null, slow_since: iso(budget?.since ?? null),
+          pending_dropped: sites.dropped });
+      }
       if (!keyOk(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
       if (req.method === 'POST' && path === '/v1/validate') return send(res, 200, validateBody(await readBody(req, cfg.maxRequestBytes)));
       if (req.method === 'POST' && path === '/v1/exchange') {
@@ -115,16 +163,37 @@ export async function main(env = process.env): Promise<void> {
   const cfg = loadConfig(env);
   const client = new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
   const redis = cfg.redisUrl ? new Redis(cfg.redisUrl) : null;
-  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since) } : null;
+  // check round r2 L-01, L-04: the live source keeps its gate and the newest bar it read; r2 L-05: the files' gate is the history's
+  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since), gate: new SourceGate('live'), newest: { at: 0 } } : null;
   const sites = new Sites();
-  const ev = new Evaluator(sites, new TerminalHistory(client, cfg.refreshSeconds * 1000), live, { log });
-  const server = makeServer(cfg, sites, ev, !!redis);
+  const history = new TerminalHistory(client, cfg.refreshSeconds * 1000);
+  const ev = new Evaluator(sites, history, live, { log });
+  const budget = new CycleBudget(cfg.cycleBudgetMs);
+  const server = makeServer(cfg, sites, ev, !!redis, budget, { live, files: history.gate });
   server.listen(cfg.port, () => log('info', 'alert_worker_started', describeConfig(cfg)));
   const tick = async () => {
     try { const r = await ev.cycle(); if (r && (r.firings || r.failed)) log('info', 'alert_cycle', { ...r }) }
     catch (e) { log('error', 'alert_cycle_failed', { error: (e as Error).name, message: (e as Error).message }) }
+    finally {
+      // every finished reading counted against the budget (a failed one too: its report is kept); a tick that found the
+      // previous reading still running counts nothing new
+      const seen = budget.observe(ev.last, ev.lastAt);
+      if (seen === 'slow') log('warn', 'alert_cycle_over_budget', { ...ev.last, budget_ms: budget.budgetMs });
+      if (seen === 'back') log('info', 'alert_cycle_within_budget', { ...ev.last, budget_ms: budget.budgetMs });
+    }
   };
   const timer = setInterval(tick, cfg.evalSeconds * 1000);
+  /* check round r2 L-02: a reading that hangs (a source that never answers past every time limit, a promise that never
+     settles) stopped every alert for good and nobody saw it. A reading still running after ALERT_CYCLE_HARD_MS stops the
+     process: Railway starts it again (railway.json restartPolicyType ON_FAILURE), and the readings after the start catch
+     up the bars missed (CONTRACT 2.3: late up to 60 minutes). /health shows a running reading's age meanwhile. */
+  const watchdog = setInterval(() => {
+    if (ev.startedAt != null && Date.now() - ev.startedAt > cfg.cycleHardMs) {
+      log('error', 'alert_cycle_stuck', { running_ms: Date.now() - ev.startedAt, hard_ms: cfg.cycleHardMs });
+      process.exit(1);
+    }
+  }, 15_000);
+  watchdog.unref?.();
   const stop = () => { clearInterval(timer); server.close(); redis?.close(); setTimeout(() => process.exit(0), 2000).unref() };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
