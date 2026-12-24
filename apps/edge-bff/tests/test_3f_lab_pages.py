@@ -343,7 +343,9 @@ def test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_v
             # (a page that asks nothing at once, the Alerts page, has no hints: its lab document as built)
             lab_doc = (getattr(main, lab) / 'index.html').read_text()
             assert page.text == (with_hints(lab_doc, first) if first else lab_doc), prefix
-            assert first or prefix not in WITH_WORKER, prefix                                   # the Terminal's and Backtest's
+            # the Backtest's catalog is named; the Terminal's first reads come from the shell (UD601 steps 1 and 2,
+            # PAGE_LOAD_ARCHITECTURE.md section 3), so its lab document is served as built
+            assert bool(first) == (prefix == 'backtest-app'), (prefix, first)
             files = named(c, prefix, page.text)
             assert prefix not in WITH_WORKER or any(f.endswith('.js') and 'worker' in f for f in files), files   # its Web Worker
             probe = c.get(f'/{prefix}/lab/assets/{LAB_PROBE}')                                  # L11: the owner's 200
