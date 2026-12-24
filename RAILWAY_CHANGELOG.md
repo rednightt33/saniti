@@ -1,5 +1,26 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD600, UD601 (ERRORS M1080, M1081): terminal-api, then the beta (`edge-bff`) on `2d0e8307`
+
+- **The user's words (2026-12-24):** "Bangun semuanya" (the build), "Deploy ke beta", to the question naming terminal-api's upload, what it
+  carries of `main`, and the beta's page (UD602).
+- **What moved:** the Terminal is shown once, complete; one grant an opening with one more try after a 503; the opening's requests and
+  the tab's frame start before the session answered; repeated reads dropped. No migration, no variable, no worker.
+- **Sync (12:15 and 12:18 UTC):** `origin/main` `1d7e2e18`, contained in the session branch; the beta `/version` `9f1244f9`, the live site
+  `6c739f7f`; nothing WAITING or BUILDING. The beta's `9f1244f9` (edge-bff `606ed510`, 07:06 UTC, UD548: an alert opened from an
+  indicator) was another session's deploy, not recorded until now. Tests: terminal-api 221, Terminal vitest 2,202, the browser guards
+  25, 9 and 115, the look checks, the record tests.
+- **Order:**
+  1. **terminal-api `42922400`** SUCCESS 12:17 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 2d0e8307f apps/terminal-api`. Beside UD601 it carries what terminal-api-live runs since 2026-12-16: the intraday
+     window of a plan with a history cap and the two sites' own logins (EXEC-SYNC-15DES). Rollback: `ddc1472b`.
+  2. **`main` `1d7e2e18` → `2d0e8307`** (fast-forward, 12:18 UTC): **`edge-bff` (the beta) `17b26f46`** SUCCESS. Rollback: redeploy
+     `606ed510` (`9f1244f9`); the older page works with the new terminal-api, and the new page with the older one.
+- **Checks (after):** the beta `/version` `2d0e8307`, `/ready` 200; `/bundle` as the older page asks it 200 in 157 ms, with four reference
+  lists 170 ms, an unknown name answered "unavailable"; the page signed in as admin (every write blocked), 25 recorded reloads (ERRORS
+  M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
+- **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
 
 - **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push

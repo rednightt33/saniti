@@ -9140,7 +9140,7 @@ in its staleness check.
 - **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
   with 0 throttled asks. Tested by its author only (ledger `errors/M1066`).
 
-### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
+### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on `main`, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
   12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
@@ -10817,7 +10817,7 @@ in its staleness check.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
-### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** in a box the name and its settings ended in "…"; an open list was wider than its panel and moved sideways; the
   output repeated the indicator's last word ("Buy VWAP · Rolling … Rolling"). At 390 px a name on two lines lost its second
@@ -10829,13 +10829,13 @@ in its staleness check.
 - **Solution:** a name that does not fit takes two lines, the name above and its settings in grey under it (`alertPick.ts`
   `fitNames`, measured after paint and after a resize); a list wraps and never moves sideways; an output that only repeats
   its indicator's name is left out (`alertModel.ts` `splitTitle`, `repeats`); the body keeps 5 px under its last row.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
   fails when a name is cut in a box or a list; the KNOWN SLOP probe finds no FAIL row in 80 states at 1440, 1152, 390 and
   360 px. The Message row still ends in "…", as in the agreed mockup: it is a summary that opens the whole message. Ledger
   `errors/M1034`.
 - **Lesson:** a box that shows a name built from settings is checked with the longest settings.
 
-### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom (the user):** Add alert on Buy VWAP · Rolling opened as "Buy VWAP Crossing [number]" ("ideally kondisi awalnya adalah
   price"); its lists held every indicator on the chart ("Seharunya hanya VWAP rolling saja, karena kita add alertnya dari
@@ -10852,11 +10852,11 @@ in its staleness check.
   the opener passes the indicator (`scope`) and the lists hold it and the price only; the Deviation bands are lines of the
   dialog (Upper band, Lower band), fill Above By, Below By, Above or Below By and the channels, and the alert follows them
   (`src[].bands`). From the toolbar, Alt+A and the panel's + the lists stay complete, to compare two indicators.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
   drawn), `test_alerts.py` `test_ud548`, `from_indicator_check.mjs`. Ledger `errors/M1035`, `feature/alert-from-indicator`.
 - **Lesson:** what the person pointed at decides the first choice, the lists and the numbers of the window it opens.
 
-### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** a price could be compared with a direction code, a colour index or a percentage of an indicator whose unit is
   price (SuperTrend's and Parabolic SAR's direction, EDGE KAMA's colour index, EDGE SMA Band's distance in percent), an alert that never or always holds; Close
@@ -10870,11 +10870,11 @@ in its staleness check.
   (`EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py`) and compared with it by that test; Crossing is off
   there with its reason and Upper opens as Crossing Up, Lower as Crossing Down; the edited alert's sentence follows the
   server's `line_alert`.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
   refused. Ledger `errors/M1036`.
 - **Lesson:** a unit belongs to an output, not to its indicator.
 
-### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
+### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24), no code change; tested by its author only)
 
 - **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
   `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
@@ -10886,7 +10886,7 @@ in its staleness check.
   sent to Telegram for a person who did not link it.
 - **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
 - **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
-- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
+- **Status:** the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24). `test_contract_records.py` 2 of 2.
   Ledger `errors/M1037`.
 - **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
   (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.
@@ -10968,7 +10968,7 @@ in its staleness check.
   and 23; red at 7 without the fix). Ledger `errors/M1042`.
 - **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
 
-### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on the branch; tested by its author only)
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on `main` since 2026-12-24; tested by its author only)
 
 - **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
   `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
@@ -22349,7 +22349,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the branch; tested by its author only)
+### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
   terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya."
@@ -22397,12 +22397,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   The guard compares the opened dates with Reset chart view, a pane's room with its legend, and a timeframe switch on a maximised chart
   (25 cases; the date cases red on the code before `9530e2d82`, the legend case red without the watch).
 - **Not covered:** the ring stays while the data loads; an answer later than 600 ms after the build joins the shown page; an
-  intraday chart's live candle moves as prices come.
-- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; not deployed (the beta's deploy is asked).
+  intraday chart's live candle moves as prices come. An indicator computed beside the page (Chart Patterns) is waited for 150 ms only
+  (`BESIDE_MS`): on a busy computer its lines can join the shown chart, and the price axis then eases to take them in.
+- **Checked on the beta after the deploy (2026-12-24, its author, two kept layouts, every write blocked):** 25 recorded reloads: no
+  part of a closed view, one complete picture in 20, 252 sessions in all, 12 to 14 `/api/` requests, no page error; in the other 5 the
+  Chart Patterns lines came later (17 to 50 ms after the page in four, about 0.5 s in the first reload after the deploy) and the price
+  axis moved for about 0.3 s. Without the recorder loading the machine: none late in 28 reloads, 12 of them with the processor slowed
+  to a half. A wait of 350 ms was tried and not kept: 0 late of 10 against 0 of 10, no measured gain (`FUTURE_PLAN.md`
+  TERMINAL-LATE-INDICATOR).
+- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; on the beta since `2d0e8307f` (2026-12-24).
 - **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys. A view that is set
   before the box has its last size is set again at that size, and a check compares the opened view with the reset one.
 
-### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the branch; tested by its author only)
+### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom:** the user's own opening of the beta at 07:33:52 UTC: `/bundle` and three reference lists answered 503 after 2.05 to 2.18 s,
   the fourth list was still running at 3.97 s when the page was opened again; the second opening answered in 175 to 383 ms. No other
@@ -22426,8 +22433,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the lock itself: another request of the same account that is slow still holds the one grant (then the second try);
   UD547 (the round's short read) is the other half. The cause of the slow first grant stays suspected until a round's `grant_slow` lines
   are read (owner: the main agent; trigger: the first Stockbit round after terminal-api's upload).
-- **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; not deployed (terminal-api needs an upload, asked with the
-  beta's deploy).
+- **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; terminal-api `42922400` and the beta `2d0e8307f` since
+  2026-12-24. On the beta one `/bundle` with four reference lists answers in 170 ms (157 without them); no `grant_slow` line yet.
 - **Lesson:** a lock per account is counted per page load, not per request.
 
 ### M1082 — Two look checks read a neighbour as the thing they measure: a wheel zoom "moved" one bar, a light badge "had" white text (found 2026-12-24 by the main agent; fixed in the checks, nothing to deploy)
@@ -22449,3 +22456,43 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   `text-overflow:ellipsis`). **Class:** KS-01. The full sentence stands at the chart's top.
 - **Status:** open; owner: the main agent; trigger: the next change of the Terminal's legend rows or its phone layout (`FUTURE_PLAN.md`,
   TERMINAL-PHONE-NOTE).
+
+### M1084 — EDGE opened at the site's own address showed an empty page until another menu item was pressed (found 2026-12-24 by the user on the beta, two screenshots; fixed in `6d28a0ecf`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "baru pertama kali dibuka kalau terminal jadi seperti di SS, harus klik watchlist/ sector analysis etc baru terbuka": the
+  beta at its bare address, signed in: the menu with Terminal marked, and nothing beside it, no tab strip and no page. Every time, not
+  now and then; also at `/login` and with Back to either. `/terminal` itself opened as it should.
+- **Verified cause:** two answers to "which page is this". What the shell draws comes from `landing()`; what the tabs follow comes from the
+  address. Since `e9e286d37` (EXEC-REFINE-23DEC D11, the tabs come back at the next sign-in) `landing()` answers with the account's last
+  tab, so at `/` the shell drew the Terminal's place, empty because the tabs fill it, while the tabs read `/`, a sign-in address, and
+  stayed hidden. Proven by serving the shell of `e9e286d37^` and of `e9e286d37` over the beta: the first shows the Monitor at the three
+  addresses, the second nothing. Not from the deploy of `2d0e8307f`: the files of `9f1244f9` are empty there too.
+- **General class (KS-24, KS-23):** a rule changed for one way in (the sign-in) that other ways in read too. It reaches every address
+  without a page of its own while signed in: `/`, `/login`, `/register`, `/forgot`, and Back or a reload on one of them. Not reached:
+  an address that names a page, a person who is not signed in, a phone and the live site as it runs today (both without the tabs).
+- **Why no test saw it:** the tests of D11 sign in or reload a page; none opened the site's own address with the session still open.
+- **Solution (permanent):** the shell, `static/edge-app.js` ("address"): signed in at an address without a page, the address itself
+  becomes the landing page's, in place, so the page drawn, the tabs, the menu's mark and the title read one answer. The routes are read
+  from the shell's own table, no address is named. A session still open here goes on with this browser's own active tab before the
+  account's copy, which another browser may have moved (`shared/workspace-account.ts` `accountPage`, `own`).
+- **Tested by its author only:** `tests/test_site_address_browser.py` 7 (all red on the code before), the shell's other browser suites 121,
+  the shell's files over the beta's real page: `/` and `/login` open AALI's chart, `/` after the Screener opens the Screener, 6 tabs before
+  and after; `/pattern_scan`, `/monitor`, `/leaderboard`, `/terminal?s=ANTM` keep their own address, `/mfa` and `/reset` lead to the
+  last tab. An address the server does not know never loads the shell (404, "not found"). With the session still open and the
+  Monitor last, the bare address opens the last tab; after a sign-out from the Monitor, the Monitor (as D11 decided).
+- **Lesson:** a change of where a sign-in lands is tested at every address that asks where to land, the bare site address first.
+
+### M1085 — Two CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, and a document's line pointers (found 2026-12-24 by CI; fixed in `1e0989364`, on the branch; tested by its author only)
+
+- **Symptom:** "Generated files are current" stopped at collecting (`ModuleNotFoundError: No module named 'playwright'`), so none of
+  edge-bff's generated files was compared; "Backtest look-ahead gate" red in the screener-worker's suite, 6 pointers of
+  `SCREENER_ONBOARDING.md` into two `main.py`. The look-ahead tests themselves passed; nothing that runs is affected.
+- **Verified cause:** `test_opening_ahead_browser.py` (`f09f9f089`) imported Playwright at its top, where the other browser tests use
+  `pytest.importorskip`; the marked tests are found by reading every module. The pointers name line numbers, and the change of the two
+  `main.py` moved the lines; the pointer test was not in the targeted tests run before the deploy.
+- **General class (KS-29, KS-30):** a check that one file can stop for all, and a document that names lines of a file that changes.
+- **Solution (permanent):** the import skips its own module; `scripts/tests/test_generated_files.py`
+  `test_no_test_module_needs_a_browser_to_be_read` fails for any test module of the repository that imports it at its top. The pointers name the
+  lines as they are now.
+- **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`.

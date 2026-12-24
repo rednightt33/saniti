@@ -3656,8 +3656,7 @@ function App() {
         return () => { const now = Edge.auth?.owner_key || Edge.auth?.login || ""; workspace?.destroy(!Edge.auth || now !== who); workspace = null; };
     }, [wsWanted, who, checked]);
     /* ERRORS M1084 (the user 2026-12-24: "baru pertama kali dibuka kalau terminal jadi seperti di SS": an empty page): signed in
-       at an address with no page of its own (the site's address, /login after a reload or by Back, one the site does not
-       know), the shell drew the landing page's frame (`shown` below) while the tabs still read the address, a sign-in page,
+       at an address with no page of its own (the site's address, /login after a reload or by Back), the shell drew the landing page's frame (`shown` below) while the tabs still read the address, a sign-in page,
        and stayed hidden. The address now becomes the landing page's, in place, so everything reads one page. A sign-in sets
        its own address (go(landing(true))) in the same task, before this runs. */
     const lost = checked && authenticated && authMode() === null && routeOf(path)?.auth === false;

@@ -223,7 +223,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   answers through a stand-in, before (`9f1244f9`) and after (`9530e2d8`), reloads in turns at 200 ms a request, a screen recording (the
   user's layout on 1D, a container without a graphics card), medians: the chart is built after 876 ms (1,296), the picture is
   complete after 1,731 ms (2,742) and is drawn once (21 to 22 different pictures before); 12 requests to `/api/` (20). The chart is
-  first seen 0.2 s later than its first, incomplete picture before (1,526 ms).
+  first seen 0.2 s later than its first, incomplete picture before (1,526 ms). On the beta since `2d0e8307f`: shown after 1.5 to
+  1.9 s in the same container (five reloads), 12 to 14 requests.
   PAGE_LOAD_ARCHITECTURE.md section 2 has the table. A new part of the page's first picture passes `holdView` (an answer it
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of

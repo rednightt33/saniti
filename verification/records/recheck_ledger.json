@@ -46393,7 +46393,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertPick.ts fitNames; alertDialog.ts nameOf; terminal.css .al-two, .al-pop",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; KNOWN SLOP probe, 80 states, no FAIL",
    "status": "waiting",
    "open_row": "",
@@ -46422,7 +46422,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertModel.ts openingOn, channelPair, followed; alertDialog.ts scope, fillGap, fillChannel; alerts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60",
    "status": "waiting",
    "open_row": "",
@@ -46451,7 +46451,7 @@
     "cbbecbf8"
    ],
    "fix_note": "shared/alert-output-kinds.json price_levels, one_way; alertModel.ts crossOff; alertDialog.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; test_alert_output_kinds.py 5",
    "status": "waiting",
    "open_row": "",
@@ -46505,7 +46505,7 @@
     "cbbecbf8"
    ],
    "fix_note": "terminal alertModel.ts, alertDialog.ts, alerts.ts; shared/alert-words.ts bandWords, bandTestOf; app/alerts.py checked_src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; the band equal to the drawn one on every bar (dialog-contract.test.ts)",
    "status": "to_check",
    "open_row": "",
@@ -46532,7 +46532,7 @@
     "ee26ddf9"
    ],
    "fix_note": "discover.py own_start",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_ticker_used_before_by_another_coin_is_cut_off",
    "status": "waiting",
    "open_row": "",
@@ -46559,7 +46559,7 @@
     "ee26ddf9"
    ],
    "fix_note": "tv.py fetch_daily",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_day_that_opens_at_another_hour_becomes_utc_days",
    "status": "waiting",
    "open_row": "",
@@ -46586,7 +46586,7 @@
     "ee26ddf9"
    ],
    "fix_note": "discover.py spot_pairs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_only_plain_spot_pairs_count",
    "status": "waiting",
    "open_row": "",
@@ -46613,7 +46613,7 @@
     "77e5d864"
    ],
    "fix_note": "discover.py match",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_renamed_coin_is_found_by_its_full_name_and_price",
    "status": "waiting",
    "open_row": "",
@@ -46640,7 +46640,7 @@
     "e88c30a5"
    ],
    "fix_note": "daily.py find_silent: yesterday from the day of the cutoff",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_cutoff_inside_a_day_takes_no_exchange_for_down",
    "status": "waiting",
    "open_row": "",
@@ -46667,7 +46667,7 @@
     "3e2c5c75"
    ],
    "fix_note": "backend-tests.yml job asset-price-loader",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_cdb_ci_coverage.py",
    "status": "waiting",
    "open_row": "",
@@ -46695,7 +46695,7 @@
     "d9537db6"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_loader.py and the loader's own report",
    "status": "to_check",
    "open_row": "",
@@ -46720,7 +46720,7 @@
     "110df6fb"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_daily.py, test_telegram_monitor.py, test_telegram_trigger.py, a local run on 8 real coins",
    "status": "to_check",
    "open_row": "",
@@ -46747,7 +46747,7 @@
     "edecb9e4"
    ],
    "fix_note": "apps/stockbit-updater/broker_import.py FROM_SQL in pending_dates and symbols; test_broker_import.py test_a_gap_older_than_the_lookback_window_is_planned_whole",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test fails on the old code (2 of 7 dates) and passes on the new; test_broker_import, test_universe_only and test_plan_bounded 22 passed on a local PostgreSQL 16. Not uploaded.",
    "status": "waiting",
    "open_row": "",
@@ -46798,7 +46798,7 @@
     "04613df97"
    ],
    "fix_note": "apps/stockbit-updater/activity_fetch.py (new), broker_import.py fetch_date; test_activity_fetch.py, test_broker_import.py throttle tests",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_activity_fetch.py 14 and test_broker_import.py passed locally; round ba6fb701 (2026-12-13) loaded 24 dates broker-first, SUCCESS; uploaded from the branch (9d36769c).",
    "status": "waiting",
    "open_row": "",
@@ -46823,7 +46823,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "fix_commits": [
@@ -46846,7 +46846,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "fix_commits": [
@@ -46862,7 +46862,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
@@ -46885,7 +46885,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
@@ -46917,7 +46917,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "fix_commits": [
@@ -46943,7 +46943,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
    "fix_commits": [
@@ -46968,7 +46968,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: pembukaan halaman (UD600, UD601)",
    "fix_commits": [
@@ -46988,8 +46988,34 @@
    ],
    "finding": "The user's own opening of the beta on 2026-12-24 at 07:33:52 UTC: /bundle and three reference lists answered 503 after 2.05 to 2.18 s, the fourth still running at 3.97 s when the page was opened again. One opening made five grants at once under the account's one lock in terminal-api (lock_timeout 2 s), and the page did not ask again after the 503.",
    "fix_note": "apps/terminal-api/app/main.py (/bundle references, grant_slow), terminal/src/data/live.ts (references in the bundle, one more try after a 503, an older terminal-api asked as before)",
-   "author_test": "By its author only: apps/terminal-api/tests (221 passed), opening_ask.test.ts, tests/test_opening_ahead_browser.py. Not deployed.",
+   "author_test": "By its author only: apps/terminal-api/tests (221 passed), opening_ask.test.ts, tests/test_opening_ahead_browser.py; one /bundle with references on the beta (2026-12-24).",
    "recheck_action": "Hold the account's lock for 1 and for 5 s while a Terminal opens: one grant, one second try, then the message. An old page against the new terminal-api, and the new page against the old one. The quota counts one file read per opening as before.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: pembukaan halaman (UD600, UD601)",
+   "fix_commits": [
+    "708e127ad",
+    "f09f9f089"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1081"
+  },
+  {
+   "key": "errors/M1084",
+   "finding_id": "M1084",
+   "title": "EDGE opened at the site's own address showed an empty page until another menu item was pressed",
+   "errors": [
+    "M1084"
+   ],
+   "finding": "The user, 2026-12-24, with two screenshots of the beta: \"baru pertama kali dibuka kalau terminal jadi seperti di SS, harus klik watchlist/ sector analysis etc baru terbuka seperti di SS2\". Signed in, the bare address: the menu with Terminal marked, no tab strip, no page.",
+   "fix_note": "apps/edge-bff/static/edge-app.js (the \"address\" step), shared/workspace-account.ts (accountPage, own)",
+   "author_test": "By its author only: tests/test_site_address_browser.py 7 (red before the fix), the shell's browser suites 121, the fixed files over the beta's real page.",
+   "recheck_action": "Signed in with several tabs, one of them pinned, open /, /login, /register, /forgot, /mfa, and press Back until the first address: the last tab's page shows at once, no tab added, turned into another or lost. Again with two browsers on different tabs, with the last page the Monitor, as a Free and a Paid account, and at a phone's width.",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -46998,12 +47024,36 @@
    "from": "fix",
    "runs_on": "branch",
    "execution": "EXEC-REFINE-23DEC",
-   "area": "Terminal: pembukaan halaman (UD600, UD601)",
+   "area": "Shell: alamat dan tab",
    "fix_commits": [
-    "708e127ad",
-    "f09f9f089"
+    "6d28a0ecf"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1081"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1084"
+  },
+  {
+   "key": "errors/M1085",
+   "finding_id": "M1085",
+   "title": "Two CI runs red on main: a browser test read without the browser library, a document's line pointers",
+   "errors": [
+    "M1085"
+   ],
+   "finding": "CI on 2d0e8307f, 2026-12-24: 'Generated files are current' (edge-bff) ModuleNotFoundError: No module named 'playwright'; 'Backtest look-ahead gate' (screener-worker) 6 stale line pointers in SCREENER_ONBOARDING.md.",
+   "fix_note": "apps/edge-bff/tests/test_opening_ahead_browser.py, scripts/tests/test_generated_files.py, SCREENER_ONBOARDING.md",
+   "author_test": "By its author only: the new guard, onboarding_pointers.test.ts 2 of 2; the two workflows run on the next push to main.",
+   "recheck_action": "Read the two workflows on the next commit of main; collect every test folder without Playwright installed.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "CI dan dokumen",
+   "fix_commits": [
+    "1e0989364"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1085"
   },
   {
    "key": "feature/UD601-opening-ahead",
@@ -47014,7 +47064,7 @@
    ],
    "finding": "Check: the shell sends, beside its own session read, what the tab's page asked at its last opening (shared/opening-ask.ts, key ml.open.ask with the session's write token) and starts the tab's frame held; nothing of it reaches a page when there is no session, the session still waits for the authenticator, another account signed in, or the plan lost the Terminal; the key goes at a sign-out and with another account; a held frame reads no storage and asks nothing; a changed ticker, timeframe or plan makes the page ask itself; no request is made twice; a panel that is folded, under the window or on another tab is built when it is seen; a hidden indicator has its values when it is switched on.",
    "fix_note": "shared/opening-ask.ts, shared/workspace-tabs.ts, static/edge-app.js openingAhead, static/edge-client.js, terminal/src/app/firstView.ts, offCompute.ts warmUp",
-   "author_test": "By its author only: tests/test_opening_ahead_browser.py (9 cases), opening_ask.test.ts, first_view.test.ts, compute_job.test.ts; measured on the beta's answers through a stand-in (PAGE_LOAD_ARCHITECTURE.md section 2). Not deployed.",
+   "author_test": "By its author only: tests/test_opening_ahead_browser.py (9 cases), opening_ask.test.ts, first_view.test.ts, compute_job.test.ts; measured on the beta's answers through a stand-in (PAGE_LOAD_ARCHITECTURE.md section 2) and on the beta after the deploy (2026-12-24).",
    "recheck_action": "",
    "run": "",
    "open_row": "",
@@ -47022,7 +47072,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: pembukaan halaman (UD600, UD601)",
    "fix_commits": [
