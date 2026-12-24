@@ -95,3 +95,12 @@ R11 r01=Y r02=Y r03=L r04=R r05=R r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=N r13=
 # (scripts/chart_pattern_limits.py): necklineTol 0.334 to 0.308 in Strict (out: R8 r01, r16, R9 r03, r11, R11 r03, r04,
 # r15; accepted given up: R7 r14, R10 r19, R11 r24) and dtMinPairBars 1 to 11 (out: R8 r03, r07, r13, R10 r06, r17,
 # R11 r12; given up: R8 r10, r12, R11 r14). Loose unchanged.
+F1 r01=Y r02=Y r03=Y r04=Y r05=Y r06=N r07=Y r08=Y r09=R r10=R r11=R r12=R r13=R r14=R r15=Y r16=Y r17=Y r18=Y r19=Y r20=R r21=Y r22=Y r23=P
+# r07: sangat bagus
+# r18: ini bagus, triple bottom
+# F1 (CP165): the final test period (breakouts from 2025-01-01 on), Strict, 15 of its 16 triples and 8 doubles. These
+# answers never set a limit: reversal_labels.ts leaves an F gallery out of the labels (222 items before and after).
+# Doubles 6 of 8 accepted (r09 unsure, r23 points wrong): the claim (at least 6) holds. Triples 8 of 15 accepted, 6
+# unsure, 1 no pattern: the claim (at least 9) is not met. Triple bottoms 6 of 7 (r12 unsure); triple tops 2 of 8 (r03,
+# r22 accepted; r10, r11, r13, r14, r20 unsure; r06 no pattern).
+# The user with the answers: "Coba kamu cari deh pattern-pattern yang memang proven triple top, dan kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed triple top. Kalau saya konfirmasi majority benar triple top, kita reverse engineer saja bagaimana kamu mendefine atau mencari triple top, itu kita aplikasikan ke mesin kita." (CP166).
