@@ -2462,6 +2462,34 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
       && !F.alert.untouched && F.alert.changed && F.alert.one === 1 && !F.alert.esc, F.alert);
   await ctx.close();
 }
+/* EXEC-REFINE-23DEC UD541 A (the user 2026-12-24: "4A", the picture "Kunci tanggal awalnya"; ERRORS M1030): an alert on a line
+   that starts at the first candle in view (FL18 as it is added) is sent with the date the legend's title says, the dialog names
+   that date in a box of its own as wide as its fields. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud541 ' + e.message));
+  const sent = []; await p.route('**/v1/alerts', r => { if (r.request().method() === 'POST') { sent.push(r.request().postDataJSON()); return r.fulfill({ status:400, contentType:'application/json', body:'{"detail":"stand-in"}' }) } return r.fallback() });
+  await p.addInitScript(() => { if (!sessionStorage.getItem('u541')) { sessionStorage.setItem('u541', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const F = R.ud541 = {}, pickIn = async (field, text) => { await p.click(`.al-dlg [aria-label^="${field}"]`); await p.waitForTimeout(150); await p.locator('.al-pop-opt', { hasText:text }).first().click(); await p.waitForTimeout(200) };
+  await p.waitForFunction(() => window.__mcChart.ctx.Ind.alertSources().some(x => x.flowId === 'FL18' && x.moves?.includes('anchor')), null, { timeout:15000 }).catch(() => {});
+  await p.waitForTimeout(1200);                          // the first view settles (the auto-fit), then the line follows it
+  if (await p.$('#alertBtn')) {
+    F.title = await p.evaluate(() => window.__mcChart.ctx.Ind.alertSources().find(x => x.flowId === 'FL18')?.title);   // as the dialog opens
+    await p.click('#alertBtn'); await p.waitForSelector('.al-back .al-dlg'); await p.waitForTimeout(200);
+    F.before = await p.evaluate(() => !!document.querySelector('.al-starts'));
+    await pickIn('Operator', 'Crossing Up'); await pickIn('Compared with', 'Buy VWAP');
+    F.note = await p.evaluate(() => { const n = document.querySelector('.al-starts'); if (!n) return null; const q = n.getBoundingClientRect(), f = document.querySelector('.al-dlg [aria-label^="Compared with"]').getBoundingClientRect();
+      return { text:n.innerText, l:q.left - f.left, r:q.right - f.right, gap:q.top - f.bottom, cut:n.scrollWidth > n.clientWidth } });
+    await p.locator('.al-dlg').screenshot({ path:`${SP}/look11_ud541_start.png` });
+    await p.click('.al-dlg [data-act="ok"]'); await p.waitForTimeout(400);
+    F.anchor = sent[0]?.conditions?.[0]?.test?.signal?.rhs?.params?.anchor;
+  }
+  const said = /from (\d\d \w{3} \d{4})/.exec(F.title || '')?.[1];
+  check('UD541 A an alert on FL18 as added (it starts at the first candle in view): sent with the date its title says, named in the dialog ("Line starts …, fixed for this alert"), the box as wide as the field over it; none on a price alone',
+    !!said && !F.before && F.note?.text.replace(/\n/g, ' ') === `Line starts ${said} fixed for this alert` && Math.abs(F.note.l) < 1 && Math.abs(F.note.r) < 1 && F.note.gap >= 6 && !F.note.cut
+      && /^\d{4}-\d\d-\d\d$/.test(F.anchor || '') && new Date(F.anchor + 'T00:00:00Z').getTime() === Date.parse(said + ' UTC'), F);
+  await ctx.close();
+}
+
 /* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1, KNOWN SLOP KS-40, ERRORS
    M1031): Broker summary's net buyers and net sellers stand on one set of columns, with the same gap between every two on a
    typical row of the two tables, nothing cut, at the panel's width and at another one. */

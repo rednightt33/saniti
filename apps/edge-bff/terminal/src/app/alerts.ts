@@ -13,7 +13,7 @@ import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { justLinked } from '../../../shared/telegram-link';
 import type { TelegramState } from '../../../shared/telegram-link';
-import { alertParams, followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { alertParams, followed, followedParams, keptStart, kindOf, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -125,7 +125,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       out.push({ id: x.key, label, source, kind, unit: x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, flow: !!x.flowId,
-        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid,
+        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
@@ -192,7 +192,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
         const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
         const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
         // ERRORS M1026: compared on the settings the alert holds (the worker keeps no setting that only draws the pane)
-        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, cur.source.params) : null;
+        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, staying(cur.source.params, cur.moves)) : null;   // UD541 A: nor a start that moved with the view
         if (!params) return c;
         changed = true; return { ...c, subject: { ...subject, params } };
       });
@@ -216,7 +216,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       if (!x.iid) continue;
       // ERRORS M1022: the settings a condition reads; M1026: one that moves with the chart's view (a start date on "view") is not
       // the user's change
-      const params = Object.fromEntries(Object.entries(alertParams(x.flowId, x.params)).filter(([k]) => !x.moves?.includes(k)));
+      const params = staying(alertParams(x.flowId, x.params), x.moves);
       const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
