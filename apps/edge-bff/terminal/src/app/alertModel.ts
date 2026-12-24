@@ -317,6 +317,16 @@ export function followedParams(was: Record<string, unknown>, now: Record<string,
   for (const k of Object.keys(was)) if (k in now && now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) { out[k] = now[k]; changed = true }
   return changed ? out : null;
 }
+/** The settings of a line that an alert follows: not the ones that move with the chart's view alone (`moves`, ERRORS M1026),
+    a start on the first candle in view above all. The alert keeps the date it was made with. */
+export const staying = (params: Record<string, unknown>, moves: readonly string[] = []) =>
+  (moves.length ? Object.fromEntries(Object.entries(params).filter(([k]) => !moves.includes(k))) : params);
+/** EXEC-REFINE-23DEC UD541 A (the user 2026-12-24: "4A", the picture "Kunci tanggal awalnya"): the date an alert keeps for a
+    line that starts at the first candle in view, said in the dialog; null for a date the person chose, or no date */
+export function keptStart(params: Record<string, unknown>, moves: readonly string[] = []): string | null {
+  const v = moves.map(k => params[k]).find(x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x));
+  return (v as string | undefined) ?? null;
+}
 /** UD545: a test against the indicator's Reference line follows the line as well: another choice (Percentile, then a Standard
     deviation band) comes with its own numbers, which the alert did not hold (the worker keeps only the chosen line's). A
     line switched off, or changed to one without a band for an alert that reads "outside the band", leaves the alert on

@@ -827,7 +827,11 @@ export function initFlowIndicators(ctx: Ctx) {
       alertParams:(p: any) => {
         const q = { ...p }, moves: string[] = [], dq = r.params.find(x => x.kind === 'date' && x.key !== 'end');
         const key = dq ? dq.key : fixedStart ? 'start' : null, from = key ? startOf(p) : null;
-        if (key && from) { q[key] = from; if (!dq || (p[key] ?? 'view') === 'view') moves.push(key) }
+        if (key && from) {
+          // UD541 A, M1030: the date the line is drawn from, which its title says: never before the first broker day (as compute's start)
+          const follows = !dq || (p[key] ?? 'view') === 'view', fbd = firstBrokerDay();
+          q[key] = follows && fbd && from < fbd ? fbd : from; if (follows) moves.push(key);
+        }
         const tok = byKey.brokers?.default as string;
         if (tok in GROW_CAP) {
           const l = growOf(p, ctx.SYMBOL); delete q.brokers_auto;

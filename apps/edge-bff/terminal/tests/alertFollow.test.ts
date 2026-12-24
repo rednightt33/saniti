@@ -2,7 +2,7 @@
    value indikator berubah karena settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value."):
    a condition names the chart's indicator each source was read from (src), and follows that indicator's new settings. */
 import { describe, expect, it } from 'vitest';
-import { followed, followedParams, followedRef, signalCondition, kindOf, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
+import { followed, followedParams, followedRef, keptStart, staying, signalCondition, kindOf, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
 import type { LiveIndicator, Source } from '../src/app/alertModel';
 
 const RSI = (length: number): Source => ({ kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length, source: 'close' } });
@@ -122,4 +122,20 @@ it('M1026: the title of a followed alert is of the settings the alert holds', ()
   const f = followed({ conditions: [c], name: `Close Crossing ${t(was)}`, message: '' }, new Map([[A1, { outs: new Map([['flow:FL18:value', { top: 5 }]]), base: t({ anchor: 'view', top: 5 }), titleOf: t }]]), LAY)!;
   expect(f.name).toBe('Close Crossing Buy VWAP · Anchored (2026-10-01, top 5)');
   expect((valueAt(f.conditions[0], 'test.signal.rhs') as any).params).toEqual({ anchor: '2026-10-01', top: 5 });
+});
+/* EXEC-REFINE-23DEC UD541 A (the user 2026-12-24: "4A", the picture "Kunci tanggal awalnya"; ERRORS M1030): a line that starts at
+   the first candle in view: the alert keeps the date it was made with and the dialog says it */
+describe('UD541 A: the start date an alert keeps', () => {
+  it('is said only for a start that moves with the view', () => {
+    expect(keptStart({ anchor: '2026-06-02', top: 3 }, ['anchor'])).toBe('2026-06-02');
+    expect(keptStart({ start: '2026-06-02', brokers: 'grow' }, ['start', 'brokers'])).toBe('2026-06-02');
+    expect(keptStart({ anchor: '2026-06-02', top: 3 }, [])).toBeNull();                    // a date the person chose
+    expect(keptStart({ brokers: 'BK,AK' }, ['brokers'])).toBeNull();                       // a list that moves holds no date
+  });
+  it('a chart scrolled on changes no alert, a setting changed does, also for a drawing on the line\'s pane', () => {
+    const was = { anchor: '2026-06-02', top: 3 };
+    expect(followedParams(was, staying({ anchor: '2026-09-01', top: 3 }, ['anchor']))).toBeNull();
+    expect(followedParams(was, staying({ anchor: '2026-09-01', top: 5 }, ['anchor']))).toEqual({ anchor: '2026-06-02', top: 5 });
+    expect(followedParams(was, staying({ anchor: '2026-09-01', top: 3 }, []))).toEqual({ anchor: '2026-09-01', top: 3 });   // a date chosen later
+  });
 });

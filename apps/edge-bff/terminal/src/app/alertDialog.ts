@@ -16,6 +16,7 @@ import { CHANNEL_NAMES, channelsOf } from '../../../shared/alert-words';
 import { PLANE, TELEGRAM_WORDS, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho } from '../../../shared/telegram-link';
 import type { LinkScreen, TelegramState } from '../../../shared/telegram-link';
 import { dateFormat, numberFormat, timeFormat } from '../data/intlCache';
+import { longDay } from '../ui/calendar';
 
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
@@ -27,6 +28,9 @@ export interface AlertSourceOption {
   iid?: string | null;
   /** UD546: a Flow price line's Deviation bands on the chart (an alert reads them as lines, and follows them) */
   bands?: Bands | null;
+  /** UD541 A: the date the alert keeps for a line that starts at the first candle in view (already in `source`), and the
+      settings that move with the view (ERRORS M1026), which no alert follows */
+  starts?: string | null; moves?: readonly string[];
 }
 /** A drawing an alert reads (its set: chart, flow or pane_<pid>); subjects: the options its condition can read (ERRORS M845:
     a pane's lines for a drawing on that pane), every value option when not given */
@@ -306,11 +310,19 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   /** UD546: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way */
   const turn = (c: CondState) => { const src = byId.get(c.src), t = c.op === 'crosses' && src ? targetOf(c.target, c.value) : undefined;
     if (src && crossOff(src.source, t)) c.op = crossesOneWay(src.source.kind === 'price' ? t as Source : src.source) ?? c.op };
-
+  /** UD541 A (the user 2026-12-24: "4A"; picture "Kunci tanggal awalnya"): the dates kept for the lines this condition reads
+      that start at the first candle in view, whichever side they are on */
+  const startsOf = (c: CondState) => {
+    const op = c.op as LineOp, line = byId.get(c.src)?.kind === 'value' && !c.drawing;
+    const ids = [c.src, ...(!line || MOVE_OPS.includes(op) ? [] : CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : [c.target])];
+    return [...new Set(ids.map(id => (byId.get(id) ?? bandById.get(id)?.line)?.starts).filter((d): d is string => !!d))].sort();
+  };
   /* check round r2 I-01: a control's focus key names its condition, so the focus comes back to the control of the condition
      it was in (the labels Operator, Unit, Line repeat in every condition) */
   function condParts(c: CondState, k: number): HTMLElement[] {
-    const parts = condPartsOf(c, k);
+    const parts = condPartsOf(c, k), starts = startsOf(c);
+    if (starts.length) { const n = document.createElement('div'); n.className = 'al-note al-starts'; n.innerHTML = `${CALENDAR}<span>Line starts <b></b><br>fixed for this alert</span>`;
+      (n.querySelector('b') as HTMLElement).textContent = starts.map(longDay).join(', '); parts.push(n) }
     for (const p of parts) for (const el of [p, ...p.querySelectorAll<HTMLElement>('[data-fk]')]) if (el.dataset.fk) el.dataset.fk = `c${k}:${el.dataset.fk}`;
     return parts;
   }

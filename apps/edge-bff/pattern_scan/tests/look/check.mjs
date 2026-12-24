@@ -169,7 +169,12 @@ const PAGE_WIDTHS = [...LAPTOP.map(w => w - 56), ...LAPTOP, 390, 360];
 /** each head's text on one line and whole (not cut), and its line count */
 const headLines = () => page.evaluate(() => [...document.querySelectorAll('#t thead th')].map(h => {
   const rg = document.createRange(); rg.selectNodeContents(h.firstChild);
-  return { t: h.firstChild.textContent, lines: new Set([...rg.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))).size, cut: h.scrollWidth - h.clientWidth, h: h.getBoundingClientRect().height };
+  // the head whole inside its cell; its sort mark in the room after it (T9; UD540 A), clear of the next head, over no ground but
+  // the row's, inside the table
+  const q = rg.getBoundingClientRect(), b = h.getBoundingClientRect(), m = h.querySelector('.ar'), k = m?.textContent ? m.getBoundingClientRect() : null, nx = h.nextElementSibling;
+  let end = document.querySelector('#t').getBoundingClientRect().right; if (nx) { const r2 = document.createRange(); r2.selectNodeContents(nx.firstChild); end = r2.getBoundingClientRect().left }
+  const over = k && document.elementsFromPoint(k.right - 1.5, k.top + k.height / 2)[0], lid = over && over !== m && over !== h && !['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(over).backgroundColor);
+  return { t: h.firstChild.textContent, lines: new Set([...rg.getClientRects()].filter(x => x.width).map(x => Math.round(x.top))).size, cut: Math.max(q.right - b.right, b.left - q.left, k ? k.right + 1 - end : 0, k ? q.right - k.left : 0, lid ? 99 : 0), h: b.height };
 }));
 await step('HD1 every head of the table on one line and whole (KS-01, CP77): 1440, 1152 and the laptop widths, 390, 360, dark; three columns sorted, each mark beside its head with the head whole', async () => {
   await open(1440); await chartReady();

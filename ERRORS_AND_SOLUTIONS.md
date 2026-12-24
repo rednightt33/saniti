@@ -10482,6 +10482,77 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde` on the branch; tested by its author only)
+
+- **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
+  lines and their box went on counting from the first candle in view. Only the box's "Select on chart" and the legend's icon worked.
+- **Verified cause (code):** `broker.ts` gave the picked days to the right panel alone; each other road to a pick (the box, the legend)
+  named its own indicator. The user's words of D19 name Alt+B, and the agreed mockup's title says "Select on chart (Alt+B)".
+- **General class:** KS-24, one gesture with two receivers and only one of them told; the other gestures with several receivers are a
+  broker picked in the right panel (`Ind.brokerPicked`) and a crosshair of linked charts, both told by one call.
+- **Solution:** `Ind.periodPicked`: the period goes to every indicator on the chart that shades its picked period (`def.pickSpan`,
+  Broker Inventory), one undo step. Loaders keeps its own pick (it also changes its side and its lines). The right panel as before.
+- **Status:** fixed in `d7df6bfde` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/A4-F5`).
+- **Lesson:** a gesture the user names in a request is tried as they name it, not only by the other road to the same result.
+
+### M1029 — After a sign-in the Terminal opened without its layout, and another device's chart could have been saved into one (found 2026-12-24 by the main agent while building UD538 A; fixed in `74b9daad7` on the branch; tested by its author only)
+
+- **Symptom:** after signing out and in, the tabs came back (D11) but the Terminal's layout button said "Layouts": the drawings
+  kept in the layout showed only after choosing it again.
+- **Verified cause (code):** the mark of the open layout (`ml.layout.active`) is a `cache` key, cleared at a sign-out and never
+  copied to the account. Copying it alone would have been wrong: the mark stays in one browser while chart 1's settings follow the
+  account, so settings changed on a second device could stand under the first device's layout name, and Autosave would have
+  written them into that layout. This could already happen without a sign-out, on two devices used in turn.
+- **General class:** KS-24/KS-33, a name and the thing it names kept in two places with different lifetimes. The same mechanism:
+  the grid's base (`ml.layout.gridbase`) and the alert's layout (`alertLayoutFirst`), both read again from the account.
+- **Solution:** the account's copy of the tabs names the open layout (`shared/workspace-account.ts` `layoutOpen`/`layoutBack`), and
+  a fingerprint of chart 1's settings as that chart left them (`ml.layout.with`). When the Terminal starts with Autosave on and other
+  settings than those, it reads the layout from the account before the page is built (`layouts.ts` `layoutAgainFirst`).
+- **Left:** two devices changing the same chart setting while both pages stay open: the last one saved wins, as before. With
+  Autosave off nothing is replaced, the unsaved mark shows. A phone keeps no copy of the tabs.
+- **Status:** fixed in `74b9daad7` on the branch. Tested by its author only: `tests/test_layout_sign_in_browser.py`,
+  `workspace-account.test.ts`, `layouts.test.ts`.
+- **Lesson:** before a mark follows the account, list what it names and whether that follows too.
+
+### M1030 — An alert on a Flow line that starts at the first candle in view kept a date before the first broker day, and the dialog did not say which date it keeps (UD541 A; found 2026-12-24 by the main agent with its own look check; fixed in `54167fcfb` on the branch; tested by its author only)
+
+- **Before:** M1022 left these alerts refused (FL18, FL19, FL20, FL44, FL45, and FL23's start). Another session fixed the refusal the
+  same day (M1026): the date in use is sent. This entry is what that left, found when the two were merged; one mechanism stays,
+  M1026's (`alertParams`, `moves`).
+- **Symptom:** the legend read "from 02 Jun 2026" (the first broker day) while the alert took 02 Dec 2025, the first candle in view,
+  before the broker data begins. Nothing in the dialog said that the date is fixed. An alert on a drawing in such an indicator's
+  pane took a new start date when the chart was scrolled.
+- **Verified cause (code):** `startOf` gives the first candle in view; the title and the computation clamp it to the first broker day,
+  each by itself, and the alert's copy did not. `followPanes` compared every setting, `followIndicators` left out the ones that move.
+- **General class:** KS-24, one date resolved in three places. Same mechanism checked: a date the person chose is sent as chosen,
+  and is followed when it changes; the Screener and the Backtest take their own date.
+- **Solution:** `flowIndicators.ts` `alertParams` clamps a start that follows the view; the dialog says "Line starts 02 Jun 2026,
+  fixed for this alert" for either side of a condition (`alertModel.ts` `keptStart`); `staying` leaves out what moves with the
+  view, for both follow paths.
+- **Status:** fixed in `54167fcfb` on the branch. Tested by its author only: `alertFollow.test.ts` "UD541 A", `look_check11.mjs` "UD541 A".
+- **Lesson:** a date shown on the chart and the date sent are read from one place, and a check compares the two.
+
+### M1031 — Uneven gaps between columns in four older tables, and Corporate Actions' Status cut at the table's edge (UD540; found 2026-12-23 and 2026-12-24 by the main agent with the KNOWN SLOP probe; fixed in `9f99459c8` on the branch; tested by its author only)
+
+- **Symptom (measured on the beta's data, a typical row, 1440 px):** Corporate Actions 14 to 100 px, Watchlist 22 to 135, Pattern
+  Scan 6 to 84, the Terminal's Broker summary 40 to 76. On pages of 1,181 to 1,224 px Corporate Actions' Status was cut at the
+  table's edge, on the beta since the wider columns of 2026-12-23.
+- **Verified cause (code):** widths written by hand (Corporate Actions, Watchlist), automatic table layout (the Terminal), and, in
+  the Pattern Scan, a room between two columns taken from the widest texts of two different rows, with the sort mark's room kept
+  inside every head. The look check of Corporate Actions also compared texts holding a no-break space, so D11 failed there.
+- **General class:** KS-40. Not touched, measured even or without a table of this kind: Leaderboard, Sector, the Loaders and Broker
+  Inventory boxes. Overview, Screener, Backtest and the panel's other tables are not measured (UI_TABLES_LAYOUT compliance table).
+- **Solution:** one arithmetic, `shared/table-fit.ts` `evenGaps` (with `evenCols`, `roomsOf`, `evenTable`) and
+  `shared/even-gaps.css`: the free width goes to the narrowest gaps first. Now Corporate Actions 46 px between every two columns,
+  Watchlist 41, the Terminal 49 to 55, Pattern Scan 36 between ten of its fourteen columns. In a narrow Corporate Actions the
+  gaps close together before anything is cut. The probe measures a name cut with "…" as shown, counts an outline tag's frame and
+  leaves out a column of buttons.
+- **Left:** the Pattern Scan's Pattern column keeps a wider gap (84 px): its longest name stands whole (D14) and most are shorter;
+  its heads stay on one line (CP77), so a head can still set a gap.
+- **Status:** fixed in `9f99459c8` on the branch. Tested by its author only: `table_fit.test.ts`, the look checks of the three pages
+  and `look_check11.mjs` "UD540 A".
+- **Lesson:** a table is measured from its rows as drawn, two neighbours at a time, before its widths are chosen.
+
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
 - **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
