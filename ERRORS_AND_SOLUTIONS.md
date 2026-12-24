@@ -22641,7 +22641,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-29):** a check nobody runs stops holding what it claims (as M1087's "Flow (P5c)"). The Backtest's smoke runs in CI (`backtest-page-smoke.yml`) and does not have this.
 - **Proposal:** read the eleven steps, repair the steps or the page, then run the smoke in CI as the Backtest's. Open item in PAGE_PERFORMANCE.md section 5; owner: the main agent; trigger: the next change of the Screener page, or the user's go.
 
-### M1093 — After a ticker or a timeframe chosen in the Terminal, EDGE's own controls over it stopped: the "Show tabs" button of the right rail was gone (found 2026-12-24 by the main agent on the beta after the deploy of `41eca0a91`; fixed in `4f9e87bf4`, on the branch, not deployed; tested by its author only)
+### M1093 — After a ticker or a timeframe chosen in the Terminal, EDGE's own controls over it stopped: the "Show tabs" button of the right rail was gone (found 2026-12-24 by the main agent on the beta after the deploy of `41eca0a91`; fixed in `4f9e87bf4`, on the beta since `52da14b7d`; tested by its author only)
 
 - **Symptom (measured on the beta, the user's own layout):** the button at the top of the right rail (EXEC-REFINE-17DEC RF43) is there on opening and gone after the first ticker or
   timeframe. By the code (and, for the menu, the browser test without the fix) with it went what EDGE's shell hears inside the Terminal: the window's left and top edges no longer show the menu and the tabs from there, a press in the chart does not
@@ -22657,5 +22657,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   list of the shell's listeners is needed, so one added later is covered.
 - **Checked:** `tests/data/life.test.ts` (a function of another realm stays); `test_terminal_room_browser.py` `test_the_shell_still_hears_the_terminal_after_a_switch_in_place` (EDGE whole, a timeframe, then a ticker: the
   button, the left edge, a tab's menu, Alt + W; it fails without the fix, at the tab's menu: there the shell had reached the frame before the Terminal's script for the button); on the
-  beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`.
+  beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`. On the beta after the deploy, the same layout: the button there after a
+  ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
 - **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.

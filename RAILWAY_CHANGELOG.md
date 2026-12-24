@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD608 (ERRORS M1093): the beta (`edge-bff`) on `52da14b7`
+
+- **The user's words (2026-12-24):** "Pasang ke beta", to "Boleh saya pasang perbaikan tombol "Show tabs" ke beta?".
+- **What moved:** the Terminal, built again in place, leaves alone what EDGE's shell listens for in its frame (`terminal/src/app/life.ts`), and the records of the deploy before. No migration, no
+  variable, no worker, no terminal-api.
+- **Sync (15:19 UTC):** `origin/main` `41eca0a9`, contained in the session branch; the beta `/version` `41eca0a9`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `41eca0a9` → `52da14b7`** (fast-forward, 15:20 UTC): **`edge-bff` (the beta) `de792247-74ab-4f8d-b5ea-aee33a067fcb`** SUCCESS (`/version` 15:20 UTC); screener-worker and pattern-worker
+  SKIPPED. Rollback: redeploy `ceb7d46e` (`41eca0a9`).
+- **Checks (after, on the beta as admin, every write blocked, the user's layout):** the "Show tabs" button there after a ticker and after a timeframe, and working; a tab's menu closed by a press in the chart; Alt + W
+  closed the tab; a new ticker on 1D 0.9-1.2 s (first of all 1.2), one opened before 0.4 s to the drawing, no page load, no page error.
+- **CI:** the Backend tests of `41eca0a9` were cancelled by this push (a newer commit replaces the run); the run of `52da14b7` covers both.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD603, UD604, UD605, UD607 (ERRORS M1084 to M1091): the beta (`edge-bff`) on `41eca0a9`
 
 - **The user's words (2026-12-24):** "Bangun keempatnya", to "Boleh saya bangun perbaikan Terminal, Screener, Leaderboard, dan Corporate Actions, lalu

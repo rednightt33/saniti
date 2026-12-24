@@ -539,7 +539,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
 | Shell: alamat dan tab | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI dan dokumen | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: ganti ticker (UD604) | EXEC-REFINE-23DEC | 3 | 0 | 2 | 1 | 0 | 0 |
+| Terminal: ganti ticker (UD604) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Screener: pratinjau (UD605) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: tab (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Corporate Actions: tabel (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -2946,7 +2946,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1086` | Another ticker in the Terminal shows its candles later than before the deploy of 2026-12-24 | `29c58b299` | beta | M1086 | 0 |
 | `errors/M1091` | The Terminal's memory grew at every timeframe switch and was never given back | `b92721740` | beta | M1091 | 0 |
-| `errors/M1093` | EDGE's own controls over the Terminal stopped after a ticker or timeframe switch | `4f9e87bf4` | branch | M1093 | 0 |
+| `errors/M1093` | EDGE's own controls over the Terminal stopped after a ticker or timeframe switch | `4f9e87bf4` | beta | M1093 | 0 |
 
 ### Screener: pratinjau (UD605) (1)
 

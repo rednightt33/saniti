@@ -47250,7 +47250,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Terminal: ganti ticker (UD604)",
    "fix_commits": [
