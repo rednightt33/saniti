@@ -27,7 +27,22 @@
 
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/pullback_gallery.ts --tag P1 --out verification/chart_patterns/out/gallery_P1.html \
-       [--sets idx_1h_300,idx_4h_300,idx_1d_300] [--seed 5] [--stocks 0] */
+       [--sets idx_1h_300,idx_4h_300,idx_1d_300] [--seed 5] [--stocks 0]
+
+   --engine (gallery P2, CP176; the user 2026-12-24 on HYPEUSDT 15m: "ini yang saya maksud 1 dan 2 harusnya ter-detect"):
+   the pictures are the continuations the ENGINE shows inside their pause, by its own reading (wave.ts, the reading of a
+   pole of pole.ts and a correction of any shape, id ending :ltf; Strict), not a grid over poles: every bar at which the
+   engine's events say that reading is shown (forming or awaiting) is a state, with the same A, X and lean. The cells: the
+   class (stocks, crypto) x 4 lengths x 3 depths. The lengths' edges are the engine's own: the first bar it shows a
+   correction (wave.minBars + 1), the first bar the engine before CP175 had dropped it (wave.box.minBoxBars + 1), the last
+   bar it shows one (wave.maxBars + 1), and the geometric middle of each span; the depths are thirds of the pole. Each
+   picked picture is checked against the engine itself at its cut (bars up to the cut only): the reading is shown there
+   and is no duplicate; with --old <a checkout of the engine before the change> the key also holds whether that engine
+   showed it. --states-out <file> writes the states of the sets read and stops; --states-in <files> draws from them (the
+   sets are read in several processes).
+
+       ... pullback_gallery.ts --engine --tag P2 --out verification/chart_patterns/out/gallery_P2.html \
+         --sets idx_1h_300,idx_4h_300,idx_1d_300,binance_15m_40,binance_30m_40,binance_1h_40,binance_4h_40 [--old <dir>] */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -39,16 +54,22 @@ import { loadFrom, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const TAG = opt('--tag', 'P1'), target = opt('--out'), seed = Number(opt('--seed', '5')), SETS = opt('--sets', 'idx_1h_300,idx_4h_300,idx_1d_300').split(','), ONLY = Number(opt('--stocks', '0'));
-if(!target) throw new Error('pullback_gallery: --out <file.html>');
+const ENGINE = process.argv.includes('--engine'), OLD_DIR = opt('--old'), STATES_OUT = opt('--states-out'), STATES_IN = opt('--states-in');
+if(!target && !STATES_OUT) throw new Error('pullback_gallery: --out <file.html> (or --states-out <file.json>)');
 const box = FLAG_V0.wave.box, LEVEL = box.maxBoxSlope;
+/* --engine: the continuation reader alone, Strict; the lengths' edges from the profile (the header) */
+const WAVE = { ...FLAG_V0, families: ['wave'] } as typeof FLAG_V0;
+const A0 = FLAG_V0.wave.minBars + 1, A1 = box.minBoxBars + 1, A2 = FLAG_V0.wave.maxBars + 1;
+const BARS = [A0, Math.round(Math.sqrt(A0 * A1)), A1, Math.round(Math.sqrt(A1 * A2)), A2 + 1], THIRDS = [0, 1 / 3, 2 / 3, 1];
 /* the pole as the Strict box reading finds it; the box's own rules opened (they are what the answers will set) */
 const OPEN = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...box, minBoxBars: 1, minBoxPole: 0, maxBoxDepth: 1, maxBoxSlope: 20, minTouchTop: 0, minTouchBottom: 0 } } };
 const LENGTHS = [0.1, 0.3, 0.8, 2], DEPTHS = [0.05, 0.25, 0.45, 0.65, 0.95], MIN_BARS = 3, KEEP = 300;
 const bandOf = (edges: number[], v: number) => edges.findIndex((e, k) => k < edges.length - 1 && v >= e && v < edges[k + 1]);
-type Src = 'flag' | 'move';
-type Form = 'level' | 'slant';
+type Src = 'flag' | 'move' | 'engine';
+type Form = 'level' | 'slant' | 'rise';
+type Cls = 'stock' | 'crypto';
 interface State { src: Src; set: string; tf: string; ticker: string; dir: 1 | -1; l0: number; h1: number; known: number; poleBars: number; t: number; A: number; ratio: number; X: number; lean: number; form: Form; len: number;
-  end: 'went_on' | 'undone' | 'too_long'; endAt: number; depth?: number }
+  end: 'went_on' | 'undone' | 'too_long'; endAt: number; depth?: number; cls?: Cls; id?: string }
 
 /** the blade's lean at the cut t, as wave.ts boxSlope reads it one bar later (the closes after the pole's end up to t;
     only up to the blade's low when that low comes in its second half) */
@@ -60,10 +81,18 @@ function leanAt(cl: (x: number) => number, h1: number, t: number, lowAt: number,
   return (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / P;
 }
 
-const r = rng(seed), stocks = new Map<string, Stock>(), cells = new Map<string, { list: State[]; seen: number }>(), counts = { poles: 0, states: 0 }, manifests: Record<string, { snapshot_id: string; test_from: string; timeframe: string }> = {};
-for(const set of SETS){
+const r = rng(seed + (STATES_OUT ? [...SETS.join(',')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) : 0)), stocks = new Map<string, Stock>(), cells = new Map<string, { list: State[]; seen: number }>(), counts = { poles: 0, states: 0 };
+const manifests: Record<string, { snapshot_id: string; test_from: string; timeframe: string; cls: Cls }> = {};
+const stockOf = (set: string, ticker: string) => stocks.get(`${set}|${ticker}`) ?? stocks.set(`${set}|${ticker}`, loadFrom(path.join(HERE, 'datasets', set), ticker)).get(`${set}|${ticker}`)!;
+if(STATES_IN) for(const file of STATES_IN.split(',')){
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  Object.assign(manifests, doc.manifests); counts.poles += doc.counts.poles; counts.states += doc.counts.states;
+  for(const [k, c] of doc.cells as [string, { list: State[]; seen: number }][]){ const had = cells.get(k) ?? cells.set(k, { list: [], seen: 0 }).get(k)!; had.list.push(...c.list); had.seen += c.seen }
+}
+for(const set of STATES_IN ? [] : SETS){
   const dir = path.join(HERE, 'datasets', set), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-  manifests[set] = { snapshot_id: man.snapshot_id, test_from: man.split.test_from, timeframe: man.timeframe };
+  const cls: Cls = String(man.source ?? '').includes('Binance') ? 'crypto' : 'stock';
+  manifests[set] = { snapshot_id: man.snapshot_id, test_from: man.split.test_from, timeframe: man.timeframe, cls };
   const tickers: string[] = man.tickers.map((x: { ticker: string }) => x.ticker);
   for(const ticker of ONLY ? tickers.slice(0, ONLY) : tickers){
     const s = loadFrom(dir, ticker);
@@ -109,14 +138,61 @@ for(const set of SETS){
         if(cell.list.length < KEEP) cell.list.push(st); else { const j = Math.floor(r() * cell.seen); if(j < KEEP) cell.list[j] = st }
       }
     };
-    for(const e of scanPoles(bars, FLAG_V0)) walk('flag', e.dir, e.start, e.startPrice, e.end, e.endPrice, e.knownAt);
-    for(const p of scanPatterns(bars, OPEN).patterns){
-      if(p.type !== 'continuation_up' && p.type !== 'continuation_down' || p.id.endsWith(':ltf')) continue;
-      const a0 = p.anchors.find(a => a.role === 'pole_start'), a1 = p.anchors.find(a => a.role === 'pole_end');
-      if(a0 && a1) walk('move', p.dir, a0.index, a0.price, a1.index, a1.price, a1.knownAt);
+    if(ENGINE){
+      /* the engine's own reading: every bar its events say a short reading is shown, to the reading's end */
+      const at = new Map(s.T.slice(0, n).map((k, i) => [k, i])), KL = s.T[0].length, evs = new Map<string, { t: number; type: string; stage: string; detail?: string }[]>();
+      for(const e of scanPatterns(bars, WAVE).events) if(e.id.includes(':ltf')) (evs.get(e.id) ?? evs.set(e.id, []).get(e.id)!).push(e);
+      for(const [id, list] of evs){
+        const d: 1 | -1 = id.startsWith('continuation_up:') ? 1 : -1, rest = id.slice(id.indexOf(':') + 1), i0 = at.get(rest.slice(0, KL)), i1 = at.get(rest.slice(KL + 1, 2 * KL + 1));
+        if(i0 === undefined || i1 === undefined || !(i1 > i0)) throw new Error(`pullback_gallery: cannot read the pole of ${id} (${set} ${ticker})`);
+        const lo = (x: number) => d === 1 ? s.L[x] : -s.H[x], cl = (x: number) => d * s.C[x], top = d === 1 ? s.H[i1] : -s.L[i1], base = lo(i0), P = top - base;
+        if(!(P > 0)) throw new Error(`pullback_gallery: no pole height for ${id} (${set} ${ticker})`);
+        const shown: number[] = []; let end: State['end'] | null = null, endAt = -1;
+        for(let k = 0; k < list.length && end === null; k++){
+          const e = list[k], next = list[k + 1]?.t ?? n;
+          if(e.type === 'confirmed'){ end = 'went_on'; endAt = e.t }
+          else if(e.type === 'outcome' || e.type === 'dead'){
+            const why = e.detail ?? '';
+            end = why === 'the pole is undone' ? 'undone' : why === 'correction too long' ? 'too_long' : why.startsWith('breakout while a rule fails') ? 'went_on' : null; endAt = e.t;
+            if(end === null) throw new Error(`pullback_gallery: an ending this tool does not know: ${why} (${id})`);
+          }
+          else if(e.stage === 'forming' || e.stage === 'awaiting') for(let t = e.t; t < next; t++) shown.push(t);
+        }
+        if(end === null || !shown.length) continue;                        // still open at the training set's end: its label is not known
+        counts.poles++;
+        const lows: number[] = [], lowAts: number[] = []; let low = Infinity, lowAt = -1;
+        for(let t = i1 + 1; t <= shown[shown.length - 1]; t++){ if(lo(t) < low){ low = lo(t); lowAt = t } lows[t] = low; lowAts[t] = lowAt }
+        const pick = new Map<string, { t: number; X: number; lean: number; seen: number }>();
+        for(const t of shown){
+          const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), len = bandOf(BARS, t - i1), depth = bandOf(THIRDS, X);
+          if(len < 0 || depth < 0) continue;
+          const k = `${cls}|${len}|${depth}`, had = pick.get(k), seen = (had?.seen ?? 0) + 1;
+          if(!had || r() < 1 / seen) pick.set(k, { t, X, lean, seen }); else had.seen = seen;
+        }
+        for(const [k, q] of pick){
+          const [, len, depth] = k.split('|');
+          const st: State = { src: 'engine', set, tf: man.timeframe, ticker, dir: d, l0: i0, h1: i1, known: i1, poleBars: i1 - i0, t: q.t, A: q.t - i1, ratio: (q.t - i1) / (i1 - i0), X: q.X, lean: q.lean,
+            form: Math.abs(q.lean) <= LEVEL ? 'level' : q.lean < 0 ? 'slant' : 'rise', len: Number(len), depth: Number(depth), end, endAt, cls, id };
+          const cell = cells.get(k) ?? cells.set(k, { list: [], seen: 0 }).get(k)!; cell.seen++; counts.states++;
+          if(cell.list.length < KEEP) cell.list.push(st); else { const j = Math.floor(r() * cell.seen); if(j < KEEP) cell.list[j] = st }
+        }
+      }
+    } else {
+      for(const e of scanPoles(bars, FLAG_V0)) walk('flag', e.dir, e.start, e.startPrice, e.end, e.endPrice, e.knownAt);
+      for(const p of scanPatterns(bars, OPEN).patterns){
+        if(p.type !== 'continuation_up' && p.type !== 'continuation_down' || p.id.endsWith(':ltf')) continue;
+        const a0 = p.anchors.find(a => a.role === 'pole_start'), a1 = p.anchors.find(a => a.role === 'pole_end');
+        if(a0 && a1) walk('move', p.dir, a0.index, a0.price, a1.index, a1.price, a1.knownAt);
+      }
     }
     stocks.set(`${set}|${ticker}`, s);
   }
+}
+if(STATES_OUT){
+  fs.mkdirSync(path.dirname(STATES_OUT), { recursive: true });
+  fs.writeFileSync(STATES_OUT, JSON.stringify({ manifests, counts, cells: [...cells] }));
+  console.log(JSON.stringify({ states_out: STATES_OUT, sets: SETS, poles: counts.poles, states: counts.states }));
+  process.exit(0);
 }
 /* 24 cells. Each wants a timeframe and a direction (the timeframes in equal shares; three of four a pole up: the user
    buys the pullback, the pole down is its mirror), dealt at random, and a form in turn; one stock a picture */
@@ -124,8 +200,43 @@ const SRCS: Src[] = ['flag', 'move'], FORMS: Form[] = ['level', 'slant'], N = SR
 const deal = <T,>(xs: T[]) => { for(let k = xs.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [xs[k], xs[j]] = [xs[j], xs[k]] } return xs };
 const wantSets = deal(Array.from({ length: N }, (_, k) => SETS[k % SETS.length])), wantDirs = deal(Array.from({ length: N }, (_, k) => (k % 4 === 3 ? -1 : 1) as 1 | -1));
 const picked: State[] = [], usedStock = new Set<string>(), sizes: Record<string, number> = {};
+/* what an engine reports at the cut of a state: the bars up to the cut only (the engine of this checkout, Strict, every
+   family; with --old the engine of that checkout too) */
+type Scan = typeof scanPatterns;
+const OLD: { scanPatterns: Scan; FLAG_V0: typeof FLAG_V0 } | null = OLD_DIR ? await import(path.join(OLD_DIR, 'apps/edge-bff/chartpatterns/src/index.ts')) : null;
+const SHOWN = new Set(['forming', 'awaiting']);
+function reported(scan: Scan, cfg: typeof FLAG_V0, s: Stock, q: State) {
+  const n = q.t + 1, bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
+  return scan(bars, cfg).patterns.filter(p => p.dir === q.dir && (SHOWN.has(p.stage) || p.stage === 'confirmed' && (p.times.confirmed ?? 0) > q.h1)
+    && p.anchors.some(a => a.index >= q.l0 && a.index <= q.t) && p.anchors[p.anchors.length - 1].index >= q.h1 - 2)
+    .map(p => ({ type: p.type, stage: p.stage, id: p.id, lowerTf: p.flags.lowerTimeframe === true, anchors: p.anchors.map(a => a.index) }));
+}
+const proof = new Map<State, { now: ReturnType<typeof reported>; old: ReturnType<typeof reported> | null }>();
+if(ENGINE){
+  /* the engine's own gallery: the classes x the lengths x the depths; in each class the timeframes in equal shares and
+     three of four a pole up, dealt at random; one stock a picture. A state is taken only when the engine, read on the
+     bars up to its cut alone, lists that very reading as shown (a duplicate of another reading is not a picture) */
+  const classes = [...new Set(Object.values(manifests).map(m => m.cls))].sort().reverse() as Cls[], per = (BARS.length - 1) * (THIRDS.length - 1);
+  for(const cls of classes){
+    const sets = Object.keys(manifests).filter(k => manifests[k].cls === cls).sort();
+    const wSets = deal(Array.from({ length: per }, (_, k) => sets[k % sets.length])), wDirs = deal(Array.from({ length: per }, (_, k) => (k % 4 === 3 ? -1 : 1) as 1 | -1));
+    let turn = 0;
+    for(let len = 0; len < BARS.length - 1; len++) for(let depth = 0; depth < THIRDS.length - 1; depth++){
+      const cell = cells.get(`${cls}|${len}|${depth}`) ?? { list: [], seen: 0 }, wantSet = wSets[turn], wantDir = wDirs[turn]; turn++;
+      sizes[`${cls}|${len}|${depth}`] = cell.seen;
+      const free = cell.list.filter(q => !usedStock.has(q.ticker));
+      const order = [...deal(free.filter(q => q.set === wantSet && q.dir === wantDir)), ...deal(free.filter(q => q.set !== wantSet && q.dir === wantDir)), ...deal(free.filter(q => q.set === wantSet && q.dir !== wantDir)), ...deal(free.filter(q => q.set !== wantSet && q.dir !== wantDir))];
+      for(const q of order.slice(0, 8)){
+        const s = stockOf(q.set, q.ticker), now = reported(scanPatterns, FLAG_V0, s, q);
+        if(!now.some(p => p.id === q.id && SHOWN.has(p.stage))) continue;
+        proof.set(q, { now, old: OLD ? reported(OLD.scanPatterns, OLD.FLAG_V0, s, q) : null });
+        picked.push(q); usedStock.add(q.ticker); break;
+      }
+    }
+  }
+}
 let turn = 0;
-SRCS.forEach((src, si) => { for(let len = 0; len < LENGTHS.length - 1; len++) for(let depth = 0; depth < DEPTHS.length - 1; depth++){
+if(!ENGINE) SRCS.forEach((src, si) => { for(let len = 0; len < LENGTHS.length - 1; len++) for(let depth = 0; depth < DEPTHS.length - 1; depth++){
   const of = (form: Form) => cells.get(`${src}|${len}|${depth}|${form}`) ?? { list: [], seen: 0 };
   for(const form of FORMS) sizes[`${src}|${len}|${depth}|${form}`] = of(form).seen;
   const first = FORMS[(si + len + depth) % 2], wantSet = wantSets[turn], wantDir = wantDirs[turn]; turn++;
@@ -176,27 +287,22 @@ function draw(s: Stock, q: State): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 
-/* what the engine of today (Strict, every family) reports at the cut: the bars up to t only */
-function today(s: Stock, q: State) {
-  const n = q.t + 1, bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
-  return scanPatterns(bars, FLAG_V0).patterns.filter(p => p.dir === q.dir && (p.stage === 'forming' || p.stage === 'awaiting' || p.stage === 'confirmed' && (p.times.confirmed ?? 0) > q.h1)
-    && p.anchors.some(a => a.index >= q.l0 && a.index <= q.t) && p.anchors[p.anchors.length - 1].index >= q.h1 - 2)
-    .map(p => ({ type: p.type, stage: p.stage, id: p.id, lowerTf: p.flags.lowerTimeframe === true, anchors: p.anchors.map(a => a.index) }));
-}
-
 const TF: Record<string, string> = { '1h': '1 jam', '4h': '4 jam', '1D': 'harian', '15m': '15 menit', '30m': '30 menit' };
-const tfs = [...new Set(Object.values(manifests).map(m => TF[m.timeframe] ?? m.timeframe))], before = Object.values(manifests).map(m => m.test_from.slice(0, 4)).sort()[0];
+const ORDER = ['15m', '30m', '1h', '4h', '1D'], tfs = [...new Set(Object.values(manifests).map(m => m.timeframe))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(t => TF[t] ?? t), before = Object.values(manifests).map(m => m.test_from.slice(0, 4)).sort()[0];
+const KIND: Record<Cls, string> = { stock: 'saham', crypto: 'kripto' };
 const svgs: string[] = [], key: unknown[] = [], items: { id: string; dir: string }[] = [];
 picked.forEach((q, i) => {
-  const id = 'p' + String(i + 1).padStart(2, '0'), s = stocks.get(`${q.set}|${q.ticker}`)!;
+  const id = 'p' + String(i + 1).padStart(2, '0'), s = stockOf(q.set, q.ticker), pr = proof.get(q);
   svgs.push(draw(s, q));
-  items.push({ id, dir: `tiang ${q.dir === 1 ? 'naik' : 'turun'}, candle ${TF[q.tf] ?? q.tf}` });
+  items.push({ id, dir: `${q.cls ? KIND[q.cls] + ', ' : ''}tiang ${q.dir === 1 ? 'naik' : 'turun'}, candle ${TF[q.tf] ?? q.tf}` });
   key.push({ id, pole_reader: q.src, set: q.set, timeframe: q.tf, ticker: q.ticker, dir: q.dir, form: q.form, cell: { length: q.len, depth: q.depth }, pole_start: q.l0, pole_end: q.h1, pole_end_known: q.known, pole_bars: q.poleBars, cut: q.t,
     keys: { pole_start: s.T[q.l0], pole_end: s.T[q.h1], cut: s.T[q.t] }, A: q.A, a_ratio: +q.ratio.toFixed(4), X: +q.X.toFixed(4), lean: +q.lean.toFixed(4),
-    after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: today(s, q) });
+    after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: pr ? pr.now : reported(scanPatterns, FLAG_V0, s, q),
+    ...(q.cls ? { class: q.cls, engine_id: q.id } : {}),
+    ...(pr?.old ? { engine_before: pr.old, before_showed_it: pr.old.some(p => (p.type === 'continuation_up' || p.type === 'continuation_down') && SHOWN.has(p.stage) && p.anchors.includes(q.h1)) } : {}) });
 });
 fs.mkdirSync(path.join(OUT, 'pullback_gallery'), { recursive: true });
-fs.writeFileSync(path.join(OUT, 'pullback_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, sets: manifests, level_lean: LEVEL, lengths: LENGTHS, depths: DEPTHS, keep: KEEP, counts, cell_sizes: sizes, items: key }, null, 1));
+fs.writeFileSync(path.join(OUT, 'pullback_gallery', `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, sets: manifests, level_lean: LEVEL, ...(ENGINE ? { engine: true, bars: BARS, depths: THIRDS } : { lengths: LENGTHS, depths: DEPTHS }), keep: KEEP, counts, cell_sizes: sizes, items: key }, null, 1));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
 const imgs: string[] = [];
@@ -214,7 +320,9 @@ img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-
 button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
-<h1>Galeri kepala cangkul (${TAG})</h1><p>${items.length} gambar dari harga nyata saham (tanpa nama saham, tanggal atau harga), candle ${tfs.length > 1 ? tfs.slice(0, -1).join(', ') + ' dan ' + tfs[tfs.length - 1] : tfs[0]}, sebelum ${before}. Setiap gambar BERHENTI DI TENGAH JEDA: candle terakhir adalah saat mesin akan memberi tahu Anda, apa yang terjadi sesudahnya tidak digambar. Garis merah = tiang (dari pembaca tiang mesin). Garis biru = arah mata cangkul sampai candle terakhir. Dua garis putus-putus abu-abu = ujung dan kaki tiang; jeda masih hidup selama harga belum tutup melewati ujung tiang dan belum menyentuh kaki tiang. <b>A</b> (biru, di atas) = panjang cangkul, dalam candle dan dibanding panjang tiang. <b>X</b> (ungu, di kanan) = dalamnya pullback, dalam persen tinggi tiang. Gambar sengaja disebar dari cangkul sangat pendek sampai sangat panjang, dangkal sampai dalam, miring dan mendatar, supaya batasnya bisa dihitung dari jawaban Anda. Tiang turun adalah cerminnya (pullback-nya naik).</p>
+<h1>Galeri kepala cangkul (${TAG})</h1><p>${ENGINE
+  ? `${items.length} gambar dari harga nyata ${[...new Set(picked.map(q => q.cls === 'crypto' ? 'kripto (pasangan Binance)' : 'saham'))].join(' dan ')} (tanpa nama, tanggal atau harga), candle ${tfs.length > 1 ? tfs.slice(0, -1).join(', ') + ' dan ' + tfs[tfs.length - 1] : tfs[0]}, sebelum ${before}. Semua gambar adalah yang <b>DITAMPILKAN MESIN</b> (setelah perbaikan hari ini) sebagai Continuation, tepat pada candle terakhir gambar: gambar BERHENTI DI TENGAH JEDA, apa yang terjadi sesudahnya tidak digambar. Garis merah = tiang menurut mesin. Garis biru = arah mata cangkul sampai candle terakhir. Dua garis putus-putus abu-abu = ujung dan kaki tiang; jeda masih hidup selama harga belum tutup melewati ujung tiang dan belum menyentuh kaki tiang. <b>A</b> (biru, di atas) = panjang cangkul, dalam candle dan dibanding panjang tiang. <b>X</b> (ungu, di kanan) = dalamnya pullback, dalam persen tinggi tiang. Gambar disebar rata dari cangkul terpendek sampai terpanjang yang ditampilkan mesin (${BARS[0]} sampai ${BARS[BARS.length - 1] - 1} candle) dan dari pullback dangkal sampai dalam, supaya batasnya bisa dihitung dari jawaban Anda. Tiang turun adalah cerminnya (pullback-nya naik).`
+  : `${items.length} gambar dari harga nyata saham (tanpa nama saham, tanggal atau harga), candle ${tfs.length > 1 ? tfs.slice(0, -1).join(', ') + ' dan ' + tfs[tfs.length - 1] : tfs[0]}, sebelum ${before}. Setiap gambar BERHENTI DI TENGAH JEDA: candle terakhir adalah saat mesin akan memberi tahu Anda, apa yang terjadi sesudahnya tidak digambar. Garis merah = tiang (dari pembaca tiang mesin). Garis biru = arah mata cangkul sampai candle terakhir. Dua garis putus-putus abu-abu = ujung dan kaki tiang; jeda masih hidup selama harga belum tutup melewati ujung tiang dan belum menyentuh kaki tiang. <b>A</b> (biru, di atas) = panjang cangkul, dalam candle dan dibanding panjang tiang. <b>X</b> (ungu, di kanan) = dalamnya pullback, dalam persen tinggi tiang. Gambar sengaja disebar dari cangkul sangat pendek sampai sangat panjang, dangkal sampai dalam, miring dan mendatar, supaya batasnya bisa dihitung dari jawaban Anda. Tiang turun adalah cerminnya (pullback-nya naik).`}</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">Kalau berhenti di candle terakhir ini: apakah ini kepala cangkul yang layak ditandai (buy on pullback)?</div>
 <div class="row">${BTN.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">

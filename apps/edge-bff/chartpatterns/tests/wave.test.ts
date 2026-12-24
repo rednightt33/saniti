@@ -78,15 +78,19 @@ test('type A: the pole from the start of the whole move, a sideways box, a close
   /* the zigzag on both sides (CP120, CP122): the box's top is touched 5 times (the bar after the pole's top, which opens
      there, and the 4 peaks at 129 of the 8 legs between 123 and 129), its bottom 4; a limit above either refuses the box,
      limits at them keep it */
-  const tb = f[0].fingerprint as Record<string, number>, need = (top: number, bottom: number) => confirmed(scanPatterns(B, { ...A_ON, wave: { ...A_ON.wave, box: { ...BOXA, minTouchTop: top, minTouchBottom: bottom } } })).filter(p => p.type === 'continuation_up').length;
+  const tb = f[0].fingerprint as Record<string, number>, need = (top: number, bottom: number) => confirmed(scanPatterns(B, { ...A_ON, wave: { ...A_ON.wave, box: { ...BOXA, minTouchTop: top, minTouchBottom: bottom } } })).filter(p => p.type === 'continuation_up');
+  const isBox = (p: { id: string }) => !p.id.includes(':ltf'), bars = (p: { fingerprint: Record<string, number | null> }) => p.fingerprint.correction_bars as number;
   assert.deepEqual([tb.box_touches_top, tb.box_touches_bottom], [5, 4], JSON.stringify(tb));
-  assert.equal(need(5, 4), 1); assert.equal(need(6, 0), 0); assert.equal(need(0, 5), 0);
-  /* the same rise with a box of 12 bars is too short (X) and a box leaning down is type B: no continuation of the main
-     timeframe; main's reading may name them, marked potentially of a lower timeframe (CP129) */
+  assert.equal(need(5, 4).filter(isBox).length, 1); assert.equal(need(6, 0).filter(isBox).length, 0); assert.equal(need(0, 5).filter(isBox).length, 0);
+  /* a correction the box reading refuses is still a continuation (CP175, ERRORS M1028): main's reading shows it past the
+     box's minimum and names its breakout, one pattern, without the mark of a lower timeframe (it is not a short one) */
+  for(const r of [need(6, 0), need(0, 5)]){ assert.equal(r.length, 1, JSON.stringify(r.map(p => p.id))); assert.ok(r[0].id.includes(':ltf') && !r[0].flags.lowerTimeframe && bars(r[0]) >= BOXA.minBoxBars) }
+  assert.equal(need(5, 4).length, 1, 'the box the box reading takes is one pattern: main\'s reading does not name it too');
+  /* the same rise with a box of 12 bars is too short (X): no continuation of the main timeframe; main's reading names
+     it, marked potentially of a lower timeframe (CP129) */
   const main = (p: { type: string; flags: { lowerTimeframe?: boolean } }) => p.type === 'continuation_up' && !p.flags.lowerTimeframe;
   const short = confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 3, 4), [140, 6]])), A_ON));
   assert.equal(short.filter(main).length, 0); assert.ok(short.filter(p => p.type === 'continuation_up').every(p => p.flags.lowerTimeframe === true));
-  assert.equal(confirmed(scanPatterns(fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]])), A_ON)).filter(main).length, 0);
   assert.ok(f.every(p => !p.flags.lowerTimeframe), 'the box of 32 bars is the main timeframe\'s');
 });
 
@@ -116,15 +120,52 @@ test('type A with closeTop 1 (off in the profiles, CP118): the box at its closes
   }
 });
 
-test('type A on: the reading of main is the short one (CP129): marked lower timeframe, ended where a box could begin', () => {
-  /* DEEP: a pole of 30 and a correction of about 21 bars to its breakout: under a box minimum of 25 main's reading
-     confirms it, marked; under a minimum of 12 that correction is long enough for a box and main's reading ends before
-     its breakout */
+/* a pole of 30 from a flat base, then a correction leaning against it for 28 bars (down 16 of the 30, in steps): no box
+   (box_sideways), the user's slanting form (2026-12-24: "Ada 2 kepala cangkul dan ada yang straight out horizontal") */
+const LEAN = path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 4], [123, 3], [117, 4], [119, 3], [114, 4], [116, 3], [140, 8]]);
+/** the continuations shown inside a correction (forming or awaiting, not a duplicate) on the pole's top `top`, at the cut t */
+const shownAt = (B: Raw, t: number, top: number, type = 'continuation_up') => scanPatterns(head(B, t + 1), A_ON).patterns
+  .filter(p => p.type === type && !p.duplicateOf && (p.stage === 'forming' || p.stage === 'awaiting') && p.anchors.some(a => a.role === 'pole_end' && a.index === top));
+
+test('type A on: one of the two readings shows a correction that lives, whatever its shape (CP175, ERRORS M1028)', () => {
+  /* the leaning correction: the box reading refuses it, main's reading shows it at every bar from the box's minimum to
+     the breakout (before CP175 it ended at that minimum and nothing was shown) and names the breakout, unmarked */
+  const B = fromCloses(LEAN), r = scanPatterns(B, A_ON), f = confirmed(r).filter(p => p.type === 'continuation_up');
+  assert.equal(f.length, 1, show(r));
+  const top = f[0].anchors.find(a => a.role === 'pole_end')!.index, out = f[0].times.confirmed!;
+  assert.ok(f[0].id.includes(':ltf') && !f[0].flags.lowerTimeframe && (f[0].fingerprint.correction_bars as number) >= BOXA.minBoxBars, show(r));
+  assert.ok(out - top - 1 >= BOXA.minBoxBars + 5, 'the correction runs well past the box\'s minimum');
+  /* exactly one at every bar: main's reading, or the box reading at a bar its rules pass (the lean is read up to the
+     correction's low, so a box may pass for a while); never none, never both */
+  const readers = new Set<boolean>();
+  for(let t = top + 1 + BOXA.minBoxBars; t < out; t++){ const a = shownAt(B, t, top); assert.equal(a.length, 1, `bar ${t}: ${JSON.stringify(a.map(p => [p.id, p.stage]))}`); readers.add(a[0].id.includes(':ltf')) }
+  assert.ok(readers.has(true), 'main\'s reading shows the leaning correction past the box\'s minimum');
+  assert.ok(r.patterns.every(p => p.flags.deadReason !== 'correction long enough for a box'));
+  /* its mirror, a pole down and a correction leaning up */
+  const m = confirmed(scanPatterns(mirror(B, 260), A_ON)).filter(p => p.type === 'continuation_down');
+  assert.deepEqual(m.map(p => [p.times.confirmed, p.flags.lowerTimeframe ?? false]), [[out, false]]);
+  /* the sideways box the box reading takes: from its minimum to its breakout the box reading alone shows it */
+  const S = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4), [140, 6]])), fs = confirmed(scanPatterns(S, A_ON)).filter(p => p.type === 'continuation_up');
+  assert.equal(fs.length, 1); assert.ok(!fs[0].id.includes(':ltf'));
+  const st = fs[0].anchors.find(a => a.role === 'pole_end')!.index;
+  for(let t = st + 1 + BOXA.minBoxBars; t < fs[0].times.confirmed!; t++){ const a = shownAt(S, t, st); assert.equal(a.length, 1, `bar ${t}: ${JSON.stringify(a.map(p => [p.id, p.stage]))}`) }
+  assert.deepEqual(shownAt(S, fs[0].times.confirmed! - 1, st).map(p => p.id.includes(':ltf')), [false], 'the bar before the breakout: the box reading');
+  /* causal: a scan of the bars so far gives what the full scan fixes by then, at every cut */
+  for(const X of [B, mirror(B, 260)]){
+    const full = scanPatterns(X, A_ON);
+    for(let t = 50; t < X.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(X, t + 1), A_ON), t), knownBy(full, t), `cut ${t}`);
+  }
+});
+
+test('type A on: the reading of main beside the box (CP129, CP175): marked lower timeframe while its correction is shorter than a box', () => {
+  /* DEEP: a pole of 30 and a correction of about 21 bars to its breakout, too deep for a box: under a box minimum of 25
+     main's reading confirms it, marked; under a minimum of 12 the correction is as long as a box, the box reading
+     refuses it, and main's reading names its breakout without the mark */
   const at = (minBoxBars: number) => scanPatterns(fromCloses(DEEP), { ...A_ON, wave: { ...A_ON.wave, box: { ...BOXA, minBoxBars } } }).patterns.filter(p => p.id.includes(':ltf'));
   const c25 = at(25).filter(p => p.times.confirmed !== null);
   assert.ok(c25.length >= 1 && c25.every(p => p.flags.lowerTimeframe === true && (p.fingerprint.correction_bars as number) < 25), JSON.stringify(c25.map(p => [p.id, p.flags, p.fingerprint.correction_bars])));
-  assert.equal(at(12).filter(p => p.times.confirmed !== null).length, 0);
-  assert.ok(at(12).some(p => p.stage === 'expired'), 'it ends: the correction grew long enough for a box');
+  const c12 = at(12).filter(p => p.times.confirmed !== null);
+  assert.ok(c12.length >= 1 && c12.every(p => !p.flags.lowerTimeframe && (p.fingerprint.correction_bars as number) >= 12), JSON.stringify(at(12).map(p => [p.id, p.stage, p.flags, p.fingerprint.correction_bars])));
 });
 
 test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles take its limits from the derived file (CP113)', async () => {

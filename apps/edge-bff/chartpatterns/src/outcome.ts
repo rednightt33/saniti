@@ -48,7 +48,6 @@ const OUT_OF_TIME: Record<string, W> = {
   'formation too long': 'the pattern took too long to break out',
   'no breakout in time after the last bottom': ['no breakout in time after its last bottom', 'no breakdown in time after its last top'],
   'correction too long': 'the pullback lasted too long',
-  'correction long enough for a box': 'the pullback grew long enough for a box of the main timeframe',
   'base too long': 'the base lasted too long',
   'handle too long': 'the handle lasted too long',
   'box too long': 'the range lasted too long',

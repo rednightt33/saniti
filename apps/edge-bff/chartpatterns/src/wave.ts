@@ -217,9 +217,22 @@ function continued(env: Env, v: View, h1: Pivot, got: ReturnType<typeof brokenBo
     data: { P: pole.P, box: 1, ct: 1, cont: 1, b: got.b, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h0.index - pole.l0.index }, staticChecks: pole.checks }];
 }
 
+/** whether the box reading shows, at bar u, the correction after the top a short reading stands on: the box this top
+    proposed (its pole found and passed, carried in the short reading's data) is not over (wave.over) and its own rules
+    pass at u (boxGates, on the same top and the same low). The box is judged by the rules it is shown by, at each bar:
+    a correction the box takes for a while and then refuses goes back to the short reading */
+function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
+  const k = env.config.wave.box, h1 = c.pts[1];
+  if(c.data.boxP === undefined || c.x4 < 0 || u - 1 - h1.x > k.maxBoxBars || c.p4 <= c.data.boxLp) return false;
+  const b = { pts: [{ x: c.data.boxL, p: c.data.boxLp }, h1], x4: c.x4, p4: c.p4,
+    data: { P: c.data.boxP, ct: k.closeTop, ...(c.data.boxHb !== undefined ? { hb: c.data.boxHb, hB: c.data.boxHB } : {}) } } as unknown as Cand;
+  return boxGates(env, b, v, u).every(q => q.pass);
+}
+
 /** main's reading (CP129: kept as it is): a pole of pole.ts, a correction of any shape above the pole's start, lasting
-    wave.minBars to wave.maxBars, a close beyond the pole's end. With type A on (wave.box.on 1) it is read only for a
-    correction shorter than the box's minimum (over() below) and carries the mark lowerTimeframe */
+    wave.minBars to wave.maxBars, a close beyond the pole's end. With type A on (wave.box.on 1) it carries the mark
+    lowerTimeframe when its correction is shorter than the box's minimum at the breakout, and from that minimum on it
+    shows the correction only at the bars the box reading does not (gates, box_reading_shows_it; CP175) */
 function shortReading(env: Env, v: View, sw: Pivot[], m: number): ReturnType<Detector['propose']> {
     const h1 = sw[m - 1], pole = findPole(env, v, sw, m - 1), l0 = pole.l0, anchors = [l0.index, h1.index];
     if('refused' in pole) return [{ refused: pole.refused, anchors }];
@@ -244,12 +257,16 @@ export const wave: Detector = {
          correction shorter than that box: potentially a pattern of a lower timeframe (CP129, the user 2026-12-20:
          "Existing machine in terms of how it defines continuation up and down kalau pendek sbg (potentially lower TF).
          Sekaligus menambah atau mengupgrade mesin agar bisa mendetect pattern B di sebagai continunation main TF") */
-      const short = shortReading(env, v, sw, m).map(d => 'refused' in d ? d : { ...d, id: d.id + ':ltf', data: { ...d.data, ltf: 1 } });
-      const h1 = sw[m - 1], pole = boxPole(env, v, h1);
-      if('refused' in pole) return [{ refused: pole.refused, anchors: [h1.index] }, ...(env.config.wave.box.closeTop === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
+      const h1 = sw[m - 1], pole = boxPole(env, v, h1), ct = env.config.wave.box.closeTop;
+      const boxed = !('refused' in pole) && pole.checks.every(x => x.pass), br = boxed && ct === 1 ? brokenBox(env, v, h1) : null;
+      /* the short reading carries the box this top proposes (its pole's start and height, and the breakout it stands
+         on), to read at each bar whether the box reading shows the correction (boxShows, the hand-over in gates) */
+      const taken = boxed ? { boxL: pole.l0.index, boxLp: pole.l0.price, boxP: pole.P, ...(br ? { boxHb: br.b, boxHB: br.Bb } : {}) } : {};
+      const short = shortReading(env, v, sw, m).map(d => 'refused' in d ? d : { ...d, id: d.id + ':ltf', data: { ...d.data, ltf: 1, ...taken } });
+      if('refused' in pole) return [{ refused: pole.refused, anchors: [h1.index] }, ...(ct === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
       const anchors = [pole.l0.index, h1.index], bad = pole.checks.find(x => !x.pass);
-      if(bad) return [{ refused: 'box: ' + bad.rule, anchors }, ...(env.config.wave.box.closeTop === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
-      const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const, ct = env.config.wave.box.closeTop, br = ct === 1 ? brokenBox(env, v, h1) : null;
+      if(bad) return [{ refused: 'box: ' + bad.rule, anchors }, ...(ct === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
+      const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const;
       return [{ id: `${type}:${name(pole.l0.index)}:${name(h1.index)}`, type, anchorsKey: `box|${anchors.join('|')}`,
         pts: [{ role: 'pole_start', x: pole.l0.index, p: pole.l0.price, kind: 'L', knownAt: h1.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
         runRole: 'correction_low', data: { P: pole.P, box: 1, ct, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h1.index - pole.l0.index, ...(br ? { hb: br.b, hB: br.Bb } : {}) }, staticChecks: pole.checks } satisfies Draft, ...continued(env, v, h1, br), ...short];
@@ -262,11 +279,17 @@ export const wave: Detector = {
     if(c.x4 < 0) return [check('correction', 0, '>=', 1)];
     if(c.data.box === 1) return boxGates(env, c, v, u);
     let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
-    return [
+    const g = [
       check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
       check('correction_holds_above_the_pole_start', (l0.p - c.p4) / c.data.P, '<', 0),
       check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
     ];
+    /* the hand-over between the two readings (CP129, CP175): a correction that has reached the box's minimum is the box
+       reading's at every bar that reading shows it, and this reading's at every other bar: one of the two shows a
+       correction that lives, whatever its shape (a correction leaning against the pole or deeper than the box's limit is
+       no box, and was shown by neither after the box's minimum; ERRORS M1028) */
+    if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) g.push(check('box_reading_shows_it', boxShows(env, c, v, u) ? 1 : 0, '<=', 0));
+    return g;
   },
   over(env, c, _v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
@@ -276,15 +299,15 @@ export const wave: Detector = {
       return null;
     }
     if(u - 1 - h1.x > k.maxBars) return { how: 'expired', reason: 'correction too long' };
-    /* with type A on, main's reading is the short one: a correction that reaches the box's minimum is the main
-       timeframe's to read (type A), and this reading ends there (CP129) */
-    if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) return { how: 'expired', reason: 'correction long enough for a box' };
+    /* with type A on, a correction that reaches the box's minimum is the box reading's while that reading shows it: a
+       rule of gates (box_reading_shows_it), not an end, so that this reading shows the correction the box refuses */
     if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
     return null;
   },
   /* the short reading under type A: potentially a pattern of a lower timeframe (CP129), as sideways.ts marks its short
-     boxes */
-  marks: (_env, c) => c.data.ltf === 1 ? { lowerTimeframe: true } : {},
+     boxes: a correction shorter than the box's minimum at its breakout. One that ran on to that minimum or past it
+     without being a box (CP175) is the main timeframe's and carries no mark */
+  marks: (env, c) => c.data.ltf === 1 && c.confirmedAt !== null && c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? { lowerTimeframe: true } : {},
   measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end) {
     const l0 = c.pts[0], h1 = c.pts[1];
