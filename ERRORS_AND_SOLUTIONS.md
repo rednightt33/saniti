@@ -11004,6 +11004,21 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
+### M1094 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; open, planned as EXEC-CRYPTO-PAGES T0; no page shows such a price yet)
+
+- **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
+  would also write PEPE's price as 0.0000.
+- **Root cause (VERIFIED by running the formulas on Binance candles and in `apps/edge-bff/terminal/src/calc/indicators.ts`):** "equal to zero" is a fixed size:
+  `EPS = 1e-14` (TA-Lib's, applied to a variance), `PINE_EPS = 1e-10` and a floor of `1e-10` in EDGE Extract. A price of 0.000004 has a variance below it.
+  `data/priceFormat.ts` stops at four decimals.
+- **General class:** an absolute tolerance on a value that carries the price's unit. Affected at today's coin prices: I01 and I02 (smoothing bands), I27, I28, I29, I32,
+  I54, I55-I58; at smaller prices also I59, I60, I64. The Screener, the Backtest and the alerts share the formulas. 18 of the 470 coins matched to a
+  CoinMarketCap price are below USD 0.0001. IDX shares (whole Rupiah) are not affected.
+- **Solution (planned, not built):** the tolerance shrinks with the instrument's price level and stays as it is from 1 upward, in the formula layer; decimals from the
+  price itself. Accepted when every IDX result is equal to the bit and a price scaled down gives the same result scaled back.
+- **Status:** OPEN.
+- **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price.
+
 ### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
 
 - **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
