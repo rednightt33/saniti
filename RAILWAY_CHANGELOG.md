@@ -5,7 +5,7 @@
 - **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push
   of `main` after the backfill: "Boleh, deploy keduanya".
 - **New, private, without a domain:** `Postgres-Assets` (`a23c7d85`, 2 GB memory, 50 GB volume); `asset-price-loader` (`a8baf355`, one-shot);
-  `asset-price-cron` (`72e7a163`, no schedule yet). The two apps are CLI uploads (`apps/asset-price-loader/deploy.sh`), restart `NEVER`.
+  `asset-price-cron` (`72e7a163`, `10,50 0 * * *` UTC). The two apps are CLI uploads (`apps/asset-price-loader/deploy.sh`), restart `NEVER`.
 - **Loader runs:** `74d16660` (pilot), `a34a497a` (all coins), `ed50e5f4` (7 more coins): `verification/asset_door/README.md`. Its
   `TV_AUTH_TOKEN` was deleted after the last run (read back: the name is gone).
 - **Sync (07:12 UTC):** `origin/main` `9f1244f9` merged; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests on the merged result:
@@ -14,7 +14,10 @@
   started and healthy, then asleep. No other service watches the changed paths; the beta and the live site stay.
 - **Variables:** `ASSET_DATABASE_URL` on telegram-trigger (a reference to `ASSET_DECIDER_PASSWORD` of asset-price-cron; redeploy `958401a2`);
   on asset-price-cron references to Postgres-Assets and to telegram-monitor's secret, a generated password for the buttons' login.
-- **Cron, first manual run:** `c4c3f35c` (07:36 UTC): FIRSTRUN
+- **Cron, two manual runs:** `c4c3f35c` (07:36 UTC, cutoff 07:00 UTC, migration 002): 530 coins, 15,909 new candles, 0 failed, 0 holes, 486
+  seconds; its report wrongly called seven exchanges down (ERRORS M1042, fixed in `e88c30a5`). `d52427ad` (07:48 UTC, with the schedule; Run
+  Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
+  scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.

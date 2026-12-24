@@ -28662,7 +28662,7 @@ Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
   untuk koin muda; diukur di F0 sebelum tabel diisi.
 
 **Status 2026-12-24:** F0-F2 selesai (go user "Go F0 sampai F2"): 530 koin, 50,4 juta candle, 0 seri gagal; bukti
-`verification/asset_door/README.md`. F3 (cron) sedang dipasang. Terbuka: UD554 (fitur), UD558 (bursa pilihan yang sepi).
+`verification/asset_door/README.md`. F3 (cron) terpasang. Terbuka: UD554 (fitur), UD558 (bursa pilihan yang sepi).
 
 ### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
 
@@ -28803,7 +28803,11 @@ seri ditahan, pindah bursa, koin yang diam melewati kebiasaannya, lama jalan. `t
 dikenalnya, jadi perlu sumber baru `Asset_Price_Daily` berbentuk tetap (angka dan kode aset, tanpa teks bebas) yang **tidak**
 memicu publisher IDX. Pesan yang tidak datang = cron tidak jalan; alarm otomatis untuk itu masuk ke C, yang hidup 24 jam.
 
-**Status B, 2026-12-24 (kode selesai, belum di-deploy).** `apps/asset-price-loader/daily.py`, migrasi `20261224_002`, sumber
+**Status B, 2026-12-24 (terpasang, menunggu 3 hari jadwal yang bersih).** Jadwal `10,50 0 * * *` UTC sejak deployment `d52427ad`; dua jalan
+manual tanpa kegagalan atau lubang (RAILWAY_CHANGELOG 2026-12-24); ERRORS M1042 diperbaiki. Belum terbukti: jalan terjadwal pertama
+(25 Des 07:10 WIB) dan tombol Pindah/Biarkan yang ditekan di Telegram.
+
+**Catatan pembuatan.** `apps/asset-price-loader/daily.py`, migrasi `20261224_002`, sumber
 `Asset_Price_Daily` di `telegram-monitor`, tombol di `telegram-trigger`. Tes: 28 di loader dan cron, 75 di monitor, 20 di trigger,
 termasuk satu jalan utuh cron ke pesan ke tombol ke pindah bursa. Uji ke sumber asli dengan database lokal: 8 koin, jeda 2 hari
 tertutup dalam 6 detik, POD (HTX) terdeteksi diam 3 hari. Perubahan dari rancangan: seri diperiksa per koin, bukan per timeframe
