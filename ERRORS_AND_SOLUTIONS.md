@@ -22660,3 +22660,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`. On the beta after the deploy, the same layout: the button there after a
   ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
 - **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
+
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; OPEN, no fix yet: EXEC-REFINE-23DEC D27, UD609)
+
+- **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
+  stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
+- **Measured on the beta (2026-12-24):** a view set by hand (dates and price axis) is gone after a reload, and also after another ticker and back to the first.
+- **Verified cause:** the view is never stored. Every build of the chart sets its own opening range (`app/chart.ts` `home()`: 252 candles on 1D) and an axis that fits itself; no stored setting and no part of a
+  saved layout holds the dates or the price range (`app/layouts.ts` `LAYOUT_KEYS`, `shared/edge-session.ts` `STORAGE`). Not caused by the ticker switch of UD604: before it a ticker loaded the page again, with the same view.
+- **General class:** a state the user makes by hand that lives only in the drawn chart: lost at a reload, a closed tab, a ticker, a timeframe, a layout, and in charts 2 to 4 of a multi-chart layout alike.
+- **Proposed solution (not built):** the view kept with the layout, the ticker and the timeframe; kept as a distance from the newest candle while that is in view, by dates otherwise.
