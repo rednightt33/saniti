@@ -43434,6 +43434,56 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp165-final-gallery",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP165",
+   "title": "A gallery of the final test period for doubles and triples (F1) whose answers never set a limit",
+   "finding": "To check (the user 2026-12-24: \"Tutup fine-tune\"; EXEC CP155, CP165): indicator_gallery.ts --family reversal --set test draws doubles and triples whose breakout lies in the final test period, from every stock, and accepts only a tag F<n> with it; reversal_labels.ts reads an answer line F<n>, refuses a key whose set does not fit its tag, and leaves every final-test answer out of the labels (it only counts them). Check that an F gallery cannot reach labels/reversal.json or calibration.ts by any path (a tag R<n> with --set test, an F tag without it, an F answer line), and that F1's 23 answers left the labels at 222 items.",
+   "errors": [],
+   "fix_commits": [
+    "a6f01a9"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: gallery F1 built (23 pictures, 15 triples, 8 doubles, set test in its key); the labels builder run with three made-up F1 answers and then with the user's 23: 222 items before and after, final_test_answers_left_out 3 and 23, labels/reversal.json unchanged; scripts/chart_pattern_limits.py --check ok.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Build a final-test gallery under an R tag and a training gallery under an F tag (both must throw); add an F answer line and rebuild the labels (labels/reversal.json and calibration.ts must not change); read reversal_labels.ts for any other path from an answer to the labels.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP155, CP165; verification/chart_patterns/indicator_gallery.ts; verification/chart_patterns/reversal_labels.ts",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp166-picks",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP166",
+   "title": "A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates",
+   "finding": "To check (the user 2026-12-24, CP166: \"kasih ke saya untuk saya validasi apakah menurut mata kamu pattern tersebut indeed triple top\"): indicator_gallery.ts --picks <file> draws the pictures a list names as new pictures (not as a second judgement of an earlier one), with the limits the answers set opened, keeps each picture's class in the key and never on the page, and refuses a picture shown before. Check that the page gives no hint of a picture's class (order, title, markup), that a pick already in another key is refused, that reversal_labels.ts reads R12's answers as it reads any training gallery (profile and cut from the key), and that labels/eye_triple_top.json holds figures and marks only (no stock, bar or pattern id).",
+   "errors": [],
+   "fix_commits": [
+    "2e70c15c"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: gallery R12 built from 24 picks (7 firm, 17 near; key classes read back, 24 stocks); its two overview sheets looked at; each picture scanned again on its own bars in Strict and Loose (none reported today) and with every limit opened but one (which limit refuses it).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the page's HTML for any trace of the class; run --picks with a list that names a picture of an earlier key (must throw); after the user's answers, rebuild the labels and check that every R12 item is found by its id at its cut; open labels/eye_triple_top.json and check its fields.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP166; verification/chart_patterns/indicator_gallery.ts; verification/chart_patterns/labels/eye_triple_top.json",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
