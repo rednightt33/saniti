@@ -1796,7 +1796,11 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   judges each day alone against the stock's daily value; this one judges a whole jump and a whole flat stretch against each
   other. To test when the user says so: AALI (ZP, BK) and the stocks named in this conversation (MIKA, the December list),
   and the whole market for retail brokers coming in.
-- **Open (pending-decisions register):** UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
+- **Two kinds, the user's second drawing 2026-12-24:** a very tall A with a short B, and a small A with a long B; B is not a
+  fixed number but taken from the distribution of proven cases (the user's words in UD621, UD622). Proposed, not run: one rule,
+  the proof coming from the height of the jump or from how long the line stays within C % of A, the B needed falling as A
+  rises, the curve derived per size of A from marked cases.
+- **Open (pending-decisions register):** UD622 (which cases count as proven), UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
   UD621 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
