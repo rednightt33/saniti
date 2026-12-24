@@ -43298,6 +43298,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp159-unsure-strict",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP159",
+   "title": "An unsure answer counts against a double or triple in the Strict profile's derived limits; Strict asks every two tops or bottoms of a triple to be 7 bars apart",
+   "finding": "To check (the user 2026-12-24: \"Strict tolak ragu\"): scripts/chart_pattern_limits.py derive() moves a Strict limit with no refusal beyond it to the furthest accepted picture when SUPPORT (3) or more unsure pictures (answer R), which no other Strict limit refuses, lie beyond; the limit with the most such pictures moves first and the count is taken again; Loose, the wedge's and the continuation's limits are derived without it (UNSURE empty through family()). Check that no accepted picture and no wanted screenshot case is refused by a limit moved this way, that the order of LIMITS does not change the outcome, that family() and its callers restore UNSURE, that verification/chart_patterns/reversal_labels.ts writes the unsure answers with the same figures as the others, and that the derived Strict dtMinPairBars 7 refuses the six unsure triples named in EXEC CP159 and nothing the user accepted.",
+   "errors": [],
+   "fix_commits": [
+    "5fa2ae2"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: scripts/tests/test_chart_pattern_limits.py (a new test: fewer than SUPPORT unsure pictures move nothing, SUPPORT move Strict to the furthest accepted one, Loose never, a family without the rule never) and --check; tests/reversal.test.ts and tests/wave.test.ts 22 of 22; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw and _paint test files 57 of 57 and tsc 0 errors; on every bar of the 300 stocks Strict shows 157 triples with a breakout instead of 162 (six leave, another reading of one enters) and the same doubles and head and shoulders. The look-ahead probe was not run again.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run scripts/tests/test_chart_pattern_limits.py and python3 scripts/chart_pattern_limits.py --check; derive with LIMITS in another order and compare; rebuild the labels (reversal_labels.ts needs the galleries' keys, kept out of Git) and compare reversal.json; on the engine, scan a sample of stocks with Strict and list the triples with two tops or bottoms under 7 bars apart (none shown); run the consumers' tests (apps/pattern-worker, the Terminal's chart-pattern test files, tsc).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP160; CHART_PATTERNS.md section 6 step 6",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
