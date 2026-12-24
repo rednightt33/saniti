@@ -1438,6 +1438,35 @@ class AlertWorkerHealthTests(unittest.TestCase):
         self.assertFalse(main(tm.ALERT_HEALTH_SOURCE))
 
 
+class AssetLiveTests(unittest.TestCase):
+    """EXEC-ASSET-DOOR F4 (user 2026-12-24: "Go, Redis terpisah"): asset-redis-worker's notices, one fixed shape per event."""
+
+    WATCH = {"event": "silent", "at": "2026-12-25 03:10", "venue": None, "silent_s": 75, "sockets_open": 0, "sockets_planned": 11, "reconnects": 4}
+    CHECK = {"event": "check", "day": "2026-12-24", "error": None, "assets": 512, "bars": 237056, "differing": 2, "missing_in_redis": 0,
+             "missing_in_postgres": 1, "not_closed": 0, "volume_only": 9, "examples": [{"asset": "CRYPTO:币安人生", "tf": "1h", "kind": "differing"}]}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda event, d: tm.build_asset_live_message(tm.parse_asset_live(f"asset-redis-{event}-20261225T031000", d))
+        self.assertIn("⚠️ Harga live crypto untuk semua koin berhenti masuk (2026-12-25 03:10 WIB)\nSudah 75 detik", say("silent", self.WATCH))
+        self.assertIn("✅ Harga live crypto di KRAKEN masuk lagi (2026-12-25 03:10 WIB), setelah berhenti 20 menit",
+                      say("resumed", {**self.WATCH, "event": "resumed", "venue": "KRAKEN", "silent_s": 1200}))
+        self.assertIn("Dari 237.056 candle (512 koin): 2 harga berbeda, 1 tidak ada di database.\nContoh: 币安人生 1h (harga berbeda).", say("check", self.CHECK))
+        self.assertIn("gagal dijalankan (OperationalError)", say("check", {**self.CHECK, "error": "OperationalError"}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-redis-silent-20261225T031000"
+        for name, d in ((good, {**self.WATCH, "note": "x"}), (good, {**self.WATCH, "venue": "<b>"}), (good, {**self.WATCH, "silent_s": True}), (good, self.CHECK),
+                        ("asset-redis-other-20261225T031000", self.WATCH), ("asset-redis-check-20261225T012000", {**self.CHECK, "error": "a b"}),
+                        ("asset-redis-check-20261225T012000", {**self.CHECK, "examples": [{"asset": "CRYPTO:A", "tf": "2h", "kind": "differing"}]}), (good, None)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_live(name, d)
+        self.assertIn(tm.ASSET_LIVE_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_LIVE_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
+        self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_LIVE_SOURCE))
+
+
 class AssetDailyTests(unittest.TestCase):
     """EXEC-ASSET-DOOR F3 (user 2026-12-24: "Go, cek manual"): asset-price-cron's daily report and its buttons, one fixed shape."""
 

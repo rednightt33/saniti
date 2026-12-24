@@ -227,6 +227,7 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
     assert daily.notify("20261225T001000", summary)
     assert sent[0]["source_table"] == "Asset_Price_Daily" and sent[0]["details"]["failed"]["n"] == 30 and len(sent[0]["details"]["failed"]["names"]) == 20
     monkeypatch.setenv("ASSET_DECIDER_PASSWORD", "p" * 32)
+    monkeypatch.setenv("ASSET_LIVE_PASSWORD", "q" * 32)
     daily.prepare(world.db)
     daily.prepare(world.db)
     with psycopg.connect(URL, autocommit=True) as c:
@@ -235,6 +236,10 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
         for bad in ("UPDATE asset_silence SET result = 'moved'", "SELECT 1 FROM asset_price", "DELETE FROM asset_silence", "UPDATE asset_venue SET role = 'primary'"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 c.execute(bad)
+        c.execute("RESET ROLE; SET ROLE asset_live_login")
+        assert c.execute("SELECT count(*) > 0 FROM asset_price").fetchone()[0]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            c.execute("DELETE FROM asset_price")
 
 
 def test_a_real_run_speaks_the_shape_the_telegram_services_accept(world, monkeypatch):

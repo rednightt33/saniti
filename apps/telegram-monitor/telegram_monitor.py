@@ -94,6 +94,7 @@ REDIS_WATCH_SOURCE = "IDX_Redis_Watch"
 PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 # The daily report of asset-price-cron (EXEC-ASSET-DOOR F3): crypto candles in Postgres-Assets. It never starts the IDX publisher.
 ASSET_DAILY_SOURCE = "Asset_Price_Daily"
+ASSET_LIVE_SOURCE = "Asset_Redis_Live"      # EXEC-ASSET-DOOR F4: asset-redis-worker, only when something is wrong
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
 RUN_NOW_MUTATION = """
@@ -105,7 +106,7 @@ SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
                                                 REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
-                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE}
+                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -1354,6 +1355,65 @@ def asset_daily_markup(r: AssetDaily) -> dict | None:
     return {"inline_keyboard": rows} if rows else None
 
 
+ASSET_LIVE_ID = re.compile(r"^asset-redis-(silent|resumed|check)-\d{8}T\d{6}$")
+ASSET_LIVE_AT = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+ASSET_LIVE_COUNTS = ("silent_s", "sockets_open", "sockets_planned", "reconnects")
+ASSET_CHECK_KINDS = {"differing": "harga berbeda", "missing_in_redis": "tidak ada di Redis", "missing_in_postgres": "tidak ada di database",
+                     "not_closed": "belum ditutup di Redis"}
+ASSET_CHECK_COUNTS = (*ASSET_CHECK_KINDS, "volume_only", "bars", "assets")
+ASSET_TIMEFRAMES = ("5m", "15m", "30m", "1h", "4h", "1D")
+
+
+@dataclass(frozen=True)
+class AssetLive:
+    execution_id: str
+    details: dict
+
+
+def parse_asset_live(execution_id: str, details: object) -> AssetLive:
+    """asset-redis-worker's notice (silence, its end, or a daily check that found something), checked field by field."""
+    bad = ValueError("invalid asset live report")
+    name = ASSET_LIVE_ID.fullmatch(execution_id)
+    if not name or not isinstance(details, dict) or details.get("event") != name[1]:
+        raise bad
+    whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= 10 ** 9
+    if name[1] != "check":
+        if (set(details) != {"event", "at", "venue", *ASSET_LIVE_COUNTS} or not all(whole(details[k]) for k in ASSET_LIVE_COUNTS)
+                or not isinstance(details["at"], str) or not ASSET_LIVE_AT.fullmatch(details["at"])
+                or not (details["venue"] is None or isinstance(details["venue"], str) and ASSET_VENUE.fullmatch(details["venue"]))):
+            raise bad
+        return AssetLive(execution_id, details)
+    if (set(details) != {"event", "day", "error", "examples", *ASSET_CHECK_COUNTS} or not all(whole(details[k]) for k in ASSET_CHECK_COUNTS)
+            or not _iso_day(details["day"]) or not isinstance(details["examples"], list) or len(details["examples"]) > 10
+            or not (details["error"] is None or isinstance(details["error"], str) and re.fullmatch(r"[A-Za-z]{1,60}", details["error"]))):
+        raise bad
+    for x in details["examples"]:
+        if (not isinstance(x, dict) or set(x) != {"asset", "tf", "kind"} or not isinstance(x["asset"], str) or not ASSET_ID.fullmatch(x["asset"])
+                or has_hidden_character(x["asset"]) or x["tf"] not in ASSET_TIMEFRAMES or x["kind"] not in ASSET_CHECK_KINDS):
+            raise bad
+    return AssetLive(execution_id, details)
+
+
+def build_asset_live_message(r: AssetLive) -> str:
+    number = lambda n: f"{n:,}".replace(",", ".")
+    d = r.details
+    if d["event"] == "check":
+        if d["error"]:
+            return f"⚠️ Cek harga live crypto {d['day']} gagal dijalankan ({d['error']}). Harga live tetap berjalan; dicoba lagi besok."
+        lines = [f"⚠️ Harga live crypto {d['day']} (hari UTC) tidak sama dengan database",
+                 f"Dari {number(d['bars'])} candle ({number(d['assets'])} koin): " +
+                 ", ".join(f"{number(d[k])} {text}" for k, text in ASSET_CHECK_KINDS.items() if d[k]) + "."]
+        if d["examples"]:
+            lines.append("Contoh: " + ", ".join(f"{x['asset'].split(':', 1)[1]} {x['tf']} ({ASSET_CHECK_KINDS[x['kind']]})" for x in d["examples"]) + ".")
+        return "\n".join(lines + ["Database tidak diubah. Perlu dicek."])
+    where = f"di {d['venue']}" if d["venue"] else "untuk semua koin"
+    length = f"{d['silent_s']} detik" if d["silent_s"] < 120 else f"{round(d['silent_s'] / 60)} menit"
+    if d["event"] == "resumed":
+        return f"✅ Harga live crypto {where} masuk lagi ({d['at']} WIB), setelah berhenti {length}. Candle yang terlewat diisi otomatis."
+    return (f"⚠️ Harga live crypto {where} berhenti masuk ({d['at']} WIB)\nSudah {length} tanpa data baru. Sambungan terbuka: "
+            f"{d['sockets_open']} dari {d['sockets_planned']}. Worker terus mencoba; Anda dikabari saat datanya masuk lagi.")
+
+
 def parse_publish_request(execution_id: str, details: object) -> tuple[str, int]:
     """Terminal_Publish_Request: (loader, changed) in a fixed shape; anything else is a ValueError (400)."""
     if not isinstance(details, dict) or set(details) != {"loader", "changed"}:
@@ -2065,6 +2125,8 @@ class TelegramMonitor:
             health = parse_alert_worker_health(execution_id, details)
         if source_table == ASSET_DAILY_SOURCE:
             health = parse_asset_daily(execution_id, details)
+        if source_table == ASSET_LIVE_SOURCE:
+            health = parse_asset_live(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -2142,6 +2204,8 @@ class TelegramMonitor:
                 elif isinstance(summary, AssetDaily):            # UD557: one message every day, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_daily_message(summary),
                                                          asset_daily_markup(summary)))
+                elif isinstance(summary, AssetLive):             # only a silence, its end or a check that found something
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_asset_live_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):

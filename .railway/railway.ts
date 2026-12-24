@@ -49,6 +49,20 @@ export default defineRailway(() => {
     deploy: { cronSchedule: "10,50 0 * * *", restartPolicyType: "NEVER" },
     env: { ASSET_DECIDER_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
+  // EXEC-ASSET-DOOR F4 (user 2026-12-24: "Go, Redis terpisah"): the live crypto prices. Redis-Assets saves nothing to disk and has no
+  // volume: asset-redis-worker (apps/asset-redis-worker, CLI upload) writes its three days again from TradingView in seconds.
+  // Private network only; the worker reads Postgres-Assets as asset_live_login.
+  const RedisAssets = service("Redis-Assets", {
+    source: image("redis:8.2"),
+    start: "/bin/sh -c \"exec docker-entrypoint.sh redis-server --requirepass $REDIS_PASSWORD --save '' --appendonly no --maxmemory 300mb --maxmemory-policy noeviction --hash-max-listpack-entries 1024 --hash-max-listpack-value 256\"",
+    replicas: { "sfo": 1 },
+    env: { REDIS_PASSWORD: preserve(), REDIS_URL: preserve() },
+  });
+  const assetRedisWorker = service("asset-redis-worker", {
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS" },
+    env: { DATABASE_URL: preserve(), REDIS_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+  });
   const orcTestRunner = service("orc-test-runner", {
     replicas: { "sfo": 1 },
     // ERRORS M322 / FUTURE_PLAN RUNNER-RETRY (user 2026-11-01: "OK"): a failed one-shot job is not started again
@@ -487,6 +501,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

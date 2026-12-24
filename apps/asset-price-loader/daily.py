@@ -318,19 +318,25 @@ def notify(run_id: str, summary: dict) -> bool:
     return False
 
 
+# the logins of other services, each made once its password is set: the Telegram buttons, and the live worker (reads only)
+LOGINS = (("ASSET_DECIDER_PASSWORD", "asset_decider_login", "asset_decider"), ("ASSET_LIVE_PASSWORD", "asset_live_login", "asset_reader"))
+
+
 def prepare(conn) -> None:
-    """As the owner, before the run: next year's 5m partition, and the login of the Telegram buttons once its password is set."""
+    """As the owner, before the run: next year's 5m partition, and LOGINS."""
     year = (datetime.now(UTC) + timedelta(days=31)).year
     if not conn.execute("SELECT to_regclass(%s)", (f"asset_price_5m_{year}",)).fetchone()[0]:
         conn.execute(f"CREATE TABLE asset_price_5m_{year} PARTITION OF asset_price_5m FOR VALUES FROM ('{year}-01-01 00:00+00') TO ('{year + 1}-01-01 00:00+00')")
         loader.say("partition_added", year=year)
-    password = os.environ.get("ASSET_DECIDER_PASSWORD", "")
-    if password:
-        assert len(password) >= 24, "ASSET_DECIDER_PASSWORD is too short"
-        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'asset_decider_login'").fetchone():
-            conn.execute("CREATE ROLE asset_decider_login LOGIN IN ROLE asset_decider CONNECTION LIMIT 5")
+    for variable, login, role in LOGINS:
+        password = os.environ.get(variable, "")
+        if not password:
+            continue
+        assert len(password) >= 24, f"{variable} is too short"
+        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (login,)).fetchone():
+            conn.execute(f"CREATE ROLE {login} LOGIN IN ROLE {role} CONNECTION LIMIT 5")
         try:
-            conn.execute(psycopg.sql.SQL("ALTER ROLE asset_decider_login PASSWORD {}").format(psycopg.sql.Literal(password)))
+            conn.execute(psycopg.sql.SQL(f"ALTER ROLE {login} PASSWORD {{}}").format(psycopg.sql.Literal(password)))
         except psycopg.Error as e:
             raise SystemExit(f"the login could not be set: {type(e).__name__}") from None   # the statement holds the password
-        loader.say("decider_login_ready")
+        loader.say("login_ready", login=login)
