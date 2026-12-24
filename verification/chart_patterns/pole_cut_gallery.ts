@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts';
-import { boxPole } from '../../apps/edge-bff/chartpatterns/src/wave.ts';
+import { boxPole, poleCuts } from '../../apps/edge-bff/chartpatterns/src/wave.ts';
 import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { rng } from './items.ts';
 import { loadFrom, type Stock } from './replay.ts';
@@ -72,18 +72,34 @@ if(TABLE){
   const neg = (a: number[]) => Float64Array.from(a, x => -x), envs = new Map<Stock, { atr: (number | null)[]; up: unknown; down: unknown }>();
   const envOf = (s: Stock) => envs.get(s) ?? envs.set(s, { atr: F.atr({ T: s.T, O: s.O, H: s.H, L: s.L, C: s.C, V: s.V }, { length: FLAG_V0.atrLength }).atr as (number | null)[],
     up: { d: 1, hi: Float64Array.from(s.H), lo: Float64Array.from(s.L), cl: Float64Array.from(s.C), op: Float64Array.from(s.O) }, down: { d: -1, hi: neg(s.L), lo: neg(s.H), cl: neg(s.C), op: neg(s.O) } }).get(s)!;
-  const engineBars = (q: Item, f: readonly [number, number, number]) => {
-    const e = envOf(q.s), v = (q.dir === 1 ? e.up : e.down) as { hi: Float64Array }, box = { ...FLAG_V0.wave.box, cut: f[0] > 0 ? 1 : 0, cutShare: f[0], cutBars: f[1], cutSize: f[2] };
+  const r2 = (x: number) => Math.round(x * 1e4) / 1e4;
+  /* with the cut off, the pole the engine's boxPole reads on the top (the cross-check of the reader, ERRORS M1029) */
+  const wholeBars = (q: Item) => {
+    const e = envOf(q.s), v = (q.dir === 1 ? e.up : e.down) as { hi: Float64Array }, box = { ...FLAG_V0.wave.box, cut: 0 };
     const p = boxPole({ n: q.s.C.length, config: { ...FLAG_V0, wave: { ...FLAG_V0.wave, box } }, atr: e.atr, key: () => null } as never, v as never, { index: q.h1, price: v.hi[q.h1] });
     return 'refused' in p ? null : q.h1 - p.l0.index;
   };
-  const judged = all.filter(q => q.said && q.said !== 'R'), OFF = [0, 1, 0] as const;
+  /* the starts the engine's poleCuts reads under a form, each as [the pole's bars, its size in the engine's average range at its start] */
+  const chain = (q: Item, f: readonly [number, number, number]) => {
+    const e = envOf(q.s), v = (q.dir === 1 ? e.up : e.down) as { hi: Float64Array; lo: Float64Array };
+    return poleCuts(v as never, q.l0, q.h1, { cut: 1, cutShare: f[0], cutBars: f[1], cutSize: f[2] }).map(x => [q.h1 - x, r2((v.hi[q.h1] - v.lo[x]) / (e.atr[x] as number))]);
+  };
+  /* the user's named continuation cases (labels/wave_cases.json, CP110 to CP113): poles the user drew or called exact,
+     each an accepted pole of the box reader (answer Y) */
+  const cases: Item[] = (JSON.parse(fs.readFileSync(path.join(HERE, 'labels/wave_cases.json'), 'utf8')).cases as { case: string; dataset: string; ticker: string; id: string }[]).map(c => {
+    const k = c.dataset + '|' + c.ticker, st = stocks.get(k) ?? stocks.set(k, loadFrom(path.join(HERE, 'datasets', c.dataset), c.ticker)).get(k)!;
+    const [type, a, b] = c.id.split(':'), l0 = st.T.indexOf(a), h1 = st.T.indexOf(b);
+    if(l0 < 0 || h1 <= l0) throw new Error('pole_cut_gallery: the case ' + c.case + ' is not found in its dataset');
+    return { rd: 'box', g: 'case', id: c.case, set: c.dataset, tf: '1D', ticker: c.ticker, cls: 'stock', dir: type === 'continuation_up' ? 1 : -1, l0, h1, t: h1, start: l0, said: 'Y', s: st };
+  });
+  const judged = [...all.filter(q => q.said && q.said !== 'R'), ...cases];
   const doc = {
-    about: "The continuation's own pole reader (EXEC-CHART-PATTERNS CP185 to CP188): the poles the user judged in the galleries P5, T1 and T2 (answer: Y fine, V very fine, Z zigzag, S start or end misplaced, N no pole; reader: box, the whole move since the price was last above the pole's top, or main, the flags' pole of pole.ts, which the cut does not touch). For each form of the rule cutShare|cutBars|cutSize (wave.ts poleCuts: an episode against the pole counts when it lasts at least cutShare of the pole's bars and at least cutBars bars and its closes fall at least cutSize of the pole's height; the pole starts at the lowest low of the last such episode, read again on the shorter pole), engine_bars holds the bars of the pole the engine's own boxPole reads on that top (the cut taken only while what is left passes the pole's checks); engine_whole_bars the same with the cut off. box_checks: the pole's checks of the Strict profile the table was read with (the limits script refuses the table when the answers give others). t3: the answers to gallery T3, which showed the whole move (grey) and the pole of the form t3_form cut to the end without the pole's checks (red, new_bars): B the new pole is right, L the old one, K both fine, S both wrong, R unsure. Figures and answers only: no stock, date or price. Written by verification/chart_patterns/pole_cut_gallery.ts --table; scripts/chart_pattern_limits.py derives calibration.ts WAVE_POLE_CUT from it.",
-    box_checks: { minPoleAtr: FLAG_V0.wave.box.minPoleAtr, maxPriorMove: FLAG_V0.wave.box.maxPriorMove, maxPoleBars: FLAG_V0.wave.box.maxPoleBars },
+    about: "The continuation's own pole reader (EXEC-CHART-PATTERNS CP185 to CP188): the poles the user judged in the galleries P5, T1 and T2 and the user's named continuation cases (from 'case': poles the user drew or called exact) (answer: Y fine, V very fine, Z zigzag, S start or end misplaced, N no pole; reader: box, the whole move since the price was last above the pole's top, or main, the flags' pole of pole.ts, which the cut does not touch). For each form of the rule cutShare|cutBars|cutSize (wave.ts poleCuts: an episode against the pole counts when it lasts at least cutShare of the pole's bars and at least cutBars bars and its closes fall at least cutSize of the pole's height; the pole starts at the lowest low of the last such episode, read again on the shorter pole), chains holds the starts the engine's own poleCuts reads on that top, each as [the pole's bars, its size in average ranges]; engine_whole_bars is the pole the engine's boxPole reads with the cut off. t3: the answers to gallery T3, which showed the whole move (grey) and the pole of the form t3_form cut to the end (red, new_bars, new_atr): B the new pole is right, L the old one, K both fine, S both wrong, R unsure. Figures and answers only: no stock, date or price. Written by verification/chart_patterns/pole_cut_gallery.ts --table; scripts/chart_pattern_limits.py derives calibration.ts WAVE_POLE_CUT from it and from nothing else.",
     forms: FORMS.map(f => f.join('|')), t3_form: [SHARE, BARS, SIZE].join('|'), t3_notes: JSON.parse(opt('--notes', '{}')), t3_as_pasted: TABLE.trim(),
-    poles: judged.map(q => ({ from: q.g, id: q.id, reader: q.rd, answer: q.said, pole_bars: q.h1 - q.l0, ...(q.rd === 'box' ? { engine_whole_bars: engineBars(q, OFF), engine_bars: FORMS.map(f => engineBars(q, f)) } : {}) })),
-    t3: moved.map((q, i) => ({ id: 'p' + String(i + 1).padStart(2, '0'), from: q.g, from_id: q.id, reader: q.rd, earlier_answer: q.said, answer: ans['p' + String(i + 1).padStart(2, '0')], pole_bars: q.h1 - q.l0, new_bars: q.h1 - q.start })),
+    poles: judged.map(q => ({ from: q.g, id: q.id, reader: q.rd, answer: q.said, pole_bars: q.h1 - q.l0, ...(q.rd === 'box' ? { engine_whole_bars: wholeBars(q), chains: FORMS.map(f => chain(q, f)) } : {}) })),
+    t3: moved.map((q, i) => { const c = q.rd === 'box' ? chain(q, [SHARE, BARS, SIZE]) : [], last = c[c.length - 1];
+      if(q.rd === 'box' && (!last || last[0] !== q.h1 - q.start)) throw new Error(`pole_cut_gallery: the engine's poleCuts ends elsewhere than the pole gallery T3 showed on ${q.g} ${q.id}`);
+      return { id: 'p' + String(i + 1).padStart(2, '0'), from: q.g, from_id: q.id, reader: q.rd, earlier_answer: q.said, answer: ans['p' + String(i + 1).padStart(2, '0')], pole_bars: q.h1 - q.l0, new_bars: q.h1 - q.start, ...(last ? { new_atr: last[1] } : {}) } }),
   };
   if(doc.t3.some(x => !x.answer)) throw new Error('pole_cut_gallery: an answer of T3 is missing');
   const off = doc.poles.filter(p => p.reader === 'box' && p.engine_whole_bars !== p.pole_bars);

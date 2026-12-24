@@ -38,18 +38,24 @@ import { highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
    - the continuation's own pole reader (CP185 to CP188; the user 2026-12-24 on gallery P5: "tiang disini kurang oke karna
      zig zag ... khusus untuk continuation kita build separte engine to detect pole specific for continuation", on T2
      "salah di awal tiangnya" with an arrow at the high of the move against the pole inside it, and on gallery T3 the
-     pole that starts after that move right or fine on 15 of 19 pictures): the whole move is no pole when a long move
-     against it stands inside it. The pole then starts after the last such move (poleCuts), as long as what is left is
-     still a pole by the three checks above; a pole cut too small stays whole (T3 p10, p11: "tiang lama yang benar",
-     both cut to under box.minPoleAtr). Every rule of the box is then measured on that pole. box.cut 0 reads the whole
-     move as before: OFF in both profiles until the box's limits, derived on whole moves, are read again on the cut poles
-     (CP188: with them as they are, 10 of the 15 judged pictures whose pole is cut leave the list, 9 for box_depth). */
+     pole that starts after that move right or fine on 15 of 19 pictures; CP188, the user 2026-12-24: "Tiang MERAH
+     (tiang baru, mulai sesudah gerakan balik panjang terakhir) jadi tiang yang ditampilkan DAN jadi dasar semua aturan
+     kotak continuation ... Tiang ABU-ABU (seluruh gerakan, tiang lama) tetap DISIMPAN di mesin secara internal"): the
+     whole move is no pole when a long move against it stands inside it. The pole then starts after the last such move
+     (poleCuts, read to its last start), when that pole is still at least box.cutMinAtr ATR; a pole cut smaller stays
+     whole (T3 p10, p11: "tiang lama yang benar"). Every rule of the box (its checks, depth, length, slope, target) is
+     measured on that pole; the whole move is kept in the candidate's data and stated in the fingerprint
+     (pole_whole_bars, pole_whole_price, pole_whole_height), read by no rule and shown by no page. box.cut 0 reads the
+     whole move as before. The floor box.cutMinAtr is the reader's own, from the answers to gallery T3 alone: the box's
+     limits are derived from labels read with this pole, never the other way round (calibration.ts WAVE_POLE_CUT). */
+/** the box reading's pole: its start, height and checks, and the whole move it was read from (whole: its start and price) */
+export interface BoxPole { l0: { index: number; price: number }; P: number; whole: { index: number; price: number }; checks: ReturnType<typeof check>[] }
 /** the starts the pole is read from, one after the other, when moves against it stand inside [at, top] (CP187, CP188):
     an episode against the pole is the bars from a close to the next close above it; it counts when it lasts at least
     cutShare of the pole's bars and at least cutBars bars, and its closes fall at least cutSize of the pole's height. The
     pole then starts at the lowest low of the LAST such episode, and the rule is read again on that shorter pole. Only
     bars up to the pole's top are read. */
-export function poleCuts(v: View, at: number, top: number, k: { cut: number; cutShare: number; cutBars: number; cutSize: number }): number[] {
+export function poleCuts(v: View, at: number, top: number, k: { cut: number; cutShare: number; cutBars: number; cutSize: number; cutMinAtr?: number }): number[] {
   const out: number[] = [];
   if(k.cut !== 1 || !(k.cutShare > 0)) return out;
   for(let start = at; out.length < 50; ){
@@ -69,7 +75,7 @@ export function poleCuts(v: View, at: number, top: number, k: { cut: number; cut
   }
   return out;
 }
-export function boxPole(env: Env, v: View, h1: Pick<Pivot, 'index' | 'price'>): { l0: { index: number; price: number }; P: number; whole: number; checks: ReturnType<typeof check>[] } | { refused: string } {
+export function boxPole(env: Env, v: View, h1: Pick<Pivot, 'index' | 'price'>): BoxPole | { refused: string } {
   const k = env.config.wave.box, stop = Math.max(0, h1.index - k.lookback);
   let from = stop;
   for(let x = h1.index - 1; x >= stop; x--) if(v.hi[x] > h1.price) { from = x + 1; break }
@@ -81,16 +87,16 @@ export function boxPole(env: Env, v: View, h1: Pick<Pivot, 'index' | 'price'>): 
   for(let x = from; x < h1.index; x++) if(v.lo[x] <= lo + tol) at = x;
   const read = (s: number) => {
     const P = h1.price - v.lo[s], a = num(env.atr[s]), poleBars = h1.index - s;
-    return !(P > 0) || a === null || !(a > 0) ? null : { l0: { index: s, price: v.lo[s] }, P, whole: h1.index - at, checks: [
+    return !(P > 0) || a === null || !(a > 0) ? null : { l0: { index: s, price: v.lo[s] }, P, whole: { index: at, price: v.lo[at] }, checks: [
       check('pole_atr', P / a, '>=', k.minPoleAtr),
       check('prior_move', priorMove(v, s, v.lo[s], poleBars, P, env.config.priorMoveBars), '<=', k.maxPriorMove),
       check('pole_bars', poleBars, '<=', k.maxPoleBars),
     ] };
   };
-  /* the pole: the shortest of the starts poleCuts reads that still is a pole by its checks; else the whole move */
-  let pole = read(at);
-  for(const s of poleCuts(v, at, h1.index, k)){ const q = read(s); if(q && q.checks.every(x => x.pass)) pole = q }
-  return pole ?? { refused: 'box: no pole height or no ATR' };
+  /* the pole: from the last start poleCuts reads, when that pole is at least cutMinAtr ATR; else the whole move (T3
+     p10 and p11, the user: "tiang lama yang benar"; CP188: "p10 dan p11 tetap tiang lama") */
+  const cuts = poleCuts(v, at, h1.index, k), s = cuts.length ? cuts[cuts.length - 1] : at, a = num(env.atr[s]);
+  return read(a !== null && a > 0 && (h1.price - v.lo[s]) / a >= k.cutMinAtr ? s : at) ?? { refused: 'box: no pole height or no ATR' };
 }
 /** the box's top over the bars before u (CP117): the pole's top (its high: the pole's end, not a bar of the box) or the
     highest CLOSE of the bars after it, whichever is higher; a wick inside the box is not its top. Read from the closes
@@ -108,7 +114,7 @@ function brokenBox(env: Env, v: View, h1: Pivot) {
   const k = env.config.wave.box, s = h1.scale;
   /* every high pivot of h1's scale before it, the earliest first (the swing view keeps only the higher of two highs in a
      row, and the box that broke out may have started on the one it dropped: HEAL 2020, 3 June) */
-  let best: { h0: Pivot; pole: { l0: { index: number; price: number }; P: number; whole: number; checks: ReturnType<typeof check>[] }; b: number; Bb: number } | null = null;
+  let best: { h0: Pivot; pole: BoxPole; b: number; Bb: number } | null = null;
   for(let i = Math.max(s, h1.index - k.maxBoxBars - 1); i < h1.index; i++){
     const h0 = highPivotAt(v.hi, i + s, s);
     if(!h0) continue;
@@ -252,7 +258,7 @@ function continued(env: Env, v: View, h1: Pivot, got: ReturnType<typeof brokenBo
     pts: [{ role: 'pole_start', x: pole.l0.index, p: pole.l0.price, kind: 'L', knownAt: h1.knownAt }, { role: 'pole_end', x: h0.index, p: h0.price, kind: 'H', knownAt: h1.knownAt },
       { role: 'failed_breakout', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
     runRole: 'correction_low', x4: lx, p4: lo,
-    data: { P: pole.P, box: 1, ct: 1, cont: 1, b: got.b, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h0.index - pole.l0.index, whole: pole.whole }, staticChecks: pole.checks }];
+    data: { P: pole.P, box: 1, ct: 1, cont: 1, b: got.b, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h0.index - pole.l0.index, wholeX: pole.whole.index, wholeP: pole.whole.price }, staticChecks: pole.checks }];
 }
 
 /** the blade of main's reading at bar u (CP177 "kepala cangkul itu panjang enough, baru ke titik dia terdetek"; CP179
@@ -322,7 +328,7 @@ export const wave: Detector = {
       const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const;
       return [{ id: `${type}:${name(pole.l0.index)}:${name(h1.index)}`, type, anchorsKey: `box|${anchors.join('|')}`,
         pts: [{ role: 'pole_start', x: pole.l0.index, p: pole.l0.price, kind: 'L', knownAt: h1.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
-        runRole: 'correction_low', data: { P: pole.P, box: 1, ct, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h1.index - pole.l0.index, whole: pole.whole, ...(br ? { hb: br.b, hB: br.Bb } : {}) }, staticChecks: pole.checks } satisfies Draft, ...continued(env, v, h1, br), ...short];
+        runRole: 'correction_low', data: { P: pole.P, box: 1, ct, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h1.index - pole.l0.index, wholeX: pole.whole.index, wholeP: pole.whole.price, ...(br ? { hb: br.b, hB: br.Bb } : {}) }, staticChecks: pole.checks } satisfies Draft, ...continued(env, v, h1, br), ...short];
     }
     return shortReading(env, v, sw, m);
   },
@@ -377,8 +383,10 @@ export const wave: Detector = {
     const l0 = c.pts[0], h1 = c.pts[1], confirmed = c.confirmedAt !== null, last = confirmed ? ref - 1 : ref;
     if(c.data.box === 1) return {
       pole_bars: h1.x - l0.x, pole_atr: c.data.atrRef > 0 ? c.data.P / c.data.atrRef : null,
-      /* the bars of the whole move the pole was read from (CP188): more than pole_bars when the pole starts after a long move against it */
-      pole_whole_bars: c.data.whole ?? h1.x - l0.x, box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
+      /* the whole move the pole was read from (CP188, kept internally: no rule reads it, no page shows it): its bars
+         to the pole's end (its start is that many bars before the pole_end anchor), the price it starts at and its
+         height; equal to the pole's own when the pole is the whole move */
+      pole_whole_bars: h1.x - (c.data.wholeX ?? l0.x), pole_whole_price: c.d * (c.data.wholeP ?? l0.p), pole_whole_height: h1.p - (c.data.wholeP ?? l0.p), box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
       box_depth: c.x4 >= 0 ? (boxTop(c, v, last + 1) - c.p4) / c.data.P : null, box_slope: boxSlope(c, v, last + 1),
       box_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
       prior_move: priorMove(v, l0.x, l0.p, h1.x - l0.x, c.data.P, _env.config.priorMoveBars),
