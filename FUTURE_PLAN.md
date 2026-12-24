@@ -1734,3 +1734,15 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   (2.87 -> 1.44 s for 12 tickers; the JIT fires on large tickers, 0.26-0.37 s); Feature 03 per date 165 -> 126 ms;
   Feature 05 and the Radar per ticker never trigger the JIT. Feature 02 on 12 tickers 28.7 -> 21.1 s (-26%; 1.5-1.8 s of
   JIT on large tickers). The INDEX steps (scripts, not functions) are not measured.
+
+## STOCKBIT-INTRADAY-FLOW — Trade Flow and Broker Flow per minute from Stockbit (asked 2026-12-24)
+
+**The user's words, 2026-12-24:** "Sekarang kita akan lihat data lain. Ini data juga menggunakan stock bit. ... Coba kamu
+identifikasi apakah kamu bisa menarik data, mungkin kita mulai BBCA dulu, historically." The answer is yes for BBCA:
+`verification/stockbit_intraday_flow/README.md` (addresses, fields, first dates, reconciliation, traps). Nothing is stored.
+
+**Size (computed from the probe):** BBCA Trade Flow 472 requests; BBCA Broker Flow of every broker (54-74 a date, 7 a
+request) about 7,000 requests and 15 million minute rows. For about 870 stocks: Trade Flow about 410,000 requests, Broker Flow
+about 6 million, so Broker Flow needs a chosen list of stocks or brokers.
+
+**Open:** what to pull first and where to keep it; a table needs the checks of ERRORS_AND_SOLUTIONS.md Part A first.
