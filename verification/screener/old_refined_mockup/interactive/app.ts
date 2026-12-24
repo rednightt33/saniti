@@ -136,7 +136,7 @@ function head() {
   const p = pending(), why = blocked();
   draw($('head'), `<div class="hd-t"><h1>Market Screener</h1><p class="scn"><span>Screen</span>${V.rename ? `<input class="inp" id="rn" value="${esc(S.name)}" maxlength="60" aria-label="Screen name">` : `<button type="button" class="ttl" data-a="rename" title="${esc(S.name)}. Click to rename.">${esc(S.name)}</button>`}${kindPill()}</p></div><div class="actions">
 <div class="pills"><span class="pill pos"><span class="dot"></span>Prices to ${day(ED)}</span><span class="pill warn"><span class="dot"></span>Broker data to ${day(cat.data.flow_through!)}</span></div>
-<button type="button" class="btn go" data-a="add" aria-haspopup="dialog" aria-keyshortcuts="Alt+A">${ic('a-plus')}Add indicator</button><button type="button" class="btn" data-a="reset">${ic('a-reset')}Reset</button><button type="button" class="btn" data-a="save">${ic('a-save')}Save screen</button><button type="button" class="btn primary" data-a="menu:export" aria-haspopup="menu">${ic('a-export')}Export</button>
+<button type="button" class="btn go" data-a="add" aria-haspopup="dialog" aria-keyshortcuts="Alt+A">${ic('a-plus')}Add indicator</button><button type="button" class="btn" data-a="reset">${ic('a-reset')}Reset</button><button type="button" class="btn" data-a="save">${ic('a-save')}Save screen</button>
 ${p ? `<button type="button" class="btn primary sn${why ? '' : ' ready'}" data-a="screen" aria-keyshortcuts="Alt+S"${why ? ` title="${esc(why)}"` : ''}>${ic('a-play')}Screen now<kbd>Alt+S</kbd></button>` : `<button type="button" class="btn sn" disabled>${ic('check')}Up to date</button>`}</div>`);
   if (V.rename) { const i = $('rn') as HTMLInputElement; if (document.activeElement !== i) { i.focus(); i.select() } }
   const f = $('bl-run'); if (f) f.innerHTML = runH();
@@ -145,7 +145,7 @@ ${p ? `<button type="button" class="btn primary sn${why ? '' : ' ready'}" data-a
 const catOf = (k: string) => k === 'Bandarmology' ? 'Bandar' : k;
 const kindPill = () => { const s = S.source, p = s?.kind === 'preset' ? St.presetOf(s.id) : null; return `<span class="pill cat c-${p ? p.category : 'My'}">${p ? 'Preset · ' + p.category : s?.kind === 'saved' ? 'My screen' : 'Custom screen'}${S.dirty && s ? ' · edited' : ''}</span>` };
 /** Screen now again at the foot of the builder */
-const runH = () => { const p = pending(), why = blocked(), hint = p ? why || 'Runs the screen and updates the table · Alt+S' : 'Change a condition, preset or filter, then screen'; return `<button type="button" class="btn primary${p && !why ? ' ready' : ''}" data-a="screen" title="${esc(hint)}"${p ? '' : ' disabled'}>${ic(p ? 'a-play' : 'a-check')}${p ? 'Screen now' : 'Up to date'}</button>${p && why ? `<small class="bad">${esc(why)}</small>` : ''}` };
+const runH = () => { const p = pending(), why = blocked(); return `<button type="button" class="btn primary${p && !why ? ' ready' : ''}" data-a="screen"${p ? '' : ' disabled'}>${ic(p ? 'a-play' : 'a-check')}${p ? 'Screen now' : 'Up to date'}</button><small class="${why ? 'bad' : ''}">${esc(p ? why || 'Runs the screen and updates the table · Alt+S' : 'Change a condition, preset or filter, then screen')}</small>` };
 
 /* ---- filters and presets ---- */
 const LISTS = { sector: ['sectors_in', 'sectors_out'], industry: ['industries_in', 'industries_out'], index: ['indices_in', 'indices_out'], group: ['groups_in', 'groups_out'] } as Record<string, [any, any]>;
@@ -375,7 +375,7 @@ const RH = 36, HH = 37;   // a row and the head, px (page.css)
 function fitRows() {
   const w = $('tw'); if (!w) return; const phone = $('app').clientWidth <= 760; if (phone) { equalColumns(w.querySelector('table')); w.style.height = ''; $('det').style.maxHeight = ''; return }
   equalColumns(w.querySelector('table'));
-  const top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 37 - 24 - HH) / RH)); V.fit = n;
+  const top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 48 - 24 - HH) / RH)); V.fit = n;
   const x = w.offsetHeight - w.clientHeight; w.style.height = `${n * RH + HH + x}px`; const d = $('det'), b = $('res'); d.style.maxHeight = $('app').clientWidth > 1220 ? b.offsetHeight + 'px' : '';
 }
 
@@ -412,7 +412,6 @@ function drawPop() {
     addf: () => { const m = barModel(); return m.f.filter(f => !f.on && f.m !== 'tf').map(f => mi('menu:' + f.m, f.l)).join('') + F_GROUPS.filter(g => ['industry', 'group', 'liq', 'metric'].includes(g[0])).map(g => mi('more:' + g[0], g[1])).join('') + mc('uq:traded_on_eval_date', 'Hide stale stocks', nf(m.stale.n), m.stale.on) + mc('uq:exclude_price_breaks', 'Hide price breaks', nf(m.brk.n), m.brk.on) },
     tf: () => Tf.offered().map(t => mi('tf:' + t, Tf.tfName(t), t === 'daily' ? '' : 'bars of the day', S.timeframe === t)).join('') + '<div class="none">The bars every condition reads. A condition can read a longer one.</div>',
     na: () => `<div class="lsc nal" data-sc="p">${NA().map(([h, xs]) => ti(h) + xs.map(([n, t]) => `<p><b>${esc(n)}</b>${esc(t)}</p>`).join('')).join('')}</div>`,
-    export: () => mi('csv', 'Results as CSV') + mi('dup', 'Duplicate as new screen') + mi('method', 'Method and sources') + mi('x', 'Send to Backtest', 'Soon', false, 'Not available yet'),
     cols: () => { const on = new Set(Xc.chosenColumns()), xs = [...Xc.LOCAL_COLUMNS.map(c => ({ ...c, unavailable: c.unavailable?.() ?? null })), ...Xc.availableColumns()] as any[], gs = [...new Set(xs.map(x => x.group))]; return srch('Find a column', 'pq', popQ) + `<div class="lsc" data-sc="p">${gs.map(g => { const ys = xs.filter(x => x.group === g && hit(x.label + ' ' + x.short)); return ys.length ? ti(g) + ys.map(x => mc('col:' + x.id, x.label, '', on.has(x.id), x.unavailable || '')).join('') : '' }).join('') || '<div class="none">Nothing found.</div>'}</div><div class="pf-f"><button type="button" class="btn ghost sm" data-a="colclear">Remove all</button></div>` },
     look: () => { const xs = rowsU.filter(r => q && (r.ticker.toLowerCase().startsWith(q) || (r.name || '').toLowerCase().includes(q))).slice(0, 8); return xs.map(r => mi('look:' + r.ticker, r.ticker, esc(r.name))).join('') || '<div class="none">No stock found.</div>' },
   };
@@ -477,7 +476,7 @@ const ACT: Record<string, (a: string, el: HTMLElement) => void> = {
   menu: (k, el) => { if (k.startsWith('hc:')) V.tab = 'cond'; menu(k, el) }, more: g => { closePop(); openFilters(g || undefined) }, close: () => closeWin(), undo: () => { const f = undoFn; $('toast').innerHTML = ''; f?.() },
   lclear: g => run(() => { for (const k of LISTS[g]) U()[k] = [] }), ureset: () => run(() => { S.universe = St.freshUniverse() }), uq: k => run(() => { U()[k] = !U()[k] }),
   cap: n => run(() => { S.universe.filters = n ? Cap.toggleBucket(S.universe.filters, n) : Cap.withCapRange(S.universe.filters, { min: null, max: null }) }), adv: v => { run(() => { U().adv20_min_idr = Number(v) || null }); closePop() }, tf: t => { closePop(); Tf.setBase(t) },
-  csv: () => { closePop(); csv(shown()) }, bulkcsv: () => csv(shown().filter(r => S.sel.has(r.ticker))), dup: () => { closePop(); S.name = S.name + ' copy'; S.source = null; S.dirty = false; all(); toast('Duplicated. Save it to keep it.') }, method: () => ask({ t: 'Method and sources', b: `<p class="nt">${esc(Tx.methodText(ED))}</p>` }),
+  bulkcsv: () => csv(shown().filter(r => S.sel.has(r.ticker))),
   bulkw: () => { S.sel.forEach(t => ctx.watch!.add(t)); keepLists(); const n = S.sel.size; S.sel.clear(); results(); toast(`${pl(n, 'stock')} added to the watchlist`) }, clearsel: () => { S.sel.clear(); results() },
   watch: t => { const w = ctx.watch!; w.has(t) ? w.delete(t) : w.add(t); keepLists(); results(); toast(w.has(t) ? `${t} added to the watchlist` : `${t} removed from the watchlist`) },
   near: () => { S.nearMiss = !S.nearMiss; S.page = 1; if (S.nearMiss && !S.pick) S.pick = shown()[0]?.ticker ?? null; if (!S.nearMiss && ctx.R?.rows.find(r => r.ticker === S.pick)?.status === 'near') S.pick = shown()[0]?.ticker ?? null; results(); detail() }, loosen: () => { S.logic = 'at_least'; S.atLeast = St.activeCards().length - 1; edited(); screenNow(true) }, clearq: () => { S.q = ''; results() },

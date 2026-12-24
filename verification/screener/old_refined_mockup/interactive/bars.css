@@ -20,19 +20,8 @@
 .pcw{display:inline-grid;flex:none}.pcw>.pc{grid-area:1/1}.bx .pcw>.pc{padding:0 25px 0 10px;gap:6px}
 .why{all:unset;box-sizing:border-box;grid-area:1/1;justify-self:end;align-self:stretch;z-index:1;display:inline-grid;place-items:center;width:23px;margin-right:1px;border-radius:var(--r-md);color:var(--text-3);cursor:help}
 .why .ic{width:14px;height:14px}.why:hover,.why[aria-describedby]{color:var(--text)}.ttip{max-width:280px}
-/* one band height everywhere (the user 2026-12-24, the table head marked A): 36 px and its line; the controls inside a
-   band are the small ones, 28 px */
-.tb,.tb.folded{padding:2px 16px;gap:0;align-content:center}.bx{gap:0}
-.bx-r{min-height:36px}.bx-r:has(>.bx-f){padding:4px 0}.bx-r:has(>.bx-f)>:is(.bx-l,.bx-n){line-height:28px}.bx-r:has(>.bx-f)>.iconbtn{margin-top:0}
-.bx .btn,.bx .pc,.tb.folded .sumr{height:28px}.bx-p{height:28px}.bx-q{line-height:28px}.bx .iconbtn,.tb.folded .iconbtn{width:28px;height:28px}.bx-r:has(>.bx-f)>.bx-e{min-height:28px;margin-left:8px}
-.rs-h{min-height:36px;padding:4px 16px}.rs-h .big{font-size:var(--fs-lg)}.rs-h .inp,.rs-h .btn{height:28px}
-.stale{min-height:36px;padding:4px 16px}.stale .btn{height:28px}
-.ft{min-height:36px;padding:4px 16px}.ft .sel,.ft .btn,.ft .iconbtn{height:28px}.ft .iconbtn{width:28px}
-.dt-b{padding:0 16px 12px}.dt .lk{min-height:36px;margin:0 -16px;padding:4px 16px;border-bottom:1px solid var(--border)}.dt .lk .inp,.dt .lk .iconbtn{height:28px}.dt .lk .iconbtn{width:28px}
-.g3>.dt .dt-f{min-height:36px;padding:4px 16px;grid-template-columns:minmax(0,1fr) 28px 28px}.dt-f .btn{height:28px}.dt-f .btn.sq{width:28px}
-.bl-h{min-height:36px;padding:4px 8px 4px 12px}.bl-h .bic{width:24px;height:24px}.bl-h .iconbtn{width:28px;height:28px}
-.bl .mt{min-height:36px;padding:4px 8px 0 12px}.bl .srch{margin:4px 12px 8px}.bl .srch .inp{height:28px}
-.bl-f{min-height:36px;padding:4px 12px;gap:2px;align-content:center}.bl-f .btn{height:28px}
+/* the checkboxes on the filters' line stand in the middle of its buttons */
+.bx-r:has(>.bx-f)>.bx-e{min-height:32px;margin-left:8px}
 /* the note strip */
 .mock{position:sticky;top:0;z-index:40;flex-wrap:wrap}.mock .btn{height:28px;font-size:var(--fs-12);padding:0 10px}.mock .seg button{min-width:26px;padding:0 7px}
 /* ---- the results as in the first interactive file (the user 2026-12-24, picture 2) ---- */
@@ -44,5 +33,5 @@
 @media (hover:none){.rs .tbl th.cc .hv{display:none}}
 @container (max-width:1330px){.rs .stk .logo{display:grid}.rs .tbl .sub{max-width:var(--sub,132px)}}
 
-@container (max-width:760px){.bx-r{flex-wrap:wrap}.bx-l{width:auto}.bx-l:empty{display:none}.bx-f,.bx-p{flex:1 1 100%}.bx-p{height:70px}.bx .btn,.bx .pc{height:32px}.rs-h .inp,.rs-h .btn,.ft .sel,.ft .iconbtn,.dt .lk .inp,.dt-f .btn{height:32px}.bx-e{flex:1 1 100%}.bx-n{margin-left:0;padding:0}.bx .btn{max-width:100%;overflow:hidden}.rs .stk{grid-template-columns:104px}.rs .stk .logo{display:none}.rs .tbl .sub{max-width:104px}}
+@container (max-width:760px){.bx-r{flex-wrap:wrap}.bx-l{width:auto}.bx-l:empty{display:none}.bx-f,.bx-p{flex:1 1 100%}.bx-p{height:70px}.bx-e{flex:1 1 100%}.bx-n{margin-left:0;padding:0}.bx .btn{max-width:100%;overflow:hidden}.rs .stk{grid-template-columns:104px}.rs .stk .logo{display:none}.rs .tbl .sub{max-width:104px}}
 @media (max-width:760px){.mock{position:static}}

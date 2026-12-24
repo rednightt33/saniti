@@ -119,3 +119,16 @@ tapi tetap pakai design skill ensure that it visually decent" (A: the table's he
 - Checked by the author: hover, focus, Escape and pick at 1920, 1384, 1152, 390, 360 and 1384 dark; the 22-step
   interaction walk; equal column gaps at six widths; no page error, no sideways scroll. At 1920 px 7 presets fit the line
   (8 before: each chip is 10 px wider with its mark).
+
+## Option B: the row heights back, no Export button (2026-12-24)
+
+The user, quoting the row heights of the round above: "ini kembalikan seperti sediakala deh", and with a picture of the
+header's Export button: "tanpa tombole export ini, tidak perlu ada".
+
+- The bands are as before the round above (filter rows 32 px controls, table toolbar 56 px, foot 49 px, the builder's
+  foot with its hint under the button again). The preset's circled "!" and its box stay, and the sentence line stays gone,
+  so the filter card is 102 px at 1920 (132 before the box) and 132 px at 1384 (152).
+- The header has no Export button. Its menu was the only place in this mockup for "Results as CSV", "Duplicate as new
+  screen", "Method and sources" and "Send to Backtest" (not available yet): the four are gone with it. "Export CSV" for
+  selected rows stays in the table's toolbar, and a saved screen is still duplicated in the Saved tab. On the real page the
+  same menu holds "Method & sources": if the mockup is applied, its new place is for the user to say.
