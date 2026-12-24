@@ -28,7 +28,7 @@
    of the public build). */
 
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
-import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
+import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, unitOf, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
 import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
@@ -380,8 +380,9 @@ const ANCHOR_MAX = 5000;
     conditional): a Pine EMA moves and seeds on the bars it is called on, so the numerator is the double EMA of the
     relative range over those bars alone (a flat stretch, a range of 0 for K sessions, freezes it), and SMI is 0 on the
     other bars. */
-export function smiV2(rel: Series, rng: Series, D: number, E: number): { smi: Series; sig: Series } {
-  const den = ema(ema(rng, D), D), called = den.map((v, i) => v !== null && pineNe(v, 0) ? i : -1).filter(i => i >= 0);   // Pine's != (PINE_EPS)
+export function smiV2(rel: Series, rng: Series, D: number, E: number, close?: ArrayLike<number>): { smi: Series; sig: Series } {
+  // Pine's != (PINE_EPS), the denominator being a price range: in the bar's price unit (unitOf; `close` left out: 1)
+  const den = ema(ema(rng, D), D), called = den.map((v, i) => v !== null && pineNe(v, 0, close ? unitOf(close[i]) : 1) ? i : -1).filter(i => i >= 0);
   const num = ema(ema(called.map(i => rel[i]), D), D), smi: Series = new Array<Num>(rel.length).fill(0);
   called.forEach((i, j) => { const v = num[j]; smi[i] = v === null ? null : 200 * v / (den[i] as number) });
   // a called bar before the numerator has seeded: Pine's na; the ternary's value is then na, and ta.ema skips it
@@ -397,7 +398,7 @@ function structureV2(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayLi
   const hh = Array.from({ length: n }, (_, i) => ext(B.H, i, true)), ll = Array.from({ length: n }, (_, i) => ext(B.L, i, false));
   const rel = hh.map((h, i) => h === null || ll[i] === null ? null : B.C[i] - (h + (ll[i] as number)) / 2);
   const rng = hh.map((h, i) => h === null || ll[i] === null ? null : h - (ll[i] as number));
-  const { smi, sig } = smiV2(rel, rng, D, E);
+  const { smi, sig } = smiV2(rel, rng, D, E, B.C);
   const out: Record<string, Series> = Object.fromEntries(PS2_OUTS.map(k => [k, new Array<Num>(n).fill(null)]));
   const highs: SwingEvent[] = [], lows: SwingEvent[] = [];
   let peak: Num = null, trough: Num = null;
@@ -603,7 +604,7 @@ export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLi
   /* a bar without its high, low or close has no SMI (the Pine's 0 before its denominator exists is for a bar with prices:
      a Pine series has no bar without them); found by the Screener generator's poison probe, which lost a field */
   const lost = (i: number) => !Number.isFinite(H[i]) || !Number.isFinite(L[i]) || !Number.isFinite(C[i]);
-  const { smi } = smiV2(rel, rng, D, E);
+  const { smi } = smiV2(rel, rng, D, E, C);
   // ... nor a bar whose K-bar window holds a bar without its high or low (its range is not known: the Pine's 0 there
   // would be a value made from no data; ERRORS M735, rc1215 A2-03, the rest of M713)
   let lastLost = -1;
@@ -785,7 +786,7 @@ function cpShape(x: any, last: number) {
   if (upper && lower) {
     let xe = bi;
     const du = cpSlope(upper), dl = cpSlope(lower);
-    if (Math.abs(du - dl) > 1e-12) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
+    if (Math.abs(du - dl) > 1e-12 * unitOf(upper.a.price)) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
     const touch = (k: 'H' | 'L') => own.find((a: any) => a.kind === k && !/^pole_/.test(a.role));
     let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
     if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
