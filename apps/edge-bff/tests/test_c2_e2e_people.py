@@ -12,6 +12,7 @@ tests of what a person sees in a real browser with EDGE_MULTIUSER on (harness: t
    reference('tickers')), so the free plan's one holding, BBCA's daily price, is not shown.
 
 Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM, and (test 3) the built Terminal page."""
+import json
 import time
 
 import pytest
@@ -115,7 +116,10 @@ def test_the_free_plans_terminal_draws_bbca_with_the_answers_phase_3c_gives_it(l
     # track guest (decision 1 of 2026-11-19; this test asked for the BBCA-alone copy of the ticker list): the ticker
     # list is the plan's whole copy now, byte for byte the list this browser keeps from the first load (its cache by
     # sha256), so it is announced and not downloaded again; a file with data per ticker still comes as the plan's copy
-    assert '/api/terminal/v1/reference/tickers' in asked, asked
+    # (UD559 step 1: it is announced in the opening's one /bundle, with every other list the page reads)
+    opening = [json.loads(c['body']) for c in live.terminal.calls[calls:] if c['path'] == '/api/terminal/v1/bundle']
+    assert len(opening) == 1 and 'tickers' in opening[0]['references'], (opening, asked)
+    assert '/api/terminal/v1/reference/tickers' not in asked, asked
     assert any(p.startswith('/api/terminal/v1/reference/brokers/cut') for p in asked), asked
     assert any(p.startswith('/api/terminal/v1/cut/BBCA/price') for p in asked), asked
     assert not [k for k in live.terminal.downloads[downloads:] if k.startswith('ref/')], 'a full reference list was downloaded'

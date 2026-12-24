@@ -1,7 +1,8 @@
 """UD199 (the user 2026-12-11: "Go with option B"), app/shell_files.py: a page's first reads start with its frame's
-document. The Screener, the Backtest and the Terminal ask at their start answers whose address they know without any
-state (not page-file indexes); each is registered beside its route (shell_files.first_read) and hinted to a session that
-holds every capability its route requires, read from the route's own dependencies (shell_files.needs_of).
+document. The Screener and the Backtest ask at their start answers whose address they know without any state (not
+page-file indexes; the Terminal's first request is one POST, which no hint can start: UD559); each is registered beside
+its route (shell_files.first_read) and hinted to a session that holds every capability its route requires, read from the
+route's own dependencies (shell_files.needs_of).
 
 - every registered first read is answered by a route that requires a capability (else it would never be hinted);
 - a first read is named only to a holder of every capability its route requires (the Screener's watchlist needs two);
@@ -39,7 +40,9 @@ def test_every_first_read_is_answered_by_a_route_that_requires_a_capability(gw):
     reads = gw.app.state.first_reads
     assert reads['screener'] == SCREENER
     assert reads['backtest'] == ['/api/v1/backtests/catalog', '/api/v1/screener/catalog']
-    assert reads['terminal'] == [f'/api/terminal/v1/reference/{n}' for n in ('tickers', 'brokers', 'logos', 'fixed_income')]
+    # UD559 step 1 (ERRORS M1043): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
+    # ask the data service for a list the page no longer reads by itself, one more of the account's queued requests
+    assert 'terminal' not in reads
     for tab, urls in reads.items():
         for url in urls:
             assert needs_of(gw.app, url), (tab, url)
@@ -58,14 +61,16 @@ def test_a_first_read_is_named_only_to_a_holder_of_every_capability_its_route_re
     assert hints(gw.app, 'screener', Holder('screener.view', WATCHLIST_VIEW)) == SCREENER
     # the Backtest names the Screener's catalog only to a session that may read it
     assert hints(gw.app, 'backtest', Holder('backtest.view')) == ['/api/v1/backtests/catalog']
-    assert hints(gw.app, 'terminal', Holder('backtest.view')) == []
 
 
 def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
-    # the Terminal: every reference list its load reads (terminal/src/data/live.ts liveData), and only those
+    # the Terminal: every reference list its load reads is one its /bundle asks for (terminal/src/data/live.ts), no more of
+    # them than terminal-api takes in one request
     live = (ROOT / 'terminal/src/data/live.ts').read_text()
-    names = {u.rsplit('/', 1)[1] for u in gw.app.state.first_reads['terminal']}
-    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == names
+    lists = re.findall(r"'([a-z_]+)'", re.search(r'export const LISTS = \[(.*?)\]', live).group(1))
+    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists)
+    api = (ROOT.parent / 'terminal-api/app/main.py').read_text()
+    assert len(lists) <= int(re.search(r'^BUNDLE_REFERENCES = (\d+)', api, re.M).group(1))
     # the Screener: what "S2: everything at once" asks (screener/src/app.ts), at the addresses its client gives them
     app_ts = (ROOT / 'screener/src/app.ts').read_text()
     start = app_ts[app_ts.index('// S2: everything at once'):app_ts.index('// S6:')]

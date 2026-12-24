@@ -159,6 +159,22 @@ class FakeTerminalApi:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def reference(self, name, caps):
+                """GET /reference/<name>, and the same answer inside a /bundle that asks for it (UD559 step 1)."""
+                if name not in fake.refs:
+                    return 404, {'error': 'unknown_reference'}
+                if caps is not None and not caps.dataset_ok('reference'):
+                    # terminal-api's refcut.py: the plan's own copy, announced in the shape of a cut
+                    refcut = terminal_api('refcut')
+                    copy, _ = refcut.encode(refcut.build(json.loads(gzip.decompress(fake.refs[name])), name, caps,
+                                                         ('price', 'broker', 'events', 'yield', 'intraday', 'reference')))
+                    sha_ = own_copy(f'reference/{name}', name, copy)
+                    doc = json.loads(gzip.decompress(copy))
+                    return 200, {'url': f'/api/terminal/v1/reference/{name}/cut?sha256={sha_}', 'sha256': sha_, 'bytes': len(copy),
+                                 'rows': len(doc[doc['columns'][0]]), 'expires_in_seconds': 0}
+                fake.objects[f'ref/{name}'] = fake.refs[name]
+                return 200, {'url': f'{BUCKET}/ref/{name}', 'sha256': sha(fake.refs[name]), 'bytes': len(fake.refs[name]), 'rows': 1}
+
             def one(self, method):
                 length = int(self.headers.get('content-length') or 0)
                 raw = self.rfile.read(length) if length else b''
@@ -186,23 +202,7 @@ class FakeTerminalApi:
                         return self.answer(404, {'error': 'no_cut'})
                     return self.answer(200, raw=body, ctype='application/gzip')
                 if method == 'GET' and route.startswith('reference/'):
-                    name = route.split('/', 1)[1]
-                    if name not in fake.refs:
-                        return self.answer(404, {'error': 'unknown_reference'})
-                    if caps is not None and not caps.dataset_ok('reference'):
-                        # terminal-api's refcut.py: the plan's own copy, announced in the shape of a cut
-                        refcut = terminal_api('refcut')
-                        copy, _ = refcut.encode(refcut.build(json.loads(gzip.decompress(fake.refs[name])), name, caps,
-                                                             ('price', 'broker', 'events', 'yield', 'intraday',
-                                                              'reference')))
-                        sha_ = own_copy(f'reference/{name}', name, copy)
-                        doc = json.loads(gzip.decompress(copy))
-                        return self.answer(200, {'url': f'/api/terminal/v1/reference/{name}/cut?sha256={sha_}',
-                                                 'sha256': sha_, 'bytes': len(copy), 'rows': len(doc[doc['columns'][0]]),
-                                                 'expires_in_seconds': 0})
-                    fake.objects[f'ref/{name}'] = fake.refs[name]
-                    return self.answer(200, {'url': f'{BUCKET}/ref/{name}', 'sha256': sha(fake.refs[name]),
-                                             'bytes': len(fake.refs[name]), 'rows': 1})
+                    return self.answer(*self.reference(route.split('/', 1)[1], caps))
                 if method == 'POST' and route == 'bundle':
                     body = json.loads(raw or b'{}')
                     ticker, out = body.get('ticker'), {}
@@ -255,7 +255,14 @@ class FakeTerminalApi:
                             out['intraday'] = {'timeframe': tf, 'locked': True, 'capability': 'terminal.dataset:intraday'}
                         else:
                             out['intraday'] = {'timeframe': tf, 'files': []}
-                    return self.answer(200, {'ticker': ticker, 'datasets': out, 'expires_in_seconds': 120})
+                    # terminal-api (main.py bundled_references): the lists asked for with the files, each as its own route
+                    # answers it, one it cannot answer marked; without the key no `references` in the answer
+                    lists = {}
+                    for name in body.get('references') or []:
+                        status, given = self.reference(name, caps)
+                        lists[name] = given if status == 200 else {'unavailable': True}
+                    return self.answer(200, {'ticker': ticker, 'datasets': out, 'expires_in_seconds': 120,
+                                             **({'references': lists} if lists else {})})
                 if method == 'GET' and route.startswith('logo/'):
                     return self.answer(404, {'error': 'no_logo'})
                 if route in fake.pages:

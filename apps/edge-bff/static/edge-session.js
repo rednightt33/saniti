@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=93658f551c2f78d05c390c82b82023c1d7cf14bdbcb38dc63bda8d66e1360c25 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=ba4caf510c2b23e72013749889a292137afd3ca91439ffdfcb92a4b16897b877 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -124,6 +124,8 @@ var EdgeSession = (() => {
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
     { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },
     { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab's at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
+    // EXEC UD559: what the next opening's first request is, so the shell can send it with the session (shared/opening-ask.ts)
+    { key: "ml.open.ask", match: "exact", area: "local", kind: "user", cache: true, where: "Shell, Terminal", what: "the request the Terminal opened with last, word for word (the ticker, its timeframe and the data sets), for each of the 8 workspace tabs used last: the shell sends it at the next opening before the page runs" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },

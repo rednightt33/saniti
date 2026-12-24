@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=3384f8be10053b36e90a59930b430303b01e320568ec24664543d48e0daa671b by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=81b89e5e2bf9e0cd3b7defb9370da68a00f47400999c7204c7a2236802e04e9c by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -30,6 +30,7 @@ var EdgeWorkspace = (() => {
     KEPT_LOADED: () => KEPT_LOADED,
     MAX_TABS: () => MAX_TABS,
     NEW: () => NEW,
+    OPENING_KEY: () => OPENING_KEY,
     OPEN_BEAT: () => OPEN_BEAT,
     OPEN_TTL: () => OPEN_TTL,
     OPEN_WINDOWS: () => OPEN_WINDOWS,
@@ -43,18 +44,25 @@ var EdgeWorkspace = (() => {
     Workspace: () => Workspace,
     accountPage: () => accountPage,
     alertChart: () => alertChart,
+    askOpening: () => askOpening,
     changeOf: () => changeOf,
     copyPairs: () => copyPairs,
     copyText: () => copyText,
     dayText: () => dayText,
+    dropEarly: () => dropEarly,
+    dropOpening: () => dropOpening,
     fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
+    keptAsk: () => keptAsk,
     mount: () => mount,
+    openEarly: () => openEarly,
     openTabs: () => openTabs,
     priceText: () => priceText,
     randomTabId: () => randomTabId,
     search: () => search,
+    tabAtLoad: () => tabAtLoad,
     tabTicker: () => tabTicker,
+    takeOpening: () => takeOpening,
     validQuote: () => validQuote,
     withOpen: () => withOpen
   });
@@ -391,6 +399,58 @@ var EdgeWorkspace = (() => {
     return { alert: typeof a.alert_id === "string" ? a.alert_id : "", ticker: a.ticker, tf: TF.test(tf) ? tf : null, layout: layoutOf(a.conditions) };
   }
 
+  // shared/opening-ask.ts
+  var OPENING_KEY = "ml.open.ask";
+  var OPENING_URL = "/api/terminal/v1/bundle";
+  var TEXT = 2e3;
+  var HOLD_MS = 2e4;
+  var keptOf = (raw) => {
+    try {
+      const o = JSON.parse(raw || "null");
+      return Array.isArray(o?.asks) && o.v === 1 ? o.asks.filter((a) => Array.isArray(a) && typeof a[0] === "string" && typeof a[1] === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  function keptAsk(raw, tab, ticker = null) {
+    const body = keptOf(raw).find((a) => a[0] === tab)?.[1];
+    if (!body || body.length > TEXT) return null;
+    try {
+      const o = JSON.parse(body);
+      return typeof o?.ticker === "string" && (!ticker || o.ticker === ticker) ? body : null;
+    } catch {
+      return null;
+    }
+  }
+  var held = null;
+  function askOpening(body, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
+    held = { body, at: now(), answer: f(OPENING_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      body,
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }
+    }).then((r) => r.ok ? r : null, () => null) };
+  }
+  function takeOpening(body, now = () => Date.now()) {
+    const h = held;
+    if (!h || h.body !== body || now() - h.at > HOLD_MS) return null;
+    held = null;
+    return h.answer;
+  }
+  var dropOpening = () => {
+    held = null;
+  };
+  var HELD = "data-held";
+  var GO = "edge-go";
+  function letGo(f) {
+    f.removeAttribute(HELD);
+    try {
+      const w = f.contentWindow;
+      w.dispatchEvent(new w.Event(GO));
+    } catch {
+    }
+  }
+
   // shared/workspace-tabs.ts
   var MAX_TABS = 8;
   var KEPT_LOADED = MAX_TABS;
@@ -701,6 +761,42 @@ var EdgeWorkspace = (() => {
       }
     });
   }
+  var early = null;
+  function hostOf(doc) {
+    const host = doc.createElement("div");
+    host.className = "app edge-ws";
+    host.setAttribute("data-ws", "off");
+    host.innerHTML = '<div class="ws-strip"></div><div class="ws-stage"></div>';
+    doc.body.appendChild(host);
+    return host;
+  }
+  function tabAtLoad(saved, page, sym) {
+    try {
+      const m = new Workspace(() => true, (p) => p === page);
+      if (!saved || !m.restore(JSON.parse(saved))) return null;
+      const t = m.find(page, sym);
+      return t && !t.from ? { id: t.id, sym: t.sym } : null;
+    } catch {
+      return null;
+    }
+  }
+  function openEarly(tab, src, doc = document) {
+    if (early || doc.querySelector(".edge-ws")) return;
+    const host = hostOf(doc), frame = doc.createElement("iframe"), url = new URL(src, location.href).href;
+    frame.className = "terminal-frame ws-frame";
+    frame.setAttribute(HELD, "");
+    frame.setAttribute("inert", "");
+    frame.setAttribute("aria-hidden", "true");
+    frame.src = url;
+    host.querySelector(".ws-stage").appendChild(frame);
+    early = { host, frame, tab, src: url };
+  }
+  function dropEarly() {
+    if (!early) return;
+    early.frame.remove();
+    if (early.host.getAttribute("data-ws") === "off" && !early.host.querySelector(".ws-tabs")) early.host.remove();
+    early = null;
+  }
   function mount(link, doc = document) {
     const W = link.words;
     const pageInfo = (key) => link.pages().find((p) => p.key === key);
@@ -708,14 +804,10 @@ var EdgeWorkspace = (() => {
     const frames = /* @__PURE__ */ new Map();
     const frameUrl = /* @__PURE__ */ new Map();
     let shown = false, destroyed = false;
-    const host = doc.createElement("div");
-    host.className = "app edge-ws";
-    host.setAttribute("data-ws", "off");
-    host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
+    const host = early?.host ?? hostOf(doc);
+    host.querySelector(".ws-strip").innerHTML = `<div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
     <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button>
-    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button></div>
-    <div class="ws-stage"></div>`;
-    doc.body.appendChild(host);
+    <button type="button" class="ws-room-pin" data-room-pin="tabs" aria-pressed="false" aria-label="${esc(W.pinTabs)}" title="${esc(W.pinTabs)}">${link.pinIcon || ""}</button>`;
     const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");
     const loadBox = doc.createElement("div");
     loadBox.className = "ws-load";
@@ -864,9 +956,11 @@ var EdgeWorkspace = (() => {
       }
       const cur = model.current;
       if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
-        const f = doc.createElement("iframe"), src = srcOf(cur);
+        const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
+        if (started) early = null;
+        const f = started ?? doc.createElement("iframe");
         f.className = "terminal-frame ws-frame";
-        f.src = src;
+        if (!started) f.src = src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
         if (cur.from) f.dataset.from = cur.from;
@@ -874,7 +968,7 @@ var EdgeWorkspace = (() => {
         if (offered.length) f.dataset.copies = copyText(offered.map((t) => [t.id, t.from]));
         const id = cur.id;
         starting.add(id);
-        f.addEventListener("load", () => {
+        const loaded = () => {
           watchFrame(f, id);
           painted(f, id);
           if (!pageLoaded(f)) return;
@@ -887,11 +981,17 @@ var EdgeWorkspace = (() => {
           }
           if (giveCopies()) changed = true;
           if (changed) persist();
-        });
-        stage.appendChild(f);
+        };
+        f.addEventListener("load", loaded);
+        if (!started) stage.appendChild(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
+        if (started) {
+          letGo(f);
+          if (settled(f)) loaded();
+        }
       }
+      if (shown) dropEarly();
       for (const [id, f] of frames) {
         const on = shown && id === model.active;
         f.classList.toggle("on", on);
@@ -933,6 +1033,13 @@ var EdgeWorkspace = (() => {
         done();
       }
     }
+    const settled = (f) => {
+      try {
+        return pageLoaded(f) && f.contentDocument.readyState === "complete";
+      } catch {
+        return false;
+      }
+    };
     const pageLoaded = (f) => {
       try {
         return f.contentWindow.location.href !== "about:blank";
@@ -1447,6 +1554,7 @@ var EdgeWorkspace = (() => {
         host.remove();
         frames.clear();
         frameUrl.clear();
+        if (early?.host === host) early = null;
         view.removeEventListener("keydown", onKey);
         clearInterval(beatTimer);
         removeEventListener("pagehide", leave);

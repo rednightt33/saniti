@@ -114,7 +114,8 @@ SHELL = r"""
   const S = window.__shell = { seen: [], frame: [] };
   const tick = () => { requestAnimationFrame(tick);
     for (const s of ['.side-nav', '.ws-strip']) if (on(s) && !S.seen.some(x => x[0] === s)) S.seen.push([s, Math.round(performance.now())]);
-    const f = document.querySelector('iframe.terminal-frame'); if (!f) return;
+    // the frame a person can see: one held while the session is read (UD559 step 3) is laid out before the shell is
+    const f = document.querySelector('iframe.terminal-frame'); if (!f || getComputedStyle(f).visibility === 'hidden') return;
     const r = f.getBoundingClientRect(), b = [r.left, r.top, r.width, r.height].map(Math.round).join(' ');
     if (S.frame[S.frame.length - 1] !== b) S.frame.push(b) };
   requestAnimationFrame(tick);
@@ -156,6 +157,7 @@ NO_VIEW = {
     'ml.layout.': 'the name on the Layout button and which layout the drawings belong to: '
         'test_a_saved_layout_opens_with_its_name_and_drawings',
     'ml.drawings.': 'drawings kept while the account cannot be reached; the account\'s own as ml.layout.',
+    'ml.open.ask': 'the request the page sent last, sent earlier the next time: no setting (test_opening_ahead_browser.py)',
     'ml.win.': 'the places of floating windows, which open on a click', 'ml.winst.': 'as ml.win.',
 }
 
@@ -344,7 +346,7 @@ def test_a_paid_account_from_its_first_paint(live, chromium, kept):
 
 def kept_settings():
     """the settings the Terminal keeps in localStorage, from the storage registry's own lines"""
-    rows = re.findall(r"^\s*\{ key:'([^']+)', match:'(exact|prefix)', area:'local', .*?where:'(Terminal[^']*)'", (ROOT / 'shared' / 'edge-session.ts').read_text(), re.M)
+    rows = re.findall(r"^\s*\{ key:'([^']+)', match:'(exact|prefix)', area:'local', .*?where:'([^']*Terminal[^']*)'", (ROOT / 'shared' / 'edge-session.ts').read_text(), re.M)
     return [(key, match) for key, match, _ in rows if key.startswith(('ml.', 'mc.'))]
 
 

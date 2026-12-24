@@ -58,6 +58,7 @@ import { alertLayoutFirst, initLayouts, layoutAgainFirst, openLayoutId } from '.
 import { alertsApi } from './data/alertsApi';
 import { drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
+import { whenLetGo } from '../../shared/opening-ask';
 import { holdView, settleView, showView } from './app/firstView';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
@@ -500,4 +501,6 @@ async function liveRebuild(): Promise<boolean> {
   }
 }
 
-boot();
+/* EXEC UD559 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and
+   reads and asks nothing until the shell lets it go (shared/opening-ask.ts); every other page starts at once */
+whenLetGo(boot);

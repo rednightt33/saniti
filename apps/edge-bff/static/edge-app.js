@@ -3570,7 +3570,7 @@ function App() {
     onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
@@ -3646,12 +3646,13 @@ function App() {
         setPath(`/${page}`); setLoc(routeLocation().pathname + routeLocation().search);
     };
     onLifecycle(viewRecord, "workspace", () => {
+        if (checked && !wsWanted && typeof EdgeWorkspace !== "undefined") EdgeWorkspace.dropEarly();          // UD559: no tabs here (a visitor, a phone, /mfa)
         if (!wsWanted) return;
         workspace = EdgeWorkspace.mount(wsLink); wsCause = "load";
         updateValue(viewRecord, "wsTick", n => n + 1);
         // a sign-out or another user: the saved tabs go too (the registry cleared them; nothing may write them again)
         return () => { const now = Edge.auth?.owner_key || Edge.auth?.login || ""; workspace?.destroy(!Edge.auth || now !== who); workspace = null; };
-    }, [wsWanted, who]);
+    }, [wsWanted, who, checked]);
     // the address chose a page: the tabs show it (a page of the rail), or hide while the shell shows its own page
     onLifecycle(viewRecord, "workspace-follow", () => {
         if (!workspace) return;
@@ -3827,6 +3828,33 @@ const alertNotices = (() => {
     // the Alerts page marked the log read: the dot follows on the next route change
     addEventListener("popstate", () => { if (source) readUnread(); });
     return { start, readUnread, dot, unread: () => unread };
+})();
+
+/* EXEC UD559 steps 2 and 3 (the user 2026-12-24, on how EDGE loads: "proses yang bisa diefisiensikan dari sisi bagaimana site di
+   load supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"; shared/opening-ask.ts). A page load at
+   the Terminal, for the tab it will show (EdgeWorkspace.tabAtLoad; without the tabs, the Terminal's page has no id):
+   - before the session read answered, in a browser whose last session was an account's (the mark lastLogin): the tab's
+     frame starts to load, held and invisible (openEarly). No session, a session that still waits for the authenticator, or
+     another account than the mark's: it is dropped. The tabs take it once they show that tab, else drop it;
+   - with the session, for an account whose plan opens the Terminal: the first request that tab's page sent last time is
+     sent (askOpening), so the figures travel while the page starts; the page takes the answer when it asks the same.
+   App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
+const openingAhead = (() => {
+    const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+    const here = routeLocation(), sym = new URLSearchParams(here.search).get("s");
+    if (here.pathname !== "/terminal" || typeof EdgeWorkspace === "undefined") return read();
+    const tick = sym && TICKER_RE.test(sym) ? sym : null, tabs = wideScreen() ? stored(EdgeWorkspace.WS_KEY) : null;
+    const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;
+    const mark = () => window.EdgeSession?.lastLogin?.() || "", was = mark();
+    if (tab && was && was !== window.EdgeSession.GUEST_IDENTITY) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
+    return read().then(session => {
+        if (!session || session.access?.next || mark() !== was) EdgeWorkspace.dropEarly();
+        if (session && !session.access?.next && tabOpens("terminal") && (tab || !tabs)) {
+            const text = EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick);
+            if (text) EdgeWorkspace.askOpening(text, session.csrf_token);
+        }
+        return session;
+    });
 })();
 
 refresh();

@@ -19,7 +19,9 @@ Two mechanisms, both for every page of EDGE:
    - a page frame's document: its page's first reads (`first_read`): the index of each page-file family the page reads
      (app/pages.py `routes`), and the fixed-address answers a page asks at its start whatever its state (UD199, the user
      2026-12-11: "Go with option B": the Backtest's catalogs, the Screener's catalog, universe, saved items and
-     watchlist, the Terminal's reference lists), each only for a session that holds every capability its route requires.
+     watchlist), each only for a session that holds every capability its route requires. The Terminal's reference lists
+     were hinted too until UD559 (2026-12-24): they come with its first request now, which the shell sends
+     (shared/opening-ask.ts), so four of the account's five queued requests of an opening are gone (ERRORS M1043).
      A hint is used only by a request the same in address, method and credentials, and not by a conditional one (measured
      in Chromium, scratchpad `hint2/`: a page sending its own If-None-Match makes two requests), so a first read is a plain
      GET; a page that keeps its own copy reads the answer's ETag (screener/src/api/live.ts `conditional`).
