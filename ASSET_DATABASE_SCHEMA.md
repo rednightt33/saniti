@@ -43,7 +43,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **A missing candle** means no trade in that period on that exchange. It is not filled.
 - **The switch between exchanges** (`asset_venue.used_to` of the prefix) is at 00:00 UTC of the primary's first full day. A coin that
   the user moved later has one more switch (`former`, `used_to`). `stitch_status`: `ok` gap up to 2 %, `flagged` above 2 % and used, `held` above 50 % and not loaded.
-- **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1028). For coins that changed their
+- **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1032). For coins that changed their
   name (S, A, KAIA, POL) the older history is the coin's own and stays.
 
 ## Changing it

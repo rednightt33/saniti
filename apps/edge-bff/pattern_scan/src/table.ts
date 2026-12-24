@@ -1,12 +1,12 @@
 /* EXEC-CHART-PATTERNS F3: the Patterns table (mockup v8; UI_TABLES_LAYOUT.md T1 equal gaps with text columns on the left,
-   shared/table-fit.ts gapExtrasLR; T2 whole rows; T5 the selected row; T9 sortable heads, several keys by default,
+   shared/table-fit.ts evenGaps; T2 whole rows; T5 the selected row; T9 sortable heads, several keys by default,
    shared/table-sort.ts; T11 one Tab stop, shared/table-rove.ts). PAGE_PERFORMANCE rule 4: over 160 rows only the rows in view
    (and a margin) are drawn, the column widths and the scroll height kept; rule 3: a selection changes two rows' classes, a
    scroll draws the window's rows, a sort the body (the widths stay: they follow the set of rows, not its order).
    PS-R6 (the user 2026-12-18): a click on a row or Enter on it chooses it (the page brings the chart into view); the arrow
    keys move between the rows inside the list's own box and never move the page. PS-R11: no default-order sentence under
    the title; the line "Ranked by … · Clear sort" shows while the person has sorted (T9). */
-import { equalWidth, gapExtrasLR, median } from '../../shared/table-fit.ts';
+import { evenGaps, median, roomsOf, setGaps, type Col } from '../../shared/table-fit.ts';
 import { stepOf } from '../../shared/table-rove.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { cmpKey, COL, colName, COLS, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
@@ -71,7 +71,7 @@ export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): vo
 export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks) {
   /** CP77: the shorter heads shown (the columns do not fit the box with the whole ones) */
   let short = false;
-  let rows: Row[] = [], keys: SortKey[] = [], sel: string | null = null, setSig = '', widths: number[] | null = null, extras: number[] | null = null, virt = false, i0 = 0, i1 = 0, empty = '';
+  let rows: Row[] = [], keys: SortKey[] = [], sel: string | null = null, setSig = '', widths: number[] | null = null, fitted: ReturnType<typeof evenGaps> | null = null, virt = false, i0 = 0, i1 = 0, empty = '';
   const sorted = (all: Row[]) => (keys.length ? orderRows(all, keys, cmpKey, defaultCmp) : all.slice().sort(defaultCmp));
   const head = () => `<thead><tr>${COLS.map(c => { const i = keys.findIndex(x => x.k === c.k), m = sortMark(keys, c.k);
     return `<th class="${c.l ? 'l' : ''}${i >= 0 ? ' on' : ''}" data-k="${c.k}" tabindex="0" aria-sort="${i < 0 ? 'none' : keys[i].dir < 0 ? 'descending' : 'ascending'}" title="${esc(c.s ? `${c.h}: ${c.tip}. Sort by it` : `Sort by ${c.h}`)}">${esc(short && c.s ? c.s : c.h)}<span class="ar" aria-hidden="true">${m.trim()}</span></th>` }).join('')}</tr></thead>`;
@@ -93,7 +93,6 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
      (CP77); the width left over goes into the gaps so that a typical row shows equal gaps. Narrower than the columns: the
      name line and the padding give way in turn, then the table's dense size, then the pattern's name (CP77, above;
      EXEC-REFINE-23DEC D14: the dense size before a cut name) */
-  let pad = PADX;
   /* The widths follow the whole set of rows, not the rows drawn when they are measured (EXEC-REFINE-23DEC, KS-01): a long list
      draws its window only, and a sort or a scroll brings rows whose cells are wider ("Awaiting" lost its last letter). For each
      column the rows with the widest texts (measured in the table's font, the same text once) are drawn in a body of their own
@@ -125,8 +124,8 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const tb = document.createElement('tbody'); tb.setAttribute('aria-hidden', 'true'); tb.style.visibility = 'hidden'; tb.innerHTML = [...want].map(rowHtml).join(''); t.appendChild(tb); return tb;
   }
   /** the columns as the table is drawn now (its size, dense or not): each column's cells, and for a set of head labels each
-      head on one line in the weight of a sorted head with the room of the widest sort mark (" ▼3" as this browser draws it,
-      T9) */
+      head on one line in the weight of a sorted head; the widest sort mark (" ▼3" as this browser draws it) stands in the room
+      after it (T9) */
   function measure(drawn: HTMLTableRowElement[], far: HTMLTableRowElement[]) {
     t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
     t.style.setProperty('--nm', NAME_MAX + 'px'); t.style.setProperty('--px', PADX + 'px');
@@ -137,7 +136,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const fonts = ths.map(h => { const f = getComputedStyle(h); return `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}` });
     const sample = drawn.slice(0, 200), wf = COLS.map((_, i) => Math.max(0, ...far.map(r => ink(r.cells[i])))), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const p90 = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[Math.floor(q.length * 0.9)] ?? 0 };
-    const med = ws.map(v => median(v)), cells = ws.map((v, i) => (COLS[i].k === 'tk' ? p90(v) : Math.max(wf[i], ...v)));
+    const med = ws.map(v => median(v)), inks = [...sample.map((_, j) => ws.map(v => v[j])), ...far.map(r => COLS.map((_, i) => ink(r.cells[i])))], cells = ws.map((v, i) => (COLS[i].k === 'tk' ? p90(v) : Math.max(wf[i], ...v)));
     // the two text columns as they give way: the ticker's cell (logo, ticker, the name line at most nm px) and the pattern's
     const iTk = COLS.findIndex(c => c.k === 'tk'), iPat = COLS.findIndex(c => c.k === 'pat');
     const tkRows = sample.map(r => { const c = r.cells[iTk], d = c.querySelector('.tkc > div'), lo = c.querySelector('.tkc')?.getBoundingClientRect().left ?? 0;
@@ -146,13 +145,18 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const patInk = Math.ceil(Math.max(0, ...[...sample, ...far].map(r => { const c = r.cells[iPat], g = c.querySelector('svg'), tx = [...c.childNodes].find(x => x.nodeType === 3);
       if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return q.right - (g ? g.getBoundingClientRect().left : q.left) })));
     return (labels: string[]) => {
-      const hw = labels.map((l, i) => { cx.font = fonts[i]; return Math.ceil(cx.measureText(l).width) + mark });
+      const hw = labels.map((l, i) => { cx.font = fonts[i]; return Math.ceil(cx.measureText(l).width) });
       const own = cells.map((v, i) => Math.ceil(Math.max(hw[i], v)));
       const tkW = (nm: number) => Math.ceil(Math.max(hw[iTk], p90(tkRows.map(x => x.lead + Math.max(x.b, Math.min(x.nm, nm))))));
       const patW = (pc: number) => Math.ceil(Math.max(hw[iPat], Math.min(patInk, pc)));
       const colW = (nm: number, pc: number) => own.map((v, i) => (i === iTk ? tkW(nm) : i === iPat ? patW(pc) : v));
-      const sumOf = (nm: number, px: number, pc: number) => colW(nm, pc).reduce((a, v) => a + v, 0) + 2 * EDGE + (2 * COLS.length - 2) * px;
-      return { med, patInk, colW, sumOf };
+      /* UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; T1, KS-40): the room between two columns is what the texts
+         that stand side by side need (a row's two cells; two heads, the first one's sort mark between them, T9), not the two
+         widest of different rows; a long list draws a part of its rows: 4 px at least stay between any two of its texts */
+      const least = (nm: number, px: number, pc: number) => { const cols = colW(nm, pc).map((max, i): Col => ({ max, med: Math.min(med[i], max), side: COLS[i].l ? 'l' : 'r' }));
+        return { cols, o: { lead: EDGE, tail: Math.max(EDGE, mark + 1), after: mark, room: roomsOf(cols, hw, inks, 2 * px, mark + 3).map(x => Math.max(x, virt ? 4 : 0)) } } };
+      const sumOf = (nm: number, px: number, pc: number) => { const q = least(nm, px, pc); return evenGaps(q.cols, 0, q.o).least };
+      return { med, patInk, least, sumOf };
     };
   }
   type Model = ReturnType<ReturnType<typeof measure>>;
@@ -189,29 +193,22 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     if (sh !== short) { short = sh; [...(t.tHead as HTMLTableSectionElement).rows[0].cells].forEach((h, i) => { if (h.firstChild) h.firstChild.textContent = short ? brief[i] : whole[i] }); notesLine() }
     // still wider than the box (a phone): the columns keep their own widths and the table scrolls sideways in its box (T1)
     const { nm, px, pc } = P || { nm: NAME_MAX, px: PADX, pc: Infinity };
-    pad = px; t.style.setProperty('--nm', nm + 'px'); t.style.setProperty('--px', px + 'px');
-    const pl = COLS.map((_, i) => (i === 0 ? EDGE : px)), pr = COLS.map((_, i) => (i === n - 1 ? EDGE : px));
-    const w = M.colW(nm, pc).map((v, i) => v + pl[i] + pr[i]), sum = w.reduce((a, b) => a + b, 0);
-    // the medians as the cells will show them (a name line or a pattern's name cut to its column)
-    const medS = M.med.map((m, i) => Math.min(m, w[i] - pl[i] - pr[i]));
-    const ex = W - sum > 0.5 ? gapExtrasLR(w, medS, left, W - sum, pl, pr) : w.map(() => 0);
-    widths = w.map((v, i) => v + ex[i]); extras = ex;
+    t.style.setProperty('--nm', nm + 'px'); t.style.setProperty('--px', px + 'px');
+    // what the box is wider goes to the narrowest gaps: a typical row's gaps are as equal as the box allows (UD540 A)
+    const { cols, o } = M.least(nm, px, pc), g = evenGaps(cols, P ? W : 0, o), sum = g.w.reduce((a, b) => a + b, 0);
+    widths = g.w; fitted = g;
     // whether equal gaps fit, and whether the columns fit at all (narrower, the table scrolls sideways in its box): the look check reads them
-    tw.dataset.eq = W + 0.5 >= equalWidth(w, medS, left, pl, pr) ? '1' : '0'; tw.dataset.fits = W + 0.5 >= sum ? '1' : '0';
+    tw.dataset.eq = W + 0.5 >= evenGaps(cols, 0, o).need ? '1' : '0'; tw.dataset.fits = W + 0.5 >= sum ? '1' : '0';
     tw.dataset.give = `${nm},${px},${Number.isFinite(pc) ? pc : ''}${t.classList.contains('dense') ? ',dense' : ''}`;
-    // the free width each column took (the look check: a gap wider than the others took none, its head or its widest cell sets it)
-    tw.dataset.ex = ex.map(x => x.toFixed(1)).join(',');
+    // the free width each gap took, on the column it follows or leads (the look check: a gap wider than the others took none, its
+    // head or its widest cell sets it)
+    { const least = evenGaps(cols, 0, o).gap, ex = cols.map(() => 0); g.gap.forEach((v, i) => { const c = !left[i + 1] ? i + 1 : left[i] ? i : -1; if (c >= 0) ex[c] += v - least[i] }); tw.dataset.ex = ex.map(x => x.toFixed(1)).join(',') }
     apply();
   }
   function apply() {
-    if (!widths) return;
+    if (!widths || !fitted) return;
     t.querySelector(':scope > colgroup')?.remove();
-    const cg = document.createElement('colgroup'); cg.innerHTML = widths.map(x => `<col style="width:${x.toFixed(2)}px">`).join(''); t.prepend(cg);
-    t.style.tableLayout = 'fixed'; t.style.width = widths.reduce((a, b) => a + b, 0).toFixed(2) + 'px';
-    // a head stays out of the gap its column holds (on one line in its column, CP77): a text column's gap is on its right, a figure's on its left
-    const ths = t.tHead ? [...t.tHead.rows[0].cells] : [];
-    ths.forEach((h, i) => { const l = !!COLS[i].l, e = extras?.[i] || 0;
-      h.style.paddingLeft = ((i === 0 ? EDGE : pad) + (l ? 0 : e)).toFixed(2) + 'px'; h.style.paddingRight = ((i === COLS.length - 1 ? EDGE : pad) + (l ? e : 0)).toFixed(2) + 'px' });
+    setGaps(t, fitted); t.style.tableLayout = 'fixed'; t.style.width = widths.reduce((a, b) => a + b, 0).toFixed(2) + 'px';
   }
   /* T2: whole rows, 5 to 12 of them (the rows are 44 px, the head as laid out) */
   function height() {

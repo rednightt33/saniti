@@ -1,0 +1,26 @@
+/* UD540 A (EXEC-REFINE-23DEC, the user 2026-12-24: "3A"; UI_TABLES_LAYOUT.md T1): the room each cell of an evened table keeps
+   at its two sides, from the table's own --l1.. and --r1.. (shared/table-fit.ts setGaps). A page's cells read them:
+   padding:0 var(--pr,<its own>) 0 var(--pl,<its own>) where its own rule is the stronger one. A cell across several columns
+   (an empty list's sentence) has none. */
+.evg{table-layout:fixed}
+.evg>*>tr>:not([colspan]){padding-left:var(--pl);padding-right:var(--pr)}
+.evg>*>tr>:not([colspan]):nth-child(1){--pl:var(--l1);--pr:var(--r1)}
+.evg>*>tr>:not([colspan]):nth-child(2){--pl:var(--l2);--pr:var(--r2)}
+.evg>*>tr>:not([colspan]):nth-child(3){--pl:var(--l3);--pr:var(--r3)}
+.evg>*>tr>:not([colspan]):nth-child(4){--pl:var(--l4);--pr:var(--r4)}
+.evg>*>tr>:not([colspan]):nth-child(5){--pl:var(--l5);--pr:var(--r5)}
+.evg>*>tr>:not([colspan]):nth-child(6){--pl:var(--l6);--pr:var(--r6)}
+.evg>*>tr>:not([colspan]):nth-child(7){--pl:var(--l7);--pr:var(--r7)}
+.evg>*>tr>:not([colspan]):nth-child(8){--pl:var(--l8);--pr:var(--r8)}
+.evg>*>tr>:not([colspan]):nth-child(9){--pl:var(--l9);--pr:var(--r9)}
+.evg>*>tr>:not([colspan]):nth-child(10){--pl:var(--l10);--pr:var(--r10)}
+.evg>*>tr>:not([colspan]):nth-child(11){--pl:var(--l11);--pr:var(--r11)}
+.evg>*>tr>:not([colspan]):nth-child(12){--pl:var(--l12);--pr:var(--r12)}
+.evg>*>tr>:not([colspan]):nth-child(13){--pl:var(--l13);--pr:var(--r13)}
+.evg>*>tr>:not([colspan]):nth-child(14){--pl:var(--l14);--pr:var(--r14)}
+.evg>*>tr>:not([colspan]):nth-child(15){--pl:var(--l15);--pr:var(--r15)}
+.evg>*>tr>:not([colspan]):nth-child(16){--pl:var(--l16);--pr:var(--r16)}
+.evg>*>tr>:not([colspan]):nth-child(17){--pl:var(--l17);--pr:var(--r17)}
+.evg>*>tr>:not([colspan]):nth-child(18){--pl:var(--l18);--pr:var(--r18)}
+.evg>*>tr>:not([colspan]):nth-child(19){--pl:var(--l19);--pr:var(--r19)}
+.evg>*>tr>:not([colspan]):nth-child(20){--pl:var(--l20);--pr:var(--r20)}

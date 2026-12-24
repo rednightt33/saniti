@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=538a3d7dbf56817c419982845eff1a1188c5f458e36a3978f6b197b2dadc3ae0 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=3384f8be10053b36e90a59930b430303b01e320568ec24664543d48e0daa671b by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -255,7 +255,12 @@ var EdgeWorkspace = (() => {
   var GRID_KEY = "ml.grid";
   var CELL_SPACE = "mc.";
   var CELL_PART = /^[1-9]\.[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
-  var isTabSetting = (key) => !!key && (key === GRID_KEY || key.startsWith(CELL_SPACE));
+  var LAYOUT_OPEN = "ml.layout.active";
+  var LAYOUT_WITH = "ml.layout.with";
+  var LAYOUT_AUTOSAVE = "ml.layout.autosave";
+  var LAYOUT_SAVED = ["ml.layout.base", "ml.layout.gridbase", "ml.layout.rebase"];
+  var CHART_HERE = ["ml.flow.collapsed", "ml.flow.h", "ml.flow.ratio"];
+  var isTabSetting = (key) => !!key && (key === GRID_KEY || key.startsWith(CELL_SPACE) || key === LAYOUT_OPEN || key === LAYOUT_WITH);
   var isRec = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   var parsed = (raw) => {
     try {
@@ -281,23 +286,50 @@ var EdgeWorkspace = (() => {
     }
     return out;
   }
-  function accountText(tabs, active, on, set, at, max = ACCOUNT_BYTES) {
+  var LAYOUT_ID = /^lay_[0-9a-f]{32}$/;
+  var BESIDE = [LAYOUT_WITH, LAYOUT_AUTOSAVE, ...CHART_HERE];
+  function layoutOpen(get) {
+    const a = parsed(get(LAYOUT_OPEN));
+    if (!a || typeof a.id !== "string" || !LAYOUT_ID.test(a.id) || typeof a.name !== "string") return null;
+    const set = {};
+    for (const key of BESIDE) {
+      const v = get(key);
+      if (v !== null) set[key] = v;
+    }
+    return { id: a.id, name: a.name, set };
+  }
+  function layoutBack(a) {
+    if (a.lay === void 0) return [];
+    const saved = LAYOUT_SAVED.map((key) => [key, null]);
+    if (!a.lay) return [[LAYOUT_OPEN, null], [LAYOUT_WITH, null], ...saved];
+    const { id, name, set } = a.lay;
+    return [[LAYOUT_OPEN, JSON.stringify({ id, name })], ...BESIDE.map((key) => [key, typeof set[key] === "string" ? set[key] : null]), ...saved];
+  }
+  function accountText(tabs, active, on, set, at, lay = null, max = ACCOUNT_BYTES) {
     const mid = Math.max(0, tabs.findIndex((t) => t.id === active));
     const near = tabs.map((t, i) => [t.id, Math.abs(i - mid)]).sort((a, b) => a[1] - b[1]).map(([id]) => id).filter((id) => set[id]);
     for (let n = near.length; ; n--) {
       const kept = new Set(near.slice(0, n));
-      const text = JSON.stringify({ v: 1, at, on, active, tabs, set: Object.fromEntries(tabs.filter((t) => kept.has(t.id)).map((t) => [t.id, set[t.id]])) });
+      const text = JSON.stringify({ v: 1, at, on, active, tabs, lay, set: Object.fromEntries(tabs.filter((t) => kept.has(t.id)).map((t) => [t.id, set[t.id]])) });
       if (n === 0 || bytes(text) <= max) return text;
     }
   }
   function readAccount(text) {
     const o = parsed(text);
     if (!o || o.v !== 1 || !Array.isArray(o.tabs)) return null;
-    return { v: 1, at: Number.isFinite(o.at) ? o.at : 0, on: o.on === true, active: typeof o.active === "string" ? o.active : null, tabs: o.tabs.filter(isRec), set: isRec(o.set) ? o.set : {} };
+    return {
+      v: 1,
+      at: Number.isFinite(o.at) ? o.at : 0,
+      on: o.on === true,
+      active: typeof o.active === "string" ? o.active : null,
+      tabs: o.tabs.filter(isRec),
+      set: isRec(o.set) ? o.set : {},
+      ...o.lay === null ? { lay: null } : isRec(o.lay) && typeof o.lay.id === "string" && LAYOUT_ID.test(o.lay.id) && typeof o.lay.name === "string" ? { lay: { id: o.lay.id, name: o.lay.name, set: isRec(o.lay.set) ? o.lay.set : {} } } : {}
+    };
   }
   function signature(text) {
     const a = readAccount(text);
-    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set]) : "";
+    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set, a.lay ?? null]) : "";
   }
   function settingsBack(a, ids, grid, now) {
     const out = [], was = parsed(grid) || {}, tabs = isRec(was.tabs) ? { ...was.tabs } : {};
@@ -697,6 +729,7 @@ var EdgeWorkspace = (() => {
       if (!a) return null;
       const tabs = a.tabs.filter((t) => t.page === NEW || typeof t.page === "string" && !!pageInfo(t.page) && link.framed(t.page));
       for (const [settingKey, value] of settingsBack(a, tabs.map((t) => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+      for (const [settingKey, value] of layoutBack(a)) value === null ? localStorage.removeItem(settingKey) : localStorage.setItem(settingKey, value);
       return { v: 1, tabs, active: a.active, recent: [] };
     }
     try {
@@ -731,7 +764,7 @@ var EdgeWorkspace = (() => {
     };
     const accountNow = () => {
       const s = model.save();
-      return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter((t) => t.page === link.tickerPage).map((t) => t.id)), Object.keys(localStorage), (settingKey) => localStorage.getItem(settingKey)), Date.now());
+      return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter((t) => t.page === link.tickerPage).map((t) => t.id)), Object.keys(localStorage), (settingKey) => localStorage.getItem(settingKey)), Date.now(), layoutOpen((settingKey) => localStorage.getItem(settingKey)));
     };
     let accountTimer = 0, accountSig = null;
     const keepOnAccount = (always = false) => {

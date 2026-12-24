@@ -7,6 +7,7 @@
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/watchlist.css';
+import '../../../shared/even-gaps.css';
 import { start } from '../../src/app.ts';
 import { WatchlistError } from '../../src/api.ts';
 import type { CreateBody, Limit, StocksFile, WList, WatchlistApi } from '../../src/types.ts';

@@ -2640,6 +2640,9 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-hr{grid-column:1/-1;height:1px;margin:6px 0 4px;background:var(--border)}
 .al-note{display:flex;gap:8px;padding:8px 10px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12px;line-height:1.45}
 .al-note svg{flex:none;margin-top:1px;color:var(--text-3)}
+/* EXEC-REFINE-23DEC UD541 A: the date an alert keeps for a line that starts at the first candle in view (the agreed picture's
+   green box) */
+.al-note.al-starts{background:color-mix(in srgb,var(--up) 10%,transparent);color:var(--text)}.al-note.al-starts svg{width:16px;height:16px;color:var(--up)}.al-note.al-starts b{font-weight:600}
 /* the delivery rows: their value as text with a chevron (.setv) */
 .idlg button.idlg-in.al-pick.al-setv,.idlg .al-msgbtn.al-setv{display:inline-flex;align-items:center;gap:4px;width:auto;max-width:100%;min-width:0;height:auto;min-height:28px;
   padding:0 6px;margin-left:-6px;border:0;border-radius:6px;background:none;box-shadow:none;font:500 13px var(--sans);color:var(--text);text-align:left;justify-self:start}

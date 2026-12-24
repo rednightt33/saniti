@@ -42,6 +42,7 @@
   two-line heads); D12, D19, D22, D25, D26 and D18 pictured beside their mockups. The live site stays `6c739f7f`.
 - **Not moved:** backtest-worker and alert-worker (CLI uploads; the project token is refused): their figures are the same, they show
   the "Alpha" names until their next upload.
+- **CI:** the six runs of `f19fa3c4` on `main` all green (read to their end, 22:49 UTC).
 - **Rollback:** redeploy edge-bff `ffa460e3`, pattern-worker `ed071366` and screener-worker `6e786e36` (`2d674bc5`).
 
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP95 (Strict | Loose over the Pattern Scan matrix, I68 without Textbook only): the beta (`edge-bff`), pattern-worker and screener-worker on `2d674bc5`
