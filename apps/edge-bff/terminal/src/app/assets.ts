@@ -18,6 +18,7 @@ import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
 import { lifeId } from './life';
+import { holdView, restTimers, sayWhenLate } from './firstView';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
@@ -255,10 +256,10 @@ export function initAssets(ctx: Ctx) {
     // while broker data is closed
     if (ctx.M.locks?.ticker(ticker)) { a.state = 'locked'; a.lock = { kind:'ticker', id:ticker, name:a.name }; paintRow(a); return }
     setPane(a, a.opts.flow);
-    ctx.M.loadAsset!(ticker).then(bars => {
+    holdView(ctx.M.loadAsset!(ticker).then(bars => {         // a kept asset is on the chart when it is first shown
       if (!assets.includes(a)) return;
       a.bars = bars; a.at = new Map(bars.map((b, k) => [b.time, k])); a.state = bars.length ? 'ready' : 'failed'; apply(a);
-    }, e => { if (assets.includes(a)) { if (e instanceof LockedData) { a.state = 'locked'; a.lock = e.item } else a.state = 'failed'; paintRow(a) } });
+    }, e => { if (assets.includes(a)) { if (e instanceof LockedData) { a.state = 'locked'; a.lock = e.item } else a.state = 'failed'; paintRow(a) } }));
   }
   function remove(a: Asset) {
     const k = assets.indexOf(a); if (k < 0) return;
@@ -606,7 +607,8 @@ export function initAssets(ctx: Ctx) {
       if (wasAll) { p.flt.brokers.clear(); p.combos.forEach(c => p.flt.brokers.add(c.broker)) }
       p.filters.forEach(f => f.refresh());
       recompute(a);
-      say(more ? spin('Loading earlier broker data') : !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      say(!more && !p.combos.length ? `No broker data is published for ${a.ticker}` : '');
+      if (more) sayWhenLate(() => p.alive && p.state === 'more', () => say(spin('Loading earlier broker data')));
       // nothing to draw (an index): the pane keeps its header line only
       const none = !more && !p.combos.length;
       if (none !== p.el.classList.contains('nodata')) { p.el.classList.toggle('nodata', none); requestAnimationFrame(() => { fitPanes(); ctx.syncAxisWidths() }) }
@@ -680,11 +682,11 @@ export function initAssets(ctx: Ctx) {
   /* RF44 (ERRORS M1006, PAGE_PERFORMANCE.md rule 3): the panes' cumulative start and totals follow the view, so they are made
      again once it rests (VIEW_REST_MS, as the chart's own Flow Timeline), not on every frame of a drag, a wheel or a glide;
      the time range itself follows on every frame */
-  let rest = 0; const life = lifeId();
+  let rest: unknown = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     panes().forEach(p => syncRange(chart, p.chart));
-    clearTimeout(rest);
-    rest = window.setTimeout(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
+    restTimers.clear(rest);
+    rest = restTimers.set(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });
   const follow = (p: any) => {
     if (xLock) return;

@@ -1766,3 +1766,15 @@ proposed, not approved, nothing built. B and S are a stock's aggressive buy and 
 Evidence, formulas and what was rejected: `verification/stockbit_intraday_flow/README.md`, last section, and
 `indicator_study/`. They need the flow in a table first (EXEC-STOCKBIT-FLOW F3, UD591) and follow
 `INDICATOR_BETA_TO_LIVE.md` when approved.
+
+## TERMINAL-LATE-INDICATOR — garis Chart Patterns menyusul di komputer yang sibuk (ERRORS M1080, 2026-12-24)
+
+Halaman menunggu hitungan berat paling lama 150 milidetik sesudah bagian lain siap. Di komputer yang sibuk garisnya bisa datang
+17 sampai 50 milidetik (sekali ±0,5 detik) sesudah chart tampil, lalu skala harga bergeser ±0,3 detik. Terjadi pada 5 dari 25 reload
+saat layar direkam, tidak pernah pada 28 reload tanpa perekam. Batas 350 milidetik dicoba: tidak terbukti lebih baik. Pemicu: user melihatnya
+di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: agen utama.
+
+## TERMINAL-PHONE-NOTE — tulisan "No broker data yet" terpotong di ponsel (ERRORS M1083, 2026-12-24)
+
+Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
+chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.

@@ -7,7 +7,7 @@
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
 import { alertsApi } from '../data/alertsApi';
-import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
+import type { Alert, AlertList, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
@@ -17,6 +17,7 @@ import { alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf,
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
+import { afterView, holdView } from './firstView';
 import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
 import { FOCUS_KEY } from '../../../shared/alert-open';
@@ -52,6 +53,8 @@ export interface AlertsSurface {
   /** UD502 B: the alerts made before RF36 (naming no layout) that read this ticker's set `setId` */
   keptOutside(setId: string): number;
   refresh(): Promise<void>;
+  /** the whole list as this page read it last, null when that read failed */
+  answer(): AlertList | null;
   onChange(fn: () => void): void;
 }
 
@@ -86,10 +89,8 @@ export function keptNote(n: number): string {
 }
 const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
 
-/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts). EXEC-REFINE-17DEC RF45
-    (ERRORS M1007, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
-    (main.ts chromeFirst); initAlerts gives it its click when the page is built */
-export function alertButtonFirst(): void {
+/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts) */
+function alertButton(): void {
   const ev = document.getElementById('evBtn');
   if (!ev || document.getElementById('alertBtn')) return;
   const b = document.createElement('button');
@@ -104,14 +105,18 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
   let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];
+  let answer: AlertList | null = null;
   const refresh = async () => {
-    try { alerts = (await alertsApi.list(ticker)).alerts } catch { alerts = [] }      // no account, no plan: no marks
+    // the whole list, the one the Alerts panel and the indicators ask for: one request for all of them (ERRORS M1081)
+    try { answer = await alertsApi.list() } catch { answer = null }      // no account, no plan: no marks
+    alerts = answer ? answer.alerts.filter(a => a.ticker === ticker) : [];
     watchers.forEach(f => f());
   };
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
-  alertsApi.telegram().then(s => { telegram = s }, () => {});
+  // only the alert dialog says it: read once the page is on the screen, not beside what the page waits for (UD601)
+  afterView(() => { alertsApi.telegram().then(s => { telegram = s }, () => {}) });
   const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
   function sources(): AlertSourceOption[] {
@@ -160,8 +165,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     && a.conditions.some(c => c.kind === 'drawing' && refOf(c).set_id === setId && !refOf(c).layout_id)).length;
 
   // the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts)
-  // RF45: the one drawn with the first paint (alertButtonFirst), else a new one
-  alertButtonFirst();
+  alertButton();
   const ab = document.getElementById('alertBtn');
   if (ab) ab.onclick = () => open();
   document.addEventListener('keydown', e => {
@@ -262,7 +266,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     return all.filter(a => a.conditions.some(c => srcOf(c).some(r => set.has(r.iid) && srcInScope(r, layout)))).map(a => ({ id: a.alert_id, ticker: a.ticker }));
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
-  refresh();
+  holdView(refresh());                                       // the marks of the drawings with an alert (ERRORS M1080)
   const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
@@ -290,7 +294,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   let looks = 0, lookT = 0;
   const lookFor = () => { clearTimeout(lookT); looks = 0; const go = () => { takeOpen(); let v: string | null = null; try { v = sessionStorage.getItem(OPEN_KEY) } catch { /* off */ }
     if (v && ++looks < 32) lookT = window.setTimeout(go, 250) }; lookT = window.setTimeout(go, 0) };
-  lookFor();
+  afterView(lookFor);
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
   /* EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: "ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert
@@ -343,5 +347,5 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const openFor = (d: AlertDrawingTarget) => { const a = alertOf(d); if (a) edit(a); else open(undefined, d) };
   return { open, edit, focus: a => focus(a), later, alertOf, openFor, byDrawing: () => alertsByShownDrawing(alerts, ticker),
     removedBy: () => alertsByShownDrawing(alerts, ticker, (_t, ref) => drawingScope.removes(ref)), keptOutside,
-    refresh, onChange: fn => { watchers.push(fn) } };
+    refresh, answer: () => answer, onChange: fn => { watchers.push(fn) } };
 }

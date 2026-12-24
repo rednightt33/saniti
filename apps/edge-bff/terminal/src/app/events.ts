@@ -4,6 +4,7 @@
    Fixture: the reference's mock list. Live: idx_event_annotation's corporate actions (data/live.ts). */
 import type { Ctx } from './context';
 import { $, keyOf, store } from './context';
+import { holdView, watchEvery } from './firstView';
 import type { MarketEvent } from '../data/types';
 
 export const EVENT_TYPES = [
@@ -115,12 +116,13 @@ export function initEvents(ctx: Ctx) {
   chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);
   chart.timeScale().subscribeSizeChange(schedule);
   addEventListener('resize', schedule);
-  setInterval(() => {                                   // axis width / pane height change without any chart event (indicator panes, panel collapse)
+  watchEvery(() => {                                    // axis width / pane height change without any chart event (indicator panes, panel collapse)
     const ts = chart.timeScale(), pane = chart.panes()[0], r = ts.getVisibleLogicalRange();
     const now = [chart.priceScale('left').width(), pane ? pane.getHeight() : 0, ts.width(), $('chart').clientHeight, r && r.from.toFixed(2), r && r.to.toFixed(2), pref.on, TYPES.map(t => +pref.types[t.id]).join(''), EVENTS.length].join('|');
     if(now !== sig) schedule();
   }, 300);
   (window as any).marketLabEvents = { types:TYPES.map(t => t.id), set:setEvents, get:() => EVENTS.slice(), preference:() => JSON.parse(JSON.stringify(pref)) };
   renderList();
-  loadEvents().then(setEvents).catch(() => setEvents([]));
+  const first = loadEvents().then(setEvents).catch(() => setEvents([]));
+  if(pref.on && !eventsLocked && !inFrame) holdView(first);      // the rail and its marks (ERRORS M1080)
 }

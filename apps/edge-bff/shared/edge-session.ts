@@ -70,6 +70,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   // so a sign-out or another user clears them. EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23) keeps the tabs, not
   // Recently opened, on the account too (the entry after it): they come back at the next sign-in, on any browser
   { key:'edge-workspace-tabs', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)', what:'the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window\'s open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window\'s list counts a day after its last write and goes when the window closes)' },
+  { key:'edge-prefs-base', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/edge-session.ts preferences)', what:'the account version each setting of this browser was last level with, so a change the page ended before sending is sent at the next opening instead of being written over (ERRORS M1096)' },
   { key:'edge-workspace-account', match:'exact', area:'local', kind:'user', sync:true, mine:true, where:'shell (shared/workspace-account.ts)', what:'the account\'s copy of the open tabs: the tabs of the window that changed them last (at a sign-out, the window that signs out), in their order, with their pages, tickers, pins and remembered figures, the active one, and each Terminal tab\'s own chart settings (its ml.grid entry, its mc. keys). Read only into a browser with no tabs of its own or at a sign-in' },
   { key:'edge-model-choice', match:'exact', area:'local', kind:'user', sync:true, cap:'monitor.view', where:'shell', what:'the chosen AI model and level' },
   { key:'edge-research-context', match:'exact', area:'session', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
@@ -105,6 +106,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.flow.cum', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'Flow Timeline cumulative line' },
   { key:'ml.flow.collapsed', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline folded' },
   { key:'ml.flow.pin', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen\'s height, not the chart, so no layout holds it' },
+  { key:'ml.view', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal', what:'the view each chart was left with (its dates, a price axis set by hand), by layout, chart, ticker and timeframe; the 200 looked at last (EXEC-REFINE-23DEC D27)' },
   { key:'ml.full', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
   { key:'ml.wl.list', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)' },
   { key:'edge-alert-open', match:'exact', area:'session', kind:'browser', where:'Alerts page, Terminal', what:'the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)' },
@@ -114,6 +116,8 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
   { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs\' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab\'s entry at the moment of Duplicate (UD439 B, UD446 B)' },
   { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab\'s own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab\'s at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab\'s ml.grid entry (UD424 B)' },
+  // EXEC UD601: what the next opening's first request is, so the shell can send it with the session (shared/opening-ask.ts)
+  { key:'ml.open.ask', match:'exact', area:'local', kind:'user', cache:true, where:'Shell, Terminal', what:'what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account) and the write token of the session it asked with, for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs. The token opens nothing without that session\'s own cookie' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
   { key:'ml.flow.ratio', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height share' },
   { key:'ml.layout.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal', what:'the open saved layout, its autosave and base' },
@@ -694,8 +698,11 @@ export function sessionClient(fetchImpl?: typeof fetch) {
       if (!retried && !expected) expected = identity;                       // the page's first read: the write is this identity's
       if (expected && identity !== expected) return changed();
     }
-    const res = await f(url, { credentials:'same-origin', ...init, method, headers });
+    // UD601: a read the EDGE shell sent already for this opening (`ahead`, shared/opening-ask.ts); none, or refused: asked here
+    const sent = method === 'GET' && !retried ? client.ahead?.take(url, init.signal) : null;
+    const res = (sent && await sent) || await f(url, { credentials:'same-origin', ...init, method, headers });
     noteVersion(res);
+    if (!res.ok && method === 'GET') client.ahead?.refused(url);
     // a 401 of the page's own account (its session expired) keeps pending writes: they are stamped with the page's
     // identity and join that account again; only another login, USER_CHANGED or 'cleared' drops them
     if (res.status === 401) { invalidate(); saySignedOut() }
@@ -759,7 +766,9 @@ export function sessionClient(fetchImpl?: typeof fetch) {
     return entry.answer;
   }
 
-  return { session, send, invalidate, access, can, limit, catalog, get current() { return now },
+  const client = { session, send, invalidate, access, can, limit, catalog, get current() { return now },
+    /** UD601: a page whose opening reads the shell sends early sets this (the Terminal, shared/opening-ask.ts readAhead) */
+    ahead:null as null | { take: (url: string, signal?: AbortSignal | null) => Promise<Response | null> | null; refused: (url: string) => void },
     /** track guest: this page may run as a visitor without an account (the Terminal); call before the first read */
     allowGuest() { guests = true },
     /** track guest: the session read is a visitor's (the guest plan's access), not an account's */
@@ -786,6 +795,7 @@ export function sessionClient(fetchImpl?: typeof fetch) {
     },
     /** the entitlements version the last answer carried (a frame adopting this page's session takes it with it) */
     get version() { return entitlements } };
+  return client;
 }
 export type SessionClient = ReturnType<typeof sessionClient>;
 
@@ -798,6 +808,8 @@ export const edge: SessionClient = sessionClient();
 export const SYNC_KEYS: readonly string[] = Object.freeze(STORAGE.filter(e => e.sync && e.match === 'exact' && e.area === 'local').map(e => e.key));
 const MINE: ReadonlySet<string> = new Set(STORAGE.filter(e => e.mine).map(e => e.key));
 export const PREFERENCES_URL = '/api/v1/preferences';
+/** {key: version}: what the account held when this browser and it were last level (ERRORS M1096) */
+const BASE_KEY = 'edge-prefs-base';
 /* app/preferences.py LIMITS, replaced by the GET answer's `limits`: value_bytes is the JSON text as PostgreSQL keeps it */
 const DEFAULT_VALUE_BYTES = 65536;
 
@@ -841,6 +853,15 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
   const keep = (key: string, value: string | null) => {
     try { if (value === null) local()?.removeItem(key); else if (local()?.getItem(key) !== value) local()?.setItem(key, value) } catch { /* storage off */ }
   };
+  /* ERRORS M1096: a page that ends within `delay` of a change never sends it, and the next opening wrote the account's older
+     copy over it. The version this browser was last level with says who is ahead: the account still on it, a different local
+     value is this browser's own, unsent change. */
+  const bases = (): Record<string, number> => { try { const v = JSON.parse(local()?.getItem(BASE_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} } };
+  const level = (now: Record<string, number | null>) => {
+    const all = bases(); let changed = false;
+    for (const [k, v] of Object.entries(now)) if (v === null ? k in all : all[k] !== v) { changed = true; if (v === null) delete all[k]; else all[k] = v }
+    if (changed) keep(BASE_KEY, JSON.stringify(all));
+  };
   async function put(key: string, again = true, leaving = false): Promise<void> {
     if (!on || refused.has(key)) return;
     let value: string | null = null;
@@ -857,15 +878,18 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     let body: any = null;
     try { body = await res.json() } catch { body = null }
     if (!on || mine !== life) return;
-    if (res.status === 200 || res.status === 201) { state.set(key, { value, version:typeof body?.version === 'number' ? body.version : null }); return }
+    if (res.status === 200 || res.status === 201) { const version = typeof body?.version === 'number' ? body.version : null; state.set(key, { value, version }); level({ [key]:version }); return }
     const error = body?.error;
     if (res.status === 409 && error?.code === 'PREFERENCE_CONFLICT') {
       const current = error.details?.current;
       if (current && typeof current.version === 'number') {
         // another device wrote it first: its value wins here too; a `mine` key keeps this page's (once more, never a loop)
         const server = asText(current.value);
-        state.set(key, { value:server, version:current.version });
-        if (!MINE.has(key)) keep(key, server);
+        state.set(key, { value:server, version:current.version }); level({ [key]:current.version });
+        /* the value moved on while this one was on its way (another tab of this browser sent it first): the newer one goes */
+        let now: string | null = null; try { now = local()?.getItem(key) ?? null } catch { /* storage off */ }
+        if (!MINE.has(key) && now !== null && now !== value) note(key);
+        else if (!MINE.has(key)) keep(key, server);
         else if (again) await put(key, false);
       } else if (again) {
         state.delete(key);                                                   // the row is gone: written again as new
@@ -903,12 +927,17 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     if (!items || typeof items !== 'object' || Array.isArray(items)) return false;
     if (typeof body.limits?.value_bytes === 'number') valueBytes = body.limits.value_bytes;
     state.clear(); refused.clear(); on = true;
+    const base = bases(), now: Record<string, number> = {};
     for (const [key, item] of Object.entries(items) as [string, any][]) {
       if (!SYNC_KEYS.includes(key) || !item || typeof item.version !== 'number') continue;
       const value = asText(item.value);
       state.set(key, { value, version:item.version });
-      keep(key, value);
+      let here: string | null = null; try { here = local()?.getItem(key) ?? null } catch { /* storage off */ }
+      if (o.uploadLocal && here !== null && here !== value && base[key] === item.version) note(key);     // this browser's unsent change
+      else keep(key, value);
+      now[key] = item.version;
     }
+    level(now);
     if (o.uploadLocal) for (const key of SYNC_KEYS) {
       let v: string | null = null;
       try { v = local()?.getItem(key) ?? null } catch { v = null }

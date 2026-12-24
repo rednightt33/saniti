@@ -426,6 +426,77 @@ def test_bundle_quota_refuses_the_whole_bundle_and_logs_nothing(env):
     assert client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['history']}).status_code == 400
 
 
+def refs_state(*names):
+    return {**FakeBucket.state_doc, 'refs': {n: {'key': f'v1/ref/{n}.{"e" * 16}.json.gz', 'sha256': 'e' * 64,
+                                                 'bytes': 1000, 'rows': 10} for n in names}}
+
+
+def test_bundle_grants_the_reference_files_of_an_opening_in_its_own_transaction(env):
+    """UD601 step 1 (ERRORS M1081): one lock, one transaction and one count for the ticker's files and the lists the page
+    reads beside them; each name answered as GET /reference/NAME answers it; never an opened ticker."""
+    client, store, bucket = env
+    bucket.state_doc = refs_state('tickers', 'brokers')
+    sign_in(client)
+    plain = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()   # the account is read, the audit pruned
+    store.locks, store.txs, store.access = 0, 0, []
+    store.lock_subscriber = lambda c, sid: setattr(store, 'locks', store.locks + 1)
+    ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': ['tickers', 'brokers', 'logos', 'nothing', 'tickers']}
+    r = client.post(f'{API}/bundle', json=ask)
+    assert r.status_code == 200, r.text
+    refs = r.json()['references']
+    assert (store.locks, store.txs) == (1, 1)
+    assert set(refs) == {'tickers', 'brokers', 'logos', 'nothing'} and refs['nothing'] == {'unavailable': True}
+    rows = [(a['ticker'], a['dataset'], a['files'], a['bytes']) for a in store.access]
+    assert rows == [('BBCA', 'bundle', 6, 12_000), (quota.REF, 'reference', 3, 2000)]
+    assert store.access[1]['keys'] == ['v1/ref/tickers.eeeeeeeeeeeeeeee.json.gz', 'v1/ref/brokers.eeeeeeeeeeeeeeee.json.gz',
+                                       'v1/ref/logos.json.gz']
+    assert store.usage(None, 1).tickers_hour == frozenset({'BBCA'})
+    for name in ('tickers', 'brokers', 'logos'):                                # the same answer, field for field
+        assert client.get(f'{API}/reference/{name}').json() == refs[name], name
+    assert client.get(f'{API}/reference/nothing').status_code == 404            # which says why
+    assert 'references' not in plain and plain == {k: v for k, v in r.json().items() if k != 'references'}
+
+
+def test_bundle_references_are_held_to_the_quota_with_the_tickers_files_and_named_well(env):
+    client, store, bucket = env
+    bucket.state_doc = refs_state('tickers', 'brokers')
+    sign_in(client)
+    ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': ['tickers', 'brokers']}
+    store.limits_value['files_per_hour'] = 7                                    # six yearly files and one list
+    r = client.post(f'{API}/bundle', json=ask)
+    assert r.status_code == 429 and 'files_per_hour' in r.json()['message'] and store.access == []
+    store.limits_value['files_per_hour'] = 8
+    assert client.post(f'{API}/bundle', json=ask).status_code == 200
+    for bad in (['../state'], ['Tickers'], [7], ['a'] * 9, 'tickers'):
+        assert client.post(f'{API}/bundle', json={**ask, 'references': bad}).status_code == 400, bad
+
+
+def test_a_slow_grant_is_logged_with_the_time_of_each_step(env, caplog, monkeypatch):
+    """ERRORS M1081: which step held the account's lock is read from the log, not guessed; a refused grant too."""
+    import app.main as main
+    client, store, bucket = env
+    bucket.state_doc = refs_state('tickers')
+    sign_in(client)
+    ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': ['tickers']}
+    with caplog.at_level('WARNING', logger='terminal-api'):
+        assert client.post(f'{API}/bundle', json=ask).status_code == 200
+        assert not [r for r in caplog.records if 'grant_slow' in r.getMessage()]  # a fast one says nothing
+        monkeypatch.setattr(main, 'GRANT_SLOW_MS', 0)
+        assert client.post(f'{API}/bundle', json=ask).status_code == 200
+        store.limits_value['files_per_hour'] = 1
+        assert client.post(f'{API}/bundle', json=ask).status_code == 429
+    done, refused = [json.loads(r.getMessage()) for r in caplog.records if 'grant_slow' in r.getMessage()]
+    steps = ['connection', 'lock', 'account', 'limits', 'usage', 'audit', 'commit']
+    assert done['route'] == f'{API}/bundle' and list(done['steps_ms']) == steps and 'failure_class' not in done
+    assert list(refused['steps_ms']) == steps[:4] and refused['failure_class'] == 'HTTPException'
+    assert set(done) == {'event', 'route', 'total_ms', 'steps_ms'}              # no account, ticker or address
+    # the lock that another grant holds: its wait stands under the step that did not end
+    clock = iter([0, 0.004, 2.05])
+    with main.Steps('/x', clock=lambda: next(clock)) as step:
+        step('connection')
+    assert json.loads(caplog.records[-1].getMessage())['total_ms'] == 2050
+
+
 def test_logo_is_an_image_kept_a_week_without_quota_or_audit(env):
     client, store, _ = env
     assert client.get(f'{API}/logo/BBCA').status_code == 401

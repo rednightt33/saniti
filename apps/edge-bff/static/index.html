@@ -11446,6 +11446,8 @@ html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-vi
    ===================================================================================================================== */
 .side-nav,.ws-strip{transition:transform .16s ease}
 @media (prefers-reduced-motion:reduce){.side-nav,.ws-strip{transition:none}}
+/* the first frames of a page that opens on the Terminal: both start hidden (edge-app.js room, still) */
+html.room-still :is(.side-nav,.ws-strip){transition:none}
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .app>main{margin-left:0}
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .edge-ws{left:0}
 html:is([data-room-menu="hidden"],[data-room-menu="shown"]) .ws-toast{left:50%}

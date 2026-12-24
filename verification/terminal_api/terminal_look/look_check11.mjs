@@ -67,6 +67,9 @@ async function badgeTones(p, clip, cols) {
     return cols.map(hex => {
       const q = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), fl = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
       const is = k => Math.abs(d[k] - q[0]) + Math.abs(d[k + 1] - q[1]) + Math.abs(d[k + 2] - q[2]) <= 6;
+      // a row another badge covers is that badge's: the axis's labels may overlap by 4 rows, and a light neighbour's fill read as white text
+      const near = cols.filter(o => o !== hex).map(o => [1, 3, 5].map(i => parseInt(o.slice(i, i + 2), 16)));
+      const covered = (yy, x0, x1) => near.some(o => { let n = 0; for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (Math.abs(d[k] - o[0]) + Math.abs(d[k + 1] - o[1]) + Math.abs(d[k + 2] - o[2]) <= 6) n++ } return n >= 6 });
       const rows = []; for (let y = 0; y < H; y++) { let n = 0, x0 = W, x1 = -1; for (let x = 0; x < W; x++) if (is((y * W + x) * 4)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x) } rows.push(n >= 6 ? [x0, x1] : null) }
       const out = [];
       for (let y = 0; y < H; y++) { if (!rows[y]) continue; let e = y; while (e + 1 < H && rows[e + 1]) e++;
@@ -75,7 +78,7 @@ async function badgeTones(p, clip, cols) {
           let best = [0, -1]; for (let i = 0, a = 0; i < full.length; i++) { if (i && full[i] - full[i - 1] > 4) a = i; if (full[i] - full[a] > best[1] - best[0]) best = [full[a], full[i]] }
           if (best[1] - best[0] < 12) { y = e; continue }
           const x0 = best[0] + 2, x1 = best[1] - 2; let lighter = 0, darker = 0, lo = 255, hi = 0;
-          for (let yy = y + 2; yy <= e - 2; yy++) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
+          for (let yy = y + 2; yy <= e - 2; yy++) if (!covered(yy, x0, x1)) for (let x = x0; x <= x1; x++) { const k = (yy * W + x) * 4; if (is(k)) continue; const l = L(k); lo = Math.min(lo, l); hi = Math.max(hi, l); if (l > fl + 20) lighter++; else if (l < fl - 20) darker++ }
           out.push({ y, h:e - y + 1, x:[best[0], best[1]], lighter, darker, lo:Math.round(lo), hi:Math.round(hi) }) }
         y = e }
       return { hex, badges:out };

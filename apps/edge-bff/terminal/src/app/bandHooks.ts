@@ -4,7 +4,9 @@
    build sets nothing, so it behaves as before. */
 import type { Ctx } from './context';
 
-export interface BandApi { ctx: Ctx; list: any[]; save: () => void; drawn: (inst: any) => boolean; partOn: (inst: any, pt: any) => boolean }
+export interface BandApi { ctx: Ctx; list: any[]; save: () => void; drawn: (inst: any) => boolean; partOn: (inst: any, pt: any) => boolean;
+  /** a dialog or a window is open: Esc is its own */
+  dialogOpen: () => boolean }
 export interface BandUi {
   /** one row of the Style tab */
   row: (label: string, control: HTMLElement, bold?: boolean) => void;

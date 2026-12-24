@@ -164,7 +164,8 @@ SEEN = '''() => { window.__seen = []; const look = () => { requestAnimationFrame
     let d = null; try { d = f.contentDocument } catch { return }
     if (!document.querySelector('.ws-load').hidden || !d) return;                     // the shell's cover is over the frame
     const n = d.querySelector('#layoutBtn .lay-name'), b = d.querySelector('#timeframeGroup button.active');
-    const s = (n && getComputedStyle(n).visibility !== 'hidden' ? n.textContent : '') + '|' + (b ? b.dataset.timeframe : '');
+    const painted = el => el && getComputedStyle(el).visibility !== 'hidden';           // the page is kept unseen until it is complete (M1080)
+    const s = (painted(n) ? n.textContent : '') + '|' + (painted(b) ? b.dataset.timeframe : '');
     if (window.__seen.at(-1) !== s) window.__seen.push(s) }; look() }'''
 
 

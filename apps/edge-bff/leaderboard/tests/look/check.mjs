@@ -276,6 +276,22 @@ await step('F4 a Custom range: broker dates only, an emptied date keeps the rang
   await page.fill('#card-f1 input[data-cust=to]', '2026-11-04'); await settle(400);
   must(/moved/.test(await text('#card-f1 .cust .cn')), 'no word on the moved start');
 });
+await step('ERRORS M1088 (UD607): the pointer resting on a tab reads its file before the press, once; one that only crosses the tabs reads nothing', async () => {
+  await open(); await settle(400);
+  const files = async () => (await set('')).asks.files, f0 = await files(), d = (f, k) => (f[k] ?? 0) - (f0[k] ?? 0);
+  const at = async t => { const b = await page.locator(`#tab-${t}`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] };
+  const who = await at('who'), blk = await at('blk');
+  await page.mouse.move(who[0], who[1]); await page.mouse.move(blk[0], blk[1]); await page.mouse.move(blk[0], blk[1] + 300); await settle(200);
+  let f = await files();
+  must(!d(f, 'overview-stocks') && !d(f, 'leaderboard-nonreg-recent'), `a pointer crossing the tabs read a file: ${JSON.stringify(f)}`);
+  await page.mouse.move(blk[0], blk[1]); await settle(400);
+  f = await files(); must(d(f, 'leaderboard-nonreg-recent') === 1, 'the tab under the pointer was not read ahead');
+  // the press draws at once: no waiting text in the frame after it
+  const waits = await page.evaluate(() => new Promise(ok => { const b = document.querySelector('#tab-blk'); let seen = 0; b.click(); const t0 = performance.now(), look = () => { if (/Loading/.test(document.querySelector('#tp').innerText)) seen++; if (performance.now() - t0 < 250) requestAnimationFrame(look); else ok(seen) }; requestAnimationFrame(() => setTimeout(look, 0)) }));
+  await settle(200); f = await files();
+  must(d(f, 'leaderboard-nonreg-recent') === 1, 'the press read the file again');
+  must(waits === 0, `the tab showed Loading in ${waits} frames though its file was read`);
+});
 await step('N1 Nego + Cash opens on the recent file; a broker filter or an old Custom range loads the year, pending first', async () => {
   await open(); await set('fullslow=1500');
   const files0 = (await set('')).asks.files;

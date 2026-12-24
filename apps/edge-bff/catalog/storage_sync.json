@@ -18,6 +18,7 @@
   "ml.events.v1": "terminal.view",
   "ml.flow.filters": "terminal.view",
   "ml.flow.cum": "terminal.view",
+  "ml.view": "terminal.view",
   "ml.assets.v1": "terminal.view",
   "ml.my": "backtest.view",
   "scr.last": "screener.view",

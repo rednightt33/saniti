@@ -26,9 +26,13 @@ async function census(p) {
     canvases:await p.evaluate(() => document.querySelectorAll('canvas').length), rows:await p.evaluate(() => document.querySelectorAll('.ind-row').length),
     charts:await p.evaluate(() => document.querySelectorAll('.tv-lightweight-charts').length), attrs:await attrs(p) };
 }
-/* <html>'s and <body>'s attributes (class, style with the axis widths, lang ...) */
-const attrs = f => f.evaluate(() => ({ html:[...document.documentElement.attributes].map(a => `${a.name}=${a.value}`).sort(),
-  body:[...document.body.attributes].map(a => `${a.name}=${a.value}`).sort() }));
+/* <html>'s and <body>'s attributes (class, style with the axis widths, lang ...), without what a switch keeps by design
+   (life.ts PAGE_ATTRS: how the reader last pointed). The right axis's width is the widest price label the chart has drawn so
+   far (flow.ts syncAxisWidths: it only grows, 56 or 82 px on the same reload), so its number is no part of the state: it must
+   be the width of this page's own axis instead */
+const attrs = f => f.evaluate(() => { const own = window.__mcChart?.ctx?.chart?.priceScale('right').width(), said = parseFloat(document.documentElement.style.getPropertyValue('--ax-r'));
+  return { html:[...document.documentElement.attributes].filter(a => a.name !== 'data-modality').map(a => `${a.name}=${a.value.replace(/--ax-r: [\d.]+px/, '--ax-r')}`).sort(),
+    body:[...document.body.attributes].map(a => `${a.name}=${a.value}`).sort(), axis:own === undefined || said === own ? 'own' : `${said} px said, ${own} px drawn` } });
 /* what those states show: full screen's button and what it hides, the side panels, the indicator filters */
 const shows = f => f.evaluate(() => ({ full:document.getElementById('fullBtn')?.getAttribute('aria-pressed') ?? null,
   flow:!!document.getElementById('flowPanel')?.offsetHeight, foot:!!document.querySelector('.foot')?.offsetHeight,

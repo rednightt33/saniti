@@ -19,6 +19,7 @@
      (renew: connect again at once; signed_out: stop; unavailable: wait). A refused request (401, 403, 404) stops the
      feed: the account or this site does not have the live prices. A page hidden for HIDDEN_PAUSE_MS closes it, and it
      opens again with a fresh snapshot when the page is shown. */
+import { readAhead, readRefused } from '../../../shared/opening-ask';
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
 
@@ -40,7 +41,6 @@ export function retryAfterMs(res: { headers: { get(name: string): string | null 
   const s = Number(res.headers.get('Retry-After'));
   return Number.isFinite(s) && s > 0 ? Math.min(600_000, Math.max(1000, s * 1000)) : LIMITED_MS;
 }
-const SINCE_SECONDS = 3 * 86400;           // Redis keeps two days (REDIS_CANDLE_TTL_S): the snapshot holds them all
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
 
 export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number; p: number | null; e: number | null }
@@ -180,7 +180,8 @@ export class LiveFeed {
   private fetchFn: Fetch; private now: () => number; private sleep: (ms: number, signal: AbortSignal) => Promise<void>;
 
   constructor(opts: FeedOptions = {}) {
-    this.fetchFn = opts.fetch || ((url, init) => fetch(url, init));
+    // UD601: the stream the EDGE shell opened already for this opening, when it is this very one (shared/opening-ask.ts)
+    this.fetchFn = opts.fetch || (async (url, init) => await readAhead(url, init?.signal) || fetch(url, init));
     this.now = opts.now || (() => Date.now());
     this.sleep = opts.sleep || pause;
   }
@@ -253,10 +254,12 @@ export class LiveFeed {
       const ctl = this.ctl = new AbortController();
       let wait = backoff;
       try {
-        const since = Math.floor(this.now() / 1000) - SINCE_SECONDS;
-        const url = `${LIVE_URL}?tf=${encodeURIComponent(wanted.tf)}&tickers=${encodeURIComponent(wanted.tickers.join(','))}&since=${since}`;
+        // without `since`: every bar Redis holds, two days of them (REDIS_CANDLE_TTL_S); the address is the same every time,
+        // so the shell can open the stream ahead of the page (UD601)
+        const url = `${LIVE_URL}?tf=${encodeURIComponent(wanted.tf)}&tickers=${encodeURIComponent(wanted.tickers.join(','))}`;
         const res = await this.fetchFn(url, { signal:ctl.signal, credentials:'same-origin', cache:'no-store', headers:{ Accept:'text/event-stream' } });
         if (gen !== this.gen) return;
+        if (!res.ok) readRefused(url);
         if (res.status === 401 || res.status === 403 || res.status === 404) {   // not this account's or this site's
           this.refused = true; this.wanted = null; this.settleFirst(); this.setState({ status:'off' }); return;
         }

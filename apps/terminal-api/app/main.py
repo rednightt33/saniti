@@ -103,6 +103,38 @@ HOST = re.compile(r'([A-Za-z0-9.-]+)(?::[0-9]{1,5})?')
 NOT_HERE = ('This address does not accept keyed requests. Fix: call terminal-api from inside its own network, where '
             'your service is configured to reach it; a person opens the Terminal in EDGE.')
 log = logging.getLogger('terminal-api')
+
+# ERRORS M1081: a grant this slow (milliseconds) is logged with the time of each of its steps. The account's lock waits at
+# most the login role's lock_timeout (2 s), so a slow first grant refuses the ones behind it
+GRANT_SLOW_MS = 500
+
+
+class Steps:
+    """The steps of one grant and their milliseconds: `with Steps(route) as step: ...; step('lock')`. From GRANT_SLOW_MS
+    one line grant_slow: the route's template, the total, each step in order and, when it raised, the class and how long
+    after the last step that ended. No account, ticker or address."""
+
+    def __init__(self, route, clock=time.monotonic):
+        self.route, self.clock, self.steps = route, clock, {}
+
+    def __enter__(self):
+        self.at = self.began = self.clock()
+        return self
+
+    def __call__(self, name):
+        now = self.clock()
+        self.steps[name] = self.steps.get(name, 0) + round((now - self.at) * 1000)
+        self.at = now
+
+    def __exit__(self, kind, error_, trace):
+        now = self.clock()
+        total = round((now - self.began) * 1000)
+        if total >= GRANT_SLOW_MS:
+            rest = {} if kind is None else {'failed_after_ms': round((now - self.at) * 1000), 'failure_class': kind.__name__}
+            log.warning(json.dumps({'event': 'grant_slow', 'route': self.route, 'total_ms': total, 'steps_ms': self.steps, **rest}))
+        return False
+
+
 TICKER = re.compile(r'^[A-Z0-9]{1,12}$')
 BROKER = r'^[A-Z0-9]{2}$'
 API = '/api/terminal/v1'
@@ -148,6 +180,7 @@ class FilesRequest(Strict):
 
 
 BUNDLE_DATASET = Literal['price', 'broker', 'events', 'yield']
+BUNDLE_REFERENCES = 8                                       # reference files one /bundle may ask beside its ticker
 # EXEC-MU-ACCOUNTS Phase 3c: the dataset ids a plan grants (terminal.dataset:<id>): every per-ticker file dataset of
 # /bundle, each one dated (its files carry the date column `d`, so a capped owner gets it as a cut, cut.py), plus the
 # intraday bars (cut by the same window, cut.py make_intraday_cut; EXEC-SYNC-15DES) and the reference files
@@ -189,6 +222,11 @@ class BundleRequest(Strict):
     # FUTURE_PLAN EDGE-ALGO-FLOW: the ticker's EDGE algo parts as well (manifest `algo`, terminal-publisher edge_algo.py),
     # answered beside `datasets` as `algo`; lab (the beta's admin only, ALGO_LOCK) until the user releases it
     algo: bool = Field(default=False, strict=True)
+    # UD601 step 1 (user 2026-12-24, ERRORS M1081): the reference files the opening page reads beside the ticker (its
+    # ticker, broker, logo and bond lists) in the same call, granted in the same transaction: five calls of one opening
+    # waited for each other at the account's lock. Which names exist is the publication's (GET /reference/NAME), never a
+    # list here; one this publication does not hold is answered {"unavailable": true}, never a refusal of the bundle
+    references: list[Annotated[str, Field(pattern=REF_NAME.pattern)]] = Field(default=[], max_length=BUNDLE_REFERENCES)
 
     @model_validator(mode='after')
     def _asks_something(self):
@@ -541,7 +579,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         then reads the account again inside its own transaction, after its lock (admit)."""
         return known(request)[0]
 
-    def admit(c, caller: Caller):
+    def admit(c, caller: Caller, step=lambda name: None):
         """T3: the account checked inside the grant's own transaction, after its lock: one transaction per grant, and an
         account deactivated or expired while the grant waited for the lock is refused. The lock key is the account's
         subscriber id, from the cache when this process knows it (else one lookup first); a cached id that is no longer
@@ -553,6 +591,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                 refuse(caller)
             sid = row['subscriber_id']
         store.lock_subscriber(c, sid, **meter(caller))
+        step('lock')
         row = lookup(c, caller)                              # after the lock
         if row and row['subscriber_id'] != sid:
             sid = row['subscriber_id']
@@ -562,6 +601,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
             accounts.drop(caller)
             refuse(caller)
         accounts.put(caller, row)
+        step('account')
         return row
 
     def xsection_caller(request: Request) -> Caller:
@@ -857,6 +897,31 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
             error(503, 'reference_unavailable', f'The reference file {name} cannot be filtered to the plan: {e.reason}. '
                                                 'It is not served whole; try again after the next publication.')
 
+    def copy_answer(name, copy):
+        return {'url': f'{API}/reference/{name}/cut?sha256={copy.sha256}', 'expires_in_seconds': 0,
+                'encoding': 'gzip json', 'sha256': copy.sha256, 'bytes': copy.bytes, 'rows': copy.rows}
+
+    def reference_answer(entry, f, ttl):
+        return {'url': bucket.presign(f['key'], ttl), 'expires_in_seconds': ttl, 'encoding': 'gzip json',
+                **{k: entry[k] if entry else None for k in ('sha256', 'bytes', 'rows')}}
+
+    def bundled_references(caller, names):
+        """UD601 step 1: the reference files a /bundle asks beside its ticker: ({name: answer} for the plan's own copies
+        and the names this call cannot answer, [(name, index entry or None, file entry)] to grant with the ticker's). A
+        name that cannot be answered (not in this publication, or a copy that cannot be made) is {"unavailable": true}:
+        the page asks GET /reference/NAME, whose refusal says why."""
+        answers, granted_with = {}, []
+        for name in dict.fromkeys(names):
+            try:
+                copy = own_copy(caller, name)
+                if copy is not None:
+                    answers[name] = copy_answer(name, copy)
+                else:
+                    granted_with.append((name, *reference_source(name)))
+            except HTTPException:
+                answers[name] = {'unavailable': True}
+        return answers, granted_with
+
     @app.get(f'{API}/reference/{{name}}')
     def reference(name: str, request: Request, caller=Depends(granted)):
         """One reference file, counted against the quota under the REF pseudo-ticker (never an opened ticker), one audit
@@ -871,12 +936,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         /reference/NAME/cut serves it (nothing is granted here)."""
         copy = own_copy(caller, name)
         if copy is not None:
-            return {'url': f'{API}/reference/{name}/cut?sha256={copy.sha256}', 'expires_in_seconds': 0,
-                    'encoding': 'gzip json', 'sha256': copy.sha256, 'bytes': copy.bytes, 'rows': copy.rows}
+            return copy_answer(name, copy)
         entry, f = reference_source(name)
-        ttl = grant(request, caller, quota.REF, [('reference', None, f)])
-        return {'url': bucket.presign(f['key'], ttl), 'expires_in_seconds': ttl, 'encoding': 'gzip json',
-                **{k: entry[k] if entry else None for k in ('sha256', 'bytes', 'rows')}}
+        return reference_answer(entry, f, grant(request, caller, quota.REF, [('reference', None, f)]))
 
     @app.get(f'{API}/reference/{{name}}/cut')
     def reference_cut(name: str, request: Request, sha256: str = Query(pattern=SHA256.pattern),
@@ -992,33 +1054,47 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     pruned = {'at': None}                                    # the first grant of a worker prunes once
 
-    def grant(request, caller, ticker, chosen, one_row=False, row_dataset='bundle'):
+    def grant(request, caller, ticker, chosen, one_row=False, row_dataset='bundle', references=()):
         """Quota and audit for a set of files of one ticker, in one transaction under the account's lock: the same
         counting for /files, /bundle, /xsection and /reference. chosen = [(dataset, year or None, file entry)]. one_row
         (/bundle, EXEC-TERMINAL-SPEED; /xsection under quota.REF, EXEC-SCREENER): one audit row, dataset row_dataset,
         that counts every file; quotas sum file_count either way. EXEC-MU-RUNTIME: the account is read after the lock
         (admit, T3); a service account is counted per clock hour against its ceilings instead of a person's rolling
-        quotas (store.meter, quota.check_service, T1) and keeps its own audit rows."""
+        quotas (store.meter, quota.check_service, T1) and keeps its own audit rows. references (/bundle, UD601): the
+        entries of the reference files granted with them, counted with them and audited in one row of their own under
+        quota.REF, so they never count as an opened ticker. A grant whose steps took GRANT_SLOW_MS or more together, one
+        that failed included, is logged with the time of each (Steps)."""
         size = sum(f['bytes'] for _, _, f in chosen)
+        ref_size = sum(f['bytes'] for f in references)
         ip = ip_of(request)
-        with store.tx() as c:
-            row = admit(c, caller)
-            sid = row['subscriber_id']
-            limits = limits_of(c, caller, row)
-            if caller.kind == 'service':
-                refusal = quota.check_service(caller.name, limits, store.meter(c, sid, len(chosen), size))
-                if refusal:
-                    wait_error('service_ceiling_reached', refusal.message(), refusal.seconds_left(),
-                               quota=refusal.quota, limit=refusal.limit)
-            else:
-                take(c, sid, quota.check(limits, store.usage(c, sid, **meter(caller)), files=len(chosen),
-                                         ticker=ticker, bytes_=size), caller)
-            ttl = limits['url_ttl_seconds']
-            if one_row:
-                audit(c, sid, caller, 'file', ticker, ip, dataset=row_dataset, bytes_=size, keys=[f['key'] for _, _, f in chosen])
-            else:
-                for dataset, y, f in chosen:
-                    audit(c, sid, caller, 'file', ticker, ip, dataset=dataset, year=y, key=f['key'], bytes_=f['bytes'])
+        with Steps(getattr(request.scope.get('route'), 'path', '')) as step:
+            with store.tx() as c:
+                step('connection')
+                row = admit(c, caller, step)
+                sid = row['subscriber_id']
+                limits = limits_of(c, caller, row)
+                step('limits')
+                count, bytes_ = len(chosen) + len(references), size + ref_size
+                if caller.kind == 'service':
+                    refusal = quota.check_service(caller.name, limits, store.meter(c, sid, count, bytes_))
+                    if refusal:
+                        wait_error('service_ceiling_reached', refusal.message(), refusal.seconds_left(),
+                                   quota=refusal.quota, limit=refusal.limit)
+                else:
+                    take(c, sid, quota.check(limits, store.usage(c, sid, **meter(caller)), files=count,
+                                             ticker=ticker if chosen else quota.REF, bytes_=bytes_), caller)
+                step('usage')
+                ttl = limits['url_ttl_seconds']
+                if one_row and chosen:
+                    audit(c, sid, caller, 'file', ticker, ip, dataset=row_dataset, bytes_=size, keys=[f['key'] for _, _, f in chosen])
+                elif not one_row:
+                    for dataset, y, f in chosen:
+                        audit(c, sid, caller, 'file', ticker, ip, dataset=dataset, year=y, key=f['key'], bytes_=f['bytes'])
+                if references:
+                    audit(c, sid, caller, 'file', quota.REF, ip, dataset='reference', bytes_=ref_size,
+                          keys=[f['key'] for f in references])
+                step('audit')
+            step('commit')
         if (pruned['at'] is None or time.monotonic() - pruned['at'] > PRUNE_EVERY_SECONDS) and hasattr(store, 'prune'):
             pruned['at'] = time.monotonic()                  # at most once per worker per 6 hours, outside the quota lock
             with store.tx() as c:
@@ -1099,7 +1175,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         "rows"}; `packs` makes no difference. EXEC-SYNC-15DES: the asked timeframe's bars are one cut as well
         (`intraday.files` one entry, "part": "cut", url ".../cut/<TICKER>/intraday?sha256=<hex>&timeframe=<tf>", with
         the cut's own first, last and rows and `cut` {history_days, after}); a dataset or a series that cannot be cut
-        answers {locked, capability terminal.history_days, reason}, never its whole files."""
+        answers {locked, capability terminal.history_days, reason}, never its whole files.
+
+        UD601 step 1: `references` [NAME, ...] answers {"references": {NAME: the answer of GET /reference/NAME, or
+        {"unavailable": true}}} as well, granted in the same transaction (one lock, one account read, one count), so an
+        opening page asks once instead of five times; without it the answer has no such field."""
         same_origin_post(request)
         need_ticker(caller, body.ticker)
         m = ticker_manifest(body.ticker)
@@ -1160,7 +1240,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                 except CutError as e:
                     locked[name] = {'locked': True, 'capability': 'terminal.history_days',
                                     'reason': f'{name} cannot be cut to the plan\'s window: {e.reason}'}
-        ttl = grant(request, caller, body.ticker, chosen, one_row=True) if chosen else 0
+        ref_answers, refs = bundled_references(caller, body.references)
+        ttl = (grant(request, caller, body.ticker, chosen, one_row=True, references=[f for _, _, f in refs])
+               if chosen or refs else 0)
         out = {}
         for name in names:
             if name in locked:
@@ -1207,7 +1289,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         # EXEC-FI-TERMINAL: a government bond's manifest says so (`kind` fixed_income, `instrument` name, country, units)
         return {'ticker': body.ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'),
                 'expires_in_seconds': ttl, 'encoding': 'gzip json', 'datasets': out, 'timeframes': timeframes,
-                'kind': m.get('kind', 'equity'), 'instrument': m.get('instrument')}
+                'kind': m.get('kind', 'equity'), 'instrument': m.get('instrument'),
+                **({'references': {**ref_answers, **{n: reference_answer(e, f, ttl) for n, e, f in refs}}}
+                   if body.references else {})}
 
     @app.get(f'{API}/cut/{{ticker}}/{{dataset}}')
     def cut_file(ticker: str, dataset: str, request: Request,

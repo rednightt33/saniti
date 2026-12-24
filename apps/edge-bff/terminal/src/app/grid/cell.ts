@@ -1,7 +1,7 @@
 /* EXEC-TERMINAL-MULTICHART: a page opened as chart 2, 3 or 4 of a multi-chart Terminal (/terminal-app/...?cell=<k>&s=<ticker>
    &tf=<timeframe>, a frame of the main page): its own settings under `mc.<k>.` (app/context.ts setStoreSpace), only its
    chart shown (html.ml-cell, grid.css), placed by the main page through the CSS variables of #mc-size. Its ticker is the
-   frame address's `s` (app/tab.ts), so choosing another ticker in it reloads that chart only.
+   frame address's `s` (app/tab.ts), so choosing another ticker in it changes that chart only.
    UD424 B (the user 2026-12-17): in a workspace tab its settings are the tab's own, under `mc.<tab>.<k>.` (syncState.ts
    cellSpace, seedPlan); the Terminal opened alone keeps `mc.<k>.`. */
 import { setStoreSpace, store } from '../context';

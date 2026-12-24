@@ -381,6 +381,56 @@ def test_the_rail_pin_shows_and_hides_the_tabs(beta):
             browser.close()
 
 
+def test_the_shell_still_hears_the_terminal_after_a_switch_in_place(beta):
+    """ERRORS M1093: the Terminal builds a timeframe and (UD604) a ticker in place, in the same frame. What EDGE's shell
+    listens for in that frame stays: the rail's button is there, named and working, the window's left edge shows the menu, a
+    press in the page closes a menu of the tabs, and Alt + W closes the tab"""
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=beta.terminal.browser_args())
+        try:
+            page = context(browser, W, H).new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
+            sign_in_beta(page, beta.origin)
+            f = open_terminal_tab(page)
+            wait_state(page, 'hidden', 'hidden')
+            there = '() => { const b = document.querySelector("#rpRail .rb-room"); return b && !b.hidden && b.getAttribute("aria-label") === "Show tabs" }'
+            f.wait_for_function(there, timeout=10000)
+            f.evaluate('() => { window.__same = true }')
+            ticker = f.evaluate('() => window.__mcChart.ctx.SYMBOL')
+            other = 'TLKM' if ticker != 'TLKM' else 'BBCA'
+            stands = '([t, tf]) => window.__mcChart?.ctx?.SYMBOL === t && window.__mcChart.ctx.M.tf === tf && !document.querySelector(".ml-switch,.ml-first")'
+            for what in ('timeframe', 'ticker'):
+                if what == 'timeframe':
+                    f.click('#timeframeGroup button[data-timeframe="W"]')
+                else:
+                    f.evaluate('t => window.__mcChart.pick(t)', other)
+                f.wait_for_function(stands, arg=[ticker if what == 'timeframe' else other, 'W'], timeout=15000)
+                assert f.evaluate('() => window.__same') is True, f'{what}: built in place, not loaded again'
+                f.wait_for_function(there, timeout=3000)
+                f.locator('#rpRail .rb-room').click()
+                wait_state(page, 'hidden', 'pinned')
+                f.locator('#rpRail .rb-room').click()
+                wait_state(page, 'hidden', 'hidden')
+                reveal(page)
+                assert page.evaluate('() => document.documentElement.getAttribute("data-room-menu")') == 'shown', what
+                page.mouse.move(700, 400)
+                wait_state(page, 'hidden', 'hidden')
+            # a menu of the strip closes with a press in the page, and Alt + W, which the Terminal leaves to EDGE, closes the tab
+            f.locator('#rpRail .rb-room').click()
+            wait_state(page, 'hidden', 'pinned')
+            page.locator('.edge-ws .ws-tab.on').click(button='right')
+            page.wait_for_selector('.edge-ws .ws-menu', timeout=3000)
+            f.locator('.chart-wrap').click(position={'x': 300, 'y': 200})
+            page.wait_for_selector('.edge-ws .ws-menu', state='detached', timeout=3000)
+            page.keyboard.press('Alt+w')
+            page.wait_for_function('() => !document.querySelector("iframe.terminal-frame")', timeout=3000)
+            assert errors == [], errors
+        finally:
+            browser.close()
+
+
 def test_the_ribbon_at_a_laptops_height_and_a_large_screen(beta):
     """RF29 on the pages of the menu, light and dark, at 1366 x 657 (the buttons squeezed to their 22 px icon: the ribbon
     was a 2 px dash there) and 1440 x 900"""
