@@ -43574,11 +43574,12 @@
    "run": "",
    "finding_id": "CP177",
    "title": "A continuation's main reading is shown only once its pause's reach (its bars and its depth, both against the pole) is enough; the limit is derived from the answers to the pullback galleries",
-   "finding": "To check (the user 2026-12-24, CP177: \"yang saya mau adalah kepala cangkul itu panjang enough, baru ke titik dia terdetek oleh filter kita\"): (1) wave.ts: main's reading (id ending :ltf) lists a correction as shown only from the first bar whose reach (the correction's bars over the pole's bars and its depth over the pole's height, as one distance; CP179, the user: \"A: lama dan dalam\") is at least wave.minReach, at no cut before it; the check correction_reach states that figure; a breakout while the rule fails names no continuation of this reading; the box reading and wave.box.on 0 with minReach 0 report what they did before; the mirror the same. (2) scripts/chart_pattern_limits.py: WAVE_PULLBACK_LIMITS is derived from labels/pullback.json, from the pictures whose pole main's reader read (pole_reader engine, flag) and the cases, by the rules of the doubles and triples (an unsure answer counts in Strict only, the majority rule); the committed calibration.ts equals what the answers give; the label figure reach is what the engine's check states at each picture's cut (gallery P1, drawn before the check, from the tool's own depth). (3) Both HYPEUSDT cases and the 22 accepted pictures of P2 stay shown in Strict at their cut, the two unsure ones are not; of P3, 12 of the 13 accepted are shown and 7 of the 8 called too short are not. (4) Look-ahead: the check reads only bars up to the bar judged. (5) Collateral: Pattern Scan rows and the Terminal's I68 for continuations that now appear later or not at all; the Loose profile against Strict (it lists some pictures under another id).",
+   "finding": "To check (the user 2026-12-24, CP177: \"yang saya mau adalah kepala cangkul itu panjang enough, baru ke titik dia terdetek oleh filter kita\"): (1) wave.ts: main's reading (id ending :ltf) lists a correction as shown only from the first bar whose reach (the correction's bars over the pole's bars and its depth over the pole's height, as one distance; CP179, the user: \"A: lama dan dalam\") is at least wave.minReach, at no cut before it; the check correction_reach states that figure; a breakout while the rule fails names no continuation of this reading; the box reading and wave.box.on 0 with minReach 0 report what they did before; the mirror the same. (2) scripts/chart_pattern_limits.py: WAVE_PULLBACK_LIMITS is derived from labels/pullback.json, from the pictures whose pole main's reader read (pole_reader engine, flag) and the cases, by the rules of the doubles and triples (an unsure answer counts in Strict only, the majority rule); the committed calibration.ts equals what the answers give; the label figure reach is what the engine's check states at each picture's cut (gallery P1, drawn before the check, from the tool's own depth). (3) Both HYPEUSDT cases and the 22 accepted pictures of P2 stay shown in Strict at their cut, the two unsure ones are not; of P3, 12 of the 13 accepted are shown and 5 of the 8 called too short are not; of P4, the 7 accepted are shown and 10 of the 17 called too short are not (the figure's test on P4 failed, CP181; CP182 asks to which point the blade is measured). (4) Look-ahead: the check reads only bars up to the bar judged. (5) Collateral: Pattern Scan rows and the Terminal's I68 for continuations that now appear later or not at all; the Loose profile against Strict (it lists some pictures under another id).",
    "errors": [],
    "fix_commits": [
     "306ae3d2",
-    "4fa48611"
+    "4fa48611",
+    "81c0da4a"
    ],
    "fix_note": "",
    "runs_on": "branch",
@@ -43588,7 +43589,7 @@
    "recheck": [],
    "recheck_action": "Check the five points; run the look-ahead gate.",
    "tested_out_by": "none",
-   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP176 to CP180; apps/edge-bff/chartpatterns/src/wave.ts (gates), src/calibration.ts WAVE_PULLBACK_LIMITS, tests/wave.test.ts; scripts/chart_pattern_limits.py; verification/chart_patterns/labels/pullback.json",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP176 to CP182; apps/edge-bff/chartpatterns/src/wave.ts (gates), src/calibration.ts WAVE_PULLBACK_LIMITS, tests/wave.test.ts; scripts/chart_pattern_limits.py; verification/chart_patterns/labels/pullback.json",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
