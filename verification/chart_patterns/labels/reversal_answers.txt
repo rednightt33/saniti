@@ -55,3 +55,20 @@ R9 r01=Y r02=R r03=R r04=Y r05=Y r06=Y r07=R r08=Y r09=O r10=R r11=R r12=O r13=O
 # 0.116 (six of seven; r06 0.222) and the refused 0.125 to 0.209 (nine of eleven; r18 0.125, r20 0.057). In R1 to R8 the
 # user accepted 26 of 37 triples above 0.125, 20 of them at 0.159 or more: the derivation, which keeps every accepted
 # picture, finds no cut, and dtMaxBand stays open (1). Gallery R10 shows those 20 and the 4 most level again (CP161).
+R10 r01=Y r02=Y r03=Y r04=Y r05=R r06=R r07=O r08=R r09=R r10=Y r11=R r12=R r13=Y r14=O r15=Y r16=R r17=O r18=O r19=Y r20=Y r21=R r22=R r23=Y r24=R
+# R10 (CP161, 24 triples accepted in R1 to R8 shown again: the 20 with the widest band and the 4 most level, r10, r13,
+# r16, r19; the newer answer stands for the older, reversal_labels.ts): 10 accepted, 10 unsure, 4 another pattern. r03 "bisa
+# tripple top bisa tripple bottom.. but likely top karena sebelumnya sudah rally" (a line drawn along the rally before it);
+# r07 "horizontal triangle, atau double top" (the two neckline highs marked A and B, a rising line under the lows); r14
+# "double top yang sudah di break" (the first two bottoms marked, a line at the level they broke); r17 "double bottom"
+# (twice: cut before the last leg it reads as a double top, whole as a double bottom: "contoh double top pattern bisa
+# berubah jadi double bottom pattern"); r18 "double bottom"; r20 "ya". And: "sepertinya hanya untuk triple top/ bottom we
+# have to be straight... ya titik menentukan point bottom dan topnya harus sejajar 1 dengan yang lain (tidak boleh 1 titik
+# lebih tinggi/ rendah dari yang lain, ataupun kalau boleh, jarkanya harus sangat strict)".
+# The claims fixed before the answers: (1) at least 14 of the 20 wide ones not accepted again: 13 (9 unsure, 4 another
+# pattern), one short, the in-between case: the script derives from the answers as they are. (2) at least 3 of the 4
+# level ones accepted again: 3 (r16 unsure), holds.
+# Derived: extremumTol (the middle bottom against its neighbours) 0.194 to 0.162 Strict and 0.203 to 0.164 Loose; the
+# band's own limit stays open (the 7 wide triples accepted again lie at 0.161 to 0.227). Side moves of the same run:
+# dtMinPairBars Strict 7 back to 1 (four of its six unsure pictures are refused by other limits now, two are left, under
+# the three the unsure rule asks), dtMinLegBC Strict 1 to 2, dtMinLegRatio 0.097 to 0.105, necklineTol Strict 0.322 to 0.334.

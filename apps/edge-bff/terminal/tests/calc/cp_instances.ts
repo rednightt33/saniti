@@ -15,7 +15,7 @@ export { walk, type Walk };
 /** type: [seed, bars, the breakout bar] */
 export const INSTANCES: Record<string, [number, number, number]> = {
   bullish_flag: [30, 246, 240], bearish_flag: [1, 775, 769], bullish_pennant: [14, 66, 60], bearish_pennant: [21, 1318, 1312], bullish_tight_flag: [10, 1282, 1276],
-  bearish_tight_flag: [7, 80, 74], double_bottom: [92, 249, 243], double_top: [39, 608, 602], triple_bottom: [31, 339, 333], triple_top: [2, 112, 106],
+  bearish_tight_flag: [7, 80, 74], double_bottom: [92, 249, 243], double_top: [39, 608, 602], triple_bottom: [41, 477, 471], triple_top: [2, 112, 106],
   inverse_head_and_shoulders: [49, 482, 476], head_and_shoulders: [169, 1429, 1423], ascending_triangle_up: [274, 249, 243], ascending_triangle_down: [219, 1445, 1439],
   descending_triangle_up: [144, 841, 835], descending_triangle_down: [40, 602, 596], symmetrical_triangle_up: [109, 438, 432], symmetrical_triangle_down: [8, 357, 351],
   rectangle_up: [231, 1211, 1205], rectangle_down: [164, 444, 438], falling_wedge: [1, 116, 110], rising_wedge: [4, 70, 64], cup_and_handle: [67, 220, 214],
