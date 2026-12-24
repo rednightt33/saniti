@@ -163,7 +163,7 @@ export async function serve(DATA, TICKER) {
       if (row.revision !== body.revision) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
       Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
-    /* a reference list's announcement: its own route's answer, and the same inside a /bundle that asks for it (UD559) */
+    /* a reference list's announcement: its own route's answer, and the same inside a /bundle that asks for it (UD601) */
     const refOf = name => { if (!REFS[name]) return null; const key = `/bucket/ref/${name}`; files.set(key, REFS[name]); return { url:origin + key, sha256:sha(REFS[name]), bytes:REFS[name].length, rows:1 } };
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
     if (ref && refOf(ref[1])) return json(refOf(ref[1]));

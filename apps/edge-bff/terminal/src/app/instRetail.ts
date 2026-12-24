@@ -560,7 +560,7 @@ export function initInstRetail(ctx: Ctx) {
   }
 
   /* redrawn when the view settles (the section, and the window on "Chart"), when the broker rows or the classes arrive */
-  const drawSeen = seenOnly(body, () => { if (life === lifeId()) drawSection() });     // the section only while it shows (UD559 step 4)
+  const drawSeen = seenOnly(body, () => { if (life === lifeId()) drawSection() });     // the section only while it shows (UD601 step 4)
   const drawAll = () => drawOnce('Institutional vs Retail', () => { drawSeen(); if (win) drawWin(win) });
   const follow = viewFollower(() => { if (life !== lifeId()) return; drawSeen(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
   followPointer(follow);

@@ -21,7 +21,7 @@ async function order(priceFirst: boolean) {
   return { beforePrice, posts };
 }
 
-/* ERRORS M1042: the events are said as soon as they are read, right after the price: their rail and marks are part of the first
+/* ERRORS M1080: the events are said as soon as they are read, right after the price: their rail and marks are part of the first
    view, which waits for them, not for the broker rows */
 describe('the data worker: a chart frame reads its price before its broker and events files', () => {
   it('chart 2-4 (priceFirst): nothing but the price is downloading until the price is read', async () => {

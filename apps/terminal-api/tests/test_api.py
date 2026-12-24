@@ -432,7 +432,7 @@ def refs_state(*names):
 
 
 def test_bundle_grants_the_reference_files_of_an_opening_in_its_own_transaction(env):
-    """UD559 step 1 (ERRORS M1043): one lock, one transaction and one count for the ticker's files and the lists the page
+    """UD601 step 1 (ERRORS M1081): one lock, one transaction and one count for the ticker's files and the lists the page
     reads beside them; each name answered as GET /reference/NAME answers it; never an opened ticker."""
     client, store, bucket = env
     bucket.state_doc = refs_state('tickers', 'brokers')
@@ -472,7 +472,7 @@ def test_bundle_references_are_held_to_the_quota_with_the_tickers_files_and_name
 
 
 def test_a_slow_grant_is_logged_with_the_time_of_each_step(env, caplog, monkeypatch):
-    """ERRORS M1043: which step held the account's lock is read from the log, not guessed; a refused grant too."""
+    """ERRORS M1081: which step held the account's lock is read from the log, not guessed; a refused grant too."""
     import app.main as main
     client, store, bucket = env
     bucket.state_doc = refs_state('tickers')

@@ -1,6 +1,6 @@
 """UD199 (the user 2026-12-11: "Go with option B"), app/shell_files.py: a page's first reads start with its frame's
 document. The Screener and the Backtest ask at their start answers whose address they know without any state (not
-page-file indexes; the Terminal's first request is one POST, which no hint can start: UD559); each is registered beside
+page-file indexes; the Terminal's first request is one POST, which no hint can start: UD601); each is registered beside
 its route (shell_files.first_read) and hinted to a session that holds every capability its route requires, read from the
 route's own dependencies (shell_files.needs_of).
 
@@ -40,7 +40,7 @@ def test_every_first_read_is_answered_by_a_route_that_requires_a_capability(gw):
     reads = gw.app.state.first_reads
     assert reads['screener'] == SCREENER
     assert reads['backtest'] == ['/api/v1/backtests/catalog', '/api/v1/screener/catalog']
-    # UD559 step 1 (ERRORS M1043): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
+    # UD601 step 1 (ERRORS M1081): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
     # ask the data service for a list the page no longer reads by itself, one more of the account's queued requests
     assert 'terminal' not in reads
     for tab, urls in reads.items():

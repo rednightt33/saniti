@@ -58,7 +58,7 @@ function sentence(status: number, e: any, what = 'layout', info?: EdgeError): st
 }
 
 /** EXEC-IND-PRESETS: one client for the EDGE account's saved objects (layouts, presets): session, CSRF, plain messages.
-    ERRORS M1043, UD559: the same read asked for by several parts at once is one request (each part gets its own copy of the
+    ERRORS M1081, UD601: the same read asked for by several parts at once is one request (each part gets its own copy of the
     answer), and a read the opening page will need may be asked before the part that takes it exists (`prime`): its answer
     serves every part that asks while the page is built, until the page is shown (endOpeningReads, main.ts). A write through
     the client, and `fresh` (EDGE said something changed), forget both: what is asked after it is read after it. */

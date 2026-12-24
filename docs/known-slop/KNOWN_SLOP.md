@@ -549,7 +549,7 @@ names what to measure.
   own settings instead of the rights: the folded "Broker activity" label, the Flow Timeline open, no Alert or Layout button, then
   the icon rail, the folded Flow Timeline and the buttons once the chart was drawn; the user, 2026-12-19). Detect it the same way:
   the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
-  M1042 (the user, 2026-12-24: the same page again, for what that list did not name: a maximised chart opened with the Flow
+  M1080 (the user, 2026-12-24: the same page again, for what that list did not name: a maximised chart opened with the Flow
   Timeline's empty header, the Alerts panel opened as Broker activity, sample text of the shipped markup): take the states to
   record from the list of kept view keys, never from the parts seen last time.
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
@@ -1100,7 +1100,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
 | M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
 | M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
-| M1042 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user) | KS-33 |
+| M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user) | KS-33 |
 
 ### Checker findings with no ERRORS entry
 

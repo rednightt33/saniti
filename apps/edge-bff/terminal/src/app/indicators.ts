@@ -1789,7 +1789,7 @@ export function initIndicators(ctx: Ctx) {
     let job; try { job = def.job(inst.params) } catch(e) { refuse(def.id); recompute(inst); return }
     inst.offBusy = true; inst.offAgain = false;
     const done = () => { const t = inst.offThen || []; inst.offThen = null; t.forEach(f => f()) };
-    besideView(runOff(job, life).then(a => {                 // the first view waits for its first answer (ERRORS M1042)
+    besideView(runOff(job, life).then(a => {                 // the first view waits for its first answer (ERRORS M1080)
       inst.offBusy = false;
       if(life !== lifeId() || !list.includes(inst)) return;  // the chart was built again, or the indicator removed
       if(typeof a.ms === 'number') measured(def.id, N, a.ms);
@@ -1827,7 +1827,7 @@ export function initIndicators(ctx: Ctx) {
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
   const readsFlow = inst => inst.def === flowDef || inst.def === flowLineDef || !!inst.def.flow;
-  /* UD559 step 4: the first picture computes only what it shows. An indicator whose row has no box (its pane beside a maximised
+  /* UD601 step 4: the first picture computes only what it shows. An indicator whose row has no box (its pane beside a maximised
      chart, a folded legend) or that is switched off and names no value there (FL51, FL52: the title alone) follows once the
      page is on the screen, unless something computed it by then */
   const unseen = inst => !inst.row?.getClientRects().length ? inst.def.pane === 'sub' || !inst.on : !inst.on && !!inst.def.box;

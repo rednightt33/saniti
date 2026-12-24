@@ -35,7 +35,7 @@ export { COPY_EVENT, OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, TAB_ID, WIN_ID, WS_KEY, 
 export { accountPage } from './workspace-account.ts';
 /* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
-// EXEC UD559: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
+// EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, letGo } from './opening-ask.ts';
 export { OPENING_KEY, askOpening, copyOpening, dropOpening, keptAsk, keptToken, takeOpening } from './opening-ask.ts';
 export const MAX_TABS = 8;
@@ -396,7 +396,7 @@ export interface WorkspaceApi {
   destroy(forget?: boolean): void;
 }
 
-/* EXEC UD559 step 3 (the user 2026-12-24, the go "Bangun semuanya"; it changes UD199's choice of 2026-12-11, hints only): the
+/* EXEC UD601 step 3 (the user 2026-12-24, the go "Bangun semuanya"; it changes UD199's choice of 2026-12-11, hints only): the
    page a reload opens on starts to load before the session read has answered. Its frame stands in the tabs' own place from
    the start (an iframe moved in the document loads again), marked and invisible, and its page does nothing (shared/
    opening-ask.ts whenLetGo) until the tabs, once mounted for the confirmed account, show that very tab: then the frame is
@@ -590,7 +590,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const cur = model.current;
     if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
       const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
-      if (started) early = null;                             // UD559 step 3: its page is loading already
+      if (started) early = null;                             // UD601 step 3: its page is loading already
       const f = started ?? doc.createElement('iframe');
       f.className = 'terminal-frame ws-frame'; if (!started) f.src = src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;

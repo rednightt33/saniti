@@ -124,5 +124,5 @@ export function initEvents(ctx: Ctx) {
   (window as any).marketLabEvents = { types:TYPES.map(t => t.id), set:setEvents, get:() => EVENTS.slice(), preference:() => JSON.parse(JSON.stringify(pref)) };
   renderList();
   const first = loadEvents().then(setEvents).catch(() => setEvents([]));
-  if(pref.on && !eventsLocked && !inFrame) holdView(first);      // the rail and its marks (ERRORS M1042)
+  if(pref.on && !eventsLocked && !inFrame) holdView(first);      // the rail and its marks (ERRORS M1080)
 }

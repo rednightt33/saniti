@@ -93,7 +93,7 @@ export function runOff(job: Omit<ComputeJob, 'id'>, life: number): Promise<Compu
 }
 
 /** the page is about to open on a chart whose kept indicators (`kept`: the stored `ml.ind.v1`) hold one that was measured heavy
-    in this browser: its worker starts with the page (UD559: its script was read once the chart was built, 250 ms after the job
+    in this browser: its worker starts with the page (UD601: its script was read once the chart was built, 250 ms after the job
     was asked, and the first view waits for the answer). The candles are not known yet: about a thousand, four years of a daily
     chart, decide; a chart that turns out lighter leaves an idle worker */
 export function warmUp(kept: string | null): void {

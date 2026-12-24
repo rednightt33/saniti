@@ -107,7 +107,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const watchers: (() => void)[] = [];
   let answer: AlertList | null = null;
   const refresh = async () => {
-    // the whole list, the one the Alerts panel and the indicators ask for: one request for all of them (ERRORS M1043)
+    // the whole list, the one the Alerts panel and the indicators ask for: one request for all of them (ERRORS M1081)
     try { answer = await alertsApi.list() } catch { answer = null }      // no account, no plan: no marks
     alerts = answer ? answer.alerts.filter(a => a.ticker === ticker) : [];
     watchers.forEach(f => f());
@@ -115,7 +115,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
-  // only the alert dialog says it: read once the page is on the screen, not beside what the page waits for (UD559)
+  // only the alert dialog says it: read once the page is on the screen, not beside what the page waits for (UD601)
   afterView(() => { alertsApi.telegram().then(s => { telegram = s }, () => {}) });
   const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
@@ -266,7 +266,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     return all.filter(a => a.conditions.some(c => srcOf(c).some(r => set.has(r.iid) && srcInScope(r, layout)))).map(a => ({ id: a.alert_id, ticker: a.ticker }));
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
-  holdView(refresh());                                       // the marks of the drawings with an alert (ERRORS M1042)
+  holdView(refresh());                                       // the marks of the drawings with an alert (ERRORS M1080)
   const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal

@@ -529,7 +529,7 @@ const room = (() => {
     const clampW = w => Math.max(MENU_W.min, Math.min(MENU_W.max, Math.round(w)));
     const readW = () => { try { const v = Number(localStorage.getItem(MENU_W_KEY)); return Number.isFinite(v) && v > 0 ? clampW(v) : MENU_W.min; } catch { return MENU_W.min; } };
     let on = false, guest = false, pins = read(), changed = () => {};
-    /* ERRORS M1042 (the user 2026-12-24: a reload showed "sekelibat" what was not on the screen before it; KNOWN SLOP KS-33):
+    /* ERRORS M1080 (the user 2026-12-24: a reload showed "sekelibat" what was not on the screen before it; KNOWN SLOP KS-33):
        a page that opens on the Terminal never drew its menu and its tabs, so they are hidden from its first frame, not slid
        away. Later (from another page to the Terminal) they slide, as a pin does */
     let opened = false;
@@ -3646,7 +3646,7 @@ function App() {
         setPath(`/${page}`); setLoc(routeLocation().pathname + routeLocation().search);
     };
     onLifecycle(viewRecord, "workspace", () => {
-        if (checked && !wsWanted && typeof EdgeWorkspace !== "undefined") EdgeWorkspace.dropEarly();          // UD559: no tabs here (a visitor, a phone, /mfa)
+        if (checked && !wsWanted && typeof EdgeWorkspace !== "undefined") EdgeWorkspace.dropEarly();          // UD601: no tabs here (a visitor, a phone, /mfa)
         if (!wsWanted) return;
         workspace = EdgeWorkspace.mount(wsLink); wsCause = "load";
         updateValue(viewRecord, "wsTick", n => n + 1);
@@ -3716,7 +3716,7 @@ const alertNotices = (() => {
     const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
     const WIB = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
     const dot = () => document.querySelectorAll(".side-nav .nav-alerts, .mobile-pages .nav-alerts").forEach(b => b.classList.toggle("has-new", unread > 0));
-    // UD559: the list the opening Terminal reads is this very answer, so one request serves both (EdgeWorkspace.copyOpening)
+    // UD601: the list the opening Terminal reads is this very answer, so one request serves both (EdgeWorkspace.copyOpening)
     const readList = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } });
     const readUnread = () => (window.EdgeWorkspace?.copyOpening?.("/api/v1/alerts") ?? Promise.resolve(null)).then(r => r || readList())
         .then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.unread === "number") { unread = d.unread; dot(); } }).catch(() => {});
@@ -3832,7 +3832,7 @@ const alertNotices = (() => {
     return { start, readUnread, dot, unread: () => unread };
 })();
 
-/* EXEC UD559 steps 2 and 3 (the user 2026-12-24, on how EDGE loads: "proses yang bisa diefisiensikan dari sisi bagaimana site di
+/* EXEC UD601 steps 2 and 3 (the user 2026-12-24, on how EDGE loads: "proses yang bisa diefisiensikan dari sisi bagaimana site di
    load supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"; shared/opening-ask.ts). A page load at
    the Terminal, for the tab it will show (EdgeWorkspace.tabAtLoad; without the tabs, the Terminal's page has no id):
    - before the session read answered, in a browser whose last session was an account's (the mark lastLogin): the tab's

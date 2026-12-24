@@ -255,7 +255,7 @@ def test_the_free_plan_gets_the_whole_ticker_list_and_its_own_rows_of_every_othe
 
 
 def test_a_bundle_answers_a_reference_file_as_its_own_route_does():
-    """UD559 step 1: the lists asked beside a ticker follow the plan as GET /reference/NAME: the plan's own copy (counted
+    """UD601 step 1: the lists asked beside a ticker follow the plan as GET /reference/NAME: the plan's own copy (counted
     when its bytes are served, never by the bundle), the published file for the reference lists in full, and one that
     cannot be filtered is only named unavailable."""
     from test_phase3c import ADMIN_CAPS, FREE, GATEWAY, owner

@@ -1,4 +1,4 @@
-/* ERRORS M1042, EXEC UD559 step 4 (app/firstView.ts): the page is shown once, and what an answer asks to draw while nobody sees
+/* ERRORS M1080, EXEC UD601 step 4 (app/firstView.ts): the page is shown once, and what an answer asks to draw while nobody sees
    it is drawn once, in the order asked; on a shown page it is drawn at once. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

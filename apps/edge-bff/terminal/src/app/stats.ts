@@ -341,7 +341,7 @@ export function initStats(ctx: Ctx) {
       if(ctx.M.loadIhsg && !ihsgAsked){
         ihsgAsked = true;
         // ERRORS M565: IHSG without a close on this chart's candles is said, not drawn as NaN lines
-        // the panel open from the start: its comparison is in the page's first picture (ERRORS M1042)
+        // the panel open from the start: its comparison is in the page's first picture (ERRORS M1080)
         holdView(ctx.M.loadIhsg().then(sr => { if (sr.some(p => Number.isFinite(p.value))) ihsgSeries = sr; else ihsgNone = true; scheduleStats() },
           e => { if (e instanceof LockedData) ihsgLocked = e.item; else ihsgFailed = true; scheduleStats() }));
       }

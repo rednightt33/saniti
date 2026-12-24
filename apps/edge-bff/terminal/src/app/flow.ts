@@ -826,7 +826,7 @@ export function finishFlow(ctx: Ctx, flow: ReturnType<typeof initFlow>) {
     [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])].forEach(c => c.applyOptions(o));
     await nextFrame(); if(!gone()) syncAxisWidths(); await nextFrame(); if(!gone()) syncAxisWidths();
   };
-  /* ERRORS M1042: before the page is shown (app/firstView.ts), so the time axis is not a few pixels narrower a moment after;
+  /* ERRORS M1080: before the page is shown (app/firstView.ts), so the time axis is not a few pixels narrower a moment after;
      a build in place, on the screen already, does both at the times it always did */
   if(!beforeView(() => { settle(); return refit() })) { setTimeout(settle, 60); setTimeout(refit, 200) }
 }

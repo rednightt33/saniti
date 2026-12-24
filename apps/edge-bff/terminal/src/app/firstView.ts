@@ -1,4 +1,4 @@
-/* ERRORS M1042, UD558 (the user 2026-12-24, two screenshots: "sekilas atau sekelibat akan terlihat page membuka seperti
+/* ERRORS M1080, UD600 (the user 2026-12-24, two screenshots: "sekilas atau sekelibat akan terlihat page membuka seperti
    screenshot B"; "Bangun semuanya"; KNOWN SLOP KS-33, after M821 and M1007): the page is shown once, as the person left it.
 
    What a page of the Terminal looks like depends on what the person holds (M821), on what this browser and the account
@@ -59,7 +59,7 @@ function rested(): void {
   }
 }
 
-/** A redraw that an answer asks for (UD559 step 4). The answers of an opening come one after another (the insider rows, the
+/** A redraw that an answer asks for (UD601 step 4). The answers of an opening come one after another (the insider rows, the
     brokers' classes, the recent broker years, the whole history) and each one drew the same parts again, for nobody: six
     rounds, 260-290 ms of the 600 between the built chart and the shown one (the beta's data, BULL 1D, 2026-12-24). While the
     page is not shown a part's newest redraw waits and runs once, when everything the view waits for is there, in the order
@@ -88,7 +88,7 @@ export function whenShown(fn: () => void): void { if (holds) afters.push(() => {
     when that takes longer than LATE_MS on the shown page; under that the words came and went, a flash of a tenth of a second */
 export const LATE_MS = 600;
 export function sayWhenLate(still: () => boolean, say: () => void): void { whenShown(() => setTimeout(() => { if (still()) say() }, LATE_MS)) }
-/** `draw`, only while `el` shows (UD559 step 4: "panel yang tidak terlihat tidak ikut dibangun di awal"): asked on a part that
+/** `draw`, only while `el` shows (UD601 step 4: "panel yang tidak terlihat tidak ikut dibangun di awal"): asked on a part that
     has no box (a folded panel, the right panel on Watchlist or Alerts, a folded section) it is remembered and runs when the
     part gets one, whatever opened it: the observer reports it before the next paint. A part under the window's edge (further
     down a panel that scrolls) is drawn once the page is shown */

@@ -1,5 +1,5 @@
-"""EXEC UD559 steps 1-4 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di load
-supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"), ERRORS M1043: how a page load at the Terminal
+"""EXEC UD601 steps 1-4 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di load
+supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"), ERRORS M1081: how a page load at the Terminal
 starts.
 
 - One request to the data service for the whole opening: the ticker's files and the reference lists (shared/opening-ask.ts).
@@ -170,7 +170,7 @@ def test_a_new_session_of_the_account_asks_with_its_own_token(live_tabs, chromiu
 
 
 def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
-    """UD559 step 4: the shell and the page's own parts asked the same lists 3 to 5 times an opening (ERRORS M1043). Checked on every
+    """UD601 step 4: the shell and the page's own parts asked the same lists 3 to 5 times an opening (ERRORS M1081). Checked on every
     address the opening reads, not on a list of them; the page's reads travel with the shell, before the page runs"""
     page = opened(chromium_tabs)
     account(page, live_tabs, 'ahead_reads')
@@ -193,7 +193,7 @@ def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
 
 
 def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):
-    """UD559 step 4: the page opened on another right panel, or with the panel folded, built Broker activity for nobody, twice"""
+    """UD601 step 4: the page opened on another right panel, or with the panel folded, built Broker activity for nobody, twice"""
     page = opened(chromium_tabs)
     frame = account(page, live_tabs, 'ahead_panel')
     built = "['bsBody', 'invBody'].map(i => document.getElementById(i)).map(e => !!e && e.children.length > 0 && !e.querySelector('.ml-spin'))"

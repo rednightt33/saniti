@@ -1,10 +1,10 @@
-"""ERRORS M821, M1007, M1042, KNOWN SLOP KS-33: the Terminal is shown once, as the person left it.
+"""ERRORS M821, M1007, M1080, KNOWN SLOP KS-33: the Terminal is shown once, as the person left it.
 
 - M821 (the user 2026-12-17, two screenshots of the live site: "MAPI" with the Flow Timeline and the Broker activity panel
   loading, then BBCA with broker data locked): what depends on who is looking.
 - M1007 (2026-12-19: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"): what the
   browser keeps, the parts listed one by one.
-- M1042 (2026-12-24: a reload of a maximised chart showed "sekilas atau sekelibat" the Flow Timeline and the panels; the go
+- M1080 (2026-12-24: a reload of a maximised chart showed "sekilas atau sekelibat" the Flow Timeline and the panels; the go
   "Bangun semuanya"): whatever was kept. <html class="view-pending"> keeps the page unseen until it is built and settled
   (terminal/src/app/firstView.ts).
 
@@ -114,7 +114,7 @@ SHELL = r"""
   const S = window.__shell = { seen: [], frame: [] };
   const tick = () => { requestAnimationFrame(tick);
     for (const s of ['.side-nav', '.ws-strip']) if (on(s) && !S.seen.some(x => x[0] === s)) S.seen.push([s, Math.round(performance.now())]);
-    // the frame a person can see: one held while the session is read (UD559 step 3) is laid out before the shell is
+    // the frame a person can see: one held while the session is read (UD601 step 3) is laid out before the shell is
     const f = document.querySelector('iframe.terminal-frame'); if (!f || getComputedStyle(f).visibility === 'hidden') return;
     const r = f.getBoundingClientRect(), b = [r.left, r.top, r.width, r.height].map(Math.round).join(' ');
     if (S.frame[S.frame.length - 1] !== b) S.frame.push(b) };
@@ -342,7 +342,7 @@ def test_a_paid_account_from_its_first_paint(live, chromium, kept):
     assert page.reads == [], f'the frame read the session itself: {page.reads}'
 
 
-# ---- what is kept (M1007, M1042) -------------------------------------------------------------------------------------
+# ---- what is kept (M1007, M1080) -------------------------------------------------------------------------------------
 
 def kept_settings():
     """the settings the Terminal keeps in localStorage, from the storage registry's own lines"""
@@ -458,7 +458,7 @@ def test_a_failed_load_says_so_and_offers_the_way_on(live, chromium):
     assert seen['sym'] == 'BBRI' and seen['tfs'] and not seen['flow'] and not seen['broker'], seen
 
 
-# ---- the shell around it (M1042) -------------------------------------------------------------------------------------
+# ---- the shell around it (M1080) -------------------------------------------------------------------------------------
 
 def test_the_shells_menu_and_tabs_kept_hidden_are_never_seen(live_tabs, chromium_tabs):
     page = signed_in(chromium_tabs, live_tabs, 'shell_room', paid=True)

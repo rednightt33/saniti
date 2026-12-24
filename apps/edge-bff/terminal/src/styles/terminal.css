@@ -1968,7 +1968,7 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 @media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-/* ERRORS M1042 (after M821 and M1007; app/firstView.ts): until the page is complete as the person left it, only the loading ring
+/* ERRORS M1080 (after M821 and M1007; app/firstView.ts): until the page is complete as the person left it, only the loading ring
    and a failure's message show. Everything else is there, at its real size, unseen (never display:none: the parts are built on
    their real sizes), and takes its final state without a transition that would still run when the page is shown. The other
    charts of a multi-chart Terminal stand on <html> (app/grid) and show with the main one. */

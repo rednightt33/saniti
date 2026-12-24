@@ -1,4 +1,4 @@
-/* EXEC UD559 steps 2 and 3 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di
+/* EXEC UD601 steps 2 and 3 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di
    load supaya cepat tanpa ada additional cost di railway"; the go: "Bangun semuanya"): what the Terminal asks at an opening
    leaves with the shell instead of with the page. The page could ask only once its own document and script had loaded and
    run; its first picture waits for those answers (POST /bundle, where the ticker's files and the reference lists are; the

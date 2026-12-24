@@ -22149,7 +22149,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1042 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; open, asked as UD558)
+### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; open, asked as UD600)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
   terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya."
@@ -22171,7 +22171,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   screen (the Flow Timeline drawn 346 px high, then hidden), panel widths (300 to 360 and 360 to 464 px), the Flow Timeline's height
   (346 to 235 px).
 - **Why the guard did not catch it:** `tests/test_rights_first_paint_browser.py` records a fixed list (`CHROME`) in one kept state.
-- **Solution (not built, UD558):** the first paint takes every kept view state from the module that owns it, by the same function the
+- **Solution (not built, UD600):** the first paint takes every kept view state from the module that owns it, by the same function the
   built page uses; the last panel gets a copy in the browser, the account's stays the truth; sample text leaves `index.html`; the
   shell's menu and tabs are decided in the head script (`static/edge-boot.js`); the chart appears once, with its drawings. The
   guard then takes its states from the list of view keys (`app/layouts.ts` `LAYOUT_KEYS` and the panel keys), so a new key without a
@@ -22179,7 +22179,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open.
 - **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys.
 
-### M1043 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; open, asked as UD559)
+### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; open, asked as UD601)
 
 - **Symptom:** the user's own opening of the beta at 07:33:52 UTC: `/bundle` and three reference lists answered 503 after 2.05 to 2.18 s,
   the fourth list was still running at 3.97 s when the page was opened again; the second opening answered in 175 to 383 ms. No other
@@ -22194,7 +22194,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** several requests of one page load that take the same lock: their waits add up, and one slow holder fails the
   others. It holds for every page of the account that asks terminal-api for more than one file at once (two charts side by side), and
   not for the Leaderboard or the Overview, whose files edge-bff serves without a grant.
-- **Solution (not built, UD559):** the bundle's answer carries the reference lists' addresses, so one opening makes one grant instead of
+- **Solution (not built, UD601):** the bundle's answer carries the reference lists' addresses, so one opening makes one grant instead of
   five; the page asks once more after a 503 that names a wait; the step times above. UD547 (the round's short read) removes the
   other half.
 - **Status:** open.

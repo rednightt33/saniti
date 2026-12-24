@@ -180,7 +180,7 @@ export class LiveFeed {
   private fetchFn: Fetch; private now: () => number; private sleep: (ms: number, signal: AbortSignal) => Promise<void>;
 
   constructor(opts: FeedOptions = {}) {
-    // UD559: the stream the EDGE shell opened already for this opening, when it is this very one (shared/opening-ask.ts)
+    // UD601: the stream the EDGE shell opened already for this opening, when it is this very one (shared/opening-ask.ts)
     this.fetchFn = opts.fetch || (async (url, init) => await readAhead(url, init?.signal) || fetch(url, init));
     this.now = opts.now || (() => Date.now());
     this.sleep = opts.sleep || pause;
@@ -255,7 +255,7 @@ export class LiveFeed {
       let wait = backoff;
       try {
         // without `since`: every bar Redis holds, two days of them (REDIS_CANDLE_TTL_S); the address is the same every time,
-        // so the shell can open the stream ahead of the page (UD559)
+        // so the shell can open the stream ahead of the page (UD601)
         const url = `${LIVE_URL}?tf=${encodeURIComponent(wanted.tf)}&tickers=${encodeURIComponent(wanted.tickers.join(','))}`;
         const res = await this.fetchFn(url, { signal:ctl.signal, credentials:'same-origin', cache:'no-store', headers:{ Accept:'text/event-stream' } });
         if (gen !== this.gen) return;

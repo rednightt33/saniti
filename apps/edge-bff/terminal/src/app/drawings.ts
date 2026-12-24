@@ -195,7 +195,7 @@ export function initDrawings(ctx: Ctx) {
     : key.startsWith('pane.') ? [key.split('.')[1], 'pane_' + key.split('.')[2]] : [key, 'chart'];
   const repo = {
     key: (symbol: string) => localKey(drawingScope.layout(), symbol),
-    /** a set as the chart shows it; the first view waits for the sets it opens with (ERRORS M1042) */
+    /** a set as the chart shows it; the first view waits for the sets it opens with (ERRORS M1080) */
     load: (symbol: string) => { const p = repo.read(symbol); holdView(p); return p },
     read: async (symbol: string) => {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);

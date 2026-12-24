@@ -314,7 +314,7 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-TERMINAL-UI-1026 U5: live, the panel starts closed and is filled when it is opened (the user's last choice is
      remembered); the fixture keeps the reference's open panel */
   let ready = !M.later, rendered = false;
-  /* UD559 step 4: drawn only while its sections show (folded, on Watchlist or Alerts, the closed drawer: when they come back) */
+  /* UD601 step 4: drawn only while its sections show (folded, on Watchlist or Alerts, the closed drawer: when they come back) */
   const renderSeen = seenOnly($('rightScroll'), () => { if(!ready || rendered) return; rendered = true; renderData() });
   function renderWhenReady() { renderSeen() }
   /* EXEC-TERMINAL-PANELS B1, EXEC-BROKER-FULL: the panel gets the recent broker years first and the whole history after them; a second

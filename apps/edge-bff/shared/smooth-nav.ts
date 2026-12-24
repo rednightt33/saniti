@@ -79,7 +79,7 @@ export interface NavOptions {
   /** a chart with drawings (EXEC-REFINE-23DEC D13, UD537): Ctrl or Cmd + drag hands its box (client px) to the page, which
       selects the drawings in it, and Shift + drag is the box zoom. Without it Ctrl or Cmd + drag is the box zoom */
   pickBox?: (r: { left: number; top: number; right: number; bottom: number }) => void;
-  /** true while nobody sees the chart (a page still loading, ERRORS M1042): an auto-fitted price axis takes its new range at
+  /** true while nobody sees the chart (a page still loading, ERRORS M1080): an auto-fitted price axis takes its new range at
       once, so a fit made just before the page is shown does not glide on the screen */
   still?: () => boolean;
 }

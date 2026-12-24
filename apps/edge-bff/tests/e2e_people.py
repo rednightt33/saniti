@@ -123,7 +123,7 @@ class FakeTerminalApi:
                       'sector': {}, 'corp_actions': {}, 'broker_pnl': {}, 'leaderboard': {}}
         self.refuse, self.locked, self.tickers = {}, set(), None
         self.apply_header, self.cuts = False, {}
-        # ERRORS M1042 (tests/test_rights_first_paint_browser.py): `extra`, a dataset's document of a ticker (broker rows,
+        # ERRORS M1080 (tests/test_rights_first_paint_browser.py): `extra`, a dataset's document of a ticker (broker rows,
         # events), served as a file; `slow`, seconds by the start of an object's key; `gone`, starts of keys answered 404
         self.extra, self.slow, self.gone = {}, {}, set()
         fake = self
@@ -160,7 +160,7 @@ class FakeTerminalApi:
                 self.wfile.write(data)
 
             def reference(self, name, caps):
-                """GET /reference/<name>, and the same answer inside a /bundle that asks for it (UD559 step 1)."""
+                """GET /reference/<name>, and the same answer inside a /bundle that asks for it (UD601 step 1)."""
                 if name not in fake.refs:
                     return 404, {'error': 'unknown_reference'}
                 if caps is not None and not caps.dataset_ok('reference'):

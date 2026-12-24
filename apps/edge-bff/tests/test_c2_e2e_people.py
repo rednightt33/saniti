@@ -116,7 +116,7 @@ def test_the_free_plans_terminal_draws_bbca_with_the_answers_phase_3c_gives_it(l
     # track guest (decision 1 of 2026-11-19; this test asked for the BBCA-alone copy of the ticker list): the ticker
     # list is the plan's whole copy now, byte for byte the list this browser keeps from the first load (its cache by
     # sha256), so it is announced and not downloaded again; a file with data per ticker still comes as the plan's copy
-    # (UD559 step 1: it is announced in the opening's one /bundle, with every other list the page reads)
+    # (UD601 step 1: it is announced in the opening's one /bundle, with every other list the page reads)
     opening = [json.loads(c['body']) for c in live.terminal.calls[calls:] if c['path'] == '/api/terminal/v1/bundle']
     assert len(opening) == 1 and 'tickers' in opening[0]['references'], (opening, asked)
     assert '/api/terminal/v1/reference/tickers' not in asked, asked

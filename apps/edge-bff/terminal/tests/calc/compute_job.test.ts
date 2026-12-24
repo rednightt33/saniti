@@ -86,7 +86,7 @@ describe('RF49: what leaves the main thread is measured, not named (app/offCompu
     for (let i = 0; i < 30; i++) measured('k', 1000, 1);
     expect(expected('k', 1000)! < FRAME_MS).toBe(true);
   });
-  it('UD559: the worker starts with the page when a kept indicator is measured heavy, never for a light, an unknown or an unreadable list', () => {
+  it('UD601: the worker starts with the page when a kept indicator is measured heavy, never for a light, an unknown or an unreadable list', () => {
     let made = 0; const had = (globalThis as any).Worker;
     (globalThis as any).Worker = class { constructor() { made++ } postMessage() {} terminate() {} };
     try {

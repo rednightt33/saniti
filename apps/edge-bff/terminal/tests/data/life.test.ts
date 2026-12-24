@@ -139,7 +139,7 @@ describe('a build of the page is a life', () => {
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
-      'view-pending': 'shipped on <html> (ERRORS M1042): the page is not shown until the build has settled (app/firstView.ts); a build in place shows it in the same task',
+      'view-pending': 'shipped on <html> (ERRORS M1080): the page is not shown until the build has settled (app/firstView.ts); a build in place shows it in the same task',
       'view-failed': 'the first load failed (main.ts failed): the ticker and the timeframes shown with the message; a page that never built has no build in place',
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
       'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release',

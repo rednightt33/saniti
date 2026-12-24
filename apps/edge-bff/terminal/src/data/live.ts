@@ -82,7 +82,7 @@ const SIGN_IN = 'Sign in to EDGE first, then open the Terminal tab again.';
 const NO_TICKER = 'No ticker of your EDGE plan is published yet. Upgrade the plan to open others; you are still signed in.';
 /* 3c check C3-9: the same for a visitor without an account, who has no plan and is not signed in */
 const NO_TICKER_VISITOR = 'No ticker open to visitors is published yet. Sign in or create an EDGE account to open others.';
-/* ERRORS M1043 (the user 2026-12-24, UD559 step 1): a request the data service could not answer in time (503: two openings of the
+/* ERRORS M1081 (the user 2026-12-24, UD601 step 1): a request the data service could not answer in time (503: two openings of the
    same account, or a busy moment) is asked once more by itself after this long, instead of ending the opening with a message
    and a reload. Every request here only reads, and a grant refused with 503 was rolled back, so nothing counts twice. */
 export const AGAIN_MS = 500;
@@ -147,8 +147,8 @@ function sessionFailure(e: unknown): unknown {
 type Dataset = 'price' | 'broker' | 'events' | 'yield';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
-/* UD559 step 1: `lists`, the reference lists the page still needs, answered in the same transaction as the ticker's files: an
-   opening used to ask five things of the data service, which it answers one at a time per account (ERRORS M1043) */
+/* UD601 step 1: `lists`, the reference lists the page still needs, answered in the same transaction as the ticker's files: an
+   opening used to ask five things of the data service, which it answers one at a time per account (ERRORS M1081) */
 const bundleBody = (ticker: string, datasets: Dataset[], timeframe?: string, algo = false, lists: readonly string[] = []) =>
   /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (algoHooks.algo) also asks its EDGE algo parts */
   ({ ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}), ...(lists.length ? { references:lists } : {}) });
@@ -409,11 +409,11 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   const reusing = reuse && LAST && LAST.stored === stored && LAST.tf === asked && LAST.metric === bondMetric && Date.now() - LAST.at < REUSE_MS ? LAST : null;
-  /* the files of the remembered ticker and the reference lists are asked for in one request (UD559), which needs nothing but
+  /* the files of the remembered ticker and the reference lists are asked for in one request (UD601), which needs nothing but
      the session: before the catalog of a plan is read (the locks below). The remembered ticker's first answer also asks for a
      bond's yield files, so a bond needs no second /bundle (a stock has none) */
   const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
-  /* UD559 step 2: what a load of this page asks, as a text: the shell sent it already when the last opening of this tab asked
+  /* UD601 step 2: what a load of this page asks, as a text: the shell sent it already when the last opening of this tab asked
      the same (shared/opening-ask.ts); a timeframe built in place has the lists, and what the next load asks is kept all the same */
   const opens = JSON.stringify(bundleBody(guess, OPENING_SETS, want, algo, LISTS));
   const guessP = reusing ? Promise.resolve(reusing.first)
@@ -511,7 +511,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const bond = bondOf.get(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW
   /* the ticker's own request failed, its repeat too (api, AGAIN_MS): that is the message; asked again here it would be the same
-     question for a third and a fourth time (M1043) */
+     question for a third and a fourth time (M1081) */
   const first = SYMBOL === guess ? await guessP : null;
   const ready = first && isBondAnswer(first) === !!bond ? await early
     : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond), !!bond);

@@ -309,7 +309,7 @@ function later(ctx: Ctx, M: MarketData) {
         step('Broker activity', () => ctx.setBrokerPanelData(all.broker), () => ctx.brokerPanelFailed?.());
     }), () => { if (!gone()) failed() });
   }, () => { if (gone()) return; step('Flow Timeline', () => ctx.setFlowData([], ctx.N)); failed() });
-  if (ctx.Ind.waitsForBroker?.()) holdView(recent);            // ERRORS M1042: the broker average that rescales the prices
+  if (ctx.Ind.waitsForBroker?.()) holdView(recent);            // ERRORS M1080: the broker average that rescales the prices
 }
 
 /* a message on the chart, in the reference's own panel style: the loading notice, or a load failure (role alert) */
@@ -349,9 +349,9 @@ function boot() {
   }
   prepare();
   mark('page script');
-  /* UD559: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
+  /* UD601: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
      sent ahead now are taken instead of asked (shared/opening-ask.ts). Charts 2-4 are not the shell's frame */
-  warmUp(store.get('ml.ind.v1'));                          // UD559: a heavy indicator's worker starts with the page
+  warmUp(store.get('ml.ind.v1'));                          // UD601: a heavy indicator's worker starts with the page
   if (!inCell()) { edge.ahead = { take:readAhead, refused:readRefused }; noteReads(); afterView(openingOver) }
   const open = () => {
     const tf = timeframeButtons();
@@ -365,7 +365,7 @@ function boot() {
 }
 
 /* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the page says it is loading.
-   ERRORS M1042 (the user 2026-12-24: "sekilas atau sekelibat akan terlihat page membuka seperti screenshot B"; after M821
+   ERRORS M1080 (the user 2026-12-24: "sekilas atau sekelibat akan terlihat page membuka seperti screenshot B"; after M821
    and M1007): nothing else of the page shows until it is complete (app/firstView.ts, <html class="view-pending">). The ring
    stands where EDGE's own ring stood and with its words (shared/workspace-tabs.ts drawLoad): an EDGE tab's address names its
    ticker; opened alone, it names no ticker before the page knows the one the person holds (M821). */
@@ -375,7 +375,7 @@ function prepare() {
   loading.className = 'ml-boot ml-first'; loading.innerHTML = spin(own ? `Loading ${own}` : 'Loading');
   document.body.appendChild(loading);
 }
-/* ERRORS M1042: the account's parts of the first view (the ticker's drawings, the alerts and their settings), asked beside the
+/* ERRORS M1080: the account's parts of the first view (the ticker's drawings, the alerts and their settings), asked beside the
    ticker's data instead of after the chart is built; the parts take the answers when they are made (data/layoutsApi.ts
    prime). A visitor has none. Charts 2-4 learn their layout from the main page, so they ask when they are built */
 function askEarly(ticker: string) {
@@ -430,7 +430,7 @@ function finish(M: MarketData) {
     tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
-    settleView();                                             // ERRORS M1042: the page is shown once it is complete
+    settleView();                                             // ERRORS M1080: the page is shown once it is complete
 }
 
 /* EXEC-TERMINAL-SESSION-TOGGLE item 2: another timeframe in place. The pressed button shows at once and the chart in view
@@ -446,7 +446,7 @@ async function switchTimeframe(tf: string) {
   ring.className = 'ml-boot ml-switch'; ring.innerHTML = spin(`Loading ${tfTitle(asTimeframe(tf))}`);
   ($('chart')?.parentElement || document.body).appendChild(ring);
   mark('timeframe click');
-  if (!inCell()) noteReads();                                // UD559: the next opening is on this timeframe (keepAgain)
+  if (!inCell()) noteReads();                                // UD601: the next opening is on this timeframe (keepAgain)
   let M: MarketData;
   try { M = await liveData(stored, asTimeframe(tf), store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true) }
   catch (e) { if (ticket === switching) { console.error('Terminal: the timeframe could not be loaded in place, reloading', e); store.set('ml.tf', tf); location.reload() } return }
@@ -511,6 +511,6 @@ async function liveRebuild(): Promise<boolean> {
   }
 }
 
-/* EXEC UD559 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and
+/* EXEC UD601 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and
    reads and asks nothing until the shell lets it go (shared/opening-ask.ts); every other page starts at once */
 whenLetGo(boot);

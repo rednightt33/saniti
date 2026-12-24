@@ -451,7 +451,7 @@ export function initRail(ctx: Ctx): void {
   ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts(ctx.alerts?.answer()) }, 300) });
   holdView(loadAlerts());
   paintRail();
-  /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1042: it opened on Broker activity and turned) */
+  /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1080: it opened on Broker activity and turned) */
   const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail() };
   if (last) open(last);
   else holdView(alertsApi.settings().then(s => { if (!last) open(viewOf((s.settings as { panel?: unknown }).panel) ?? 'broker') }, () => {}));

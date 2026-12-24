@@ -1,4 +1,4 @@
-/* EXEC UD559 steps 1 and 2 (ERRORS M1043; the user's go 2026-12-24: "Bangun semuanya"): an opening of the Terminal asks the data
+/* EXEC UD601 steps 1 and 2 (ERRORS M1081; the user's go 2026-12-24: "Bangun semuanya"): an opening of the Terminal asks the data
    service once (the ticker's files and the reference lists in one /bundle), repeats a 503 once by itself, and takes the
    answer the EDGE shell asked for with the same text before the page ran (shared/opening-ask.ts). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +51,7 @@ function framed(tab: string | null = 't1a2b') {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); dropOpening() });
 const bundles = (asked: Asked[]) => asked.filter(a => a.url === OPENING_URL);
 
-describe('an opening asks the data service once (M1043)', () => {
+describe('an opening asks the data service once (M1081)', () => {
   it('the ticker\'s files and every reference list come in one request', async () => {
     const asked = await service(), M = await liveData('MAPI');
     expect(M.ohlc.map(b => b.close)).toEqual(C);
@@ -83,7 +83,7 @@ describe('an opening asks the data service once (M1043)', () => {
   });
 });
 
-describe('the shell sends what this tab asked last (UD559 step 2)', () => {
+describe('the shell sends what this tab asked last (UD601 step 2)', () => {
   it('the page keeps its request; sent again by the shell it is not asked a second time', async () => {
     const kept = framed(), asked = await service();
     await liveData('MAPI');
@@ -164,7 +164,7 @@ describe('the shell sends what this tab asked last (UD559 step 2)', () => {
   });
 });
 
-describe('the account\'s reads of an opening (UD559 steps 2 and 4)', () => {
+describe('the account\'s reads of an opening (UD601 steps 2 and 4)', () => {
   const LIST = { alerts:[], held:0, unread:0, limits:{} };
   /* an EDGE that answers every read, and what was asked of it */
   function account() {

@@ -165,7 +165,7 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
     } catch (err) { return fail(err) }
     post({ id, type:'price', rows, ...(bars ? { bars } : {}) });
     if (priceFirst) startRest();
-    /* ERRORS M1042: the events (a few KB) are answered as they come, not behind the broker rows: the chart gives them a rail
+    /* ERRORS M1080: the events (a few KB) are answered as they come, not behind the broker rows: the chart gives them a rail
        of its own height. Their failure is still said after the broker rows (a failure ends the stages still waiting) */
     let eventsFailed: { err: unknown } | null = null;
     const eventsSaid = eventDocs.then(d => post({ id, type:'events', rows:d.flatMap(rowsOf) })).catch(err => { eventsFailed = { err } });

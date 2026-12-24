@@ -253,7 +253,7 @@
   window.Edge = {
     api,follow,terminal,conversations,messages,adaptRun,stateRun,statusLabel,statusTone,shortTitle,
     get auth() { return auth; },
-    // EXEC UD559: the page load's own session read, one for everything that waits for it (App's start and openingAhead in
+    // EXEC UD601: the page load's own session read, one for everything that waits for it (App's start and openingAhead in
     // edge-app.js); a later read is session() or refresh()
     firstSession: () => firstRead ||= Edge.session(),
     async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await ready(noted); entered = !auth.access?.next; } return auth; },

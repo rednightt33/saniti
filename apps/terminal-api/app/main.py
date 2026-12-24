@@ -104,7 +104,7 @@ NOT_HERE = ('This address does not accept keyed requests. Fix: call terminal-api
             'your service is configured to reach it; a person opens the Terminal in EDGE.')
 log = logging.getLogger('terminal-api')
 
-# ERRORS M1043: a grant this slow (milliseconds) is logged with the time of each of its steps. The account's lock waits at
+# ERRORS M1081: a grant this slow (milliseconds) is logged with the time of each of its steps. The account's lock waits at
 # most the login role's lock_timeout (2 s), so a slow first grant refuses the ones behind it
 GRANT_SLOW_MS = 500
 
@@ -222,7 +222,7 @@ class BundleRequest(Strict):
     # FUTURE_PLAN EDGE-ALGO-FLOW: the ticker's EDGE algo parts as well (manifest `algo`, terminal-publisher edge_algo.py),
     # answered beside `datasets` as `algo`; lab (the beta's admin only, ALGO_LOCK) until the user releases it
     algo: bool = Field(default=False, strict=True)
-    # UD559 step 1 (user 2026-12-24, ERRORS M1043): the reference files the opening page reads beside the ticker (its
+    # UD601 step 1 (user 2026-12-24, ERRORS M1081): the reference files the opening page reads beside the ticker (its
     # ticker, broker, logo and bond lists) in the same call, granted in the same transaction: five calls of one opening
     # waited for each other at the account's lock. Which names exist is the publication's (GET /reference/NAME), never a
     # list here; one this publication does not hold is answered {"unavailable": true}, never a refusal of the bundle
@@ -906,7 +906,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                 **{k: entry[k] if entry else None for k in ('sha256', 'bytes', 'rows')}}
 
     def bundled_references(caller, names):
-        """UD559 step 1: the reference files a /bundle asks beside its ticker: ({name: answer} for the plan's own copies
+        """UD601 step 1: the reference files a /bundle asks beside its ticker: ({name: answer} for the plan's own copies
         and the names this call cannot answer, [(name, index entry or None, file entry)] to grant with the ticker's). A
         name that cannot be answered (not in this publication, or a copy that cannot be made) is {"unavailable": true}:
         the page asks GET /reference/NAME, whose refusal says why."""
@@ -1060,7 +1060,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         (/bundle, EXEC-TERMINAL-SPEED; /xsection under quota.REF, EXEC-SCREENER): one audit row, dataset row_dataset,
         that counts every file; quotas sum file_count either way. EXEC-MU-RUNTIME: the account is read after the lock
         (admit, T3); a service account is counted per clock hour against its ceilings instead of a person's rolling
-        quotas (store.meter, quota.check_service, T1) and keeps its own audit rows. references (/bundle, UD559): the
+        quotas (store.meter, quota.check_service, T1) and keeps its own audit rows. references (/bundle, UD601): the
         entries of the reference files granted with them, counted with them and audited in one row of their own under
         quota.REF, so they never count as an opened ticker. A grant whose steps took GRANT_SLOW_MS or more together, one
         that failed included, is logged with the time of each (Steps)."""
@@ -1177,7 +1177,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         the cut's own first, last and rows and `cut` {history_days, after}); a dataset or a series that cannot be cut
         answers {locked, capability terminal.history_days, reason}, never its whole files.
 
-        UD559 step 1: `references` [NAME, ...] answers {"references": {NAME: the answer of GET /reference/NAME, or
+        UD601 step 1: `references` [NAME, ...] answers {"references": {NAME: the answer of GET /reference/NAME, or
         {"unavailable": true}}} as well, granted in the same transaction (one lock, one account read, one count), so an
         opening page asks once instead of five times; without it the answer has no such field."""
         same_origin_post(request)
