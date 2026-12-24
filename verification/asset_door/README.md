@@ -48,9 +48,9 @@ deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241
 The user: "siapkan ini saja dulu", on "Daftar koin: nama, logo, dan bursanya". `coin_list.py` writes `coin_list_20261224.csv`: 486 coins,
 each with its unique id, name, exchange, pair, earlier exchange and logo.
 - Names and exchanges: the manifest. Ids, exchanges and earlier exchanges equal the live database's `report` of 2026-12-24 12:37 UTC on all 486.
-- Logos: CoinMarketCap by coin id, 486 of 486 found. The images are not in Git (3.9 MB); the script writes them again, 128 x 128,
-  18 of them from another size. All were looked at. 1INCH is a plain black square and FARTCOIN nearly black at the source; MAG7Xon and
-  BRAINon share one image.
+- Logos: CoinMarketCap by coin id, 484; 1INCH and FARTCOIN from TradingView (SVG), a plain black square and nearly black at CoinMarketCap
+  (the user 2026-12-24: "Pakai logo TradingView"). The images are not in Git (3.9 MB); the script writes them again, 128 x 128,
+  18 of them from another size. All were looked at. MAG7Xon and BRAINon share one image.
 - 13 codes equal an IDX stock's (`verification/mcap/m0_rows_20261214.json`): APEX, BABY, CHIP, DATA, EDGE, ELSA, LINK, MEGA, MINA, POWR, SAFE,
   STRK, XPIN. A page keys a coin by `asset_id` (`CRYPTO:LINK`), never by its code.
 - Nothing is connected: no bucket, terminal-api or page reads it.
