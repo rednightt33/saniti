@@ -10514,6 +10514,24 @@ in its staleness check.
   `workspace-account.test.ts`, `layouts.test.ts`.
 - **Lesson:** before a mark follows the account, list what it names and whether that follows too.
 
+### M1030 — An alert on a Flow line that starts at the first candle in view kept a date before the first broker day, and the dialog did not say which date it keeps (UD541 A; found 2026-12-24 by the main agent with its own look check; fixed in `54167fcfb` on the branch; tested by its author only)
+
+- **Before:** M1022 left these alerts refused (FL18, FL19, FL20, FL44, FL45, and FL23's start). Another session fixed the refusal the
+  same day (M1026): the date in use is sent. This entry is what that left, found when the two were merged; one mechanism stays,
+  M1026's (`alertParams`, `moves`).
+- **Symptom:** the legend read "from 02 Jun 2026" (the first broker day) while the alert took 02 Dec 2025, the first candle in view,
+  before the broker data begins. Nothing in the dialog said that the date is fixed. An alert on a drawing in such an indicator's
+  pane took a new start date when the chart was scrolled.
+- **Verified cause (code):** `startOf` gives the first candle in view; the title and the computation clamp it to the first broker day,
+  each by itself, and the alert's copy did not. `followPanes` compared every setting, `followIndicators` left out the ones that move.
+- **General class:** KS-24, one date resolved in three places. Same mechanism checked: a date the person chose is sent as chosen,
+  and is followed when it changes; the Screener and the Backtest take their own date.
+- **Solution:** `flowIndicators.ts` `alertParams` clamps a start that follows the view; the dialog says "Line starts 02 Jun 2026,
+  fixed for this alert" for either side of a condition (`alertModel.ts` `keptStart`); `staying` leaves out what moves with the
+  view, for both follow paths.
+- **Status:** fixed in `54167fcfb` on the branch. Tested by its author only: `alertFollow.test.ts` "UD541 A", `look_check11.mjs` "UD541 A".
+- **Lesson:** a date shown on the chart and the date sent are read from one place, and a check compares the two.
+
 ### M1031 — Uneven gaps between columns in four older tables, and Corporate Actions' Status cut at the table's edge (UD540; found 2026-12-23 and 2026-12-24 by the main agent with the KNOWN SLOP probe; fixed in `9f99459c8` on the branch; tested by its author only)
 
 - **Symptom (measured on the beta's data, a typical row, 1440 px):** Corporate Actions 14 to 100 px, Watchlist 22 to 135, Pattern

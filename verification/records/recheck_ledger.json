@@ -46267,6 +46267,87 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1029",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Tab dan akun",
+   "run": "",
+   "finding_id": "",
+   "title": "After a sign-in the Terminal opens without its saved layout; another device's chart could be saved into one",
+   "finding": "After signing out and in, the tabs come back but the Terminal's layout button says Layouts: the drawings kept in the layout show only after choosing it again. Chart settings changed on a second device could stand under the first device's layout name, and Autosave would write them into that layout.",
+   "errors": [
+    "M1029"
+   ],
+   "fix_commits": [
+    "74b9daad7"
+   ],
+   "fix_note": "ERRORS M1029",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_layout_sign_in_browser.py, workspace-account.test.ts, layouts.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open a saved layout with drawings, sign out and in: the name and the drawings show at once. Then change chart 1's settings on a second browser of the same account and reopen the first: the layout shows as saved, not the other chart. Also with Autosave off, a deleted layout, and no network.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1029",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1030",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: alert membuka layout",
+   "run": "",
+   "finding_id": "",
+   "title": "An alert on a Flow line starting at the first candle in view: the date it keeps, and the dialog's words",
+   "finding": "The legend of FL18 reads from 02 Jun 2026 while the alert takes 02 Dec 2025, before the broker data begins; the dialog does not say the date is fixed; a drawing's alert on such a pane takes a new date when the chart is scrolled.",
+   "errors": [
+    "M1030"
+   ],
+   "fix_commits": [
+    "54167fcfb"
+   ],
+   "fix_note": "ERRORS M1030",
+   "runs_on": "branch",
+   "author_test": "By its author only: alertFollow.test.ts UD541 A, look_check11.mjs UD541 A",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Create an alert on FL18, FL19, FL20, FL44, FL45 and FL23 at several views: title, dialog and the stored alert say one date; scroll, change Top N, then choose a start date: only the last two change the alert.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1030",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1031",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Tabel: jarak kolom",
+   "run": "",
+   "finding_id": "",
+   "title": "Uneven gaps between columns in four older tables; Corporate Actions' Status cut",
+   "finding": "A typical row at 1440 px: Corporate Actions 14 to 100 px between columns, Watchlist 22 to 135, Pattern Scan 6 to 84, the Terminal's Broker summary 40 to 76. On pages of 1,181 to 1,224 px Corporate Actions' Status is cut at the table's edge.",
+   "errors": [
+    "M1031"
+   ],
+   "fix_commits": [
+    "9f99459c8"
+   ],
+   "fix_note": "ERRORS M1031",
+   "runs_on": "branch",
+   "author_test": "By its author only: table_fit.test.ts, the look checks of the three pages, look_check11.mjs UD540 A",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Measure the gaps of a typical row on the four tables at 1440, 1280, 1152 and 390 px, light and dark; sort by two and three columns (nothing moves, every mark whole); widen a column in Corporate Actions; filter to a few rows.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1031",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

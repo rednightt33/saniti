@@ -234,7 +234,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
 | Alert ke Telegram | `feature/alert-telegram` | Alerts to the account's own Telegram: link, send, test, disconnect | `5e979bdd` | beta |
 
-## Menunggu uji ulang: 923 item
+## Menunggu uji ulang: 926 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -517,9 +517,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: kotak Loaders dan Broker Inventory | EXEC-REFINE-23DEC | 7 | 0 | 6 | 1 | 0 | 0 |
 | Terminal: indikator EDGE, pita deviasi, warna candle | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
 | Terminal dan Pattern Scan: gerak chart dan pilih gambar | EXEC-REFINE-23DEC | 9 | 0 | 9 | 0 | 0 | 0 |
-| Terminal: alert membuka layout | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
+| Terminal: alert membuka layout | EXEC-REFINE-23DEC | 7 | 0 | 6 | 1 | 0 | 0 |
 | Cek tampilan Terminal | EXEC-ALERT-LAYOUTS | 1 | 0 | 0 | 0 | 1 | 0 |
 | Dialog alert Terminal | EXEC-ALERT-TELEGRAM | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tab dan akun | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2821,7 +2823,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261223-refine-r1/A6-F9` | Alt+R within about 0.8 s of a box zoom resets the dates but not the price axis | `1fcdcceab` | beta | M1021 | 0 |
 | `agents_20261223-refine-r1/A6-F10` | Broker P&L "Depth vs size" card fills only half its width | `1fcdcceab` | beta | M1021 | 0 |
 
-### Terminal: alert membuka layout (6)
+### Terminal: alert membuka layout (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2831,6 +2833,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261223-refine-r1/A7-F4` | Alert dialog: indicator and line names are still cut with "…" and have no tooltip (title is empty) | `abf44c2b9` | beta | M1025 | 0 |
 | `agents_20261223-refine-r1/A7-F5` | Phone 390x844: the alert dialog's source and operator boxes are 18 and 22 px tall instead of 36 | `ab5665f37` | beta | M1025 | 0 |
 | `agents_20261223-refine-r1/A7-F6` | Not caused by alerts: opening a second Terminal tab while a 2-chart layout is open saves chart 2's timeframe as 1h over the layout (it was D), with no change by the user | `abf44c2b9` | beta | M1022 | 0 |
+| `errors/M1030` | An alert on a Flow line starting at the first candle in view: the date it keeps, and the dialog's words | `54167fcfb` | branch | M1030 | 0 |
 
 ### Cek tampilan Terminal (1)
 
@@ -2844,11 +2847,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1027` | The alert dialog's red refusal stayed after the field was corrected | `98241564` | beta | M1027 | 0 |
 
+### Tab dan akun (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1029` | After a sign-in the Terminal opens without its saved layout; another device's chart could be saved into one | `74b9daad7` | branch | M1029 | 0 |
+
+### Tabel: jarak kolom (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1031` | Uneven gaps between columns in four older tables; Corporate Actions' Status cut | `9f99459c8` | branch | M1031 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 923 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 926 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2858,7 +2873,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 208 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1715** |
+| **Total** | | **1718** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

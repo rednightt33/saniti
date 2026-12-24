@@ -1075,7 +1075,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 | M1028 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
 | M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
-| M1030 | An alert on a Flow line that starts at the first candle in view was refused; the first build sent a date before the first broker day (found by the main agent) | KS-24 |
+| M1030 | An alert on a Flow line kept a start date before the first broker day, unlike its title, and the dialog did not say the date is fixed (found by the main agent) | KS-24 |
 | M1031 | Uneven gaps in four older tables; Corporate Actions' Status cut at the table's edge on 1,181 to 1,224 px pages (found by the main agent) | KS-01, KS-40 |
 
 ### Checker findings with no ERRORS entry
