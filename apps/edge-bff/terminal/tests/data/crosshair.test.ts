@@ -62,3 +62,39 @@ describe('hidden series leave their axis', () => {
     expect(s.o.priceScaleId).toBe('left');
   });
 });
+
+/* ERRORS M1032: a parked series reads its home scale through the series shown there, not the scale it is parked on */
+describe('a hidden series converts prices on the scale the eye reads', () => {
+  // each scale turns a price into a height its own way: `left` 1 px a point, a parked scale 7 px a point
+  const chartWith = () => {
+    const series: any[] = [];
+    const chart: any = {
+      addSeries: (_t: any, o: any, pane = 0) => {
+        const s: any = { o:{ ...o }, applyOptions: (x: any) => { s.o = { ...s.o, ...x } }, getPane: () => ({ paneIndex: () => pane }) };
+        const k = () => String(s.o.priceScaleId).startsWith('__hidden') ? 7 : pane + 1;
+        s.priceToCoordinate = (p: number) => 1000 - p * k(); s.coordinateToPrice = (y: number) => (1000 - y) / k(); s.priceScale = () => s.o.priceScaleId;
+        series.push(s); return s;
+      },
+      removeSeries: (s: any) => { series.splice(series.indexOf(s), 1); s.getPane = () => { throw new Error('removed') } }
+    };
+    return parkHiddenSeries(chart);
+  };
+  it('the hidden candles read the main line, and their own scale again once shown', () => {
+    const c = chartWith(), candle = c.addSeries('c', { priceScaleId:'left' }), line = c.addSeries('l', { priceScaleId:'left', visible:false });
+    line.applyOptions({ visible:true }); candle.applyOptions({ visible:false });
+    expect(candle.o.priceScaleId).toMatch(/^__hidden/);       // still parked (M423)
+    expect([candle.priceToCoordinate(100), candle.coordinateToPrice(900), candle.priceScale()]).toEqual([900, 100, 'left']);
+    line.applyOptions({ visible:false }); candle.applyOptions({ visible:true });
+    expect([candle.priceToCoordinate(100), line.priceToCoordinate(100)]).toEqual([900, 900]);
+  });
+  it('only a series shown on the same scale and in the same pane is read; with none, its own', () => {
+    const c = chartWith(), a = c.addSeries('a', { priceScaleId:'right' }, 1);
+    c.addSeries('other pane', { priceScaleId:'right' }, 2); c.addSeries('other scale', { priceScaleId:'left' }, 1);
+    a.applyOptions({ visible:false });
+    expect(a.priceToCoordinate(100)).toBe(300);               // nothing to read: the parked scale
+    const b = c.addSeries('b', { priceScaleId:'right' }, 1);
+    expect(a.priceToCoordinate(100)).toBe(800);
+    c.removeSeries(b);
+    expect(a.priceToCoordinate(100)).toBe(300);               // a removed series is not read
+  });
+});

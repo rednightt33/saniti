@@ -43,7 +43,7 @@ function priceRunsPastBroker(src) {
 const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
 needFiles(DATA, ['px_BBRI.json', 'px_IHSG.json', 'bk_BBRI.json', 'brokers.json', ...['5m', '15m', '1h', '4h'].map(tf => `ix_BBRI_${tf}.json`)]);
-const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
+const { origin, close, lock:LOCK, algo:ALGO, drawings:DRAWN } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 
@@ -2469,14 +2469,14 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
   const sent = []; await p.route('**/v1/alerts', r => { if (r.request().method() === 'POST') { sent.push(r.request().postDataJSON()); return r.fulfill({ status:400, contentType:'application/json', body:'{"detail":"stand-in"}' }) } return r.fallback() });
   await p.addInitScript(() => { if (!sessionStorage.getItem('u541')) { sessionStorage.setItem('u541', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{} }])) } });
   await p.goto(origin + '/terminal-app/'); await booted(p);
-  const F = R.ud541 = {}, pickIn = async (field, text) => { await p.click(`.al-dlg [aria-label^="${field}"]`); await p.waitForTimeout(150); await p.locator('.al-pop-opt', { hasText:text }).first().click(); await p.waitForTimeout(200) };
+  const F = R.ud541 = {}, pickIn = async (field, text, sel) => { await p.click(`.al-dlg [aria-label^="${field}"]`); await p.waitForTimeout(150); await p.locator(sel ?? '.al-pop-opt', sel ? {} : { hasText:text }).first().click(); await p.waitForTimeout(200) };
   await p.waitForFunction(() => window.__mcChart.ctx.Ind.alertSources().some(x => x.flowId === 'FL18' && x.moves?.includes('anchor')), null, { timeout:15000 }).catch(() => {});
   await p.waitForTimeout(1200);                          // the first view settles (the auto-fit), then the line follows it
   if (await p.$('#alertBtn')) {
     F.title = await p.evaluate(() => window.__mcChart.ctx.Ind.alertSources().find(x => x.flowId === 'FL18')?.title);   // as the dialog opens
     await p.click('#alertBtn'); await p.waitForSelector('.al-back .al-dlg'); await p.waitForTimeout(200);
     F.before = await p.evaluate(() => !!document.querySelector('.al-starts'));
-    await pickIn('Operator', 'Crossing Up'); await pickIn('Compared with', 'Buy VWAP');
+    await pickIn('Operator', 'Crossing Up'); await pickIn('Compared with', '', '.al-pop-head:has-text("Buy VWAP") + .al-pop-opt');   // the list names the indicator in a heading, its line under it (UD548)
     F.note = await p.evaluate(() => { const n = document.querySelector('.al-starts'); if (!n) return null; const q = n.getBoundingClientRect(), f = document.querySelector('.al-dlg [aria-label^="Compared with"]').getBoundingClientRect();
       return { text:n.innerText, l:q.left - f.left, r:q.right - f.right, gap:q.top - f.bottom, cut:n.scrollWidth > n.clientWidth } });
     await p.locator('.al-dlg').screenshot({ path:`${SP}/look11_ud541_start.png` });
@@ -2488,6 +2488,64 @@ const logoOk = (L, pane = 0) => !!L && L.n === 1 && L.pane === pane && L.dx === 
     !!said && !F.before && F.note?.text.replace(/\n/g, ' ') === `Line starts ${said} fixed for this alert` && Math.abs(F.note.l) < 1 && Math.abs(F.note.r) < 1 && F.note.gap >= 6 && !F.note.cut
       && /^\d{4}-\d\d-\d\d$/.test(F.anchor || '') && new Date(F.anchor + 'T00:00:00Z').getTime() === Date.parse(said + ' UTC'), F);
   await ctx.close();
+}
+
+/* EXEC-REFINE-23DEC UD546 A (the user 2026-12-24: "Perbaiki dan deploy"; ERRORS M1032): a drawing stands at the price the axis
+   reads, on every chart style and in an indicator's pane whose first line is off. The drawn line is read from the pixels (the
+   widest dark row of the plot) against the axis's own height for its stored price (the series shown converts it); a line drawn
+   on the Line chart is stored at the price the axis reads under the pointer. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud546 ' + e.message));
+  await p.addInitScript(() => { if (sessionStorage.getItem('u546')) return; sessionStorage.setItem('u546', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.flow.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'macd', params:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, on:true, base:'#171717', pid:'05c62f9cd6908ef3',
+      style:{ out:{ macd:{ on:false, width:2, color:'#171717' }, signal:{ on:true, width:2, color:'#f5a623' }, histogram:{ on:true, width:1, color:'#089981', color2:'#f23645' } }, guides:{ on:false, levels:'' }, fill:{ on:false, opacity:10 }, opacity:100, offset:0 } }])) });
+  await p.goto(origin + '/terminal-app/'); await booted(p);
+  const F = R.ud546 = {};
+  /* the last drawing of `set`: its stored price, the height the shown series gives it, and the dark row read from the pixels */
+  const read = async (pane) => {
+    await p.mouse.move(1300, 892); await p.waitForTimeout(pane ? 1200 : 350);                // a pane's drawing is read as the account keeps it
+    const kept = DRAWN.rows.get('BBRI/pane_05c62f9cd6908ef3')?.drawings?.at(-1) ?? null;
+    const m = await p.evaluate(([pane, kept]) => { const c = window.__mcChart.ctx, P = c.chart.panes()[pane], box = P.getHTMLElement().getBoundingClientRect(), lw = c.chart.priceScale('left').width();
+      const shown = P.getSeries().find(s => { const o = s.options(); return o.visible !== false && !/^(__hidden|volume)/.test(o.priceScaleId || '') && s.data().length > 0 });
+      const d = pane ? kept : window.marketLabDrawings.manager.drawings().at(-1);
+      return { price:d?.points[0].price, y:d ? shown.priceToCoordinate(d.points[0].price) : null, top:box.top, x:box.left + lw, w:box.width, h:box.height } }, [pane, kept]);
+    if (m.price == null) return m;
+    const clip = { x:Math.round(m.x) + 300, y:Math.round(m.top) + 2, width:260, height:Math.round(m.h) - 4 }, png = (await p.screenshot({ clip })).toString('base64');
+    m.drawn = await p.evaluate(async ([data, y0]) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, rows = [];
+      for (let y = 0; y < c.height; y++) { let n = 0; for (let x = 0; x < c.width; x++) { const k = (y * c.width + x) * 4; if (d[k] < 70 && d[k + 1] < 70 && d[k + 2] < 70) n++ } if (n > c.width * .9) rows.push(y + y0 + .5) }
+      return rows }, [png, clip.y - m.top]);
+    return { price:+m.price.toFixed(2), axisY:+m.y.toFixed(1), drawn:m.drawn };
+  };
+  const on = r => r && r.drawn?.length && r.drawn.some(y => Math.abs(y - r.axisY) <= 1.5);
+  const place = async (pane, share) => { const q = await p.evaluate(([pane, share]) => { const c = window.__mcChart.ctx, P = c.chart.panes()[pane], r = P.getHTMLElement().getBoundingClientRect(), y = Math.round(r.height * share);
+      const shown = P.getSeries().find(s => { const o = s.options(); return o.visible !== false && !/^(__hidden|volume)/.test(o.priceScaleId || '') && s.data().length > 0 });
+      return { x:Math.round(r.left + 500), y:Math.round(r.top) + y, at:shown.coordinateToPrice(Math.round(r.top) + y - r.top) } }, [pane, share]);
+    await p.keyboard.press('Escape'); await p.keyboard.press('Alt+h'); await p.waitForTimeout(200); await p.mouse.move(q.x, q.y); await p.waitForTimeout(100); await p.mouse.click(q.x, q.y); await p.waitForTimeout(350); await p.keyboard.press('Escape'); return q.at };
+  await place(0, .45); F.candle = await read(0);
+  await p.click('[data-style="line"]'); await p.waitForTimeout(700); F.onLine = await read(0);
+  F.lineAt = await place(0, .3); F.line = await read(0);
+  await p.screenshot({ path:`${SP}/look11_ud546_line.png` });
+  await p.click('[data-style="candle"]'); await p.waitForTimeout(700); F.back = await read(0);
+  check('UD546 A a drawing on the price chart: at the axis\'s height for its price on candles, on the Line chart and back on candles (1.5 px); one drawn on the Line chart is stored at the price the axis reads under the pointer',
+    on(F.candle) && on(F.onLine) && F.onLine.price === F.candle.price && on(F.line) && Math.abs(F.line.price / F.lineAt - 1) < .002 && on(F.back) && F.back.price === F.line.price, F);
+  /* the alarm mark of a line with an alert (a stand-in alert on the last line): on its line on candles and on the Line chart, none on
+     Return, where the drawings are hidden; showing that line from the Alerts panel there leaves the percent scale as it is */
+  await p.evaluate(() => { const c = window.__mcChart.ctx, m = window.marketLabDrawings.manager, id = m.drawings().at(-1).id;
+    c.alerts.byDrawing = () => new Map([[`chart/${id}`, [{ name:'stand-in', trigger:'once', conditions:[] }]]]); window.__u546 = id });
+  const mark = () => p.evaluate(() => { const c = window.__mcChart.ctx, q = [...document.querySelectorAll('.dr-alarms .dr-alarm')].map(e => e.getBoundingClientRect()), s = c.chartStyle === 'line' ? c.mainLine : c.candle, P = c.chart.panes()[0].getHTMLElement().getBoundingClientRect();
+    return { n:q.length, off:q[0] && c.displayMode !== 'return' ? q[0].top + q[0].height / 2 - P.top - s.priceToCoordinate(window.marketLabDrawings.manager.get(window.__u546).points[0].price) : null } });
+  const M = F.marks = {};
+  await p.click('[data-style="line"]'); await p.waitForTimeout(900); M.line = await mark();
+  await p.click('[data-mode="return"]'); await p.waitForTimeout(900); M.ret = await mark();
+  M.scale = await p.evaluate(async () => { const c = window.__mcChart.ctx, r = () => c.chart.priceScale('left').getVisibleRange(), a = r(); c.revealDrawing('chart', window.__u546); await new Promise(q => setTimeout(q, 700)); const z = r(); return [a.from, a.to, z.from, z.to] });
+  await p.click('[data-mode="price"]'); await p.click('[data-style="candle"]'); await p.waitForTimeout(900); M.candle = await mark();
+  check('UD546 A an alert\'s mark stands on its line on the Line chart and on candles (2 px), none on Return, and showing the line there leaves the percent scale',
+    M.line.n === 1 && Math.abs(M.line.off) <= 2 && M.candle.n === 1 && Math.abs(M.candle.off) <= 2 && M.ret.n === 0 && M.scale[0] === M.scale[2] && M.scale[1] === M.scale[3], M);
+  F.paneAt = await place(1, .35); F.pane = await read(1);
+  await p.screenshot({ path:`${SP}/look11_ud546_pane.png` });
+  check('UD546 A a drawing in the MACD\'s pane with its first line off: drawn where the axis reads its price (1.5 px), stored at the price under the pointer',
+    on(F.pane) && Math.abs(F.pane.price - F.paneAt) < .02 * Math.max(1, Math.abs(F.paneAt)), { at:F.paneAt, pane:F.pane });
+  await ctx.close(); DRAWN.rows.clear();                  // the next checks start without them
 }
 
 /* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1, KNOWN SLOP KS-40, ERRORS

@@ -74,26 +74,45 @@ export function safeCharts<T extends { createChart: (...a: any[]) => any }>(L: T
 
 /** ERRORS M423 (2026-11-11): a hidden series still sits on its price scale, so an indicator turned off (the eye) kept the
     main chart's right axis showing a crosshair price ("0", "-0.4") with nothing drawn on it. Every series of this chart
-    that is hidden is parked on an overlay scale of its own (no axis), and goes back to its scale when shown again. */
+    that is hidden is parked on an overlay scale of its own (no axis), and goes back to its scale when shown again.
+    ERRORS M1032 (2026-12-24): the parked scale fits the hidden series alone, so a price read through one stood at another
+    height than the axis the eye reads (a drawing on the Line chart, tied to the hidden candles; the grid's shared crosshair;
+    a drawing in a pane whose first line is off). A parked series therefore converts, and answers for its price scale, through
+    the first series shown on its home scale in its pane (the candles' is the main line); with none shown, through its own. */
 export function parkHiddenSeries<C>(chart: C): C {
   const c: any = chart;
   if (c.__parked) return chart;
   c.__parked = true;
   let n = 0;
-  const add = c.addSeries.bind(c);
+  interface Entry { s: any; home: string; parked: boolean; own: { priceToCoordinate: any; coordinateToPrice: any; priceScale: any } }
+  const all = new Map<any, Entry>();                         // in the order they were added
+  const paneOf = (s: any) => { try { return s.getPane?.()?.paneIndex?.() ?? 0 } catch { return -1 } };   // -1: a removed series
+  const reader = (e: Entry): Entry => {
+    if (!e.parked) return e;
+    const pane = paneOf(e.s);
+    for (const o of all.values()) if (!o.parked && o.home === e.home && paneOf(o.s) === pane) return o;
+    return e;
+  };
+  const add = c.addSeries.bind(c), remove = c.removeSeries?.bind(c);
   c.addSeries = (type: any, options: any = {}, ...rest: any[]) => {
-    const home = options.priceScaleId ?? 'right', park = `__hidden${++n}`;
-    const s = add(type, options.visible === false ? { ...options, priceScaleId:park } : options, ...rest);
+    const park = `__hidden${++n}`, hidden = options.visible === false;
+    const s = add(type, hidden ? { ...options, priceScaleId:park } : options, ...rest);
     const apply = s.applyOptions.bind(s);
-    let parked = options.visible === false, scale = home;
+    const e: Entry = { s, home:options.priceScaleId ?? 'right', parked:hidden,
+      own:{ priceToCoordinate:s.priceToCoordinate?.bind(s), coordinateToPrice:s.coordinateToPrice?.bind(s), priceScale:s.priceScale?.bind(s) } };
+    all.set(s, e);
+    s.priceToCoordinate = (price: number) => reader(e).own.priceToCoordinate(price);
+    s.coordinateToPrice = (y: number) => reader(e).own.coordinateToPrice(y);
+    s.priceScale = () => reader(e).own.priceScale();
     s.applyOptions = (o: any) => {
-      if (o && o.priceScaleId !== undefined) scale = o.priceScaleId;
-      const vis = o && o.visible !== undefined ? o.visible : !parked;
-      const next = vis === false ? park : scale;
-      apply(o && (vis === false) !== parked || (o && o.priceScaleId !== undefined) ? { ...o, priceScaleId:next } : o);
-      parked = vis === false;
+      if (o && o.priceScaleId !== undefined) e.home = o.priceScaleId;
+      const vis = o && o.visible !== undefined ? o.visible : !e.parked;
+      const next = vis === false ? park : e.home;
+      apply(o && (vis === false) !== e.parked || (o && o.priceScaleId !== undefined) ? { ...o, priceScaleId:next } : o);
+      e.parked = vis === false;
     };
     return s;
   };
+  if (remove) c.removeSeries = (s: any) => { remove(s); all.delete(s) };
   return chart;
 }

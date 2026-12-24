@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
+
+- **The user's words (2026-12-24):** "1A 2A 3A 4A 5B", then "Go, bangun dan deploy", to the question naming the three items, the deploy to
+  the beta and the Alt+B follow-up.
+- **What moved:** the open saved layout comes back after a sign-in; equal gaps between the columns of Corporate Actions, Watchlist,
+  Pattern Scan and the Terminal's Broker summary; the alert dialog names the start date it keeps for a Flow line; Alt+B sets the Broker
+  Inventory lines' period too. No migration, no variable, no worker.
+- **Sync (06:08 UTC):** `origin/main` `3d09a4ef` merged into the session branch (`9f99459c8` before it; ids renumbered to M1028-M1031);
+  the beta `/version` `69a5c110`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged result: Terminal vitest 2,155
+  and tsc, the three pages' vitest, alert-worker 80, the browser tests of sign-in, tabs, alerts on the chart, Watchlist, Pattern Scan and
+  releases, `look_check11` (whole, no failure), the Watchlist's look check (46), the record tests.
+- **Push:** `main` `3d09a4ef` → `3a0617d3` (fast-forward, 06:08 UTC): **`edge-bff` (the beta) `38653ec4`** SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `3a0617d3`; on the beta itself (every write blocked in the test browser): Corporate Actions 46 px
+  between columns, Watchlist 41, Broker summary 49 to 55, Pattern Scan 34 to 41 but its Pattern column (84); an alert on FL18: title, note and the
+  date sent all 05 Dec 2025. The sign-in was checked with a test account here, not with the user's.
+- **Rollback:** redeploy edge-bff `d0cc46de` (`69a5c110`).
+
 ## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
 
 - **The user's words:** "Go, bangun keduanya" (2026-12-23); the bot made by the user ("EDGEAlertsPublicBot / EDGE Alerts"); the
