@@ -18,6 +18,7 @@ import { followPointer, viewFollower } from './viewFollow';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { lifeId } from './life';
+import { drawOnce, seenOnly } from './firstView';
 import { axHover, clampWin, dateScrollbar, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type Chip, type DWin, type Plot } from '../../../shared/chart-zoom';
 import { capList, shareLists } from '../../../shared/table-fit';
 import { sortClick, sortMark, sortNote, sortRows, type SortKey } from '../../../shared/table-sort';
@@ -559,14 +560,15 @@ export function initInstRetail(ctx: Ctx) {
   }
 
   /* redrawn when the view settles (the section, and the window on "Chart"), when the broker rows or the classes arrive */
-  const drawAll = () => { drawSection(); if (win) drawWin(win) };
-  const follow = viewFollower(() => { if (life !== lifeId()) return; drawSection(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
+  const drawSeen = seenOnly(body, () => { if (life === lifeId()) drawSection() });     // the section only while it shows (UD559 step 4)
+  const drawAll = () => drawOnce('Institutional vs Retail', () => { drawSeen(); if (win) drawWin(win) });
+  const follow = viewFollower(() => { if (life !== lifeId()) return; drawSeen(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
   followPointer(follow);
   ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => follow.moved());
   /* the crosshair's session, whoever leads it (the chart, the Flow chart, Broker inventory, an asset pane): this panel's line
      and date chip on the same candle, as Broker inventory does; not while the pointer is on this panel (its own hover leads) */
   ctx.onCross(i => { if (life === lifeId() && !S.hv) showSec(i) });
   ctx.brokerShared?.listen(() => { if (life === lifeId()) drawAll() });
-  drawSection();
+  drawAll();
   if (store.get('ml.ir.win.open') === '1') openWindow();
 }

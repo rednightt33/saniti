@@ -58,8 +58,9 @@ import { alertLayoutFirst, initLayouts, layoutAgainFirst, openLayoutId } from '.
 import { alertsApi } from './data/alertsApi';
 import { drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
-import { whenLetGo } from '../../shared/opening-ask';
-import { holdView, settleView, showView } from './app/firstView';
+import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
+import { afterView, holdView, settleView, showView } from './app/firstView';
+import { endOpeningReads } from './data/layoutsApi';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -347,6 +348,9 @@ function boot() {
   }
   prepare();
   mark('page script');
+  /* UD559: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
+     sent ahead now are taken instead of asked (shared/opening-ask.ts). Charts 2-4 are not the shell's frame */
+  if (!inCell()) { edge.ahead = { take:readAhead, refused:readRefused }; noteReads(); afterView(openingOver) }
   const open = () => {
     const tf = timeframeButtons();
     liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, { asked:askEarly, known:tickerKnown }).then(finish,
@@ -380,6 +384,8 @@ function askEarly(ticker: string) {
     if (edge.can('terminal.drawings')) drawingsApi.prime(ticker, edge.can('terminal.layouts') ? openLayoutId() : null);
   }, () => {});
 }
+/* the page is on the screen: its reads are kept for the next opening, and every read from now on asks again */
+const openingOver = () => { keepReads(); endOpeningReads() };
 /* the ticker's /bundle answered (data/live.ts, before any file is read): the ticker the person holds and its timeframes. The
    ring names it, and the toolbar has both, so a load that fails afterwards still offers another timeframe (failed) */
 function tickerKnown(r: Known) {
@@ -438,6 +444,7 @@ async function switchTimeframe(tf: string) {
   ring.className = 'ml-boot ml-switch'; ring.innerHTML = spin(`Loading ${tfTitle(asTimeframe(tf))}`);
   ($('chart')?.parentElement || document.body).appendChild(ring);
   mark('timeframe click');
+  if (!inCell()) noteReads();                                // UD559: the next opening is on this timeframe (keepAgain)
   let M: MarketData;
   try { M = await liveData(stored, asTimeframe(tf), store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true) }
   catch (e) { if (ticket === switching) { console.error('Terminal: the timeframe could not be loaded in place, reloading', e); store.set('ml.tf', tf); location.reload() } return }
@@ -449,6 +456,7 @@ async function switchTimeframe(tf: string) {
     restorePage(EMBEDDING);                                  // <body> and <html> as a reload leaves them (ERRORS M563 re-check)
     timeframeButtons();
     finish(M);
+    keepAgain();
     mark('timeframe drawn');
   } catch (e) {
     console.error('Terminal: the timeframe could not be built in place, reloading', e);

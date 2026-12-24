@@ -39,6 +39,8 @@ const call = savedClient('/api/v1/alerts', 'alert');
 export const alertsApi = {
   /** the opening page's reads, asked before the chart is there (main.ts askEarly) */
   prime: () => { call.prime(''); call.prime('/settings') },
+  /** EDGE said a firing came: the next read is not one asked before it */
+  fresh: () => call.fresh(),
   list: (ticker?: string) => call<AlertList>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
   create: (body: AlertBody) => call<Alert>('POST', '', body),
   get: (id: string) => call<Alert>('GET', `/${id}`),

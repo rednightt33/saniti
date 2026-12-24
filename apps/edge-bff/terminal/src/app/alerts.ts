@@ -115,7 +115,8 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
-  alertsApi.telegram().then(s => { telegram = s }, () => {});
+  // only the alert dialog says it: read once the page is on the screen, not beside what the page waits for (UD559)
+  afterView(() => { alertsApi.telegram().then(s => { telegram = s }, () => {}) });
   const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
   function sources(): AlertSourceOption[] {

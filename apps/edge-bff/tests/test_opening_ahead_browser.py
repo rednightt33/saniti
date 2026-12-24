@@ -1,4 +1,4 @@
-"""EXEC UD559 steps 1-3 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di load
+"""EXEC UD559 steps 1-4 (the user 2026-12-24: "cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di load
 supaya cepat tanpa ada additional cost di railway"; the go "Bangun semuanya"), ERRORS M1043: how a page load at the Terminal
 starts.
 
@@ -7,6 +7,8 @@ starts.
 - The Terminal's frame of a workspace tab starts to load before the session read answered, held: until the shell lets it go it
   reads and writes no browser storage and asks nothing. What is checked is every storage call and every request of the
   frame's window while it is held, not a list of settings.
+- Every read of the account that the opening makes (the drawings, the alerts and their settings, the plan's catalogs) is made
+  once, by the shell or the page, and the shell sends the page's with the session.
 - Nothing of it for anyone else: no session, another account than the last one, another tab or ticker, or a page without
   the tabs opens as before.
 
@@ -60,8 +62,15 @@ def opened(browser, hold_session_ms=0):
             page.events.append(('bundle', request.post_data_json))
         elif '/api/terminal/v1/reference/' in request.url:
             page.events.append(('reference', request.url.split('/')[-1]))
+        elif '/api/' in request.url and request.method == 'GET' and request.resource_type == 'fetch':
+            page.events.append(('read', local(request.url)))
     page.on('request', asked)
+    page.on('response', lambda r: page.events.append(('refused', local(r.url))) if r.status >= 400 else None)
     return page
+
+
+def local(url):
+    return url.split('//', 1)[-1].split('/', 1)[-1]
 
 
 def account(page, live, name, ticker='BBRI'):
@@ -113,6 +122,47 @@ def test_a_reload_asks_once_and_starts_the_page_before_the_session(live_tabs, ch
     state = page.evaluate('''() => { const f = document.querySelectorAll('.ws-frame'); return { frames:f.length, on:f[0].classList.contains('on'),
         held:f[0].hasAttribute('data-held'), inert:f[0].hasAttribute('inert'), title:f[0].title, tabs:document.querySelectorAll('.edge-ws').length } }''')
     assert state == {'frames': 1, 'on': True, 'held': False, 'inert': False, 'title': state['title'], 'tabs': 1} and state['title'], state
+
+
+def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
+    """UD559 step 4: the shell and the page's own parts asked the same lists 3 to 5 times an opening (ERRORS M1043). Checked on every
+    address the opening reads, not on a list of them; the page's reads travel with the session, before the page runs"""
+    page = opened(chromium_tabs)
+    account(page, live_tabs, 'ahead_reads')
+    page.wait_for_timeout(500)
+    kept = json.loads(page.evaluate("localStorage.getItem('ml.open.ask')"))['asks'][0][2]
+    assert any(u.startswith('/api/v1/terminal/drawings?ticker=BBRI') for u in kept) and '/api/v1/alerts' in kept and '/api/v1/alerts/settings' in kept, kept
+    assert not any('telegram' in u for u in kept), f'only what the page waits for: {kept}'
+    page.hold = 400
+    again(page)
+    frame = drawn(page)
+    page.wait_for_timeout(1500)
+    # a read this site refuses (no live prices without Redis: 503) is asked again by the page, which says why
+    refused = {e[1] for e in of(page, 'refused')}
+    reads = [e[1] for e in of(page, 'read') if '/auth/' not in e[1] and e[1] not in refused]
+    twice = {u: reads.count(u) for u in reads if reads.count(u) > 1}
+    assert not twice, f'asked more than once in one opening: {twice}'
+    own = frame.evaluate("performance.getEntriesByType('resource').map(e => new URL(e.name).pathname + new URL(e.name).search)")
+    assert not [u for u in kept if u in own], f'the shell had asked it: {[u for u in kept if u in own]}'
+    assert json.loads(page.evaluate("localStorage.getItem('ml.open.ask')"))['asks'][0][2] == kept, 'the next opening sends the same'
+
+
+def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):
+    """UD559 step 4: the page opened on another right panel, or with the panel folded, built Broker activity for nobody, twice"""
+    page = opened(chromium_tabs)
+    frame = account(page, live_tabs, 'ahead_panel')
+    built = "['bsBody', 'invBody'].map(i => document.getElementById(i)).map(e => !!e && e.children.length > 0 && !e.querySelector('.ml-spin'))"
+    rail = "document.querySelector('.rl-rail .rb[data-view=%s]').click()"
+    for hidden in ('folded', 'on Alerts'):                   # a new account's panel starts folded
+        frame.wait_for_function('window.__flowAll === true', timeout=15000)
+        page.wait_for_timeout(300)
+        assert not any(frame.evaluate(built)), f'{hidden}: built while nobody sees it'
+        frame.evaluate(rail % 'broker')
+        frame.wait_for_function(f'{built}.every(Boolean)', timeout=5000)
+        frame.evaluate(rail % 'alerts')
+        page.wait_for_timeout(500)                           # the account keeps the last panel
+        again(page)
+        frame = drawn(page)
 
 
 def test_a_timeframe_changed_in_the_page_is_what_the_next_opening_asks(live_tabs, chromium_tabs):

@@ -443,7 +443,7 @@ export function initRail(ctx: Ctx): void {
   let pushed = 0;
   if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
     if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
-    clearTimeout(pushed); pushed = window.setTimeout(() => { loadAlerts() }, 400);
+    clearTimeout(pushed); pushed = window.setTimeout(() => { alertsApi.fresh(); loadAlerts() }, 400);
   });
   /* EXEC-ALERT-LAYOUTS L1: the Terminal's own changes of the alerts (one made or edited in the dialog, one following its
      indicator's new settings, those deleted with an indicator) read again here at once, not at the next minute's look */

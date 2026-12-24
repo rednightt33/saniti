@@ -19,7 +19,7 @@ import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
-import { holdView } from './firstView';
+import { drawOnce, holdView } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { DashLine } from './dashLine';
@@ -1826,7 +1826,7 @@ export function initIndicators(ctx: Ctx) {
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
   const readsFlow = inst => inst.def === flowDef || inst.def === flowLineDef || !!inst.def.flow;
-  ctx.refreshFlowIndicators =() => list.forEach(inst => { if(readsFlow(inst)) recompute(inst) });
+  ctx.refreshFlowIndicators =() => drawOnce('the indicators over broker data', () => list.forEach(inst => { if(readsFlow(inst)) recompute(inst) }));
   /* whether the chart shows an indicator over broker data: its line moves the price scale or fills a pane (main.ts later) */
   Ind.waitsForBroker = () => list.some(inst => inst.on && readsFlow(inst));
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the

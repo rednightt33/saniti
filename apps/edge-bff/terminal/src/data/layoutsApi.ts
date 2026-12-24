@@ -59,10 +59,14 @@ function sentence(status: number, e: any, what = 'layout', info?: EdgeError): st
 
 /** EXEC-IND-PRESETS: one client for the EDGE account's saved objects (layouts, presets): session, CSRF, plain messages.
     ERRORS M1043, UD559: the same read asked for by several parts at once is one request (each part gets its own copy of the
-    answer), and a read the opening page will need may be asked before the part that takes it exists (`prime`: its answer
-    waits for that part, once). A write through the client forgets both: what is asked after it is read after it. */
+    answer), and a read the opening page will need may be asked before the part that takes it exists (`prime`): its answer
+    serves every part that asks while the page is built, until the page is shown (endOpeningReads, main.ts). A write through
+    the client, and `fresh` (EDGE said something changed), forget both: what is asked after it is read after it. */
 interface Answer { status: number; ok: boolean; text: string; retry: string | null }
-const PRIMED_MS = 15_000;                                    // an answer nobody took by then is old: the part asks for itself
+const PRIMED_MS = 15_000;                                    // an answer older than this is old: the part asks for itself
+const openings: (() => void)[] = [];
+/** the page is shown: every read after it asks again */
+export const endOpeningReads = () => openings.forEach(end => end());
 export const savedClient = (BASE: string, what: string) => {
   const flying = new Map<string, Promise<Answer>>(), primed = new Map<string, { answer: Promise<Answer>; at: number }>();
   const ask = async (method: string, path: string, body?: unknown): Promise<Answer> => {
@@ -76,7 +80,7 @@ export const savedClient = (BASE: string, what: string) => {
   };
   const read = (path: string): Promise<Answer> => {
     const early = primed.get(path);
-    if (early) { primed.delete(path); if (Date.now() - early.at < PRIMED_MS) return early.answer }
+    if (early) { if (Date.now() - early.at < PRIMED_MS) return early.answer; primed.delete(path) }
     let p = flying.get(path);
     if (!p) { p = ask('GET', path); flying.set(path, p); const gone = () => { if (flying.get(path) === p) flying.delete(path) }; p.then(gone, gone) }
     return p;
@@ -93,6 +97,8 @@ export const savedClient = (BASE: string, what: string) => {
     return data as T;
   };
   call.prime = (path: string) => { const answer = read(path); answer.catch(() => {}); primed.set(path, { answer, at:Date.now() }) };
+  call.fresh = () => { flying.clear(); primed.clear() };
+  openings.push(() => primed.clear());
   return call;
 };
 const BASE = '/api/v1/terminal/layouts';

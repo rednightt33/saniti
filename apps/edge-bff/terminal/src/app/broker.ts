@@ -12,7 +12,7 @@ import { fdCross, fdPct, mapLimit, mapPlot, mapReadout, quadrantTag, type MapGeo
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
-import { restTimers } from './firstView';
+import { drawOnce, restTimers, seenOnly } from './firstView';
 import { lifeId, onEveryDispose } from './life';
 import { BROKER_COLORS, INV_PALETTE, brokerColor } from '../data/brokerColors';
 import { applySpot, bindLockEsc, lockByClick, lockKeys, lockOnly, lockSet, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
@@ -314,13 +314,14 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-TERMINAL-UI-1026 U5: live, the panel starts closed and is filled when it is opened (the user's last choice is
      remembered); the fixture keeps the reference's open panel */
   let ready = !M.later, rendered = false;
-  function renderWhenReady() {
-    if(!ready || rendered || ws.classList.contains('right-collapsed')) return;
-    rendered = true; renderData();
-  }
+  /* UD559 step 4: drawn only while its sections show (folded, on Watchlist or Alerts, the closed drawer: when they come back) */
+  const renderSeen = seenOnly($('rightScroll'), () => { if(!ready || rendered) return; rendered = true; renderData() });
+  function renderWhenReady() { renderSeen() }
   /* EXEC-TERMINAL-PANELS B1, EXEC-BROKER-FULL: the panel gets the recent broker years first and the whole history after them; a second
      answer redraws it with the user's choices (periods by date, filters, picked brokers) kept */
-  ctx.setBrokerPanelData = broker => { M.broker = broker; ready = true; rendered = false; ensureDefaults(); renderWhenReady(); listeners.forEach(fn => fn()); ctx.refreshFlowIndicators?.() };
+  ctx.setBrokerPanelData = broker => { M.broker = broker; ready = true; rendered = false;
+    drawOnce('Broker activity', () => { ensureDefaults(); renderWhenReady(); listeners.forEach(fn => fn()) }, () => ctx.brokerPanelFailed?.());
+    ctx.refreshFlowIndicators?.() };
   ctx.brokerPanelFailed = () => {
     $('rpSub').textContent = `${M.broker.label} · broker data could not be loaded`;
     ['bsBody','accBody','fdBody','invBody', ...(M.hide.bandar ? [] : ['bdBody'])].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = '<div class="rp-empty">Broker data could not be loaded. Reload the page to try again.</div>' });

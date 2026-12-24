@@ -4,7 +4,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LISTS, liveData } from '../../src/data/live';
 import { sha256Hex } from '../../src/data/rack';
-import { askOpening, dropOpening, fromShell, HOLD_MS, keepAsk, keptAsk, OPENING_KEY, OPENING_URL, ownTab, takeOpening, withAsk } from '../../../shared/opening-ask';
+import { alertsApi } from '../../src/data/alertsApi';
+import { endOpeningReads } from '../../src/data/layoutsApi';
+import { edge } from '../../../shared/edge-session';
+import { askOpening, copyOpening, dropOpening, fromShell, HOLD_MS, keepAgain, keepAsk, keepReads, keptAsk, noteReads, OPENING_KEY, OPENING_URL, ownTab, readAhead, readRefused, takeOpening, withAsk } from '../../../shared/opening-ask';
 
 const gz = async (doc: unknown) => new Uint8Array(await new Response(new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const D = ['2026-10-01', '2026-10-02', '2026-10-03'], C = [800, 810, 820];
@@ -84,54 +87,127 @@ describe('the shell sends what this tab asked last (UD559 step 2)', () => {
   it('the page keeps its request; sent again by the shell it is not asked a second time', async () => {
     const kept = framed(), asked = await service();
     await liveData('MAPI');
-    const text = keptAsk(kept.get(OPENING_KEY) ?? null, 't1a2b', 'MAPI')!;
-    expect(JSON.parse(text)).toEqual(bundles(asked)[0].body);
+    const ask = keptAsk(kept.get(OPENING_KEY) ?? null, 't1a2b', 'MAPI')!;
+    expect(JSON.parse(ask.body)).toEqual(bundles(asked)[0].body);
     asked.length = 0;
-    askOpening(text, 't');
+    askOpening(ask, 't');
     expect((await liveData('MAPI')).ohlc.map(b => b.close)).toEqual(C);
     expect(asked.length).toBe(1);                              // the shell's own request, no other
   });
   it('another ticker or timeframe than the kept one: the page asks itself', async () => {
     const kept = framed(), asked = await service();
-    await liveData('MAPI'); const text = keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!; asked.length = 0;
-    askOpening(text, 't');
+    await liveData('MAPI'); const ask = keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!; asked.length = 0;
+    askOpening(ask, 't');
     await liveData('BBCA');
     expect(bundles(asked).map(a => a.body.ticker)).toEqual(['MAPI', 'BBCA']);
-    asked.length = 0; askOpening(text, 't');
+    asked.length = 0; askOpening(ask, 't');
     await liveData('MAPI', '15m' as any);
     expect(bundles(asked).map(a => a.body.timeframe ?? null)).toEqual([null, '15m']);
-    expect(JSON.parse(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!).timeframe).toBe('15m');
+    expect(JSON.parse(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.body).timeframe).toBe('15m');
   });
   it('a refused early request is nobody\'s: the page asks itself', async () => {
     framed(); const asked = await service({ busy:1 });
-    askOpening(JSON.stringify({ ticker:'MAPI', datasets:['price', 'broker', 'events', 'yield'], packs:true, references:LISTS }), 't');
+    askOpening({ body:JSON.stringify({ ticker:'MAPI', datasets:['price', 'broker', 'events', 'yield'], packs:true, references:LISTS }), reads:[] }, 't');
     expect((await liveData('MAPI')).ohlc.length).toBe(3);
     expect(bundles(asked).length).toBe(2);
   });
   it('a timeframe switched in place is what the next opening asks', async () => {
     const kept = framed(); await service();
     await liveData('MAPI'); await liveData('MAPI', '1h' as any, 'yield', true);
-    expect(JSON.parse(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!)).toMatchObject({ timeframe:'1h', references:[...LISTS] });
+    expect(JSON.parse(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.body)).toMatchObject({ timeframe:'1h', references:[...LISTS] });
   });
   it('one taker, the same text only, and not after HOLD_MS', async () => {
-    const f = (async () => new Response('{}')) as any; let at = 1_000; const now = () => at;
-    askOpening('a', 't', f, now); expect(takeOpening('b', now)).toBeNull();
-    expect(await (await takeOpening('a', now)!)!.text()).toBe('{}'); expect(takeOpening('a', now)).toBeNull();
-    askOpening('a', 't', f, now); at += HOLD_MS + 1; expect(takeOpening('a', now)).toBeNull();
-    at = 1_000; askOpening('a', 't', f, now); dropOpening(); expect(takeOpening('a', now)).toBeNull();
+    const f = (async () => new Response('{}')) as any; let at = 1_000; const now = () => at, a = { body:'a', reads:['/api/v1/alerts'] };
+    for (const what of ['a', '/api/v1/alerts']) {
+      askOpening(a, 't', f, now); expect(takeOpening('b', null, now)).toBeNull();
+      expect(await (await takeOpening(what, null, now)!)!.text()).toBe('{}'); expect(takeOpening(what, null, now)).toBeNull();
+      askOpening(a, 't', f, now); at += HOLD_MS + 1; expect(takeOpening(what, null, now)).toBeNull();
+      at = 1_000; askOpening(a, 't', f, now); dropOpening(); expect(takeOpening(what, null, now)).toBeNull();
+    }
+  });
+  it('a request ends with its taker, with the account, and when nobody took it by HOLD_MS (a stream would stay open)', () => {
+    vi.useFakeTimers();
+    try {
+      const signals: Record<string, AbortSignal> = {}, f = ((url: string, init: RequestInit) => { signals[url] = init.signal!; return new Promise(() => {}) }) as any;
+      const ask = { body:'a', reads:['/api/v1/live/bars?tf=D', '/api/v1/alerts'] }, over = () => ask.reads.map(u => signals[u].aborted);
+      askOpening(ask, 't', f); const taker = new AbortController(); takeOpening(ask.reads[0], taker.signal);
+      expect(over()).toEqual([false, false]); taker.abort(); expect(over()).toEqual([true, false]);
+      dropOpening(); expect(over()).toEqual([true, true]);
+      askOpening(ask, 't', f); takeOpening(ask.reads[0]); vi.advanceTimersByTime(HOLD_MS + 200);
+      expect(over()).toEqual([false, true]);                 // taken: the page's own, whatever its age
+    } finally { vi.useRealTimers() }
   });
   it('each tab keeps its own, the newest eight; a ticker the tab does not name is no match', () => {
     let raw: string | null = null;
-    for (let i = 0; i < 10; i++) raw = withAsk(raw, `t${i}`, JSON.stringify({ ticker:`T${i}` }));
+    for (let i = 0; i < 10; i++) raw = withAsk(raw, `t${i}`, { body:JSON.stringify({ ticker:`T${i}` }) });
     expect(JSON.parse(raw!).asks.map((a: string[]) => a[0])).toEqual(['t9', 't8', 't7', 't6', 't5', 't4', 't3', 't2']);
-    expect(keptAsk(raw, 't9', 'T9')).toBe('{"ticker":"T9"}');
+    expect(keptAsk(raw, 't9', 'T9')).toEqual({ body:'{"ticker":"T9"}', reads:[] });
+    raw = withAsk(raw, 't9', { reads:['/api/v1/alerts', '/api/v1/alerts', 'https://elsewhere.test/api/v1/x', '//elsewhere.test/api/', 7 as any] });
+    expect(keptAsk(raw, 't9', 'T9')).toEqual({ body:'{"ticker":"T9"}', reads:['/api/v1/alerts'] });   // this site's own reads, once
     expect([keptAsk(raw, 't9', 'BBCA'), keptAsk(raw, 't1'), keptAsk('{', 't9'), keptAsk(null, 't9'), keptAsk('{"v":1,"asks":[["t9","no json"]]}', 't9')]).toEqual([null, null, null, null, null]);
   });
   it('outside the shell nothing is kept or taken', () => {
     const alone: any = { localStorage:{ getItem:() => null, setItem:vi.fn() }, location:{ origin:'x' } }; alone.parent = alone;
     keepAsk('{"ticker":"MAPI"}', alone);
-    expect([ownTab(alone), fromShell('a', alone), alone.localStorage.setItem.mock.calls.length]).toEqual([null, null, 0]);
+    expect([ownTab(alone), fromShell('a', null, alone), alone.localStorage.setItem.mock.calls.length]).toEqual([null, null, 0]);
     const other = { ...alone, parent:{ get location() { throw new Error('another origin') } } };
     expect(ownTab(other)).toBeNull();
+  });
+});
+
+describe('the account\'s reads of an opening (UD559 steps 2 and 4)', () => {
+  const LIST = { alerts:[], held:0, unread:0, limits:{} };
+  /* an EDGE that answers every read, and what was asked of it */
+  function account() {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return url === '/api/v1/auth/session' ? Response.json({ csrf_token:'t' }) : Response.json(url.endsWith('/settings') ? { settings:{} } : LIST);
+    });
+    return asked;
+  }
+  const reads = (asked: string[]) => asked.filter(u => u !== '/api/v1/auth/session');
+  const opening = async () => { noteReads(); edge.ahead = { take:readAhead, refused:readRefused }; alertsApi.prime(); await Promise.all([alertsApi.list(), alertsApi.settings(), alertsApi.list()]); await alertsApi.settings(); keepReads(); endOpeningReads() };
+  afterEach(() => { edge.ahead = null; endOpeningReads(); alertsApi.fresh() });
+
+  it('one read serves every part that asks while the page is built; once it is shown the next one asks again', async () => {
+    framed(); const asked = account();
+    await opening();
+    expect(reads(asked)).toEqual(['/api/v1/alerts', '/api/v1/alerts/settings']);
+    await alertsApi.list();
+    expect(reads(asked).length).toBe(3);
+  });
+  it('what an opening read is what the shell sends at the next, and the page asks none of it again', async () => {
+    const kept = framed(), asked = account(); keepAsk('{"ticker":"MAPI"}');
+    await opening();
+    const ask = keptAsk(kept.get(OPENING_KEY)!, 't1a2b', 'MAPI')!;
+    expect(ask.reads).toEqual(['/api/v1/alerts', '/api/v1/alerts/settings']);
+    asked.length = 0; askOpening(ask, 't');
+    const shell = copyOpening('/api/v1/alerts')!;            // the shell's own unread count reads the same answer
+    await opening();
+    expect(await (await shell)!.json()).toEqual(LIST);
+    expect(reads(asked).sort()).toEqual([OPENING_URL, '/api/v1/alerts', '/api/v1/alerts/settings'].sort());
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')).toEqual(ask);
+  });
+  it('a read the site refused is not sent ahead at the next opening', async () => {
+    const kept = framed(); keepAsk('{"ticker":"MAPI"}');
+    vi.stubGlobal('fetch', async (url: string) => url === '/api/v1/auth/session' ? Response.json({ csrf_token:'t' }) : url.endsWith('/settings') ? Response.json({ error:{ code:'NOT_FOUND' } }, { status:404 }) : Response.json(LIST));
+    noteReads(); edge.ahead = { take:readAhead, refused:readRefused }; alertsApi.prime();
+    await alertsApi.list(); await alertsApi.settings().catch(() => {}); keepReads();
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.reads).toEqual(['/api/v1/alerts']);
+  });
+  it('a write, or EDGE saying that an alert fired, during the opening: the next read is a new one', async () => {
+    framed(); const asked = account();
+    noteReads(); alertsApi.prime(); await alertsApi.list(); alertsApi.fresh(); await alertsApi.list();
+    expect(reads(asked).filter(u => u === '/api/v1/alerts').length).toBe(2);
+  });
+  it('a timeframe changed in place takes the place of the one kept; what the opening did not ask is not added', () => {
+    const kept = framed(); keepAsk('{"ticker":"MAPI"}');
+    noteReads(); readAhead('/api/v1/live/bars?tf=D&tickers=MAPI'); readAhead('/api/v1/alerts'); keepReads();
+    noteReads(); readAhead('/api/v1/live/bars?tf=15m&tickers=MAPI'); readAhead('/api/v1/alerts/telegram'); keepAgain();
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.reads).toEqual(['/api/v1/live/bars?tf=15m&tickers=MAPI', '/api/v1/alerts']);
+    readAhead('/api/v1/x');                                  // after the opening nothing is noted
+    keepReads();
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.reads.length).toBe(2);
   });
 });

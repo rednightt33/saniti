@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=ba4caf510c2b23e72013749889a292137afd3ca91439ffdfcb92a4b16897b877 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=6e71de8cd44e78e22811c5ea0e45d8d9d82f72ddaa4570fd1b3c36ea50f1a72c by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -125,7 +125,7 @@ var EdgeSession = (() => {
     { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },
     { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab's at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
     // EXEC UD559: what the next opening's first request is, so the shell can send it with the session (shared/opening-ask.ts)
-    { key: "ml.open.ask", match: "exact", area: "local", kind: "user", cache: true, where: "Shell, Terminal", what: "the request the Terminal opened with last, word for word (the ticker, its timeframe and the data sets), for each of the 8 workspace tabs used last: the shell sends it at the next opening before the page runs" },
+    { key: "ml.open.ask", match: "exact", area: "local", kind: "user", cache: true, where: "Shell, Terminal", what: "what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account), for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -729,8 +729,10 @@ ${identity}`;
         if (!retried && !expected) expected = identity;
         if (expected && identity !== expected) return changed();
       }
-      const res = await f(url, { credentials: "same-origin", ...init, method, headers });
+      const sent = method === "GET" && !retried ? client.ahead?.take(url, init.signal) : null;
+      const res = sent && await sent || await f(url, { credentials: "same-origin", ...init, method, headers });
       noteVersion(res);
+      if (!res.ok && method === "GET") client.ahead?.refused(url);
       if (res.status === 401) {
         invalidate();
         saySignedOut();
@@ -794,7 +796,7 @@ ${identity}`;
       catalogs.set(kind, entry);
       return entry.answer;
     }
-    return {
+    const client = {
       session,
       send,
       invalidate,
@@ -805,6 +807,8 @@ ${identity}`;
       get current() {
         return now;
       },
+      /** UD559: a page whose opening reads the shell sends early sets this (the Terminal, shared/opening-ask.ts readAhead) */
+      ahead: null,
       /** track guest: this page may run as a visitor without an account (the Terminal); call before the first read */
       allowGuest() {
         guests = true;
@@ -847,6 +851,7 @@ ${identity}`;
         return entitlements;
       }
     };
+    return client;
   }
   var edge = sessionClient();
   var SYNC_KEYS = Object.freeze(STORAGE.filter((e) => e.sync && e.match === "exact" && e.area === "local").map((e) => e.key));

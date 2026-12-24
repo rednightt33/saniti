@@ -3716,7 +3716,9 @@ const alertNotices = (() => {
     const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
     const WIB = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
     const dot = () => document.querySelectorAll(".side-nav .nav-alerts, .mobile-pages .nav-alerts").forEach(b => b.classList.toggle("has-new", unread > 0));
-    const readUnread = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } })
+    // UD559: the list the opening Terminal reads is this very answer, so one request serves both (EdgeWorkspace.copyOpening)
+    const readList = () => fetch("/api/v1/alerts", { credentials:"same-origin", headers:{ accept:"application/json" } });
+    const readUnread = () => (window.EdgeWorkspace?.copyOpening?.("/api/v1/alerts") ?? Promise.resolve(null)).then(r => r || readList())
         .then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.unread === "number") { unread = d.unread; dot(); } }).catch(() => {});
     // the three sounds, made by the browser (no file): chime two rising tones, bell one ringing tone, pop a short click
     function play(sound) {
@@ -3836,8 +3838,8 @@ const alertNotices = (() => {
    - before the session read answered, in a browser whose last session was an account's (the mark lastLogin): the tab's
      frame starts to load, held and invisible (openEarly). No session, a session that still waits for the authenticator, or
      another account than the mark's: it is dropped. The tabs take it once they show that tab, else drop it;
-   - with the session, for an account whose plan opens the Terminal: the first request that tab's page sent last time is
-     sent (askOpening), so the figures travel while the page starts; the page takes the answer when it asks the same.
+   - with the session, for an account whose plan opens the Terminal: what that tab's page asked at its last opening is sent
+     (askOpening), so the figures travel while the page starts; the page takes an answer when it asks the same.
    App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
 const openingAhead = (() => {
     const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -3850,8 +3852,8 @@ const openingAhead = (() => {
     return read().then(session => {
         if (!session || session.access?.next || mark() !== was) EdgeWorkspace.dropEarly();
         if (session && !session.access?.next && tabOpens("terminal") && (tab || !tabs)) {
-            const text = EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick);
-            if (text) EdgeWorkspace.askOpening(text, session.csrf_token);
+            const ask = EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick);
+            if (ask) EdgeWorkspace.askOpening(ask, session.csrf_token);
         }
         return session;
     });

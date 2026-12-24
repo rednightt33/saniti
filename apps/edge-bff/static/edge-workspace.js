@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=81b89e5e2bf9e0cd3b7defb9370da68a00f47400999c7204c7a2236802e04e9c by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=da8984098505f378df0ca3e7ee5ffe62981f76f5a7db95e36bb8aca8549ec5e5 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -46,6 +46,7 @@ var EdgeWorkspace = (() => {
     alertChart: () => alertChart,
     askOpening: () => askOpening,
     changeOf: () => changeOf,
+    copyOpening: () => copyOpening,
     copyPairs: () => copyPairs,
     copyText: () => copyText,
     dayText: () => dayText,
@@ -402,44 +403,57 @@ var EdgeWorkspace = (() => {
   // shared/opening-ask.ts
   var OPENING_KEY = "ml.open.ask";
   var OPENING_URL = "/api/terminal/v1/bundle";
-  var TEXT = 2e3;
+  var READS = 10;
+  var READ = /^\/api\/[\w./?=&%,:~-]{1,400}$/;
   var HOLD_MS = 2e4;
+  var readsOf = (v) => Array.isArray(v) ? [...new Set(v)].filter((u) => typeof u === "string" && READ.test(u)).slice(0, READS) : [];
   var keptOf = (raw) => {
     try {
       const o = JSON.parse(raw || "null");
-      return Array.isArray(o?.asks) && o.v === 1 ? o.asks.filter((a) => Array.isArray(a) && typeof a[0] === "string" && typeof a[1] === "string") : [];
+      return Array.isArray(o?.asks) && o.v === 1 ? o.asks.filter((a) => Array.isArray(a) && typeof a[0] === "string" && typeof a[1] === "string").map((a) => [a[0], a[1], readsOf(a[2])]) : [];
     } catch {
       return [];
     }
   };
   function keptAsk(raw, tab, ticker = null) {
-    const body = keptOf(raw).find((a) => a[0] === tab)?.[1];
-    if (!body || body.length > TEXT) return null;
+    const [, body, reads] = keptOf(raw).find((a) => a[0] === tab) ?? [];
+    if (!body) return null;
     try {
       const o = JSON.parse(body);
-      return typeof o?.ticker === "string" && (!ticker || o.ticker === ticker) ? body : null;
+      return typeof o?.ticker === "string" && (!ticker || o.ticker === ticker) ? { body, reads } : null;
     } catch {
       return null;
     }
   }
-  var held = null;
-  function askOpening(body, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
-    held = { body, at: now(), answer: f(OPENING_URL, {
-      method: "POST",
-      credentials: "same-origin",
-      body,
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }
-    }).then((r) => r.ok ? r : null, () => null) };
+  var held = /* @__PURE__ */ new Map();
+  function askOpening(ask, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
+    dropOpening();
+    const send = (what, url, init) => {
+      const ctl = new AbortController();
+      held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
+    };
+    send(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } });
+    for (const url of readsOf(ask.reads)) send(url, url, {});
+    setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
   }
-  function takeOpening(body, now = () => Date.now()) {
-    const h = held;
-    if (!h || h.body !== body || now() - h.at > HOLD_MS) return null;
-    held = null;
+  function takeOpening(what, signal, now = () => Date.now()) {
+    const h = held.get(what);
+    if (!h || now() - h.at > HOLD_MS) return null;
+    held.delete(what);
+    if (signal?.aborted) h.end();
+    else signal?.addEventListener("abort", h.end, { once: true });
     return h.answer;
   }
-  var dropOpening = () => {
-    held = null;
-  };
+  function copyOpening(url, now = () => Date.now()) {
+    const h = held.get(url);
+    return h && now() - h.at <= HOLD_MS ? h.answer.then((r) => r ? r.clone() : null) : null;
+  }
+  function dropOpening(before = Infinity) {
+    for (const [what, h] of held) if (h.at <= before) {
+      held.delete(what);
+      h.end();
+    }
+  }
   var HELD = "data-held";
   var GO = "edge-go";
   function letGo(f) {

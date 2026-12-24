@@ -16,7 +16,7 @@ import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
-import { beforeView, nextFrame, restTimers } from './firstView';
+import { beforeView, drawOnce, nextFrame, restTimers } from './firstView';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
 const candleChange = (ohlc: { close: number }[], i: number, decimals: number) => {
   const c = i > 0 && i < ohlc.length ? changeText(ohlc[i - 1]?.close, ohlc[i]?.close, decimals) : null;
@@ -700,7 +700,7 @@ export function initFlow(ctx: Ctx) {
       const have = new Set(allBrokers()), mine = keptBrokers.filter(b => have.has(b));
       flt.brokers.clear(); (mine.length ? mine : allBrokers()).forEach(b => flt.brokers.add(b));
     }
-    [fBroker,fBoard,fInv].forEach(f=>f.refresh()); onFilter(false);
+    drawOnce('Flow Timeline', () => { [fBroker,fBoard,fInv].forEach(f=>f.refresh()); onFilter(false) });
     ctx.refreshFlowIndicators?.();
   };
 

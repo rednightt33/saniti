@@ -56,7 +56,7 @@
   // a sign-in that waits for the admin's authenticator code (403 MFA_REQUIRED, a pending session): its CSRF token, when
   // the refusal carries one (details.csrf_token), for the /mfa page's enrol and verify writes
   const pending = {csrf:''};
-  const reset = () => { auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
+  const reset = () => { try { window.EdgeWorkspace?.dropOpening(); } catch { /* not loaded */ } auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
   async function api(path, body, method = body === undefined ? 'GET' : 'POST', retried = false) {
     const headers = method === 'GET' ? {} : { 'X-CSRF-Token':auth?.csrf_token || pending.csrf || '', ...(body === undefined ? {} : {'Content-Type':'application/json'}) };
     const res = await fetch('/api/v1' + path, { method, headers, credentials:'same-origin', ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
