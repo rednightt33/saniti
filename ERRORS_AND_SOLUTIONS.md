@@ -22541,3 +22541,30 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   the new chart after 11-18 ms when it was prepared (9 of 12 picks), 138-154 ms when not. To solve in the build: a request made
   ahead must not push out the click's own (one 409 `PREVIEW_REPLACED` seen), so it needs an order of its own.
 - **Proposed:** UD605 (the page; no Railway cost), UD606 (the start; a cost decision).
+
+### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; open, UD607, UD141)
+
+- **How it was compared (the user: "dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga"):** the beta's data and pages
+  with the shell of `9f1244f9` and of `2d0e8307f` side by side, 2-3 rounds each, from the press to the last change drawn. Between
+  the two commits no file of another module changed (`git diff`: the Terminal, the shell, `shared/smooth-nav.ts` with an option only the Terminal sets).
+- **Result, before | now, seconds:** opened from EDGE's menu 0.27-1.02 | 0.28-1.01; Overview, Watchlist, Backtest and Alerts presses under 0.1 | under 0.1
+  (one of six Backtest presses 0.5, not seen again); Sector tabs 0.11-0.14 | 0.11-0.14; Radar stock 0.20-0.22 | 0.18-0.25; Leaderboard tab, first time
+  0.37-0.44 | 0.36-0.48; Corporate Actions 3M to 1Y 0.44-0.48 | 0.35-0.60 (M1089); Pattern Scan stock, first time 0.76-0.77 | 0.62-1.52; Broker P&L stock, first
+  time 1.0-1.7 | 1.0-1.9. The last deploy slowed the Terminal's ticker switch only (M1086).
+- **Verified cause:** the file is asked for at the press. Leaderboard: about 0.1 s of the way, the rest its parsing and drawing (0.15-0.20 s when the
+  file is held). Broker P&L: the server waits 1.0-1.5 s for the stock's files in the storage, once per stock (0.16 s when it holds them). Pattern
+  Scan: 0.12 s for the grant, then 0.45-0.7 s for the storage. With the data there: 0.27-0.29 s and 0.01 s.
+- **General class (KS-13, as M1087):** what the person opens next is known and nothing is prepared. The Leaderboard's files are no Terminal ticker and may be
+  read when the pointer reaches the tab. Not the same: a stock of Broker P&L or Pattern Scan, whose bundle counts as a ticker of the
+  viewer's plan (PAGE_PERFORMANCE.md rule 7); a service account reading for everyone (UD141 C) is the way there, a decision.
+- **Proposed:** UD607 (the tabs), UD141 (the stocks).
+
+### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; open, UD607)
+
+- **Symptom (measured on the beta):** 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s: one task that holds the page, no request.
+- **Verified cause (a processor profile of one press, 359 ms):** 261 ms are `getClientRects` and `getBoundingClientRect` in
+  `corp_actions/src/app.ts` (the row heights fitted to the panel, line 221) and what they force: the browser lays the 200 rows out again
+  for a figure read between two writes. **Suspected:** how much of it one reading keeps; the check is the same profile after the change.
+- **General class:** a measurement read between two writes, so the page is laid out more than once per drawing. Same mechanism to look for: every page that fits its rows
+  with `listMetrics`. Not the same: Sector's tabs, whose 0.11-0.14 s is drawing.
+- **Proposed:** UD607: read first, write after, once per drawing; about 0.2 s, an estimate not yet measured.

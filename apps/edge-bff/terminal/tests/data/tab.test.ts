@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { followTab, symbolNow, tabSymbol, tellTab } from '../../src/app/tab';
 import searchSource from '../../src/app/search.ts?raw';
+import pickSource from '../../src/app/pick.ts?raw';
 import mainSource from '../../src/main.ts?raw';
 
 const page = (href: string, framed = true) => {
@@ -51,7 +52,9 @@ describe('a choice in a tab', () => {
     expect(sent).toEqual([]);
   });
   it('is what the search\'s choice, the boot and the timeframe switch use', () => {
-    expect(searchSource).toMatch(/store\.set\('ml\.symbol', r\[0\]\); followTab\(r\[0\]\); location\.reload\(\)/);
+    // one door for another ticker (app/pick.ts, ERRORS M1086): stored and told to the tab before the page is built on it
+    expect(searchSource).toMatch(/if\(r\) pickTicker\(r\[0\], SYMBOL\)/);
+    expect(pickSource).toMatch(/store\.set\('ml\.symbol', ticker\); followTab\(ticker\);\n  going = ticker;\n  if \(build\?\.\(ticker, tf\)\) return;/);
     expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(2);
     expect(mainSource).not.toMatch(/=\s*store\.get\('ml\.symbol'\)/);
     expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\)\)/);

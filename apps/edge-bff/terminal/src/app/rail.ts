@@ -20,7 +20,7 @@ import { onDispose } from './life';
 import { cls, int, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
-import { followTab } from './tab';
+import { pickTicker } from './pick';
 import { holdView } from './firstView';
 import { gridHooks } from './gridHooks';
 import { chartWith } from '../../../shared/alert-open';
@@ -308,7 +308,7 @@ export function initRail(ctx: Ctx): void {
       `<tr data-t="${esc(r.t)}" class="${r.t === ticker ? 'on' : ''}" title="${esc(r.name)}"><td class="rl-sym"><span class="rl-symw">${hasLogos() ? logoHtml(r.t, 'tk-sm') : ''}<b>${esc(r.t)}</b>${flags(r)}</span></td><td class="num">${price(r.last)}</td><td class="num ${cls(r.chg)}">${r.chg === null ? '—' : (r.chg > 0 ? '' : r.chg < 0 ? '−' : '') + price(Math.abs(r.chg))}</td><td class="num ${cls(r.pct)}">${pct(r.pct)}</td></tr>`).join('')}</tbody></table>`;
     wlBody.innerHTML = lastTable + none;
     wlBody.querySelectorAll<HTMLButtonElement>('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort as typeof sortK; sortDir = sortK === k ? (-sortDir as 1 | -1) : (k === 'ticker' ? 1 : -1); sortK = k; paintWatchlist() });
-    wlBody.querySelectorAll<HTMLTableRowElement>('tr[data-t]').forEach(tr => tr.onclick = () => { const t = tr.dataset.t!; if (t !== ticker) { store.set('ml.symbol', t); followTab(t); location.reload() } });
+    wlBody.querySelectorAll<HTMLTableRowElement>('tr[data-t]').forEach(tr => tr.onclick = () => { pickTicker(tr.dataset.t!, ticker) });
     // section 1: the prices' line with its dot, then the Watchlist page
     wlFoot.innerHTML = `<span class="rl-dot${shown.length ? '' : ' off'}"></span><span class="rl-fw">${shown.length ? esc(quoteWords(shown)) : file ? `Prices to ${esc(dayWords(file.prices_through))}` : 'Prices not loaded'}</span>${link('/watchlist', 'Watchlist page')}`;
     wlPainted = true;
@@ -397,7 +397,7 @@ export function initRail(ctx: Ctx): void {
             // EXEC-ALERT-LAYOUTS L4: the alert's line shown (another ticker's: once the Terminal opened on it)
             // (a chart of the grid that shows it already: that chart, and chart 1 keeps its ticker)
             else if (a.ticker !== ticker && grid?.held() && chartWith(grid.get(), a.ticker)) { ctx.alerts?.later(a); grid.show(chartWith(grid.get(), a.ticker)!, null) }
-            else if (a.ticker !== ticker) { ctx.alerts?.later(a); store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            else if (a.ticker !== ticker) { ctx.alerts?.later(a); pickTicker(a.ticker, ticker) }
             else await ctx.alerts?.focus(a);
           } catch (err: any) { say(err?.message || 'Not changed. Try again in a minute.', true) }
         }; li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) li.click() } });

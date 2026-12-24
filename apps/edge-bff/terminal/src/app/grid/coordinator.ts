@@ -17,6 +17,7 @@
    there is one chart, nothing of the grid stays in the browser and the button asks for EDGE's box; an arrangement above
    the plan's number of charts asks for it too. A chart frame's own asks (app/locked.ts) are passed on to EDGE. */
 import { store } from '../context';
+import { pickTicker } from '../pick';
 import { followTab, symbolNow } from '../tab';
 import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
@@ -345,7 +346,7 @@ export function startGrid() {
     t.click(); setTimeout(mirror, 80);
   }, true);
 
-  /* ---- changing one chart: its timeframe in place; its ticker by a reload of that chart, as the Terminal does ---- */
+  /* ---- changing one chart: its timeframe in place; its ticker as well (app/pick.ts, UD604) ---- */
   function setTf(k: number, tf: string) {
     if (!TF_LIST.includes(tf)) return;
     const doc = k === 0 ? document : win(k)?.document as Document | undefined;
@@ -353,8 +354,9 @@ export function startGrid() {
     if (k === 0) { passMain = true; try { b?.click() } finally { passMain = false } } else b?.click();
   }
   function setSymbol(k: number, t: string) {
-    if (k === 0) { for (const j of [1, 2, 3]) if (want[j]?.t) { S.cells[j] = { s:want[j].t! } } keep(); store.set('ml.symbol', t); followTab(t); setTimeout(() => location.reload(), 0); return }
+    if (k === 0) { for (const j of [1, 2, 3]) if (want[j]?.t) { S.cells[j] = { s:want[j].t! } } keep(); pickTicker(t, symOf(0)); return }
     S.cells[k] = { s:t }; keep();
+    if (ctxOf(k)) { win(k).__mcChart.pick(t); return }       // built already: in place, as its own search does
     const fr = S.frames[k]; if (fr) fr.f.src = frameSrc(k);   // RF19: a chart not built yet starts on it (frameSrc)
   }
 

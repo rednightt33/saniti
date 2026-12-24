@@ -31,6 +31,7 @@ import { $, store, storeWatch } from './context';
 import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGrid, type LayoutMeta } from '../data/layoutsApi';
 import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
+import { pickTicker } from './pick';
 import { followTab } from './tab';
 import { FOCUS_KEY, HAND, HAND_MESSAGE, chartWith, chartsOf, type AlertChart } from '../../../shared/alert-open';
 import { CHART_HERE } from '../../../shared/workspace-account';
@@ -420,7 +421,7 @@ export function initLayouts(ctx: Ctx) {
     if (ask.why && (!here || press)) hand({ ...ask, tried:true });
     else if (ask.why) { say(`${ask.why} ${ask.ticker} is shown without it.`, true); return }
     alertOn({ ...ask, tf:here ? null : ask.tf });
-    if (!here) location.reload();
+    if (!here) pickTicker(ask.ticker, ctx.SYMBOL, ask.tf);
     else if (press) b!.click();
     else if (ask.layout) ctx.alerts?.refresh();                // the chart stays: its alerts are read again, then the mark
   };
