@@ -1,0 +1,960 @@
+JOB_DECLARED db_long_job
+Starting Container
+2026-12-24T08:51:33.270927999Z [INFO]  event="warmup_plan" ticker="IHSG" from_date="2026-12-23" window_first="2025-08-14" warm="stored" reason="every warmup date is staged with the current raw stamp" moved=[]
+2026-12-24T08:51:34.038524348Z [INFO]  event="warmup_from_stored_rows" ticker="IHSG" first="2025-08-14" before="2026-12-23" broker_rows=71165
+2026-12-24T08:51:37.914743870Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:51:38.009646513Z [INFO]  event="warmup_collapsed_rows" ticker="IHSG" rows=1712 checked_dates="all"
+2026-12-24T08:51:38.349680448Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:51:38.956305848Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+2026-12-24T08:51:42.172127852Z [INFO]  event="index_shadow" equal=true entities=1 stored_warmup=["IHSG"] raw_warmup=[] moved_from_date={} differing=[] errors={} would_remove_stored_rows={} tables={"Feature_01_Stock_Daily_INDEX":{"rows":2168,"stored":2168,"lost":0,"extra":0},"Feature_02_Broker_Rolling_INDEX":{"rows":190,"stored":190,"lost":0,"extra":0},"Feature_03_Stock_Broker_Daily_INDEX":{"rows":3,"stored":3,"lost":0,"extra":0},"Feature_04_Technical_Indicator_INDEX":{"rows":2168,"stored":2168,"lost":0,"extra":0},"Feature_05_Foreign_Domestic_Broker_Detail_INDEX":{"rows":190,"stored":190,"lost":0,"extra":0},"Feature_06_Foreign_Domestic_INDEX":{"rows":3,"stored":3,"lost":0,"extra":0}} seconds=9.4
+2026-12-24T08:51:45.033423759Z [INFO]  event="warmup_from_stored_rows" ticker="BISNIS27" first="2025-08-14" before="2026-12-23" broker_rows=50485 collapsed_rows=1547
+2026-12-24T08:51:46.017232060Z [INFO]  event="warmup_from_stored_rows" ticker="DBX" first="2025-08-14" before="2026-12-23" broker_rows=56442 collapsed_rows=1556
+2026-12-24T08:51:48.061261985Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:51:48.061266355Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:51:48.061270355Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:51:48.324818687Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:51:52.034434232Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:51:53.120164724Z [INFO]  event="warmup_from_stored_rows" ticker="ECONOMIC30" first="2025-08-14" before="2026-12-23" broker_rows=49598 collapsed_rows=1519
+2026-12-24T08:51:53.120168244Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:51:54.507095898Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:51:55.534783576Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:51:55.551662245Z [INFO]  event="warmup_from_stored_rows" ticker="ESGQKEHATI" first="2025-08-14" before="2026-12-23" broker_rows=47981 collapsed_rows=1519
+2026-12-24T08:51:56.151617082Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:51:57.150266589Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:51:58.503472283Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:51:58.521681146Z [INFO]  event="warmup_from_stored_rows" ticker="ESGSKEHATI" first="2025-08-14" before="2026-12-23" broker_rows=48592 collapsed_rows=1527
+2026-12-24T08:51:59.469226018Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:52:01.417679170Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:02.272526163Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:02.272533693Z [INFO]  event="warmup_from_stored_rows" ticker="GAGOES" first="2025-08-14" before="2026-12-23" broker_rows=31985 collapsed_rows=1309
+2026-12-24T08:52:02.539707398Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:52:03.492106518Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:04.807145600Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:04.892005413Z [INFO]  event="warmup_from_stored_rows" ticker="GAGUAN" first="2025-08-14" before="2026-12-23" broker_rows=25757 collapsed_rows=1128
+2026-12-24T08:52:05.864851797Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:06.593709782Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:06.619041901Z [INFO]  event="warmup_from_stored_rows" ticker="GASTRA" first="2025-08-14" before="2026-12-23" broker_rows=36875 collapsed_rows=1372
+2026-12-24T08:52:07.720395929Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:08.477844212Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:08.477847632Z [INFO]  event="warmup_from_stored_rows" ticker="GBAKRIE" first="2025-08-14" before="2026-12-23" broker_rows=41544 collapsed_rows=1438
+2026-12-24T08:52:10.375368747Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:10.605854221Z [INFO]  event="warmup_from_stored_rows" ticker="GCIPUTRA" first="2025-08-14" before="2026-12-23" broker_rows=19315 collapsed_rows=1265
+2026-12-24T08:52:10.618679134Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:12.456841104Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:13.589365225Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:13.877383189Z [INFO]  event="warmup_from_stored_rows" ticker="GCTCORP" first="2025-08-14" before="2026-12-23" broker_rows=9761 collapsed_rows=921
+2026-12-24T08:52:14.508836634Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:15.573714598Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:15.573725918Z [INFO]  event="warmup_from_stored_rows" ticker="GDANANTARA" first="2025-08-14" before="2026-12-23" broker_rows=44876 collapsed_rows=1510
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:16.556125837Z [INFO]  event="warmup_from_stored_rows" ticker="GDANATAMA" first="2025-08-14" before="2026-12-23" broker_rows=33079 collapsed_rows=1303
+2026-12-24T08:52:16.794856494Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:16.916918101Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:17.945662246Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:19.663137620Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:19.663141230Z [INFO]  event="warmup_from_stored_rows" ticker="GDJARUM" first="2025-08-14" before="2026-12-23" broker_rows=37343 collapsed_rows=1368
+2026-12-24T08:52:20.772092788Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:21.717000746Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:21.717003996Z [INFO]  event="warmup_from_stored_rows" ticker="GEMTEK" first="2025-08-14" before="2026-12-23" broker_rows=27308 collapsed_rows=1214
+2026-12-24T08:52:22.589183113Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:23.693322004Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:23.774636014Z [INFO]  event="warmup_from_stored_rows" ticker="GHAJIISAM" first="2025-08-14" before="2026-12-23" broker_rows=23588 collapsed_rows=899
+2026-12-24T08:52:24.606544125Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:25.757787952Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:25.852971051Z [INFO]  event="warmup_from_stored_rows" ticker="GHAPSORO" first="2025-08-14" before="2026-12-23" broker_rows=33876 collapsed_rows=1168
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:27.136266937Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:28.086014231Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:29.269689305Z [INFO]  event="warmup_from_stored_rows" ticker="GHARITA" first="2025-08-14" before="2026-12-23" broker_rows=19904 collapsed_rows=902
+2026-12-24T08:52:29.959376921Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:31.839704651Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:31.839710811Z [INFO]  event="warmup_from_stored_rows" ticker="GHASHIM" first="2025-08-14" before="2026-12-23" broker_rows=25283 collapsed_rows=977
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:32.899733598Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:32.899747507Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:32.899751787Z [INFO]  event="warmup_from_stored_rows" ticker="GLIPPO" first="2025-08-14" before="2026-12-23" broker_rows=25614 collapsed_rows=1039
+2026-12-24T08:52:33.981799937Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:34.401711462Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:34.401714781Z [INFO]  event="warmup_from_stored_rows" ticker="GLOKHENGHONG" first="2025-08-14" before="2026-12-23" broker_rows=24204 collapsed_rows=1059
+2026-12-24T08:52:35.316958365Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:36.216125670Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:36.216128190Z [INFO]  event="warmup_from_stored_rows" ticker="GLOWTUCK" first="2025-08-14" before="2026-12-23" broker_rows=14545 collapsed_rows=742
+2026-12-24T08:52:37.093402350Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:38.075437794Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:38.075441434Z [INFO]  event="warmup_from_stored_rows" ticker="GMNC" first="2025-08-14" before="2026-12-23" broker_rows=23845 collapsed_rows=1229
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:39.119727896Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:39.119731555Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:39.119734985Z [INFO]  event="warmup_from_stored_rows" ticker="GPAM" first="2025-08-14" before="2026-12-23" broker_rows=20456 collapsed_rows=739
+2026-12-24T08:52:40.068941687Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:41.132628727Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:41.132635107Z [INFO]  event="warmup_from_stored_rows" ticker="GPANIN" first="2025-08-14" before="2026-12-23" broker_rows=23457 collapsed_rows=1052
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:42.139768892Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:42.368239723Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:42.396388996Z [INFO]  event="warmup_from_stored_rows" ticker="GPRAJOGO" first="2025-08-14" before="2026-12-23" broker_rows=39002 collapsed_rows=1372
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:43.655505107Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:44.086088082Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:44.086093242Z [INFO]  event="warmup_from_stored_rows" ticker="GPROVIDENT" first="2025-08-14" before="2026-12-23" broker_rows=37399 collapsed_rows=1368
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:46.324305624Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:46.469680828Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:46.469692108Z [INFO]  event="warmup_from_stored_rows" ticker="GPUNJABI" first="2025-08-14" before="2026-12-23" broker_rows=18303 collapsed_rows=1048
+2026-12-24T08:52:47.357573480Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:48.634954463Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:48.726172853Z [INFO]  event="warmup_from_stored_rows" ticker="GRAJAWALI" first="2025-08-14" before="2026-12-23" broker_rows=23222 collapsed_rows=877
+2026-12-24T08:52:49.407179682Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:50.394721094Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:50.394725454Z [INFO]  event="warmup_from_stored_rows" ticker="GSALIM" first="2025-08-14" before="2026-12-23" broker_rows=45183 collapsed_rows=1440
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:51.421403026Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:52:51.530042699Z [INFO]  event="warmup_from_stored_rows" ticker="GSANDIAGA" first="2025-08-14" before="2026-12-23" broker_rows=37332 collapsed_rows=1350
+2026-12-24T08:52:51.560385373Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:52.674554803Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:53.592884398Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:53.664003751Z [INFO]  event="warmup_from_stored_rows" ticker="GSARATOGA" first="2025-08-14" before="2026-12-23" broker_rows=37109 collapsed_rows=1350
+2026-12-24T08:52:54.772524635Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:55.551622326Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:55.575335346Z [INFO]  event="warmup_from_stored_rows" ticker="GSINARMAS" first="2025-08-14" before="2026-12-23" broker_rows=33890 collapsed_rows=1325
+2026-12-24T08:52:56.714609359Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:57.502836310Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:52:57.504877504Z [INFO]  event="warmup_from_stored_rows" ticker="GTANCORP" first="2025-08-14" before="2026-12-23" broker_rows=20745 collapsed_rows=918
+2026-12-24T08:52:58.683404235Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:52:59.681389631Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:00.711728764Z [INFO]  event="warmup_from_stored_rows" ticker="GTHOHIR" first="2025-08-14" before="2026-12-23" broker_rows=41385 collapsed_rows=1393
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:01.964422739Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:53:02.033265741Z [INFO]  event="warmup_from_stored_rows" ticker="GTPRACHMAT" first="2025-08-14" before="2026-12-23" broker_rows=31864 collapsed_rows=1322
+2026-12-24T08:53:02.508674512Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:03.602084863Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:04.716091236Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:04.716094656Z [INFO]  event="warmup_from_stored_rows" ticker="GTSOEHARTO" first="2025-08-14" before="2026-12-23" broker_rows=19778 collapsed_rows=731
+2026-12-24T08:53:05.152734582Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:06.692049879Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:06.692055049Z [INFO]  event="warmup_from_stored_rows" ticker="GTWINATA" first="2025-08-14" before="2026-12-23" broker_rows=13315 collapsed_rows=689
+2026-12-24T08:53:07.622201888Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:07.820775029Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:07.930099223Z [INFO]  event="warmup_from_stored_rows" ticker="IDX30" first="2025-08-14" before="2026-12-23" broker_rows=52280 collapsed_rows=1554
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:09.581452469Z [INFO]  event="warmup_from_stored_rows" ticker="IDX80" first="2025-08-14" before="2026-12-23" broker_rows=56255 collapsed_rows=1591
+2026-12-24T08:53:10.767861817Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:53:10.986782762Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:11.623238673Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:11.623244343Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:13.769218999Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:13.962635847Z [INFO]  event="warmup_from_stored_rows" ticker="IDXBASIC" first="2025-08-14" before="2026-12-23" broker_rows=47046 collapsed_rows=1463
+2026-12-24T08:53:14.241723636Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:15.825286916Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:16.851238548Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:16.851241598Z [INFO]  event="warmup_from_stored_rows" ticker="IDXBUMN20" first="2025-08-14" before="2026-12-23" broker_rows=43290 collapsed_rows=1495
+2026-12-24T08:53:16.984635308Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:18.028824720Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:19.298361115Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:19.343902922Z [INFO]  event="warmup_from_stored_rows" ticker="IDXCYCLIC" first="2025-08-14" before="2026-12-23" broker_rows=43254 collapsed_rows=1402
+2026-12-24T08:53:20.154790837Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:21.201740045Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:22.136414806Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:22.136418276Z [INFO]  event="warmup_from_stored_rows" ticker="IDXENERGY" first="2025-08-14" before="2026-12-23" broker_rows=48411 collapsed_rows=1499
+2026-12-24T08:53:22.261013181Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:23.595079074Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:24.824588701Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:25.379256787Z [INFO]  event="warmup_from_stored_rows" ticker="IDXESGL" first="2025-08-14" before="2026-12-23" broker_rows=50553 collapsed_rows=1521
+2026-12-24T08:53:25.379264917Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:26.318139994Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:27.475491142Z [INFO]  event="warmup_from_stored_rows" ticker="IDXFINANCE" first="2025-08-14" before="2026-12-23" broker_rows=49053 collapsed_rows=1485
+2026-12-24T08:53:27.475496402Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:27.769489608Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:29.261085596Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:30.279316718Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:30.497972047Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:30.762193051Z [INFO]  event="warmup_from_stored_rows" ticker="IDXG30" first="2025-08-14" before="2026-12-23" broker_rows=49013 collapsed_rows=1511
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:32.189301310Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:53:32.459760513Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:32.700060120Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:33.411246026Z [INFO]  event="warmup_from_stored_rows" ticker="IDXHEALTH" first="2025-08-14" before="2026-12-23" broker_rows=34094 collapsed_rows=1319
+2026-12-24T08:53:34.395768268Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:35.434727979Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:35.434736279Z [INFO]  event="warmup_from_stored_rows" ticker="IDXHIDIV20" first="2025-08-14" before="2026-12-23" broker_rows=46097 collapsed_rows=1502
+2026-12-24T08:53:35.655308672Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:37.602089935Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:37.721931813Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:37.772564702Z [INFO]  event="warmup_from_stored_rows" ticker="IDXINDUST" first="2025-08-14" before="2026-12-23" broker_rows=39161 collapsed_rows=1350
+2026-12-24T08:53:38.609591437Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:39.790989581Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:41.148071314Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:41.700860395Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:41.700865045Z [INFO]  event="warmup_from_stored_rows" ticker="IDXINFRA" first="2025-08-14" before="2026-12-23" broker_rows=43497 collapsed_rows=1444
+2026-12-24T08:53:43.058067026Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:44.096586454Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:44.096590054Z [INFO]  event="warmup_from_stored_rows" ticker="IDXLQ45LCL" first="2025-08-14" before="2026-12-23" broker_rows=50529 collapsed_rows=1539
+2026-12-24T08:53:44.743044094Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:45.952291645Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:47.074189294Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:47.102770571Z [INFO]  event="warmup_from_stored_rows" ticker="IDXMESBUMN" first="2025-08-14" before="2026-12-23" broker_rows=39356 collapsed_rows=1442
+2026-12-24T08:53:47.365605984Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:48.368492476Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:49.965313562Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:50.246107970Z [INFO]  event="warmup_from_stored_rows" ticker="IDXNONCYC" first="2025-08-14" before="2026-12-23" broker_rows=44729 collapsed_rows=1398
+2026-12-24T08:53:50.246111490Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:52.370637536Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:53:52.553630250Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:52.944375584Z [INFO]  event="warmup_from_stored_rows" ticker="IDXPROPERT" first="2025-08-14" before="2026-12-23" broker_rows=38615 collapsed_rows=1368
+2026-12-24T08:53:52.944380414Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:53.906037713Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:54.982884011Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:55.013032098Z [INFO]  event="warmup_from_stored_rows" ticker="IDXQ30" first="2025-08-14" before="2026-12-23" broker_rows=47491 collapsed_rows=1499
+2026-12-24T08:53:55.328407805Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:53:56.346336461Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:57.087881770Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:53:57.096947902Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSHAGROW" first="2025-08-14" before="2026-12-23" broker_rows=47152 collapsed_rows=1483
+2026-12-24T08:53:57.352073845Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:53:59.446504513Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:53:59.564140089Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSMCCOM" first="2025-08-14" before="2026-12-23" broker_rows=59157 collapsed_rows=1580
+2026-12-24T08:53:59.606902141Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:00.193193106Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:01.351981734Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:02.135325029Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSMCLIQ" first="2025-08-14" before="2026-12-23" broker_rows=48530 collapsed_rows=1509
+2026-12-24T08:54:02.185269178Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:02.503265911Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:03.713041255Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:05.489339211Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:05.506759464Z [INFO]  event="warmup_from_stored_rows" ticker="IDXTECHNO" first="2025-08-14" before="2026-12-23" broker_rows=38882 collapsed_rows=1376
+2026-12-24T08:54:05.793247908Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:07.461630152Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:08.615914429Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:08.629936546Z [INFO]  event="warmup_from_stored_rows" ticker="IDXTRANS" first="2025-08-14" before="2026-12-23" broker_rows=29261 collapsed_rows=1100
+2026-12-24T08:54:08.911625982Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:09.810361053Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:11.621831630Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:11.621835530Z [INFO]  event="warmup_from_stored_rows" ticker="IDXV30" first="2025-08-14" before="2026-12-23" broker_rows=43824 collapsed_rows=1430
+2026-12-24T08:54:11.628737490Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:13.517225124Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:54:13.567063454Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:13.629224233Z [INFO]  event="warmup_from_stored_rows" ticker="IDXVESTA28" first="2025-08-14" before="2026-12-23" broker_rows=45566 collapsed_rows=1472
+2026-12-24T08:54:13.844959080Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:15.503924446Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:16.475642154Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:16.475645304Z [INFO]  event="warmup_from_stored_rows" ticker="IGRADE" first="2025-08-14" before="2026-12-23" broker_rows=50592 collapsed_rows=1528
+2026-12-24T08:54:16.642098683Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:18.600574043Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:19.514911611Z [INFO]  event="warmup_from_stored_rows" ticker="INFOBANK15" first="2025-08-14" before="2026-12-23" broker_rows=43273 collapsed_rows=1462
+2026-12-24T08:54:19.514914951Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:19.514918881Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:20.759252385Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:22.630125045Z [INFO]  event="warmup_from_stored_rows" ticker="INVESTOR33" first="2025-08-14" before="2026-12-23" broker_rows=48327 collapsed_rows=1515
+2026-12-24T08:54:22.630156335Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:22.729978863Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:24.740638014Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:25.981475562Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:26.000003120Z [INFO]  event="warmup_from_stored_rows" ticker="ISSI" first="2025-08-14" before="2026-12-23" broker_rows=61007 collapsed_rows=1600
+2026-12-24T08:54:26.746556555Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:27.886451321Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:29.919452779Z [INFO]  event="warmup_from_stored_rows" ticker="JII" first="2025-08-14" before="2026-12-23" broker_rows=49616 collapsed_rows=1513
+2026-12-24T08:54:29.919459879Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:30.281765154Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:31.800317042Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:33.910626132Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:34.770265102Z [INFO]  event="warmup_from_stored_rows" ticker="JII70" first="2025-08-14" before="2026-12-23" broker_rows=52569 collapsed_rows=1540
+2026-12-24T08:54:34.770270492Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:36.257182222Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:37.662010412Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:37.662013452Z [INFO]  event="warmup_from_stored_rows" ticker="KOMPAS100" first="2025-08-14" before="2026-12-23" broker_rows=58301 collapsed_rows=1610
+2026-12-24T08:54:37.728256078Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:39.270970071Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:40.733965592Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:40.734035321Z [INFO]  event="warmup_from_stored_rows" ticker="LQ45" first="2025-08-14" before="2026-12-23" broker_rows=53428 collapsed_rows=1565
+2026-12-24T08:54:40.800011271Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:42.231605453Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:43.844659477Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:43.844663247Z [INFO]  event="warmup_from_stored_rows" ticker="MBX" first="2025-08-14" before="2026-12-23" broker_rows=58949 collapsed_rows=1610
+2026-12-24T08:54:44.066719381Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:45.798951462Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:46.924379576Z [INFO]  event="warmup_from_stored_rows" ticker="MNC36" first="2025-08-14" before="2026-12-23" broker_rows=51732 collapsed_rows=1535
+2026-12-24T08:54:46.941146768Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:47.322209978Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:48.894854220Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:51.018229120Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:51.018234660Z [INFO]  event="warmup_from_stored_rows" ticker="PRIMBANK10" first="2025-08-14" before="2026-12-23" broker_rows=42299 collapsed_rows=1462
+2026-12-24T08:54:51.018238589Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:52.005168780Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:54.103604026Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:54.103606816Z [INFO]  event="warmup_from_stored_rows" ticker="SMINFRA18" first="2025-08-14" before="2026-12-23" broker_rows=43798 collapsed_rows=1461
+2026-12-24T08:54:54.103609516Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:55.111589300Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:56.296122374Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:56.363598994Z [INFO]  event="warmup_from_stored_rows" ticker="SRIKEHATI" first="2025-08-14" before="2026-12-23" broker_rows=46280 collapsed_rows=1493
+2026-12-24T08:54:56.580301148Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:54:58.140247905Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:54:59.173145196Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:54:59.246927674Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:02.158413406Z [INFO]  event="index_shadow" equal=true entities=76 stored_warmup=["BISNIS27","DBX","ECONOMIC30","ESGQKEHATI","ESGSKEHATI","GAGOES","GAGUAN","GASTRA","GBAKRIE","GCIPUTRA","GCTCORP","GDANANTARA","GDANATAMA","GDJARUM","GEMTEK","GHAJIISAM","GHAPSORO","GHARITA","GHASHIM","GLIPPO","GLOKHENGHONG","GLOWTUCK","GMNC","GPAM","GPANIN","GPRAJOGO","GPROVIDENT","GPUNJABI","GRAJAWALI","GSALIM","GSANDIAGA","GSARATOGA","GSINARMAS","GTANCORP","GTHOHIR","GTPRACHMAT","GTSOEHARTO","GTWINATA","IDX30","IDX80","IDXBASIC","IDXBUMN20","IDXCYCLIC","IDXENERGY","IDXESGL","IDXFINANCE","IDXG30","IDXHEALTH","IDXHIDIV20","IDXINDUST","IDXINFRA","IDXLQ45LCL","IDXMESBUMN","IDXNONCYC","IDXPROPERT","IDXQ30","IDXSHAGROW","IDXSMCCOM","IDXSMCLIQ","IDXTECHNO","IDXTRANS","IDXV30","IDXVESTA28","IGRADE","INFOBANK15","INVESTOR33","ISSI","JII","JII70","KOMPAS100","LQ45","MBX","MNC36","PRIMBANK10","SMINFRA18","SRIKEHATI"] raw_warmup=[] moved_from_date={} differing=[] errors={} would_remove_stored_rows={} tables={"Feature_01_Stock_Daily_INDEX":{"rows":43,"stored":43,"lost":0,"extra":0},"Feature_02_Broker_Rolling_INDEX":{"rows":7730,"stored":7730,"lost":0,"extra":0},"Feature_03_Stock_Broker_Daily_INDEX":{"rows":158,"stored":158,"lost":0,"extra":0},"Feature_04_Technical_Indicator_INDEX":{"rows":43,"stored":43,"lost":0,"extra":0},"Feature_05_Foreign_Domestic_Broker_Detail_INDEX":{"rows":7730,"stored":7730,"lost":0,"extra":0},"Feature_06_Foreign_Domestic_INDEX":{"rows":158,"stored":158,"lost":0,"extra":0}} seconds=198.6
+OUT {"from": "2026-12-23", "what": "IHSG", "pass": true, "equal": true, "entities": 1, "stored_route": 1, "raw_route": [], "seconds": 9.4, "differing": [], "errors": {}, "moved": {}, "would_remove": {}, "tables": {"Feature_01_Stock_Daily_INDEX": {"rows": 2168, "stored": 2168, "lost": 0, "extra": 0}, "Feature_02_Broker_Rolling_INDEX": {"rows": 190, "stored": 190, "lost": 0, "extra": 0}, "Feature_03_Stock_Broker_Daily_INDEX": {"rows": 3, "stored": 3, "lost": 0, "extra": 0}, "Feature_04_Technical_Indicator_INDEX": {"rows": 2168, "stored": 2168, "lost": 0, "extra": 0}, "Feature_05_Foreign_Domestic_Broker_Detail_INDEX": {"rows": 190, "stored": 190, "lost": 0, "extra": 0}, "Feature_06_Foreign_Domestic_INDEX": {"rows": 3, "stored": 3, "lost": 0, "extra": 0}}}
+OUT {"from": "2026-12-23", "what": "entities", "pass": true, "equal": true, "entities": 76, "stored_route": 76, "raw_route": [], "seconds": 198.6, "differing": [], "errors": {}, "moved": {}, "would_remove": {}, "tables": {"Feature_01_Stock_Daily_INDEX": {"rows": 43, "stored": 43, "lost": 0, "extra": 0}, "Feature_02_Broker_Rolling_INDEX": {"rows": 7730, "stored": 7730, "lost": 0, "extra": 0}, "Feature_03_Stock_Broker_Daily_INDEX": {"rows": 158, "stored": 158, "lost": 0, "extra": 0}, "Feature_04_Technical_Indicator_INDEX": {"rows": 43, "stored": 43, "lost": 0, "extra": 0}, "Feature_05_Foreign_Domestic_Broker_Detail_INDEX": {"rows": 7730, "stored": 7730, "lost": 0, "extra": 0}, "Feature_06_Foreign_Domestic_INDEX": {"rows": 158, "stored": 158, "lost": 0, "extra": 0}}}
+2026-12-24T08:55:02.344268543Z [INFO]  event="warmup_plan" ticker="IHSG" from_date="2026-12-16" window_first="2025-08-07" warm="stored" reason="every warmup date is staged with the current raw stamp" moved=[]
+2026-12-24T08:55:03.098902862Z [INFO]  event="warmup_from_stored_rows" ticker="IHSG" first="2025-08-07" before="2026-12-16" broker_rows=71304
+2026-12-24T08:55:12.526765397Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:12.526961825Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:55:12.526966235Z [INFO]  event="warmup_collapsed_rows" ticker="IHSG" rows=1714 checked_dates="all"
+2026-12-24T08:55:13.518931289Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:17.530898241Z [INFO]  event="index_shadow" equal=true entities=1 stored_warmup=["IHSG"] raw_warmup=[] moved_from_date={} differing=[] errors={} would_remove_stored_rows={} tables={"Feature_01_Stock_Daily_INDEX":{"rows":2168,"stored":2168,"lost":0,"extra":0},"Feature_02_Broker_Rolling_INDEX":{"rows":1123,"stored":1123,"lost":0,"extra":0},"Feature_03_Stock_Broker_Daily_INDEX":{"rows":18,"stored":18,"lost":0,"extra":0},"Feature_04_Technical_Indicator_INDEX":{"rows":2168,"stored":2168,"lost":0,"extra":0},"Feature_05_Foreign_Domestic_Broker_Detail_INDEX":{"rows":1123,"stored":1123,"lost":0,"extra":0},"Feature_06_Foreign_Domestic_INDEX":{"rows":18,"stored":18,"lost":0,"extra":0}} seconds=15.3
+2026-12-24T08:55:20.940863404Z [INFO]  event="warmup_from_stored_rows" ticker="BISNIS27" first="2025-08-07" before="2026-12-16" broker_rows=50580 collapsed_rows=1549
+2026-12-24T08:55:20.940877853Z [INFO]  event="warmup_from_stored_rows" ticker="DBX" first="2025-08-07" before="2026-12-16" broker_rows=56540 collapsed_rows=1558
+2026-12-24T08:55:22.642903208Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:55:22.810739780Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:23.105103780Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:55:23.664902740Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:26.900768963Z [INFO]  event="warmup_from_stored_rows" ticker="ECONOMIC30" first="2025-08-07" before="2026-12-16" broker_rows=49693 collapsed_rows=1520
+2026-12-24T08:55:28.977936556Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:28.977942186Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:55:30.845649690Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:32.848459002Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:32.848463472Z [INFO]  event="warmup_from_stored_rows" ticker="ESGQKEHATI" first="2025-08-07" before="2026-12-16" broker_rows=48081 collapsed_rows=1522
+2026-12-24T08:55:32.848467802Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:55:34.942565604Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:36.160164366Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:36.160169416Z [INFO]  event="warmup_from_stored_rows" ticker="ESGSKEHATI" first="2025-08-07" before="2026-12-16" broker_rows=48705 collapsed_rows=1530
+2026-12-24T08:55:37.117245655Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:55:38.261351365Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:40.052846264Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:40.052850774Z [INFO]  event="warmup_from_stored_rows" ticker="GAGOES" first="2025-08-07" before="2026-12-16" broker_rows=32060 collapsed_rows=1306
+2026-12-24T08:55:40.111118944Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:55:41.603319184Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:43.260546403Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:43.260550743Z [INFO]  event="warmup_from_stored_rows" ticker="GAGUAN" first="2025-08-07" before="2026-12-16" broker_rows=25871 collapsed_rows=1131
+2026-12-24T08:55:44.368438646Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:45.539952998Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:45.611976969Z [INFO]  event="warmup_from_stored_rows" ticker="GASTRA" first="2025-08-07" before="2026-12-16" broker_rows=37003 collapsed_rows=1372
+2026-12-24T08:55:47.504816336Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:47.667415136Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:47.724856157Z [INFO]  event="warmup_from_stored_rows" ticker="GBAKRIE" first="2025-08-07" before="2026-12-16" broker_rows=41594 collapsed_rows=1432
+2026-12-24T08:55:49.399801644Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:49.930770270Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:49.944698619Z [INFO]  event="warmup_from_stored_rows" ticker="GCIPUTRA" first="2025-08-07" before="2026-12-16" broker_rows=19399 collapsed_rows=1265
+2026-12-24T08:55:50.793186694Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:52.382488358Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:52.382491148Z [INFO]  event="warmup_from_stored_rows" ticker="GCTCORP" first="2025-08-07" before="2026-12-16" broker_rows=9859 collapsed_rows=922
+2026-12-24T08:55:52.720003207Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:53.861355483Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:53.974499598Z [INFO]  event="warmup_from_stored_rows" ticker="GDANANTARA" first="2025-08-07" before="2026-12-16" broker_rows=44955 collapsed_rows=1513
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:55.446115417Z [INFO]  event="warmup_from_stored_rows" ticker="GDANATAMA" first="2025-08-07" before="2026-12-16" broker_rows=33146 collapsed_rows=1298
+2026-12-24T08:55:55.857839028Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:55:55.910246784Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:56.674053784Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:55:58.662657932Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:55:58.743381130Z [INFO]  event="warmup_from_stored_rows" ticker="GDJARUM" first="2025-08-07" before="2026-12-16" broker_rows=37411 collapsed_rows=1368
+2026-12-24T08:56:00.706388751Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:01.731252226Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:01.731255066Z [INFO]  event="warmup_from_stored_rows" ticker="GEMTEK" first="2025-08-07" before="2026-12-16" broker_rows=27467 collapsed_rows=1220
+2026-12-24T08:56:02.892741389Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:04.036361876Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:04.127471288Z [INFO]  event="warmup_from_stored_rows" ticker="GHAJIISAM" first="2025-08-07" before="2026-12-16" broker_rows=23569 collapsed_rows=903
+2026-12-24T08:56:05.157781652Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:06.195584018Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:06.325716651Z [INFO]  event="warmup_from_stored_rows" ticker="GHAPSORO" first="2025-08-07" before="2026-12-16" broker_rows=33934 collapsed_rows=1167
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:07.964464622Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:08.893517846Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:08.893530396Z [INFO]  event="warmup_from_stored_rows" ticker="GHARITA" first="2025-08-07" before="2026-12-16" broker_rows=20000 collapsed_rows=899
+2026-12-24T08:56:09.325685291Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:10.896860891Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:11.152719075Z [INFO]  event="warmup_from_stored_rows" ticker="GHASHIM" first="2025-08-07" before="2026-12-16" broker_rows=25483 collapsed_rows=983
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:12.975201309Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:12.975205629Z [INFO]  event="warmup_from_stored_rows" ticker="GLIPPO" first="2025-08-07" before="2026-12-16" broker_rows=25715 collapsed_rows=1041
+2026-12-24T08:56:12.975210919Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:14.074012999Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:14.938890711Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:14.938895031Z [INFO]  event="warmup_from_stored_rows" ticker="GLOKHENGHONG" first="2025-08-07" before="2026-12-16" broker_rows=24273 collapsed_rows=1063
+2026-12-24T08:56:15.870829669Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:16.321389373Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:16.368990363Z [INFO]  event="warmup_from_stored_rows" ticker="GLOWTUCK" first="2025-08-07" before="2026-12-16" broker_rows=14501 collapsed_rows=748
+2026-12-24T08:56:17.027574493Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:18.094302943Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:18.206051256Z [INFO]  event="warmup_from_stored_rows" ticker="GMNC" first="2025-08-07" before="2026-12-16" broker_rows=23936 collapsed_rows=1232
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:19.289432248Z [INFO]  event="warmup_from_stored_rows" ticker="GPAM" first="2025-08-07" before="2026-12-16" broker_rows=20504 collapsed_rows=742
+2026-12-24T08:56:19.341502059Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:19.421717613Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:20.066928740Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:21.213501567Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:21.302445107Z [INFO]  event="warmup_from_stored_rows" ticker="GPANIN" first="2025-08-07" before="2026-12-16" broker_rows=23532 collapsed_rows=1054
+2026-12-24T08:56:22.387721875Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:23.158373005Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:23.279805582Z [INFO]  event="warmup_from_stored_rows" ticker="GPRAJOGO" first="2025-08-07" before="2026-12-16" broker_rows=39118 collapsed_rows=1368
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:25.212739885Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:25.263233046Z [INFO]  event="warmup_from_stored_rows" ticker="GPROVIDENT" first="2025-08-07" before="2026-12-16" broker_rows=37464 collapsed_rows=1368
+2026-12-24T08:56:25.283867557Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:27.767070655Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:28.217730478Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:28.217735468Z [INFO]  event="warmup_from_stored_rows" ticker="GPUNJABI" first="2025-08-07" before="2026-12-16" broker_rows=18327 collapsed_rows=1044
+2026-12-24T08:56:29.412977072Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:30.704230914Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:31.421350851Z [INFO]  event="warmup_from_stored_rows" ticker="GRAJAWALI" first="2025-08-07" before="2026-12-16" broker_rows=23315 collapsed_rows=878
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:32.625535788Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:32.719675930Z [INFO]  event="warmup_from_stored_rows" ticker="GSALIM" first="2025-08-07" before="2026-12-16" broker_rows=45267 collapsed_rows=1438
+2026-12-24T08:56:32.719678930Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:34.822873353Z [INFO]  event="warmup_from_stored_rows" ticker="GSANDIAGA" first="2025-08-07" before="2026-12-16" broker_rows=37423 collapsed_rows=1349
+2026-12-24T08:56:35.487399538Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:35.487404898Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:36.387873046Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:38.363327344Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:39.529445438Z [INFO]  event="warmup_from_stored_rows" ticker="GSARATOGA" first="2025-08-07" before="2026-12-16" broker_rows=37200 collapsed_rows=1349
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:40.806199418Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:40.960695094Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:41.573012259Z [INFO]  event="warmup_from_stored_rows" ticker="GSINARMAS" first="2025-08-07" before="2026-12-16" broker_rows=33984 collapsed_rows=1322
+2026-12-24T08:56:42.553535612Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:43.621991339Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:43.621995259Z [INFO]  event="warmup_from_stored_rows" ticker="GTANCORP" first="2025-08-07" before="2026-12-16" broker_rows=20835 collapsed_rows=917
+2026-12-24T08:56:44.703767942Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+2026-12-24T08:56:45.773204495Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:45.914565252Z [INFO]  event="warmup_from_stored_rows" ticker="GTHOHIR" first="2025-08-07" before="2026-12-16" broker_rows=41523 collapsed_rows=1394
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:47.751461558Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:47.751464518Z [INFO]  event="warmup_from_stored_rows" ticker="GTPRACHMAT" first="2025-08-07" before="2026-12-16" broker_rows=31961 collapsed_rows=1321
+2026-12-24T08:56:47.751467758Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:48.779253266Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:49.789270734Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:49.789276424Z [INFO]  event="warmup_from_stored_rows" ticker="GTSOEHARTO" first="2025-08-07" before="2026-12-16" broker_rows=19846 collapsed_rows=733
+2026-12-24T08:56:50.704797495Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:51.750619078Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:51.890692131Z [INFO]  event="warmup_from_stored_rows" ticker="GTWINATA" first="2025-08-07" before="2026-12-16" broker_rows=13359 collapsed_rows=690
+2026-12-24T08:56:52.709719640Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:53.338639768Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:53.338644568Z [INFO]  event="warmup_from_stored_rows" ticker="IDX30" first="2025-08-07" before="2026-12-16" broker_rows=52379 collapsed_rows=1556
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:54.830757561Z [INFO]  event="warmup_from_stored_rows" ticker="IDX80" first="2025-08-07" before="2026-12-16" broker_rows=56369 collapsed_rows=1592
+2026-12-24T08:56:55.272065036Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:56:55.897535510Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:56:55.897693848Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:56.962235585Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:56:59.323190348Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:56:59.338611416Z [INFO]  event="warmup_from_stored_rows" ticker="IDXBASIC" first="2025-08-07" before="2026-12-16" broker_rows=47126 collapsed_rows=1462
+2026-12-24T08:56:59.930718464Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:01.463117481Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:03.106552270Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:03.106556340Z [INFO]  event="warmup_from_stored_rows" ticker="IDXBUMN20" first="2025-08-07" before="2026-12-16" broker_rows=43379 collapsed_rows=1498
+2026-12-24T08:57:03.246846430Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:04.618688331Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:06.214526961Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:06.214531331Z [INFO]  event="warmup_from_stored_rows" ticker="IDXCYCLIC" first="2025-08-07" before="2026-12-16" broker_rows=43307 collapsed_rows=1400
+2026-12-24T08:57:06.368211106Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:08.256449052Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:09.421149135Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:09.421252363Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:09.421257633Z [INFO]  event="warmup_from_stored_rows" ticker="IDXENERGY" first="2025-08-07" before="2026-12-16" broker_rows=48521 collapsed_rows=1496
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:11.633131909Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:57:11.789880805Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:11.848535150Z [INFO]  event="warmup_from_stored_rows" ticker="IDXESGL" first="2025-08-07" before="2026-12-16" broker_rows=50645 collapsed_rows=1522
+2026-12-24T08:57:12.713820196Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:14.632124250Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:15.715063118Z [INFO]  event="warmup_from_stored_rows" ticker="IDXFINANCE" first="2025-08-07" before="2026-12-16" broker_rows=49128 collapsed_rows=1487
+2026-12-24T08:57:15.803324377Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:16.099127400Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:17.787402563Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:19.153497379Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:19.156164495Z [INFO]  event="warmup_from_stored_rows" ticker="IDXG30" first="2025-08-07" before="2026-12-16" broker_rows=49104 collapsed_rows=1512
+2026-12-24T08:57:19.528530299Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:21.828957950Z [INFO]  event="warmup_from_stored_rows" ticker="IDXHEALTH" first="2025-08-07" before="2026-12-16" broker_rows=34193 collapsed_rows=1320
+2026-12-24T08:57:22.541424239Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:57:22.541427159Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:22.773222036Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:23.750569881Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:25.677498563Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:25.677514953Z [INFO]  event="warmup_from_stored_rows" ticker="IDXHIDIV20" first="2025-08-07" before="2026-12-16" broker_rows=46178 collapsed_rows=1505
+2026-12-24T08:57:25.677519243Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:26.969319987Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:27.750126155Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:27.750129365Z [INFO]  event="warmup_from_stored_rows" ticker="IDXINDUST" first="2025-08-07" before="2026-12-16" broker_rows=39188 collapsed_rows=1348
+2026-12-24T08:57:27.750133235Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:29.094503373Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:30.349079293Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:30.400647851Z [INFO]  event="warmup_from_stored_rows" ticker="IDXINFRA" first="2025-08-07" before="2026-12-16" broker_rows=43636 collapsed_rows=1444
+2026-12-24T08:57:30.875675116Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:32.943038006Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:57:33.975974387Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:33.975979907Z [INFO]  event="warmup_from_stored_rows" ticker="IDXLQ45LCL" first="2025-08-07" before="2026-12-16" broker_rows=50602 collapsed_rows=1541
+2026-12-24T08:57:34.069534377Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:35.664782683Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:36.570128187Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:36.594335822Z [INFO]  event="warmup_from_stored_rows" ticker="IDXMESBUMN" first="2025-08-07" before="2026-12-16" broker_rows=39455 collapsed_rows=1442
+2026-12-24T08:57:37.274111507Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:38.453700755Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:39.609472393Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:39.664814741Z [INFO]  event="warmup_from_stored_rows" ticker="IDXNONCYC" first="2025-08-07" before="2026-12-16" broker_rows=44819 collapsed_rows=1398
+2026-12-24T08:57:44.789263336Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:46.702436807Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:47.501721494Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:47.501725104Z [INFO]  event="warmup_from_stored_rows" ticker="IDXPROPERT" first="2025-08-07" before="2026-12-16" broker_rows=38721 collapsed_rows=1369
+2026-12-24T08:57:47.501728774Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:48.969253377Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+2026-12-24T08:57:49.665452078Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:49.680408403Z [INFO]  event="warmup_from_stored_rows" ticker="IDXQ30" first="2025-08-07" before="2026-12-16" broker_rows=47582 collapsed_rows=1502
+2026-12-24T08:57:50.487746844Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:52.432586053Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:57:52.747586095Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:52.765511261Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSHAGROW" first="2025-08-07" before="2026-12-16" broker_rows=47231 collapsed_rows=1483
+2026-12-24T08:57:53.050856341Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:55.639399314Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:55.797804239Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:55.862135770Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSMCCOM" first="2025-08-07" before="2026-12-16" broker_rows=59279 collapsed_rows=1582
+2026-12-24T08:57:56.170874584Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:57:58.628751122Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:57:58.931223307Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:57:58.931226977Z [INFO]  event="warmup_from_stored_rows" ticker="IDXSMCLIQ" first="2025-08-07" before="2026-12-16" broker_rows=48650 collapsed_rows=1510
+2026-12-24T08:57:59.574880054Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:00.936052443Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:02.826305643Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:02.833500460Z [INFO]  event="warmup_from_stored_rows" ticker="IDXTECHNO" first="2025-08-07" before="2026-12-16" broker_rows=39013 collapsed_rows=1376
+2026-12-24T08:58:03.138164217Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:04.797726705Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:06.849327291Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:06.849332191Z [INFO]  event="warmup_from_stored_rows" ticker="IDXTRANS" first="2025-08-07" before="2026-12-16" broker_rows=29351 collapsed_rows=1100
+2026-12-24T08:58:06.849337791Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:07.906854690Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:09.081830848Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:09.198869452Z [INFO]  event="warmup_from_stored_rows" ticker="IDXV30" first="2025-08-07" before="2026-12-16" broker_rows=43948 collapsed_rows=1430
+2026-12-24T08:58:09.369771963Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:11.936887676Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+2026-12-24T08:58:11.936890926Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:11.936902516Z [INFO]  event="warmup_from_stored_rows" ticker="IDXVESTA28" first="2025-08-07" before="2026-12-16" broker_rows=45652 collapsed_rows=1471
+2026-12-24T08:58:12.019373430Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:13.942558272Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:14.969664467Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:14.969670357Z [INFO]  event="warmup_from_stored_rows" ticker="IGRADE" first="2025-08-07" before="2026-12-16" broker_rows=50682 collapsed_rows=1528
+2026-12-24T08:58:15.222144085Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:16.997764600Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:17.914010622Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:17.914015942Z [INFO]  event="warmup_from_stored_rows" ticker="INFOBANK15" first="2025-08-07" before="2026-12-16" broker_rows=43339 collapsed_rows=1464
+2026-12-24T08:58:18.151003562Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:19.969469997Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:21.464962966Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:21.489446117Z [INFO]  event="warmup_from_stored_rows" ticker="INVESTOR33" first="2025-08-07" before="2026-12-16" broker_rows=48394 collapsed_rows=1517
+2026-12-24T08:58:22.039708290Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:23.303950974Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:25.049747678Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:25.049752098Z [INFO]  event="warmup_from_stored_rows" ticker="ISSI" first="2025-08-07" before="2026-12-16" broker_rows=61158 collapsed_rows=1603
+2026-12-24T08:58:25.049756758Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:27.075610460Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:28.407125827Z [INFO]  event="warmup_from_stored_rows" ticker="JII" first="2025-08-07" before="2026-12-16" broker_rows=49706 collapsed_rows=1512
+2026-12-24T08:58:28.407128497Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:29.205574113Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:30.311047188Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:32.449385923Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:32.476378531Z [INFO]  event="warmup_from_stored_rows" ticker="JII70" first="2025-08-07" before="2026-12-16" broker_rows=52687 collapsed_rows=1539
+2026-12-24T08:58:33.291476801Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:35.290712681Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:35.843090888Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:36.233724653Z [INFO]  event="warmup_from_stored_rows" ticker="KOMPAS100" first="2025-08-07" before="2026-12-16" broker_rows=58414 collapsed_rows=1611
+2026-12-24T08:58:36.233737703Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:38.340794546Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:39.330360332Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:39.423207141Z [INFO]  event="warmup_from_stored_rows" ticker="LQ45" first="2025-08-07" before="2026-12-16" broker_rows=53534 collapsed_rows=1567
+2026-12-24T08:58:40.387938400Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:41.602023538Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:42.988413449Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:43.553469040Z [INFO]  event="warmup_from_stored_rows" ticker="MBX" first="2025-08-07" before="2026-12-16" broker_rows=59102 collapsed_rows=1611
+2026-12-24T08:58:43.575429473Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:45.966735830Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:46.562609089Z [INFO]  event="warmup_from_stored_rows" ticker="MNC36" first="2025-08-07" before="2026-12-16" broker_rows=51834 collapsed_rows=1537
+2026-12-24T08:58:46.595304303Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:46.915045934Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:48.565331452Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:50.646964996Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:50.646968276Z [INFO]  event="warmup_from_stored_rows" ticker="PRIMBANK10" first="2025-08-07" before="2026-12-16" broker_rows=42349 collapsed_rows=1464
+2026-12-24T08:58:50.744034960Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:52.206769696Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:53.761595431Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:53.761599641Z [INFO]  event="warmup_from_stored_rows" ticker="SMINFRA18" first="2025-08-07" before="2026-12-16" broker_rows=43889 collapsed_rows=1463
+2026-12-24T08:58:53.920136073Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:55.831098703Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:56.714575062Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:58:56.714578122Z [INFO]  event="warmup_from_stored_rows" ticker="SRIKEHATI" first="2025-08-07" before="2026-12-16" broker_rows=46356 collapsed_rows=1496
+2026-12-24T08:58:56.867813574Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+2026-12-24T08:58:58.339724279Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_03_stock_broker_daily(date,text[])" sha256="a028a696f8166a2f2567e24902aa87732433295563a7403d2c8fac385d72b911"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:58:59.841759742Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_06(text,date)" sha256="dedcab5cf3db525f06be9a71d90c255f741950ed8069b2473eb067665f46dfee"
+2026-12-24T08:59:00.107080562Z [INFO]  event="formula_snapshot" routine="public.refresh_feature_01_stock_daily(date,text[])" sha256="2c8e70d8b1477bd2e3138661ddc91c5b401fe978d09d9aeabaa779e8f81b02a3"
+/job/scripts/check_feature_06_sample.py:46: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  d["gap"] = act.gap.reindex(d.index).fillna(False).astype(bool)
+2026-12-24T08:59:03.094158929Z [INFO]  event="index_shadow" equal=true entities=76 stored_warmup=["BISNIS27","DBX","ECONOMIC30","ESGQKEHATI","ESGSKEHATI","GAGOES","GAGUAN","GASTRA","GBAKRIE","GCIPUTRA","GCTCORP","GDANANTARA","GDANATAMA","GDJARUM","GEMTEK","GHAJIISAM","GHAPSORO","GHARITA","GHASHIM","GLIPPO","GLOKHENGHONG","GLOWTUCK","GMNC","GPAM","GPANIN","GPRAJOGO","GPROVIDENT","GPUNJABI","GRAJAWALI","GSALIM","GSANDIAGA","GSARATOGA","GSINARMAS","GTANCORP","GTHOHIR","GTPRACHMAT","GTSOEHARTO","GTWINATA","IDX30","IDX80","IDXBASIC","IDXBUMN20","IDXCYCLIC","IDXENERGY","IDXESGL","IDXFINANCE","IDXG30","IDXHEALTH","IDXHIDIV20","IDXINDUST","IDXINFRA","IDXLQ45LCL","IDXMESBUMN","IDXNONCYC","IDXPROPERT","IDXQ30","IDXSHAGROW","IDXSMCCOM","IDXSMCLIQ","IDXTECHNO","IDXTRANS","IDXV30","IDXVESTA28","IGRADE","INFOBANK15","INVESTOR33","ISSI","JII","JII70","KOMPAS100","LQ45","MBX","MNC36","PRIMBANK10","SMINFRA18","SRIKEHATI"] raw_warmup=[] moved_from_date={} differing=[] errors={} would_remove_stored_rows={} tables={"Feature_01_Stock_Daily_INDEX":{"rows":258,"stored":258,"lost":0,"extra":0},"Feature_02_Broker_Rolling_INDEX":{"rows":48024,"stored":48024,"lost":0,"extra":0},"Feature_03_Stock_Broker_Daily_INDEX":{"rows":1022,"stored":1022,"lost":0,"extra":0},"Feature_04_Technical_Indicator_INDEX":{"rows":258,"stored":258,"lost":0,"extra":0},"Feature_05_Foreign_Domestic_Broker_Detail_INDEX":{"rows":48024,"stored":48024,"lost":0,"extra":0},"Feature_06_Foreign_Domestic_INDEX":{"rows":1022,"stored":1022,"lost":0,"extra":0}} seconds=225.3
+OUT {"from": "2026-12-16", "what": "IHSG", "pass": true, "equal": true, "entities": 1, "stored_route": 1, "raw_route": [], "seconds": 15.3, "differing": [], "errors": {}, "moved": {}, "would_remove": {}, "tables": {"Feature_01_Stock_Daily_INDEX": {"rows": 2168, "stored": 2168, "lost": 0, "extra": 0}, "Feature_02_Broker_Rolling_INDEX": {"rows": 1123, "stored": 1123, "lost": 0, "extra": 0}, "Feature_03_Stock_Broker_Daily_INDEX": {"rows": 18, "stored": 18, "lost": 0, "extra": 0}, "Feature_04_Technical_Indicator_INDEX": {"rows": 2168, "stored": 2168, "lost": 0, "extra": 0}, "Feature_05_Foreign_Domestic_Broker_Detail_INDEX": {"rows": 1123, "stored": 1123, "lost": 0, "extra": 0}, "Feature_06_Foreign_Domestic_INDEX": {"rows": 18, "stored": 18, "lost": 0, "extra": 0}}}
+OUT {"from": "2026-12-16", "what": "entities", "pass": true, "equal": true, "entities": 76, "stored_route": 76, "raw_route": [], "seconds": 225.3, "differing": [], "errors": {}, "moved": {}, "would_remove": {}, "tables": {"Feature_01_Stock_Daily_INDEX": {"rows": 258, "stored": 258, "lost": 0, "extra": 0}, "Feature_02_Broker_Rolling_INDEX": {"rows": 48024, "stored": 48024, "lost": 0, "extra": 0}, "Feature_03_Stock_Broker_Daily_INDEX": {"rows": 1022, "stored": 1022, "lost": 0, "extra": 0}, "Feature_04_Technical_Indicator_INDEX": {"rows": 258, "stored": 258, "lost": 0, "extra": 0}, "Feature_05_Foreign_Domestic_Broker_Detail_INDEX": {"rows": 48024, "stored": 48024, "lost": 0, "extra": 0}, "Feature_06_Foreign_Domestic_INDEX": {"rows": 1022, "stored": 1022, "lost": 0, "extra": 0}}}
+OUT {"unchanged": true, "before": {"Feature_01_Stock_Daily": [264, "1014462"], "Feature_02_Broker_Rolling": [49147, "1014463"], "Feature_03_Stock_Broker_Daily": [1040, "1014464"], "Feature_04_Technical_Indicator": [264, "1014465"], "Feature_05_Foreign_Domestic_Broker_Detail": [49147, "1014466"], "Feature_06_Foreign_Domestic": [1040, "1014467"], "index_stage": [105352, 25872, "1015064"]}, "after": {"Feature_01_Stock_Daily": [264, "1014462"], "Feature_02_Broker_Rolling": [49147, "1014463"], "Feature_03_Stock_Broker_Daily": [1040, "1014464"], "Feature_04_Technical_Indicator": [264, "1014465"], "Feature_05_Foreign_Domestic_Broker_Detail": [49147, "1014466"], "Feature_06_Foreign_Domestic": [1040, "1014467"], "index_stage": [105352, 25872, "1015064"]}}
+VERDICT PASS
+JOB_DONE
+JOB_EXIT 0
