@@ -1,7 +1,7 @@
 /* Finds a SYNTHETIC instance of an engine type for the Terminal's drawing tests (apps/edge-bff/terminal/tests/calc/
    cp_instances.ts INSTANCES), on the seeded walks of tests/calc/cp_walk.ts (made-up prices, never market data). Used when
    the engine no longer shows an instance there, for example after its limits were derived again from the user's gallery
-   answers (ERRORS M1020). An instance is the walk of a seed cut six bars after a breakout the Strict profile shows, still
+   answers (ERRORS M1108). An instance is the walk of a seed cut six bars after a breakout the Strict profile shows, still
    "confirmed" at the cut, with no other shown pattern of its type from 30 bars before its start. Usage, from the root:
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/pattern_scan/find_cp_instance.ts <type> [<type> ...] [--seeds 300] [--take 5]

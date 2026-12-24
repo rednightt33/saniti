@@ -109,7 +109,7 @@ function row(source: string, kind: string, answer: string, whole: Stock, st: Sto
 }
 for(const line of fs.readFileSync(path.join(LABELS, 'wedge_answers.txt'), 'utf8').split('\n').filter(l => /^[A-Z]\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'wedge_gallery', `key-${tag}.json`);
-  /* D1 was drawn by the engine of CP93, whose last low followed the price without a limit: the same points' last low now
+  /* D1 was drawn by the engine of CP195, whose last low followed the price without a limit: the same points' last low now
      stands elsewhere, so its answers (several about that last point, "titik terakhir janggal") describe no figure of the
      engine's wedges today */
   if(tag === 'D1') continue;

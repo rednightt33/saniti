@@ -70,7 +70,7 @@ export interface ReversalConfig {
 }
 /** the limits of doubles and triples the answers set: the keys of the derived file, never a list typed here */
 export type ReversalDerived = { -readonly [K in keyof typeof REVERSAL_DT_LIMITS.strict]: number };
-/** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
+/** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP195, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
 export interface WedgeConfig {
   /** the wedge's own values of the family's size, length, width, one-side, containment and last-leg limits (CP109, the

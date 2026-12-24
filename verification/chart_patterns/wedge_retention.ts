@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS, Refine: wedges (CP93, the user 2026-12-19 "Go, toleransi 10%"): does the engine now report the
+/* EXEC-CHART-PATTERNS, Refine: wedges (CP195, the user 2026-12-19 "Go, toleransi 10%"): does the engine now report the
    wedges the user accepted in the galleries? For every picture of the galleries' keys (out/wedge_gallery/key-<tag>.json)
    the stock is scanned again (consolidation family, the profile named) and the wedge on the same confirmed points is
    looked up: confirmed at the gallery's cut bar, confirmed at another bar, listed but not confirmed (its stage, its

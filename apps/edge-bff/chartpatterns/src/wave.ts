@@ -348,7 +348,7 @@ export const wave: Detector = {
     /* the hand-over between the two readings (CP129, CP175): a correction that has reached the box's minimum is the box
        reading's at every bar that reading shows it, and this reading's at every other bar: one of the two shows a
        correction that lives, whatever its shape (a correction leaning against the pole or deeper than the box's limit is
-       no box, and was shown by neither after the box's minimum; ERRORS M1028) */
+       no box, and was shown by neither after the box's minimum; ERRORS M1116) */
     if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) g.push(check('box_reading_shows_it', boxShows(env, c, v, u) ? 1 : 0, '<=', 0));
     return g;
   },

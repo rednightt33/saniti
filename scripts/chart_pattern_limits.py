@@ -30,7 +30,7 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   the moves that lose some, the one with the largest margin, the limit's own best split (of equal ones the fewest
   accepted lost). The count is taken again after each move, so a picture one limit explains moves no other. Why: where
   the user's eye is mixed at the far end of a figure, one accepted picture pinned the limit whatever stood beside it
-  (the band after gallery R10, the neckline's two points on R11: ERRORS M1022). Loose is derived without the unsure
+  (the band after gallery R10, the neckline's two points on R11: ERRORS M1110). Loose is derived without the unsure
   answers and keeps its own split, so every accepted picture Strict gives up stays in Loose. Doubles and triples only
   (UNSURE): the wedge is at the user's checkpoint (CP153) and the continuation on hold.
 - The user's own screenshot cases (kind "case", answer Y) pass both profiles whatever the split says; a reading the user
@@ -38,11 +38,11 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   the one limit that costs the fewest accepted gallery pictures.
 
 A triple's second way to pass (the user 2026-12-24, after galleries R12 and R13: "cara how you detect it ini saja yang
-ditambahkan on top of existing engine"; ERRORS M1024). The limits above are derived from the pictures the engine's own
+ditambahkan on top of existing engine"; ERRORS M1112). The limits above are derived from the pictures the engine's own
 limits showed and the user's cases. A picture that came another way carries `via` in the labels: `eye` (the agent's eye
 chose it, gallery R12), `rule` (a rule on the figures chose it outside the limits, gallery R13), `second` (the engine
 showed it by its second way). Such pictures set none of the limits above: accepted beyond a limit that all four types
-share, they would open it for every double and triple, with no refusal beside them to hold it (M1024: the bars between two
+share, they would open it for every double and triple, with no refusal beside them to hold it (M1112: the bars between two
 tops from 12 to 4, the height from 3.03 to 1.65 ATR). They set the second way instead, the same derivation run again on a
 narrower set: every answered triple the Strict limits above refuse, whatever way it came (the older answers there hold the
 refusals), each limit starting from its value above. What comes out is a second set of the same limits; the engine reports
@@ -200,7 +200,7 @@ def refuse_cases(items, loose, evidence):
 
 def known(items, name):
     """an answer letter that is neither accepted, a refusal nor unsure would be left out of every count without a word
-    (gallery R11: "L", neckline wrong, the first of its kind for a double or triple, ERRORS M1023)"""
+    (gallery R11: "L", neckline wrong, the first of its kind for a double or triple, ERRORS M1111)"""
     odd = sorted({i['answer'] for i in items} - {'Y'} - REFUSE - UNSURE)
     if odd:
         raise SystemExit(f'chart_pattern_limits: the {name} labels hold answer {", ".join(odd)}, which is neither Y, a refusal {sorted(REFUSE)} nor unsure {sorted(UNSURE)}: add it to the set it belongs to')

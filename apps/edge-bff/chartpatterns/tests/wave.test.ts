@@ -82,7 +82,7 @@ test('type A: the pole from the start of the whole move, a sideways box, a close
   const isBox = (p: { id: string }) => !p.id.includes(':ltf'), bars = (p: { fingerprint: Record<string, number | null> }) => p.fingerprint.correction_bars as number;
   assert.deepEqual([tb.box_touches_top, tb.box_touches_bottom], [5, 4], JSON.stringify(tb));
   assert.equal(need(5, 4).filter(isBox).length, 1); assert.equal(need(6, 0).filter(isBox).length, 0); assert.equal(need(0, 5).filter(isBox).length, 0);
-  /* a correction the box reading refuses is still a continuation (CP175, ERRORS M1028): main's reading shows it past the
+  /* a correction the box reading refuses is still a continuation (CP175, ERRORS M1116): main's reading shows it past the
      box's minimum and names its breakout, one pattern, without the mark of a lower timeframe (it is not a short one) */
   for(const r of [need(6, 0), need(0, 5)]){ assert.equal(r.length, 1, JSON.stringify(r.map(p => p.id))); assert.ok(r[0].id.includes(':ltf') && !r[0].flags.lowerTimeframe && bars(r[0]) >= BOXA.minBoxBars) }
   assert.equal(need(5, 4).length, 1, 'the box the box reading takes is one pattern: main\'s reading does not name it too');
@@ -127,7 +127,7 @@ const LEAN = path(100, [[116, 6], [112, 2], [130, 4], [125, 4], [127, 3], [121, 
 const shownAt = (B: Raw, t: number, top: number, type = 'continuation_up') => scanPatterns(head(B, t + 1), A_ON).patterns
   .filter(p => p.type === type && !p.duplicateOf && (p.stage === 'forming' || p.stage === 'awaiting') && p.anchors.some(a => a.role === 'pole_end' && a.index === top));
 
-test('type A on: one of the two readings shows a correction that lives, whatever its shape (CP175, ERRORS M1028)', () => {
+test('type A on: one of the two readings shows a correction that lives, whatever its shape (CP175, ERRORS M1116)', () => {
   /* the leaning correction: the box reading refuses it, main's reading shows it at every bar from the box's minimum to
      the breakout (before CP175 it ended at that minimum and nothing was shown) and names the breakout, unmarked */
   const B = fromCloses(LEAN), r = scanPatterns(B, A_ON), f = confirmed(r).filter(p => p.type === 'continuation_up');

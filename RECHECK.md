@@ -2647,48 +2647,48 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M999` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | branch | M999 | 0 |
-| `errors/M1015` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | branch | M1015 | 0 |
-| `errors/M1016` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | branch | M1016 | 0 |
-| `errors/M1017` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | branch | M1017 | 0 |
+| `errors/M1098` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | branch | M1098 | 0 |
+| `errors/M1103` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | branch | M1103 | 0 |
+| `errors/M1104` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | branch | M1104 | 0 |
+| `errors/M1105` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | branch | M1105 | 0 |
 
 ### Chart patterns: double and triple tops and bottoms (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1011` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | branch | M1011 | 0 |
-| `errors/M1019` | One double or triple top or bottom is reported twice, with another bar as its neckline point | `17e8539` | branch | M1019 | 0 |
+| `errors/M1099` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | branch | M1099 | 0 |
+| `errors/M1107` | One double or triple top or bottom is reported twice, with another bar as its neckline point | `17e8539` | branch | M1107 | 0 |
 
 ### Chart patterns: wedges, double and triple tops and bottoms (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1014` | Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver | `609c814` | branch | M1014 | 0 |
+| `errors/M1102` | Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver | `609c814` | branch | M1102 | 0 |
 
 ### Chart patterns: continuation (type A) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1012` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8`, `a96689f`, `111de8c`, `d0dbee5` | branch | M1012 | 0 |
+| `errors/M1100` | Continuation wave: pole on a late small swing, X on the correction's low, a correction of any length or shape | `7422968`, `9559d64`, `e23bbc3`, `726d9ca`, `1395a94`, `83b85d8`, `a96689f`, `111de8c`, `d0dbee5` | branch | M1100 | 0 |
 
 ### Chart patterns: tests of the worker and the Terminal (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1020` | Tests outside the engine drew their fixtures for limits that are now derived from the user's answers | `1086abe` | branch | M1020 | 0 |
+| `errors/M1108` | Tests outside the engine drew their fixtures for limits that are now derived from the user's answers | `1086abe` | branch | M1108 | 0 |
 
 ### Chart patterns: the Terminal build (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1021` | The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build | `0051206` | branch | M1021 | 0 |
+| `errors/M1109` | The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build | `0051206` | branch | M1109 | 0 |
 
 ### Chart patterns: continuation (the pause after a pole) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `feature/chart-patterns-cp175-continuation-hand-over` | A pause of 21 bars or more that is no level box is shown by one of the two continuation readings (the hand-over is a rule, not an end) | `9d9b1ac8` | branch | M1028 | 0 |
-| `fix/chart-patterns-m1029-pole-gallery-reader` | The pole galleries named a main reading with a nearer start as the box reader's | `67537a49` | branch | M1029 | 0 |
+| `feature/chart-patterns-cp175-continuation-hand-over` | A pause of 21 bars or more that is no level box is shown by one of the two continuation readings (the hand-over is a rule, not an end) | `9d9b1ac8` | branch | M1116 | 0 |
+| `fix/chart-patterns-m1029-pole-gallery-reader` | The pole galleries named a main reading with a nearer start as the box reader's | `67537a49` | branch | M1117 | 0 |
 
 ## Hitungan per status
 

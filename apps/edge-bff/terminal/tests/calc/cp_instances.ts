@@ -25,7 +25,7 @@ export const INSTANCES: Record<string, [number, number, number]> = {
 };
 /** the types whose mockup instance the engine no longer shows, with that instance: the limits of the wedges and of the
     doubles and triples are derived from the user's gallery answers since the mockup (chartpatterns/src/calibration.ts) and
-    move with them (ERRORS M1020). INSTANCES holds another instance of each, the first verification/pattern_scan/
+    move with them (ERRORS M1108). INSTANCES holds another instance of each, the first verification/pattern_scan/
     find_cp_instance.ts gives; the drawing test fails when the engine shows a mockup instance listed here again */
 export const MOCKUP_GONE: Record<string, [number, number, number]> = {
   triple_bottom: [287, 304, 298], triple_top: [241, 962, 956], falling_wedge: [6, 361, 355], rising_wedge: [54, 290, 284],

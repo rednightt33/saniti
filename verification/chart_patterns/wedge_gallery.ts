@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS, Refine: Falling Wedge (the user 2026-12-19, CP90: "Tarik data dan galeri"): gallery W1.
+/* EXEC-CHART-PATTERNS, Refine: Falling Wedge (the user 2026-12-19, CP192: "Tarik data dan galeri"): gallery W1.
    Training set of the dataset named by CP_DATASET (the breakout and every bar its result reads before test_from),
    pictures cut at the breakout bar, no ticker, date or price. Consolidation family only, strict profile, and the strict
    profile with ONE limit of the falling wedge opened (the pattern cup3 and longbase used: what a limit refuses, alone):
@@ -46,7 +46,7 @@
    and the picture is cut at the first close below it. W5 and later (the user
    2026-12-19: "coba tarik sample lagi") are the same draw again, without any picture an earlier gallery showed.
 
-   Gallery D1 (--tag D1; after the build of CP93, the user 2026-12-19 on CP94 (1): "B", Strict stays stricter): what the
+   Gallery D1 (--tag D1; after the build of CP195, the user 2026-12-19 on CP196 (1): "B", Strict stays stricter): what the
    build adds and removes in the Strict profile, the pages' default. --before <candidates file of replay.ts made on the
    engine before the build, Strict, training set>. Added: a wedge the engine confirms now whose points no wedge
    confirmed before (16 pictures, falling and rising, cut at its breakout bar, the red line its level). Removed: a wedge
@@ -57,7 +57,7 @@
    same way (12 falling and 12 rising wedges at random, Loose, none shown before; the lines as far as the bar the close
    left the wedge, the red level, cut at the breakout bar).
 
-   Gallery U1 (--tag U1; the user 2026-12-19 after CP95: "Buat galeri U7"): the Loose wedges the bound U7 ends (the last
+   Gallery U1 (--tag U1; the user 2026-12-19 after CP197: "Buat galeri U7"): the Loose wedges the bound U7 ends (the last
    point followed the price for more than 24 bars after the close left the wedge). --before <the Loose candidates file
    made before U7>. 16 pictures (10 falling, 6 rising) of wedges confirmed before that the engine now ends with U7's
    reason, drawn as they were reported: cut at the breakout bar, the red line the breakout level.
@@ -175,7 +175,7 @@ for(const { ticker } of manifest.tickers){
       }
     }
   }
-  /* ERRORS M998: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
+  /* ERRORS M1097: a pattern listed as ended before its breakout while one of its rules fails, and the twins it hides */
   for(const p of base) if(p.times.confirmed === null && !p.duplicateOf && (p.stage === 'expired' || p.stage === 'failed') && p.checks.some(c => !c.pass)){
     tally.expired_while_a_rule_fails++;
     if(base.some(q => q.duplicateOf === p.id && q.checks.every(c => c.pass))) tally.of_those_hiding_a_twin_whose_rules_pass++;

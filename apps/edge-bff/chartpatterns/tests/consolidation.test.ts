@@ -42,7 +42,7 @@ test('the shape of two lines: level, rising and falling sides; rising highs, or 
   const n = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25, 0.07);
   assert.equal(n(-0.1, 0.5), 'symmetrical'); assert.equal(n(-0.05, 0.5), 'ascending'); assert.equal(n(0.1, 0.5), 'ascending');
   assert.equal(n(-0.5, 0.1), 'symmetrical'); assert.equal(n(-0.5, 0.05), 'descending'); assert.equal(n(-0.5, -0.05), 'descending');
-  /* under falling highs, a lower line that leans DOWN by more than levelTol is a wedge's (CP93 U4), with the wedge's own
+  /* under falling highs, a lower line that leans DOWN by more than levelTol is a wedge's (CP195 U4), with the wedge's own
      limit of drift (U3) */
   assert.equal(n(-0.5, -0.1), 'wedge'); assert.equal(shapeOf(-1.6, -0.5, 0.15, 1.25, 0.07, 2), 'wedge'); assert.equal(shapeOf(-2.4, -0.5, 0.15, 1.25, 0.07, 2), null);
   assert.equal(shapeOf(-1.6, 0.05, 0.15, 1.25, 0.07, 2), null, 'a triangle keeps the family\'s limit');
@@ -153,7 +153,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
   }
 });
 
-/* ---- the wedge's own rules (the user 2026-12-19, CP93: galleries W1 to W5 and V1) ---- */
+/* ---- the wedge's own rules (the user 2026-12-19, CP195: galleries W1 to W5 and V1) ---- */
 const wedges = (r: ScanResult) => confirmed(r).filter(p => p.type === 'falling_wedge' || p.type === 'rising_wedge');
 
 test('a wedge breaks out above its last high, a level, not above its falling line (U1); mirrored, below its last low', () => {

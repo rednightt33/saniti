@@ -28,7 +28,7 @@ function closes(): number[] {
   for (let i = 0; i < 230; i++) c.push(130 + (i % 4 < 2 ? 0.3 : -0.3));
   let p = 130;
   /* the two bottoms stand apart by the profile's own smallest distance and two bars more: that limit is derived from the
-     user's answers (chartpatterns/src/calibration.ts) and moves with them, so the fixture reads it (ERRORS M1020, CP146) */
+     user's answers (chartpatterns/src/calibration.ts) and moves with them, so the fixture reads it (ERRORS M1108, CP146) */
   const leg = Math.ceil((FLAG_V0.reversal.minSeparation + 2) / 2);
   for (const [to, n] of [[100, 12], [114, leg], [100.5, leg], [116, 5], [136, 8]] as [number, number][]) { const s = (to - p) / n; for (let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
