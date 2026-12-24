@@ -46653,6 +46653,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1043",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1043",
+   "title": "The crypto loader's tests ran in no CI workflow",
+   "finding": "ERRORS M1043 symptom: test_every_python_service_with_tests_is_run_by_a_workflow named apps/asset-price-loader/test_daily.py and test_loader.py.",
+   "errors": [
+    "M1043"
+   ],
+   "fix_commits": [
+    "3e2c5c75"
+   ],
+   "fix_note": "backend-tests.yml job asset-price-loader",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_cdb_ci_coverage.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1043",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/asset-door-f0-f2",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
