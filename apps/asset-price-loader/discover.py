@@ -28,11 +28,15 @@ YEARS = 10
 DAY = 86400
 NAME_PRICE = 0.1
 LONG_HOLE_DAYS, REUSE_RATIO, RISE_RATIO = 90, 3.0, 20.0      # own_start; measured on 4,637 pairs 2026-12-24
-# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559; "drop this coin", UD564), cmc id -> symbol; `seed` removes their prices
+# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559; "drop this coin", UD564; "ok drop keluarkan", UD566), cmc id -> symbol; `seed` removes their prices
 DROPPED = {39683: "USDGO", 37006: "SPYX", 38067: "SPYon", 38094: "QQQon", 38093: "NVDAon", 2299: "ELF", 39042: "POWER",
            38029: "TSLAon", 37028: "INTCX", 38014: "MUon", 38001: "GOOGLon", 3330: "USDP",
            37057: "QQQX", 42398: "POD", 40175: "MUx", 28735: "UNP", 8049: "TORN", 1320: "ARDR",
-           33120: "INIT", 29256: "USDY", 4041: "MX"}
+           33120: "INIT", 29256: "USDY", 4041: "MX",
+           40671: "OUSD", 38942: "USDsui", 42594: "SHLDx", 31379: "ZCHF", 32796: "EURCV", 39549: "FIDD", 35954: "LION",
+           2982: "MVL", 36901: "SN44", 4943: "DAI", 41878: "CATE", 36288: "EDGE", 2545: "ABT", 22620: "ACX",
+           2273: "UQC", 3801: "BORA", 28340: "SMART", 3957: "LEO", 32864: "AUSD", 33849: "HSK", 19891: "USDD",
+           38935: "TGBP", 36896: "VANTA"}
 
 
 def match(coins: list[dict], tv_coins: list[dict]) -> tuple[dict, dict]:
