@@ -360,7 +360,7 @@ BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth
 LABELS_P = ROOT / 'verification/chart_patterns/labels/pullback.json'
 READERS_P = {'engine', 'flag'}
 LIMITS_P = [
-    ('minReach', 'reach', 'min', False, None, "the pause's reach before main's reading shows it: its bars over the pole's bars and its depth over the pole's height, as one distance (CP179, the user: \"A: lama dan dalam\")"),
+    ('minReach', 'reach', 'min', False, None, "the blade main's reading needs to show a correction, from the pole's end to the price now: the pause's bars over the pole's bars and the last close's depth under the pole's end over the pole's height, as one distance (CP179 \"A: lama dan dalam\", CP182 \"A: sembunyikan dulu\")"),
 ]
 REFUSE_P = {'P', 'L', 'D', 'T', 'N'}
 BASE_P = {p: {'minReach': 0} for p in ('strict', 'loose')}

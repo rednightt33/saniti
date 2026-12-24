@@ -217,6 +217,21 @@ function continued(env: Env, v: View, h1: Pivot, got: ReturnType<typeof brokenBo
     data: { P: pole.P, box: 1, ct: 1, cont: 1, b: got.b, atrRef: num(env.atr[pole.l0.index]) ?? 0, poleBars: h0.index - pole.l0.index }, staticChecks: pole.checks }];
 }
 
+/** the blade of main's reading at bar u (CP177 "kepala cangkul itu panjang enough, baru ke titik dia terdetek"; CP179
+    "A: lama dan dalam"; CP182 "A: sembunyikan dulu"): from the pole's end to the price now, as one distance: the
+    correction's bars over the pole's bars, and how far the last close is below the pole's end over the pole's height. A
+    correction whose price has climbed back to the pole's end has a short blade again and leaves the list until the
+    price pulls back (a long level one stays: its bars alone carry it). On the bar that breaks out there is no pullback
+    left to measure, so the breakout is judged by the furthest the blade reached on the bars before it: a correction
+    that was long enough before names the continuation, one that never was does not (the flag family reads it). */
+function reach(env: Env, c: Cand, v: View, u: number): number {
+  const l0 = c.pts[0], h1 = c.pts[1], pb = h1.x - l0.x, P = c.data.P;
+  const at = (x: number) => Math.hypot((x - 1 - h1.x) / pb, Math.max(0, (h1.p - v.cl[x]) / P));
+  if(!(v.cl[u] > h1.p + env.config.breakoutBufferAtr * (num(env.atr[u]) ?? 0))) return at(u);
+  let best = 0; for(let x = h1.x + 1; x < u; x++) best = Math.max(best, at(x));
+  return best;
+}
+
 /** whether the box reading shows, at bar u, the correction after the top a short reading stands on: the box this top
     proposed (its pole found and passed, carried in the short reading's data) is not over (wave.over) and its own rules
     pass at u (boxGates, on the same top and the same low). The box is judged by the rules it is shown by, at each bar:
@@ -281,10 +296,8 @@ export const wave: Detector = {
     let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     const g = [
       check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
-      /* the blade is long enough against its handle (CP177, CP179): the correction's reach is its bars over the pole's
-         bars and its depth over the pole's height, as one distance; a correction is shown only once that reaches the
-         limit, and one that breaks out sooner is no continuation of this reading (the flag family reads it) */
-      check('correction_reach', Math.hypot((u - 1 - h1.x) / (h1.x - l0.x), (h1.p - c.p4) / c.data.P), '>=', k.minReach),
+      /* the blade is long enough against its handle (CP177, CP179, CP182): see reach() */
+      check('correction_reach', reach(env, c, v, u), '>=', k.minReach),
       check('correction_holds_above_the_pole_start', (l0.p - c.p4) / c.data.P, '<', 0),
       check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
     ];

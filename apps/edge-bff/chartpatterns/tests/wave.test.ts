@@ -176,33 +176,34 @@ test('type A: on in both profiles (the user 2026-12-20, CP115); the profiles tak
     for(const [k, v] of Object.entries(d)) assert.equal((cfg.wave.box as unknown as Record<string, number>)[k], v, k);
 });
 
-test('a correction is shown only once its reach (bars and depth against the pole) is enough (wave.minReach, CP177, CP179); the limit comes from the answers', () => {
-  const B = fromCloses(DEEP), cfg = (minReach: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minReach } });
-  const free = scanPatterns(B, cfg(0)), p0 = confirmed(free)[0], a = Object.fromEntries(p0.anchors.map(x => [x.role, x])), l0 = a.pole_start.index, h1 = a.pole_end.index, t = p0.times.confirmed!;
-  const seen = (r: ScanResult) => r.events.find(e => e.id === p0.id && e.type === 'seen')?.t ?? null;
-  assert.equal(seen(free), h1 + FLAG_V0.wave.minBars + 1, 'with no limit: from the shortest correction');
-  /* the reach at bar u, from the bars up to u alone: the correction's bars over the pole's, and the lowest low since
-     the pole's end below its top over the pole's height */
-  const P = a.pole_end.price - a.pole_start.price, reach = (u: number) => Math.hypot((u - 1 - h1) / (h1 - l0), (a.pole_end.price - Math.min(...B.L.slice(h1 + 1, u + 1))) / P);
-  const at = h1 + FLAG_V0.wave.minBars + 4, limit = reach(at);
-  assert.ok(reach(at - 1) < limit && at < t, 'the fixture tells the two limits apart');
-  const r = scanPatterns(B, cfg(limit));
-  assert.equal(seen(r), at, show(r));
-  for(let u = h1 + 1; u < t; u++){
-    const got = scanPatterns(head(B, u + 1), cfg(limit)).patterns.filter(p => p.id === p0.id);
-    assert.equal(got.length, u >= at ? 1 : 0, `cut ${u}`);
-    if(got.length) assert.ok(got[0].checks.some(c => c.rule === 'correction_reach' && c.pass && Math.abs(c.value - reach(u)) < 1e-12), `the figure at ${u}`);
-  }
-  assert.deepEqual(confirmed(r).map(p => [p.id, p.times.confirmed]), [[p0.id, t]]);
-  /* depth counts beside the bars: the same correction made half as deep reaches the same limit later or not at all */
-  const shallow = scanPatterns(fromCloses(DEEP.map((c, i) => i > h1 && i < t ? 130 - (130 - c) / 2 : c)), cfg(limit));
-  const s0 = seen(shallow) ?? Infinity;                                 // the same pole, so the same id
-  assert.ok(s0 > at, `shallower: later (${s0}) than ${at}`);
-  /* a limit the correction never reaches: the breakout comes while the rule fails, and this reading names no continuation */
-  const never = scanPatterns(B, cfg(reach(t) + 1));
-  assert.equal(never.patterns.filter(p => p.id === p0.id).length, 0, show(never)); assert.equal(seen(never), null);
+/* a pole of 30 bars, a dip, a climb back to the pole's end, a second dip, the breakout */
+const BLADE = path(104, [[106, 10], [104, 10], [100, 4], [130, 30], [118, 5], [128.5, 5], [119, 6], [145, 10]]);
+
+test('the blade from the pole\'s end to the price now (wave.minReach, CP177, CP179, CP182): shown while it is long enough, hidden when the price is back at the pole\'s end, the breakout judged by what it reached before', () => {
+  const B = fromCloses(BLADE), cfg = (minReach: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minReach } });
+  const free = scanPatterns(B, cfg(0)), p0 = confirmed(free).find(p => p.type === 'continuation_up')!, a = Object.fromEntries(p0.anchors.map(x => [x.role, x])), l0 = a.pole_start.index, h1 = a.pole_end.index, t = p0.times.confirmed!;
+  assert.ok(h1 - l0 >= 25, show(free));
+  /* the figure at bar u, from the bars up to u alone */
+  const P = a.pole_end.price - a.pole_start.price, reach = (u: number) => Math.hypot((u - 1 - h1) / (h1 - l0), Math.max(0, (a.pole_end.price - B.C[u]) / P));
+  const bars = Array.from({ length: t - h1 - 1 - FLAG_V0.wave.minBars }, (_, k) => h1 + FLAG_V0.wave.minBars + 1 + k), limit = 0.3;
+  const want = bars.map(u => reach(u) >= limit), flips = want.filter((w, k) => k > 0 && w !== want[k - 1]).length;
+  assert.ok(want[0] && flips >= 2, `the fixture is shown, hidden and shown again: ${want.map(Number).join('')}`);
+  const listed = (r: ScanResult) => r.patterns.some(p => p.id === p0.id && (p.stage === 'forming' || p.stage === 'awaiting'));
+  bars.forEach((u, k) => {
+    const r = scanPatterns(head(B, u + 1), cfg(limit));
+    assert.equal(listed(r), want[k], `cut ${u}`);
+    const c = r.patterns.find(p => p.id === p0.id)?.checks.find(x => x.rule === 'correction_reach');
+    if(c) assert.ok(Math.abs(c.value - reach(u)) < 1e-12 && c.pass === want[k], `the figure at ${u}`);
+  });
+  /* the breakout bar has no pullback left: it is judged by the furthest the blade reached before it */
+  const r = scanPatterns(B, cfg(limit)), best = Math.max(...Array.from({ length: t - h1 - 1 }, (_, k) => reach(h1 + 1 + k)));
+  assert.deepEqual(confirmed(r).filter(p => p.id === p0.id).map(p => p.times.confirmed), [t], show(r));
+  assert.ok(Math.abs(confirmed(r).find(p => p.id === p0.id)!.checks.find(x => x.rule === 'correction_reach')!.value - best) < 1e-12);
+  /* a blade that never reaches the limit: the breakout comes while the rule fails, and this reading names no continuation */
+  const never = scanPatterns(B, cfg(best + 0.01));
+  assert.equal(never.patterns.filter(p => p.id === p0.id).length, 0, show(never)); assert.equal(never.events.some(e => e.id === p0.id), false);
   /* the mirror, and the profiles: both carry the limit derived from the user's answers */
   const m = scanPatterns(mirror(B, 260), cfg(limit)), md = confirmed(m).find(p => p.type === 'continuation_down' && p.times.confirmed === t)!;
-  assert.equal(m.events.find(e => e.type === 'seen' && e.id === md.id)?.t, at);
+  assert.deepEqual(m.events.filter(e => e.id === md.id).map(e => [e.t, e.type]), r.events.filter(e => e.id === p0.id).map(e => [e.t, e.type]));
   assert.ok(FLAG_V0.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach <= FLAG_V0.wave.minReach);
 });

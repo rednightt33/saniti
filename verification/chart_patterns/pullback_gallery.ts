@@ -45,8 +45,10 @@
    (wave.minReach of Strict, derived from the answers): the engine is read with that one limit opened, and the pictures
    are spread over four bands of the correction's reach, two under the limit and two over it (0.4, 0.7, 1, 1.3 and 1.6
    times the limit), by three kinds of reach (mostly bars, both, mostly depth: thirds of the angle between the two), so
-   that the next answers test the limit where it stands. Gallery P3 was drawn with the first figure of that limit (the
-   correction's bars over the pole's bars alone, by three depths), before CP179 replaced it.
+   that the next answers test the limit where it stands. The reach is the engine's (CP182): the correction's bars over
+   the pole's bars and how far the last close is below the pole's end over the pole's height. Gallery P3 was drawn with
+   the first figure of that limit (the correction's bars over the pole's bars alone, by three depths) and P4 with the
+   second (the depth to the pause's lowest low), before CP179 and CP182 replaced them.
 
    --outcomes-out <file> (CP180): for every pole of the sets read, with that limit opened, how its correction ended and
    the figures at each bar it was shown (the correction's bars over the pole's and its depth over the pole's height),
@@ -188,9 +190,10 @@ for(const set of STATES_IN ? [] : SETS){
         counts.poles++;
         const lows: number[] = [], lowAts: number[] = []; let low = Infinity, lowAt = -1;
         for(let t = i1 + 1; t <= shown[shown.length - 1]; t++){ if(lo(t) < low){ low = lo(t); lowAt = t } lows[t] = low; lowAts[t] = lowAt }
+        const now = (t: number) => Math.max(0, (top - cl(t)) / P);          // how far the last close is below the pole's end (the engine's reach, CP182)
         if(OUTCOMES){
           /* the bar Strict first shows this correction (its reach at the limit), and what the bars up to it say */
-          const ts = shown.find(t => Math.hypot((t - 1 - i1) / (i1 - i0), (top - lows[t]) / P) >= LIMIT), r4 = (x: number) => Math.round(1e4 * x) / 1e4;
+          const ts = shown.find(t => Math.hypot((t - 1 - i1) / (i1 - i0), now(t)) >= LIMIT), r4 = (x: number) => Math.round(1e4 * x) / 1e4;
           let sig: Record<string, number> | null = null;
           if(ts !== undefined){
             const A = atrOf(s), pb = i1 - i0, mean = (a: number, b: number) => { let v = 0; for(let x = a; x <= b; x++) v += s.V[x]; return v / (b - a + 1) }, back = Math.max(0, i0 - 3 * pb);
@@ -199,11 +202,11 @@ for(const set of STATES_IN ? [] : SETS){
               lean: r4(leanAt(cl, i1, ts, lowAts[ts], P)), before: r4((cl(i0) - cl(back)) / P), bounce: top > lowT ? r4((cl(ts) - lowT) / (top - lowT)) : -1,
               since_low: r4((ts - lowAts[ts]) / (ts - i1)), last_up: cl(ts) > cl(ts - 1) ? 1 : 0 };
           }
-          outcomes.push({ set, d, pb: i1 - i0, end, n: endAt - i1, sig, sh: shown.map(t => [t - i1, r4((top - lows[t]) / P)]) });
+          outcomes.push({ set, d, pb: i1 - i0, end, n: endAt - i1, sig, sh: shown.map(t => [t - i1, r4((top - lows[t]) / P), r4(now(t))]) });
         }
         const pick = new Map<string, { t: number; X: number; lean: number; seen: number }>();
         for(const t of shown){
-          const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), cp = (t - 1 - i1) / (i1 - i0), len = AROUND ? bandOf(SHARES, Math.hypot(cp, X)) : bandOf(BARS, t - i1), depth = AROUND ? Math.min(2, Math.floor(Math.atan2(X, cp) / (Math.PI / 6))) : bandOf(THIRDS, X);
+          const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), cp = (t - 1 - i1) / (i1 - i0), len = AROUND ? bandOf(SHARES, Math.hypot(cp, now(t))) : bandOf(BARS, t - i1), depth = AROUND ? Math.min(2, Math.floor(Math.atan2(now(t), cp) / (Math.PI / 6))) : bandOf(THIRDS, X);
           if(len < 0 || depth < 0) continue;
           const k = `${cls}|${len}|${depth}`, had = pick.get(k), seen = (had?.seen ?? 0) + 1;
           if(!had || r() < 1 / seen) pick.set(k, { t, X, lean, seen }); else had.seen = seen;
@@ -338,7 +341,7 @@ picked.forEach((q, i) => {
   key.push({ id, pole_reader: q.src, set: q.set, timeframe: q.tf, ticker: q.ticker, dir: q.dir, form: q.form, cell: { length: q.len, depth: q.depth }, pole_start: q.l0, pole_end: q.h1, pole_end_known: q.known, pole_bars: q.poleBars, cut: q.t,
     keys: { pole_start: s.T[q.l0], pole_end: s.T[q.h1], cut: s.T[q.t] }, A: q.A, a_ratio: +q.ratio.toFixed(4), X: +q.X.toFixed(4), lean: +q.lean.toFixed(4),
     after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: pr ? pr.now : reported(scanPatterns, FLAG_V0, s, q), corr_bars: q.A - 1, corr_pole: (q.A - 1) / q.poleBars,
-    ...(AROUND ? { reach: Math.hypot((q.A - 1) / q.poleBars, q.X), over_the_limit: Math.hypot((q.A - 1) / q.poleBars, q.X) >= LIMIT } : {}),
+    ...(AROUND ? (() => { const top = q.dir === 1 ? s.H[q.h1] : -s.L[q.h1], base = q.dir === 1 ? s.L[q.l0] : -s.H[q.l0], reach = Math.hypot((q.A - 1) / q.poleBars, Math.max(0, (top - q.dir * s.C[q.t]) / (top - base))); return { reach, over_the_limit: reach >= LIMIT } })() : {}),
     ...(q.cls ? { class: q.cls, engine_id: q.id } : {}),
     ...(pr?.old ? { engine_before: pr.old, before_showed_it: pr.old.some(p => (p.type === 'continuation_up' || p.type === 'continuation_down') && SHOWN.has(p.stage) && p.anchors.includes(q.h1)) } : {}) });
 });
