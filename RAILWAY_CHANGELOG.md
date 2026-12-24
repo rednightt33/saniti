@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-24 — stockbit-updater `52272a02`: INDEX_STAGE_MODE=ON (the INDEX steps write with the new path)
+
+- **Why:** the user 2026-12-24: "Nyalakan indeks", after shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored
+  route), all 77 entities, 0 differing rows (EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `INDEX_STAGE_MODE` SHADOW -> ON with no round running; Railway redeployed the same code (commit
+  `4d61ea535`): `52272a02` SUCCESS 09:08 UTC; read back `FEATURE_BATCH_MODE=ON`, `INDEX_STAGE_MODE=ON`. No round ran.
+- **Job the same day:** orc-test-runner `cbcb7602` (08:51-08:59 UTC, the stored-route dry run, nothing written,
+  `DATABASE_URL` removed after it).
+- **Way back:** `INDEX_STAGE_MODE=OFF` or `SHADOW`, `FEATURE_BATCH_MODE=OFF`.
+
 ## 2026-12-24 — stockbit-updater `6d61ec6c`: FEATURE_BATCH_MODE=ON (Feature 02/06 written by the batch functions), INDEX_STAGE_MODE stays SHADOW
 
 - **Why:** the user 2026-12-24: "Nyalakan Feature 02 06", after two shadow rounds with 0 differing rows (`5440ef95`,
