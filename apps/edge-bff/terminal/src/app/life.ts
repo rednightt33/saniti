@@ -24,6 +24,8 @@ let installed = false;
 
 /** a signal that never aborts: for a listener meant for the page's whole life (a module-level once flag) */
 export const forPage = new AbortController().signal;
+/** an observer meant for the page's whole life (the grid's, which outlives chart 1's builds): the end of a life leaves it on */
+export const pageLong = <T extends { disconnect(): void }>(o: T): T => { observers.delete(o); return o };
 /** the life's number: an answer that arrives after the page was built again checks it and drops itself */
 export const lifeId = () => gen;
 /** run `fn` when this life ends (once) */

@@ -1,11 +1,11 @@
 /* EXEC-REFINE-17DEC RF19 (the user 2026-12-17: "terminal blm sync across symbol, cek lagi fungsi sync across chart"; the
    screenshot: Symbol on, chart 1 BBRI D, chart 2 ANTM 15M). Sync Symbol and Sync Interval were events passed on, not a
    state kept: coordinator.ts watch() passed on a change it saw between two ticks, so every path that changed a chart
-   without such a change (a ticker chosen on chart 1, which reloads the page; a page opened with the switches on; a layout
+   without such a change (a ticker chosen on chart 1, which reloaded the page then; a page opened with the switches on; a layout
    opened; a new chart or one shown again; the charts hidden behind a maximised one) left the charts apart, and a request
    that failed five times was dropped without a word. Now the switches hold a state: one lead (the ticker and the
    timeframe every chart takes while its switch is on), set by the user's last change in any chart, by chart 1 when the
-   page is built (chart 1's page reloads on every ticker it takes: its own choice, a layout, or the grid passing on another
+   page is built (it is built on every ticker chart 1 takes: its own choice, a layout, or the grid passing on another
    chart's), and by the selected chart when a switch is turned on; every chart is held to it at every tick. And the grid's
    state is each workspace tab's own (ml.grid was one value for every Terminal tab: the last tab to write won).
    Pure: the coordinator reads the charts and the storage, these say what follows. */
@@ -25,11 +25,11 @@ export function need(sync: Held, lead: Lead, cur: Lead, asked?: Want | null, fai
 }
 
 /** every request that holds the switches, over the charts of the arrangement (those behind a maximised chart too):
-    charts 2-4 first and chart 1 last (its ticker reloads the page); none while chart 1 has a ticker to take (the page is
-    about to reload on it) */
+    charts 2-4 first and chart 1 last (the page may still have to reload on its ticker, app/pick.ts). UD604: chart 1 takes a
+    ticker in place, so the others no longer wait until it has */
 export function asksFor(sync: Held, lead: Lead, charts: { k: number; t: string; tf: string }[],
   asked: Record<number, Want | undefined>, failed: Record<number, Want | undefined>): { k: number; w: Want }[] {
-  if (!(sync.symbol || sync.interval) || asked[0]?.t) return [];
+  if (!(sync.symbol || sync.interval)) return [];
   const out: { k: number; w: Want }[] = [];
   for (const c of [...charts.filter(c => c.k), ...charts.filter(c => !c.k)]) {
     const w = need(sync, lead, { t:c.t, tf:c.tf }, asked[c.k], failed[c.k]); if (w) out.push({ k:c.k, w });

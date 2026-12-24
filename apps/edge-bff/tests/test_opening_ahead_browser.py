@@ -201,11 +201,11 @@ def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):
     built = "['bsBody', 'invBody'].map(i => document.getElementById(i)).map(e => !!e && e.children.length > 0 && !e.querySelector('.ml-spin'))"
     rail = "document.querySelector('.rl-rail .rb[data-view=%s]').click()"
     for hidden in ('folded', 'on Alerts'):                   # a new account's panel starts folded
-        frame.wait_for_function('window.__flowAll === true', timeout=15000)
+        frame.wait_for_function('() => window.__flowAll === true', timeout=15000)
         page.wait_for_timeout(300)
         assert not any(frame.evaluate(built)), f'{hidden}: built while nobody sees it'
         frame.evaluate(rail % 'broker')
-        frame.wait_for_function(f'{built}.every(Boolean)', timeout=5000)
+        frame.wait_for_function(f'() => {built}.every(Boolean)', timeout=5000)
         frame.evaluate(rail % 'alerts')
         page.wait_for_timeout(500)                           # the account keeps the last panel
         again(page)
@@ -231,7 +231,8 @@ def test_no_session_leaves_nothing_of_it(live_tabs, chromium_tabs):
     account(page, live_tabs, 'ahead_gone')
     page.context.clear_cookies()                             # the session ended elsewhere; the browser still has the mark and the tabs
     again(page)
-    page.wait_for_function("document.querySelector('.guest-terminal, .auth-page form, .terminal-page')", timeout=15000)
+    # a function, not an expression: an expression polled a second time is refused by the shell's CSP (no unsafe-eval)
+    page.wait_for_function("() => document.querySelector('.guest-terminal, .auth-page form, .terminal-page')", timeout=15000)
     page.wait_for_timeout(500)
     left = page.evaluate("({ held:document.querySelectorAll('[data-held]').length, hosts:document.querySelectorAll('.edge-ws').length })")
     assert left == {'held': 0, 'hosts': 0}, left

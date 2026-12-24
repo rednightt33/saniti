@@ -400,7 +400,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      index describes, read as it comes */
   const refFile = (a: any, name: string): string | FileRef => a && (a.sha256 != null || a.bytes != null)
     ? { url:a.url, sha:a.sha256, bytes:a.bytes, name:`ref/${name}` } : a?.url;
-  /* EXEC-TERMINAL-SESSION-TOGGLE item 2: a timeframe built in place (main.ts switchTimeframe, `again`) takes the reference
+  /* EXEC-TERMINAL-SESSION-TOGGLE item 2: a timeframe or a ticker built in place (main.ts switchTo, `again`) takes the reference
      lists the page's last load read; a load of the page reads them (a failed read is asked again next time) */
   const lists = LISTS.filter(name => !(again && REFERENCES.has(name)));
   /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */

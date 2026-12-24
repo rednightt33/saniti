@@ -1,5 +1,5 @@
 /* EXEC-TERMINAL-SESSION-TOGGLE item 2 (user 2026-11-24, "toggle between timeline masih laggy"; UD50): a timeframe is built
-   in place (main.ts switchTimeframe). One build of the page is a life (src/app/life.ts): what it registered on window,
+   in place (main.ts switchTo). One build of the page is a life (src/app/life.ts): what it registered on window,
    document, <body> and <html>, the observers and intervals it started and the charts it made go when it ends; a listener
    with a signal of its own (a page-long one, shared/edge-session.ts) stays; a timeout is left to run (a pending save is
    still sent); an animation frame of an ended life runs with its error kept quiet; module resets run at every end.
@@ -74,6 +74,22 @@ describe('a build of the page is a life', () => {
     expect([resets, once]).toEqual([2, 1]);                          // a module reset runs at every end; onDispose once
   });
 
+  /* ERRORS M1090: the grid (app/grid) outlives chart 1's builds; its watch on a chart frame's pop-ups ended with the first
+     timeframe or ticker built in place, so a pop-up opened there afterwards was not seen */
+  it('leaves an observer of the page\'s own on (pageLong), and the grid makes no other kind', async () => {
+    const life = await import('../../src/app/life');
+    const own = life.pageLong(new window.MutationObserver(() => {})) as any, lifes = new window.MutationObserver(() => {}) as any;
+    life.disposeLife();
+    expect([own.on, lifes.on]).toEqual([true, false]);
+    // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../../src/app/grid/', import.meta.url);
+    let made = 0;
+    for (const f of readdirSync(dir).filter((n: string) => n.endsWith('.ts')))
+      for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/(.{0,9})new (?:Mutation|Resize|Intersection)Observer\(/g)) { made++; expect(m[1], f).toMatch(/pageLong\($/) }
+    expect(made).toBeGreaterThan(0);
+  });
+
   it('runs an animation frame of an ended life with its error kept quiet', async () => {
     const life = await import('../../src/app/life');
     let ran = 0;
@@ -109,11 +125,11 @@ describe('a build of the page is a life', () => {
     expect(Object.fromEntries(root.attributes.map(a => [a.name, a.value]))).toEqual({ lang:'en', class:'fit' });
   });
 
-  it('is what the timeframe switch builds on: <body> and <html> put back between the old build and the new one', async () => {
+  it('is what a switch of timeframe or ticker builds on: <body> and <html> put back between the old build and the new one', async () => {
     // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
     const { readFileSync } = await import('node:fs');
     const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
-    const sw = main.slice(main.indexOf('async function switchTimeframe'));
+    const sw = main.slice(main.indexOf('async function switchTo'));
     expect(main).toMatch(/trackLives\(\);\s*shipPage\(\);/);                    // kept before boot changes <html> (edge-rail)
     expect(sw).toMatch(/disposeLife\(\); liveCtx = null;\s*restorePage\(EMBEDDING\);/);
     expect(sw).not.toMatch(/document\.body\.(innerHTML|className)\s*=/);       // not <body> alone (the defect)

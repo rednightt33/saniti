@@ -56,14 +56,15 @@ import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
 import { alertLayoutFirst, initLayouts, layoutAgainFirst, openLayoutId } from './app/layouts';
 import { alertsApi } from './data/alertsApi';
-import { drawingsApi } from './data/drawingsApi';
+import { drawingScope, drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
 import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
-import { afterView, holdView, joinView, settleView, showView } from './app/firstView';
+import { afterView, holdView, joinView, nextFrame, settleView, showView } from './app/firstView';
 import { warmUp } from './app/offCompute';
 import { endOpeningReads } from './data/layoutsApi';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
+import { buildsPicks, pickDone } from './app/pick';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
@@ -82,14 +83,16 @@ import { disposeLife, lifeId, ownChart, pageShipped, restorePage, shipPage, trac
    timeframe no longer reloads the page. Its data loads while the chart in view stays, then the page is built again in
    place (app/life.ts: the old build's listeners, timers and charts go, <body> and <html> are put back as shipped, the
    sections start on the new candles): no page, session, script or ticker list to load again. A failure falls back to the
-   reload. */
+   reload. ERRORS M1086, UD604 (the user 2026-12-24: "switching tickers di terminal lambat ... cari cara untuk efisiensikan"):
+   another ticker (app/pick.ts) and a bond's Yield | Price are built the same way (switchTo). */
 let liveCtx: Ctx | null = null;
 /* what <html> says about where the page is opened, carried over a switch (life.ts restorePage): a reload learns it again
    at its load, from ?in=edge (boot) or from EDGE's hello sent at the frame's load event (stats.ts); a switch has no load */
 const EMBEDDING = ['edge-rail','ml-cell'];   // ml-cell: a chart frame of a multi-chart Terminal (app/gridHooks.ts)
 let known = false;                                         // the ticker the person holds is on the page (tickerKnown)
-let switching = 0;                                         // the newest timeframe click (an older one's data is dropped)
+let switching = 0;                                         // the newest switch asked for (an older one's data is dropped)
 let pendingTf: string | null = null;                       // the timeframe whose data is loading
+let askedTf: Timeframe = 'D';                              // the timeframe this page is on (ml.tf is shared by every tab); a ticker without it shows D and keeps it asked
 /* EXEC-INTRADAY-FEATURES C3 (user 2026-11-01): the intraday timeframes before D, W and M, those the ticker's /bundle
    answer lists (remembered for the next load, so the buttons are there before the data); one the ticker lacks is off */
 const intradayOrder = (tfs: string[]) => tfs.filter(isIntraday).sort((a, b) => (parseInt(a) * (a.endsWith('h') ? 60 : 1)) - (parseInt(b) * (b.endsWith('h') ? 60 : 1)));
@@ -125,8 +128,9 @@ function timeframesFirst(tf: Timeframe) {
   try { offered = JSON.parse(store.get('ml.tfs') || '[]') } catch {}
   paintTimeframes(tf, isIntraday(tf) && !offered.includes(tf) ? [...offered, tf] : offered);
 }
-function timeframeButtons(): Timeframe {
-  const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
+function timeframeButtons(tf: Timeframe = asTimeframe(store.get('ml.tf'))): Timeframe {
+  const group = $('timeframeGroup') as HTMLElement;
+  askedTf = tf;
   timeframesFirst(tf);
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -134,7 +138,7 @@ function timeframeButtons(): Timeframe {
     if (b.disabled) return;
     // the timeframe in view, or the one loading (a click while another loads: the newest wins)
     if (b.dataset.timeframe === (pendingTf ?? tf)) { if (!pendingTf) liveCtx?.resetRange(); return }
-    switchTimeframe(b.dataset.timeframe);
+    void switchTo(asTimeframe(b.dataset.timeframe));
   }, true);
   return tf;
 }
@@ -156,7 +160,7 @@ function bondPage(M: MarketData) {
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopImmediatePropagation();                           // the chart's Price | Return handler is not for a bond
-    if (b.dataset.fi !== fi.metric) { store.set('ml.fi.metric', b.dataset.fi); location.reload() }
+    if (b.dataset.fi !== fi.metric) { store.set('ml.fi.metric', b.dataset.fi); void switchTo(askedTf, null, b.dataset.fi === 'yield' ? 'Yield' : 'Price') }
   }, true);
   const unit = fi.metric === 'yield' ? 'Yield, %' : fi.units.price === 'PCTDY' ? 'Discount quote' : 'Price, % of par';
   $('symText').insertAdjacentHTML('afterend', `<span class="fi-unit" title="${title(fi.metric)} · ${fi.name}${fi.country ? ', ' + fi.country : ''}">${unit}</span>`);
@@ -194,7 +198,7 @@ function lockedPage(lockedData: readonly string[]) {
   }
   /* a timeframe the grid gave a new chart (nobody chose it) falls to the daily chart without the box */
   const own = !!gridHooks.ownDefault?.('ml.tf');
-  if (locked.has('intraday')) { store.set('ml.tf', 'D'); if (!own) askLocked(LOCKED_DATA.intraday) }
+  if (locked.has('intraday')) { store.set('ml.tf', 'D'); askedTf = 'D'; if (!own) askLocked(LOCKED_DATA.intraday) }
 }
 /* the history window the server cut the price to (MarketData.history): said on the chart, so the first candle is not
    read as the ticker's first day */
@@ -284,6 +288,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
 function later(ctx: Ctx, M: MarketData) {
   if (!M.later) return;
   const life = lifeId(), gone = () => life !== lifeId();       // the page was built again meanwhile: not this build's
+  (window as any).__flowAll = false;                           // this build's own (live checks wait for it, below)
   /* QA M6 (2026-11-06): the Flow rows say the files failed instead of "Loading broker data" for ever */
   const failed = () => { ctx.brokerFailed = true; ctx.redrawFlow?.();      // QA round 3 (R2-M3): "—" and no zero line at once
     const note = $('flowNote'); note.textContent = 'Broker data could not be loaded. Reload the page to try again.'; note.hidden = false;
@@ -348,6 +353,8 @@ function boot() {
     return;
   }
   prepare();
+  /* UD604: another ticker is built in place once there is a chart to keep in view; before that the page loads on it (reload) */
+  buildsPicks((ticker, tf) => { if (!liveCtx || !pageShipped()) return false; void switchTo(tf ? asTimeframe(tf) : asTimeframe(pendingTf ?? askedTf), ticker); return true });
   mark('page script');
   /* UD601: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
      sent ahead now are taken instead of asked (shared/opening-ask.ts). Charts 2-4 are not the shell's frame */
@@ -433,37 +440,39 @@ function finish(M: MarketData) {
     settleView();                                             // ERRORS M1080: the page is shown once it is complete
 }
 
-/* EXEC-TERMINAL-SESSION-TOGGLE item 2: another timeframe in place. The pressed button shows at once and the chart in view
-   stays while the new candles load (a ring over it); then the build ends and the page is built again on them. A newer
-   click wins; a failure (data or build) reloads the page as before. */
-async function switchTimeframe(tf: string) {
-  const ticket = ++switching, stored = symbolNow(() => store.get('ml.symbol'));
+/* EXEC-TERMINAL-SESSION-TOGGLE item 2, UD604: another timeframe, another ticker (`ticker`, app/pick.ts) or a bond's other
+   value in place. The pressed button shows at once and the chart in view stays whole, under its own ticker, while the new
+   candles load (a ring over it names what loads); then the build ends and the page is built again on them. The newest ask
+   wins, whichever it is: a timeframe pressed while a ticker loads is that ticker's (its choice is stored already), a ticker
+   chosen while a timeframe loads takes that timeframe. A failure (data or build) reloads the page, which opens on the same
+   ticker and timeframe. */
+async function switchTo(tf: Timeframe, ticker: string | null = null, words = ticker ?? tfTitle(tf)) {
+  const ticket = ++switching, stored = ticker ?? symbolNow(() => store.get('ml.symbol')), what = ticker ? 'ticker' : 'timeframe';
+  const again = (why: string, e: unknown) => { console.error(`Terminal: ${words} could not be ${why} in place, reloading`, e); store.set('ml.tf', tf); location.reload() };
   pendingTf = tf;
   const group = $('timeframeGroup') as HTMLElement;
   group.querySelectorAll('button').forEach((x: any) => { const on = x.dataset.timeframe === tf; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)) });
   document.querySelector('.ml-switch')?.remove();
   const ring = document.createElement('div');
-  ring.className = 'ml-boot ml-switch'; ring.innerHTML = spin(`Loading ${tfTitle(asTimeframe(tf))}`);
+  ring.className = 'ml-boot ml-switch'; ring.innerHTML = spin(`Loading ${words}`);
   ($('chart')?.parentElement || document.body).appendChild(ring);
-  mark('timeframe click');
-  if (!inCell()) noteReads();                                // UD601: the next opening is on this timeframe (keepAgain)
+  mark(`${what} click`);
+  if (!inCell()) noteReads();                                // UD601: the next opening is on this ticker and timeframe (keepAgain)
   let M: MarketData;
-  try { M = await liveData(stored, asTimeframe(tf), store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true) }
-  catch (e) { if (ticket === switching) { console.error('Terminal: the timeframe could not be loaded in place, reloading', e); store.set('ml.tf', tf); location.reload() } return }
+  try { M = await liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true, false, { asked:t => { void drawingScope.flush().then(() => askEarly(t)) } }) }   // a drawing just made is on the account before it is read
+  catch (e) { if (ticket === switching) again('loaded', e); return }
   if (ticket !== switching || !pageShipped()) return;
-  pendingTf = null;
+  pendingTf = null; mark(`${what} data`);
   try {
     store.set('ml.tf', tf);
     disposeLife(); liveCtx = null;
     restorePage(EMBEDDING);                                  // <body> and <html> as a reload leaves them (ERRORS M563 re-check)
-    timeframeButtons();
+    timeframeButtons(tf);
     finish(M);
-    keepAgain();
-    mark('timeframe drawn');
-  } catch (e) {
-    console.error('Terminal: the timeframe could not be built in place, reloading', e);
-    location.reload();
-  }
+    pickDone(); keepAgain();
+    void nextFrame().then(nextFrame).then(() => { if (ticket === switching) endOpeningReads() });   // the parts have asked: a later read asks again
+    mark(`${what} drawn`);
+  } catch (e) { again('built', e) }
 }
 
 /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): a live bar
@@ -491,7 +500,7 @@ async function liveRebuild(): Promise<boolean> {
     mark('live build');
     disposeLife(); liveCtx = null;
     restorePage(EMBEDDING);
-    timeframeButtons();
+    timeframeButtons(askedTf);
     finish(M);
     const next = liveCtx as Ctx | null;
     if (next && range) {
