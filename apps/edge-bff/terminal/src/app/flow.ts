@@ -440,14 +440,18 @@ export function initFlow(ctx: Ctx) {
   const sampleH = (tip: HTMLElement, html: string) => { const c = tip.cloneNode(false) as HTMLElement; c.removeAttribute('id'); c.hidden = false;
     c.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;min-height:0'; c.innerHTML = html; tip.parentElement!.appendChild(c); const h = c.offsetHeight; c.remove(); return h };
   /* RF44 (PAGE_PERFORMANCE.md rule 3: a node is written only when its value changes): the same line on the same width is left as
-     it is, so the view resting or moving under the same candle writes nothing and forces no layout */
-  let tipHtml = '';
+     it is, so the view resting or moving under the same candle writes nothing and forces no layout. ERRORS M1095: its measures
+     are read again only when the width or the line's own height changed (the browser says so), not after each write */
+  let tipHtml = '', tipAsk = true;
+  new ResizeObserver(() => { tipAsk = true }).observe($('flowTip').parentElement as HTMLElement);
+  new ResizeObserver(() => { const tip = $('flowTip'), h = tip.offsetHeight; if (h > tipH && !tipAsk) { tipH = h; tip.style.minHeight = h + 'px' } }).observe($('flowTip'));
   const put = (i: number, html: string) => {
     const tip = $('flowTip'), full = html + candleChange(ohlc, i, ctx.priceDecimals), sw = legendSessionSwitch(ctx);
-    if (full === tipHtml && tip.isConnected && (!sw || sw.parentElement === tip) && (tip.parentElement as HTMLElement).clientWidth === tipW) return;
+    if (full === tipHtml && tip.isConnected && (!sw || sw.parentElement === tip) && (!tipAsk || (tip.parentElement as HTMLElement).clientWidth === tipW)) return;
     tipHtml = full; tip.innerHTML = full;
     if (sw) { const day = tip.querySelector(':scope > b'); if (day) day.after(sw); else tip.appendChild(sw) }   // UD251: after the date
-    const box = (tip.parentElement as HTMLElement).clientWidth;
+    if (!tipAsk) return;
+    tipAsk = false; const box = (tip.parentElement as HTMLElement).clientWidth;
     if (box !== tipW) { tipW = box; tipH = 0; tip.style.minHeight = '';
       /* a new width: the taller of this candle's line, the newest broker candle's values and, when the prices run past the
          broker data, the "No broker data yet" line of the newest candle */

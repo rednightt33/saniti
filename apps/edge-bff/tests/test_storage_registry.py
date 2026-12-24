@@ -180,6 +180,7 @@ SYNCED = {'edge-model-choice', 'ml.symbol', 'ml.tf', 'ml.fi.metric', 'ml.chart.s
           'ml.vol.removed', 'ml.ind.v1', 'ml.ind.filters', 'ml.ind.favs', 'ml.legend.hidden', 'ml.events.v1',
           'ml.flow.filters', 'ml.flow.cum', 'ml.assets.v1', 'ml.my', 'scr.last', 'scr.extraCols', 'edge.watchlist.view',
           'ml.session.lines',   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
+          'ml.view',            # EXEC-REFINE-23DEC D27 (UD609 A, 2026-12-24): the view each chart was left with
           'edge-workspace-account',   # EXEC-REFINE-23DEC D11 (UD518 A, 2026-12-23): the account's copy of the open tabs
           'edge.pattern_poles'}   # EXEC-CHART-PATTERNS PS-R2 (CP62 2B, 2026-12-18): kept per account, with "Reset to EDGE target"
                                   # (named 'edge.chart_patterns.poles' until ERRORS M926: a key names no lab item)

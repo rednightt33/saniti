@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=393e8be8e1d59f48c30a4e4f56580c66f234b6d3de9580ab4f4043c2556a7c81 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=a91f94f3cd2737649ca4e9ec0a1ec13cbd7695744429fd31e07c382719852157 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -80,6 +80,7 @@ var EdgeSession = (() => {
     // so a sign-out or another user clears them. EXEC-REFINE-23DEC D11 (UD518 A, the user 2026-12-23) keeps the tabs, not
     // Recently opened, on the account too (the entry after it): they come back at the next sign-in, on any browser
     { key: "edge-workspace-tabs", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/workspace-tabs.ts); read by the Terminal (multi-chart)", what: "the open tabs (each by its id, random since UD440 B so that two windows never give two tabs one id; a copy names its source until its page has loaded, UD439 B), the active one and Recently opened; and each window's open tab ids with the time it last wrote them (`open`, UD444 C: the Terminal keeps the settings of every tab still open; a window's list counts a day after its last write and goes when the window closes)" },
+    { key: "edge-prefs-base", match: "exact", area: "local", kind: "user", cache: true, where: "shell (shared/edge-session.ts preferences)", what: "the account version each setting of this browser was last level with, so a change the page ended before sending is sent at the next opening instead of being written over (ERRORS M1096)" },
     { key: "edge-workspace-account", match: "exact", area: "local", kind: "user", sync: true, mine: true, where: "shell (shared/workspace-account.ts)", what: "the account's copy of the open tabs: the tabs of the window that changed them last (at a sign-out, the window that signs out), in their order, with their pages, tickers, pins and remembered figures, the active one, and each Terminal tab's own chart settings (its ml.grid entry, its mc. keys). Read only into a browser with no tabs of its own or at a sign-in" },
     { key: "edge-model-choice", match: "exact", area: "local", kind: "user", sync: true, cap: "monitor.view", where: "shell", what: "the chosen AI model and level" },
     { key: "edge-research-context", match: "exact", area: "session", kind: "user", cache: true, where: "shell (legacy)", what: "an older research context; removed on load" },
@@ -115,6 +116,7 @@ var EdgeSession = (() => {
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
     { key: "ml.flow.pin", match: "exact", area: "local", kind: "browser", where: "Terminal", what: `the Flow Timeline pinned open ("1"): it never folds by itself on a short frame (under 700 px; EXEC-REFINE-17DEC UD496 B). Per browser: it is about this screen's height, not the chart, so no layout holds it` },
+    { key: "ml.view", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal", what: "the view each chart was left with (its dates, a price axis set by hand), by layout, chart, ticker and timeframe; the 200 looked at last (EXEC-REFINE-23DEC D27)" },
     { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: 'full screen on ("1"), kept across a timeframe switch and a reload (ERRORS M679), with the letters of the panels opened in it ("r", "s"; ERRORS M993)' },
     { key: "ml.wl.list", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the list the Watchlist panel shows (EXEC-TERMINAL-ALERTS A6)" },
     { key: "edge-alert-open", match: "exact", area: "session", kind: "browser", where: "Alerts page, Terminal", what: "the alert dialog the Terminal opens next: new or an alert id (EXEC-TERMINAL-ALERTS A8)" },
@@ -857,6 +859,7 @@ ${identity}`;
   var SYNC_KEYS = Object.freeze(STORAGE.filter((e) => e.sync && e.match === "exact" && e.area === "local").map((e) => e.key));
   var MINE = new Set(STORAGE.filter((e) => e.mine).map((e) => e.key));
   var PREFERENCES_URL = "/api/v1/preferences";
+  var BASE_KEY = "edge-prefs-base";
   var DEFAULT_VALUE_BYTES = 65536;
   var asText = (v) => v == null ? null : typeof v === "string" ? v : JSON.stringify(v);
   var jsonBytes = (v) => {
@@ -889,6 +892,24 @@ ${identity}`;
         else if (local()?.getItem(key) !== value) local()?.setItem(key, value);
       } catch {
       }
+    };
+    const bases = () => {
+      try {
+        const v = JSON.parse(local()?.getItem(BASE_KEY) || "{}");
+        return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+      } catch {
+        return {};
+      }
+    };
+    const level = (now) => {
+      const all = bases();
+      let changed = false;
+      for (const [k, v] of Object.entries(now)) if (v === null ? k in all : all[k] !== v) {
+        changed = true;
+        if (v === null) delete all[k];
+        else all[k] = v;
+      }
+      if (changed) keep(BASE_KEY, JSON.stringify(all));
     };
     async function put(key, again = true, leaving = false) {
       if (!on || refused.has(key)) return;
@@ -924,7 +945,9 @@ ${identity}`;
       }
       if (!on || mine !== life) return;
       if (res.status === 200 || res.status === 201) {
-        state.set(key, { value, version: typeof body?.version === "number" ? body.version : null });
+        const version = typeof body?.version === "number" ? body.version : null;
+        state.set(key, { value, version });
+        level({ [key]: version });
         return;
       }
       const error = body?.error;
@@ -933,7 +956,14 @@ ${identity}`;
         if (current && typeof current.version === "number") {
           const server = asText(current.value);
           state.set(key, { value: server, version: current.version });
-          if (!MINE.has(key)) keep(key, server);
+          level({ [key]: current.version });
+          let now = null;
+          try {
+            now = local()?.getItem(key) ?? null;
+          } catch {
+          }
+          if (!MINE.has(key) && now !== null && now !== value) note(key);
+          else if (!MINE.has(key)) keep(key, server);
           else if (again) await put(key, false);
         } else if (again) {
           state.delete(key);
@@ -990,12 +1020,21 @@ ${identity}`;
       state.clear();
       refused.clear();
       on = true;
+      const base = bases(), now = {};
       for (const [key, item] of Object.entries(items)) {
         if (!SYNC_KEYS.includes(key) || !item || typeof item.version !== "number") continue;
         const value = asText(item.value);
         state.set(key, { value, version: item.version });
-        keep(key, value);
+        let here = null;
+        try {
+          here = local()?.getItem(key) ?? null;
+        } catch {
+        }
+        if (o.uploadLocal && here !== null && here !== value && base[key] === item.version) note(key);
+        else keep(key, value);
+        now[key] = item.version;
       }
+      level(now);
       if (o.uploadLocal) for (const key of SYNC_KEYS) {
         let v = null;
         try {

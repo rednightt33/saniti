@@ -84,7 +84,7 @@ export interface NavOptions {
   still?: () => boolean;
 }
 
-export interface Nav { goTo(r: Range): void; reset(): void; fitPrices(): void; destroy(): void }
+export interface Nav { goTo(r: Range): void; reset(): void; fitPrices(): void; /** the view or an axis still glides */ moving(): boolean; destroy(): void }
 
 /* the cursor while the mouse moves a chart, an axis or draws the Ctrl box: one sheet for every page that uses the module */
 function cursorSheet() {
@@ -445,6 +445,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     /** the first view and every price axis back to the auto-fit */
     reset() { const h = opt.home?.(); if (h) nav.goTo(h); fitPrices() },
     fitPrices,
+    moving:() => !!raf || !!drag,
     destroy() {
       cancelAnimationFrame(raf); raf = 0;
       ts.unsubscribeVisibleLogicalRangeChange(onRange);

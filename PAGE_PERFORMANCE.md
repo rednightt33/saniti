@@ -71,7 +71,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
    `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
    changes (M704). What follows the view is made only in a part that shows: a chart frame of the grid has no Flow Timeline,
-   events layer or right panel, a folded panel draws when it opens (ERRORS M1006). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
+   events layer or right panel, a folded panel draws when it opens (ERRORS M1006). A drag sends the crosshair on every frame too: what
+   answers the crosshair writes nothing while its candle is the same, and never reads a width or a height after writing; the browser
+   says when a size changed (ResizeObserver). Two legends that did took a third of a drag's work (ERRORS M1095;
+   `kept_view_check.mjs` 9). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
    untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.
    A drag of a control is such a view change on every frame too (a table's column border, a splitter, a panel's or a
    window's edge or corner; ERRORS M972, the user 2026-12-19 on the Corporate Actions column drag: "masukan ini ke page

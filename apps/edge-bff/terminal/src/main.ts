@@ -270,6 +270,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (M.mode === 'live') {
     if (store.get('ml.chart.style') === 'line') (document.querySelector('#styleGroup [data-style="line"]') as HTMLElement | null)?.click();
     if (store.get('ml.chart.mode') === 'return') (document.querySelector('#modeGroup [data-mode="return"]') as HTMLElement | null)?.click();
+    ctx.keptView?.axis();                                  // D27: the price axis as it was left, after the parts that give it to the auto-fit
     if (!inCell()) initLayouts(ctx);                       // EXEC-TERMINAL-MULTICHART: a chart frame's layout is the main page's
   }
   // EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live prices, once every part that draws the candles is there (app/liveBar.ts)
@@ -493,7 +494,7 @@ async function liveRebuild(): Promise<boolean> {
   /* the view goes to the new chart as its zoom (bar spacing) and the distance of its right edge from the last candle: the
      chart keeps both when its box settles after the build, where a range set now would be squeezed (live_check) */
   const ts0 = ctx.chart.timeScale(), range = ts0.getVisibleLogicalRange(), spacing = ts0.options().barSpacing, pos = ts0.scrollPosition();
-  const n0 = ctx.N, home = ctx.homeView;
+  const n0 = ctx.N;
   const scrolled = [...document.querySelectorAll<HTMLElement>('[id]')].filter(el => el.scrollTop > 0 || el.scrollLeft > 0)
     .map(el => [el.id, el.scrollTop, el.scrollLeft] as const);
   try {
@@ -509,7 +510,6 @@ async function liveRebuild(): Promise<boolean> {
       ts.applyOptions({ barSpacing:spacing });
       ts.scrollToPosition(atEnd ? pos : pos - add, false);
     }
-    if (next && home) next.homeView = home;
     for (const [id, top, left] of scrolled) { const el = document.getElementById(id); if (el) { el.scrollTop = top; el.scrollLeft = left } }
     mark('live candles drawn');
     return true;

@@ -47,7 +47,8 @@ import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
-import { lifeId } from './life';
+import { lifeId, onEnding } from './life';
+import { LINE_NEAR, lineDistance, type Pt } from '../data/lineHit';
 import { measured, offThread, refuse, runOff } from './offCompute';
 import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
@@ -59,6 +60,8 @@ import { refTestWords } from '../../../shared/alert-words';
 import { REF_TESTS } from '../calc/flow';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
+/** the brokers highlighted as the last build ended, and its ticker and timeframe (the page built again for a live candle takes them) */
+let hlAt: { of: string; codes: string[] } = { of:'', codes:[] };
 
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
@@ -746,7 +749,7 @@ export function initIndicators(ctx: Ctx) {
   const partOn = (inst, pt) => !!inst.style.out[pt.o.k]?.on && !pt.o.hidden
     && !('bands_mode' in inst.params && inst.params.bands_mode === 'None' && /bands_mode/.test(pt.o.cond));
   const partShown = (inst, pt) => drawn(inst) && partOn(inst, pt);
-  const BC = bandHooks.init?.({ ctx, list, save, drawn, partOn });     // D26: the band candles, the lab build alone
+  const BC = bandHooks.init?.({ ctx, list, save, drawn, partOn, dialogOpen:() => !!document.querySelector(OPEN_DIALOG) });     // D26: the band candles, the lab build alone
   const FOLD_PX = 30;
   /** a line's key among its indicator's data-named lines (FL23, FL52): its entry, else its label */
   const partKey = (pt: any) => pt.o.entry ?? pt.o.label;
@@ -1536,9 +1539,9 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "nama broker bisa taruh saja di ujung line-nya ... sekarang ada di sebelah kiri, di
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
-  const DAY_LABEL = 50;                                     // px, a day label of a picked period ("29 Jul") with its room
+  const DAY_LABEL = 86;                                     // px, a day pill of a picked period ("29 Jul '26") with its room
   class EndLabels {
-    inst: any; chart: any; req: any; view: any; axis: any[] = []; days: any[] = []; band: any; span: [number, number] | null = null; spanAt: any = null;
+    inst: any; chart: any; req: any; view: any; axis: any[] = []; days: any[] = []; boxes: { code: string; x: number; y: number; w: number; h: number }[] = []; band: any; span: [number, number] | null = null; spanAt: any = null;
     constructor(inst) { this.inst = inst; const self = this; this.band = { zOrder:() => 'bottom', renderer:() => ({ draw:t => self.shade(t) }) }; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
     attached(p) { this.chart = p.chart; this.req = p.requestUpdate }
     detached() { this.chart = null }
@@ -1569,7 +1572,8 @@ export function initIndicators(ctx: Ctx) {
     paneViews() { return [this.band, this.view] }
     timeAxisViews() { return this.days }
     /* EXEC-REFINE-23DEC D19 (mockup g23/m4/d19): the picked period behind the candles, light blue between two dashed lines, its first
-       and last day in blue on the time axis; the colours of the pick itself (terminal.css .rs-band) */
+       and last day on the time axis; the colours of the pick itself (terminal.css .rs-band). D30 (UD611 A, the user 2026-12-24:
+       "tambah pill"): each day a pill as the crosshair's own, blue with white text, with the year */
     pickSpan() {
       const inst = this.inst, s = this.chart && drawn(inst) ? inst.def.pickSpan?.(inst.params) : null; this.span = null; this.days = [];
       if(!s) return;
@@ -1578,14 +1582,14 @@ export function initIndicators(ctx: Ctx) {
         for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
         this.spanAt = { key, D, n:D.length, a, b } }
       const { a, b } = this.spanAt; if(a < 0 || b < a) return;
-      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d{4}$/, '');
+      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d\d(\d\d)$/, " '$1");
       /* the check of 2026-12-23: a day out of view has no label (the axis put it at its edge, under another date), and two days closer than
          their labels stand side by side around their middle (the last covered the first) */
       const at = (s[0] === s[1] ? [[a, s[0]]] : [[a, s[0]], [b, s[1]]]).map(([i, d]) => ({ x:ts.logicalToCoordinate(i as number) as number | null, t:day(d as string) }));
       const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
       const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
       this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
-        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#0070f3', backColor:() => '#ffffff', visible:() => on, tickVisible:() => false } });
+        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => '#0070f3', visible:() => on, tickVisible:() => false } });
     }
     shade(target) {
       if(!this.span || !this.chart) return; const ts = this.chart.timeScale(), a = ts.logicalToCoordinate(this.span[0]), b = ts.logicalToCoordinate(this.span[1]); if(a === null || b === null) return;
@@ -1596,6 +1600,7 @@ export function initIndicators(ctx: Ctx) {
     }
     update() { if(this.req) this.req() }
     draw(target) {
+      this.boxes = [];                                      // where each code stands, for a click on it (D29)
       const inst = this.inst; if(!this.chart || !drawn(inst) || !inst.disp) return;
       const ts = this.chart.timeScale(), tags: any[] = [];
       inst.parts.forEach(pt => {
@@ -1609,7 +1614,7 @@ export function initIndicators(ctx: Ctx) {
         /* UD427 A (C20): the code's colour by contrast with the tag's own colour (white or the ink, data/brokerAgg.ts badgeInk);
            a faded tag fades a dark code too, a white one stays */
         const col = inst.style.out[pt.o.k].color, ink = badgeInk(col);
-        tags.push({ x, y, t:pt.o.label, c:dim ? alpha(col, .3) : col, ink:dim && ink === SPLIT_INK ? alpha(SPLIT_INK, .45) : ink });
+        tags.push({ code:partKey(pt), x, y, t:pt.o.label, c:dim ? alpha(col, .3) : col, ink:dim && ink === SPLIT_INK ? alpha(SPLIT_INK, .45) : ink });
       });
       if(!tags.length) return;
       tags.sort((p, q) => p.y - q.y);
@@ -1626,6 +1631,7 @@ export function initIndicators(ctx: Ctx) {
         for(const g of tags) {
           const m = measureLabel(c, font, g.t), tw = m.w + 10, y = Math.min(Math.max(g.y, 9), mediaSize.height - 9);
           const { x, y:top, w, h } = snapBox(Math.min(g.x + 6, mediaSize.width - tw - 2), y - 8, tw, 16, ratio);
+          this.boxes.push({ code:g.code, x, y:top, w, h });
           c.fillStyle = g.c; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(x, top, w, h, 3) : c.rect(x, top, w, h); c.fill();
           c.fillStyle = g.ink; c.fillText(g.t, x + 5, top + h / 2 + (m.asc - m.desc) / 2);
         }
@@ -1732,7 +1738,8 @@ export function initIndicators(ctx: Ctx) {
      yang di highlight"; "3. OK": the others faded, a click on the same one or Esc clears, every place the broker is drawn,
      not saved): ctx.invHL, read by refreshMulti (the line's width and opacity), EndLabels (its tag and axis badge) and
      the boxes (the row) */
-  ctx.invHL = new Set<string>();
+  ctx.invHL = new Set<string>(hlAt.of === `${SYMBOL}|${ctx.M.tf}` ? hlAt.codes : []);   // the page built again for a new live candle keeps it
+  onEnding(() => { hlAt = { of:`${SYMBOL}|${ctx.M.tf}`, codes:[...ctx.invHL!] } });
   const setHL = (code: string | null, add = false) => {
     const H = ctx.invHL!;
     if(code === null) { if(!H.size) return; H.clear() }
@@ -1742,6 +1749,29 @@ export function initIndicators(ctx: Ctx) {
     list.forEach(i => { if(i.def.grow || i.def.endLabels || i.def.hl) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); if(i.box && !i.box.hidden) paintBox(i) } });
   };
   ctx.setInvHL = setHL;
+  /* EXEC-REFINE-23DEC D29 (the user 2026-12-24: "klik line maka meng highlight juga"): a click on a broker's line, or on its code at
+     the line's end, does what a click on its row does (Ctrl adds, the same one again clears), for every indicator whose rows
+     highlight (def.hl). Among lines that cross, the nearest to the pointer */
+  ctx.onChartClick?.(c => {
+    let best = LINE_NEAR, hit: string | null = null;
+    const ts = chart.timeScale(), mid = ts.coordinateToLogical(c.x), reach = Math.ceil((LINE_NEAR + 2) / ts.options().barSpacing) + 1; if(mid === null) return null;
+    for(const inst of list) {
+      if(!inst.def.hl || !inst.disp || !drawn(inst)) continue;
+      for(const pt of inst.parts) {
+        if(!pt.series || pt.kind !== 'line' || pt.o.hidden || pt.o.k === 'total' || !inst.style.out[pt.o.k]?.on || !pt.o.label || pt.series.getPane().paneIndex() !== c.pane) continue;
+        const code = partKey(pt), box = inst.endPrim?.boxes?.find(b => b.code === code);
+        if(box && c.x >= box.x && c.x <= box.x + box.w && c.y >= box.y && c.y <= box.y + box.h) { best = -1; hit = code; continue }
+        const a = inst.disp[pt.o.k] || [], pts: (Pt | null)[] = [];
+        for(let i = Math.max(0, mid - reach); i <= Math.min(a.length - 1, mid + reach); i++) {
+          const x = ts.logicalToCoordinate(i as any), y = a[i] === null || a[i] === undefined ? null : pt.series.priceToCoordinate(a[i]); pts.push(x === null || y === null ? null : { x, y }) }
+        const d = lineDistance(c, pts, pt.series.options().lineType === L.LineType.WithSteps);
+        if(d < best) { best = d; hit = code }
+      }
+    }
+    if(hit === null) return null;
+    const was = [...ctx.invHL!]; setHL(hit, c.add);
+    return () => { setHL(null); was.forEach(b => setHL(b, true)) };
+  }, true);
   /* Esc clears the highlight unless a dialog is open; the dialog's backdrop is always in the page, hidden when closed, so
      only a shown one counts (the guard of the pane's Escape above; the look check's FL52 steps found Esc did nothing) */
   addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ctx.invHL?.size && !document.querySelector(OPEN_DIALOG)) setHL(null) });

@@ -18,7 +18,7 @@
 
 let ctrl = new AbortController();
 let gen = 0;
-const disposers: (() => void)[] = [], resets: (() => void)[] = [];
+const endings: (() => void)[] = [], disposers: (() => void)[] = [], resets: (() => void)[] = [];
 const observers = new Set<{ disconnect(): void }>();
 const intervals = new Set<number>();
 const charts = new Set<{ remove(): void }>();
@@ -31,6 +31,8 @@ export const forPage = new AbortController().signal;
 export const pageLong = <T extends { disconnect(): void }>(o: T): T => { observers.delete(o); return o };
 /** the life's number: an answer that arrives after the page was built again checks it and drops itself */
 export const lifeId = () => gen;
+/** run `fn` (once) as this life ends, while its charts are still there: what is read from them a last time (app/keptView.ts) */
+export const onEnding = (fn: () => void) => { endings.push(fn) };
 /** run `fn` when this life ends (once) */
 export const onDispose = (fn: () => void) => { disposers.push(fn) };
 /** run `fn` whenever a life ends: module state that holds page elements (registered once, at the module's load) */
@@ -113,6 +115,7 @@ export function restorePage(carry: readonly string[] = []) {
 
 /** end the life: listeners off, observers disconnected, timers cleared, charts removed, module state reset */
 export function disposeLife() {
+  while (endings.length) { try { endings.pop()!() } catch (e) { console.error('Terminal: a part could not be kept', e) } }
   gen++;
   ctrl.abort(); ctrl = new AbortController();
   for (const o of [...observers]) { try { o.disconnect() } catch { /* already gone */ } }

@@ -51,6 +51,7 @@ export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml
   'ml.winst.', 'ml.assets.', 'ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.layout.',
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
   'ml.open.ask',                             // UD601: the opening's request, kept for the shell to send it earlier
+  'ml.view',                                 // D27: the view each chart was left with, its layout, ticker and timeframe in the entry's name (app/keptView.ts)
   'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
   'ml.logo.seen',                            // RF45: the logo versions this browser drew (context.ts logoSlot), the browser's
   'ml.calc.cost',                            // RF49: what each indicator computation cost in this browser (app/offCompute.ts), the browser's

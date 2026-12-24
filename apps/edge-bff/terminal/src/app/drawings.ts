@@ -13,7 +13,7 @@ import { onDispose, ownTool } from './life';
 import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { openLayoutId } from './layouts';
+import { learnScope } from './layoutScope';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
@@ -177,9 +177,7 @@ export function initDrawings(ctx: Ctx) {
      ticker's drawings. Save layout, Make a copy or the open layout deleted change it in place (onChange below); opening a
      layout reloads the page. The guest's page memory and the fixture's browser keys are keyed by the layout as well
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
-  const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
-  drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : openLayoutId());
+  learnScope(ctx);
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
      the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
@@ -797,16 +795,9 @@ export function initDrawings(ctx: Ctx) {
      pane moves every axis of that pane set by hand, and a press on a drawing still never moves the chart */
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
-  /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
-  const homeTimer = setTimeout(() => { if(ctx.homeView) return; const r = chart.timeScale().getVisibleLogicalRange(); if(r) ctx.homeView = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
-  onDispose(() => clearTimeout(homeTimer));
-  function resetView() {
-    if(ctx.nav){ ctx.nav.reset(); return }                // glides back (app/smoothNav.ts), the price axes to the auto-fit
-    const home = ctx.homeView;
-    if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
-    else chart.timeScale().resetTimeScale();
-    ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));
-  }
+  /* the default view (chart.ts home), never the one the chart was left with (D27): it glides back (app/smoothNav.ts), the
+     price axes to the auto-fit */
+  const resetView = () => ctx.nav!.reset();
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
@@ -867,7 +858,7 @@ export function initDrawings(ctx: Ctx) {
          the chart's own view keeps them when both fit in four times the view; any other drawing whole. The view never ends
          past the newest bars' place (no blank chart beside them, UI_TABLES_LAYOUT). */
       const lo = Math.min(...idx), hi = Math.max(...idx), span = r.to - r.from, pad = Math.max(3, span * 0.08);
-      const end = keys.length - 1 + Math.max(1, ctx.homeView?.end ?? 3);
+      const end = keys.length - 1 + Math.max(1, ctx.navHome!().to - dates.length);
       const show = (from: number, to: number) => { if(to > end) { from -= to - end; to = end } ts.setVisibleLogicalRange({ from, to }) };
       if(REACHES.has(d.kind)) {
         if(lo < r.from || lo > r.to) { const from = Math.min(lo - pad, end - span); if(end - from <= span * 4) show(from, end); else show(lo - span * 0.3, lo + span * 0.7) }
