@@ -368,7 +368,10 @@ before step 9.
      one of them always looks good), and prices each as a rule (wrong pictures refused less accepted ones lost);
    - an indicator becomes a rule or a mark only when it separates there AND holds on the final test set, with the figure,
      the direction and the test fixed before the answers (`indicator_gallery.ts`, which does not tell the user which
-     pictures are which). A gallery of the final test set never sets a limit. The rest stay in the fingerprint.
+     pictures are which). A gallery of the final test set never sets a limit. The rest stay in the fingerprint. A
+     figure found on the answers is first shown on fresh pictures of the training set, the engine's triples in three
+     equal parts by it (`--thirds <figure>`: a fingerprint figure, or `ema20_e`, the close at the last top or bottom
+     against its 20-bar average in ATR; gallery R11, CP162), its claim written in EXEC.md before the answers.
 7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
    target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked

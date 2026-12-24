@@ -45,7 +45,9 @@
                         CP160: time_symmetry, the shorter of the two distances between neighbouring tops or bottoms against
                         the longer, after the user's sketch on R8), from every stock of the set: the triples not shown
                         before are parted into three equal parts by that figure and a third of the pictures comes from
-                        each, so the page is what the engine shows and the low and the high end are both there
+                        each, so the page is what the engine shows and the low and the high end are both there.
+                        `ema20_e` is no fingerprint figure: the close at the last top or bottom against its 20-bar
+                        average, in ATR, as indicator_figures.ts reads it (R11, CP162)
 
      --again <list>     pictures answered before, drawn again by the engine as it is, to be judged again (I8, CP148): a list
                         of gallery and picture, "S1:w20,K1:k01". Each is read from its key (stock, pattern id, the bar it was
@@ -81,7 +83,7 @@ const seen = new Set<string>();
 for(const f of fs.existsSync(path.join(OUT, FOLDER)) ? fs.readdirSync(path.join(OUT, FOLDER)) : []) if(/^key-.*\.json$/.test(f) && f !== `key-${TAG}.json`)
   for(const x of JSON.parse(fs.readFileSync(path.join(OUT, FOLDER, f), 'utf8')).items ?? []) for(const id of [x.patternId, x.A_id, x.B_id]) if(x.ticker && id) seen.add(x.ticker + ' ' + id);
 const r = rng(seed);
-type Item = Pattern & { ticker: string; slot?: string; from?: string; profile?: string; group: string; floorFall: number | null; firstLeg: number | null; legShare: number | null; closer?: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; lt: number };
+type Item = Pattern & { ticker: string; slot?: string; from?: string; profile?: string; group: string; floorFall: number | null; firstLeg: number | null; legShare: number | null; closer?: number | null; redrawn: boolean; grown: boolean; moved: boolean; offset: number; ema20_ref: number; sma50_e: number | null; third?: number | null; lt: number };
 const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), count: Record<string, number> = { weak: 0, middle: 0, strong: 0 };
 /* only the bars a set needs: the test set from 450 bars before it (the engine's longest look back), the training set up to
    its end; a random half of the stocks is far more than 24 pictures need */
@@ -125,20 +127,23 @@ for(const ticker of tickers){
     const legShare = own.length > 1 && x1 > x0 ? (own[1].index - x0) / (x1 - x0) : null, long = legShare !== null && legShare >= FIRST_FROM;
     /* a triple's closer pair: the fewest bars between two neighbouring tops or bottoms */
     const ext = p.anchors.filter(x => x.role.startsWith('extreme')), closer = ext.length > 2 ? Math.min(...ext.slice(1).map((x, i) => x.index - ext[i].index)) : null;
-    const cell = THIRDS ? (closer !== null && typeof p.fingerprint[THIRDS] === 'number' ? 'triple' : 'middle') : CLOSE ? (closer === null ? 'middle' : closer <= CLOSE_TO ? 'close' : closer < cfg.reversal.minSeparation ? 'near' : 'apart') : FIRST ? (floorFall === null || legShare === null ? 'middle' : level && long ? ((p.fingerprint.size_atr as number) >= LONG_FROM ? 'long_flat' : 'middle') : !tall ? 'middle' : level ? 'short_flat' : long ? 'long_sloped' : 'middle') : TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
+    /* --thirds: a figure of the fingerprint, or ema20_e, the close at the last top or bottom against the 20-bar average
+       in ATR (indicator_figures.ts `ema20_e`: R11, CP162) */
+    const third = !THIRDS ? null : THIRDS === 'ema20_e' ? away(e20, Math.max(...far) + a, p.dir) : typeof p.fingerprint[THIRDS] === 'number' ? p.fingerprint[THIRDS] as number : null;
+    const cell = THIRDS ? (closer !== null && third !== null ? 'triple' : 'middle') : CLOSE ? (closer === null ? 'middle' : closer <= CLOSE_TO ? 'close' : closer < cfg.reversal.minSeparation ? 'near' : 'apart') : FIRST ? (floorFall === null || legShare === null ? 'middle' : level && long ? ((p.fingerprint.size_atr as number) >= LONG_FROM ? 'long_flat' : 'middle') : !tall ? 'middle' : level ? 'short_flat' : long ? 'long_sloped' : 'middle') : TALL ? (floorFall === null ? 'middle' : tall && level ? 'tall_flat' : tall ? 'tall_sloped' : level ? 'low_flat' : 'middle') : TIDY ? (moved ? 'moved' : p.flags.tidy ? 'tidy' : gap !== null && gap >= UNEVEN ? 'uneven' : 'middle') : CHANGED ? (grown ? 'grown' : redrawn ? 'redrawn' : 'as_before') : TRIPLES ? (p.type.startsWith('triple') ? 'triple' : 'double') : PLAIN ? 'any' : group;
     if(cell === 'middle') continue;
     let lt = cut;
     if(WEDGE) lt = Math.min(cut, p.anchors[0].index + (p.fingerprint.bars_inside as number));   // the bar the price left the wedge, as the engine read it
-    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL || FIRST || CLOSE || THIRDS ? cell : group, floorFall, firstLeg, legShare, closer, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), lt });
+    (pools[`${cell} ${p.dir}`] ??= []).push({ ...p, ticker, group: TALL || FIRST || CLOSE || THIRDS ? cell : group, floorFall, firstLeg, legShare, closer, redrawn, grown, moved, offset: a, ema20_ref: v, sma50_e: away(s50, Math.max(...far) + a, p.dir), third, lt });
   }
 }
 /* --thirds: the triples in three equal parts by the figure, tops and bottoms kept apart inside each part */
 const cuts: number[] = [];
 if(THIRDS){
-  const all = [...(pools['triple 1'] ?? []), ...(pools['triple -1'] ?? [])].sort((x, y) => (x.fingerprint[THIRDS] as number) - (y.fingerprint[THIRDS] as number));
+  const all = [...(pools['triple 1'] ?? []), ...(pools['triple -1'] ?? [])].sort((x, y) => (x.third as number) - (y.third as number));
   delete pools['triple 1']; delete pools['triple -1'];
   all.forEach((p, i) => { const g = i < all.length / 3 ? 'low' : i < 2 * all.length / 3 ? 'mid' : 'high'; p.group = g; (pools[`${g} ${p.dir}`] ??= []).push(p) });
-  if(all.length >= 3) cuts.push(all[Math.ceil(all.length / 3) - 1].fingerprint[THIRDS] as number, all[Math.ceil(2 * all.length / 3) - 1].fingerprint[THIRDS] as number);
+  if(all.length >= 3) cuts.push(all[Math.ceil(all.length / 3) - 1].third as number, all[Math.ceil(2 * all.length / 3) - 1].third as number);
 }
 console.log(JSON.stringify({ snapshot: manifest.snapshot_id, set: SET, stocks: stocks.size, breakouts: count, pools: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])) }));
 const picked: Item[] = [], used = new Set<string>();
@@ -178,7 +183,7 @@ picked.forEach((p, i) => {
   const id = letter + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, hs = p.anchors.filter(x => x.kind === (p.dir === 1 ? 'H' : 'L')), hi2 = hs[hs.length - 1];
   svgs.push(renderSvg(stocks.get(p.slot ?? p.ticker)!, p, { lines: true, hideAfter: cut, after: 8, width: 640, height: 380, ...(WEDGE ? { level: { from: hi2.index, price: hi2.price }, linesTo: p.lt } : {}) }));
   items.push({ id, dir: NAME[p.type] + (TIDY && p.flags.tidy ? ' · tanda RAPI' : '') });   // the mark as a page would show it (the user 2026-12-23: "coba pasang tanda rapi dan kirimkan lagi sample")
-  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, ...(p.profile ? { profile: p.profile } : {}), redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, closer_pair_bars: p.closer ?? null, patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
+  key.push({ id, ticker: p.ticker, type: p.type, class: p.group, again: p.from ?? null, ...(p.profile ? { profile: p.profile } : {}), redrawn: p.redrawn, grown: p.grown, moved: p.moved, tidy: p.flags.tidy ?? null, gap_ratio: p.fingerprint.gap_ratio ?? null, floor_fall: p.floorFall, first_leg_share: p.firstLeg, first_swing_bars_share: p.legShare, closer_pair_bars: p.closer ?? null, ...(typeof p.third === 'number' ? { third: Number(p.third.toFixed(3)) } : {}), patternId: p.id, cut: cut + p.offset, ema20_ref: p.ema20_ref, sma50_e: p.sma50_e, fingerprint: p.fingerprint, checks: p.checks });
 });
 fs.mkdirSync(path.join(OUT, FOLDER), { recursive: true });
 fs.writeFileSync(path.join(OUT, FOLDER, `key-${TAG}.json`), JSON.stringify({ tag: TAG, seed, profile: 'strict', set: SET, snapshot_id: manifest.snapshot_id, ...(THIRDS ? { thirds: THIRDS, thirds_up_to: cuts } : {}), items: key }, null, 1));
