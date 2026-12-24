@@ -10788,6 +10788,16 @@ in its staleness check.
   and 23; red at 7 without the fix). Ledger `errors/M1042`.
 - **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
 
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed on the branch; tested by its author only)
+
+- **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
+  `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
+- **Root cause (VERIFIED):** the new service folder was added with its tests but without a job in `.github/workflows/backend-tests.yml`.
+- **General class:** a new folder under `apps/` with tests needs a workflow job in the same commit; the coverage test exists for this and
+  was not run before the push, because the targeted tests were chosen from the files changed, not from the folder added.
+- **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
+- **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
