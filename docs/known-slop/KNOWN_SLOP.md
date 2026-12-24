@@ -1151,6 +1151,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24; open) | KS-19 |
 | M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
 | M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
+| M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
 
 ### Checker findings with no ERRORS entry
 

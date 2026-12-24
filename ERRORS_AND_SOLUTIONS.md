@@ -22891,3 +22891,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-28, KS-12):** a setting of the account written by a page that is already leaving. The other two writers of the kind (the drawings, the Screener's last screen) drop theirs on a reset; the test lists them all.
 - **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
 - **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
+
+### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the branch, tests only; the second open)
+
+- **Symptom:** Backend tests red: two tests of `test_decisions_small.py`, "GET state: add a sample path". `test_the_tabs_come_back_at_the_next_sign_in` red at its first try and green at its second, for the second run in a row.
+- **Verified cause (the first):** M1106 let edge-bff forward terminal-api's `/state`, and the walk that plants private values into every relayed answer names a sample per address; it was not run before the push. With the sample the walk passes: no private key or internal
+  address of that answer reaches a page.
+- **The second, not explained:** a tab changed in a second browser is not on the account within 12 s (the account stays on its first version). Not reproduced here in seven runs, three of them with the processor kept busy by 10 to 24 other programs. The test now says what the browser
+  holds and what became of its writes, so the next red names the step; the suspects are a write refused or lost once and not sent again (`shared/edge-session.ts` `put`: only the next change sends it) and a wait begun anew by each event (`workspace-tabs.ts` `accountSoon`).
+- **General class (KS-29, KS-12):** a gate that lists its cases, and an address added without its case; targeted tests chosen by the file changed miss a walk over the routes.
+- **Owner and trigger (the second):** the main agent; the next run of the CI that shows it red.

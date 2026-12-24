@@ -12,7 +12,8 @@
 - **Checks before:** the unit tests of every changed page, `look_check11`, `kept_view_check` (34), `ticker_switch_check`, `multichart_sync_check` (24), the look checks of Corporate Actions, Pattern Scan and Leaderboard, the shell's, the alerts'
   and the rights' browser tests. **After, on the beta** (as admin, every write blocked): twelve pages without an error, BUMI and MEGA first in their own search, "Broker data to" on the Alerts page; at a 4x slower processor the 5M chart with the
   user's drawings 50 to 85 ms a block on hover and none on a drag; Corporate Actions sorts 200 rows in 69 to 92 ms; the Pattern Scan list 17 ms a frame.
-- **CI:** running when this was written; read when it ends.
+- **CI (read when it ended):** five of six runs green; Backend tests red on two tests that lacked a sample of the newly forwarded `/state` (tests only, fixed in `a752d6d65`; no fault of the site), and one browser test red at its first try, green at
+  its second (ERRORS M1116).
 - **Not changed:** edge-bff-live, terminal-api, the workers.
 
 ## 2026-12-24 — EXEC-REFINE-23DEC UD612 (D27 to D30; ERRORS M1094, M1095, M1096): the beta (`edge-bff`) on `aaef6f9e`
