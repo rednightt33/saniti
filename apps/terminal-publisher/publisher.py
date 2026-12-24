@@ -54,6 +54,12 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 dates of Feature 05, no carry, option B) through the partial index of migration 20261207_001 (an
                 index-only scan of about 81,000 rows a year); without that index, 20 dates per statement through the
                 trade_date index (about 6.7 M rows; LEADERBOARD_FORMULAS.md).
+  edge_algo     FUTURE_PLAN EDGE-ALGO-FLOW (edge_algo.py): the full build of refresh_edge_algo for every common stock (or
+                TERMINAL_TICKERS) in batches of edge_algo.FULL_BATCH, each its own transaction, then every stock's EDGE algo
+                file. A large job (about 47 M Feature 05 rows read; AGENTS.md "Postgres memory after large updates": run it
+                as a declared job, the cache drop after). daily refreshes the new sessions (and a stock whose price history
+                or corporate actions changed from the changed date), broker-range the range's stocks from TERMINAL_FROM,
+                backfill writes every built stock's file again; nothing before migration 20261215_100 is applied.
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -102,6 +108,10 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    changes; the daily run reports the recent actions that need attention to
                                    telegram-monitor (Broker_Basis_Report, notify_basis; UPDATE_TABLE.md part C)
   manifest/{ticker}.json           per dataset: data_through and, per year, key, sha256, bytes, rows, first, last, stamp
+  algo/{ticker}/recent|older.<sha>.json.gz   FUTURE_PLAN EDGE-ALGO-FLOW (edge_algo.py): the stock's EDGE algo picks,
+                                   members and sessions in two parts (recent: from 1 January of the year before the newest
+                                   session; older: before it), named in the manifest's `algo` {rule, through, from, status,
+                                   parts}; terminal-api answers them to POST /bundle {"algo": true}
   ref/tickers.json.gz, ref/brokers.json.gz (code, name, type, classification), state.json
   logo/{ticker}.png|svg            the ticker's logo: Stockbit's PNG, else TradingView's SVG (scanner `logoid`)
   ref/logos.json.gz                columns ticker, file, sha256, source, fetched_at (tickers without a logo are absent)
@@ -196,6 +206,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
+import edge_algo
 import overview
 import watchlist
 import radar
@@ -892,7 +903,7 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
              'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl',
-             'leaderboard': 'leaderboard'}
+             'leaderboard': 'leaderboard', 'algo': 'edge_algo'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1027,9 +1038,11 @@ def content_key(family, ticker, name, sha):
 
 
 def named_keys(manifest):
-    """Every object key (without v1/) a manifest names: its dataset files, its packs and its intraday files."""
+    """Every object key (without v1/) a manifest names: its dataset files, its packs, its intraday files and its EDGE algo
+    parts."""
     entries = [f for ds in (manifest or {}).get('datasets', {}).values() for f in ds.get('files', {}).values()]
     entries += list((manifest or {}).get('packs', {}).values())
+    entries += list(((manifest or {}).get('algo') or {}).get('parts', {}).values())
     entries += [f for series in (manifest or {}).get('intraday', {}).values() for f in series.get('files', {}).values()]
     return {e['key'][len(PREFIX) + 1:] for e in entries if str(e.get('key', '')).startswith(f'{PREFIX}/')}
 
@@ -1878,6 +1891,7 @@ class Publisher:
         # EXEC-MULTI-TIMEFRAME F1: state.json `intraday` ({tf: {through, bars_per_year}} of the published intraday-{tf}
         # files, served on terminal-api /state) and the publisher-private `intraday_xsection_stamps` ({tf: stamp})
         self.intraday_state, self.intraday_stamps = {}, {}
+        self.edge_algo_failed = []                          # FUTURE_PLAN EDGE-ALGO-FLOW: ['edge_algo'] when its step failed
 
     def step(self, name):
         """Enter step `name`; the time since the previous step is booked on that one (the done line's phases)."""
@@ -2752,7 +2766,7 @@ class Publisher:
         previous_pages = {f: page_entries(state.get(f), f) for f in PAGES}     # EXEC-RADAR R5, EXEC-OVERVIEW
         # the full cleanup after state.json needs what the bucket held before this run wrote anything (collect_garbage)
         before = self.cleanup_baseline() if sweep else None
-        if mode in ('daily', 'backfill', 'packs', 'events', 'intraday', 'fixed_income'):   # the modes that read every manifest
+        if mode in ('daily', 'backfill', 'packs', 'events', 'intraday', 'fixed_income', 'edge_algo'):   # the modes that read every manifest
             loaded = time.monotonic()
             self.load_manifests([*kind, *(t for t, *_ in fi)])
             log('planning', step='manifests read', tickers=len(kind), seconds=round(time.monotonic() - loaded, 1),
@@ -2789,7 +2803,7 @@ class Publisher:
                 todo += [('broker', t, y, None) for t, y in new if kind.get(t) == 'index' and y >= self.broker_first_year]
         elif mode == 'events':
             todo = self.changed_events(kind)
-        elif mode in ('logos', 'packs', 'intraday', 'fixed_income', 'broker-days', *PAGES):
+        elif mode in ('logos', 'packs', 'intraday', 'fixed_income', 'broker-days', 'edge_algo', *PAGES):
             todo = []
         elif mode == 'broker-range':
             tickers = only or [t for t, typ in kind.items() if typ in BROKER_TABLES]
@@ -2844,6 +2858,9 @@ class Publisher:
                 log('progress', step='intraday', done=n, of=len(series), written=self.written, mb=round(self.bytes / 1e6, 1))
         if series:
             log('intraday', series=len(series), changed=changed_series, written=self.written, mb=round(self.bytes / 1e6, 1))
+        # FUTURE_PLAN EDGE-ALGO-FLOW: after the broker files (the broker data is in), before the manifests that name them
+        self.step('edge_algo')
+        touched |= self.publish_edge_algo(mode, kind, todo, through, start_from, only)
         # EXEC-SCREENER: the xsection files after the files and packs (a pack the price file finds stale is republished
         # here, so its manifest is saved below) and before state.json, which indexes them. A file whose rebuild fails
         # keeps its previous entry; the Terminal's and the Backtest's publication goes on.
@@ -2946,6 +2963,89 @@ class Publisher:
                 self.bounded(SWEEP_SECONDS, 'sweep', lambda: self.sweep(indexes, before))
             else:
                 log('gc_skipped', reason='no listing of the bucket before this run')
+
+    # ---- EDGE algo (FUTURE_PLAN EDGE-ALGO-FLOW, edge_algo.py) ----------------------------------------------------------
+    def publish_edge_algo(self, mode, kind, todo, through, start_from=None, only=None):
+        """refresh_edge_algo, then the EDGE algo file of every stock whose rows changed, and of a built stock whose
+        manifest names no file of the current rule (the first run after the build). -> the tickers whose manifest
+        changed. A failure is logged and the run goes on (edge_algo_failed: a partial publication, exit 3)."""
+        if mode not in edge_algo.MAINTAINED_BY or not through.get('broker'):
+            return set()
+        stocks = {t for t, typ in kind.items() if typ == 'stock'}
+        try:
+            if not edge_algo.available(self.conn):
+                log('edge_algo_unavailable', reason=edge_algo.UNAVAILABLE)
+                return set()
+            refreshed, started = [], time.monotonic()
+            if mode == 'edge_algo':
+                names = only or [r[0] for r in self.conn.execute(edge_algo.UNIVERSE_SQL).fetchall()]
+                for k in range(0, len(names), edge_algo.FULL_BATCH):
+                    refreshed += edge_algo.refresh(self.conn, through['broker'], 'full', tickers=names[k:k + edge_algo.FULL_BATCH])
+                    log('progress', step='edge_algo', done=min(k + edge_algo.FULL_BATCH, len(names)), of=len(names),
+                        seconds=round(time.monotonic() - started, 1))
+            elif mode in ('daily', 'broker-range'):
+                recompute = (edge_algo.recompute_plan(todo, self.last_year)
+                             if mode == 'daily' else {t: start_from for t in (only or sorted(stocks))} if start_from else {})
+                refreshed = edge_algo.refresh(self.conn, through['broker'], 'daily', recompute or None)
+            built = {r[0] for r in self.conn.execute(edge_algo.BUILT_SQL, (edge_algo.RULE,)).fetchall()} & stocks
+            changed = {r[0]: r[1] for r in refreshed if r[2]}
+            names = sorted(built if mode in ('backfill', 'edge_algo') else
+                           (set(changed) | {t for t in built if (self.manifest(t).get('algo') or {}).get('rule') != edge_algo.RULE}) & built)
+            log('edge_algo', mode=mode, refreshed=len(refreshed), sessions=sum(r[2] for r in refreshed),
+                picks=sum(r[3] for r in refreshed), not_built=sum(1 for r in refreshed if r[4] == 'not_built'),
+                not_available=sum(1 for r in refreshed if r[4] in ('short_history', 'few_members')), files=len(names),
+                seconds=round(time.monotonic() - started, 1))
+            touched = set()
+            for n, ticker in enumerate(names, 1):
+                if self.publish_algo(ticker, changed.get(ticker, edge_algo.FIRST) if mode in ('daily', 'broker-range') else edge_algo.FIRST):
+                    touched.add(ticker)
+                if n % 200 == 0:
+                    log('progress', step='edge_algo files', done=n, of=len(names), written=self.written)
+            return touched
+        except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
+            self.edge_algo_failed = ['edge_algo']
+            log('edge_algo_failed', error=type(e).__name__)
+            return set()
+
+    def publish_algo(self, ticker, changed_from=edge_algo.FIRST):
+        """The stock's two EDGE algo parts (edge_algo.parts) and its manifest entry; the older part is read again only when
+        the change reaches before the recent part's first day, the year rolled over, or the manifest has none of it.
+        -> True when the manifest entry changed."""
+        m = self.manifest(ticker)
+        entry = m.get('algo') or {}
+        last_cut = entry.get('from')
+        keep_older = (entry.get('rule') == edge_algo.RULE and 'older' in entry.get('parts', {}) and entry.get('older_digest')
+                      and changed_from is not None and last_cut and changed_from >= last_cut)
+        got = edge_algo.read(self.conn, ticker, older=True)
+        if got is None:
+            if m.pop('algo', None) is not None:
+                self.changed.add(('algo', ticker, None))
+                return True
+            return False
+        through, cut, status, recent, older = got
+        if keep_older and cut == last_cut:
+            new_doc, old_doc = edge_algo.parts(ticker, recent, ([], [], []), through, status, cut)
+            new_doc['part']['older'] = {'digest': entry['older_digest'], 'rows': entry['parts']['older'].get('rows', 0)}
+            old_doc = None
+        else:
+            new_doc, old_doc = edge_algo.parts(ticker, recent, older, through, status, cut)
+        parts = dict(entry.get('parts') or {}) if entry.get('rule') == edge_algo.RULE else {}
+        for name, doc in (('recent', new_doc), ('older', old_doc)):
+            if doc is None:
+                continue
+            body, sha = encode(doc)
+            key, uploaded = self.store(parts.get(name, {}), edge_algo.FAMILY, ticker, name, body, sha)
+            if uploaded:
+                self.changed.add(('algo', ticker, name))
+            days = doc['days']['d']
+            parts[name] = {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': len(days),
+                           'first': days[0] if days else None, 'last': days[-1] if days else None}
+        new_entry = {'rule': edge_algo.RULE, 'through': through, 'from': cut, 'status': status, 'parts': parts,
+                     'older_digest': new_doc['part']['older']['digest']}
+        if new_entry == entry:
+            return False
+        m['algo'] = new_entry
+        return True
 
     def replaced_keys(self, previous_indexes, indexes):
         """The objects this run's publication stopped naming: keys a manifest named when this run read it and no longer
@@ -3899,7 +3999,8 @@ def stale_alert_due(now):
 def partial_files(pub):
     """The files a partial publication names: failed xsection and content-keyed reference files, and each page family
     (radar, overview) whose build or put failed (its previous index was kept)."""
-    return sorted(pub.xsection_failed + pub.refs_failed + [f for f, p in pub.pages.items() if p['failed']])
+    return sorted(pub.xsection_failed + pub.refs_failed + [f for f, p in pub.pages.items() if p['failed']]
+                  + getattr(pub, 'edge_algo_failed', []))
 
 
 def main(argv):

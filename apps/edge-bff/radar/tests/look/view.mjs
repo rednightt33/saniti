@@ -109,9 +109,9 @@ await step('R-V2 Table | Cards: the cards show the filter\'s first four figures;
   must(await page.locator('[data-dview] [data-v=table]').getAttribute('aria-pressed') === 'true', 'the page did not open on Table');
   const heads = await page.$$eval('#tb thead th', x => x.map(t => t.dataset.k));
   await page.click('[data-dview] [data-v=cards]'); await settle();
-  const c = await page.evaluate(() => { const cards = [...document.querySelectorAll('#cg .rc')]; return { n: cards.length, chips: cards.map(k => k.querySelectorAll('.chips .chip').length), first: [...cards[0].querySelectorAll('.chip span')].map(s => s.textContent), sel: cards.filter(k => k.classList.contains('on')).length, inset: getComputedStyle(cards.find(k => k.classList.contains('on')) || cards[0]).boxShadow } });
+  const c = await page.evaluate(() => { const cards = [...document.querySelectorAll('#cg .rc')]; return { n: cards.length, chips: cards.map(k => k.querySelectorAll('.chips .chip').length), first: [...cards[0].querySelectorAll('.chip span')].map(s => s.textContent), sel: cards.filter(k => k.classList.contains('on')).length } });
   must(c.n > 0 && c.chips.every(n => n === Math.min(4, heads.filter(k => /^o\d/.test(k)).length)), `chips per card ${[...new Set(c.chips)]}`);
-  must(c.sel === 1 && /inset/.test(c.inset), `selected card: ${c.sel}, ${c.inset}`);
+  must(c.sel === 1, `selected cards: ${c.sel}`);     // its look: step R12
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.ct-head'); await settle();
   must(await page.locator('[data-dview] [data-v=cards]').getAttribute('aria-pressed') === 'true', 'Cards not remembered after a reload');
   await page.click('[data-dview] [data-v=table]'); await settle();
@@ -169,11 +169,38 @@ for (const w of [1440, 1152, 390]) await step(`the frozen head: the head, its co
     const card = document.querySelector('.ct').getBoundingClientRect(), bb = box.getBoundingClientRect();
     return { top: Math.round(ch.getBoundingClientRect().top - v), stuck: ch.classList.contains('stuck'), shown: getComputedStyle(box).display !== 'none', same: real.join() === copy.join(), edges: [Math.round(bb.left - card.left), Math.round(card.right - bb.right)] };
   });
-  must(m.top <= 0 && m.stuck && m.shown, `head ${JSON.stringify(m)}`);
+  // EXEC-TERMINAL-REFINE R11: stuck, the head stands the page's top padding below the page's top (the room), level with the
+  // preview card where it stands beside it; the room and the corners beside the head's rounded top are the head's own paint
+  // (a point there hits the head, never a row scrolling under it)
+  const rm = await page.evaluate(() => { const v = document.querySelector('#view'), vb = v.getBoundingClientRect(), room = parseFloat(getComputedStyle(v).paddingTop) || 0, ch = document.querySelector('.ct-head'), hb = ch.getBoundingClientRect(), card = document.querySelector('.ct').getBoundingClientRect(), pv = document.querySelector('.pv')?.getBoundingClientRect();
+    const hit = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (e === ch) };
+    const pts = [[card.left + card.width / 2, vb.top + room / 2], [card.left + 1.5, vb.top + room / 2], [card.right - 1.5, vb.top + room - 1], [card.left + 1.5, hb.top + 2.5], [card.right - 1.5, hb.top + 2.5], [card.left + 0.5, vb.top + 1]];
+    return { room, top: Math.round(hb.top - vb.top), beside: !!pv && pv.left > card.right, pvTop: pv ? Math.round(pv.top - vb.top) : null, masked: pts.map(([x, y]) => hit(x, y)) } });
+  must(m.stuck && m.shown && Math.abs(rm.top - rm.room) <= 1, `head ${JSON.stringify({ ...m, ...rm })}`);
+  must(rm.masked.every(Boolean), `a row shows in the room above the stuck head or beside its corners: ${JSON.stringify(rm.masked)}`);
+  if (rm.beside) must(Math.abs(rm.pvTop - rm.top) <= 1, `the stuck head (${rm.top}) and the preview card (${rm.pvTop}) are not level`);
   must(m.same, 'the copied column heads differ from the table\'s widths');
   must(m.edges.every(e => e >= 0 && e <= 2), `the column heads do not span the card: ${m.edges}`);
   await page.click('.ct-head .sth th[data-k=d1]'); await settle();
   must(await page.locator('#tb th[data-k=d1] .sk').count() === 1, 'a click on the frozen column head did not sort');
+});
+
+/* ---------- EXEC-TERMINAL-REFINE R12 (the user 2026-12-15: "Cards juga selected state jangan ada border hitam, cukup shadow pop
+   up"): the selected candidate card is the Terminal's selected state: no ring, its border line gone, the soft shadow ---------- */
+for (const theme of ['light', 'dark']) await step(`R12 the selected card: no black ring, its border gone, a soft shadow; under the pointer too (${theme})`, async () => {
+  await open(1440, '#/filter/S1', theme);
+  await page.click('[data-dview] [data-v=cards]'); await settle();
+  const look = () => page.evaluate(() => { const on = document.querySelector('#cg .rc.on'), off = document.querySelector('#cg .rc:not(.on)'); if (!on || !off) return null;
+    const a = getComputedStyle(on), b = getComputedStyle(off), alpha = c => { const m = c.match(/[\d.]+/g) || []; return m.length > 3 ? +m[3] : 1 };
+    return { shadow: a.boxShadow, borderAlpha: alpha(a.borderTopColor), outline: a.outlineStyle, offShadow: b.boxShadow, offBorderAlpha: alpha(b.borderTopColor) } });
+  const chk = (r, where) => { must(r, `no selected card (${where})`);
+    must(!/inset/.test(r.shadow) && r.shadow !== 'none' && /px \d+px -?\d+px/.test(r.shadow), `${where}: the selected card's shadow is "${r.shadow}" (a ring, or none)`);
+    must(r.borderAlpha === 0 && r.outline === 'none', `${where}: the selected card keeps a border line or an outline (${JSON.stringify(r)})`);
+    must(r.offShadow === 'none' && r.offBorderAlpha > 0, `${where}: an unselected card changed (${JSON.stringify(r)})`) };
+  chk(await look(), 'at rest');
+  await page.hover('#cg .rc.on'); await settle(150);
+  chk(await look(), 'under the pointer');
+  await page.click('[data-dview] [data-v=table]'); await settle();
 });
 
 /* ---------- the day's chips box and the Today card ---------- */

@@ -4,8 +4,9 @@
    repository. This walks the imports from the image's own start command (CMD's entry and its --import loader), resolved
    as the workers' loader does (as written, then .ts, then /index.ts), and lists every module outside the COPY sources.
    Derived from the Dockerfile, so a new COPY line or a new import is covered without a list here.
-   Usage: node scripts/check_image_imports.mjs apps/<service>/Dockerfile   (exit 1 when a module is missing) */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+   Usage: node scripts/check_image_imports.mjs apps/<service>/Dockerfile   (exit 1 when a module is missing)
+          node scripts/check_image_imports.mjs --stages apps/edge-bff/Dockerfile   (the page build stages, ERRORS M919) */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,7 +53,8 @@ function resolveSpec(from, spec) {
   return null;
 }
 
-/** every module the start command loads, and those the image does not hold (or that do not exist at all) */
+/** every module the start command loads (`files`, from the repository root), and those the image does not hold (or that
+    do not exist at all) */
 export function checkImage(dockerfile) {
   const { copies, entries } = imageOf(dockerfile);
   const inImage = p => copies.some(c => p === c || p.startsWith(c + '/'));
@@ -69,10 +71,140 @@ export function checkImage(dockerfile) {
       queue.push(to);
     }
   }
-  return { entries, modules: seen.size, missing };
+  return { entries, modules: seen.size, files: [...seen].sort(), missing };
+}
+
+/* ERRORS M919 (and M461, the same mechanism at build time): a page build stage of a multi-stage Dockerfile
+   (apps/edge-bff/Dockerfile: `FROM node:… AS <page>`, its WORKDIR, COPY lines from the build context, `RUN npm run build`)
+   holds every file its build reads through an import. The Alerts page imported terminal/src/app/alertModel.ts, which its
+   stage does not copy: tsc stopped the beta's image build (TS2307) while every local build and test, run in the whole
+   repository, passed. This rebuilds each stage's files as Docker lays them out (the COPY lines, less .dockerignore) and
+   walks, in that layout, every import (type-only ones too: tsc --noEmit reads them) from the stage's tsconfig `include`
+   folders, its `paths` targets and its vite config. A file the repository has but the stage lacks is missing. Derived from
+   the Dockerfile, the .dockerignore and the tsconfig, so a new stage, COPY line or import is covered without a list here.
+   A specifier that resolves nowhere (a file a RUN step writes, or a typo tsc reports anyway) is listed apart, not failed. */
+const BUILD_SPEC = [/(?:^|[\n;])\s*(?:import|export)\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g, /(?:^|[\n;])\s*import\s*['"]([^'"]+)['"]/g,
+  /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g];
+const SRC = /\.(?:m?[jt]sx?|cts)$/;
+function dockerignoreOf(context) {
+  const f = join(context, '.dockerignore');
+  if (!existsSync(f)) return () => false;
+  const pats = readFileSync(f, 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('!'));
+  const re = pats.map(p => new RegExp('^' + p.replace(/\/$/, '').split('/').map(seg => seg === '**' ? '(?:.*)' :
+    seg.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]')).join('/').replace('(?:.*)/', '(?:.*/)?') + '(?:/.*)?$'));
+  return rel => re.some(r => r.test(rel));
+}
+function walk(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name === '.git') continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p, out); else if (e.isFile()) out.push(p);
+  }
+  return out;
+}
+/** each build stage: its name, WORKDIR and files (image path -> repository path), as Docker copies them from the context */
+export function buildStagesOf(dockerfile) {
+  const df = resolve(ROOT, dockerfile), context = dirname(df), ignored = dockerignoreOf(context);
+  const stages = [];
+  let st = null;
+  for (const raw of readFileSync(df, 'utf8').split('\n')) {
+    const l = raw.trim();
+    if (!l || l.startsWith('#')) continue;
+    const [op, ...rest] = l.split(/\s+/);
+    if (op === 'FROM') { st = { name: (rest[2] || rest[0]), workdir: '/', files: new Map(), builds: false }; stages.push(st); continue }
+    if (!st) continue;
+    if (op === 'WORKDIR') st.workdir = posix.resolve(st.workdir, rest[0]);
+    if (op === 'RUN' && /\bnpm run build\b/.test(l)) st.builds = true;
+    if (op === 'COPY' && !rest.some(a => a.startsWith('--from'))) {
+      const args = rest.filter(a => !a.startsWith('--')), dest = args.at(-1), srcs = args.slice(0, -1);
+      const to = posix.resolve(st.workdir, dest), intoDir = dest.endsWith('/') || srcs.length > 1;
+      for (const s of srcs) {
+        const abs = join(context, s);
+        if (!existsSync(abs)) continue;
+        if (statSync(abs).isDirectory()) {
+          for (const f of walk(abs)) {
+            const rel = relative(context, f).split('\\').join('/');
+            if (!ignored(rel)) st.files.set(posix.join(to, relative(abs, f).split('\\').join('/')), relative(ROOT, f).split('\\').join('/'));
+          }
+        } else {
+          const rel = relative(context, abs).split('\\').join('/');
+          if (!ignored(rel)) st.files.set(intoDir ? posix.join(to, posix.basename(s)) : to, relative(ROOT, abs).split('\\').join('/'));
+        }
+      }
+    }
+  }
+  return { context: relative(ROOT, context).split('\\').join('/'), stages: stages.filter(s => s.builds) };
+}
+function tsconfigOf(st) {
+  const f = st.files.get(posix.join(st.workdir, 'tsconfig.json'));
+  if (!f) return { include: ['src'], paths: {} };
+  const j = JSON.parse(readFileSync(join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
+  return { include: j.include || ['src'], paths: j.compilerOptions?.paths || {} };
+}
+/** the files a page build stage's `npm run build` reads through imports, and those it lacks (`missing`: the repository has
+    them, the stage does not) */
+export function checkBuildStages(dockerfile) {
+  const { context, stages } = buildStagesOf(dockerfile);
+  const contextAbs = resolve(ROOT, context);
+  const out = [];
+  for (const st of stages) {
+    const { include, paths } = tsconfigOf(st);
+    const has = p => st.files.has(p);
+    const find = base => [base, `${base}.ts`, `${base}.tsx`, `${base}.d.ts`, `${base}.js`, `${base}.mjs`, `${base}.json`,
+      base.replace(/\.js$/, '.ts'), posix.join(base, 'index.ts')];
+    const inRepo = img => {                                   // the stages lay the context out under /build (the mirror)
+      if (!img.startsWith('/build/')) return null;
+      for (const c of find(img)) { const a = join(contextAbs, c.slice('/build/'.length)); if (existsSync(a) && statSync(a).isFile()) return relative(ROOT, a).split('\\').join('/') }
+      return null;
+    };
+    // what the build reads: tsc the tsconfig's `include` folders, vite its config (its entries are in src); a script the
+    // build does not run (screener/scripts) is no root
+    const roots = [...st.files.keys()].filter(p => posix.dirname(p) === st.workdir && /^vite\.config\./.test(posix.basename(p)));
+    for (const inc of include) {
+      const dir = posix.resolve(st.workdir, inc);
+      roots.push(...[...st.files.keys()].filter(p => (p === dir || p.startsWith(dir + '/')) && SRC.test(p)));
+    }
+    for (const targets of Object.values(paths)) for (const t of targets) roots.push(posix.resolve(st.workdir, t));
+    const seen = new Set(), missing = [], unresolved = [], queue = roots.map(r => ({ file: r, from: null }));
+    while (queue.length) {
+      const { file, from } = queue.shift();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      if (!has(file)) {
+        const repo = inRepo(file);
+        if (repo) missing.push({ file: repo, from: from && st.files.get(from), why: `stage ${st.name} does not copy it` });
+        else unresolved.push({ file, from: from && st.files.get(from) });
+        continue;
+      }
+      if (!SRC.test(file)) continue;
+      const code = readFileSync(join(ROOT, st.files.get(file)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      const specs = new Set();
+      for (const re of BUILD_SPEC) for (const m of code.matchAll(re)) specs.add(m[1].replace(/\?.*$/, ''));
+      for (const spec of specs) {
+        const alias = paths[spec];
+        const base = alias ? posix.resolve(st.workdir, alias[0]) : /^\.\.?\//.test(spec) ? posix.resolve(posix.dirname(file), spec) : null;
+        if (!base) continue;                                  // a package: npm ci installs it
+        const hit = find(base).find(has);
+        queue.push({ file: hit || find(base).find(c => inRepo(c) === inRepo(base) && inRepo(c)) || base, from: file });
+      }
+    }
+    out.push({ stage: st.name, files: seen.size, missing, unresolved });
+  }
+  return out;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  if (process.argv[2] === '--stages') {
+    const df = process.argv[3] || 'apps/edge-bff/Dockerfile';
+    const rs = checkBuildStages(df);
+    let bad = 0;
+    for (const r of rs) {
+      for (const m of r.missing) { bad++; console.log(`MISSING ${r.stage}: ${m.file} (imported by ${m.from}): ${m.why}`) }
+      console.log(`${df} stage ${r.stage}: ${r.files} files read; ${r.missing.length ? `${r.missing.length} missing` : 'all in the stage'}${r.unresolved.length ? `; ${r.unresolved.length} resolve nowhere (written by a RUN step?)` : ''}`);
+    }
+    process.exit(bad ? 1 : 0);
+  }
+
   const df = process.argv[2];
   if (!df) { console.error('usage: node scripts/check_image_imports.mjs apps/<service>/Dockerfile'); process.exit(2) }
   const r = checkImage(df);

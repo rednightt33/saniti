@@ -76,14 +76,17 @@ export function scaledBars(c: FlowContext, t0: number, field: 'close' | 'volume'
   return x;
 }
 
-/** A registry parameter as the probes read it: its key, kind and value. */
-export interface ProbeParam { key: string; kind: string }
+/** A registry parameter as the probes read it: its key, kind, value and when it is shown (`when`: another parameter's
+    choices). */
+export interface ProbeParam { key: string; kind: string; when?: Record<string, readonly unknown[]> }
 /** The probe's length for an indicator at these parameter values: as long as any sum of its session parameters can
     reach (2 plus twice every whole-number parameter and every numeric select option, e.g. a lag of "20"), so every
-    output has a value as soon as its windows fit. */
+    output has a value as soon as its windows fit. A parameter shown only with another's choice (`when`, EXEC-FL-SD-REF:
+    the reference line's look-backs) counts only while that choice is made: it reads nothing otherwise. */
 export function probeLength(params: readonly ProbeParam[], values: Readonly<Record<string, unknown>>): number {
   let L = 2;
   for (const q of params) {
+    if (q.when && !Object.entries(q.when).every(([k, vs]) => vs.includes(values[k] as never))) continue;
     const v = values[q.key];
     if (q.kind === 'int' && typeof v === 'number') L += 2 * v;
     else if (q.kind === 'select' && typeof v === 'string' && /^\d+$/.test(v)) L += 2 * Number(v);

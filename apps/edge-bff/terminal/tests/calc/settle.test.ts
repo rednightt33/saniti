@@ -1,9 +1,9 @@
 // EXEC-PINE-INDICATORS UD33 option B (user 2026-11-24: "UD33: Alpha KAMA --> ok pakai opsi B", then "Untuk 2-5 bisa go"):
-// the Terminal draws Alpha KAMA only from the bar where the start of the data no longer matters (calc/settle.ts). The
+// the Terminal draws EDGE KAMA only from the bar where the start of the data no longer matters (calc/settle.ts). The
 // point is measured: the output on every bar against the output on the same bars without their first `cut`, agreeing
 // within `tolerance` x the close on every later bar. Checked here on a recursion whose point is known in closed form, on
 // the "for good" rule, on a short (monthly-like) history that never settles, on a run restarted by a bar without data,
-// and on Alpha KAMA itself (BBCA daily since 2018 from the parity fixtures, its months): the outputs the rule names are
+// and on EDGE KAMA itself (BBCA daily since 2018 from the parity fixtures, its months): the outputs the rule names are
 // empty before the point, every value from the point on is the formula's own, and the other outputs are untouched.
 import { describe, expect, it } from 'vitest';
 import { F, type Bars, type IndicatorFn } from '../../src/calc/indicators';
@@ -85,7 +85,7 @@ describe('the settle point (UD33 option B)', () => {
   });
 });
 
-describe('Alpha KAMA is drawn only once settled (lab rule)', () => {
+describe('EDGE KAMA is drawn only once settled (lab rule)', () => {
   const k = SETTLE.alpha_kama;
   const bbca = loadFixtures().find((f: any) => f.ticker === 'BBCA');
   const daily: Bars = { O: bbca.O, H: bbca.H, L: bbca.L, C: bbca.C, V: bbca.V, T: bbca.T };

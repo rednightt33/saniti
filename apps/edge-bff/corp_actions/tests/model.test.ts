@@ -433,3 +433,13 @@ describe('the two parts of the file', () => {
     expect(M.olderOk(older, doc)).toBe(false);                               // the whole file has no older part
   });
 });
+
+/* The check of 2026-12-23 (KNOWN SLOP KS-01): a ratio filed in whole share counts was wider than its cell and cut */
+describe('a ratio is never cut', () => {
+  it('whole share counts read per one share of the smaller side, the counts in the tooltip', () => {
+    expect(M.ratio(691_000_000_000, 2_397_134_055)).toBe('288.2609 : 1'); expect(M.ratioCounts(691_000_000_000, 2_397_134_055)).toBe('691,000,000,000 : 2,397,134,055');
+    expect(M.ratio(1_000_000, 4_200_000)).toBe('1 : 4.2');
+    expect(M.ratio(450_721, 453_538)).toBe('450,721 : 453,538'); expect(M.ratioCounts(450_721, 453_538)).toBe('');
+    expect(M.ratio(1, 5)).toBe('1 : 5'); expect(M.ratio(2.5, 1)).toBe('2.5 : 1'); expect(M.ratio(null, 5)).toBe(''); expect(M.ratio(0, 5_000_000)).toBe('0 : 5,000,000');
+  });
+});

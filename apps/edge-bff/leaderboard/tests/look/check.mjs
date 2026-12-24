@@ -27,7 +27,12 @@ const local = await serve({ stocks: 860 }), BASE = local.base, ORIGIN = local.or
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
-const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
+const LAUNCH = existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {};
+const browser = await playwright.chromium.launch(LAUNCH);
+/* round4-u: headless Chromium hides scrollbars (Playwright's --hide-scrollbars); a desktop browser draws the page's 4 px ones.
+   `open(.., { bars: true })` shows them, so a step measures where a list's scrollbar sits (as Broker P&L's check, UD441) */
+let barsB = null;
+const withBars = async () => (barsB ??= await playwright.chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] }));
 const fails = [], done = [];
 let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
@@ -35,7 +40,7 @@ async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
   await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
   if (o.set) await set(o.set);
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1 });
+  ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = []; expected = [...(o.expect503 ? [/status of 503/] : []), ...(o.expect400 ? [/status of 400/] : [])];
   page.on('console', m => { if (m.type() === 'error' && !expected.some(x => x.test(m.text()))) errs.push(m.text()) });
@@ -299,10 +304,11 @@ await step('F5 the Universe picker: a sector applies everywhere, Apply is off wh
   await open();
   await page.click('#unib'); await settle(300);
   must(await count('.pk[role=dialog][aria-modal=true]') === 1, 'no Universe dialog');
-  const lab = await page.locator('.pk .ug').first().locator('.ur span:nth-child(2)').first().textContent();
-  await page.locator('.pk .ug').first().locator('.ur input').first().check(); await settle(150);
-  must(/\d+ of \d+ stocks match/.test(await text('.pk .pk-m')), await text('.pk .pk-m'));
-  await page.click('.pk [data-apply]'); await settle(700);
+  const lab = await page.locator('.pk .ugp-s').first().locator('.ugp-r .ugp-l').first().textContent();
+  await page.locator('.pk .ugp-s').first().locator('.ugp-r input').first().check(); await settle(150);
+  must(/\d+ of \d+ stocks match/.test(await text('.pk .ugf-m')), await text('.pk .ugf-m'));
+  must(await text('.pk [data-ugf="apply"]') === 'Apply · 1', 'Apply does not count the pick: ' + await text('.pk [data-ugf="apply"]'));
+  await page.click('.pk [data-ugf="apply"]'); await settle(700);
   must((await text('#unib')).includes(lab.trim()), `the button does not name ${lab}`);
   must(await count('.pk') === 0, 'the dialog stayed');
 });
@@ -496,7 +502,8 @@ await step('U1 the treemap: a selected tile has no border, only a shadow, drawn 
   const far = tiles.find(x => rows.indexOf(x) > 12) ?? tiles[tiles.length - 1];
   await page.click(`.fw .tl[data-t="${far}"]`); await settle(900);
   const r = await page.evaluate(t => { const tr = document.querySelector(`.fw .fw-r tbody tr[data-t="${t}"]`), tw = document.querySelector('.fw .fw-r .tw'); if (!tr) return null; const a = tr.getBoundingClientRect(), b = tw.getBoundingClientRect(), c = getComputedStyle(tr.cells[0]); return { on: tr.classList.contains('on'), inView: a.top >= b.top && a.bottom <= b.bottom + 1, ribbon: c.boxShadow, h: a.height } }, far);
-  must(r && r.on && r.inView && /inset/.test(r.ribbon) && Math.round(r.h) === 36, `the row of a clicked tile ${JSON.stringify(r)}`);
+  // the row is 36 px (T5), grown at most 1.5x so the window's table shows whole rows (T2, EXEC-TERMINAL-REFINE R24)
+  must(r && r.on && r.inView && /inset/.test(r.ribbon) && r.h >= 35.5 && r.h <= 54, `the row of a clicked tile ${JSON.stringify(r)}`);
 });
 await step('U2 the scatters (UI-ENHANCE-BATCH 2, 7): f4 marks its selected dot as opsi 2 on the card (filled, guides from the axes stopping at the dot, chips held); p5 and b3 mark none on the card, opsi 2 in their window', async () => {
   await open();
@@ -573,6 +580,58 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
   must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
   await page.keyboard.press('Escape'); await settle(300);
 });
+/* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; CHART_INTERACTIONS C2, C3): on the
+   rank chart Shift + wheel, and a sideways swipe, move along the ranks and keep the span; zoomed out to the whole universe it
+   stays; the plain wheel still zooms */
+await step('R13 the rank chart: Shift + wheel and a sideways swipe move along the ranks with the span kept; the wheel still zooms', async () => {
+  await open(); await tab('flow'); await page.click('#card-f2 .fwx'); await settle(700);
+  const span = () => page.evaluate(() => { const n = [...document.querySelectorAll('.xw .dist .dax text[data-ax="x"]')].map(t => +t.textContent.slice(1)); return [n[0], n[n.length - 1], n.length] });
+  const sv = await page.locator('.xw .dist svg').boundingBox(); await page.mouse.move(sv.x + sv.width * 0.3, sv.y + sv.height * 0.4);
+  const full = await span();
+  await page.keyboard.down('Shift'); await page.mouse.wheel(0, 300); await page.keyboard.up('Shift'); await settle(300);
+  must(JSON.stringify(await span()) === JSON.stringify(full) && await page.evaluate(() => document.querySelector('.xw .dist .zrs').hidden), 'Shift + wheel moved the whole universe');
+  for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -200); await settle(40) } await settle(300);
+  const z = await span(); must(z[1] - z[0] < full[1] - full[0], `the wheel did not zoom: ${JSON.stringify([full, z])}`);
+  await page.keyboard.down('Shift'); for (let k = 0; k < 3; k++) { await page.mouse.wheel(0, 200); await settle(40) } await page.keyboard.up('Shift'); await settle(300);
+  const m = await span(); must(m[0] > z[0] && Math.abs((m[1] - m[0]) - (z[1] - z[0])) <= 10, `Shift + wheel did not move along the ranks with the span kept: ${JSON.stringify([z, m])}`);
+  await page.mouse.wheel(-200, 0); await settle(300);
+  const b = await span(); must(b[0] < m[0] && Math.abs((b[1] - b[0]) - (m[1] - m[0])) <= 10, `a sideways swipe did not move back along the ranks: ${JSON.stringify([m, b])}`);
+  await page.keyboard.press('Escape'); await settle(300);
+});
+/* EXEC-TERMINAL-REFINE R17 (the user 2026-12-15: "module leader board yang ada table di dalamnya tapi diatasnya ada chart ...
+   tambahkan fitur enlarge table seperti yang ada di sector analysis"): every window whose right panel holds a chart above its
+   table (the seven rank windows) has "Enlarge table" by the table's search: the table takes the whole right panel and the
+   button reads "Show chart"; the left panel stays; kept across the window's redraws, not after it closes */
+const RANKW = [['flow', 'f1'], ['flow', 'f2'], ['flow', 'f3'], ['flow', 'f5'], ['flow', 'f6'], ['who', 'p4'], ['blk', 'b2']];
+for (const w of [1440, 1152, 390]) await step(`R17 the rank windows: Enlarge table gives the table the right panel, Show chart gives the chart back (${w})`, async () => {
+  await open(w); const bad = [];
+  const geo = () => page.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), R = r('.xw .fw-r'), T = r('.xw .fw-tab'), H = r('.xw .fw-tt'), L = r('.xw .fw-l'), b = document.querySelector('.xw #fw-big');
+    return { R: R && [R.top, R.bottom], T: T && [T.top, T.bottom], H: H && H.top, L: L && [L.width, L.height], chart: !!document.querySelector('.xw .fw-dist'), btn: b?.textContent, pressed: b?.getAttribute('aria-pressed'), bIn: !!b && b.getBoundingClientRect().right <= R.right + 0.5, side: document.documentElement.scrollWidth > innerWidth + 1 } });
+  for (const [t, id] of RANKW) {
+    await tab(t); await page.click(`#card-${id} .fwx`); await settle(700);
+    const a = await geo();
+    if (!a.chart || a.btn !== 'Enlarge table' || a.pressed !== 'false' || !a.bIn) { bad.push(`${id}: before ${JSON.stringify(a)}`); await page.keyboard.press('Escape'); await settle(300); continue }
+    await page.click('.xw #fw-big'); await settle(300);
+    const b = await geo();
+    if (b.chart || b.btn !== 'Show chart' || b.pressed !== 'true') bad.push(`${id}: enlarged ${JSON.stringify(b)}`);
+    if (w >= 1000 && (b.H - b.R[0] > 16 || Math.abs(b.T[1] - a.T[1]) > 1)) bad.push(`${id}: the table does not fill the right panel (${JSON.stringify([a, b])})`);
+    if (Math.abs(b.L[0] - a.L[0]) > 1 || (w >= 1000 && Math.abs(b.L[1] - a.L[1]) > 1)) bad.push(`${id}: the left panel changed (${JSON.stringify([a.L, b.L])})`);
+    if (b.side) bad.push(`${id}: sideways scroll`);
+    if (await page.evaluate(() => document.activeElement?.id) !== 'fw-big') bad.push(`${id}: the focus left the button`);
+    if (id === 'f2') { await page.locator('.xw .fw-k .seg button').nth(1).click(); await settle(400); const c = await geo(); if (c.chart || c.btn !== 'Show chart') bad.push(`${id}: a window control redrew the chart back ${JSON.stringify(c)}`) }
+    await page.click('.xw #fw-big'); await settle(400);
+    const d = await geo(); if (!d.chart || d.btn !== 'Enlarge table' || !(await count('.xw .dist svg'))) bad.push(`${id}: Show chart ${JSON.stringify(d)}`);
+    await page.click('.xw #fw-big'); await settle(200); await page.keyboard.press('Escape'); await settle(300);
+    await page.click(`#card-${id} .fwx`); await settle(600);
+    const e = await geo(); if (!e.chart || e.btn !== 'Enlarge table') bad.push(`${id}: kept after the window closed ${JSON.stringify(e)}`);
+    await page.keyboard.press('Escape'); await settle(300);
+  }
+  // a window with its chart beside the table (not above it) has no such button
+  await tab('flow'); await page.click('#card-f4 .fwx'); await settle(600);
+  if (await count('.xw #fw-big')) bad.push('f4: an Enlarge table in a window without a chart above its table');
+  await page.keyboard.press('Escape'); await settle(300);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
 await step('U3 the per-session charts: the legend above, a click hides a series; a clicked day is marked and its window row follows both ways', async () => {
   await open(); await tab('who');
   const lg = await page.evaluate(() => { const s = document.querySelector('#ss-p1'), l = s.previousElementSibling; return { ok: l.classList.contains('xlg'), n: l.querySelectorAll('.xlg-i').length, above: l.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } });
@@ -615,6 +674,46 @@ await step('U4 sort, sectors, windows and fields: the shared mark and note, a se
 });
 
 /* ---------- M: a phone ---------- */
+/* EXEC-REFINE-23DEC D15, D16, D18 (the user 2026-12-23): UI_TABLES_LAYOUT T1 on every table of the page (the widths left over
+   in equal gaps of the typical row, read from the text), the Foreign table, the ⓘ and the bar's sentence */
+const gapsAll = () => page.evaluate(() => {
+  const med = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }, R = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
+  return [...document.querySelectorAll('table.lbt')].filter(t => t.offsetParent && !t.closest('.tfit')).map(t => {
+    const tw = t.parentElement, rows = [...t.querySelectorAll('tbody tr[data-t]')], th = [...t.querySelectorAll('thead th')].filter(h => !h.classList.contains('hid')), ix = th.map(h => h.cellIndex);
+    if (rows.length < 3 || tw.scrollWidth > tw.clientWidth + 1) return null;
+    const at = ix.map((c, k) => { const cells = rows.map(r => r.cells[c]), w = med(cells.map(x => (x.querySelector('.sym:not(.inl), .sub') ? Math.max(...[...x.children].map(e => R(e.firstChild || e).width)) : R(x).width))), b = cells[0].getBoundingClientRect(), s = getComputedStyle(cells[0]); return th[k].classList.contains('l') ? [b.left + parseFloat(s.paddingLeft), b.left + parseFloat(s.paddingLeft) + w] : [b.right - parseFloat(s.paddingRight) - w, b.right - parseFloat(s.paddingRight)] });
+    const g = at.slice(1).map((x, k) => +(x[0] - at[k][1]).toFixed(1)), cut = [...t.querySelectorAll('thead th .lb')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent);
+    const own = x => th[x + 1].classList.contains('l') && !th[x].classList.contains('l') && !th[x + 1].classList.contains('gpl');       // a figure then a text: its padding
+    return { id: t.closest('.lbcard')?.dataset.p || 'window', tight: t.hasAttribute('data-tight'), mark: [...t.querySelectorAll('th.on .ar')].every(m => R(m.firstChild).right <= m.closest('th').getBoundingClientRect().right + 0.5), at: [...t.querySelectorAll('th.on .ar')].map(m => [m.textContent, +(R(m.firstChild).right - m.closest('th').getBoundingClientRect().right).toFixed(1), +(R(m.firstChild).width).toFixed(1)]), g, free: +(tw.clientWidth - [...t.querySelectorAll('thead th')].reduce((q, h) => q + h.getBoundingClientRect().width, 0)).toFixed(1), spread: +(Math.max(...g.filter((_, x) => !own(x))) - Math.min(...g.filter((_, x) => !own(x)))).toFixed(1), cut };
+  }).filter(Boolean);
+});
+await step('G1 D18, T1: every table has equal gaps between its columns, no cut head; the Foreign table is plain with its Total', async () => {
+  await open(1440); await page.click('[role=tab][data-tab="blk"]'); await settle(600);
+  must(await count('#card-b6 .dv, #card-b6 .b6r') === 0, 'the Foreign card still draws bars');
+  const heads = await page.$$eval('#card-b6 thead th:not(.hid) .lb', e => e.map(x => x.textContent.replace('\u2011', '-')));
+  must(JSON.stringify(heads) === JSON.stringify(['Stock', 'Foreign net (Off-board)', 'Foreign net (Regular)', 'Total', 'Direction']), `the Foreign heads: ${heads}`);
+  must((await page.$eval('#card-b6 th[data-k="nr"] .ar', e => e.textContent)).trim() === '▼', 'the starting order is not marked');
+  await page.click('#card-b6 th[data-k="nr"] .lb'); await settle(250); must((await page.$eval('#card-b6 th[data-k="nr"] .ar', e => e.textContent)).trim() === '▲', 'the first click on the marked column left its mark'); await page.click('#card-b6 [data-clr]').catch(() => {}); await page.click('#card-b6 th[data-k="nr"] .lb'); await settle(250);
+  // the check of 2026-12-23: the Foreign table is whole, its gaps equal, at every laptop width
+  for (const w of [1440, 1536, 1366, 1280, 1152]) { if (w !== 1440) { await page.setViewportSize({ width: w - 56, height: 900 }); await settle(700) }
+    const cutBy = await page.$eval('#card-b6 .tw', e => e.scrollWidth - e.clientWidth); must(cutBy <= 1, `${w}: the Foreign table is ${cutBy} px wider than its card`);
+    const g = await gapsAll(), bad = g.filter(x => x.spread > 1.5 && !x.tight || x.cut.length || !x.mark || x.tight && x.id !== 'b4'); console.log(`     ${w}: ${g.map(x => `${x.id} ${x.g.join('/')}`).join(' · ')}`); must(!bad.length, `${w}: ${JSON.stringify(bad)}`) }
+  await page.setViewportSize({ width: 1864, height: 900 }); await settle(700); const wide = await gapsAll(); must(wide.length === 3 && wide.every(x => !x.tight && x.spread <= 1.5), `1920: ${JSON.stringify(wide)}`);
+  for (const id of ['b6', 'b4', 'b5', 'b2']) { await page.click(`#card-${id} .fwx`); await settle(500); if (id === 'b2') must(JSON.stringify(await page.$$eval('.fw .lbh b', e => e.map(x => x.textContent))) === JSON.stringify(['Rank 1–20', 'Rank 21–40']) && (await text('.fw .fw-tn')) === 'Rank 1–20 and rank 21–40', 'the window names the card\'s ranks'); const g = (await gapsAll()).filter(x => x.id === 'window'), bad = g.filter(x => (x.tight ? x.free > 1 || Math.min(...x.g) < 12 : x.spread > 2) || x.cut.length || !x.mark); must(!bad.length, `window ${id}: ${JSON.stringify(bad)}`); await page.keyboard.press('Escape'); await settle(200) }
+});
+await step('G2 D16, D15: no formula paragraph on Nego + Cash; every ⓘ reads on hover, focus and tap without sorting; a bar says what it is', async () => {
+  await open(1440); await page.click('[role=tab][data-tab="blk"]'); await settle(500);
+  for (const id of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']) must(await page.$eval(`#card-${id} .card-f`, e => e.offsetHeight === 0), `${id} keeps a paragraph`);
+  const tip = () => page.$eval('.lbtip', e => (e.hidden ? '' : e.innerText));
+  await page.hover('#card-b1 h3 .inf'); must(/Share of value/.test(await tip()) && /Percentile/.test(await tip()), 'b1: no terms on hover');
+  await page.mouse.move(5, 5); await page.focus('#card-b2 h3 .inf'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); must(/% of value/.test(await tip()), 'b2: no terms on focus');
+  const before = await page.$eval('#card-b6 tbody tr[data-t]', e => e.dataset.t); await page.setViewportSize({ width: 2000, height: 900 }); await settle(700); await page.click('#card-b6 th[data-k="tot"] .inf'); await settle(300); await page.mouse.move(3, 3); await page.hover('#card-b6 th[data-k="tot"] .inf'); must(await page.$eval('#card-b6 th[data-k="tot"]', e => e.getAttribute('aria-sort')) === 'none' && before === await page.$eval('#card-b6 tbody tr[data-t]', e => e.dataset.t), 'a tap on ⓘ sorted the table');
+  must(/added together/.test(await tip()), `the Total head has no sentence: ${await tip()}`);
+  await page.setViewportSize({ width: 1384, height: 900 }); await settle(700); must(await page.$eval('#card-b6', e => !e.querySelector('table').classList.contains('noinf') || !e.querySelector('h3 .inf').hidden), 'b6: no ⓘ at 1440, neither on its heads nor beside its title');
+  await page.hover('#card-b2 .lbr[data-t]'); await settle(200); await page.mouse.move(3, 3); await page.hover('#card-b2 .lbr[data-t]'); must(/Bar: .* in this list\./.test(await tip()), 'the bar has no sentence');
+  const c = await page.$eval('.lbtip .tipb', e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor] }); must(c[1] !== 'rgba(0, 0, 0, 0)', 'the sentence has no tint');
+  const off = await page.$$eval('.inf', els => els.filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect(), s = e.querySelector('svg').getBoundingClientRect(); return Math.abs((b.left + b.right - s.left - s.right) / 2) + Math.abs((b.top + b.bottom - s.top - s.bottom) / 2) }).filter(x => x > 1)); must(!off.length, `${off.length} ⓘ off centre`);
+});
 await step('M1 390 px: every tab without sideways scroll, a window fits', async () => {
   await open(390);
   for (const t of ['flow', 'who', 'blk']) { if (t !== 'flow') await tab(t); await noSideways() }
@@ -626,8 +725,9 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
 /* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
 const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
-/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
-const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
+/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above; the
+    row's height as laid out: a row grown to whole rows, R24, is 37.55 px, and offsetHeight's 38 put row 42 at 41.5) */
+const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.getBoundingClientRect().height) : null, tag: `${e?.tagName}.${e?.className}` } });
 /* UD245 A (the user 2026-12-14: "4A", one Tab stop per table on every EDGE page; UI_TABLES_LAYOUT T11): the arrow keys walk a
    table's rows, a Tab leaves the table and the focus stays inside the window (it walked the rows by Tab before) */
 await step('K1 the arrow keys walk the rows of every long window table and never leave the window; Tab leaves the table, not the window; a far scroll keeps the focus inside (C1207-D04, E03, F05; UD245 A)', async () => {
@@ -637,7 +737,7 @@ await step('K1 the arrow keys walk the rows of every long window table and never
       const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
       await page.click(`#card-${id} .fwx`); await settle(700);
       await page.focus('.fw .fw-r tbody tr[data-t]');
-      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].getBoundingClientRect().height) + rows.length });
       let last = 0;
       for (let k = 1; k <= Math.min(60, total - 1); k++) {
         await page.keyboard.press('ArrowDown'); await settle(40);
@@ -696,7 +796,9 @@ const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tw'
     if (ar?.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right - parseFloat(getComputedStyle(th).paddingRight) + 0.5) bad.push(`mark of ${lb.textContent}`);
   }
   const over = tw.scrollWidth > tw.clientWidth + 1, faded = h.classList.contains('xr') || h.classList.contains('xl');
-  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !h.querySelector('.tnote').hidden;
+  // RF16: a window whose search row has no title holds the table's note in that row (b6, p6)
+  const nt = h.closest('.fw-r')?.querySelector('.fw-tt .tnote') ?? h.querySelector('.tnote');
+  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !nt.hidden;
   return { id: h.closest('[data-p]')?.dataset.p ?? h.closest('.fw')?.dataset.p, bad: bad.slice(0, 4), over, faded, marked };
 }));
 const searchCut = () => page.evaluate(() => [...document.querySelectorAll('input[type=search]')].filter(i => i.offsetParent !== null && i.placeholder).filter(i => { const v = i.value; i.value = i.placeholder; const cut = i.scrollWidth > i.clientWidth + 1; i.value = v; return cut }).map(i => i.placeholder));
@@ -729,6 +831,39 @@ for (const w of [1440, 1280, 390]) {
     must(seen >= 20 && !fails.length, `${seen} tables; ${fails.slice(0, 6).join('; ')}`);
   });
 }
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): every
+   window's table shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the box's
+   own edges: clientHeight rounds to a whole pixel), at its top, after a sort and after the screen is resized. The boxes took
+   a flex share of the window and cut their last row by 2-34 px (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .tw')].filter(tw => tw.querySelector('tbody tr[data-t]') && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr[data-t]')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : null }));
+for (const w of [1440, 1152, 390]) await step(`R24 every window table shows whole rows: its last row in view ends on the box's foot, after a sort and a resize too (${w})`, async () => {
+  const bad = [];
+  await open(w);
+  for (const t of ['flow', 'who', 'blk']) {
+    if (t !== 'flow') await tab(t);
+    for (const id of IDS[t]) {
+      await page.click(`#card-${id} .fwx`); await settle(700);
+      if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+      const a = await T2();
+      if (a.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id}: ${a.join(' ')} px`);
+      if (a.length && w !== 390) {
+        await page.locator('.fw .fw-r th.sort:not(.l)').first().click(); await settle(200);
+        const b = await T2(); if (b.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id} after a sort: ${b.join(' ')} px`);
+      }
+      if (a.length && (id === 'f1' || id === 'p1' || id === 'b4')) {
+        const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width, height: vp.height - 77 }); await settle(500);
+        const c = await T2(); if (c.some(x => x === null || Math.abs(x) > 0.5)) bad.push(`${id} after a resize: ${c.join(' ')} px`);
+        await page.setViewportSize(vp); await settle(400);
+      }
+      await page.keyboard.press('Escape'); await settle(200);
+    }
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
+});
+
 await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
   const fails = [];
   for (const w of [390, 800]) {
@@ -745,7 +880,7 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
           const v = await page.evaluate(() => {
             const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
-            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rh = rows[0]?.getBoundingClientRect().height || 40;
             const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
             return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => Math.round((x.getBoundingClientRect().top - x.parentElement.getBoundingClientRect().top) / rh))) };
           });
@@ -762,7 +897,166 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
   must(!fails.length, fails.slice(0, 6).join('; '));
 });
 
-await ctx?.close(); await browser.close(); local.srv.close();
+/* ---------- UNI: the Universe picker (round4-u; the user 2026-12-18 on this dialog: three columns each with its own scrollbar,
+   the names cut "Consumer Non-Cy…", the last row of each column cut: "table perlu diperbaiki bagian leader board, yang
+   terimpact.. kamu liat scrollbar sampingnya ada 3", "terlalu dempet"). The same picker as Broker P&L's
+   (shared/uni-picker.ts; its check has the same steps and the same rule, UNI_RULE), measured on the made-up files at the
+   published size (12 sectors, 58 industries, 33 index lists of long names), scrollbars shown ---------- */
+const UNI_RULE = { w: 760, cols: 3, divider: 1, gap: 4, countGap: 8, gutter: 'stable' };
+const uniBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const dr = d.getBoundingClientRect(), want = Math.min(R.w, innerWidth - 16), phone = innerWidth <= 600;
+  if (Math.abs(dr.width - want) > 0.5) out.push(`the dialog is ${dr.width.toFixed(1)} px wide, not ${want}`);
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push(`the dialog is not inside the window: ${[dr.left, dr.top, dr.right, dr.bottom].map(Math.round)} in ${innerWidth} x ${innerHeight}`);
+  const g = d.querySelector('.ugp'), secs = [...g.querySelectorAll(':scope > .ugp-s')];
+  const cols = getComputedStyle(g).gridTemplateColumns.trim().split(/\s+/).length;
+  if (secs.length !== 3 || cols !== (phone ? 1 : R.cols)) out.push(`${secs.length} groups in ${cols} columns`);
+  if (!phone) { const ws = secs.map(x => x.getBoundingClientRect().width); if (Math.max(...ws) - Math.min(...ws) > 1) out.push(`columns of ${ws.map(Math.round)} px`) }
+  secs.forEach((x, i) => {
+    const k = x.dataset.g, xr = x.getBoundingClientRect(), div = parseFloat(getComputedStyle(x).borderRightWidth) || 0;
+    if (!phone && i < secs.length - 1 && div !== R.divider) out.push(`${k}: no ${R.divider} px divider (${div})`);
+    const l = x.querySelector('.ugp-list'), lr = l.getBoundingClientRect(), lc = getComputedStyle(l);
+    if (lc.scrollbarGutter !== R.gutter) out.push(`${k}: scrollbar-gutter ${lc.scrollbarGutter}`);
+    // the scrollbar inside its own column: its room kept (the gutter) and the list's right edge (the bar's) clear of the divider
+    const bar = l.offsetWidth - l.clientWidth - l.clientLeft * 2, room = xr.right - div - lr.right;
+    if (bar < 2) out.push(`${k}: no room for the scrollbar (${bar} px)`);
+    if (room < R.gap - 0.5) out.push(`${k}: the scrollbar ${room.toFixed(1)} px from the divider (at least ${R.gap})`);
+    for (const r of l.querySelectorAll('.ugp-r')) {
+      const n = r.querySelector('.ugp-l'), c = r.querySelector('.ugp-c'), rg = document.createRange(); rg.selectNodeContents(n);
+      const tr = rg.getBoundingClientRect(), nr = n.getBoundingClientRect(), cr = c.getBoundingClientRect(), nc = getComputedStyle(n);
+      if (nc.textOverflow === 'ellipsis' || n.scrollWidth > n.clientWidth + 0.5 || tr.right > nr.right + 0.5 || tr.left < nr.left - 0.5 || nr.right > cr.left + 0.5) out.push(`${k}: "${n.textContent}" cut`);
+      if (cr.right > lr.left + l.clientLeft + l.clientWidth - R.countGap + 0.5) out.push(`${k}: the count of "${n.textContent}" ${(lr.left + l.clientWidth - cr.right).toFixed(1)} px from the scrollbar`);
+    }
+    // at rest the list ends on its last whole row (UI_TABLES_LAYOUT T2)
+    if (l.scrollHeight > l.clientHeight + 1 && l.scrollTop === 0) {
+      const foot = lr.top + l.clientTop + l.clientHeight, rows = [...l.querySelectorAll('.ugp-r')].map(y => y.getBoundingClientRect()).filter(y => y.top < foot - 0.5);
+      const end = rows[rows.length - 1].bottom; if (Math.abs(end - foot) > 0.5) out.push(`${k}: the list ends ${(end - foot).toFixed(1)} px off its last row's foot`);
+    }
+  });
+  // side by side the three lists end on one line (no blank band above the foot line)
+  if (!phone) { const ends = secs.map(x => x.querySelector('.ugp-list').getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) out.push(`the lists end at ${ends.map(v => v.toFixed(1))}`) }
+  // nothing between the dialog and the groups scrolls (every group in view)
+  for (let e = g.parentElement; e && e !== d.parentElement; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) out.push(`${e.className} scrolls ${e.scrollHeight - e.clientHeight} px`);
+  return out;
+}, [sel, UNI_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI1 the Universe picker at ${w} x ${h} ${theme}: 760 px (the window's width on a phone), three equal columns with dividers (one on a phone), every name whole, every list on a whole row, its scrollbar ${UNI_RULE.gap} px or more from the divider, the lists ending on one line, the dialog inside the window`, async () => {
+  await open(w, theme, { bars: true, h });
+  await page.click('#unib'); await settle(400);
+  const bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  must(/Members as of 9 Nov 2026/.test(await text('.pk .ugp-s[data-g="idx"]')), 'the Index group does not say the date of its members');
+  must(await count('.pk .ugp-s[data-g="ind"] .ugp-r') === 58 && await count('.pk .ugp-s[data-g="idx"] .ugp-r') === 33, 'not 58 industries and 33 indexes');
+});
+await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled down the Industry list keeps its scroll, its node and the focus; a search draws the rows anew without moving the dialog; "No match"; a resize and a short window fit it again', async () => {
+  await open(1440, 'light', { bars: true });
+  await page.click('#unib'); await settle(400);
+  const h0 = await page.evaluate(() => document.querySelector('.pk').getBoundingClientRect().height);
+  await page.evaluate(() => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'); l.scrollTop = Math.round((l.scrollHeight - l.clientHeight) * 0.4) }); await settle(100);
+  const at = await page.evaluate(() => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'), r = l.getBoundingClientRect(), row = [...l.querySelectorAll('.ugp-r')].find(x => x.getBoundingClientRect().top > r.top + 40); window.__row = row; return { top: l.scrollTop, v: row.querySelector('input').value } });
+  await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).click(); await settle(150);
+  const after = await page.evaluate(v => { const l = document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list'), c = l.querySelector(`input[value="${v}"]`); return { top: l.scrollTop, same: window.__row.isConnected && window.__row.contains(c), focus: document.activeElement === c, on: c.checked, head: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-on').textContent } }, at.v);
+  must(after.top === at.top && after.same && after.focus && after.on && after.head === '1 picked', `after a tick: ${JSON.stringify({ ...after, before: at.top })}`);
+  await page.fill('.pk .ugf-q input', 'zzzz'); await settle(150);
+  must(JSON.stringify(await page.locator('.pk .ugp-e').allInnerTexts()) === JSON.stringify(['No match', 'No match', 'No match']), 'a search that hides every choice does not say "No match" in each group: ' + await page.locator('.pk .ugp-e').allInnerTexts());
+  await page.fill('.pk .ugf-q input', 'agricultural'); await settle(150);
+  const q = await page.evaluate(() => ({ h: document.querySelector('.pk').getBoundingClientRect().height, n: document.querySelectorAll('.pk .ugp-s[data-g="ind"] .ugp-r').length, top: document.querySelector('.pk .ugp-s[data-g="ind"] .ugp-list').scrollTop }));
+  must(Math.abs(q.h - h0) <= 1 && q.n === 3 && q.top === 0, `a search moved the dialog or kept the old scroll: ${JSON.stringify({ ...q, h0 })}`);
+  await page.fill('.pk .ugf-q input', ''); await settle(150);
+  must(await page.locator(`.pk .ugp-s[data-g="ind"] input[value="${at.v}"]`).isChecked() && await count('.pk .ugp-s[data-g="ind"] .ugp-r') === 58, 'the search lost the tick or the rows');
+  let bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, 'after the search: ' + bad.slice(0, 4).join(' | '));
+  const secH = () => page.evaluate(() => document.querySelector('.pk .ugp-s[data-g="sec"] .ugp-list').getBoundingClientRect().height);
+  for (const [vw, vh] of [[1096, 650], [390, 844], [1384, 440], [1384, 900]]) {
+    await page.setViewportSize({ width: vw, height: vh }); await settle(300);
+    bad = await uniBad('.pk.ugp-dlg'); must(!bad.length, `resized to ${vw} x ${vh}: ` + bad.slice(0, 4).join(' | '));
+    const lh = await secH();
+    if (vh === 440) must(lh < 255, `a 440 px window: the lists keep ${lh.toFixed(0)} px (the dialog must give way)`);
+    if (vh === 900) must(lh > 255, `back at 900 px the lists do not take their room back (${lh.toFixed(0)} px)`);
+  }
+});
+
+/* ---------- UNI3: the Universe dialog's one frame (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"), the same as
+   Broker P&L's (shared/uni-frame.ts; its check has the same steps and the same rule, FRAME_RULE): the head (a grip, the title
+   "Universe", "Drag to move" on a desktop, a close button at its right, 40 px) moves the dialog and keeps it inside the window;
+   the search at the input height (32 px) on the body's 12 px edges; the rule sentence under the groups, whole; the match line,
+   then Clear, Cancel and Apply as one set on one line at the right; Escape, × and Cancel close it and give the focus back to
+   the opener ---------- */
+const FRAME_RULE = { title: 'Universe', head: 40, search: 32, edge: 12, hint: 'Drag to move', rule: 'Picks in one group: any of them. Picks in two groups: both.', buttons: ['Clear', 'Cancel', 'Apply'] };
+const frameBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const q = s => d.querySelector(s), r = e => e.getBoundingClientRect(), dr = r(d), phone = innerWidth <= 640;
+  if (d.getAttribute('aria-label') !== R.title || d.getAttribute('role') !== 'dialog' || d.getAttribute('aria-modal') !== 'true') out.push('the dialog is not labelled ' + R.title);
+  const hd = q('.ugf-hd'), hr = r(hd), title = q('.ugf-hd b'), x = q('.ugf-hd .ugf-x'), grip = q('.ugf-hd .ugf-grip'), hint = q('.ugf-hd .ugf-hint');
+  if (Math.abs(hr.height - R.head) > 0.5) out.push(`the head is ${hr.height} px`);
+  if (title?.textContent !== R.title) out.push(`the title "${title?.textContent}"`);
+  if (!grip || r(grip).width < 4) out.push('no grip');
+  if (!x || x.getAttribute('aria-label') !== 'Close' || Math.abs(r(x).right - (hr.right - 6)) > 1.5) out.push('no close button at the head\'s right');
+  const hv = hint && getComputedStyle(hint).display !== 'none';
+  if (phone ? hv : !(hv && hint.textContent === R.hint)) out.push(`the hint ${hv ? 'shows' : 'is hidden'} at ${innerWidth} px`);
+  if (getComputedStyle(hd).cursor !== 'move') out.push('the head does not show it moves');
+  const sb = q('.ugf-q'), sr = r(sb), inp = q('.ugf-q input');
+  if (Math.abs(sr.height - R.search) > 0.5) out.push(`the search is ${sr.height} px tall, not ${R.search}`);
+  if (Math.abs(sr.left - dr.left - 1 - R.edge) > 0.6 || Math.abs(dr.right - 1 - sr.right - R.edge) > 0.6) out.push(`the search is not on the ${R.edge} px edges`);
+  if (!inp.placeholder || inp.getAttribute('aria-label') !== inp.placeholder) out.push('the search has no words');
+  const g = r(q('.ugp')), rule = q('.ugf-rule'), rr = r(rule);
+  if (rule?.textContent !== R.rule) out.push(`the rule sentence "${rule?.textContent}"`);
+  if (!(rr.top >= g.bottom - 0.5) || getComputedStyle(rule).display === 'none') out.push('the rule sentence is not under the groups');
+  if (rule.scrollWidth > rule.clientWidth + 0.5 || rr.right > dr.right - R.edge + 0.5) out.push('the rule sentence is cut');
+  const m = q('.ugf-m'), set = q('.ugf-b'), bs = [...set.querySelectorAll('button')], mr = r(m), br = r(set);
+  if (bs.map(b => b.textContent.replace(/ · .*$/, '')).join() !== R.buttons.join()) out.push(`the buttons ${bs.map(b => b.textContent)}`);
+  if (new Set(bs.map(b => Math.round(r(b).top))).size !== 1) out.push('the buttons are not on one line');
+  if (!bs.every(b => b.classList.contains('btn') && b.classList.contains('sm'))) out.push('a button of the set is not a small button (Clear a link?)');
+  if (Math.abs(dr.right - 1 - br.right - R.edge) > 0.6) out.push('the set does not end on the right edge');
+  if (!(br.top >= rr.bottom - 0.5)) out.push('the foot is not under the rule sentence');
+  if (mr.right > br.left + 0.5 && Math.abs(mr.top - br.top) < 4) out.push('the match line runs into the buttons');
+  // KS-36: a foot on two lines starts both at the dialog's edge (a phone: the buttons edge to edge on the second)
+  if (br.top > mr.bottom - 0.5 && (Math.abs(br.left - mr.left) > 0.6 || Math.abs(dr.left + 1 + R.edge - br.left) > 0.6)) out.push(`the foot's second line starts ${(br.left - mr.left).toFixed(1)} px from its first`);
+  if (m.scrollWidth > m.clientWidth + 0.5) out.push('the match line is cut');
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push('the dialog is not inside the window');
+  if (getComputedStyle(d).fontFamily.split(',')[0].replace(/"/g, '').trim() !== 'Inter') out.push('not in Inter');
+  return out;
+}, [sel, FRAME_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI3 the Universe dialog's frame at ${w} x ${h} ${theme}: the head (grip, Universe, ${FRAME_RULE.hint} on a desktop, × at its right, ${FRAME_RULE.head} px), the ${FRAME_RULE.search} px search, the rule sentence under the groups, the match line then Clear, Cancel and Apply on one line`, async () => {
+  await open(w, theme, { bars: true, h });
+  await page.click('#unib'); await settle(400);
+  let bad = await frameBad('.pk.ugf'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  if (SHOTS && w >= 1000) { await page.mouse.move(2, 2); await page.locator('.ugf .ugf-q input').evaluate(e => e.blur()); await settle(100); await page.locator('.ugf').screenshot({ path: join(SHOTS, `uni3-leaderboard-${w}-${theme}.png`) }) }
+  // a tick: Apply counts it, the match line follows
+  await page.locator('.ugf .ugp-s[data-g="sec"] .ugp-r input').first().check(); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · 1' && /\d+ of \d+ stocks match/.test(await text('.ugf .ugf-m')), 'after a tick: ' + await text('.ugf .ugf-f'));
+  bad = await frameBad('.pk.ugf'); must(!bad.length, 'after a tick: ' + bad.slice(0, 4).join(' | '));
+  await page.click('.ugf [data-ugf="clear"]'); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · all' && !(await page.locator('.ugf .ugp-r input:checked').count()), 'Clear did not clear the picks');
+});
+await step('UNI3 the Universe dialog moves by its head only, inside the window; Escape, × and Cancel close it and give the focus back to Universe', async () => {
+  await open(1440, 'light');
+  const box = () => page.evaluate(() => { const r = document.querySelector('.ugf').getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, W: innerWidth, H: innerHeight } });
+  await page.click('#unib'); await settle(400);
+  const b0 = await box(), hd = await page.locator('.ugf .ugf-hd').boundingBox();
+  must(Math.abs(b0.x - (b0.W - (b0.r - b0.x)) / 2) <= 1 && Math.abs(b0.y - (b0.H - (b0.b - b0.y)) / 2) <= 1, 'not centred: ' + JSON.stringify(b0));
+  await page.mouse.move(hd.x + 160, hd.y + 20); await page.mouse.down(); await page.mouse.move(hd.x - 40, hd.y - 60, { steps: 5 }); await page.mouse.up(); await settle(100);
+  const b1 = await box(); must(Math.abs(b1.x - (b0.x - 200)) <= 1 && Math.abs(b1.y - Math.max(8, b0.y - 80)) <= 1, `the head did not move it: ${JSON.stringify([b0, b1])}`);
+  const hd2 = await page.locator('.ugf .ugf-hd').boundingBox();
+  await page.mouse.move(hd2.x + 160, hd2.y + 20); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 4 }); await page.mouse.up(); await settle(100);
+  const b2 = await box(); must(b2.r <= b2.W - 8 + 1 && b2.b <= b2.H - 8 + 1, 'dragged out of the window: ' + JSON.stringify(b2));
+  // a press in the search, on the rule sentence or on a list never moves it
+  for (const sel of ['.ugf .ugf-q input', '.ugf .ugf-rule', '.ugf .ugp-s[data-g="ind"] .ugp-list']) {
+    const a = await box(), e = await page.locator(sel).boundingBox();
+    await page.mouse.move(e.x + 20, e.y + 8); await page.mouse.down(); await page.mouse.move(e.x + 140, e.y + 20, { steps: 4 }); await page.mouse.up(); await settle(80);   // inside the dialog (a release outside is a click outside)
+    const z = await box(); must(Math.abs(z.x - a.x) + Math.abs(z.y - a.y) < 1, `a press on ${sel} moved the dialog`);
+  }
+  for (const how of ['Escape', '×', 'Cancel']) {
+    if (how !== 'Escape') { await page.click('#unib'); await settle(300) }
+    if (how === 'Escape') await page.keyboard.press('Escape'); else await page.click(how === '×' ? '.ugf [data-ugf="close"]' : '.ugf [data-ugf="cancel"]');
+    await settle(150);
+    must(!(await count('.ugf')) && await page.evaluate(() => document.activeElement?.id === 'unib'), `${how} did not close and give the focus back`);
+  }
+  // Tab goes round inside the dialog
+  await page.click('#unib'); await settle(300);
+  for (let i = 0; i < 80; i++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.ugf')), 'Tab left the dialog');
+  await page.keyboard.press('Escape'); await settle(100);
+});
+
+await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }
 console.log(`\nall ${done.length} steps passed`);

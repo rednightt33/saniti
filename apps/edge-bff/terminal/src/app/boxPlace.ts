@@ -12,7 +12,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 /** a box's measure: `chrome` its height without the scrolling part, `natural` the height that shows all of it, `rows` the
     bottoms of its rows in the scrolling part's own coordinates */
 export interface BoxMetrics { chrome: number; natural: number; rows: number[] }
-export const BOX_M = 8, BOX_MIN_W = 320, BOX_MIN_H = 140, BOX_GAP_X = 12, NARROW_MIN_H = 96, NARROW_SHARE = 0.42;
+export const BOX_M = 8, BOX_MIN_W = 344, BOX_MIN_H = 140, BOX_GAP_X = 12, NARROW_MIN_H = 96, NARROW_SHARE = 0.42;
 
 /** a height that cuts the box (it scrolls) ends under its last whole row, when that leaves at least `min` (rounded to a
     whole pixel: the last row and the next one each cross the table's edge by half a pixel at most) */
@@ -35,6 +35,10 @@ export interface SpotIn {
   /** how many boxes take a default place (this one included; 1 when omitted), and their widths added up: on a narrow
       chart they share its foot; on a wide chart too narrow for them side by side, they share the pane's height */
   stack?: number; stackW?: number;
+  /** the lowest line the box may reach, in the chart's coordinates (default: the chart area's foot, H - BOX_M). UD452 d (the
+      user 2026-12-18, "Fix all a-d mockup"): the Broker Inventory box is drawn at its full length as the FA5 mockup, down to
+      the browser window's foot where the chart area is shorter than its rows; it scrolls only when the window has no room */
+  foot?: number;
 }
 /** the default place and height of a box, in the chart's coordinates */
 export function defaultSpot(s: SpotIn): Rect {
@@ -59,7 +63,8 @@ export function defaultSpot(s: SpotIn): Rect {
   /* UD171 (the user 2026-12-09: "loaders belum auto fit, ketika buka liat masih ada row paling bawah yang tertutup"): a box
      is as tall as its rows down to the chart area's foot, over the lower panes when the price pane is shorter than its
      rows (the box floats); it scrolls only when the chart area has no room left */
-  const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, H - BOX_M - y), share);
+  const foot = s.foot ?? H - BOX_M;
+  const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, foot - y), share);
   const right = W - axis - w - BOX_GAP_X;
   /* the user 2026-12-07 ("ketika di klik tidak exactly appear di tengah layar"; "5. OK": the middle of the chart area,
      the second beside the first, as tall as its rows up to the pane): a box opens in the middle of the price pane, as

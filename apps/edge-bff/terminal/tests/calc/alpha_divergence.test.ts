@@ -1,4 +1,4 @@
-// EXEC-PINE-INDICATORS (2026-11-23): the lab formula Alpha Divergence (the user's Pine v6 "Nic - Divergence Detector -
+// EXEC-PINE-INDICATORS (2026-11-23): the lab formula EDGE Divergence (the user's Pine v6 "Nic - Divergence Detector -
 // Swing Comparison") against a second implementation written here with the Pine's own variable names, bar by bar, in
 // both swing modes; the outputs dated on the confirmation (the Screener's and the Backtest's, the user's "1-4 OK"); the
 // Terminal's drawing (labels on the swing candles, divergence lines, the active BUY A level, the background ranges),
@@ -66,7 +66,7 @@ function pine(B: ReturnType<typeof bars>, usePriceExtreme: boolean) {
 }
 
 const B = bars(1600);
-describe('Alpha Divergence (lab)', () => {
+describe('EDGE Divergence (lab)', () => {
   for (const [mode, price] of [['Original (SMI extreme)', false], ['Proposed (Price extreme)', true]] as const) {
     it(`${mode}: BULL DIV, BEAR DIV, BUY A and the swing levels equal the Pine on every bar`, () => {
       const o = F.alpha_divergence(B as any, { swing_mode: mode }) as Record<string, N[]>, r = pine(B, price);

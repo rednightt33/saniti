@@ -1,0 +1,17 @@
+{
+  "name": "edge-alerts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE Alerts page (EXEC-TERMINAL-ALERTS A8, the user 2026-12-17: \"alert own page\"; ALERTS_PAGE_MOCKUP.html, \"Sudah OK\"): every alert of the account made in the Terminal, its log and the notification settings, read and written through /api/v1/alerts (app/alerts.py). The page computes no figure.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && vite build --mode lab",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "vitest": "3.2.4"
+  }
+}

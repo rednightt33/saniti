@@ -221,10 +221,10 @@ def test_the_tab_is_released_and_its_capabilities_are_the_overviews(store):
     assert releases.tab_stage('sector') == releases.RELEASED
     rows = {r['capability_key']: r for r in db(store, "SELECT capability_key, kind, data_scope, display_name, means "
                                                       "FROM edge_bff.capabilities WHERE starts_with(capability_key, 'sector.')")}
-    assert set(rows) == {'sector.view', 'sector.example'}
+    assert set(rows) == {'sector.view', 'sector.example', 'sector.teaser'}       # the teaser: 20261215_051
     assert all(r['kind'] == 'flag' and r['data_scope'] is None for r in rows.values())
     assert rows['sector.view']['display_name'] == 'Sector Analysis'
-    assert 'five tabs' in rows['sector.example']['means']
+    assert 'cover' in rows['sector.example']['means']              # 20261215_051 (EXEC-SYNC-15DES step 3)
     held = {(r['plan_key'], r['capability_key']) for r in db(
         store, "SELECT plan_key, capability_key FROM edge_bff.plan_capabilities WHERE starts_with(capability_key, 'sector.') "
                "AND value = 'true'::jsonb")}
@@ -262,7 +262,9 @@ def test_the_migration_refuses_a_second_run_and_its_rollback_block_runs_as_writt
     with psycopg.connect(database) as c:
         before = c.execute('SELECT count(*) FROM edge_bff.capabilities').fetchone()[0]
         c.execute(body)
-        assert c.execute("SELECT count(*) FROM edge_bff.capabilities WHERE starts_with(capability_key, 'sector.')").fetchone()[0] == 0
+        # the tab's teaser is 20261215_051's, whose own rollback block removes it
+        assert c.execute("SELECT count(*) FROM edge_bff.capabilities WHERE starts_with(capability_key, 'sector.') "
+                         "AND capability_key <> 'sector.teaser'").fetchone()[0] == 0
         assert c.execute("SELECT count(*) FROM edge_bff.plan_capabilities WHERE starts_with(capability_key, 'sector.')").fetchone()[0] == 0
         assert c.execute('SELECT count(*) FROM edge_bff.capabilities').fetchone()[0] == before - 2
         c.rollback()
@@ -456,9 +458,9 @@ def test_the_shell_names_the_tab_in_its_rail_routes_labels_and_frames():
     page = SHELL.read_text()
     assert ('[[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], '
             '[EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"]') in page
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard"];' in page   # + EXEC-CORP-ACTION F4
+    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];' in page   # + EXEC-CORP-ACTION F4
     assert '"/sector":"sector"' in page and '{path:"/sector", names:["sector"], auth:true, title:"sector"}' in page
-    assert '"radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)' in page
+    assert '"radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)' in page
     assert 'src: "/sector-app/"' in page and 'navSector:' in page
     labels = (ROOT / 'static' / 'edge-labels.js').read_text()
     assert 'sector: { nav:"Sector Analysis", frameTitle:"Sector analysis" }' in labels
@@ -556,7 +558,7 @@ def test_a_phone_reaches_sector_analysis_through_the_pages_menu(settings, store,
 def test_a_visitor_gets_the_example_frame_under_its_note_and_the_sign_in_box(guests, store, sector_api, monkeypatch, tmp_path):
     """Decision J in the shell (static/edge-app.js ExampleTabPage, LockedDialog): a visitor opening /sector gets the page
     in its frame with ?example=1 under the note naming the example's day, read from /api/v1/examples/sector only; when
-    the page asks for the box (a click on any control but its five tabs: the page's own lockOnly) the shell opens "Sign in
+    the page asks for the box (any press: the page is a cover, shared/example-view.ts coverOnly) the shell opens "Sign in
     to open Sector Analysis". The probe stands in for the page: it reads the example's index and posts the box's message."""
     playwright = chromium_or_skip()
     from test_screener import serve

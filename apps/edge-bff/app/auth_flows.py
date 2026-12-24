@@ -43,7 +43,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg import errors as pg_errors
 
-from . import email_texts, hooks, mfa, passwords, releases
+from . import email_texts, hooks, mfa, notices, passwords, releases
 from .accounts import ACCOUNT_SESSIONS, EMAIL, EMAIL_MAX, RESERVED_USERNAMES, USERNAME, AccountStore, new_owner_key
 from .errors import Refusal
 from .mailer import OutboxStore, enqueue
@@ -416,7 +416,10 @@ class FlowStore:
             # the verifier this browser set (the A2 fix: the browser that finished the registration gets its device token)
             verifier = c.execute('''SELECT verifier FROM edge_bff.identities WHERE user_id=%s AND provider='password' ''',
                                  (user['user_id'],)).fetchone()
-            return 'ok', {**active, 'verifier': verifier['verifier'] if verifier else None}
+            # EXEC-SYNC-15DES: the admins are told of the new account (app/notices.py): its row and their emails in this
+            # transaction, inside a savepoint, so a notice that cannot be written never stops the registration
+            notice = notices.registered(c, self.settings, user['user_id'])
+            return 'ok', {**active, 'verifier': verifier['verifier'] if verifier else None, 'notice_id': notice}
 
     def resend(self, email, purpose, ip, registration=None, binding=None, device_token=None):
         """A new code for this browser's pending registration (register) or for an active account (reset), within the
@@ -626,6 +629,7 @@ class FlowStore:
 class AuthFlows:
     def __init__(self, settings, store, auth, throttle, sender=None, pwned_fetch=None, password_work=None):
         self.settings, self.auth, self.throttle, self.sender = settings, auth, throttle, sender
+        self.notices = None                    # app/notices.Notices, set by main.py (the admins' notices)
         self.store = FlowStore(settings, store, throttle)
         self.outbox = OutboxStore(store)
         self.pwned_fetch = pwned_fetch          # tests replace the range API
@@ -845,6 +849,8 @@ class AuthFlows:
                 raise Refusal(409, 'USERNAME_TAKEN', {'fields': ['username']})
             if outcome != 'ok':
                 raise code_refusal(outcome, found)
+            if self.notices is not None:
+                self.notices.after_commit(found.get('notice_id'))      # its Telegram summary, in the background
             token = secrets.token_hex(32)
             await asyncio.to_thread(auth.accounts.create_session, token_hash(token), found, settings.session_seconds,
                                     self.throttle.key_hash(SIGNIN_IP, client_address(request)))

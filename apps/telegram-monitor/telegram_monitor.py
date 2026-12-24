@@ -67,12 +67,30 @@ BASIS_SOURCE = "Broker_Basis_Report"
 # character; sent as plain text, as every message here). The description, the images and the addresses never come here:
 # they are in the admins' email and on the admin page.
 SUPPORT_SOURCE = "EDGE_Support"
+# EXEC-SYNC-15DES (the user, 2026-12-15: a registration should tell the admin, each one and a daily summary): edge-bff
+# reports each notice about an account after its commit (apps/edge-bff/app/notices.py, telegram_details). It is opened
+# by edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape parse_edge_account
+# checks: the notice's number, enumerations, a username, a date and counts. A name, an address or a phone never comes
+# here: they are in the admins' email.
+ACCOUNT_SOURCE = "EDGE_Account"
+# EXEC-ALERT-LINE-GAP step 7 (the user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila melewati
+# anggaran"; ERRORS D2-02: nobody read the worker's live_source): edge-bff's watcher of the alert worker's /health
+# (apps/edge-bff/app/alert_health.py, the beta's only, so one message per event) reports the worker over its time budget
+# three readings in a row, the live price source unreadable for five minutes, and the return to normal. It is opened by
+# edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape
+# parse_alert_worker_health checks: an enumeration, the site, a time and numbers, never free text.
+ALERT_HEALTH_SOURCE = "Alert_Worker_Health"
+# the sources TELEGRAM_SUPPORT_SECRET opens (the secret only edge-bff holds); TELEGRAM_NOTIFY_SECRET opens every other
+EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE, ALERT_HEALTH_SOURCE})
 # EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
 # tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
 # Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
 # counts come with the request, accepted only in the fixed shape parse_redis_check checks: dates, counts per timeframe,
 # tickers, enumerations and an error class, never free text.
 REDIS_CHECK_SOURCE = "IDX_Redis_Check"
+# EXEC-IDX-REDIS-PILOT tahap 2 ("worker diam > 60 s di jam bursa"): idx-redis-worker's watch, a notice when its feed falls
+# silent in a session of the exchange and when it comes back (idx_redis_worker.silence_event)
+REDIS_WATCH_SOURCE = "IDX_Redis_Watch"
 PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
@@ -84,7 +102,8 @@ mutation RunCronNow($input: DeploymentInstanceExecutionCreateInput!) {
 SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT_SOURCE, FRESHNESS_SOURCE, HEALTH_SOURCE,
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
-                                                REDIS_CHECK_SOURCE}
+                                                REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
+                                                ALERT_HEALTH_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -335,7 +354,7 @@ HEALTH_ID = re.compile(r"^terminal-publish-(manual-)?\d{4}-\d{2}-\d{2}-\d{4}(-sl
 HEALTH_STAGES = {
     "connect": "koneksi database", "start": "persiapan", "plan": "perencanaan", "files": "menulis file data",
     "packs": "menulis paket harga", "intraday": "menulis harga intraday", "xsection": "file Screener", "radar": "file Radar", "overview": "file Overview", "watchlist": "file Watchlist", "sector": "file Sector Analysis", "corp_actions": "file Corporate Actions", "broker_pnl": "file Broker P&L",
-    "leaderboard": "file Leaderboard",
+    "leaderboard": "file Leaderboard", "edge_algo": "EDGE algo (anggota dan file per saham)",
     "manifests": "menulis daftar isi",
     "refs": "file referensi", "state": "menulis state.json", "cleanup": "bersih-bersih",
     "loaders": "menunggu cron data selesai menulis",
@@ -572,6 +591,55 @@ def parse_redis_check(execution_id: str, details: object) -> RedisCheckReport:
     return RedisCheckReport(execution_id, bool(match.group(1)), session, run_time, error,
                             {tf: dict(timeframes[tf]) for tf in REDIS_CHECK_TIMEFRAMES if tf in timeframes},
                             tuple(items), details["more_items"])
+
+
+REDIS_WATCH_ID = re.compile(r"^idx-redis-watch-(silent|resumed)-(\d{4}-\d{2}-\d{2})-(\d{4})$")
+CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+
+
+@dataclass(frozen=True)
+class RedisWatchNotice:
+    execution_id: str
+    event: str
+    at: datetime
+    last_frame: str
+    silent_s: int
+    sockets_open: int
+    sockets_planned: int
+    reconnects: int
+
+
+def parse_redis_watch(execution_id: str, details: object) -> RedisWatchNotice:
+    """idx-redis-worker's watch notice (idx_redis_worker.watch_details), checked field by field; else a ValueError (400)."""
+    match = REDIS_WATCH_ID.fullmatch(execution_id)
+    keys = {"event", "at", "last_frame", "silent_s", "sockets_open", "sockets_planned", "reconnects"}
+    if not match or not isinstance(details, dict) or set(details) != keys or details["event"] != match.group(1):
+        raise ValueError("invalid redis watch notice")
+    whole = lambda v, top: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= top
+    try:
+        at = datetime.strptime(str(details["at"]), "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+    except ValueError:
+        raise ValueError("invalid redis watch notice time") from None
+    if (at.date().isoformat() != match.group(2) or at.strftime("%H%M") != match.group(3)
+            or not (isinstance(details["last_frame"], str) and CLOCK.fullmatch(details["last_frame"]))
+            or not whole(details["silent_s"], 7 * 86400) or not whole(details["sockets_open"], 10_000)
+            or not whole(details["sockets_planned"], 10_000) or not whole(details["reconnects"], 10_000_000)):
+        raise ValueError("invalid redis watch notice detail")
+    return RedisWatchNotice(execution_id, details["event"], at, details["last_frame"], details["silent_s"],
+                            details["sockets_open"], details["sockets_planned"], details["reconnects"])
+
+
+def build_redis_watch_message(notice: RedisWatchNotice) -> str:
+    when = notice.at.strftime("%a %d %b %Y %H:%M:%S")
+    sockets = f"{notice.sockets_open} dari {notice.sockets_planned} koneksi TradingView terbuka, {notice.reconnects} sambung ulang"
+    if notice.event == "silent":
+        minutes = max(1, round(notice.silent_s / 60))
+        return (f"⚠️ Harga tertunda 10 menit (Redis) berhenti di jam bursa — {when} WIB\n"
+                f"Tidak ada data dari TradingView sejak {notice.last_frame} WIB (sekitar {minutes} menit). {sockets}.\n"
+                "Grafik Terminal tetap menampilkan harga tersimpan; badge harga hari ini berhenti. "
+                "Lihat log layanan idx-redis-worker di Railway.")
+    return (f"✅ Harga tertunda 10 menit (Redis) mengalir lagi — {when} WIB\n"
+            f"Data terakhir {notice.last_frame} WIB. {sockets}.")
 
 
 def build_redis_check_message(report: RedisCheckReport) -> str:
@@ -997,6 +1065,185 @@ def build_support_message(notice: SupportNotice) -> str:
     if notice.link:
         lines.append(notice.link)
     return "\n".join(lines)
+
+
+ACCOUNT_ID = re.compile(r"^account-([1-9][0-9]{0,17})$")
+ACCOUNT_KINDS = ("registration", "registration_digest")   # apps/edge-bff/app/notices.py KINDS
+ACCOUNT_COUNT_MAX = 10_000_000
+
+
+@dataclass(frozen=True)
+class AccountNotice:
+    execution_id: str
+    notice_id: int
+    site: str
+    kind: str
+    username: str
+    date: str
+    count: int
+    total: int
+
+
+def parse_edge_account(execution_id: str, details: object) -> AccountNotice:
+    """edge-bff's summary of one notice about an account, checked field by field; anything else is a ValueError (400)."""
+    match = ACCOUNT_ID.fullmatch(execution_id)
+    keys = ("notice_id", "site", "kind", "username", "date", "count", "total")
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid account notice")
+    notice, site, kind, username, date, count, total = (details[k] for k in keys)
+    if isinstance(notice, bool) or not isinstance(notice, int) or str(notice) != match.group(1):
+        raise ValueError("invalid account notice")
+    if site not in SUPPORT_SITES or kind not in ACCOUNT_KINDS:
+        raise ValueError("invalid account notice")
+    if not isinstance(username, str) or not (username == "" or SUPPORT_USERNAME.fullmatch(username)):
+        raise ValueError("invalid account username")
+    if kind == "registration_digest" and username:
+        raise ValueError("invalid account username")
+    if not isinstance(date, str) or not _iso_day(date):
+        raise ValueError("invalid account date")
+    for value in (count, total):
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= ACCOUNT_COUNT_MAX:
+            raise ValueError("invalid account count")
+    if count < 1 or (kind == "registration" and count != 1):
+        raise ValueError("invalid account count")
+    return AccountNotice(execution_id, notice, site, kind, username, date, count, total)
+
+
+def build_account_message(notice: AccountNotice) -> str:
+    if notice.kind == "registration":
+        lines = [f"🆕 Akun baru terdaftar (situs {notice.site})",
+                 f"Nama pengguna: {notice.username or 'belum ada'}",
+                 f"Tanggal: {notice.date}",
+                 f"Total akun aktif: {notice.total}",
+                 "Nama, email dan telepon ada di email admin."]
+    else:
+        lines = [f"📊 Ringkasan pendaftaran {notice.date} (situs {notice.site})",
+                 f"Akun baru hari itu: {notice.count}",
+                 f"Total akun aktif: {notice.total}",
+                 "Daftarnya ada di email admin."]
+    return "\n".join(lines)
+
+
+ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|stalled|down|stale|files|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05)
+ALERT_HEALTH_EVENTS = ("slow", "live", "stalled", "down", "stale", "files", "normal")
+ALERT_HEALTH_MINUTES_MAX = 10_000_000
+ALERT_HEALTH_BUDGET_MS = (100, 300_000)                     # apps/alert-worker/src/config.ts ALERT_CYCLE_BUDGET_MS bounds
+ALERT_HEALTH_COUNT_MAX = 10_000_000
+ALERT_HEALTH_MS_MAX = 86_400_000                            # one reading longer than a day is not a reading
+
+
+@dataclass(frozen=True)
+class AlertWorkerHealth:
+    execution_id: str
+    site: str
+    event: str
+    at: datetime
+    slow_cycles: int
+    budget_ms: int | None
+    last_ms: int | None
+    alerts: int | None
+    live_failing: bool
+    live_since: datetime | None
+    minutes: int | None = None          # how long a stalled, down, stale or files condition has lasted (r2)
+
+
+def parse_alert_worker_health(execution_id: str, details: object) -> AlertWorkerHealth:
+    """edge-bff's report of the alert worker's health (app/alert_health.py telegram_details), checked field by field;
+    anything else is a ValueError (400). The id names the site, the event and the time (WIB) the details carry."""
+    match = ALERT_HEALTH_ID.fullmatch(execution_id)
+    keys = ("event", "site", "at", "slow_cycles", "budget_ms", "last_ms", "alerts", "live_failing", "live_since", "minutes")
+    # a sender before check round r2 has no "minutes": read as None
+    if isinstance(details, dict) and "minutes" not in details:
+        details = {**details, "minutes": None}
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid alert worker health")
+    event, site, at, slow, budget, last, alerts, failing, since, minutes = (details[k] for k in keys)
+    if site != match.group(1) or event != match.group(2):
+        raise ValueError("invalid alert worker health")
+
+    def moment(value: object) -> datetime:
+        if not isinstance(value, str):
+            raise ValueError("invalid alert worker health time")
+        try:
+            return datetime.strptime(value, "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+        except ValueError:
+            raise ValueError("invalid alert worker health time") from None
+
+    when = moment(at)
+    if when.date().isoformat() != match.group(3) or when.strftime("%H%M%S") != match.group(4):
+        raise ValueError("invalid alert worker health time")
+    live_since = None if since is None else moment(since)
+    whole = lambda v, top: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= top
+    maybe = lambda v, top: v is None or whole(v, top)
+    if (not whole(slow, ALERT_HEALTH_COUNT_MAX) or not isinstance(failing, bool)
+            or not (budget is None or (whole(budget, ALERT_HEALTH_BUDGET_MS[1]) and budget >= ALERT_HEALTH_BUDGET_MS[0]))
+            or not maybe(last, ALERT_HEALTH_MS_MAX) or not maybe(alerts, ALERT_HEALTH_COUNT_MAX)
+            or (live_since is not None and (not failing or live_since > when))
+            or not maybe(minutes, ALERT_HEALTH_MINUTES_MAX)):
+        raise ValueError("invalid alert worker health detail")
+    # each event's own facts: over the budget with a reading to show; the live source failing; both clear
+    if ((event == "slow" and not (slow >= 1 and budget is not None and last is not None and last > budget
+                                  and alerts is not None))
+            or (event == "live" and not failing) or (event == "normal" and (failing or slow != 0))
+            or (event in ("stalled", "down", "stale", "files") and not (isinstance(minutes, int) and minutes >= 1))):
+        raise ValueError("invalid alert worker health detail")
+    return AlertWorkerHealth(execution_id, site, event, when, slow, budget, last, alerts, failing, live_since, minutes)
+
+
+def _seconds_id(ms: int) -> str:
+    """Milliseconds as seconds, Indonesian writing, one decimal at most: 6234 -> '6,2', 5000 -> '5'."""
+    text = f"{ms / 1000:.1f}"
+    return (text[:-2] if text.endswith(".0") else text).replace(".", ",")
+
+
+def _count_id(n: int) -> str:
+    """A count, Indonesian writing: 10000 -> '10.000'."""
+    return f"{n:,}".replace(",", ".")
+
+
+def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
+    where = f"Dicek oleh EDGE situs {health.site}, {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
+    if health.event == "slow":
+        return (f"⚠️ Alert worker lambat: {health.slow_cycles} putaran berturut-turut di atas "
+                f"{_seconds_id(health.budget_ms)} dtk (terakhir {_seconds_id(health.last_ms)} dtk, "
+                f"{_count_id(health.alerts)} alert)\n"
+                f"Alert tetap dibaca, tetapi bisa berbunyi terlambat. {where} "
+                "Lihat log layanan alert-worker di Railway (alert_cycle_over_budget).")
+    if health.event == "live":
+        if health.live_since is None:
+            head = "⚠️ Sumber harga live tidak terbaca sejak alert worker mulai"
+        else:
+            clock = health.live_since.strftime("%H:%M" if health.live_since.date() == health.at.date() else "%d %b %H:%M")
+            minutes = max(1, round((health.at - health.live_since).total_seconds() / 60))
+            span = f"{minutes} menit" if minutes < 120 else f"{round(minutes / 60)} jam"
+            head = f"⚠️ Sumber harga live tidak terbaca sejak {clock} WIB (sekitar {span})"
+        return (f"{head}\nSampai terbaca lagi, alert hanya membaca bar yang sudah terbit (tanpa bar live dari Redis). "
+                f"{where} Lihat log layanan alert-worker (alert_live_unreadable) dan idx-redis-worker di Railway.")
+    span = (lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam")(health.minutes or 1)
+    if health.event == "stalled":
+        return (f"⚠️ Alert worker macet: tidak ada putaran baca yang selesai selama {span}\n"
+                "Selama itu tidak ada alert yang dibaca. Bila macet sampai 10 menit, worker berhenti sendiri dan dijalankan "
+                f"lagi oleh Railway, lalu bar yang terlewat dibaca menyusul. {where} Lihat log layanan alert-worker di Railway "
+                "(alert_cycle_stuck).")
+    if health.event == "down":
+        return (f"🔴 Alert worker tidak bisa dihubungi sejak sekitar {span}\n"
+                f"Selama itu tidak ada alert yang dibaca. {where} Lihat status dan log layanan alert-worker di Railway.")
+    if health.event == "stale":
+        return (f"⚠️ Harga live berhenti diperbarui: bar live terbaru sudah {span} lalu, di jam bursa\n"
+                "Alert harga membaca harga yang tidak bergerak sampai harga live masuk lagi. "
+                f"{where} Lihat layanan idx-redis-worker di Railway.")
+    if health.event == "files":
+        return (f"⚠️ Data terbit (terminal-api) tidak terbaca sejak sekitar {span}\n"
+                "Alert membaca data terakhir yang tersimpan; bar dan data broker baru belum masuk. "
+                f"{where} Lihat log layanan alert-worker (alert_files_unreadable) dan terminal-api di Railway.")
+    line = "Sumber harga live tidak bermasalah."
+    if health.last_ms is not None:
+        inside = ([f"anggaran {_seconds_id(health.budget_ms)} dtk"] if health.budget_ms is not None else []) + (
+            [f"{_count_id(health.alerts)} alert"] if health.alerts is not None else [])
+        line = (f"Putaran terakhir {_seconds_id(health.last_ms)} dtk" + (f" ({', '.join(inside)})" if inside else "")
+                + "; sumber harga live tidak bermasalah.")
+    return f"✅ Alert worker normal lagi\n{line} {where}"
 
 
 LOADER_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
@@ -1703,8 +1950,14 @@ class TelegramMonitor:
             health = parse_broker_basis(execution_id, details)
         if source_table == SUPPORT_SOURCE:
             health = parse_edge_support(execution_id, details)
+        if source_table == ACCOUNT_SOURCE:
+            health = parse_edge_account(execution_id, details)
         if source_table == REDIS_CHECK_SOURCE:
             health = parse_redis_check(execution_id, details)
+        if source_table == REDIS_WATCH_SOURCE:
+            health = parse_redis_watch(execution_id, details)
+        if source_table == ALERT_HEALTH_SOURCE:
+            health = parse_alert_worker_health(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -1770,8 +2023,15 @@ class TelegramMonitor:
                         message_ids.append(self.send_message(self.token, self.chat_id, message))
                 elif isinstance(summary, SupportNotice):         # Phase 4: each support message, once per ticket
                     message_ids.append(self.send_message(self.token, self.chat_id, build_support_message(summary)))
+                elif isinstance(summary, AccountNotice):         # EXEC-SYNC-15DES: each notice about an account, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_account_message(summary)))
                 elif isinstance(summary, RedisCheckReport):      # the worker sends a scheduled one only with a finding
                     message_ids.append(self.send_message(self.token, self.chat_id, build_redis_check_message(summary)))
+                elif isinstance(summary, RedisWatchNotice):      # each silence and each return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_redis_watch_message(summary)))
+                elif isinstance(summary, AlertWorkerHealth):     # EXEC-ALERT-LINE-GAP step 7: each warning and return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id,
+                                                         build_alert_worker_health_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):
@@ -1819,12 +2079,13 @@ def same_secret(supplied: str, expected: str) -> bool:
 
 
 def secret_opens(supplied: str, notify_secret: str, support_secret: str) -> Callable[[str], bool] | None:
-    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but EDGE_Support,
-    the support secret EDGE_Support only (Phase 4; an unset support secret opens nothing)."""
+    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but edge-bff's
+    (EDGE_BFF_SOURCES: EDGE_Support, EDGE_Account, Alert_Worker_Health), the support secret those only (Phase 4,
+    EXEC-SYNC-15DES, EXEC-ALERT-LINE-GAP step 7; an unset support secret opens nothing)."""
     if same_secret(supplied, notify_secret):
-        return lambda source: source != SUPPORT_SOURCE
+        return lambda source: source not in EDGE_BFF_SOURCES
     if same_secret(supplied, support_secret):
-        return lambda source: source == SUPPORT_SOURCE
+        return lambda source: source in EDGE_BFF_SOURCES
     return None
 
 

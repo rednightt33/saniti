@@ -83,14 +83,21 @@ export function shipPage() {
   shipped = { body:document.body.innerHTML, bodyAttrs:attrsOf(document.body), root:attrsOf(document.documentElement) };
 }
 export const pageShipped = () => shipped !== null;
+/* EXEC-TERMINAL-REFINE R25 (UD292): attributes of <html> that a module living as long as the page writes, not a life:
+   shared/focus-modality.ts's data-modality (the kind of the last input: the grey keyboard ring shows for the keyboard
+   only). Its listeners are not the life's (main.ts loads it before trackLives), so a switch keeps what it last wrote, as
+   its next input would write it again after a reload. */
+export const PAGE_ATTRS: readonly string[] = ['data-modality'];
 /** <body> and <html> as a reload leaves them before the sections start; `carry`: <html> classes kept if present */
 export function restorePage(carry: readonly string[] = []) {
   if (!shipped) throw new Error('Terminal: the page was not kept at boot');
   const root = document.documentElement, kept = carry.filter(c => root.classList.contains(c));
+  const pageLong = PAGE_ATTRS.map(n => [n, root.getAttribute(n)] as const);
   document.body.innerHTML = shipped.body;
   restoreAttrs(document.body, shipped.bodyAttrs);
   restoreAttrs(root, shipped.root);
   kept.forEach(c => root.classList.add(c));
+  for (const [n, v] of pageLong) { if (v === null) root.removeAttribute(n); else root.setAttribute(n, v) }
 }
 
 /** end the life: listeners off, observers disconnected, timers cleared, charts removed, module state reset */

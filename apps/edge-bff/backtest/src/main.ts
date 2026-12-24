@@ -5,6 +5,8 @@ import '@edge-lab';
 import '../../shared/example-storage.ts';       // 3e: next (after the lab module, 3f), so an example keeps nothing of the browser (ERRORS M527)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows (after the storage module: tests/test_example_storage.py)
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
+import '../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import './styles/backtest.css';
 import '../../terminal/src/styles/spin.css';   // EXEC-BACKTEST-SPIN: the loading ring every rack page shares
 import './styles/design.css';                  // Tahap D: the user's design file (decision 2a), over the page's own styles

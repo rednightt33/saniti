@@ -12,7 +12,7 @@ import * as G from '../../scripts/build-screener-registry.mjs';
 import { ScreenerError } from '../../src/core/errors.ts';
 import { resolveSeries, tickerCalc } from '../../src/core/metrics.ts';
 import {
-  IMPLEMENTED_PATTERNS, bandPosition, change, lag, ma, patternSignal, pctDistance, ratio, resolveSignal, resolveTransform,
+  IMPLEMENTED_PATTERNS, bandPosition, change, gap, lag, ma, patternSignal, pctDistance, ratio, resolveSignal, resolveTransform,
   risingRun, rollingMax, rollingMin, vsIndex,
 } from '../../src/core/transforms.ts';
 import { OPTS, synth } from './helpers.ts';
@@ -64,6 +64,31 @@ describe('arithmetic', () => {
     expect(() => rollingMax([1], 0)).toThrow(RangeError);
     expect(() => lag([1], 1.5)).toThrow(RangeError);
   });
+  /* EXEC-ALERT-LINE-GAP (the user 2026-12-18, UD464): the alerts' Above By / Below By are VALUE tests of gap */
+  it('gap: price base - x; pct (base / x - 1) x 100; sd (base - x) / the root mean square of (close - x) over the N sessions before t; null where an input is missing, x is 0 (pct), fewer than 2 sessions or a zero spread (sd)', () => {
+    const close = [10, 12, 9, 11, 14], x = [10, 10, 10, 10, 10], low = [9, 11, 8, 10, 12];
+    expect(gap([110, 90, null, 5], [100, 100, 100, null], [0, 0, 0, 0], 'price', 5)).toEqual([10, -10, null, null]);
+    expect(gap([110, 90, 5, 7], [100, 100, 0, null], [0, 0, 0, 0], 'pct', 5)).toEqual([expect.closeTo(10, 12), expect.closeTo(-10, 12), null, null]);
+    // N = 3, by hand: t = 0 and 1 hold fewer than 2 earlier sessions; t = 2 reads close - x = (0, 2), S = sqrt(4 / 2);
+    // t = 3 reads (0, 2, -1), S = sqrt(5 / 3); t = 4 reads (2, -1, 1), S = sqrt(6 / 3): bar t itself never
+    expect(gap(close, x, close, 'sd', 3)).toEqual([null, null, expect.closeTo(-1 / Math.sqrt(2), 12), expect.closeTo(1 / Math.sqrt(5 / 3), 12), expect.closeTo(4 / Math.sqrt(2), 12)]);
+    // base low: the low is compared, the spread still reads the close (the low's own spread at t = 4 would be sqrt(5 / 3))
+    expect(gap(low, x, close, 'sd', 3)[4]).toBeCloseTo(2 / Math.sqrt(2), 12);
+    // a session without the line drops out of the window (t = 2: one session left, missing; t = 3: (0, -1), S = sqrt(1 / 2))
+    expect(gap(close, [10, null, 10, 10, 10], close, 'sd', 3).slice(2, 4)).toEqual([null, expect.closeTo(1 / Math.sqrt(0.5), 12)]);
+    // the price sat on the line over the whole window: the spread is 0, so missing, never a huge value
+    expect(gap([10, 10, 10, 13], [10, 10, 10, 10], [10, 10, 10, 10], 'sd', 3)).toEqual([null, null, null, null]);
+    // base or x missing at t
+    expect(gap([9, 11, 8, 10, null], x, close, 'sd', 3)[4]).toBe(null);
+    expect(gap(low, [10, 10, 10, 10, null], close, 'sd', 3)[4]).toBe(null);
+    expect(() => gap([1], [1], [1], 'sd', 1)).toThrow(RangeError);
+  });
+  it('gap sd reads the N sessions before t, never t itself or a later bar: moving one close moves only the N values after it', () => {
+    const n = 4, x = Array.from({ length: 40 }, (_, i) => 100 + Math.sin(i / 3) * 5), close = x.map((v, i) => v + Math.cos(i * 1.7) * 3), low = close.map(c => c - 1);
+    const k = 20, moved = close.slice(); moved[k] += 7;
+    const a = gap(low, x, close, 'sd', n), b = gap(low, x, moved, 'sd', n);
+    for (let t = 0; t < x.length; t++) expect([t, b[t] === a[t]]).toEqual([t, t <= k || t > k + n]);
+  });
 });
 
 describe('transform references', () => {
@@ -71,7 +96,7 @@ describe('transform references', () => {
     const a = resolveTransform({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', output: 'obv' } }, 'm', OPTS);
     const b = resolveTransform({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', output: 'obv', params: {} }, args: { ma: 'EMA', length: 20 } }, 'm', OPTS);
     expect(a.key).toBe(b.key);
-    expect(a.ref).toEqual({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: {}, output: 'obv' }, args: { ma: 'EMA', length: 20 } });
+    expect(a.ref).toEqual({ kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: { ma_type: 'SMA', ma_length: 14, bb_mult: 2 }, output: 'obv' }, args: { ma: 'EMA', length: 20 } });
     expect([a.historyClass, a.comparableWith, a.unit]).toEqual(['cumulative', null, 'volume']);   // OBV is a volume quantity, not a level (scaling probe)
   });
   it('computes on the full series: hi52 = pct_distance(rolling_max(high, 252)) equals (close / 252-bar high - 1) x 100', () => {
@@ -104,6 +129,43 @@ describe('transform references', () => {
     const e3 = refusal(() => resolveSeries({ kind: 'transform', fn: 'pct_distance', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' } }, 'm', OPTS));
     expect([e3.code, e3.field]).toEqual(['INVALID_CONDITION', 'm.of']);
     expect(refusal(() => resolveSeries({ kind: 'transform', fn: 'vs_index', of: { kind: 'price', field: 'high' } }, 'm', OPTS)).field).toBe('m.of');
+  });
+  it('gap: its arguments complete, the unit of each, its inputs; pct of the close is pct_distance bit for bit; every unit and price equals the arithmetic on the line and sd a brute-force reading', () => {
+    const sma = { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 20 } } as const;
+    const line = resolveSeries(sma, 'm', OPTS).full(T) as (number | null)[];
+    const r = resolveSeries({ kind: 'transform', fn: 'gap', of: sma }, 'm', OPTS);
+    expect((r.ref as any).args).toEqual({ unit: 'pct', base: 'close', length: 20 });
+    expect(r.key).toBe(resolveSeries({ kind: 'transform', fn: 'gap', of: sma, args: { unit: 'pct', base: 'close', length: 20 } }, 'm', OPTS).key);
+    expect([r.unit, r.historyClass, r.comparableWith, r.compareLag, r.inputs]).toEqual(['percent', 'window', null, { gt: 0, lt: 0 }, ['C']]);
+    expect(r.full(T)).toEqual(pctDistance(B.C, line));
+    const price = { close: B.C, high: B.H, low: B.L, open: B.O };
+    for (const unit of ['price', 'pct', 'sd'] as const) for (const base of ['close', 'high', 'low', 'open'] as const) {
+      const g = resolveSeries({ kind: 'transform', fn: 'gap', of: sma, args: { unit, base, length: 30 } }, 'm', OPTS);
+      expect([unit, base, g.unit, g.inputs]).toEqual([unit, base, { price: 'price_change', pct: 'percent', sd: 'sd' }[unit], ({ close: ['C'], high: ['H', 'C'], low: ['L', 'C'], open: ['O', 'C'] })[base]]);
+      expect(g.full(T)).toEqual(gap(price[base], line, B.C, unit, 30));
+    }
+    const sd = resolveSeries({ kind: 'transform', fn: 'gap', of: sma, args: { unit: 'sd', base: 'low', length: 30 } }, 'm', OPTS).full(T);
+    let checked = 0;
+    for (let t = 0; t < B.C.length; t++) {
+      const d: number[] = [];
+      for (let j = Math.max(0, t - 30); j < t; j++) if (isN(B.C[j]) && isN(line[j])) d.push(B.C[j] - (line[j] as number));
+      const s = Math.sqrt(d.reduce((a, v) => a + v * v, 0) / d.length);
+      const want = isN(B.L[t]) && isN(line[t]) && d.length >= 2 && s > 0 ? (B.L[t] - (line[t] as number)) / s : null;
+      if (want === null) expect([t, sd[t]]).toEqual([t, null]); else { expect(sd[t]).toBeCloseTo(want, 9); checked++ }
+    }
+    expect([sd[20], isN(sd[21]), checked]).toEqual([null, true, B.C.length - 21]);     // the SMA starts at bar 19: bar 21 is the first with 2 earlier sessions
+  });
+  it('gap refuses a line that is not a price level (RSI, the volume), naming the field, how to pass and a right and a wrong example, and an argument outside the catalog', () => {
+    for (const of of [{ kind: 'indicator', indicator: 'I13', output: 'rsi' }, { kind: 'price', field: 'volume' }] as const) {
+      const e = refusal(() => resolveSeries({ kind: 'transform', fn: 'gap', of } as any, 'm', OPTS));
+      expect([e.code, e.field]).toEqual(['INVALID_CONDITION', 'm.of']);
+      expect(e.message).toMatch(/^m\.of: gap measures how far the price is from a line, so the line must be a price level .+ Choose a line drawn on the price \(right: gap of SMA\(20\) or of Bollinger upper; wrong: gap of RSI or of volume\)\.$/);
+    }
+    expect(resolveSeries({ kind: 'transform', fn: 'gap', of: close }, 'm', OPTS).unit).toBe('percent');       // the close is a price level too
+    const u = refusal(() => resolveSeries({ kind: 'transform', fn: 'gap', of: close, args: { unit: 'atr' } } as any, 'm', OPTS));
+    expect([u.code, u.field, (u.details as any).allowed]).toEqual(['INVALID_CONDITION', 'm.args.unit', ['price', 'pct', 'sd']]);
+    expect(refusal(() => resolveSeries({ kind: 'transform', fn: 'gap', of: close, args: { base: 'volume' } } as any, 'm', OPTS)).field).toBe('m.args.base');
+    for (const length of [4, 251, 20.5]) expect(refusal(() => resolveSeries({ kind: 'transform', fn: 'gap', of: close, args: { unit: 'sd', length } } as any, 'm', OPTS))).toMatchObject({ code: 'PARAM_OUT_OF_RANGE', field: 'm.args.length' });
   });
   it('a rolling window over a bar field carries the lag the probe derives; over an output it does not', () => {
     const rm = (field: string, fn = 'rolling_max') => resolveSeries({ kind: 'transform', fn, of: { kind: 'price', field }, args: { length: 20 } } as any, 'm', OPTS).compareLag;

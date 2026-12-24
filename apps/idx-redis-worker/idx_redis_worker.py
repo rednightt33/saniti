@@ -217,6 +217,9 @@ class TradingHours:
     timezone: str
     start_min: int
     end_min: int
+    # every part of the session string: (TradingView days, 1 = Sunday ... 7 = Saturday; its ranges in minutes), so a
+    # lunch break and a day with other hours are known (in_session); () when the string held no part
+    parts: tuple = ()
 
     def _at(self, t: int, minute: int) -> int:
         zone = ZoneInfo(self.timezone)
@@ -244,7 +247,49 @@ def trading_hours(info: dict[str, Any]) -> TradingHours | None:
     end = int(ranges[-1][2]) * 60 + int(ranges[-1][3])
     if not 0 <= start < end <= 24 * 60:
         return None
-    return TradingHours(zone, start, end)
+    parts = []
+    for piece in str(info.get("session") or "").split("|"):
+        spans, _, days = piece.partition(":")
+        found = tuple((int(a) * 60 + int(b), int(c) * 60 + int(d)) for a, b, c, d in SESSION_RANGE.findall(spans))
+        if found:
+            parts.append((frozenset(int(x) for x in days if x in "1234567") or frozenset({2, 3, 4, 5, 6}), found))
+    return TradingHours(zone, start, end, tuple(parts))
+
+
+# EXEC-IDX-REDIS-PILOT tahap 2 (approved 2026-12-10: "peringatan Telegram (worker diam > 60 s di jam bursa)"): the
+# worker tells telegram-monitor (source IDX_Redis_Watch) when no frame came for SILENT_S during a session of the
+# exchange after frames had come that day, and again when they come back. A lunch break, a weekend and a holiday (no
+# frame that day) send nothing. A worker that is down is Railway's restart (restartPolicy ALWAYS), not this watch.
+SILENT_S = 60
+WATCH_SOURCE = "IDX_Redis_Watch"
+
+
+def in_session(hours: TradingHours | None, t: float) -> bool:
+    """Whether `t` (Unix seconds) falls in a range of the session on its day, on the exchange's clock."""
+    if hours is None or not hours.parts:
+        return False
+    local = datetime.fromtimestamp(t, ZoneInfo(hours.timezone))
+    day = local.isoweekday() % 7 + 1                      # TradingView's day: 1 Sunday, 2 Monday ... 7 Saturday
+    minute = local.hour * 60 + local.minute
+    return any(day in days and any(a <= minute < b for a, b in spans) for days, spans in hours.parts)
+
+
+def silence_event(hours: TradingHours | None, now_s: float, last_frame_ms: int,
+                  silent_since: float | None) -> tuple[str | None, float | None]:
+    """(the event to tell, if any: 'silent' or 'resumed'; the silence it leaves open). Silent: in a session, frames came
+    earlier that day, none for SILENT_S. Resumed: frames come again after a silence told. A silence of a day before is
+    dropped quietly."""
+    last = last_frame_ms / 1000
+    if silent_since is not None and hours is not None and (
+            datetime.fromtimestamp(silent_since, ZoneInfo(hours.timezone)).date()
+            != datetime.fromtimestamp(now_s, ZoneInfo(hours.timezone)).date()):
+        silent_since = None
+    if silent_since is not None and now_s - last <= SILENT_S:
+        return "resumed", None
+    if (silent_since is None and hours is not None and in_session(hours, now_s)
+            and last >= hours.day_start(int(now_s)) and now_s - last > SILENT_S):
+        return "silent", last
+    return None, silent_since
 
 
 Values = tuple[float, float, float, float, float | None]
@@ -1150,6 +1195,53 @@ def send_check(execution_id: str, report: dict[str, Any]) -> bool:
     return False
 
 
+def send_notice(source: str, execution_id: str, details: dict[str, Any]) -> bool:
+    """One notice to telegram-monitor (`source`); three tries; the URL and the secret are never printed."""
+    import urllib.request
+
+    url = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip()
+    secret = os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
+    if not url or not secret:
+        LOG.warning("notice_not_sent source=%s reason=not_configured", source)
+        return False
+    body = json.dumps({"source_table": source, "execution_id": execution_id, "details": details}).encode()
+    for attempt in range(1, 4):
+        try:
+            request = urllib.request.Request(url, data=body, method="POST",
+                                             headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
+            with urllib.request.urlopen(request, timeout=20):
+                LOG.info("notice_sent source=%s id=%s attempt=%d", source, execution_id, attempt)
+                return True
+        except Exception as exc:  # noqa: BLE001 - the URL and the secret are never printed
+            LOG.warning("notice_failed source=%s attempt=%d error=%s", source, attempt, type(exc).__name__)
+            time.sleep(2 ** attempt)
+    return False
+
+
+def watch_details(event: str, now_s: float, last_frame_ms: int, stats: "Stats") -> tuple[str, dict[str, Any]]:
+    """The execution id and the details of a watch notice (telegram-monitor parse_redis_watch reads exactly these)."""
+    local = datetime.fromtimestamp(now_s, JAKARTA)
+    last = datetime.fromtimestamp(last_frame_ms / 1000, JAKARTA)
+    return (f"idx-redis-watch-{event}-{local.date().isoformat()}-{local.strftime('%H%M')}",
+            {"event": event, "at": local.strftime("%Y-%m-%d %H:%M:%S"), "last_frame": last.strftime("%H:%M:%S"),
+             "silent_s": max(0, int(now_s - last_frame_ms / 1000)), "sockets_open": stats.sockets_open,
+             "sockets_planned": stats.sockets_planned, "reconnects": stats.reconnects})
+
+
+async def silence_watch(state: "State", stats: "Stats", every_s: float = 10, clock=time.time) -> None:
+    """Every `every_s` seconds, silence_event on the session of the first series that has one; a notice per event."""
+    silent_since = None
+    while True:
+        await asyncio.sleep(every_s)
+        hours = next((s.hours for s in state.series.values() if getattr(s, "hours", None)), None)
+        now = clock()
+        event, silent_since = silence_event(hours, now, stats.last_frame_ms, silent_since)
+        if event:
+            LOG.warning("watch_%s last_frame_ms=%d sockets_open=%d", event, stats.last_frame_ms, stats.sockets_open)
+            execution_id, details = watch_details(event, now, stats.last_frame_ms, stats)
+            await asyncio.to_thread(send_notice, WATCH_SOURCE, execution_id, details)
+
+
 def check_summary(report: dict[str, Any]) -> str:
     return " ".join(f"{tf}={t['matching']}/{t['postgres_bars']}" + "".join(
         f",{kind}={t[kind]}" for kind in CHECK_KINDS if t[kind]) for tf, t in report["timeframes"].items())
@@ -1219,6 +1311,7 @@ async def run_feeds(url: str) -> None:
                     group.create_task(reaper(ended))
                     group.create_task(reload_scope(scope, reload_at))
                     group.create_task(check_loop(client, scope, check_at))
+                    group.create_task(silence_watch(state, stats))
             except* ScopeChanged as changed:
                 scope = changed.exceptions[0].scope
                 LOG.info("scope_changed daily=%d intraday=%d", len(scope.daily), len(scope.intraday))

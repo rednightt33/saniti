@@ -59,11 +59,12 @@ describe('every operator the page offers is one the worker accepts, and reads ba
     expect(testsFor(ops, e, withMeasure(ops, e, op, 'vs_average')).map(t => t.key)).toContain('rank');               // percent by default
     expect(testsFor(ops, e, { ...withMeasure(ops, e, op, 'vs_average'), margs: { ma: 'SMA', length: 20, form: 'difference' } }).map(t => t.key)).not.toContain('rank');
   });
-  it('a second series of the same unit only: MACD against its signal or histogram; RSI has none', () => {
+  it('a second series of the same unit only: MACD against its signal or histogram; RSI against its smoothing lines', () => {
     expect(secondOptions(entry('I06'), 'macd').map(s => s.key)).toEqual(expect.arrayContaining(['out:signal']));
-    expect(secondOptions(entry('I13'), 'rsi')).toEqual([]);
-    expect(measuresFor(entry('I13').ops!, entry('I13'), 'rsi').map(m => m.fn)).not.toContain('relative');
-    expect(secondOptions(entry('I01'), 'sma').map(s => s.key)).toEqual(['price:close', 'price:open', 'price:high', 'price:low']);
+    // EXEC-TERMINAL-ALERTS A2 (2026-12-17): RSI's smoothing average and bands are its own lines of the same unit
+    expect(secondOptions(entry('I13'), 'rsi').map(s => s.key)).toEqual(['out:smooth_ma', 'out:smooth_upper', 'out:smooth_lower']);
+    expect(secondOptions(entry('I27'), 'upper').map(s => s.key)).toEqual(expect.arrayContaining(['out:basis']));
+    expect(secondOptions(entry('I01'), 'sma').map(s => s.key)).toEqual(['out:smooth_ma', 'out:smooth_upper', 'out:smooth_lower', 'price:close', 'price:open', 'price:high', 'price:low']);
   });
 });
 
@@ -77,7 +78,9 @@ describe('the Add a condition window', () => {
     expect(addItem(listItems('relative strength', ALL, 'group').find(it => it.key === 'I13')!).ok).toBe(true);
     const c = S.cards[0];
     expect(toWire(e, c).test).toEqual({ kind: 'value', op: 'ge', value: 90, metric: { kind: 'transform', fn: 'percentile', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { length: 60 } } });
-    expect(condText(e, c)).toBe('Relative Strength Index (14, close): Percentile of its own history, 60 sessions ≥ 90');
+    // RSI has more lines since its smoothing (EXEC-TERMINAL-ALERTS A2): the card names the one it reads; the smoothing
+    // settings are not named on a card that reads RSI itself (UD338 B')
+    expect(condText(e, c)).toBe('Relative Strength Index (14, close): RSI · Percentile of its own history, 60 sessions ≥ 90');
     setOpt(e, e.def.opt);                                            // back to a plain condition: the operator is gone
     expect(ruleOf(e).op).toBeUndefined();
     expect(cardOfRule(e).op).toBeUndefined();

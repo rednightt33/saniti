@@ -120,7 +120,8 @@ try:
         cb = page.locator('#chart').bounding_box()
         page.mouse.move(cb['x'] + cb['width'] * .55, cb['y'] + cb['height'] * .4, steps=4); page.wait_for_timeout(200)
         page.screenshot(path=str(out / 'altb-hover.png'), clip={'x': cb['x'], 'y': cb['y'], 'width': cb['width'], 'height': cb['height'] + 30})
-        legend = "() => [document.getElementById('flowTip')?.innerText.replace(/\\s+/g, ' ').slice(0, 60), document.querySelector('#invBody .rp-invdate')?.textContent]"
+        # the panel's date is the x chip of its hover layer (shared/chart-zoom.ts g.axh); .rp-invdate is gone (2026-12-17, FOLLOW-T)
+        legend = "() => [document.getElementById('flowTip')?.innerText.replace(/\\s+/g, ' ').slice(0, 60), [...document.querySelectorAll('#invBody .inv-plot svg g.axh text')].map(t => t.textContent).join(' ')]"
         report['hover_legend_1'] = J(legend)
         page.mouse.move(cb['x'] + cb['width'] * .75, cb['y'] + cb['height'] * .4, steps=4); page.wait_for_timeout(200)
         report['hover_legend_2'] = J(legend)

@@ -1,0 +1,28 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261216_051_edge_bff_live_streams.sql"
+ ],
+ "probes": [
+  [
+   "live_streams_capability",
+   null,
+   "SELECT capability_key, kind, unit, display_name FROM edge_bff.capabilities WHERE capability_key = 'terminal.live_streams'"
+  ],
+  [
+   "live_streams_rows",
+   null,
+   "SELECT p.plan_key, p.for_guests, c.value::text FROM edge_bff.plans p LEFT JOIN edge_bff.plan_capabilities c ON c.plan_key = p.plan_key AND c.capability_key = 'terminal.live_streams' ORDER BY 1"
+  ],
+  [
+   "overrides_touched",
+   null,
+   "SELECT count(*) FROM edge_bff.user_capability_overrides WHERE capability_key = 'terminal.live_streams'"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ]
+ ]
+}

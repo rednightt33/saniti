@@ -99,7 +99,7 @@ def test_the_ai_answer_has_a_labelled_copy_button_and_the_new_logo_is_served(fix
     submit(page, 'fx:answer_table')
     saved(page)
     assert article(page).locator('.clipboard-action.with-label').inner_text().strip() == 'Copy'
-    for path in ('/edge-logo.svg', '/favicon.svg'):
+    for path in ('/edge-logo.svg', '/favicon.svg', '/brand-dark.svg', '/brand-light.svg'):   # the top-left marks, dark and light (2026-12-19)
         reply = page.request.get(origin + path)
         assert reply.status == 200 and reply.headers['content-type'].startswith('image/svg+xml'), path
         assert b'<svg' in reply.body()

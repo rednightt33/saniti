@@ -20,8 +20,9 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, flowBudget, flowSessions, GHEAD, GORD, isFlowType, matches, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
-import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
+import { cardErrors, displayUnit, fromWire, gapFields, gapOfOpt, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
 import { defaultOp, fieldHint, fieldMax, isSignal, measureOf, measuresFor, offersOperators, OP_WORDS, opFieldUnit, operatorTitle, opsFor, opText, plainOffered, secondOptions, seriesList, signalText, testOf, testsFor, withCmp, withMeasure, withTest, type OpState } from './operators.ts';
 import { sideOf } from './texts.ts';
@@ -40,7 +41,9 @@ export const NO_INTRADAY = 'No data yet: intraday bars are not in the market dat
 type Params = Record<string, ParamValue>;
 /* tf (EXEC-MULTI-TIMEFRAME F4): the row's chosen timeframe (timeframes.ts rowTfHtml); the card keeps it only above the
    screen's base (ownTf), left out it reads the base */
-export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string; tf?: string }
+export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string; tf?: string;
+  /** a gap condition's unit and Std dev sessions (EXEC-ALERT-LINE-GAP; forms.ts Card) */
+  gapUnit?: Card['gapUnit']; gapN?: Card['gapN'] }
 /** the condition select's choice that opens the universal operators (operators.ts; P3): the row's test is then the
     operator's, set in the Customize panel */
 export const OP_OPT = '__op';
@@ -51,7 +54,7 @@ export function ruleOf(e: Entry): Rule {
   if (!r) {
     r = { opt:e.def.opt, value:e.def.value, value2:e.def.value2, within:e.def.within, params:defaultParams(e) as Params };
     // an indicator with no condition of its own (a flow output of lots per transaction, P5c) opens on the operator
-    if (!e.opts.some(o => !o.disabled) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }
+    if (!e.opts.some(o => !o.disabled && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
     RULE.set(e.key, r);
   }
   return r;
@@ -66,6 +69,8 @@ export function setOpt(e: Entry, opt: string) {
   if (r.opt !== opt) { delete r.second; delete r.pick }   // the second line's defaults and a category choice belong to the condition
   r.opt = opt;
   const o = e.opts.find(x => x.key === opt);
+  // a gap condition's unit and sessions are kept between above and below, and belong to it (EXEC-ALERT-LINE-GAP)
+  const g = gapOfOpt(o, r); delete r.gapUnit; delete r.gapN; Object.assign(r, g);
   if (o?.value === 'input' && r.value === '') r.value = e.def.value;
   if (o?.between && r.value2 === '') r.value2 = e.def.value2 === '' ? (typeof r.value === 'number' ? r.value : 0) : e.def.value2;
 }
@@ -78,6 +83,7 @@ const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
   const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
     ...(r.pick !== undefined && !r.op ? { pick:r.pick } : {}),
+    ...(r.gapUnit !== undefined && !r.op ? { gapUnit:r.gapUnit } : {}), ...(r.gapN !== undefined && !r.op ? { gapN:r.gapN } : {}),
     ...(r.second && !r.op ? { second:{ ...r.second } as Card['second'] } : {}), ...(r.op ? { op:r.op } : {}) });
   // the row's timeframe, only above the base, and never on a daily-only test (it reads daily whatever it holds)
   const own = ownTf(r.tf);
@@ -109,11 +115,11 @@ const rowWords = (e: Entry) => { const tf = cardTf(cardOfRule(e)); return (t: st
 export interface AddItem {
   kind: 'ind' | 'metric'; key: string; label: string; group: string; sub: string; ok: boolean; why: string | null;
   entry: Entry | null; metric: SavedItem | null;
-  /** the entry listed again under one of its collections (Alpha; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
+  /** the entry listed again under one of its collections (EDGE; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
       keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
   copy?: true;
 }
-const paramsText = (e: Entry) => e.params.length ? e.params.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters';
+const paramsText = (e: Entry) => { const ps = shownParams(e, defaultParams(e)); return ps.length ? ps.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters' };
 /** a saved metric's card: its own test on its catalog entry (null when the entry is not in this catalog) */
 function metricCard(m: SavedItem): { c: Card; e: Entry | null } | null {
   const test = (m.definition as { test?: unknown }).test; if (!test) return null;
@@ -145,7 +151,7 @@ export function screenSigs(): Set<string> {
   for (const c of S.cards) { try { out.add(condSig(toWire(entryOf(c), c).test, cardTf(c))) } catch { /* a card the page cannot write */ } }
   return out;
 }
-/** the catalog's collections (Alpha: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
+/** the catalog's collections (EDGE: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
     the catalog first names them */
 const collections = () => [...new Set(ctx.entries.flatMap(e => e.collections || []))];
 /** the catalog's groups in the page's order, with their counts (counts ignore the search): the collections first (they
@@ -161,15 +167,19 @@ export function groupsOf(): { g: string; label: string; n: number }[] {
 export function listItems(q: string, g: string, sort: Sort): AddItem[] {
   const n = q.trim().toLowerCase(), on = screenSigs();
   // a collection's copies only while the list is browsed by group: a search, On the screen and a sort by name list an entry once
-  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'))
-    .filter(it => !n || (it.entry && it.kind === 'ind' ? matches(it.entry, n) : it.label.toLowerCase().includes(n)));
+  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'));
+  /* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15): the search shared with the Terminal and the Backtest
+     (shared/indicator-search.ts, entries.ts entryFields); a saved metric by its name. The best matches first (exact,
+     initials, the start of a word, the group, one typing slip, the description), then the order chosen */
+  const rank = n ? new Map(items.map(it => [it, searchRank(it.entry && it.kind === 'ind' ? entrySearch(it.entry) : searchIndex({ name:it.label }), n)])) : null;
+  if (rank) items = items.filter(it => rank.get(it)! > 0);
   if (g === ON_SCREEN) items = items.filter(it => it.ok && on.has(itemSig(it)));
   else if (g === MY) items = items.filter(it => it.kind === 'metric');
   else items = items.filter(it => it.kind === 'ind');
   const gi = new Map(groupsOf().map((x, i) => [x.g, i])), okFirst = (a: AddItem, b: AddItem) => Number(b.ok) - Number(a.ok);
   // a stable sort: inside a group the catalog's own order stays
-  items.sort((a, b) => sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
-    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label)));
+  items.sort((a, b) => (rank ? rank.get(a)! - rank.get(b)! : 0) || (sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
+    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label))));
   return items;
 }
 
@@ -294,14 +304,19 @@ function boxesOf(e: Entry, i: number): Box[] {
   const words = (B: Box[]) => B.map(b => ({ ...b, name:tw(b.name), def:tw(b.def), unit:tw(b.unit), ...(b.hint !== undefined ? { hint:tw(b.hint) } : {}) }));
   const d2 = !r.op && twoLines(o) ? newCard(e, [], { opt:r.opt }).second : null;
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
-  for (const p of e.params) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
-  if (d2) for (const p of e.params) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
+  // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams: not the Reference line a condition sets, nor a number
+  // of a line that is not chosen)
+  for (const p of shownParams(e, c.params, cardReads(e, c))) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
+  if (d2) for (const p of shownParams(e, c.second, cardReads(e, c))) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
   // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu, tw)); return words(out) }
   // a category form's choice (EXEC-PINE-INDICATORS), a checkbox list as a flow list is
   if (o?.pick) out.push({ name:o.pick.label || o.pick.key, control:flowControlHtml(o.pick, c.pick, `data-af="pick" data-ai="${i}"`, `${o.pick.label || o.pick.key} of ${e.label}`, er.pick || '', !!er.pick)!,
     unit:'', def:optionText(o.pick, o.pick.default), changed:String(c.pick ?? '') !== String(o.pick.default ?? ''), thr:true, group:true });
+  // a gap condition (EXEC-ALERT-LINE-GAP, ALERT_LINE_GAP_MOCKUP box 4): "At least" the amount, its unit and, in Std dev,
+  // "Std dev over" N sessions (forms.ts gapFields: the card's fields)
+  if (o?.form === 'gap') { out.push(...gapBoxes(e, c, i, er, wu)); return words(out) }
   for (const l of fieldsOf(o, wu)) {
     const v = r[l.f], d = fdef(e, l.f);
     const hint = l.f === 'within' ? withinHint(e, c.params as Params) : '';
@@ -309,6 +324,17 @@ function boxesOf(e: Entry, i: number): Box[] {
       control:`<input class="inp" type="number" step="${l.f === 'within' ? 1 : 'any'}"${l.f === 'within' ? ` min="1" max="${withinOf(e)}"` : ''} data-af="${l.f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(l.label)}${l.unit ? ` (${esc(l.unit)})` : ''} for ${esc(e.label)}"${er[l.f] ? ` aria-invalid="true" title="${esc(er[l.f])}"` : ` title="default ${esc(d)}"`}>` });
   }
   return words(out);
+}
+/** A gap condition's boxes: its fields (forms.ts gapFields), the amount and the sessions as numbers, the unit a select;
+    each field's key the card's (data-af value, gapUnit, gapN). */
+function gapBoxes(e: Entry, c: Card, i: number, er: Record<string, string>, wu: string): Box[] {
+  return gapFields(e, c).map(f => {
+    const bad = er[f.k] ? ` aria-invalid="true" title="${esc(er[f.k])}"` : ` title="default ${esc(String(f.options?.find(x => x.v === f.def)?.t ?? f.def))}"`, label = `${esc(f.label)} for ${esc(e.label)}`;
+    const control = f.options ? `<select class="sel" data-af="${f.k}" data-ai="${i}" aria-label="${label}"${bad}>${f.options.map(x => `<option value="${esc(x.v)}" ${x.v === f.v ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`
+      : `<input class="inp" type="number" step="${f.step}"${f.min != null ? ` min="${f.min}"` : ''}${f.max != null ? ` max="${f.max}"` : ''} data-af="${f.k}" data-ai="${i}" value="${esc(f.v)}" style="--n:${String(f.v).length}" aria-label="${label}"${bad}>`;
+    const def = String(f.options?.find(x => x.v === f.def)?.t ?? f.def);
+    return { name:f.label, control, unit:f.unit === 'sessions' ? wu : f.unit, def, changed:String(f.v) !== String(f.def), thr:true };
+  });
 }
 /** The operator's boxes (operators.ts; every list from the catalog's operators block): the line of the indicator (when
     it has several), the measure and its arguments, the second series of a relative comparison, the test, how it
@@ -320,7 +346,7 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   const numIn = (f: string, label: string, v: number | '', attrs = '') => `<input class="inp" type="number" step="any" ${attrs} data-ao="${f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(tw(label))} for ${esc(e.label)}"${bad('o.' + f)}>`;
   // the lines the setup draws (a flow indicator's Buy and Sell follow its Side), and the one chosen
   const outs = seriesList(e, params).filter(x => x.drawn || x.key === op.output);
-  if (seriesList(e, params).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
+  if (seriesList(e, params).filter(x => !x.ref).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
   // a pattern's 0/1 signal takes no measure (OPERATORS.md section 4, type F): no Measure box with one choice in it
   const signal = isSignal(e);
   if (!signal) out.push({ name:'Measure', control:sel('measure', 'Measure', [...(plainOffered(ops, e, op.output, params) ? [{ v:'none', t:'The value itself' }] : []), ...measuresFor(ops, e, op.output, params).map(x => ({ v:x.fn, t:x.label }))], op.measure, m?.help), unit:'', def:'', changed:false, thr:true, hint:'' });
@@ -413,12 +439,14 @@ export function resetRule(e: Entry) {
   // checker SC-1: the category choice too (newCard then gives the condition's default)
   const r = ruleOf(e); r.params = defaultParams(e) as Params; delete r.second; delete r.pick;
   r.value = e.def.value; r.value2 = e.def.value2; r.within = e.def.within;
+  Object.assign(r, gapOfOpt(e.opts.find(o => o.key === r.opt), {}));   // a gap condition's unit and sessions at their defaults
   if (r.op && e.ops) r.op = defaultOp(e.ops, e, undefined, r.params);
 }
 const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
 /** a group's heading before its first row when the list is sorted by group (the Terminal's "TREND 12") */
 function bandHtml(i: number): string {
-  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY) return '';
+  // a search lists the best matches first (R18): no group headings, as in the Terminal's Indicators window
+  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY || W.q.trim()) return '';
   if (i > 0 && W.items[i - 1].group === it.group) return '';
   const n = W.items.filter(x => x.group === it.group).length;
   return `<div class="qsec" data-sec="${esc(it.group)}" aria-hidden="true">${esc(GHEAD(it.group))}<span>${n}</span></div>`;
@@ -671,6 +699,7 @@ function onField(e: Event) {
   if (f === 'opt') setOpt(it.entry, el.value);
   else if (f === 'pick') { const o = optOf(it.entry, cardOfRule(it.entry)); if (o?.pick) ruleOf(it.entry).pick = String(paramValue(o.pick, el)) }
   else if (f === 'tf') { const r = ruleOf(it.entry), own = ownTf(el.value); if (own) r.tf = own; else delete r.tf }
+  else if (f === 'gapUnit') ruleOf(it.entry).gapUnit = el.value as Rule['gapUnit'];
   else { const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value) }
   // an operator is set in the Customize panel: it opens at once (the header's box is that panel already)
   if (f === 'opt' && el.value === OP_OPT && ruleOf(it.entry).op && Number(el.dataset.ai) !== HOST) { setPop(Number(el.dataset.ai)); return }
@@ -679,7 +708,7 @@ function onField(e: Event) {
 function onInput(e: Event) {
   const el = e.target as HTMLInputElement, f = el.dataset.af, it = itemAt(el.dataset.ai);
   if (el.tagName === 'INPUT' && (setParam(el) || setOpField(el))) return;
-  if (!f || f === 'opt' || f === 'pick' || f === 'tf' || !it?.entry) return;
+  if (!f || f === 'opt' || f === 'pick' || f === 'tf' || f === 'gapUnit' || !it?.entry) return;
   const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value);
 }
 /** The open Customize panel of row `i` in the middle of the screen (user 2026-11-08: "muncul di center", "bisa dibesarkan,
@@ -774,14 +803,15 @@ const HOST = -1;
 let H: { host: HTMLElement; c: Card; e: Entry; item: AddItem; rule: Rule; centre: () => DOMRect; back: HTMLElement | null } | null = null;
 /** the card's rule as the panel keeps it */
 const ruleOfCard = (e: Entry, c: Card): Rule => ({ opt:c.op ? OP_OPT : c.opt, value:c.value, value2:c.value2, within:c.within, params:{ ...c.params } as Params,
-  ...(c.second ? { second:{ ...c.second } as Params } : {}), ...(c.op ? { op:{ ...c.op } } : {}) });
+  ...(c.second ? { second:{ ...c.second } as Params } : {}), ...(c.op ? { op:{ ...c.op } } : {}),
+  ...(c.gapUnit !== undefined ? { gapUnit:c.gapUnit } : {}), ...(c.gapN !== undefined ? { gapN:c.gapN } : {}) });
 function writeCard() {
   if (!H) return;
   /* every field the rule gives, the rule's own optional ones (op, pick) removed when it has none (re-check of checker
      SC-1: the category choice was not written back, a field list here forgot it). A My metric link (`metric`) is the
      card's, never the rule's: it stays (re-check round 1, NEW-1 of the Screener/Backtest checker) */
   const { c, e, rule } = H, { id: _id, on: _on, entry: _entry, metric: _metric, ...f } = cardOfRule(e, rule);
-  for (const k of ['op', 'pick'] as const) if (!(k in f)) delete (c as Partial<Card>)[k];
+  for (const k of ['op', 'pick', 'gapUnit', 'gapN'] as const) if (!(k in f)) delete (c as Partial<Card>)[k];
   Object.assign(c, f); syncMetric(c);           // the link holds while the parameters are the metric's (as the builder)
   checkCard(c); ui.markDirty(); ui.refresh('conds');
 }

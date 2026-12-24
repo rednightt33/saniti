@@ -285,7 +285,7 @@ describe('refusals of OPERATORS.md section 5 name the field and the fix', () => 
     expect(() => validateTest({ kind: 'window', mode: 'ever', length: 5, test: { kind: 'state', pattern: { kind: 'pattern', type: 'breakout' } } }, 'f', CTX)).not.toThrow();
     expect(v({ kind: 'window', mode: 'ever', length: 5, count: 2, test: inner }).field).toBe('definition.conditions[0].test.count');
     expect(validateTest({ kind: 'window', mode: 'at_least', length: 5, count: 3, test: inner }, 'f', CTX))
-      .toEqual({ kind: 'window', mode: 'at_least', length: 5, count: 3, test: { kind: 'value', metric: { kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length: 14, source: 'close' } }, op: 'gt', value: 50 } });
+      .toEqual({ kind: 'window', mode: 'at_least', length: 5, count: 3, test: { kind: 'value', metric: { kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length: 14, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 } }, op: 'gt', value: 50 } });
     expect(t.dates.length).toBe(400);
   });
   it('an operator\'s N out of its catalog range is PARAM_OUT_OF_RANGE naming the argument', () => {

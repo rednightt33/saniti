@@ -130,8 +130,9 @@ export function placeColorBox(vp: { w: number; h: number }, dlg: Rect, btn: Rect
 
 /* One open colour box per dialog, for the indicators' Style tab (app/indicators.ts) and the compare lines (app/assets.ts):
    opened from a button, closed by a press elsewhere in the dialog, Escape, a second press on its button, or a colour
-   picked in a box without line options; the focus returns to its button (checker S-4). A press on the backdrop while a
-   box is open closes the box only (checker S-7): `backdropDown` says so, and the dialog skips that click. */
+   picked in a box without line options; the focus returns to its button (checker S-4). A press outside the dialog while a
+   box is open closes the box only (checker S-7; EXEC-REFINE-17DEC RF26: the page under the floating dialog, ui/floatDialog.ts):
+   `pressOutside` says so, and the dialog skips that click. */
 /** The box's row of colours in use (beyond the grid, at most nine): its own colour first, so it always has its selected
     swatch (re-check round 2, T2-2: a hidden indicator draws nothing, so its colour was not in `used` and the focus fell on
     the next control), then the colours drawn on the chart, each once, as #rrggbb. */
@@ -142,7 +143,6 @@ export function usedRow(current: string, used: readonly string[]): string[] {
 
 export class ColorBoxHost {
   box: (HTMLDivElement & { owner?: HTMLElement }) | null = null;
-  private swallow = false;
   constructor(private dlg: HTMLElement) {
     dlg.addEventListener('pointerdown', (e: any) => { if (this.box && !this.box.contains(e.target) && !this.box.owner!.contains(e.target)) this.close() });
   }
@@ -154,11 +154,9 @@ export class ColorBoxHost {
   }
   /** Escape: true when it closed a box (the dialog then stays open) */
   escape(): boolean { if (!this.box) return false; this.close(true); return true }
-  /** the backdrop's mousedown: closes an open box; the click that follows on the backdrop is then the box's, not the dialog's */
-  backdropDown(e: any) { this.swallow = false; if (this.box && !this.box.contains(e.target) && e.target !== this.box.owner) { this.swallow = e.target === e.currentTarget; this.close() } }
-  /** the backdrop's click: true when it is the click of the press that closed a box; only a click on the backdrop itself
-      (re-check NEW-1: a press released elsewhere left the mark, and the next Enter on Ok was swallowed) */
-  swallowClick(e: any): boolean { const s = this.swallow && e.target === e.currentTarget; this.swallow = false; return s }
+  /** a press on the page outside the dialog: closes an open box and says so (true), so the click it makes is the box's, not
+      a click outside the dialog (ui/floatDialog.ts `press`; it marks only that press: re-check NEW-1) */
+  pressOutside(): boolean { if (!this.box) return false; this.close(); return true }
   toggle(owner: HTMLElement, o: PickerOptions) {
     const was = this.box && this.box.owner === owner; this.close(); if (was) return;
     const box = document.createElement('div') as HTMLDivElement & { owner?: HTMLElement };

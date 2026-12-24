@@ -4,10 +4,11 @@ Every tab (the first part of a capability key, a page of the shell) has a live s
 and a catalog item its stage in `items` (tests/test_releases.py); an unlisted tab or item is 'lab', on the beta only.
 
 This test fails when a capability tab or a page of the shell has no entry (it must be listed, as "released" with the
-user's go, or be one of principal.BETA_ONLY_TABS: no tab may be "lab" yet, test_no_tab_is_at_the_lab_stage_yet and
-LAB_TAB_HELD_UNTIL below), and shows what the lab stage will do once it may be used: a lab tab is held by no one on the
-live site, the admin's '*' included, is hidden from the live rail (auth/config hidden_tabs), and stays on the beta.
-LIVE_PROMOTION.md says how a tab or an item is released."""
+user's go or as "lab", or be one of principal.BETA_ONLY_TABS), and shows what the lab stage does: a lab tab is held by no
+one on the live site, the admin's '*' included, is named in no public answer or shell file, and stays on the beta, where
+the server hands its rail entry to the principals holding it (EXEC-CHART-PATTERNS CP53 B, the user 2026-12-17: "membangun
+dukungan tab lab dulu"; app/lab_tabs.py, tests/test_lab_tabs.py). LIVE_PROMOTION.md says how a tab or an item is
+released."""
 import dataclasses
 import json
 import re
@@ -16,7 +17,7 @@ from pathlib import Path
 import psycopg
 from fastapi.testclient import TestClient
 
-from app import releases
+from app import lab_tabs, releases
 from app.main import create_app
 from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, Principal, beta_only
 from conftest import FakeOrc
@@ -34,31 +35,33 @@ def test_every_capability_tab_and_page_of_the_shell_has_a_live_switch(database):
     with psycopg.connect(database) as c:
         tabs = {r[0] for r in c.execute("SELECT DISTINCT split_part(capability_key, '.', 1) FROM edge_bff.capabilities "
                                         "WHERE capability_key <> '*'")}
-    pages = shell_pages()
+    # the shell's own pages and the lab tabs it draws from the session answer (catalog/lab_tabs.json)
+    pages = shell_pages() | set(lab_tabs.ids())
     assert tabs and pages >= {'terminal', 'backtest', 'screener'}, (tabs, pages)
     switched = set(releases.CURRENT.tabs()) | BETA_ONLY_TABS
     missing = sorted((tabs | pages) - switched)
     assert not missing, (f'no live switch for {missing}: list each in catalog/releases.json "tabs" as "released" with '
-                         'the user\'s go (LIVE_PROMOTION.md); no tab may be "lab" (the beta only) until LAB_TAB_HELD_UNTIL '
-                         'is closed (test_no_tab_is_at_the_lab_stage_yet)')
+                         'the user\'s go, or as "lab" (the beta only) with its entry in catalog/lab_tabs.json '
+                         '(LIVE_PROMOTION.md section 3)')
 
 
-# What still lets a lab tab reach visitors, after 3f (its ultracode checker, 2026-11-21, SERVE-3 and TR-13;
-# FUTURE_PLAN.md "Before the first lab item or tab"): 3f serves a lab tab's own page app (<tab>-app) to the admin on the
-# beta only, but its rail entry, route, frame wrapper and words are in the public shell (static/edge-app.js,
-# static/edge-labels.js), the live site's public auth/config names it in hidden_tabs, and a tab that is a page of the
-# shell itself ships its whole code there. A lab tab waits until the shell keeps it from visitors too.
-# 2026-11-22 (the user's go for the lab gaps): auth/config names no lab tab, and a lab tab's id is held out of the public
-# shell's files (test_no_lab_tab_is_named_in_the_public_shell). Still open, so the hold stays: the shell has no way to
-# show a tab it does not name, so a lab tab needs the server to hand its rail entry (label, path, its own <tab>-app) to
-# the principals that hold it, and the shell to draw and route such an entry.
-LAB_TAB_HELD_UNTIL = ("the shell draws and routes a tab entry the server hands to the principals holding it (label, path, "
-                      "its own <tab>-app), so a lab tab needs no rail entry, route or words in the public shell")
+# The lab-tab hold is closed (EXEC-CHART-PATTERNS CP53 B, the user 2026-12-17: "membangun dukungan tab lab dulu"; it was
+# LAB_TAB_HELD_UNTIL, kept since 3f's checker, 2026-11-21, SERVE-3 and TR-13; FUTURE_PLAN.md "Before the first lab item or
+# tab"). What let a lab tab reach visitors: its rail entry, route, frame wrapper and words sat in the public shell
+# (static/edge-app.js, static/edge-labels.js), which every visitor downloads, so the admin's '*' showed it on the live
+# site with a 404 frame. 2026-11-22 (the user's go for the lab gaps) took it out of auth/config. Now the server hands a lab
+# tab's entry (id, label, path, its own <tab>-app, its icon) only to the principals holding it (the session answer's
+# lab_tabs: the admin on the beta; app/lab_tabs.py, catalog/lab_tabs.json), the shell draws and routes what it is handed,
+# and the tab's address answers 404 to everyone else. So a tab may be lab when the shell keeps it from visitors: it is
+# declared in catalog/lab_tabs.json and named in no public shell file (test_no_lab_tab_is_named_in_the_public_shell;
+# tests/test_lab_tabs.py for the mechanism).
 
 
-def test_no_tab_is_at_the_lab_stage_yet():
-    assert releases.lab_tabs() == frozenset(), (f'{sorted(releases.lab_tabs())} at the lab stage: a lab tab waits until '
-                                                f'{LAB_TAB_HELD_UNTIL} (FUTURE_PLAN.md)')
+def test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors():
+    undeclared = sorted(releases.lab_tabs() - set(lab_tabs.ids()))
+    assert not undeclared, (f'{undeclared} at the lab stage without an entry in catalog/lab_tabs.json: the shell draws a '
+                            'lab tab only from the entry the server hands its holders (CP53 B; LIVE_PROMOTION.md section 3)')
+    assert not lab_tabs_named_in_the_shell(releases.CURRENT), 'test_no_lab_tab_is_named_in_the_public_shell'
     released = {t for t, st in releases.CURRENT.tabs().items() if st == 'released'}
     # 'support' (Phase 4, the contact-support panel's capability support.send; a dialog of the rail, not a page): the
     # user, 2026-11-22: "saya minta dibuatkan panel sebelah kiri di live iconnya kotak surat", "go"; 'sector'
@@ -71,8 +74,10 @@ def test_no_tab_is_at_the_lab_stage_yet():
     # 'leaderboard' (EXEC-LEADERBOARD, the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now": released on
     # main as Broker P&L was, no plan holding leaderboard.view, and a beta-only page, principal.BETA_ONLY_PAGES, so the
     # live site never offers it whatever commit `live` runs)
+    # 'alerts' (EXEC-TERMINAL-ALERTS UD328, the user 2026-12-17: "328 A": built on the branch, enters `main` released with
+    # the user's go for that deploy (M2); the visitors' and the default plan hold its card, alerts.teaser, 20261217_013)
     assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector',
-                        'corp_actions', 'broker_pnl', 'leaderboard'}, (
+                        'corp_actions', 'broker_pnl', 'leaderboard', 'alerts'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')
 
@@ -137,19 +142,27 @@ def public_shell():
 PUBLIC_SHELL = public_shell()
 
 
-def lab_tabs_named_in_the_shell(current):
+def lab_tabs_named_in_the_shell(current, declared=None):
+    """(name, file) for every lab tab of `current` whose id, or whose name in its declaration (catalog/lab_tabs.json,
+    `declared`: CP53 B, the words the server hands with its entry), a public shell file names."""
+    declared = lab_tabs.CURRENT if declared is None else declared
+    labels = {t['id']: t['label'] for t in declared.tabs}
     texts = {f: (ROOT_BFF / f).read_text(encoding='utf-8') for f in PUBLIC_SHELL}
-    return sorted((t, f) for t in current.lab_tabs() for f, text in texts.items()
-                  if re.search(rf'(?<![A-Za-z0-9_-]){re.escape(t)}(?![A-Za-z0-9_-])', text))
+    named = [(t, f) for t in current.lab_tabs() for f, text in texts.items()
+             if re.search(rf'(?<![A-Za-z0-9_-]){re.escape(t)}(?![A-Za-z0-9_-])', text)]
+    named += [(labels[t], f) for t in current.lab_tabs() if t in labels for f, text in texts.items()
+              if re.search(rf'(?<![A-Za-z0-9]){re.escape(labels[t])}(?![A-Za-z0-9])', text, re.I)]
+    return sorted(named)
 
 
 def test_no_lab_tab_is_named_in_the_public_shell():
     """3f checker SERVE-3, TR-13 (the lab gap): the shell's files are public (every visitor downloads them), so a lab tab
-    is never named there: not its rail entry, route, words or page. Its page is its own <tab>-app, which 3f serves to
-    the admin on the beta only."""
-    import json as _json
+    is never named there: not its rail entry, route, words or page, its id nor its name (CP53 B: the server hands them to
+    its holders, catalog/lab_tabs.json). Its page is its own <tab>-app, which 3f serves to the admin on the beta only."""
     data = {'schema_version': 1, 'items': [], 'tabs': [{'id': 'terminal', 'stage': 'lab'}, {'id': 'newpage', 'stage': 'lab'}]}
-    assert ('terminal', 'static/edge-app.js') in lab_tabs_named_in_the_shell(releases.Releases(data, 'test'))   # self-test
+    words = lab_tabs.LabTabs({'schema_version': 1, 'tabs': [{'id': 'newpage', 'label': 'Sector Analysis', 'icon': ['M3 3h18']}]})
+    found = lab_tabs_named_in_the_shell(releases.Releases(data, 'test'), words)
+    assert ('terminal', 'static/edge-app.js') in found and ('Sector Analysis', 'static/edge-labels.js') in found   # self-test
     # the derived list holds every file index.html loads and the shell's later modules (edge-boot.js was missing)
     assert {'static/edge-boot.js', 'static/edge-app.js', 'static/edge-labels.js', 'static/edge-client.js',
             'static/edge-view.js', 'static/edge-session.js', 'static/index.html'} <= set(PUBLIC_SHELL), PUBLIC_SHELL

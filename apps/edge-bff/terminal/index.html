@@ -6,7 +6,7 @@
   <title>Market Lab · TradingView-like</title>
 <link href="/fonts/inter-400-600.css" rel="stylesheet">
 </head>
-<body>
+<body class="rights-pending">
   <main class="shell">
 
 
@@ -102,8 +102,14 @@
       <!-- CENTER: chart + Flow Timeline (same width, plot areas aligned) -->
       <div class="main-col">
     <header class="tvbar" aria-label="Trading toolbar">
+      <!-- UD491 B (the user 2026-12-19: "B Terminal punya tombol Statistics kecil sendiri di sisi kiri"): inside EDGE (html.edge-rail,
+           where the Terminal's own folded rail is dropped) a small opener of the Statistics panel at the left, above the drawing
+           tools; in step with EDGE's menu button (app/stats.ts) -->
+      <button class="tool-btn st-open" id="statsOpen" type="button" aria-controls="statsPanel" aria-expanded="false" title="Open Statistics" aria-label="Open Statistics">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg>
+      </button>
       <div class="symbol-pill" id="symbolPill" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Change symbol" title="Change symbol (Ctrl K)">
-        <span id="symText">MAPI</span>
+        <span id="symText"></span>
         <span class="exchange">IDX</span>
       </div>
       <button class="add-series-btn" id="toggleAddPanel" title="Add series" aria-label="Add series">+</button>
@@ -118,7 +124,7 @@
       </div>
       <div class="divider"></div>
       <button class="tool-btn ind-btn" id="indBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="indPop" title="Indicators">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14.5c2.2 0 2.6-9 5-9 2 0 2 7 4 7 1.6 0 2-4 5-4"/></svg>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5h14M3 3.5v13"/><path d="M5.5 12.5c2-3.5 3.5-5 5-5s2 2.5 3.5 2.5 2-1.5 2.5-2.5"/></svg><!-- RF40, UD505 C (the user 2026-12-19: "hanya ikon indikator yang dirubah, kita pakai C"): a curve inside its X-Y axes -->
         <span data-text="Indicators">Indicators</span>
       </button>
       <button class="tool-btn ind-btn" id="evBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Corporate actions on the chart">
@@ -138,7 +144,7 @@
       <div class="series-tabs" id="seriesTabs" aria-label="Active series"></div>
       <button class="mk-search" id="symSearch" type="button" aria-haspopup="dialog" aria-label="Search markets">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>
-        <span>Search markets</span><kbd>Ctrl K</kbd>
+        <span>Search<i> markets</i></span><kbd>Ctrl K</kbd>
       </button>
     </header>
     <section class="panel" id="addPanel" aria-label="Add series panel">
@@ -167,6 +173,10 @@
           <div class="flow-head" id="flowHead">
             <div class="flow-title">
               <strong>Flow Timeline</strong>
+              <!-- UD496 B (the user 2026-12-19): pinned, the Flow Timeline never folds by itself on a short screen (data/flowFold.ts) -->
+              <button class="flow-pin" id="flowPin" type="button" aria-pressed="false" title="Pin open: keep the Flow Timeline from folding by itself on a short screen" aria-label="Pin open: keep the Flow Timeline from folding by itself on a short screen">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/></svg>
+              </button>
             </div>
             <div class="flow-summary" id="flowSummary"></div>
             <span class="flow-note" id="flowNote" hidden></span>
@@ -174,6 +184,7 @@
               <div class="fl" id="flBroker"></div>
               <div class="fl" id="flBoard"></div>
               <div class="fl" id="flInvestor"></div>
+              <div class="fl fl-bytype" id="flByType"></div>
               <button class="fl-reset" id="flReset" hidden>Reset</button>
             </div>
             <button class="flow-collapse" id="flowCollapse" type="button" aria-expanded="true" aria-controls="flowBody" aria-label="Collapse Flow Timeline" title="Collapse Flow Timeline">
@@ -275,10 +286,9 @@
       </aside>
     </div>
 
-    <footer class="foot">
-      <!-- the user, 2026-11-20 (EXEC option A): the developer notes are gone; the chart library's attribution stays -->
-      <span><a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView</a></span>
-    </footer>
+    <!-- the user 2026-12-18 (another session: "Yang B, I think we should remove it"; EXEC-REFINE-17DEC RF30, UD486): no footer
+         row "Charts by TradingView"; the licence's link to tradingview.com is the chart library's attribution logo, drawn by the
+         page in the price chart's corner (src/app/attribution.ts: the library puts its own only in the lowest pane) -->
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

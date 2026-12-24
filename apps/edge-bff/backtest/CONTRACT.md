@@ -174,6 +174,13 @@ not in the path.
   (`UNKNOWN_BROKER`, field `….params.broker`). A request reads the broker files when an enabled flow condition (entry
   or exit signals) or `rank_by = 'fnet'` needs them; it is then held to `FLOW_DATA_THROUGH` (section 2), at validation
   too.
+- Flow indicator broker lists (EXEC-FL-UPDATE, the user 2026-12-15): a registry parameter marked `typed`
+  (`flowRegistry.json`; the Selected brokers of 30 indicators, FL23's and FL52's brokers, FL57's list) takes entries
+  `AK` (legacy, the Investor type row's type), `AK:F`, `AK:D`, `AK:FD` or a group `@inst:F|D|FD`, `@retail:F|D|FD`
+  (`apps/edge-bff/shared/broker-entries.ts`, `listProblem`): brokers or groups, never both, each once, a code from the
+  broker reference list. A typed list ignores the Investor type row; its members read their own types' rows and the
+  market totals the types the list holds (`verification/terminal_api/flow_indicators/FORMULAS.md` section 2). The
+  worker's member stretches (`grammar.ts`) read the entry's broker code.
 - Costs: fractions in [0, 0.1); `ara_gap_fraction` in (0, 1). Sizing: `capital_idr` ≥ 1; in single mode
   `allocation_fraction` (0, 1], in portfolio mode a number (`INVALID_SIZING`).
 - Monte Carlo runs: exactly `limits.monte_carlo_runs` (1000) or 0 (off); `seed` a whole number ≥ 0.
@@ -345,7 +352,7 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   `setting`, below). Coded is read from the registries, never from a list of ids (`robustness.ts codedSide`): an
   indicator output the Terminal's registry draws as a state or a marker (`indRegistry.json` `outs[].r` `state` or
   `marker`) or that lists categories (today Supertrend's and Parabolic SAR's `direction`, the lab I54-I60 flags and
-  states, Alpha KAMA's colour state); a Flow output of kind F, "0/1 signal", in the Screener's `flow-kinds.json` (FL09,
+  states, EDGE KAMA's colour state); a Flow output of kind F, "0/1 signal", in the Screener's `flow-kinds.json` (FL09,
   FL27); a transform with category arguments (`screener-metrics.json` `category_args`: `in_categories`,
   `category_change`), whose setting is that of the indicator it reads (`of`). Any other transform and every other
   output keep the threshold axis. The setting is the first of kind integer or number in its registry's Settings order
@@ -366,11 +373,11 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   out): xs = base + k × step, k = −2..2, step 20 % of the base, at least 1 for a whole number (so Top N 3 gives 1-5 instead of repeating
   after rounding), rounded to a whole number where the setting is one (six significant digits otherwise; at a base of
   0 its registry step), clamped into its min and max (a value at or below an exclusive min is a null cell). Supertrend
-  ATR length 10: 6, 8, 10, 12, 14; Alpha Price Action BUY lookback 30: 18, 24, 30, 36, 42; FL09 Top N 3: 1, 2, 3, 4, 5.
+  ATR length 10: 6, 8, 10, 12, 14; EDGE Price Action BUY lookback 30: 18, 24, 30, 36, 42; FL09 Top N 3: 1, 2, 3, 4, 5.
   The cell writes the value into the compared reference's `params` (`x_field`: `params.atr_length`,
   `test.lhs.params.lookback_length`, `test.metric.params.top`, `test.metric.of.params.kama_length`); the run's own
   column keeps the condition as it is, so it is the run. A yes/no condition without a numeric setting (Inside Bar,
-  Alpha Divergence), or none of whose settings changes it on the run's data (a flag that never fires), passes x to the
+  EDGE Divergence), or none of whose settings changes it on the run's data (a flag that never fires), passes x to the
   next enabled entry condition with a numeric threshold, read by the same rule (way A); none: `x_param` `none`, one column at the condition as it is, and only the stop setting varies (5 runs, the run
   one of them). `x_label` is the setting's label in its registry (null for a threshold and `none`). Strategies whose
   first such condition compares a real number are unchanged. The worker checks every column of a test condition with
@@ -430,7 +437,9 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   with no action; the Screener's rule, `screener/src/core/pricecheck.ts`, through `engine.ts priceDistortions`, with
   the window the signal read from the grammar's lookback rule, `Calc.reach`: the Screener's cell-mark rule,
   `screener/src/core/evaluate.ts seriesLookbackStarts`, a recursive output's effective window included, UD55, and the
-  class of the setting in use, UD52; values are never changed by it); `DATA_GAP` (calendar days without a bar for a held
+  class of the setting in use, UD52, and for a local operator each series it reads over the sessions it reads before the
+  signal bar, `evaluate.ts lookbackSides`: gap in standard deviations over N sessions reads its line N sessions further
+  back than its own first value shows, EXEC-ALERT-LINE-GAP; values are never changed by it); `DATA_GAP` (calendar days without a bar for a held
   or signalled ticker; `count` = distinct (ticker, day) pairs, `tickers`); `ARB_NOT_MODELLED` (stops always fill at
   min(open, level); no lower-limit lock) **[D-K5a]**; `TICK_NOT_MODELLED`.
 - Events: per condition and ticker, a `SignalTrack` on the result calendar; entries and exits per ticker; every trade
@@ -934,7 +943,10 @@ scopes).
 still read: the worker deploys first), `/v1/jobs {job_id, request, context}` with `context {job_id, prior_trials,
 owner_trials?, rights?, allow?, limits?}` (`allow` and `limits` in every context from EDGE multi-user Phase 3b, 13.12);
 `context.rights` absent = none (fail closed). The catalog adds `flow_indicators` (`access` all
-or admin, `available`, `reason`, `date_param`) and `limits.max_flow_series`. `engine_version` covers the Screener core.
+or admin, `available`, `reason`, `date_param`; `defaults` and `filled` for one the grammar computes with the Screener
+core, UD306, UD308: the numbers a card opens at, over the whole history, and what a run fills in for a left-out number the
+Screener's window lowers) and `limits.max_flow_series`.
+`engine_version` covers the Screener core.
 
 **13.8 edge-bff (section 9).** Owner and rights from the session (`app/rights.py`; `EDGE_ADMIN_OWNERS`, default
 `EDGE_OWNER`); every worker call carries `context.rights`, a queued job's computed at dispatch; the catalog filtered per
@@ -1008,6 +1020,30 @@ condition window (`condwin.ts`, replacing the entry workspace):
   reference kinds without a per-day value, `NOT_PER_DAY`), its `flow_indicators` (availability and reason of each Flow
   indicator; the point-in-time ones only in an admin's catalog, `app/rights.py`) and the Screener catalog's own
   availability of the entry; such a row shows "Not in backtest" with that reason;
+- a Flow condition has the Backtest's window, the whole history (UD306, UD308, UD311, the user 2026-12-16: "306 307 308
+  setuju", "Ok setuju"; ERRORS M796). The Screener's catalog fits a Flow condition to the 60 sessions it holds (K1): FL08,
+  FL09 and FL21's built-in baseline opens at 59 and FL37's at 40 for the registry's 250, a Reference line's SD look-back
+  at 59 for 120, a "Within" or an operator's length above what the window leaves is refused, an operator opens within half
+  of it (FL01's percentile at 29 sessions), a line that reads more than 60 sessions is not offered. The backtest catalog's
+  `flow_indicators[]` (the worker's `catalog.ts flowIndicators`, `backtestNumbers`) give per indicator `defaults` (the
+  numbers a card opens at: the Screener core's `catalogParams` with no session cap) and `filled` (where the window lowers
+  a number other than a Reference line's: what a run takes when the request leaves it out at the default setup). The page
+  (`grammar.ts withBacktestDefaults`; again when the backtest catalog answers after the Screener's) opens at `defaults`,
+  gives the entry an unbounded window (`sessions` Infinity: the shared `entries.ts`, `operators.ts` and `forms.ts` then
+  refuse, leave out and shorten nothing for it; the worker's own limits hold), and states a `filled` number unless the
+  card is at its default setup and shows exactly `filled` (`forms.ts flowRef`). The reason: a run fills a left-out number
+  as the validation does (the worker's `grammar.ts checkTest`, the core's design window) and computes the filled request,
+  so FL08's baseline left out runs at 59 (M796 said 250: measured on another path), and the page's first version
+  (commit `1840c73b4`, never deployed) showed 250 while the run took 59. Stated, the number shown is the number run; a
+  request saved before (left out) computes and hashes as it did; a card whose number changed is another variant (the
+  wires that changed: the four baselines, the Reference lines' look-backs, FL01's operator length 29 -> 60, and the
+  conditions newly offered; `tests/flow-defaults.test.ts` lists them). UD310 needs no change of the hash form: it already
+  names the numbers the run computes (the worker's `tests/flow-defaults.test.ts`). A backtest catalog without `defaults`
+  (an older worker) keeps the Screener's catalog. Checks: the page's `tests/flow-defaults.test.ts` (every Flow condition
+  the window offers, at its defaults and at another setup: each number shown is the number the run fills and computes;
+  the cards of `1840c73b4` caught; nothing refused or shortened for 60 sessions; every line offered) and the worker's
+  `tests/flow-defaults.test.ts` (through the run's own path: left out runs at `filled`, a card as the page sends it runs
+  every number it shows, the hash form runs the series of its request);
 - side (entry, exit), search, sort, categories, a resizable rail, Customize (a popover), the strategy panel (a tab on a
   phone), and the keyboard as the design: `/` the search, arrows the active row, Enter adds or removes it, Escape closes
   the popover, then the window, and gives the focus back; Tab stays inside the window;
@@ -1243,7 +1279,7 @@ results, `origin/main` against the branch).
 ### 14.9 EXEC-ALPHA-SMI-MTF (2026-12-14): a formula that reads other timeframes (UD252, UD255 A, UD256 A, UD257 A)
 
 - An indicator parameter with `reads_timeframe: true` in `indRegistry.json` (carried into `backtest-registry.json` by
-  `build-registry.mjs`) names a timeframe whose bars the formula reads (Alpha SMI Multitimeframe I67: `tf1`-`tf3`,
+  `build-registry.mjs`) names a timeframe whose bars the formula reads (EDGE SMI Multitimeframe I67: `tf1`-`tf3`,
   `5m`, `15m`, `1h`, `4h` or `daily`). `registry.ts` `readsTimeframes` lists them for a call, `indicatorTimeframes` for a
   whole condition (an indicator condition or any `{kind: 'indicator'}` reference inside a test; an explicit stack, M524).
 - Such a formula receives `bars.mtf` (terminal `calc/mtf.ts` `MtfInput`): the Calc's timeframe, the key each of its bars'

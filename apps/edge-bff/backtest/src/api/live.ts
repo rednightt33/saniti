@@ -14,6 +14,7 @@ import { fileCache, type FileCache } from './cache.ts';
 import { PUBLISHED_TEXTS } from './texts.ts';
 import type { CatalogResponse } from '../../../screener/src/core/contract.ts';
 import { retryAfter } from '../../../screener/src/api/live.ts';   // Retry-After as the Screener page reads it
+import { openingTicker } from '../../../shared/opening-ticker.ts';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
 
@@ -250,6 +251,8 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
     logoSrc: issuerLogoSrc,
     // the plan's limits as the session reads them (UD179 B: backtest.max_timeframes); the worker holds them all the same
     limit: (key: string) => edge.limit(key),
+    // ERRORS M821: MAPI when the session holds it, else the plan's first ticker (the shell's session answer: no read)
+    opening: async () => { await edge.session(); return openingTicker(['MAPI'], edge.limit('terminal.tickers')) },
   };
 }
 

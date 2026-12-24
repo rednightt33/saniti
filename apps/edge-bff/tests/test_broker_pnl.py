@@ -379,11 +379,13 @@ def test_the_custom_answer_is_relayed_as_its_bytes_unless_the_privacy_filter_wou
 def test_the_migration_adds_two_flags_and_an_items_family_no_plan_holds_and_refuses_a_second_run(database):
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
-                         "WHERE capability_key LIKE 'broker\\_pnl%' ORDER BY 1").fetchall()
+                         "WHERE capability_key LIKE 'broker\\_pnl%' AND capability_key NOT LIKE '%.teaser' ORDER BY 1").fetchall()
         # sorted here: the database's collation orders '.' and '_' differently (CI's put broker_pnl_lab first)
         assert sorted(rows) == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
                                 ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
-        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%'").fetchall()
+        # the tab's lock page is a right of its own since 20261215_051 (tests/test_tab_states.py): no plan opens the tab
+        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%' "
+                             "AND capability_key NOT LIKE '%.teaser'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
     text = MIGRATION.read_text()

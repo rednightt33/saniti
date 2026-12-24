@@ -9,6 +9,9 @@ import { bgClose } from './groups.ts';
 import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
 import { pkCentre, pkClamp, pkHandle } from './view.ts';
+import { brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
+import { UNI_WORDS, drawUni, type UniGroupView } from '../../shared/uni-picker.ts';
+import { UNI_FRAME_WORDS, openUniFrame } from '../../shared/uni-frame.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -23,6 +26,15 @@ export const pickItems = (k: 'brk' | 'tk'): Item[] => {
     : [...u.info.values()].map(s => ({ v: s.t, sub: s.name, sec: s.sector })).sort((a, b) => a.v.localeCompare(b.v));
 };
 const pickTag = (k: string, it: Item) => (k === 'brk' ? `<span class="bk ${it.side === 'D' ? 'd' : 'f'}">${esc(it.v)}</span>` : `<b class="pk-t">${esc(it.v)}</b>`);
+/* UD287 (the owner 2026-12-16: "287 = OK setuju"; EXEC-TERMINAL-REFINE R9 option 1, the user 2026-12-15: "Kita akan gunakan
+   opsi 1 ya, dalam hal bagaimana nama broker di-show ini skopnya hanyalah untuk menu-menu kalau kita menambahkan broker
+   saja"): a broker-side of the stock window's menus (Brokers, Add to the layers) is the shared row (shared/broker-picker.ts
+   brokerRow, shared/broker-row.css): its broker's class dot, its code with the side letter ("BK-D"), its broker's name in grey
+   cut with "…"; what the row said beside it ("Domestic · 1.2K lots held") is in its hover with the code and the name */
+const sideRow = (it: Item, dots: boolean, prof: ReadonlyMap<string, { name: string; cls: unknown }>) => {
+  const code = it.v.replace(/-[DF]$/, ''), p = prof.get(code);
+  return { html: brokerRow({ code: it.v, name: p && p.name !== code ? p.name : null, cls: p?.cls }, dots), title: [brokerTitle({ code: it.v, name: p && p.name !== code ? p.name : null }), it.sub].filter(Boolean).join(' · ') };
+};
 export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
   const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
   return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
@@ -75,19 +87,27 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
   const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
   let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
   const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
-  const pop = document.createElement('div'); pop.className = o.float ? 'pk pkf' : 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
+  const pop = document.createElement('div'); pop.className = (o.float ? 'pk pkf' : 'pk') + (k === 'brk' && L ? ' pk-br' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
   if (o.float) { pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop) } else (btn.parentNode as HTMLElement).appendChild(pop);
   pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(title)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  // a window's broker list (`list`): the shared broker row (UD287); the tickers keep their rows
+  const rowed = k === 'brk' && !!L, dots = rowed && !!S.u?.classes, prof = new Map(rowed ? (S.u?.profile ?? []).map(b => [b.code, b] as const) : []);
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q))), all = shown.length > 0 && shown.every(it => draft.has(it.v));
-    ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list">${shown.map(it => `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
+    const row = (it: Item) => { if (!rowed) return `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`;
+      const r = sideRow(it, dots, prof); return `<label class="pk-r brow" title="${esc(r.title)}"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${r.html}</label>` };
+    ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list${rowed && shown.length ? ' brow-grid' : ''}">${shown.map(row).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
     if (secs.length) {
       const cnt = (sv: string) => items.filter(it => sv === 'all' || it.sec === sv).length;
       ($('.pk-sec', pop) as HTMLElement).innerHTML = ['all', ...secs].map(sv => `<button type="button" class="${sv === sec ? 'on' : ''}" data-s="${esc(sv)}" aria-pressed="${sv === sec}">${sv === 'all' ? W.picker.allSectors : esc(sv)} <span>${cnt(sv)}</span></button>`).join('');
       $$('.pk-sec button', pop).forEach(b => (b.onclick = () => { sec = b.dataset.s as string; paint() }));
     }
     const added = items.filter(it => draft.has(it.v));
-    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(it => `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span><button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button></div>`).join('') || `<div class="pk-e">${esc(L ? L.none : W.picker.none(noun))}</div>`}</div>`;
+    // the added ones: one column (each row has its × button), the same row
+    const aRow = (it: Item) => { const x = `<button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button>`;
+      if (!rowed) return `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span>${x}</div>`;
+      const r = sideRow(it, dots, prof); return `<div class="pk-r brow on" title="${esc(r.title)}">${r.html}${x}</div>` };
+    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(aRow).join('') || `<div class="pk-e">${esc(L ? L.none : W.picker.none(noun))}</div>`}</div>`;
     ($('.pk-ok', pop) as HTMLElement).textContent = applyT(added.length);
     ($('.pk-all', pop) as HTMLInputElement).onchange = e => { shown.forEach(it => ((e.target as HTMLInputElement).checked ? draft.add(it.v) : draft.delete(it.v))); paint() };
     $$<HTMLInputElement>('.pk-l .pk-list input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
@@ -162,40 +182,45 @@ export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void, cur: 
   const x = $('.unx', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
 }
 /** the Universe picker: a search, then Sector, Industry and Index side by side (stacked on a phone), each choice with how
-    many of the page's stocks it holds; the Index group says the date its members are as of */
+    many of the page's stocks it holds; the Index group says the date its members are as of. Its three groups are the
+    shared body (shared/uni-picker.ts, the same picker as the Leaderboard's: round4-u, the user 2026-12-18 "terlalu
+    dempet"): every name whole, each list on whole rows, its scrollbar inside its own column. Its frame is the shared frame
+    (shared/uni-frame.ts, UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"): "Universe", the 32 px search, the
+    rule sentence under the groups, Clear with Cancel and Apply, a close button, moved by its head. This page keeps its own
+    pickers' outside press (it closes the dialog) and its class (pk pku: closePicker and the button's toggle find it) */
 export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void, cur: readonly string[] = S.F.uni) {
   closePicker();
   const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(cur);
   let q = ''; owner.setAttribute('aria-expanded', 'true');
-  const pop = document.createElement('div'); pop.className = 'pk pkf pku'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
-  document.body.appendChild(pop);
-  pop.innerHTML = `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.uni.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div><label class="pk-q">${SEARCH_IC}<input type="text" placeholder="${esc(W.uni.search)}" aria-label="${esc(W.uni.search)}"></label><div class="un-g"></div><div class="pk-f"><span class="un-n"></span><button type="button" class="pk-clr un-clr">${W.picker.clear}</button><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok"></button></div>`;
   const back = () => { if (owner.isConnected) owner.focus(); else ($('.unq .unb') as HTMLElement | null)?.focus() };
+  const fr = openUniFrame({
+    cls: 'pk pku', close: () => { closePicker(); back() }, search: v => { q = v; paint() },
+    clear: () => { draft.clear(); paint() },
+    apply: () => { const v = opts.map(o => M.uniKey(o.g, o.v)).filter(k => draft.has(k)); closePicker(); apply(v) },
+  });
+  const grid = fr.grid;
   const paint = () => {
     const Q = q.toLowerCase();
-    ($('.un-g', pop) as HTMLElement).innerHTML = M.UNI_GROUPS.map(g => {
-      const all = opts.filter(o => o.g === g), shown = all.filter(o => !Q || o.label.toLowerCase().includes(Q) || o.v.toLowerCase().includes(Q)), on = all.filter(o => draft.has(M.uniKey(g, o.v))).length;
-      const note = g === 'index' ? (u.lists ? (u.lists.as_of ? `<div class="un-as">${esc(W.uni.asOf(M.fDY(u.lists.as_of)))}</div>` : '') : `<div class="pk-e">${esc(W.uni.noLists)}</div>`) : '';
-      return `<section class="un-s" data-g="${g}" aria-label="${esc(W.uni.groups[g])}"><div class="pk-h"><span><b>${esc(W.uni.groups[g])}</b> ${all.length}</span>${on ? `<span class="un-on">${esc(W.uni.on(on))}</span>` : ''}</div>${note}<div class="pk-list">${shown.map(o => `<label class="pk-r un-r"><input type="checkbox" value="${esc(M.uniKey(g, o.v))}" ${draft.has(M.uniKey(g, o.v)) ? 'checked' : ''}><span class="un-l" title="${esc(o.label)}">${esc(o.label)}${g === 'index' && o.label !== o.v ? ` <i>${esc(o.v)}</i>` : ''}</span><span class="pk-s un-c">${o.n}</span></label>`).join('') || (all.length ? `<div class="pk-e">${W.picker.noMatch}</div>` : '')}</div></section>`;
-    }).join('');
-    $$<HTMLInputElement>('.un-g input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
-    ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(draft.size);
-    ($('.un-n', pop) as HTMLElement).textContent = W.uni.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size);
+    drawUni(grid, M.UNI_GROUPS.map((g): UniGroupView => {
+      const all = opts.filter(o => o.g === g), shown = all.filter(o => !Q || o.label.toLowerCase().includes(Q) || o.v.toLowerCase().includes(Q));
+      return { key: g, title: W.uni.groups[g], total: all.length, picked: all.filter(o => draft.has(M.uniKey(g, o.v))).length,
+        note: g === 'index' && u.lists?.as_of ? UNI_WORDS.asOf(M.fDY(u.lists.as_of)) : undefined, empty: g === 'index' && !u.lists ? W.uni.noLists : '',
+        rows: shown.map(o => ({ value: M.uniKey(g, o.v), label: o.label, code: g === 'index' && o.label !== o.v ? o.v : undefined, n: o.n, on: draft.has(M.uniKey(g, o.v)) })) };
+    }), { frame: fr.root });
+    fr.foot(UNI_FRAME_WORDS.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size), draft.size);
   };
+  grid.addEventListener('change', e => { const c = e.target as HTMLInputElement; if (c.type !== 'checkbox') return; if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() });
   paint();
-  floatPicker(pop, box, 'uni');
-  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
-  ($('.un-clr', pop) as HTMLElement).onclick = () => { draft.clear(); paint() };
-  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); back() };
-  ($('.pk-ok', pop) as HTMLElement).onclick = () => { const v = opts.map(o => M.uniKey(o.g, o.v)).filter(k => draft.has(k)); closePicker(); apply(v) };
-  pop.addEventListener('click', e => e.stopPropagation());
-  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); back(); return } if (e.key === 'Tab') trapTab(pop, e) });
+  fr.place();
+  // as this page's other floating pickers: a press outside closes it
+  document.addEventListener('pointerdown', pkGuard, true);
 }
 
 /** a radio group of the filter bar (the page's and the stock window's strip): its buttons, the pressed one marked */
-/** a radio group; an option's 4th element true greys it (disabled: not pressed, not focusable by click; UD152) */
-export function segHtml(name: string, opts: [string, string, string?, boolean?][], val: string, label: string, def: string) {
-  return `<div class="seg sm${val !== def ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt, off]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${off ? ' disabled aria-disabled="true"' : ''}${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+/** a radio group; an option's 4th element true greys it (disabled: not pressed, not focusable by click; UD152); its 5th, the
+    page's short words for it, shown only where the strip has no room for the full ones (segfit.ts, UD450 B c) */
+export function segHtml(name: string, opts: [string, string, string?, boolean?, string?][], val: string, label: string, def: string) {
+  return `<div class="seg sm${val !== def ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt, off, sh]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${off ? ' disabled aria-disabled="true"' : ''}${tt ? ` title="${esc(tt)}"` : ''}${sh && sh !== l ? ` data-sw="${esc(sh)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
 }
 
 /* ---- the stock window's stock: a search box with the stock it shows (the user 2026-12-06: "beserta fitur untuk search

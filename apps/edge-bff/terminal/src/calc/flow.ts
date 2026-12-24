@@ -16,6 +16,7 @@
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
+import { GROUPS, TYPE_INVESTORS, listOfParams, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';
 
 export type Num = number | null;
 export type Series = Num[];
@@ -89,6 +90,10 @@ interface Grid {
   tot: Partial<Record<Col, Float64Array>>;       // all brokers prefix: [t + 1]
   totLo: Partial<Record<Col, Float64Array>>;
   cohorts: Map<string, Map<number, number[]>>;   // cohorts by rule, then by window (cohort)
+  /* EXEC-FL-UPDATE: the boards and investors it was built for, and the grids of one investor type on the same boards
+     (a member of a typed list reads its own type: memberGrid) */
+  boards: readonly string[] | null; investors: string[];
+  subs: (Grid | undefined)[];
 }
 /* a few filters per ticker are in use at once (up to about 15 MB each on the largest tickers, only the measures an
    indicator reads are built): the last GRIDS are kept */
@@ -121,7 +126,8 @@ function grid(R: FlowRows, boards: readonly string[] | null, investors: readonly
   const okB = [0, 1, 2].map(x => bs.has(x)), okI = [0, 1].map(x => is.has(x)), keep = new Int32Array(R.n);
   let n = 0;
   for (let k = 0; k < R.n; k++) if (okB[R.brd[k]] && okI[R.inv[k]]) keep[n++] = k;
-  const g: Grid = { R, B:R.brokers.length, N:R.N, keep:keep.slice(0, n), pre:{}, lo:{}, tot:{}, totLo:{}, cohorts:new Map() };
+  const g: Grid = { R, B:R.brokers.length, N:R.N, keep:keep.slice(0, n), pre:{}, lo:{}, tot:{}, totLo:{}, cohorts:new Map(),
+    boards, investors:INVESTORS.filter((_, i) => is.has(i)), subs:[] };
   per.set(key, g);
   while (per.size > GRIDS) per.delete(per.keys().next().value!);
   return g;
@@ -144,8 +150,19 @@ function build(g: Grid, m: Col): Float64Array {
   g.pre[m] = arr; g.tot[m] = t2; g.lo[m] = lo; g.totLo[m] = totLo;
   return arr;
 }
-/** sum of measure m of broker b over candles a..t (inclusive) */
-const bw = (g: Grid, m: Col, b: number, a: number, t: number) => {
+/* EXEC-FL-UPDATE F1 (UD267 = A, UD268 = B): a member of a typed broker list ("AK:F") reads only the trades of its own
+   investor type. Its grid is the indicator's grid (whose investors are the types the list holds, the market totals'
+   too) when the member holds all of them, else the grid of its one type on the same boards. A member is one number: the
+   broker's index, plus B x k for the grid of investor k + 1 (k = 0 Foreign, 1 Domestic), so a cohort stays a list of
+   numbers and every sum over it (cw, cc, cmiss, hhi, netOf) reads each member from its own grid. */
+const memberCode = (g: Grid, b: number, type: readonly string[]) =>
+  type.length === g.investors.length ? b : b + g.B * (1 + INVESTORS.indexOf(type[0] as typeof INVESTORS[number]));
+function memberGrid(g: Grid, k: number): Grid {
+  return g.subs[k] ??= grid(g.R, g.boards, [INVESTORS[k - 1]]);
+}
+/** sum of measure m of broker b (or a typed list's member) over candles a..t (inclusive) */
+const bw = (g: Grid, m: Col, b: number, a: number, t: number): number => {
+  if (b >= g.B) return bw(memberGrid(g, Math.floor(b / g.B)), m, b % g.B, a, t);
   const o = b * (g.N + 1), hi = g.pre[m] ?? build(g, m);
   return diff(hi, g.lo[m], o + t + 1, o + a);
 };
@@ -226,12 +243,31 @@ function cohort(g: Grid, R: FlowRows, p: FlowParams, a: number, t: number): numb
   const at = sel ? -1 : a * (g.N + 1) + t;
   let C = memo.get(at);
   if (C === undefined) {
-    if (sel) { const want = new Set<string>(p.brokers || []); C = R.brokers.map((b, k) => want.has(b) ? k : -1).filter(k => k >= 0) }
+    if (sel) C = selectedMembers(g, R, p.brokers);
     else C = topBrokers(g, R, a, t, int(p.top, 3), p.rank || 'net_buy');
     memo.set(at, C);
   }
   return C;
 }
+/** The members of a chosen broker list in grid g: a legacy list (codes only) the brokers' indices, as before; a typed list
+    each broker, or each broker of a group's classification, with its investor type (memberCode). A broker the rows do not
+    have is no member (as before). */
+function selectedMembers(g: Grid, R: FlowRows, list: unknown): number[] {
+  const at = new Map(R.brokers.map((b, k) => [b, k])), out: number[] = [], seen = new Set<number>();
+  const add = (code: string, e: PickEntry) => {
+    const b = at.get(code); if (b === undefined) return;
+    const m = e.type === null ? b : memberCode(g, b, TYPE_INVESTORS[e.type]);
+    if (!seen.has(m)) { seen.add(m); out.push(m) }
+  };
+  for (const e of parseList(list)) {
+    if (e.group) for (const code of Object.keys(ctxClass)) { if (ctxClass[code] === GROUPS[e.group].cls) add(code, e) }
+    else add(e.code!, e);
+  }
+  return out.sort((x, y) => x - y);
+}
+/** the broker list an indicator's grid follows: the chosen brokers of a Selected scope, a list with no scope (FL23,
+    FL52), FL57's chosen list (shared/broker-entries.ts, one rule with the Terminal's title, ERRORS M764) */
+const listOf = listOfParams;
 /** sum of measure m over the cohort and window */
 const cw = (g: Grid, C: number[] | null, m: Measure, a: number, t: number) => C ? C.reduce((s, b) => s + bw(g, m, b, a, t), 0) : aw(g, m, a, t);
 /** the cohort's rows in the window lack transaction counts */
@@ -241,7 +277,12 @@ const cc = (g: Grid, C: number[] | null, m: Measure, k: number) => C ? C.reduce(
 
 const boardOnly = (p: FlowParams) => grid0(p, true);
 let ctxRows: FlowRows;                                    // set by each call (the functions below are synchronous)
-function grid0(p: FlowParams, boardsOnly = false) { return grid(ctxRows, p.boards ?? null, boardsOnly ? null : p.investors ?? null) }
+let ctxClass: Record<string, string> = {};                // the call's broker classification (a typed list's groups)
+/** the grid of p's boards and investors; with a typed broker list (EXEC-FL-UPDATE, UD268 = B) the investors are the types
+    the list holds, not the Investor type row */
+function grid0(p: FlowParams, boardsOnly = false) {
+  return grid(ctxRows, p.boards ?? null, boardsOnly ? null : typedInvestors(listOf(p)) ?? p.investors ?? null);
+}
 
 /** For every candle: fn(window start, candle) when the window is valid, else null. */
 function each(R: FlowRows, W: number, fn: (a: number, t: number) => Num): Series {
@@ -425,10 +466,12 @@ function impliedCost(ctx: FlowContext, p: FlowParams, noPos?: number[]): Series 
 export const lagOf = (p: FlowParams) => p.lag === 'window' ? int(p.window, 1) : int(p.lag, 1);
 export const changeOf = (x: Series, lag: number): Series => x.map((v, t) => t - lag < 0 || v === null || x[t - lag] === null ? null : v - (x[t - lag] as number));
 /* UD185 (the user 2026-12-10: R8 on FL34, "B": the sessions before each day; the look-back in the settings): the band of
-   a series' mean ± 1 standard deviation (population) over the `n` values before t (t itself not included, so a day is
-   read against its own past only); missing unless all n are present. `band` says where the value is: 0 outside and
-   >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded inside). */
-export function pastBand(x: Series, n: number): { upper: Series; lower: Series; band: Series } {
+   a series' mean ± k standard deviations (population; k = 1 for FL34's band) over the `n` values before t (t itself not
+   included, so a day is read against its own past only); missing unless all n are present. `band` says where the value
+   is: 0 outside and >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded
+   inside). EXEC-FL-SD-REF (the user 2026-12-15): the Reference line "Standard deviation" is this band with the user's k
+   and look-back (refRead below), so FL34's band and the reference band are one formula. */
+export function pastBand(x: Series, n: number, k = 1): { upper: Series; lower: Series; band: Series } {
   const upper = series(x.length), lower = series(x.length), band = series(x.length);
   if (!(n >= 2)) return { upper, lower, band };
   let run = 0;
@@ -436,7 +479,7 @@ export function pastBand(x: Series, n: number): { upper: Series; lower: Series; 
     if (run >= n) {
       let s = 0, q = 0;
       for (let k = t - n; k < t; k++) { const v = x[k] as number; s += v; q += v * v }
-      const m = s / n, sd = Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
+      const m = s / n, sd = k * Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
       upper[t] = m + sd; lower[t] = m - sd;
       /* CHK1210-A2-7: a tolerance of the float sums (a constant series is inside its zero-width band, not outside) */
       const eps = 1e-9 * Math.max(1, Math.abs(m));
@@ -457,8 +500,9 @@ export function defaultInventoryBrokers(R: FlowRows): string[] {
 }
 /** FL23's default brokers (the token `auto_c`): EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; was
     EXEC-BROKER-INV-PANEL's two largest net buyers and the largest net seller, user 2026-11-06 "3B"): the rule of
-    calc/invPick.ts, "4 penggerak + 3 penjual" (the 20 most active brokers' 4 net buyers with the highest positive Corr.
-    of Broker P&L, then the 3 largest net sellers, net buyers filling the places left; at most 7), over the candles from
+    calc/invPick.ts, "3 penggerak + 2 penjual" (4 + 3 until the user 2026-12-07, "1A OK", UD150: the 20 most active
+    brokers' 3 net buyers with the highest positive Corr. of Broker P&L, then the 2 largest net sellers, net buyers filling
+    the places left; at most 5 in one choice, the list the Terminal draws growing to 7 as the view moves), over the candles from
     the first candle on or after `p.start` to the last candle with data, on the chosen boards and investors; the Corr.
     reads the candles' closes (a daily chart: the sessions). The Backtest's point-in-time FL23 chooses the same way each
     day from its start to that day (apps/backtest-worker/src/pit/compute.ts), so on the last candle both agree. */
@@ -654,14 +698,17 @@ export const FLOW: Record<string, Fn> = {
   FL23:(c, p) => {
     const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, LIST_MAX);   // at most 7 lines (EXEC-TERMINAL-INV-UI: was 5)
     const s = anchorAt(c, p.start), value = p.unit === 'value', daily = p.view === 'daily', out: FlowOut = {};
-    const lines = brokers.map(code => {
-      const b = R.brokers.indexOf(code), o = series(R.N); let acc = 0;
+    /* EXEC-FL-UPDATE (UD270): a line per entry of the list, a typed one ("AK:F", "@inst:D") on its own investor type, a
+       group the sum of its brokers; a legacy code as before (a broker the rows do not have draws 0) */
+    const lines = brokers.map(entry => {
+      const M = parseEntry(entry) ? selectedMembers(g, R, [entry]) : [], o = series(R.N); let acc = 0;
       for (let k = s; k < R.N; k++) {
         if (!R.has[k]) continue;
-        const d = b < 0 ? 0 : value ? bw(g, 'bv', b, k, k) - bw(g, 'sv', b, k, k) : bw(g, 'bl', b, k, k) - bw(g, 'sl', b, k, k);
+        let d = 0;
+        for (const b of M) d += value ? bw(g, 'bv', b, k, k) - bw(g, 'sv', b, k, k) : bw(g, 'bl', b, k, k) - bw(g, 'sl', b, k, k);
         acc += d; o[k] = daily ? d : acc;
       }
-      out[code] = o;
+      out[entry] = o;
       return o;
     });
     if (p.total) out.total = series(R.N).map((_, k) => lines.length && lines.every(l => l[k] !== null) ? lines.reduce((x, l) => x + (l[k] as number), 0) : null);
@@ -810,7 +857,8 @@ export const FLOW: Record<string, Fn> = {
       const C = cohort(g, R, p, a, t);
       if (C && !C.length) return null;          // no member: no value (as FL13); a member with net <= 0 adds 0
       let s = 0;
-      for (const b of C ?? nets.keys()) if (nets[b] > 0) s += (nets[b] / all) ** 2;
+      /* a typed list's member (EXEC-FL-UPDATE) is one participant: its net on its own investor type */
+      for (const b of C ?? nets.keys()) { const x = b < g.B ? nets[b] : netOf(g, p, b, a, t); if (x > 0) s += (x / all) ** 2 }
       return s;
     }) };
   },
@@ -904,7 +952,7 @@ export const FLOW: Record<string, Fn> = {
   FL52:(c, p) => FLOW.FL23(c, { ...p, brokers:Array.isArray(p.brokers) ? p.brokers : defaultInventoryBrokers(c.rows), view:'cum', total:false }),
 };
 
-for (const id of Object.keys(FLOW)) { const fn = FLOW[id]; FLOW[id] = (c, p) => { ctxRows = c.rows; return fn(c, p) } }
+for (const id of Object.keys(FLOW)) { const fn = FLOW[id]; FLOW[id] = (c, p) => { ctxRows = c.rows; ctxClass = c.classification || {}; return fn(c, p) } }
 
 /* EXEC-MU-ACCOUNTS step 3 of the user's sequence of 2026-11-23 (the lab Flow indicator's registration point;
    INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator"): a lab Flow indicator's formula is not written in FLOW above, which
@@ -917,7 +965,7 @@ export type FlowFn = Fn;
 export function registerFlow(id: string, fn: FlowFn): void {
   if (!/^FL\d{2,}$/.test(id)) throw new Error(`registerFlow: ${JSON.stringify(id)} is not a Flow indicator id (FLnn)`);
   if (Object.prototype.hasOwnProperty.call(FLOW, id)) throw new Error(`registerFlow: ${id} already has a formula`);
-  FLOW[id] = (c, p) => { ctxRows = c.rows; return fn(c, p) };
+  FLOW[id] = (c, p) => { ctxRows = c.rows; ctxClass = c.classification || {}; return fn(c, p) };
 }
 /** The building blocks the formulas above are made of, for a lab formula (src/lab/index.ts): the call's broker grid
     (grid0 reads the rows of the call registerFlow wraps), the window, the Top-N cohort and its sums, the ratio and null
@@ -930,10 +978,12 @@ const cohortCopy = (...a: Parameters<typeof cohort>) => { const C = cohort(...a)
 export const flowKit = { grid0, boardOnly, each, sided, mirrored, cohort:cohortCopy, cw, cmiss, cc, bw, aw, div, W, win, series, int,
   firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf, pastBand,
   /* EXEC-ALPHA-INDICATORS (2026-12-06): a broker list as FL34 reads it (a list, or a classification token) */
-  resolveBrokers, classBrokers } as const;
+  resolveBrokers, classBrokers,
+  /* EXEC-FL-UPDATE: the members of a chosen list in a grid (a typed list's brokers each on its own investor type) */
+  selected:(g: Grid, R: FlowRows, list: unknown) => selectedMembers(g, R, list) } as const;
 /** lots per transaction of p's cohort on one side, the cohort ranked exactly as p says (no side rule): the series FL08 and
     FL09 rank, read by their cards for the history */
-export function transactionSize(ctx: FlowContext, p: FlowParams, side: 'buy' | 'sell'): Series { ctxRows = ctx.rows; return sizeLot(ctx, p, side) }
+export function transactionSize(ctx: FlowContext, p: FlowParams, side: 'buy' | 'sell'): Series { ctxRows = ctx.rows; ctxClass = ctx.classification || {}; return sizeLot(ctx, p, side) }
 
 /* A parameter the caller leaves out takes the agreed default of the registry (FLOW_INDICATORS_SPEC.xlsx, Parameter_Terminal),
    never a fallback written in a function: FL26 without `scope` read 'all' in one place and 'topn' in another (Reviewer A,
@@ -942,10 +992,163 @@ const DEFAULTS: Record<string, FlowParams> = Object.fromEntries((REG as any).ind
   [r.id, Object.fromEntries(r.params.filter((q: any) => q.default !== undefined && q.kind !== 'button' && q.kind !== 'fixed').map((q: any) => [q.key, q.default]))]));
 export const flowDefaults = (id: string): FlowParams => structuredClone(DEFAULTS[id] || {});
 
-/** Run one indicator; an unknown id answers no output. */
+/** Run one indicator; an unknown id answers no output. EXEC-FL-SD-REF: an indicator with a Reference line chosen also
+    answers where each of its series is against that line (withRefTests), the outputs the Screener and the Backtest test. */
 export function computeFlow(id: string, ctx: FlowContext, params: FlowParams): FlowOut {
   const fn = FLOW[id];
   if (!fn) return {};
   const given = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined));
-  return fn(ctx, { ...flowDefaults(id), ...given });
+  const p = { ...flowDefaults(id), ...given };
+  return withRefTests(id, fn(ctx, p), p);
+}
+
+/* ---- EXEC-TERMINAL-REFINE R7 (UD279 A, the user 2026-12-15: "Misalkan user klik top N 3, rank top by N ... Maka bisa
+   dijelaskan saja angka 3% kalau seleksinya ini, artinya adalah ini"): what a value at candle t reads, for the sentences
+   of the Terminal's settings dialog ("Arti angka ini"), by the same ranking as the formulas above (cohort, topBrokers,
+   topOf, frozen), so the brokers named are the brokers counted. Read once when the dialog paints, never per candle. ---- */
+export interface FlowFacts {
+  /** the Top-N cohort the value reads (a sided indicator: the line's side; FL18-FL20, FL44, FL45: frozen at the anchor) */
+  codes?: string[];
+  /** the N largest net buyers and net sellers of the window (FL24, FL25, FL48); FL14 its top buyers and top sellers */
+  buy?: string[]; sell?: string[];
+  /** FL15 the brokers that bought in the window, FL16 its net buyers (the even share divides by it) */
+  k?: number;
+  /** FL35 the window's largest net buyer */
+  top?: string;
+  /** FL46 the numerator's and the denominator's Top-N cohorts */
+  num?: string[]; den?: string[];
+}
+/** How an indicator's brokers are named (the Terminal's src/data/flowTexts.json `facts`, written by
+    scripts/build_flow_registry.py READING, so no shipped code names an indicator id): 'cohort' the Top-N cohort of the
+    window ending at t (the default); 'sided' the line's own side's (sideParams: FL01-FL05, FL08, FL13); 'sided_day' the
+    side's Top-N of the day t alone (FL33); 'both_sides' the top buyers and the top sellers (FL14); 'frozen' ranked once
+    from the anchor to the last candle with data (FL18-FL20, FL44, FL45); 'bandar' the N largest net buyers and net
+    sellers (FL24, FL25, FL48); 'gross_top' and 'net_top' FL15's and FL16's N and their count k; 'top_buyer' FL35's;
+    'ratio_sides' FL46's two cohorts; 'none' no brokers. tests/calc/flow_facts.test.ts holds each to its formula. */
+export type FactsRule = 'cohort' | 'sided' | 'sided_day' | 'both_sides' | 'frozen' | 'bandar' | 'gross_top' | 'net_top' | 'top_buyer' | 'ratio_sides' | 'none';
+export function flowFacts(id: string, rule: FactsRule | string, ctx: FlowContext, params: FlowParams, t: number, side: 'buy' | 'sell' = 'buy'): FlowFacts {
+  const given = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined));
+  const p: FlowParams = { ...flowDefaults(id), ...given }, R = ctx.rows;
+  ctxRows = R; ctxClass = ctx.classification || {};
+  if (rule === 'none' || !R.n || t < 0 || t >= R.N || !R.has[t]) return {};
+  const names = (C: number[] | null | undefined) => C ? C.filter(b => b < R.brokers.length).map(b => R.brokers[b]) : undefined;
+  const a = rule === 'sided_day' ? t : win(R, t, W(p));
+  if (a === null) return {};
+  if (rule === 'ratio_sides') {
+    const one = (pre: string) => { const q = ratioSide(ctx, p, pre).q; return q.scope === 'topn' ? names(cohort(grid0(q), R, q, a, t)) : undefined };
+    return { num:one('num_'), den:one('den_') };
+  }
+  const g = grid0(p), N = int(p.top, 3);
+  if (rule === 'bandar') {
+    const nets = new Float64Array(g.B); for (let b = 0; b < g.B; b++) nets[b] = bw(g, 'bv', b, a, t) - bw(g, 'sv', b, a, t);
+    return { buy:names(topOf(R, N, b => nets[b])), sell:names(topOf(R, N, b => -nets[b])) };
+  }
+  if (rule === 'gross_top') {
+    const m: Measure = p.unit === 'value' ? 'bv' : 'bl'; let k = 0; for (let b = 0; b < g.B; b++) if (bw(g, m, b, a, t) > 0) k++;
+    return { codes:names(topBrokers(g, R, a, t, N, p.unit === 'value' ? 'gross_buy' : 'gross_buy_lots')), k };
+  }
+  if (rule === 'net_top') {
+    let k = 0; for (let b = 0; b < g.B; b++) if (netOf(g, p, b, a, t) > 0) k++;
+    return { codes:names(topOf(R, N, b => netOf(g, p, b, a, t))), k };
+  }
+  if (rule === 'top_buyer') { const [b] = topBrokers(g, R, a, t, 1, 'net_buy'); return b === undefined ? {} : { top:R.brokers[b] } }
+  if (p.scope !== 'topn') return {};
+  if (rule === 'both_sides') return { buy:names(cohort(g, R, sideParams(p, 'buy'), a, t)), sell:names(cohort(g, R, sideParams(p, 'sell'), a, t)) };
+  if (rule === 'frozen') return { codes:names(frozen(ctx, p, g, anchorAt(ctx, p.anchor))) };
+  return { codes:names(cohort(g, R, rule === 'sided' || rule === 'sided_day' ? sideParams(p, side) : p, a, t)) };
+}
+
+/* ==========================================================================
+   The reference line of a Flow indicator (UD186, the user 2026-12-10; EXEC-FL-SD-REF, the user 2026-12-15): every
+   indicator whose registry entry has the parameter `ref` (scripts/build_flow_registry.py ref_params; 28 today), one
+   formula for the Terminal's line and colour (data/refLine.ts), the Screener and the Backtest (computeFlow above).
+   - Average: the mean of the last n values up to the candle, the candle included, only where all n exist (a gap starts
+     it again): meanOfLast, the rule FL14's 10-day line had.
+   - Percentile: the q-th percentile of the last n values up to the candle (linear interpolation between the closest
+     ranks, Excel PERCENTILE.INC), only where all n exist.
+   - Standard deviation (EXEC-FL-SD-REF, UD282: "Pakai 1 SD 120 sesi"; the candle itself is not counted, the user: "tidak"):
+     two lines, the mean ± k standard deviations (population) of the n values BEFORE the candle, only where all n exist:
+     pastBand, FL34's band with the user's k.
+   Every line reads the candle and the ones before it, never a later one (the Backtest's look-ahead gate computes every
+   choice through computeFlow: apps/backtest-worker/tests/lookahead.test.ts).
+   ========================================================================== */
+export interface RefChoice { kind: 'avg' | 'pctl' | 'sd'; n: number; q: number; k?: number }
+
+/** the reference line chosen in p (`ref`; `ref_avg`; `ref_pct` over `ref_window`; `ref_sd` over `ref_sd_len`), or null when
+    it is off; a number outside its rule takes the registry's default */
+export function refOf(p: any): RefChoice | null {
+  const k = p?.ref;
+  if (k === 'avg') { const n = Math.floor(Number(p.ref_avg)); return { kind:'avg', n:n >= 2 ? n : 20, q:0 } }
+  if (k === 'pctl') { const n = Math.floor(Number(p.ref_window)), q = Number(p.ref_pct); return { kind:'pctl', n:n >= 2 ? n : 40, q:q > 0 && q < 100 ? q : 90 } }
+  if (k === 'sd') { const n = Math.floor(Number(p.ref_sd_len)), s = Number(p.ref_sd); return { kind:'sd', n:n >= 2 ? n : 120, q:0, k:s > 0 && Number.isFinite(s) ? s : 1 } }
+  return null;
+}
+
+/** the q-th percentile of the last n values up to t, t included; missing unless all n are present */
+export function percentileOfLast(x: Series, n: number, q: number): Series {
+  const out: Series = new Array(x.length).fill(null);
+  if (!(n >= 1) || !(q >= 0 && q <= 100)) return out;
+  /* CHK1210-A4-8: the window kept sorted as it moves (one value out, one in, each placed by a binary search), not sorted
+     again at every candle: 60,000 intraday candles at n = 250 took 2.5 s */
+  const h = (n - 1) * q / 100, lo = Math.floor(h), w: number[] = [];
+  const at = (v: number) => { let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < v) a = m + 1; else b = m } return a };
+  for (let t = 0; t < x.length; t++) {
+    const v = x[t];
+    if (v === null) { w.length = 0; continue }            // a gap starts the window again
+    if (w.length === n) w.splice(at(x[t - n] as number), 1);
+    w.splice(at(v), 0, v);
+    if (w.length === n) out[t] = lo + 1 < n ? w[lo] + (h - lo) * (w[lo + 1] - w[lo]) : w[lo];
+  }
+  return out;
+}
+
+/** A series read against its reference line: the line (a band's upper line), a band's lower line, and per candle whether
+    the value is above the line (a band: above its upper line), below it (a band: below its lower line) and, for a band,
+    outside it on either side: 1 or 0, null where the value or the line is missing (the line's first n candles). A band
+    decides outside as FL34's does (pastBand's tolerance: a constant series is inside its zero-width band). */
+export interface RefRead { line: Series; lower: Series | null; above: Series; below: Series; out: Series | null }
+export function refRead(x: Series, c: RefChoice): RefRead {
+  if (c.kind === 'sd') {
+    const { upper, lower, band } = pastBand(x, c.n, c.k ?? 1), N = x.length;
+    const above = series(N), below = series(N), out = series(N);
+    for (let t = 0; t < N; t++) {
+      const v = x[t], b = band[t];
+      if (v === null || b === null) continue;
+      const outside = b < 2, high = outside && v > ((upper[t] as number) + (lower[t] as number)) / 2;
+      out[t] = outside ? 1 : 0; above[t] = high ? 1 : 0; below[t] = outside && !high ? 1 : 0;
+    }
+    return { line:upper, lower, above, below, out };
+  }
+  const line = c.kind === 'avg' ? meanOfLast(x, c.n) : percentileOfLast(x, c.n, c.q);
+  const side = (f: (v: number, l: number) => boolean): Series => x.map((v, t) => v === null || line[t] === null ? null : f(v, line[t] as number) ? 1 : 0);
+  return { line, lower:null, above:side((v, l) => v > l), below:side((v, l) => v < l), out:null };
+}
+
+/** the outputs a reference line is drawn for: the indicator's own series, not its helper lines */
+export const REF_SKIP: ReadonlySet<string> = new Set(['change', 'upper', 'lower', 'band', 'zero']);
+/** a parameter of the reference line (the choice `ref` and every number shown only with one of its choices): it changes
+    no value of the indicator's own series, only the reference tests computeFlow adds (the Screener's probes skip it) */
+export const isRefParam = (q: { key: string; when?: Record<string, unknown> }): boolean => q.key === 'ref' || (!!q.when && 'ref' in q.when);
+/** where a series is against its reference line, as the outputs computeFlow adds (`<series>_<test>`): above the line (a
+    band: its upper line), below it (a band: its lower line), outside a band on either side (a band only) */
+export const REF_TESTS = ['above', 'below', 'out'] as const;
+export type RefTest = typeof REF_TESTS[number];
+/* derived from the registry, never a list of ids: every indicator with the parameter `ref`, each of its own series */
+const REF_KEYS: Record<string, string[]> = Object.fromEntries((REG as any).indicators.filter((r: any) => r.params.some((q: any) => q.key === 'ref'))
+  .map((r: any) => [r.id, r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
+/** the series of indicator `id` a reference line is drawn for (none without the parameter `ref`) */
+export const refKeysOf = (id: string): readonly string[] => REF_KEYS[id] || [];
+
+/** computeFlow's answer with, when a reference line is chosen, `<k>_above`, `<k>_below` and (a band) `<k>_out` for every
+    series k the line is drawn for (refRead) */
+function withRefTests(id: string, out: FlowOut, p: FlowParams): FlowOut {
+  const keys = REF_KEYS[id], c = keys && refOf(p);
+  if (!c) return out;
+  for (const k of keys) {
+    const x = out[k]; if (!Array.isArray(x)) continue;
+    const r = refRead(x, c);
+    out[k + '_above'] = r.above; out[k + '_below'] = r.below;
+    if (r.out) out[k + '_out'] = r.out;
+  }
+  return out;
 }

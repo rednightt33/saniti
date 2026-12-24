@@ -1,6 +1,6 @@
 /* EXEC-TERMINAL-MULTICHART step 1.7 (the user 2026-12-14: "maybe untuk datanya bisa pake continous data dummy agar
-   pengecekan tidak rely dengan data real time dan bisa dijlanakn kapanpun"): the multi-chart Terminal of the lab build on
-   serve.mjs's stand-in, with a dummy live session that keeps moving (made up here from the data's last close, so it runs
+   pengecekan tidak rely dengan data real time dan bisa dijlanakn kapanpun"): the multi-chart Terminal (the public build;
+   MULTICHART_BUILD=lab for the lab build) on serve.mjs's stand-in, with a dummy live session that keeps moving (made up here from the data's last close, so it runs
    at any hour). Checked in the browser:
      - the arrangement button and its menu (UD237 option 1): 13 arrangements in rows 1-4, every button the same size, the
        columns in line, the icons 22 × 16 (UD238 option 1);
@@ -13,8 +13,12 @@
        the switches, every chart's ticker and the settings of charts 2-4; a change of the arrangement or of a chart 2-4
        is saved by Autosave; Ctrl+S in a chart frame saves the layout; a new layout is one chart; opening the layout
        brings back its charts with their tickers and settings (chart 1's too), without an unsaved change or a save;
-     - Maximise (Alt+Enter) and full screen (M679) stay after a reload; no page error in any frame.
-   Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG) */
+     - Maximise (Alt+Enter) and full screen (M679) stay after a reload; a pane maximised by a double click stays after a
+       timeframe switch and a reload, and Sync Crosshair takes the value under the pointer (ERRORS M755); no page error in
+       any frame.
+   Who may open several charts (the plan's right) is multichart_rights_check.mjs; here the session holds every right.
+   Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG: both
+   tickers' daily rows and their 5m, 15m, 1h and 4h bars; without IHSG's the layout and session-line items fail) */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,14 +34,21 @@ const playwright = (() => {
 const HERE = dirname(fileURLToPath(import.meta.url)), STATIC = join(HERE, '../../../apps/edge-bff/static');
 const OUT = process.argv[2] || mkdtempSync(join(tmpdir(), 'mc-')), DATA = process.argv[3] || join(OUT, 'look');
 mkdirSync(OUT, { recursive:true });
-/* the lab build as serve.mjs's TERMINAL_BUILD: its index at /terminal-app/, its assets at /terminal-app/lab/ */
-const BUILD = join(OUT, 'build', 'terminal-app');
-if (!existsSync(join(STATIC, 'terminal-app-lab', 'index.html'))) throw new Error('multichart_check: no lab build (npx vite build --mode lab in apps/edge-bff/terminal)');
-mkdirSync(join(BUILD, 'lab'), { recursive:true });
-cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(BUILD, 'index.html'));
-cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'), { recursive:true });
-cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
-process.env.TERMINAL_BUILD = BUILD;
+/* EXEC-SYNC-15DES step 3 (SY6, the user 2026-12-16: "boleh"): the grid is in every build. The check runs on the public
+   build (static/terminal-app, what every visitor and account is served); MULTICHART_BUILD=lab runs it on the lab build
+   instead, laid out as serve.mjs's TERMINAL_BUILD: its index at /terminal-app/, its assets at /terminal-app/lab/ */
+const LAB = process.env.MULTICHART_BUILD === 'lab';
+if (LAB) {
+  const BUILD = join(OUT, 'build', 'terminal-app');
+  if (!existsSync(join(STATIC, 'terminal-app-lab', 'index.html'))) throw new Error('multichart_check: no lab build (npm run build in apps/edge-bff/terminal)');
+  mkdirSync(join(BUILD, 'lab'), { recursive:true });
+  cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(BUILD, 'index.html'));
+  cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'), { recursive:true });
+  cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
+  process.env.TERMINAL_BUILD = BUILD;
+} else if (!existsSync(join(STATIC, 'terminal-app', 'index.html'))) throw new Error('multichart_check: no build (npm run build in apps/edge-bff/terminal)');
+for (const f of ['px_BBRI.json', 'px_IHSG.json', 'ix_BBRI_15m.json', 'ix_IHSG_15m.json', 'ix_BBRI_1h.json', 'ix_IHSG_1h.json'])
+  if (!existsSync(join(DATA, f))) throw new Error(`multichart_check: ${f} is not in ${DATA} (the check needs BBRI's and IHSG's daily rows and intraday bars)`);
 const { serve } = await import('./serve.mjs');
 
 /* ---- the dummy session: the weekday after the data, 09:00 WIB to the clock, one path of 5-minute steps per ticker ---- */
@@ -69,6 +80,9 @@ const mover = setInterval(() => { const out = []; for (const b of LIVE.bars) if 
 
 const b = await playwright.chromium.launch(), errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { R[name] = got; if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
+/* a step that throws (a click that never lands) says where the check stopped and leaves a picture of the page */
+process.on('uncaughtException', async e => { console.log(`STOPPED after "${Object.keys(R).at(-1)}"` + (bad.length ? '\nFAIL so far\n' + bad.join('\n') : '')); console.error(String(e?.message || e).slice(0, 600));
+  try { await p.screenshot({ path:join(OUT, 'stopped.png') }) } catch { /* no page yet */ } process.exit(1) });
 const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
 await ctx.addInitScript(shift => { const Dt = Date, real = Dt.now.bind(Dt);
   globalThis.Date = class extends Dt { constructor(...a) { if (a.length) super(...a); else super(real() + shift) } static now() { return real() + shift } } }, NOW - Date.now());
@@ -101,7 +115,9 @@ for (const id of ['2h', '2v', '3h', '3v', '3l', '3r', '3t', '3b', '4q', '4h', '4
   await openMenu();
   await p.click(`.mc-lay[data-a="${id}"]`); await p.waitForTimeout(150); if (id !== '1') await ready(); await p.waitForTimeout(300);
   const g = await p.evaluate(() => { const ov = document.querySelector('.mc-ov').getBoundingClientRect(), main = document.querySelector('#chart').getBoundingClientRect(), dr = document.querySelector('.dr-bar').getBoundingClientRect();
-    const cells = [{ k:0, x:main.left + dr.width, y:main.top, w:main.width - dr.width, h:main.height }];
+    /* ERRORS M1008: chart 1's cell holds the gap at the chart's top (RF39 --chart-top, CHART_INTERACTIONS.md C4a) above its #chart */
+    const gap = parseFloat(getComputedStyle(document.querySelector('#chart')).top) || 0;
+    const cells = [{ k:0, x:main.left + dr.width, y:main.top - gap, w:main.width - dr.width, h:main.height + gap }];
     for (const f of document.querySelectorAll('.mc-frame')) { if (f.style.display === 'none') continue; const w = f.contentDocument.querySelector('.chart-wrap').getBoundingClientRect(); cells.push({ x:w.left + dr.width, y:w.top, w:w.width - dr.width, h:w.height }) }
     const area = cells.reduce((a, c) => a + c.w * c.h, 0), on = document.querySelector('.mc-on'), ring = on && getComputedStyle(on).boxShadow;
     let overlap = 0; for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) { const a = cells[i], c = cells[j];
@@ -156,6 +172,18 @@ const m1 = await p.evaluate(() => { const r = document.querySelector('#chart').g
 await p.mouse.move(m1.x, m1.y); await p.mouse.wheel(0, 400); await p.waitForTimeout(800);
 const after = await p.evaluate(() => [...document.querySelectorAll('.mc-frame')].map(f => JSON.stringify(f.contentWindow.__mcChart.ctx.chart.timeScale().getVisibleRange())));
 check('Sync Date range: zooming chart 1 moves the others', after.some((a, i) => a !== before[i]), { before, after });
+/* ERRORS M755 (the user 2026-12-15: "B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel pada
+   candle instead of free"): Sync Crosshair puts the other charts' horizontal line at the value under the pointer, as
+   chart 1 reads it at the pointer, at two heights of its price pane; not the close of the bar at that time */
+await p.evaluate(() => { window.__mcGot = []; for (const f of document.querySelectorAll('.mc-frame')) { const c = f.contentWindow.__mcChart?.ctx; if (!c) continue;
+    const o = c.chart.setCrosshairPosition.bind(c.chart); c.chart.setCrosshairPosition = (pr, t, sr) => { window.__mcGot.push(+pr); return o(pr, t, sr) } }
+  window.__mcEv = null; const m = window.__mcChart.ctx; m.chart.subscribeCrosshairMove(q => { if (q.sourceEvent && q.point && (q.paneIndex ?? 0) === 0) window.__mcEv = m.candle.coordinateToPrice(q.point.y) }) });
+const pane0 = await p.evaluate(() => { const r = [...document.querySelectorAll('#chart table tr')].map(t => t.getBoundingClientRect()).filter(q => q.height > 30)[0]; return { x:r.left + r.width * .5, top:r.top, h:r.height } });
+const hov = [];
+for (const f of [.35, .7]) { await p.mouse.move(pane0.x, pane0.top + pane0.h * f); await p.mouse.move(pane0.x + 3, pane0.top + pane0.h * f + 1); await p.waitForTimeout(300);
+  hov.push(await p.evaluate(() => ({ pointer:window.__mcEv, sent:window.__mcGot.at(-1) ?? null }))) }
+check('Sync Crosshair: the other charts take the value under chart 1\'s pointer, at two heights (ERRORS M755)',
+  hov.every(x => x.pointer != null && x.sent != null && Math.abs(x.sent - x.pointer) <= 1e-6 * Math.abs(x.pointer)) && hov[0].sent !== hov[1].sent, hov);
 
 /* ---- step 1.5: the grid in a saved layout ---- */
 const stored = name => [...LAYOUTS.rows.values()].find(r => r.name === name);
@@ -286,7 +314,8 @@ const one = await p.evaluate(() => ({ legend:document.querySelector('#flowTip .l
   toolbar:[...document.querySelectorAll('.ses-pill, #sessionPill, #mcSessionPill')].some(e => e.getClientRects().length > 0) }));
 check('one chart shown: the Session lines switch is in its legend line after the date, none on the toolbar (UD251)', one.legend && !one.toolbar, one);
 await openMenu(); await p.click('.mc-lay[data-a="2h"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await ready(); await p.waitForTimeout(500);
-/* (4) the border between the charts: black with a shadow under the pointer, dragged, kept after a reload, equal again on a double-click */
+/* (4) the border between the charts: a 1 px black line without a shadow under the pointer (EXEC-REFINE-17DEC RF17, UD404;
+   UI_TABLES_LAYOUT.md T12, CHART_INTERACTIONS.md C19), its 7 px hit kept, dragged, kept after a reload, equal again on a double-click */
 const border = () => p.evaluate(() => { const l = document.querySelector('.mc-split.v'), r = l.getBoundingClientRect(), g = JSON.parse(localStorage.getItem('ml.grid'));
   const main = document.querySelector('#chart').getBoundingClientRect(), dr = document.querySelector('.dr-bar').getBoundingClientRect().width;
   const f = [...document.querySelectorAll('.mc-frame')].filter(f => f.style.display !== 'none')[0].contentDocument.querySelector('.chart-wrap').getBoundingClientRect();
@@ -294,7 +323,9 @@ const border = () => p.evaluate(() => { const l = document.querySelector('.mc-sp
     w0:Math.round(main.width - dr), w1:Math.round(f.width - dr), sizes:g.sizes?.['2h'] || null, layout:window.marketLabLayouts?.grid?.()?.sizes || null } });
 const b0 = await border();
 await p.mouse.move(b0.x - 20, b0.y); await p.mouse.move(b0.x, b0.y); await p.waitForTimeout(200);
-const hover = await p.evaluate(() => { const l = document.querySelector('.mc-split.v'); return { bg:getComputedStyle(l).backgroundColor, shadow:getComputedStyle(l).boxShadow, cursor:getComputedStyle(l, '::before').cursor } });
+const hover = await p.evaluate(() => { const l = document.querySelector('.mc-split.v'), bf = getComputedStyle(l, '::before');
+  return { bg:getComputedStyle(l).backgroundColor, shadow:getComputedStyle(l).boxShadow, cursor:bf.cursor, w:+l.getBoundingClientRect().width.toFixed(2),
+    hit:+(l.getBoundingClientRect().width - parseFloat(bf.left) - parseFloat(bf.right)).toFixed(1), on:l.matches(':hover') } });
 await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(b0.x - 20 * i, b0.y); await p.waitForTimeout(30) } await p.mouse.up(); await p.waitForTimeout(600);
 const b1 = await border();
 await p.reload(); await p.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn'), null, { timeout:60000 }); await ready(); await p.waitForTimeout(1200);
@@ -305,8 +336,8 @@ const timing = await p.evaluate(() => { const f = [...document.querySelectorAll(
     mainSession:performance.getEntriesByType('resource').filter(r => /\/api\/v1\/auth\/session/.test(r.name)).length } });
 await p.mouse.dblclick(b2.x, b2.y); await p.waitForTimeout(600);
 const b3 = await border();
-check('the border between two charts: black with a shadow under the pointer, dragged 200 px, kept after a reload and in the layout, equal again on a double-click (UD247)',
-  hover.bg === 'rgb(23, 23, 23)' && /rgba\(0, 0, 0/.test(hover.shadow) && hover.cursor === 'col-resize' && Math.abs((b0.w0 - b1.w0) - 200) <= 2 && Math.abs((b1.w1 - b0.w1) - 200) <= 2
+check('the border between two charts: a 1 px black line without a shadow under the pointer (RF17, UD404), a 7 px hit, dragged 200 px, kept after a reload and in the layout, equal again on a double-click (UD247)',
+  hover.on && hover.bg === 'rgb(23, 23, 23)' && hover.shadow === 'none' && hover.w === 1 && hover.hit >= 7 && hover.cursor === 'col-resize' && Math.abs((b0.w0 - b1.w0) - 200) <= 2 && Math.abs((b1.w1 - b0.w1) - 200) <= 2
   && b1.sizes?.c?.length === 2 && b1.layout?.c?.length === 2 && Math.abs(b2.w0 - b1.w0) <= 1 && Math.abs(b2.w1 - b1.w1) <= 1 && Math.abs(b3.w0 - b3.w1) <= 1 && !b3.sizes, { b0, hover, b1, b2, b3 });
 check('chart 2 starts loading before chart 1 is drawn, and takes its session from chart 1 (ERRORS M703, items A and B)',
   timing.frameStart < timing.mainDrawn && timing.frameSession === 0 && timing.mainSession === 1, timing);
@@ -319,6 +350,17 @@ const kept = await p.evaluate(() => ({ full:document.documentElement.classList.c
   chartW:Math.round(document.querySelector('#chart').getBoundingClientRect().width), areaW:Math.round(document.querySelector('.chart-wrap').getBoundingClientRect().width) }));
 check('Maximise and full screen stay after a reload', kept.full && kept.framesShown === 0 && Math.abs(kept.chartW - kept.areaW) <= 1, kept);
 await p.screenshot({ path:join(OUT, 'max_full_reload.png') });
+/* ERRORS M754 (the user 2026-12-15, the price pane maximised by a double click, then 1H: "kondisi langsung berubah jadi
+   tidak full screen"): the pane stays maximised after a timeframe switch and a reload; Escape gives the panes back */
+const pm = () => p.evaluate(() => ({ max:!!document.getElementById('workspace')?.classList.contains('chart-max'), pane:document.querySelector('[data-max-pane]')?.dataset.maxPane ?? null,
+  key:localStorage.getItem('ml.chart.max'), flow:getComputedStyle(document.getElementById('flowPanel')).display }));
+const box0 = await p.evaluate(() => { const r = [...document.querySelectorAll('#chart table tr')].map(t => t.getBoundingClientRect()).filter(q => q.height > 30)[0]; return { x:r.left + r.width * .5, y:r.top + r.height * .5 } });
+await p.mouse.dblclick(box0.x, box0.y); await p.waitForTimeout(400); const pm1 = await pm();
+await toBar(); await p.click('#timeframeGroup [data-timeframe="1h"]'); await p.waitForTimeout(6000); const pm2 = await pm();
+await p.reload(); await p.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn'), null, { timeout:60000 }); await p.waitForTimeout(1500); const pm3 = await pm();
+await p.mouse.move(box0.x, box0.y); await p.keyboard.press('Escape'); await p.waitForTimeout(400); const pm4 = await pm();
+check('a pane maximised by a double click stays after a timeframe switch and a reload; Escape gives the panes back (ERRORS M754)',
+  pm1.max && pm1.key === 'price' && pm1.pane === '0' && pm2.max && pm2.pane === '0' && pm3.max && pm3.pane === '0' && !pm4.max && pm4.key === null, { pm1, pm2, pm3, pm4 });
 
 const frameErrs = await p.evaluate(() => [...document.querySelectorAll('.mc-frame')].map(f => (f.contentWindow.__errs || []).length));
 check('no page error', errs.length === 0, errs.slice(0, 10));

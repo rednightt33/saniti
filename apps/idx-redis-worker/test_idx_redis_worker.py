@@ -696,3 +696,62 @@ def test_close_detail_names_who_closed_the_socket_and_its_code():
         "by=server code=1011 close_reason='overloaded'"
     assert w.close_detail(ConnectionClosedOK(None, Close(1000, ""))) == "by=worker code=1000 close_reason='-'"
     assert w.close_detail(TimeoutError()) == "by=none code=none"
+
+
+# ---- the silence watch (EXEC-IDX-REDIS-PILOT tahap 2: "worker diam > 60 s di jam bursa") ----------------------------
+from datetime import datetime as _dt  # noqa: E402
+from zoneinfo import ZoneInfo as _Zone  # noqa: E402
+
+IDX_HOURS = w.trading_hours({"session": "0900-1200,1330-1550:2345|0900-1130,1400-1550:6", "timezone": "Asia/Jakarta"})
+
+
+def jkt(text):
+    """Unix seconds of a Jakarta time 'YYYY-MM-DD HH:MM:SS'."""
+    return _dt.strptime(text, "%Y-%m-%d %H:%M:%S").replace(tzinfo=_Zone("Asia/Jakarta")).timestamp()
+
+
+def test_the_session_parts_hold_the_breaks_and_fridays_own_hours():
+    assert IDX_HOURS.start_min == 9 * 60 and IDX_HOURS.end_min == 15 * 60 + 50
+    wed, fri, sat = "2026-12-16", "2026-12-18", "2026-12-19"
+    assert w.in_session(IDX_HOURS, jkt(f"{wed} 10:00:00")) and w.in_session(IDX_HOURS, jkt(f"{wed} 14:00:00"))
+    assert not w.in_session(IDX_HOURS, jkt(f"{wed} 12:30:00"))                     # the lunch break
+    assert not w.in_session(IDX_HOURS, jkt(f"{fri} 13:00:00"))                     # Friday's longer break
+    assert w.in_session(IDX_HOURS, jkt(f"{fri} 14:30:00"))
+    assert not w.in_session(IDX_HOURS, jkt(f"{sat} 10:00:00"))                     # a weekend
+    assert not w.in_session(IDX_HOURS, jkt(f"{wed} 16:00:00")) and not w.in_session(None, jkt(f"{wed} 10:00:00"))
+    # a string without days reads Monday to Friday
+    plain = w.trading_hours({"session": "0900-1600", "timezone": "Asia/Jakarta"})
+    assert w.in_session(plain, jkt(f"{wed} 10:00:00")) and not w.in_session(plain, jkt(f"{sat} 10:00:00"))
+
+
+def test_a_silence_in_a_session_is_told_once_and_its_end_once():
+    day = "2026-12-16"
+    last = int(jkt(f"{day} 10:00:00") * 1000)
+    assert w.silence_event(IDX_HOURS, jkt(f"{day} 10:00:59"), last, None) == (None, None)      # within SILENT_S
+    event, since = w.silence_event(IDX_HOURS, jkt(f"{day} 10:01:01"), last, None)
+    assert event == "silent" and since == last / 1000
+    assert w.silence_event(IDX_HOURS, jkt(f"{day} 10:05:00"), last, since) == (None, since)    # told once
+    back = int(jkt(f"{day} 10:05:30") * 1000)
+    assert w.silence_event(IDX_HOURS, jkt(f"{day} 10:05:31"), back, since) == ("resumed", None)
+
+
+def test_no_notice_in_a_break_a_weekend_or_a_day_without_frames():
+    wed = "2026-12-16"
+    noon = int(jkt(f"{wed} 11:59:59") * 1000)
+    assert w.silence_event(IDX_HOURS, jkt(f"{wed} 12:40:00"), noon, None) == (None, None)       # the lunch break
+    yesterday = int(jkt("2026-12-15 15:49:00") * 1000)
+    assert w.silence_event(IDX_HOURS, jkt(f"{wed} 10:00:00"), yesterday, None) == (None, None)  # a holiday: none today
+    friday = int(jkt("2026-12-18 15:49:00") * 1000)
+    assert w.silence_event(IDX_HOURS, jkt("2026-12-19 10:00:00"), friday, None) == (None, None)  # a Saturday
+    # a silence left open from the day before is dropped, not told as resumed the next morning
+    since = jkt("2026-12-15 15:00:00")
+    assert w.silence_event(IDX_HOURS, jkt(f"{wed} 08:00:00"), yesterday, since) == (None, None)
+
+
+def test_a_watch_notice_names_its_event_and_counts_only():
+    stats = w.Stats()
+    stats.sockets_open, stats.sockets_planned, stats.reconnects = 17, 18, 3
+    execution_id, details = w.watch_details("silent", jkt("2026-12-16 10:01:01"), int(jkt("2026-12-16 10:00:00") * 1000), stats)
+    assert execution_id == "idx-redis-watch-silent-2026-12-16-1001"
+    assert details == {"event": "silent", "at": "2026-12-16 10:01:01", "last_frame": "10:00:00", "silent_s": 61,
+                       "sockets_open": 17, "sockets_planned": 18, "reconnects": 3}

@@ -1,0 +1,5 @@
+# build outputs: `npm run build` writes ../static/pattern_scan-app (built by the edge-bff Dockerfile, not kept in git); the
+# look check serves that build with the made-up data of tests/fixture/make.mjs
+dist/
+dist-fixture/
+node_modules/

@@ -1,0 +1,152 @@
+# KNOWN SLOP checklist: what the main agent checks on new work
+
+Derived from the classes of `KNOWN_SLOP.md` (one line or more per class, its id in brackets). The user, 2026-12-15:
+"Karna biasanya slop terkait UI, jadi berdasarkan slop2 tersebut juga bisa dibuat checklist, what must be checked dll."
+
+**When.** Before a check the user asks for (a check round of sub-agents, a re-check, "cek"): the main agent runs this list
+on what was just built, fixes what it finds, and only then starts the sub-agents' check (AGENTS.md "Known slop"). The
+sub-agents get this list and the classes too, so a known slop is reported with its class.
+
+**How.** Every line is a measurement, not a look: a screenshot that "looks fine" is not a check (`UI_TABLES_LAYOUT.md`).
+Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
+dark. Use the longest real values (the longest name, the largest figure) and the emptiest (no data, one bar). Skip a part
+that the work does not touch, and say so in the report.
+
+**Report.** One line per checklist line: pass, fail (fixed in which commit) or not applicable, with its evidence (the
+probe's output, the command and its result, file:line). A fail found here and fixed is still a slop: it enters
+`KNOWN_SLOP.md` (README.md, "Adding a slop").
+
+## 0. First pass with the probe (UI)
+
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+  on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
+  a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
+  run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
+  that the screen width does not show (ERRORS M943). Exit 0, no FAIL row; every `look` row judged against the layout the
+  user chose and named in the report.
+
+## 1. Layout and look
+
+- [ ] **[KS-38]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
+  same screen width (the build inside the shell's frame) side by side; each shared control's size, font, colour,
+  background, border and radius read in both; every list and pop opened in both; every interaction the mockup's notes list
+  run on the build. A difference is fixed or kept with the user's decision named. The structure is compared first (every
+  row, label, box and divider one has and the other has not, ERRORS M911), and the side-by-side pictures are sent to the
+  user before the deploy question (the user 2026-12-18). The reference of each part is the latest agreed mockup for it,
+  attached or not; a replaced box is read in its successor (ERRORS M918).
+- [ ] **[KS-37]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
+  Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L10).
+- [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
+  only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
+  each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L9).
+- [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
+  and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
+  rule ends a long name with it, never on a figure or a head.
+- [ ] **[KS-40]** Each new or changed table with its real figures: the gaps between neighbouring columns are equal (within
+  1.5 px where the box has the room), every head ends or starts on the edge its figures share, and both still hold after a
+  sort by three columns and a scroll to the list's middle (no cell cut: the widths come from every row, not the drawn ones).
+- [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
+  bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
+  the design puts it.
+- [ ] **[KS-03]** Every list that scrolls shows whole rows at rest and after a resize: the last row in view ends within
+  ±0.5 px of the list's bottom (T2).
+- [ ] **[KS-04]** Every pop, list and dialog opened at each width is whole inside the window (one placement rule, L7;
+  `verification/terminal_api/terminal_look/flupdate_check.mjs` for the Terminal); no page scrolls sideways; a table wider
+  than its card shows its scroll cue.
+- [ ] **[KS-05]** Measured at the first size and again after a resize of the window or panel (L3); the page's own scroll
+  box is read, not the document; a chart's box read after its fonts and legend arrive.
+- [ ] **[KS-06]** Selected, open, pressed and focused states: no blue line (border, outline, ring), no black border on a
+  selected item (shadow only, design system rules 2 and 11), a keyboard focus shows one grey ring and a pointer focus none
+  (rule 13), a field's focus is the soft shadow (rule 8), checkboxes in ink (no native blue), text 4.5:1 (rule 12), dark
+  theme followed. `apps/edge-bff/tests/test_focus_ring.py`, `test_ui_consistency.py`,
+  `verification/edge_states/round2_focus_contrast.mjs`.
+- [ ] **[KS-07]** A new control, word or number format comes from the shared one (the Terminal's `.seg-pill` and icons,
+  `shared/fmt.ts`, `table-sort.ts`, `expand-window.ts`, `legend.ts`, `touch-words.ts`); its computed height, radius, font
+  and states equal its neighbours'; one thing has one name across the page (a horizon, a sector, "Both").
+- [ ] **[KS-08]** Nothing drawn over anything: labels against dots, tiles and chips; a control against a plot's names (a
+  band above the plot); tooltips above their window; the layer of a shape that must hide something.
+- [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
+  not change a button's size.
+
+- [ ] **[KS-34]** Every icon alone in a badge (a round mark on a chart, a selected rail button, a toast's or a window's
+  close) has its drawing's middle within 1 px of the badge's middle, across and down, in each state the badge is drawn
+  (`UI_TABLES_LAYOUT.md` L8; the probe's `icon-off-centre-in-badge`); a badge that is a button has `padding:0`.
+- [ ] **[KS-35]** No template code (`{{ticker}}`), internal id (`I63`, `FL34`) or key reaches a text, a field's value or a
+  placeholder the person reads: a message is shown in words with example values, a series by its name (the probe's
+  `template-code-shown`; an id by reading every label the page derives from a registry, the lab items included).
+
+## 2. Interaction and page state
+
+- [ ] **[KS-10]** After each choice the focus stays on its control (or row), Tab enters and leaves each table once (T11),
+  the scroll position stays, and the nodes that did not change are the same nodes (`PAGE_PERFORMANCE.md` rule 3).
+- [ ] **[KS-11]** Every view state (maximised, selected, zoom, synced crosshair, a dialog's fields) survives or ends right
+  when its subject is removed, reordered, replaced or changed (another period, ticker or group), and after the pointer
+  leaves.
+- [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
+  key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
+  twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
+  nodes that show it; no file read that the loading rule does not list; a drag (column border, splitter, edge) applied once
+  per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
+  rule 3).
+
+## 3. Figures and data
+
+- [ ] **[KS-14]** Each new figure with a missing field, an empty window, a view past the last data date and a refused or
+  locked file: "no value" (or its reason), never 0, `NaN` or a stopped run.
+- [ ] **[KS-15]** A flat price and a price with decimals give no signal from rounding; each printed figure read back gives
+  its unit; ties and zeros ranked as the rule says.
+- [ ] **[KS-16]** A window's series has the length and first date of its own date list; a ratio's two sides come from one
+  set.
+- [ ] **[KS-17]** A port of an outside formula (Pine, TA-Lib) compared bar by bar with its reference on the same synthetic
+  bars, holes and flat runs included.
+- [ ] **[KS-18]** A value of day t uses data up to t only (the look-ahead gate for the Backtest; a dated output refuses a
+  later date).
+- [ ] **[KS-19]** The source read over its whole range, not around the expected event; placeholder values and codes of
+  other instruments handled at the loader.
+- [ ] **[KS-20]** Each input of a cache key, a stamp or a change detector changed alone changes the key.
+- [ ] **[KS-21]** For each choice of each control: the title, legend, unit, date and empty state say what the figure is.
+- [ ] **[KS-22]** Each input checked where it enters (a comma, a nesting, a wrong type, out of range) and refused with
+  words.
+
+## 4. One rule in many places
+
+- [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
+  same input agree.
+- [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
+  kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
+
+## 5. Access, accounts and services
+
+- [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
+  pass a cap.
+- [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
+  plan), never a code.
+- [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference
+  consumers redeployed (`scripts/railway_reference_consumers.py`); `railway config plan` clean; every image holds what
+  its build and start read (`node scripts/check_image_imports.mjs --stages apps/edge-bff/Dockerfile`, the workers'
+  `image-imports.test.ts`; M919).
+- [ ] **[KS-28]** No secret or personal data in logs, tool output, `repr` or a page; a secret read only by a command that
+  does not print it.
+- [ ] **[KS-39]** A service set to sleep when idle (`sleepApplication: true` in `.railway/railway.ts`) is seen asleep: its
+  Railway memory metric has gaps over a quiet period after the change; a service that stays awake while its own log is
+  quiet has its network flows read (railql `flows{service=...}`) for what reaches it (ERRORS M940, M925).
+
+## 6. Tests, records and process
+
+- [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
+- [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
+  (`--check`), counts.
+- [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did
+  not decide.
+
+## 7. What the owner is sent
+
+- [ ] **[KS-32]** A mockup goes with a static picture (PNG, and an HTML page of images only), is built on the design
+  system's style sheets, and passed the probe (step 0) before it is sent.
+
+## 8. Page load
+
+- [ ] **[KS-33]** Opened as a visitor, a Free and a Paid principal (fresh, and with another account's panel folds kept), no
+  ticker, panel, lock mark or button changes after it was first painted; the page paints nothing that depends on the rights
+  before it knows them, and reads the session once per load (the shell's answer).

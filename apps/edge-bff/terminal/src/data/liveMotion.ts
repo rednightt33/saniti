@@ -42,8 +42,9 @@ export function realOf(v: number, pairs: readonly (readonly [number, number])[])
     seconds, the worker's end_s) plus the feed's delay; null when either is not known or the moment has passed */
 export function closesIn(end: number | null, delay: number | null, nowMs: number): number | null {
   if (end == null || delay == null) return null;
-  const s = Math.ceil(end + delay - nowMs / 1000);
-  return s > 0 ? s : null;
+  /* A8-02: 00:00 shows for the candle's last second, then the countdown goes (CHART_INTERACTIONS.md C18: it reaches zero) */
+  const r = end + delay - nowMs / 1000;
+  return r > -1 ? Math.max(0, Math.ceil(r)) : null;
 }
 const two = (n: number) => String(n).padStart(2, '0');
 /** 53:35 below an hour, 05:53:35 from an hour on */

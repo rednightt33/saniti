@@ -263,6 +263,14 @@ describe('the saved list kept, the rule\'s brokers added (user 2026-12-07 B, "1.
     l = addBroker(l, 'QQ', 3); expect(l.saved).toEqual(['A2', 'ZZ', 'QQ']);   // no added left: the oldest saved
     const back = addBroker(dropBroker(l, 'ZZ'), 'ZZ', 3); expect(back.auto.off).toEqual([]);   // added again by the user
   });
+  it('a split broker loses one of its two lines, not both (EXEC-REFINE-23DEC D9: "remove KZ-D maka menghilangkan KZ-F juga")', () => {
+    let l = dropSide(L(['YP', 'KZ', 'BK']), 'KZ', 'D'); expect(l.saved).toEqual(['YP', 'KZ:F', 'BK']);   // its Foreign line stays, in its place
+    l = dropSide(l, 'KZ:F', 'F'); expect(l.saved).toEqual(['YP', 'BK']);   // the last line of it: the broker leaves
+    const a = dropSide(growList(L([]), ['AK', 'ZP'], 7), 'AK', 'F'); expect(a.saved).toEqual(['AK:D']); expect(a.auto.add).toEqual(['ZP']);   // an added one: the user's now
+    expect(drawnList(growList(a, ['AK', 'ZP'], 7), 7).filter(b => b.startsWith('AK'))).toEqual(['AK:D']);   // Auto-pick does not bring the other line back
+    expect(dropSide(L(['KZ']), 'KZ', 'D', ['Domestic']).saved).toEqual([]);       // counted on one investor type alone: its one line
+    expect(addBroker(L(['YP', 'KZ:F', 'BK']), 'KZ', 7).saved).toEqual(['YP', 'KZ', 'BK']);   // added again: both lines, one entry
+  });
   it('a list set from the filter or Settings keeps its kinds: who left is dismissed, who came is the user\'s', () => {
     const l = setBrokers(growList(L(['YP']), ['A1', 'A2'], 10), ['YP', 'A2', 'NEW'], 10);
     expect(l.saved).toEqual(['YP', 'NEW']); expect(l.auto.add).toEqual(['A2']); expect(l.auto.off).toEqual(['A1']);
@@ -321,7 +329,7 @@ describe('the boxes\' period switch (Select on chart)', () => {
 
 /* UD170 (the user 2026-12-09: "ketika di klik mungkin A jadi blur, di klik lagi jadi terang"): a kept broker keeps a faded A;
    a second click gives it back to the rule; the mark survives the saved parameters and a repick */
-import { isKept, unkeepBroker } from '../../src/data/invPick';
+import { dropSide, isKept, unkeepBroker } from '../../src/data/invPick';
 describe('UD170: a kept broker can be given back to Auto-pick', () => {
   it('keeps, marks kept, gives back as an added broker; a removal or a pick of the user clears the mark', () => {
     const l0 = growList({ saved:['AK'], auto:{ add:[], off:[] } }, ['BK', 'CC'], 7);

@@ -11,21 +11,35 @@ migration 20261214_003; null = one chart): {v: 1, a: the arrangement's id (its f
 max?: Maximise, sync?: {switch: true|false}, cells: {"0".."3": {s?: ticker, state?: chart 2-4's settings, in the shape
 of state}}}. `state` stays chart 1's settings, so a page that does not know `grid` opens the layout as one chart. A PUT
 without `grid` leaves the stored one as it is (such a page saves chart 1 only); `grid: null` makes it a layout of one
-chart. Multi-chart is a lab feature (the beta only, as terminal.dataset:live in app/live_prices.py): the live site
-neither returns nor takes a grid until its release (step 1.6: the capability terminal.multichart and the plan's cap
-terminal.charts_max, at most CHARTS_MAX).
+chart. Multi-chart is a right of the plan (step 1.6, migration 20261215_055; the user 2026-12-15: "free 4, paid 4",
+a visitor one chart): the capability terminal.multichart and the plan's cap terminal.charts_max, at most CHARTS_MAX.
+An account without the capability is neither returned nor may save a grid (403 CAPABILITY_REQUIRED or PLAN_EXPIRED);
+a grid it stored while it held the right stays stored (a save without `grid` keeps it) and comes back with the right.
+
+EXEC-REFINE-17DEC RF36 (the user 2026-12-19, UD500: "A Gambar per layout"; migration 20261219_020, app/drawing_sets.py): a
+layout keeps its own drawings per ticker. A layout this code makes inherits nothing (drawings_inherit false): a new one starts
+empty; a create that names `drawings_from` (the page's Save layout and Make a copy) copies the drawings the page shows, those
+of that layout (own and inherited) or, with "no_layout", the per-ticker sets, into the new layout in the same transaction.
+A layout saved before (or made by the older code) inherits the per-ticker sets (app/drawings.py). Renaming keeps them;
+deleting a layout deletes its drawings (the foreign key's cascade) and, when an alert reads one of them, is refused (409
+LAYOUT_ALERTS, details.alerts) until it is sent again with alerts=delete, which deletes those alerts with it
+(EXEC-TERMINAL-ALERTS A6: a removal of a drawing an alert reads asks first, on every path).
 
 Routes (session; writes also with the CSRF header, as /api/v1/screener):
   GET    /api/v1/terminal/layouts               {layouts: [Layout without state], limit}, the most recently opened first
-  GET    /api/v1/terminal/layouts/{layout_id}   Layout with state (and grid, on the beta)
-  PUT    /api/v1/terminal/layouts/{layout_id}   {name, state, summary?, revision?, grid?}: create (no revision) or replace
+  GET    /api/v1/terminal/layouts/{layout_id}   Layout with state (and grid, with terminal.multichart)
+  PUT    /api/v1/terminal/layouts/{layout_id}   {name, state, summary?, revision?, grid?, drawings_from?}: create (no
+                                                revision; drawings_from only then) or replace
   PATCH  /api/v1/terminal/layouts/{layout_id}   {favorite?, opened?}: star it, or mark it opened (no revision)
-  DELETE /api/v1/terminal/layouts/{layout_id}
+  DELETE /api/v1/terminal/layouts/{layout_id}[?alerts=delete]
 Errors: {"error": {code, field?, message, details?}}: 422 INVALID_INPUT (a field the API does not take, a name, summary or
 state out of shape, more than STATE_KEYS settings, a grid out of shape, text PostgreSQL cannot store: NUL or an unpaired
-surrogate) / LIMIT_EXCEEDED (STATE_BYTES of state, GRID_BYTES of grid, more than CHARTS_MAX charts), 403 LIMIT_REACHED (the plan's cap, at most LAYOUT_LIMIT; errors.plan_cap), 404
-NOT_FOUND, 409 REVISION_CONFLICT (details.revision: the stored one) / NAME_TAKEN, 503 LAYOUTS_NOT_READY (migration not
-applied). A body over 131,072 bytes is refused before it reaches these routes (main.py, 413 REQUEST_TOO_LARGE).
+surrogate) / LIMIT_EXCEEDED (STATE_BYTES of state, GRID_BYTES of grid, more than CHARTS_MAX charts), 403 LIMIT_REACHED
+(the plan's cap of layouts, at most LAYOUT_LIMIT, or of charts in a grid, terminal.charts_max; errors.plan_cap) /
+CAPABILITY_REQUIRED or PLAN_EXPIRED (a grid without terminal.multichart), 404
+NOT_FOUND (field drawings_from: the layout to copy from is gone), 409 REVISION_CONFLICT (details.revision: the stored one) /
+NAME_TAKEN / LAYOUT_ALERTS, 422 LIMIT_EXCEEDED (field drawings: the copy passes drawing_sets.ROWS_HARD), 503
+LAYOUTS_NOT_READY (migration not applied). A body over 131,072 bytes is refused before it reaches these routes (main.py, 413 REQUEST_TOO_LARGE).
 """
 import asyncio
 from contextlib import contextmanager
@@ -38,12 +52,12 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from .config import LIVE
 from .errors import plan_cap
 from .principal import Principal
 from .terminal_access import TICKER
 
 LAYOUT_ID = re.compile(r'lay_[0-9a-f]{32}')         # migration 20261106_001; terminal src/data/layoutsApi.ts
+NO_LAYOUT = 'no_layout'                             # RF36: drawings_from naming the per-ticker sets (no layout open)
 SETTING = re.compile(r'ml\.[A-Za-z0-9_.-]{1,80}')   # a stored setting name of the Terminal page (localStorage key)
 NAME_MAX = 120                                      # migration 20261106_001: 1-120, trimmed
 SUMMARY_MAX = 120
@@ -54,7 +68,8 @@ CAPABILITY, LIMIT_KEY = 'terminal.layouts', 'terminal.layouts_max'   # EXEC-MU-A
 SCHEMA_VERSION = 1
 # EXEC-TERMINAL-MULTICHART step 1.5: a layout's grid (module docstring)
 GRID_VERSION = 1
-CHARTS_MAX = 4                                      # UD240 ("paling banyak 4"); the plan's terminal.charts_max comes with step 1.6
+CHARTS_MAX = 4                                      # UD240 ("paling banyak 4"): the ceiling no plan's terminal.charts_max can raise
+MULTICHART, CHARTS_KEY = 'terminal.multichart', 'terminal.charts_max'   # step 1.6 (migration 20261215_055)
 ARRANGEMENT = re.compile(r'([1-9])[a-z]{0,3}')      # terminal src/app/grid/arrange.ts: the number of charts, then its shape
 SWITCH = re.compile(r'[a-z]{1,16}')                 # a Sync across charts switch (the page names them; never enumerated here)
 SWITCHES = 8
@@ -143,8 +158,10 @@ def checked_state(state, field='state', what='state'):
 
 
 def checked_grid(grid, charts_max=CHARTS_MAX):
-    """A multi-chart layout's grid, or None (one chart). Its shape, the number of charts (at most charts_max) and its size
-    are checked; what an arrangement looks like and what a switch does are the page's (never enumerated here)."""
+    """A multi-chart layout's grid, or None (one chart). Its shape, the number of charts and its size are checked; what
+    an arrangement looks like and what a switch does are the page's (never enumerated here). charts_max is the
+    account's own number (Principal.capped: its plan's terminal.charts_max, at most CHARTS_MAX): more than CHARTS_MAX is
+    422 LIMIT_EXCEEDED (no plan holds it), more than the plan's number 403 LIMIT_REACHED (a larger plan does)."""
     if grid is None:
         return None
     if not isinstance(grid, dict):
@@ -160,9 +177,12 @@ def checked_grid(grid, charts_max=CHARTS_MAX):
     charts = int(shape.group(1))
     if charts < 2:
         raise invalid('grid', 'a layout of one chart has no grid: send grid null')
+    if charts > CHARTS_MAX:
+        raise failure('LIMIT_EXCEEDED', 422, 'grid', f'A layout holds at most {CHARTS_MAX} charts.',
+                      {'limit': 'layout_charts', 'allowed': CHARTS_MAX, 'needed': charts})
     if charts > charts_max:
-        raise failure('LIMIT_EXCEEDED', 422, 'grid', f'A layout holds at most {charts_max} charts.',
-                      {'limit': 'layout_charts', 'allowed': charts_max, 'needed': charts})
+        code, status, message, details = plan_cap(CHARTS_KEY, charts_max, charts)
+        raise failure(code, status, 'grid', message, details)
     if 'max' in grid and not isinstance(grid['max'], bool):
         raise invalid('grid', 'grid.max is true or false')
     sync = grid.get('sync', {})
@@ -182,7 +202,7 @@ def checked_grid(grid, charts_max=CHARTS_MAX):
             if k == '0':
                 raise invalid('grid', "the settings of chart 1 are the layout's state, not a part of the grid")
             checked_state(cell['state'], 'grid', f'the settings of chart {n}')
-    checked_sizes(grid.get('sizes'), charts_max)
+    checked_sizes(grid.get('sizes'))
     size = stored_size(grid)
     if size > GRID_BYTES:
         raise grid_too_large(size)
@@ -205,8 +225,8 @@ def checked_sizes(sizes, charts_max=CHARTS_MAX):
 
 
 def layout_of(row, with_state=False, with_grid=False):
-    """with_grid: the grid beside the state (the beta only, module docstring); a row read before migration 20261214_003
-    has none"""
+    """with_grid: the grid beside the state (for an account that holds terminal.multichart, module docstring); a row
+    read before migration 20261214_003 has none"""
     return jsonable_encoder({k: row[k] for k in FIELDS} | ({'state': row['state']} if with_state else {})
                             | ({'grid': row.get('grid')} if with_state and with_grid else {}))
 
@@ -240,11 +260,14 @@ class LayoutStore:
             raise failure('NOT_FOUND', 404)
         return row
 
-    def put(self, owner, layout_id, name, state, summary, revision, limit=LAYOUT_LIMIT, grid=KEEP):
+    def put(self, owner, layout_id, name, state, summary, revision, limit=LAYOUT_LIMIT, grid=KEEP, drawings_from=None):
         """Create (revision None) or replace (the revision it was read with), serialised per owner. (row, created).
         limit: the principal's cap (Principal.capped, at most LAYOUT_LIMIT); a replace is never refused by it.
         grid: KEEP (the request named none: the column is not written, so this works before migration 20261214_003 and
-        a page that knows one chart only never drops a layout's other charts), None (one chart) or the checked grid."""
+        a page that knows one chart only never drops a layout's other charts), None (one chart) or the checked grid.
+        drawings_from (a create only, RF36): None (the new layout starts with no drawings), NO_LAYOUT (it copies the
+        per-ticker sets) or a layout id (it copies that layout's drawings as it shows them)."""
+        from . import drawing_sets              # imports this module: read when called
         grid_cols, grid_vals, grid_set = ('', '', '') if grid is KEEP else (',grid', ',%s', 'grid=%s,')
         grid_arg = () if grid is KEEP else (None if grid is None else Jsonb(grid),)
         with self.connect() as c:
@@ -260,11 +283,22 @@ class LayoutStore:
                     if held >= limit:
                         code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)    # re-check R2-39
                         raise failure(code, status, message=message, details=details)
-                    created = c.execute(f'''INSERT INTO edge_bff.terminal_layouts(layout_id,owner_key,name,state,summary,schema_version{grid_cols})
-                        VALUES (%s,%s,%s,%s,%s,%s{grid_vals}) ON CONFLICT (layout_id) DO NOTHING RETURNING *''',
+                    # RF36: a layout made here inherits no per-ticker drawings (migration 20261219_020; before it, the
+                    # column is not there and the layout is made as before)
+                    own = drawing_sets.ready(c)
+                    created = c.execute(f'''INSERT INTO edge_bff.terminal_layouts(layout_id,owner_key,name,state,summary,schema_version{grid_cols}{',drawings_inherit' if own else ''})
+                        VALUES (%s,%s,%s,%s,%s,%s{grid_vals}{',false' if own else ''}) ON CONFLICT (layout_id) DO NOTHING RETURNING *''',
                         (layout_id, owner, name, Jsonb(state), summary, SCHEMA_VERSION, *grid_arg)).fetchone()
                     if created is None:
                         raise failure('REVISION_CONFLICT', 409)    # another owner's id: the same answer, nothing learned
+                    if own and drawings_from is not None:
+                        # Save as (UD500 A): the drawings the page shows, copied with the layout, serialised with the drawings
+                        c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('drawings:' + owner,))
+                        source = None if drawings_from == NO_LAYOUT else drawings_from
+                        if source is not None and drawing_sets.layout_inherits(c, owner, source) is None:
+                            raise failure('NOT_FOUND', 404, 'drawings_from', 'The layout whose drawings were to be copied no longer '
+                                          'exists (it was deleted on another device or tab): open the layout list again, then save.')
+                        drawing_sets.copy(c, owner, source, layout_id)
                     return created, True
                 if not row:
                     raise failure('NOT_FOUND', 404)
@@ -293,12 +327,23 @@ class LayoutStore:
             raise failure('NOT_FOUND', 404)
         return row
 
-    def delete(self, owner, layout_id):
+    def delete(self, owner, layout_id, with_alerts=False):
+        """The layout and (RF36, the foreign key's cascade) its drawings. An alert that reads one of them (any site, any
+        status: it goes with its drawing, decision 5) makes it a question first: 409 LAYOUT_ALERTS with their number,
+        unless with_alerts (the person said yes), which deletes them in the same transaction."""
+        from . import drawing_sets              # imports this module: read when called
         with self.connect() as c:
-            gone = c.execute('DELETE FROM edge_bff.terminal_layouts WHERE owner_key=%s AND layout_id=%s',
-                             (owner, layout_id)).rowcount
-        if not gone:
-            raise failure('NOT_FOUND', 404)
+            if c.execute('SELECT 1 FROM edge_bff.terminal_layouts WHERE owner_key=%s AND layout_id=%s FOR UPDATE',
+                         (owner, layout_id)).fetchone() is None:
+                raise failure('NOT_FOUND', 404)
+            if drawing_sets.ready(c):
+                n = drawing_sets.alerts_reading(c, owner, layout_id)
+                if n and not with_alerts:
+                    raise failure('LAYOUT_ALERTS', 409, 'alerts', f'The drawings or indicators of this layout are used in {n} alert{"s" if n != 1 else ""}: '
+                                  f'deleting the layout deletes {"them" if n != 1 else "it"} too. Confirm to delete the layout with '
+                                  f'{"those alerts" if n != 1 else "that alert"}.', {'alerts': n})
+                drawing_sets.delete_alerts_reading(c, owner, layout_id)
+            c.execute('DELETE FROM edge_bff.terminal_layouts WHERE owner_key=%s AND layout_id=%s', (owner, layout_id))
 
 
 class Layouts:
@@ -327,9 +372,9 @@ class Layouts:
         # EXEC-MU-ACCOUNTS Phase 3a (CONTRACT.md 8b, D5): every route, reads included, needs terminal.layouts; the cap is
         # the plan's terminal.layouts_max, at most LAYOUT_LIMIT
         reader, writer = auth.need(CAPABILITY), auth.need(CAPABILITY, write=True)
-        # EXEC-TERMINAL-MULTICHART: multi-chart is lab, the beta only (module docstring): held here until its release
-        grids = self.settings.site != LIVE
         auth.ceiling(LIMIT_KEY, LAYOUT_LIMIT)          # the session's access.limits reports the applied cap (R1-29)
+        # EXEC-TERMINAL-MULTICHART step 1.6: a grid is the plan's right (module docstring), read per request
+        auth.ceiling(CHARTS_KEY, CHARTS_MAX)
 
         @app.exception_handler(LayoutError)
         async def layout_error(_, exc):
@@ -342,16 +387,17 @@ class Layouts:
 
         @app.get('/api/v1/terminal/layouts/{layout_id}')
         async def layout(layout_id: str, p: Principal = Depends(reader)):
-            return JSONResponse(layout_of(await asyncio.to_thread(store.get, p.owner_key, self.layout_id(layout_id)), True, grids))
+            return JSONResponse(layout_of(await asyncio.to_thread(store.get, p.owner_key, self.layout_id(layout_id)), True, p.can(MULTICHART)))
 
         @app.put('/api/v1/terminal/layouts/{layout_id}')
         async def put_layout(layout_id: str, request: Request, p: Principal = Depends(writer)):
             body = await self.body(request)
-            unknown = set(body) - {'name', 'state', 'summary', 'revision', 'grid'}
+            unknown = set(body) - {'name', 'state', 'summary', 'revision', 'grid', 'drawings_from'}
             if unknown:
-                raise invalid(sorted(unknown)[0], 'a layout has name, state, summary, revision and grid only')
+                raise invalid(sorted(unknown)[0], 'a layout has name, state, summary, revision, grid and drawings_from only')
+            grids = p.can(MULTICHART)
             if not grids and body.get('grid') is not None:
-                raise invalid('grid', 'Multi-chart layouts are not available on this site yet: save the layout without grid.')
+                raise p.refusal(MULTICHART)             # main.py words it: sign in, upgrade, or renew the ended plan
             summary = body.get('summary', '')
             if not isinstance(summary, str) or len(summary) > SUMMARY_MAX:
                 raise invalid('summary', f'summary is text of at most {SUMMARY_MAX} characters')
@@ -359,11 +405,17 @@ class Layouts:
             revision = body.get('revision')
             if revision is not None and (isinstance(revision, bool) or not isinstance(revision, int) or revision < 1):
                 raise invalid('revision', 'revision is the positive whole number the layout was read with')
-            # without `grid` (and on the live site) the stored grid stays as it is
-            grid = checked_grid(body['grid']) if grids and 'grid' in body else KEEP
+            # without `grid` (and for an account without the right, which may only send null) the stored grid stays
+            grid = checked_grid(body['grid'], p.capped(CHARTS_KEY, CHARTS_MAX)) if grids and 'grid' in body else KEEP
+            # RF36: the drawings a new layout copies (the page's Save layout and Make a copy); a replace copies nothing
+            source = body.get('drawings_from')
+            if source is not None and (revision is not None or not isinstance(source, str)
+                                       or not (source == NO_LAYOUT or LAYOUT_ID.fullmatch(source))):
+                raise invalid('drawings_from', 'drawings_from is for a new layout only: the layout whose drawings it copies '
+                              f'(lay_ and 32 lowercase hexadecimal digits) or "{NO_LAYOUT}" for the drawings kept without a layout')
             row, created = await asyncio.to_thread(store.put, p.owner_key, self.layout_id(layout_id), checked_name(body.get('name')),
                                                    checked_state(body.get('state')), summary.strip(), revision,
-                                                   p.capped(LIMIT_KEY, LAYOUT_LIMIT), grid)
+                                                   p.capped(LIMIT_KEY, LAYOUT_LIMIT), grid, source)
             return JSONResponse(layout_of(row, True, grids), status_code=201 if created else 200)
 
         @app.patch('/api/v1/terminal/layouts/{layout_id}')
@@ -376,6 +428,8 @@ class Layouts:
             return JSONResponse(layout_of(await asyncio.to_thread(store.mark, p.owner_key, self.layout_id(layout_id), favorite, bool(opened))))
 
         @app.delete('/api/v1/terminal/layouts/{layout_id}', status_code=204)
-        async def delete_layout(layout_id: str, p: Principal = Depends(writer)):
-            await asyncio.to_thread(store.delete, p.owner_key, self.layout_id(layout_id))
+        async def delete_layout(layout_id: str, alerts: str = '', p: Principal = Depends(writer)):
+            if alerts not in ('', 'delete'):
+                raise invalid('alerts', 'alerts is "delete" (the alerts that read the layout\'s drawings go with it) or absent')
+            await asyncio.to_thread(store.delete, p.owner_key, self.layout_id(layout_id), alerts == 'delete')
             return Response(status_code=204)

@@ -28,6 +28,76 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## ALERT-WORKER-LONG-READINGS — the alert worker's two long readings at 10,000 alerts (ERRORS M952, L-07 and E-03; found 2026-12-18)
+
+- **What:** at 10,000 alerts the first reading after a start (about 21 s) and the evening publish reading (about 22 s, every
+  Flow line computed again) are longer than the 15 s cycle; the tick inside them is skipped, so their firings come up to
+  about 10 s later (`apps/alert-worker/README.md`). The live readings stay within their 5 s budget.
+- **To do:** compute the Flow lines of a publish on more than one thread (the worker's own threads, as the screener-worker
+  does), or spread the publish over the cycles; measure with `scripts/loadtest.ts` at 10,000 alerts.
+- **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the active alerts of a site pass 3,000 (`/health` `alerts`), or
+  the Telegram `slow` event on the evening publish.
+
+## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
+
+- **What:** only a sloped line with a point drawn after the last candle (a trend line into the future): its price on a
+  later day depends on how many candles come before it (decision 2A "per bar"). The worker counts every weekday as a
+  candle (`apps/edge-bff/shared/alert-geometry.ts barIndexOf`). A horizontal line, and a line whose points are both on
+  real candles, never depend on it. The user 2026-12-19: "Garis adalah suatu fakta ... kenapa mesti dihitung dan take into
+  account daftar libur bursa?": the fact is the line as the chart draws it, so the alert must read that same line.
+- **To do:** measure where the Terminal draws a future point across a weekday holiday; if it counts weekdays as the
+  worker does, nothing changes and the item closes; a holiday list only if the chart and the worker differ.
+- **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the next change of `alert-geometry.ts`, or before drawing
+  alerts reach the live site.
+
+## EDGE-ALGO-OPEN — open parts of check round agents_20261217-edgealgo-r1 (ERRORS M825-M827; found 2026-12-17)
+
+- **C-10 (M825):** a fast run of choices then Escape moved the main chart's right axis 82 → 90 px; isolate the cause (an
+  EDGE algo series on the main chart's scale, or any pop) and fix; trigger: the next change of the EDGE algo page.
+- **The basis's other consumers (M826):** the Corporate Actions page, the Backtest's adjusted series and the publisher's
+  broker basis read the same `corporate_action_price_basis()`; check whether a wrong action's terms (ATIC
+  CA:rightissue:2670) reach them, and correct the ATIC record (UPDATE_TABLE.md part B, the user's token); trigger: the next
+  Stockbit corporate-action round.
+- **The date-index read (M822):** other functions that read Feature 05/06 for one entity plus a date range
+  (`feature_09_*`, terminal-api's broker reads, the publisher's per-stock reads) may take the same `trade_date` index walk;
+  measure their plans on dev cold; trigger: before the next full rebuild of any of them.
+- **The hysteresis's exit rule (M827):** a test where a member leaves past rank 22 or under 0.05; trigger: the next change
+  of `edge_algo_ticker`.
+- **Owner:** the session that changes EDGE algo next.
+
+## PG-MEMORY-SCRIPT — `scripts/set_postgres_memory.py` through the per-service limit call (ERRORS M823; found 2026-12-16)
+
+- **What:** the script cannot change the Postgres limit any more (its cron margin counts postgres-memory-cron itself, its
+  activity guard needs a role an agent does not have, and `railway config apply` carries the project's drift). On
+  2026-12-16 the limit went 2 → 8 GB for the EDGE algo build (the user: "B lalu A / once done kembalikan ke awal") through
+  the Railway API's per-service limit, which scaled the running Postgres without a restart.
+- **To do:** the script sets the limit with the per-service call, reads the limit and `pg_postmaster_start_time` back, and
+  applies nothing else; the restart guards only if a restart is seen; AGENTS.md "Postgres memory after large updates" and
+  `apps/postgres-memory-cron/README.md` say so.
+- **Owner:** the session that changes the limit next. **Trigger:** the next limit change (the user's own), before it runs.
+
+## LOOK-CHECK-INVENTORY — Look check: Broker inventory items that follow the export (ERRORS M773; found 2026-12-15)
+
+- **What:** `verification/terminal_api/terminal_look/look_check11.mjs` fails "the rule's 5 chips" and "Keep fades the A"
+  of the right panel's Broker inventory on BBRI's rows read on 2026-12-15 (6 chips), on today's code and on the code of
+  2026-12-14 alike; the page is not shown to be wrong.
+- **To do:** confirm the suspected cause (the panel keeps the brokers of each view the check passed through), then make
+  the two items count the rule's brokers of the measured view instead of a fixed 5.
+- **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
+  go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
+
+## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
+
+- **What:** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the browser tests' stand-in of terminal-api) writes
+  some of the service's answers by hand; its intraday lock kept the rule terminal-api dropped in `08d58a68`, so no
+  browser test saw what a capped plan really gets. The lock decision now uses terminal-api's own `caps.dataset_ok`; the
+  shape of the answers (the lock object, the cut entry, the quota refusals) is still written by hand.
+- **To do:** give terminal-api's bundle route small functions for those answers (the lock, the cut entry) and call them
+  from the stand-in, as it already calls `entitlements.parse_capabilities`, `refcut.build` and `cut.build`; a test that
+  fails when the stand-in answers a field the route does not.
+- **Owner:** the next change of terminal-api's `/bundle` answer or of the stand-in. **Trigger:** that change, or the
+  user's go to do it alone. It changes terminal-api (a deploy for both sites), so it is not done inside a page change.
+
 ## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
 
 - What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`
@@ -1765,3 +1835,9 @@ title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konf
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
+
+## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
+
+## TERMINAL-ALERTS — dipindah ke `EXEC.md` EXEC-TERMINAL-ALERTS (go user 2026-12-17: "Go 1A 2A")
+
+## ALERT-LINE-GAP — dipindah ke `EXEC.md` EXEC-ALERT-LINE-GAP (go user 2026-12-18: "Ya, kamu siapkan saja untuk uji beban")

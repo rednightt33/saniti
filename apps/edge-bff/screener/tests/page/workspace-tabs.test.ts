@@ -3,7 +3,8 @@
    here, beside the other shared module the pages read (logos.test.ts); the tabs in the shell are tested in Chromium
    (tests/test_workspace_tabs_browser.py). Pages are named by the shell's rail at run time; the names below are fixtures. */
 import { describe, expect, it } from 'vitest';
-import { KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, Workspace, changeOf, dayText, instrumentsOf, priceText, search, validQuote } from '../../../shared/workspace-tabs.ts';
+import { ID_CHARS, KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, TAB_ID, Workspace, changeOf, dayText, instrumentsOf, priceText, randomTabId, search, validQuote,
+  OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from '../../../shared/workspace-tabs.ts';
 
 const PAGES = ['terminal', 'screener', 'radar', 'overview', 'backtest', 'watchlist'];
 const make = (pages = PAGES) => { let t = 1000; return new Workspace(p => pages.includes(p), p => p === 'terminal', () => ++t) };
@@ -237,5 +238,182 @@ describe("a Terminal tab's price (UD194, shape C6)", () => {
     expect(changeOf({ ...Q, c:9630 })).toEqual({ dir:'flat', arrow:'\u2013 0.00%', abs:'0', pct:'0.00%' });
     expect(changeOf({ ...Q, c:9630.2 }).dir).toBe('flat');     // a change that rounds to 0.00% is flat
     expect(dayText('2026-12-10')).toBe('Thu 10 Dec 2026'); expect(dayText('2026-01-05')).toBe('Mon 5 Jan 2026');
+  });
+});
+
+/* UD440 B (the user 2026-12-18, "B"): a tab's id is unique across the browser's windows. The Terminal keeps a tab's chart
+   arrangement and its charts 2-4 by the tab's id (terminal/src/app/grid/syncState.ts); the ids were a count per window
+   ('t' + 1, 2, 3 from the highest id restored), so two windows gave their new tabs the same ids, and a closed last tab's id
+   came back after a reload. */
+describe('UD440 B: tab ids unique across windows', () => {
+  it('a new id is t and ID_CHARS random letters or digits, in the form every saved workspace holds', () => {
+    const w = make();
+    for (let i = 0; i < MAX_TABS; i++) w.open('radar');
+    for (const t of w.tabs) { expect(t.id).toMatch(TAB_ID); expect(t.id).toHaveLength(1 + ID_CHARS) }
+    expect(randomTabId(n => Uint8Array.from({ length:n }, (_, i) => i))).toBe('t01234567');
+    expect(randomTabId(n => new Uint8Array(n).fill(255))).toBe('t' + '3'.repeat(ID_CHARS));   // 255 % 36
+    expect(randomTabId(n => new Uint8Array(n).fill(35))).toBe('t' + 'z'.repeat(ID_CHARS));
+  });
+  it('two windows open at once, each opening its own tabs, never give two tabs one id (both restored the same workspace)', () => {
+    const before = make(); before.open('terminal', 'BBCA'); before.open('screener');
+    const saved = JSON.parse(JSON.stringify(before.save()));
+    const a = make(), b = make(); a.restore(saved); b.restore(saved);
+    const restored = new Set(a.tabs.map(t => t.id));
+    for (let i = 0; i < MAX_TABS - 2; i++) { a.open('terminal', 'BBRI'); b.open('terminal', 'TLKM') }
+    const newA = a.tabs.filter(t => !restored.has(t.id)).map(t => t.id), newB = b.tabs.filter(t => !restored.has(t.id)).map(t => t.id);
+    expect(newA).toHaveLength(MAX_TABS - 2); expect(newB).toHaveLength(MAX_TABS - 2);
+    expect(newA.filter(id => newB.includes(id))).toEqual([]);
+    /* and a duplicate made in each window */
+    a.close([a.tabs.at(-1)!.id]); b.close([b.tabs.at(-1)!.id]);
+    a.duplicate([a.tabs[0].id]); b.duplicate([b.tabs[0].id]);
+    expect(a.current!.id).not.toBe(b.current!.id);
+  });
+  it('a closed tab\'s id is not given to a new tab after a reload (it would open on the closed tab\'s settings)', () => {
+    const w = make(); w.open('terminal', 'BBCA'); w.open('terminal', 'BBRI'); const last = w.open('terminal', 'TLKM')!;
+    w.close([last.id]);
+    const back = make(); back.restore(JSON.parse(JSON.stringify(w.save())));
+    const ids2 = Array.from({ length:5 }, () => { const t = back.open('terminal', 'ASII')!; const id = t.id; back.close([id]); return id });
+    expect(ids2).not.toContain(last.id);
+  });
+  it('a workspace saved with the old ids (t1, t2, tz) restores them as they are, and a new id never takes one of them', () => {
+    const w = make();
+    expect(w.restore({ v:1, tabs:[{ id:'t1', page:'terminal', sym:'BBCA', pinned:false }, { id:'t2', page:'radar', sym:null, pinned:false },
+      { id:'tz', page:'screener', sym:null, pinned:true }], active:'t2', recent:[] })).toBe(true);
+    expect(w.tabs.map(t => t.id).sort()).toEqual(['t1', 't2', 'tz']);
+    expect(w.active).toBe('t2');
+    const held = ['t1', 't2', 'tz'];
+    /* a source of ids that gives a held one first: the model takes the next */
+    const given = ['t1', 'tz', 't3'];
+    const v = new Workspace(p => PAGES.includes(p), p => p === 'terminal', () => 0, () => given.shift()!);
+    v.restore({ v:1, tabs:held.map(id => ({ id, page:'radar', sym:null, pinned:false })), active:'t1', recent:[] });
+    expect(v.open('screener')!.id).toBe('t3');
+    /* a source that only gives held or malformed ids: the browser's own random ids */
+    const bad = new Workspace(p => PAGES.includes(p), p => p === 'terminal', () => 0, () => 'T-1');
+    expect(bad.open('screener')!.id).toMatch(TAB_ID);
+  });
+});
+
+/* UD439 B (the user 2026-12-18, "B"): a duplicated tab starts from its source tab's own settings. The model names the
+   source on the copy (`from`) until the copy's page has loaded once; the frame carries it as data-from, and the Terminal
+   takes the source's charts 2-4 and arrangement (terminal/tests/data/multichart_sync.test.ts, the browser check
+   verification/terminal_api/terminal_look/multichart_sync_check.mjs path 8). */
+describe('UD439 B: a copy names its source until its page has loaded', () => {
+  it('a duplicate names the tab it copies; a copy of a copy not yet loaded names the first source; a loaded one names itself', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!;
+    expect(a.from).toBeUndefined();
+    w.duplicate([a.id]); const c = w.current!;
+    expect(c.id).not.toBe(a.id); expect(c.from).toBe(a.id);
+    w.duplicate([c.id]); const cc = w.current!;
+    expect(cc.from).toBe(a.id);                                   // c has no settings of its own yet: a's
+    expect(w.started(c.id)).toBe(true); expect(w.get(c.id)!.from).toBeUndefined();
+    expect(w.started(c.id)).toBe(false);                          // once
+    w.duplicate([c.id]); expect(w.current!.from).toBe(c.id);      // c has loaded: its own settings
+    expect(w.started(a.id)).toBe(false);                          // a tab that is no copy
+  });
+  it('several tabs duplicated at once: each copy names its own source', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!, b = w.open('terminal', 'BBRI')!;
+    w.activate(a.id); w.activate(b.id, 'toggle');
+    expect(w.duplicate(w.targets(a.id))).toBe(2);
+    expect(w.tabs.map(t => [t.sym, t.from ? w.get(t.from)!.sym : null])).toEqual([['BBCA', null], ['BBCA', 'BBCA'], ['BBRI', null], ['BBRI', 'BBRI']]);
+  });
+  it('kept by a reload until the copy\'s page has loaded; a bad or self source is dropped', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!; w.duplicate([a.id]); const c = w.current!;
+    const saved = JSON.parse(JSON.stringify(w.save()));
+    const back = make(); back.restore(saved); expect(back.get(c.id)!.from).toBe(a.id);
+    for (const bad of ['', 'T1', '__proto__', 7, c.id]) {
+      const s2 = JSON.parse(JSON.stringify(saved)); s2.tabs.find((t: any) => t.id === c.id).from = bad;
+      const x = make(); x.restore(s2); expect('from' in x.get(c.id)!).toBe(false);
+    }
+  });
+  it('a copy moved to another page is no copy any more; a ticker change keeps it', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!; w.duplicate([a.id]); const c = w.current!;
+    w.follow(c.id, 'BBRI'); expect(w.get(c.id)!.from).toBe(a.id);
+    w.navigate(c.id, 'terminal', 'TLKM'); expect(w.get(c.id)!.from).toBe(a.id);
+    w.navigate(c.id, 'screener'); expect(w.get(c.id)!.from).toBeUndefined();
+  });
+});
+
+/* UD444 C (the user 2026-12-18, "Usul saya: C."): every tab still open in any EDGE window of this browser keeps its
+   settings. A page cannot see the other windows, so each window's shell writes its open tabs in the saved value, under
+   `open` (shared/workspace-open.ts); the Terminal keeps the entries of those tabs and lets the closed tabs' go first
+   (terminal/tests/data/multichart_sync.test.ts, the browser check multichart_sync_check.mjs path 9). */
+describe('UD444 C: each window\'s open tabs in the saved value', () => {
+  const T0 = 1_800_000_000_000;
+  const twelve = Array.from({ length:12 }, (_, i) => 't' + String(i).padStart(8, 'a'));
+  it('a window writes its own list; the other windows\' lists stay while they count; its own goes when it closes', () => {
+    let open = withOpen(null, 'waaaaaaaa', twelve.slice(0, 6), T0);
+    open = withOpen(open, 'wbbbbbbbb', twelve.slice(6), T0 + 5);
+    expect(Object.keys(open).sort()).toEqual(['waaaaaaaa', 'wbbbbbbbb']);
+    expect(open.waaaaaaaa).toEqual({ t:twelve.slice(0, 6), at:T0 });
+    const raw = JSON.stringify({ v:1, tabs:[], active:null, recent:[], open });
+    expect([...openTabs(raw, T0 + OPEN_BEAT)].sort()).toEqual([...twelve].sort());   // 12 tabs over two windows: all open
+    open = withOpen(open, 'waaaaaaaa', null, T0 + 10);                                // window A closes (pagehide)
+    expect(Object.keys(open)).toEqual(['wbbbbbbbb']);
+    expect([...openTabs(JSON.stringify({ v:1, open }), T0 + 20)].sort()).toEqual(twelve.slice(6).sort());
+  });
+  it(`a window that ended without removing its list (a crash, a kill) stops counting ${OPEN_TTL / 3_600_000} hours after its last write, and the next write drops it`, () => {
+    const open = { waaaaaaaa:{ t:twelve.slice(0, 6), at:T0 }, wbbbbbbbb:{ t:twelve.slice(6), at:T0 + OPEN_TTL } };
+    expect(openTabs(JSON.stringify({ v:1, open }), T0 + OPEN_TTL).size).toBe(12);            // still counting
+    expect([...openTabs(JSON.stringify({ v:1, open }), T0 + OPEN_TTL + 1)].sort()).toEqual(twelve.slice(6).sort());
+    expect(Object.keys(withOpen(open, 'wcccccccc', ['t1'], T0 + OPEN_TTL + 1)).sort()).toEqual(['wbbbbbbbb', 'wcccccccc']);
+    /* an open window rewrites its list every OPEN_BEAT, so it never reaches the bound */
+    let alive: ReturnType<typeof withOpen> = {};
+    for (let t = T0; t <= T0 + 3 * OPEN_TTL; t += OPEN_BEAT * 30) alive = withOpen(alive, 'waaaaaaaa', ['t1'], t);
+    expect(openTabs(JSON.stringify({ v:1, open:alive }), T0 + 3 * OPEN_TTL + OPEN_BEAT)).toEqual(new Set(['t1']));
+  });
+  it(`at most ${OPEN_WINDOWS} windows' lists are kept, the newest; anything not in the form is dropped`, () => {
+    let open: ReturnType<typeof withOpen> = {};
+    for (let i = 0; i < OPEN_WINDOWS + 5; i++) open = withOpen(open, 'w' + String(i).padStart(8, '0'), ['t' + i], T0 + i);
+    expect(Object.keys(open)).toHaveLength(OPEN_WINDOWS);
+    expect(Object.keys(open)).not.toContain('w00000000');
+    expect(Object.keys(open)).toContain('w' + String(OPEN_WINDOWS + 4).padStart(8, '0'));
+    const bad = { 'w-1':{ t:['t1'], at:T0 }, waaaaaaaa:{ t:'t1', at:T0 }, wbbbbbbbb:[1], wcccccccc:{ t:['t1', 'T2', 7, '__proto__'], at:T0 }, wdddddddd:{ t:['t3'], at:'now' } };
+    expect(withOpen(bad, 'weeeeeeee', ['t4', 'bad'], T0)).toEqual({ wcccccccc:{ t:['t1'], at:T0 }, weeeeeeee:{ t:['t4'], at:T0 } });
+    expect(openTabs(JSON.stringify({ open:bad }), T0)).toEqual(new Set(['t1']));
+    for (const raw of [null, '', 'nope', '[]', '{"open":[1]}', '{"v":1}']) expect(openTabs(raw, T0).size).toBe(0);
+    expect(WIN_ID.test('w' + randomTabId().slice(1))).toBe(true);
+    expect(WS_KEY).toBe('edge-workspace-tabs');
+  });
+  it('the saved value with the lists still restores (the lists are not tabs)', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!;
+    const saved = { ...w.save(), open:withOpen(null, 'waaaaaaaa', [a.id], T0) };
+    const back = make(); expect(back.restore(JSON.parse(JSON.stringify(saved)))).toBe(true);
+    expect(back.tabs.map(t => t.id)).toEqual([a.id]); expect('open' in back.save()).toBe(false);
+  });
+});
+
+/* UD446 B (the user 2026-12-18, "Usul saya: B, karena itulah arti "duplikat" yang biasa"): a copy takes its source's
+   settings as they are at the moment of Duplicate, the copies that do not open at once too. The shell hands the waiting
+   copies to a loaded page of their kind at once ("copy:source" pairs; the Terminal takes them, terminal/tests/data/
+   multichart_sync.test.ts), and offers those still waiting to the next page of their kind that starts. */
+describe('UD446 B: the copies waiting for their source\'s settings', () => {
+  it('three tabs duplicated together: three copies wait, each naming its own source; the sources\' loaded pages are asked first', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!, b = w.open('terminal', 'BBRI')!, c = w.open('terminal', 'TLKM')!, s = w.open('screener')!;
+    w.activate(a.id); w.activate(b.id, 'toggle'); w.activate(c.id, 'toggle');
+    expect(w.duplicate(w.targets(a.id))).toBe(3);
+    expect(w.waiting().map(t => w.get(t.from!)!.sym)).toEqual(['BBCA', 'BBRI', 'TLKM']);
+    expect(w.waiting('screener')).toEqual([]);
+    expect(copyPairs(copyText(w.waiting('terminal').map(t => [t.id, t.from!])))).toEqual(w.waiting('terminal').map(t => [t.id, t.from]));
+    /* the hosts: the loaded tabs of the copies' page, the sources first (here b's page loaded, a's not), never another page */
+    const other = w.open('terminal', 'ASII')!;
+    expect(w.hostsFor('terminal', [other.id, b.id, s.id])).toEqual([b.id, other.id]);
+    expect(w.hostsFor('terminal', [s.id])).toEqual([]);
+    /* a page took them: each copy is its own tab, and a copy of it names it */
+    for (const t of w.waiting()) w.started(t.id);
+    expect(w.waiting()).toEqual([]);
+    const copyOfA = w.tabs[w.index(a.id) + 1]; w.close([other.id]);                    // room for one more (MAX_TABS)
+    expect(w.duplicate([copyOfA.id])).toBe(1); expect(w.current!.from).toBe(copyOfA.id);
+  });
+  it('a reload keeps the copies still waiting (a page takes them when it starts)', () => {
+    const w = make(); const a = w.open('terminal', 'BBCA')!, b = w.open('terminal', 'BBRI')!;
+    w.activate(a.id); w.activate(b.id, 'toggle'); w.duplicate(w.targets(a.id));
+    const back = make(); back.restore(JSON.parse(JSON.stringify(w.save())));
+    expect(back.waiting().map(t => t.from)).toEqual([a.id, b.id]);
+  });
+  it('the pairs: two tab ids, two different tabs, each copy once; anything else is left out', () => {
+    expect(copyPairs('t1:t2  tabc:t1')).toEqual([['t1', 't2'], ['tabc', 't1']]);
+    expect(copyPairs('t1:t1 t1:t2:t3 T1:t2 t1: :t2 t3:t4 t3:t5')).toEqual([['t3', 't4']]);
+    for (const bad of [null, undefined, 7, {}, ['t1:t2']]) expect(copyPairs(bad)).toEqual([]);
+    expect(copyText([['t1', 't2'], ['t3', 't4']])).toBe('t1:t2 t3:t4');
   });
 });

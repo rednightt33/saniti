@@ -84,9 +84,9 @@ class FakePipeline:
             if call[0] == 'hgetall':
                 out.append(dict(self.redis.hashes.get(call[1], {})))
             else:
-                _, key, _, low, start, num = call
+                _, key, high, low, start, num = call
                 members = sorted(self.redis.zsets.get(key, {}).items(), key=lambda kv: -kv[1])
-                members = [m for m, score in members if score >= float(low)]
+                members = [m for m, score in members if float(low) <= score <= float(high)]
                 out.append(members[start:start + num])
         return out
 
@@ -394,9 +394,14 @@ def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_re
 
 
 def test_the_live_site_answers_404_before_any_session(settings, store, fake_redis):
+    """As the release file stands (kind dataset, id live): at lab the live site has no such route (404 before any
+    session); at preview or released the route asks for a session (401). Every stage on a planted file:
+    test_the_live_sites_answer_follows_the_release_file."""
+    from app import releases
+    want = (404, 'NOT_FOUND') if releases.stage_of('dataset', 'live') == releases.LAB else (401, 'UNAUTHENTICATED')
     with TestClient(create_app(dataclasses.replace(live_of(settings), live_redis_url=URL), store, FakeOrc())) as c:
         r = c.get('/api/v1/live/bars?tf=15m&tickers=BBCA')
-        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND')
+        assert (r.status_code, r.json()['error']['code']) == want
 
 
 @pytest.fixture
@@ -434,3 +439,307 @@ def test_with_accounts_the_plan_decides_the_capability_the_tickers_and_the_data_
                                   ('tf=D&tickers=BBCA,BBRI', 'terminal.tickers')):
             r = c.get(f'/api/v1/live/bars?{query}')
             assert (r.status_code, r.json()['error']['details']['capability']) == (403, capability), (query, r.text)
+
+
+@pytest.fixture
+def all_plan(store):
+    """A plan of this test only holding every data set by {"all": true}, as the Paid plan does: removed afterwards."""
+    db(store, "INSERT INTO edge_bff.plans(plan_key, display_name) VALUES ('live_all', 'Live all')")
+    db(store, '''INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES
+        ('live_all', 'terminal.view', 'true'), ('live_all', 'terminal.dataset', '{"all": true}')''')
+    try:
+        yield 'live_all'
+    finally:
+        db(store, "DELETE FROM edge_bff.subscriptions WHERE plan_key = 'live_all'")
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_all'")
+        db(store, "DELETE FROM edge_bff.plans WHERE plan_key = 'live_all'")
+
+
+@pytest.mark.parametrize('stage', ['lab', 'preview', 'released'])
+def test_the_live_sites_answer_follows_the_release_file(stage, settings, store, fake_redis, live_plan, all_plan,
+                                                        monkeypatch, tmp_path):
+    """UD215 (answered "UD215 ok" 2026-12-16, option A): the stage of the live prices is the release file's entry
+    (kind dataset, id live), not code. On the live site: lab answers 404 before any session; preview is held only by a
+    grant naming live (an id list; the admin's '*'), never by {"all": true} (EXEC UD28); released by both."""
+    from app import releases
+    current = releases.CURRENT
+    entries = [e for kind in releases.KINDS for e in
+               ({'kind': kind, **x} for x in current.entries(kind)) if not (kind == 'dataset' and e['id'] == 'live')]
+    planted = tmp_path / 'releases.json'
+    planted.write_text(json.dumps({'schema_version': releases.SCHEMA_VERSION,
+                                   'tabs': [{'id': t, 'stage': current.tab_stage(t)} for t in ('terminal',)],
+                                   'items': entries + [{'kind': 'dataset', 'id': 'live', 'stage': stage}]}))
+    monkeypatch.setattr(releases, 'CURRENT', releases.load(planted))
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    named = make_user(store, 'nia', 'nia-password-1', role='user')
+    every = make_user(store, 'evi', 'evi-password-1', role='user')
+    subscribe(store, named, live_plan)
+    subscribe(store, every, all_plan)
+    # after the launch (prelaunch off): any account signs in, so the plan alone decides
+    live = dataclasses.replace(live_of(settings), live_redis_url=URL, prelaunch_enabled=False)
+    with TestClient(create_app(live, store, FakeOrc())) as c:
+        r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+        if stage == 'lab':
+            assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND')
+            return
+        assert r.status_code in (401, 403), r.text                   # a visitor: the route exists, no session
+    want = {'preview': {'nia': 200, 'evi': 403}, 'released': {'nia': 200, 'evi': 200}}[stage]
+    for name, password in (('nia', 'nia-password-1'), ('evi', 'evi-password-1')):
+        with TestClient(create_app(live, store, FakeOrc())) as c:
+            sign_in(c, name, password)
+            if want[name] == 200:
+                r = get_live(c, 'tf=D&tickers=BBCA')
+                assert r.status_code == 200 and parsed(r.text.split('\n\n')[1])[1]['bars'][0]['c'] == 6025.0, r.text
+            else:
+                r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+                assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.dataset:live'), r.text
+
+
+# ---- EXEC-SYNC-15DES SY1b: today's daily candle once an hour, more than 10 minutes behind -----------------------------
+DAY = 1796868000                  # a day bar's open (a whole hour)
+
+
+def hourly_redis(redis, day=DAY, bars=36, prev_day=True):
+    """The day bar (open 6000, its end 24 h later) and `bars` 5m bars from its open, closes 6001, 6002, ...; with
+    prev_day, the last 5m bar of the day before too (never part of the candle)."""
+    redis.hashes[bar_key('D', 'BBCA', day)] = {'open': '6000', 'high': '7000', 'low': '5000', 'close': '6500',
+                                               'volume': '1', 'seq': '1', 'status': 'live', 'prev_s': str(day - 86400),
+                                               'end_s': str(day + 86400)}
+    redis.zsets.setdefault(index_key('D', 'BBCA'), {})[str(day)] = day
+    for k in range(bars):
+        redis.bar('5m', 'BBCA', day + 300 * k, close=6001 + k, seq=k)
+    if prev_day:
+        redis.bar('5m', 'BBCA', day - 300, close=9999, seq=1)
+
+
+def test_the_hourly_cut_is_the_last_whole_hour_at_least_twenty_minutes_back():
+    from app.live_prices import HOURLY_LAG_SECONDS, hourly_cutoff
+    assert HOURLY_LAG_SECONDS > 10 * 60                                   # BEI: 10 minutes or less is real-time
+    assert hourly_cutoff(DAY + 2 * 3600 + 1199) == DAY + 3600
+    assert hourly_cutoff(DAY + 2 * 3600 + 1200) == DAY + 2 * 3600
+    for now in range(DAY, DAY + 3 * 3600, 37):                             # what is shown is 20 to 80 minutes old
+        assert HOURLY_LAG_SECONDS <= now - hourly_cutoff(now) < 3600 + HOURLY_LAG_SECONDS
+
+
+def test_the_hourly_candle_takes_the_days_open_and_the_5m_bars_ended_by_the_cut(settings, store, fake_redis,
+                                                                                 monkeypatch):
+    hourly_redis(fake_redis)
+    now = DAY + 2 * 3600 + 1300                                           # cut DAY + 2 h: 24 bars ended by then
+    monkeypatch.setattr(live_prices, 'wall_clock', lambda: now)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        r = c.get('/api/v1/live/hourly?tickers=BBCA')
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert (body['tf'], body['as_of'], body['next_at']) == ('D', DAY + 7200, DAY + 7200 + 3600 + 1200)
+        bar = body['bars'][0]
+        assert (bar['b'], bar['o'], bar['h'], bar['l'], bar['c'], bar['v']) == (DAY, 6000.0, 6025.0, 5999.0, 6024.0, 2400.0)
+        assert (bar['p'], bar['e'], bar['seq']) == (DAY - 86400, DAY + 86400, DAY + 7200)
+        age = int(r.headers['cache-control'].split('max-age=')[1])
+        assert r.headers['cache-control'].startswith('private') and age == body['next_at'] - now
+        # one read of Redis a cut: the same answer while the bars change, a new one at the next cut
+        fake_redis.bar('5m', 'BBCA', DAY + 300, close=1, seq=99)
+        assert c.get('/api/v1/live/hourly?tickers=BBCA').json()['bars'][0]['l'] == 5999.0
+        monkeypatch.setattr(live_prices, 'wall_clock', lambda: now + 3600)
+        assert c.get('/api/v1/live/hourly?tickers=BBCA').json()['bars'][0]['l'] == -1.0
+        r = c.get('/api/v1/live/hourly?tickers=bbca')
+        assert r.status_code == 422, r.text
+        monkeypatch.setattr(live_prices, 'wall_clock', lambda: DAY + 1100)  # before the first cut of the day: no bar
+        assert c.get('/api/v1/live/hourly?tickers=BBCA').json()['bars'] == []
+        fake_redis.reads_fail = True
+        monkeypatch.setattr(live_prices, 'wall_clock', lambda: now + 7200)
+        r = c.get('/api/v1/live/hourly?tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (503, 'LIVE_UNAVAILABLE'), r.text
+
+
+@pytest.mark.parametrize('stage', ['lab', 'released'])
+def test_a_visitor_gets_the_hourly_candle_only_when_released_and_granted(stage, settings, store, fake_redis,
+                                                                        monkeypatch, tmp_path):
+    """The live site: at lab the route answers 404 before any session; released, the guest plan's principal holds it
+    when the plan grants live_hourly (data, a migration), for its own tickers only, and never the live stream."""
+    from app import releases
+    current = releases.CURRENT
+    entries = [{'kind': kind, **x} for kind in releases.KINDS for x in current.entries(kind)
+               if not (kind == 'dataset' and x['id'] == 'live_hourly')]
+    planted = tmp_path / 'releases.json'
+    planted.write_text(json.dumps({'schema_version': releases.SCHEMA_VERSION,
+                                   'tabs': [{'id': 'terminal', 'stage': 'released'}],
+                                   'items': entries + [{'kind': 'dataset', 'id': 'live_hourly', 'stage': stage}]}))
+    monkeypatch.setattr(releases, 'CURRENT', releases.load(planted))
+    hourly_redis(fake_redis)
+    monkeypatch.setattr(live_prices, 'wall_clock', lambda: DAY + 2 * 3600 + 1300)
+    before = db(store, "SELECT value::text FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' "
+                       "AND capability_key = 'terminal.dataset'")
+    db(store, "UPDATE edge_bff.plan_capabilities SET value = '{\"ids\": [\"price\", \"live_hourly\"]}' "
+              "WHERE plan_key = 'guest' AND capability_key = 'terminal.dataset'")
+    try:
+        live = dataclasses.replace(live_of(settings), live_redis_url=URL, guests_enabled=True)
+        with TestClient(create_app(live, store, FakeOrc())) as c:
+            c.headers.update({'x-forwarded-for': '203.0.113.7, 152.233.40.1'})   # a visitor through the edge (test_guest)
+            r = c.get('/api/v1/live/hourly?tickers=BBCA')
+            if stage == 'lab':
+                assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND'), r.text
+                return
+            assert r.status_code == 200 and r.json()['bars'][0]['c'] == 6024.0, r.text
+            r = c.get('/api/v1/live/hourly?tickers=BBRI')
+            assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.tickers'), r.text
+            r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+            assert r.status_code in (401, 403, 404), r.text                  # never the live stream
+    finally:
+        db(store, "UPDATE edge_bff.plan_capabilities SET value = %s::jsonb WHERE plan_key = 'guest' "
+                  "AND capability_key = 'terminal.dataset'", next(iter(before[0].values())) if isinstance(before[0], dict)
+           else before[0][0])
+
+
+# ---- EXEC-SYNC-15DES SY15 ("Opsi A"): the streams an account may hold are a right of its plan ------------------------
+class Holder:
+    def __init__(self, limits):
+        self.limits = limits
+
+    def limit(self, capability, default=None):
+        return self.limits.get(capability, default)
+
+
+def test_the_streams_allowed_are_the_plans_number_within_the_codes_ceiling():
+    from app.live_prices import LIVE_STREAMS, MAX_STREAMS_PER_OWNER, STREAMS_CEILING, streams_allowed
+    assert streams_allowed(Holder({})) == MAX_STREAMS_PER_OWNER == 6                  # no row: the code's default
+    assert streams_allowed(Holder({LIVE_STREAMS: 2})) == 2
+    assert streams_allowed(Holder({LIVE_STREAMS: 0})) == 0                            # none
+    assert streams_allowed(Holder({LIVE_STREAMS: 1000})) == 1000 == STREAMS_CEILING   # the load test's override
+    assert streams_allowed(Holder({LIVE_STREAMS: 5000})) == STREAMS_CEILING           # never above the ceiling
+    for wrong in (True, -1, '7', 2.5, None):
+        assert streams_allowed(Holder({LIVE_STREAMS: wrong})) == MAX_STREAMS_PER_OWNER, wrong
+
+
+def test_the_migration_gives_every_plan_of_accounts_six_streams_and_visitors_none(store):
+    rows = db(store, """SELECT p.plan_key, p.for_guests, c.value FROM edge_bff.plans p
+        LEFT JOIN edge_bff.plan_capabilities c ON c.plan_key = p.plan_key AND c.capability_key = 'terminal.live_streams'
+        WHERE NOT EXISTS (SELECT 1 FROM edge_bff.plan_capabilities h WHERE h.plan_key = p.plan_key AND h.capability_key = '*')
+        ORDER BY 1""")
+    assert rows and all((r['value'] is None) == r['for_guests'] for r in rows), rows
+    assert {r['value'] for r in rows if not r['for_guests']} == {6}
+
+
+def test_an_accounts_number_of_streams_is_its_plans_and_the_refusal_names_it(on, store, fake_redis, live_plan):
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    lia = make_user(store, 'lim', 'lim-password-1', role='user')
+    subscribe(store, lia, live_plan)
+    db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('live_test', 'terminal.live_streams', '0')")
+    try:
+        with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+            sign_in(c, 'lim', 'lim-password-1')
+            r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+            assert (r.status_code, r.json()['error']['code']) == (429, 'LIVE_STREAMS_LIMIT'), r.text
+            assert r.json()['error']['details']['limit'] == 0 and r.headers['retry-after']
+        db(store, "UPDATE edge_bff.plan_capabilities SET value = '2' WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+        with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+            sign_in(c, 'lim', 'lim-password-1')
+            assert get_live(c, 'tf=D&tickers=BBCA').status_code == 200                 # within the plan's 2
+    finally:
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+
+
+def test_an_audited_override_raises_one_accounts_streams_for_the_load_test(on, store, fake_redis, live_plan):
+    """SY15 A: the load test's account takes an override of terminal.live_streams (user_capability_overrides, with a
+    reason), read by the route; the plan's other accounts keep the plan's number."""
+    from test_phase3a_gates import override
+    one = make_user(store, 'ldt', 'ldt-password-1', role='user')
+    other = make_user(store, 'oth', 'oth-password-1', role='user')
+    subscribe(store, one, live_plan)
+    subscribe(store, other, live_plan)
+    db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('live_test', 'terminal.live_streams', '0')")
+    try:
+        override(store, one['user_id'] if isinstance(one, dict) else one, 'terminal.live_streams', '1000')
+        for name, password, want in (('ldt', 'ldt-password-1', 200), ('oth', 'oth-password-1', 429)):
+            with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+                sign_in(c, name, password)
+                r = get_live(c, 'tf=D&tickers=BBCA') if want == 200 else c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+                assert r.status_code == want, (name, r.text)
+    finally:
+        db(store, "DELETE FROM edge_bff.user_capability_overrides WHERE capability_key = 'terminal.live_streams'")
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+
+
+# ---- EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes ------------------------------------------------------
+
+def quote_redis(redis):
+    """BBCA: today's bar linking to yesterday's, both in Redis; BBRI: today's bar linking to a day Redis no longer holds
+    (after a weekend); TLKM: no daily bar at all."""
+    redis.hashes[bar_key('D', 'BBCA', DAY)] = {'open': '6000', 'high': '6100', 'low': '5950', 'close': '6050',
+                                               'volume': '10', 'seq': '7', 'status': 'live', 'prev_s': str(DAY - 86400),
+                                               'received_at_ms': str(DAY * 1000 + 3_600_000), 'feed_delay_s': '600'}
+    redis.hashes[bar_key('D', 'BBCA', DAY - 86400)] = {'open': '5900', 'high': '6000', 'low': '5900', 'close': '6000',
+                                                       'volume': '9', 'seq': '3', 'status': 'closed'}
+    redis.zsets.setdefault(index_key('D', 'BBCA'), {}).update({str(DAY): DAY, str(DAY - 86400): DAY - 86400})
+    redis.hashes[bar_key('D', 'BBRI', DAY)] = {'open': '4000', 'high': '4100', 'low': '3990', 'close': '4080',
+                                               'volume': '5', 'seq': '2', 'status': 'live',
+                                               'prev_s': str(DAY - 3 * 86400), 'feed_delay_s': 'unknown'}
+    redis.zsets.setdefault(index_key('D', 'BBRI'), {})[str(DAY)] = DAY
+
+
+def test_a_quote_is_the_newest_daily_bar_and_the_close_of_the_bar_it_links_to():
+    from app.live_prices import quote_of, wib_day
+    assert wib_day(DAY) == '2026-12-10' and wib_day(DAY - 86400) == '2026-12-09'
+    today = {'open': '1', 'high': '2', 'low': '1', 'close': '2', 'seq': '1', 'status': 'live', 'prev_s': str(DAY - 86400),
+             'received_at_ms': '5', 'feed_delay_s': '600'}
+    q = quote_of('X', (DAY, today), (DAY - 86400, {'open': '1', 'high': '1', 'low': '1', 'close': '1.5', 'seq': '1'}))
+    assert q == {'t': 'X', 'day': '2026-12-10', 'c': 2.0, 'st': 'live', 'prev_day': '2026-12-09', 'prev_c': 1.5,
+                 'at_ms': 5, 'delay_s': 600}
+    # the bar before in Redis is not the one linked to (a day missing between): no close from Redis, the day still named
+    q = quote_of('X', (DAY, today), (DAY - 3 * 86400, {'open': '1', 'high': '1', 'low': '1', 'close': '1', 'seq': '1'}))
+    assert (q['prev_day'], q['prev_c']) == ('2026-12-09', None)
+    assert quote_of('X', (DAY, {'close': 'x'}), None) is None                  # a broken bar is no quote
+
+
+def test_the_quotes_of_a_list_are_read_once_per_interval_checked_and_bounded(settings, store, fake_redis, monkeypatch):
+    quote_redis(fake_redis)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').status_code == 401
+        login(c)
+        r = c.get('/api/v1/live/quotes?tickers=BBCA,BBRI,TLKM,BBCA')
+        assert r.status_code == 200, r.text
+        assert r.headers['cache-control'] == f'private, max-age={live_prices.QUOTE_SECONDS}'
+        quotes = r.json()['quotes']
+        assert [q['t'] for q in quotes] == ['BBCA', 'BBRI']                     # in order, no repeat, TLKM has no bar
+        assert (quotes[0]['c'], quotes[0]['prev_c'], quotes[0]['prev_day'], quotes[0]['delay_s']) == (6050.0, 6000.0,
+                                                                                                     '2026-12-09', 600)
+        assert (quotes[1]['prev_c'], quotes[1]['prev_day'], quotes[1]['delay_s']) == (None, '2026-12-07', None)
+        # one read of Redis per interval: a change inside it is not seen, after it it is
+        fake_redis.hashes[bar_key('D', 'BBCA', DAY)]['close'] = '6075'
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').json()['quotes'][0]['c'] == 6050.0
+        monkeypatch.setattr(live_prices, 'QUOTE_SECONDS', 0)
+        assert c.get('/api/v1/live/quotes?tickers=BBCA').json()['quotes'][0]['c'] == 6075.0
+        # a whole list in one request, never more than a list's hard limit
+        from app.watchlist import PER_LIST
+        names = [f'T{k:03d}' for k in range(PER_LIST + 1)]
+        assert c.get('/api/v1/live/quotes?tickers=' + ','.join(names[:PER_LIST])).status_code == 200
+        for query in ('tickers=' + ','.join(names), 'tickers=', 'tickers=bbca'):
+            r = c.get(f'/api/v1/live/quotes?{query}')
+            assert r.status_code == 422 and r.json()['error']['details']['fields'] == ['tickers'], (query, r.text)
+        fake_redis.reads_fail = True
+        r = c.get('/api/v1/live/quotes?tickers=BBRI')
+        assert (r.status_code, r.json()['error']['code']) == (503, 'LIVE_UNAVAILABLE'), r.text
+
+
+def test_the_quotes_follow_the_live_prices_right_the_tickers_and_the_daily_data_set(on, store, fake_redis, live_plan):
+    quote_redis(fake_redis)
+    make_user(store, 'pat', 'pat-password-1', role='user')                   # the default plan: no live data set
+    lia = make_user(store, 'lia', 'lia-password-1', role='user')
+    subscribe(store, lia, live_plan)                                          # live prices of BBCA only
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'pat', 'pat-password-1')
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.dataset:live'), r.text
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'lia', 'lia-password-1')
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert r.status_code == 200 and r.json()['quotes'][0]['c'] == 6050.0, r.text
+        r = c.get('/api/v1/live/quotes?tickers=BBCA,BBRI')
+        assert (r.status_code, r.json()['error']['details']['capability']) == (403, 'terminal.tickers'), r.text
+
+
+def test_without_the_setting_the_quotes_route_answers_404(settings, store):
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        login(c)
+        r = c.get('/api/v1/live/quotes?tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND'), r.text

@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261216_050_edge_bff_live_hourly_release.sql sha256=c1c9f4b49153621c314321fba0276c1b1206a693ea3d48a7889e3236c6fb851d
+OUT {"q": "dataset_rows", "ms": 3, "part": 0, "rows": [["free", true, false, "{\"ids\": [\"price\", \"intraday\", \"live_hourly\"]}"], ["guest", false, true, "{\"ids\": [\"price\", \"live_hourly\"]}"], ["paid", false, false, "{\"all\": true}"]]}
+OUT {"q": "plans", "ms": 3, "part": 0, "rows": [[4]]}
+OUT {"q": "overrides_dataset", "ms": 3, "part": 0, "rows": [[0]]}
+OUT {"q": "capabilities", "ms": 4, "part": 0, "rows": [[74]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

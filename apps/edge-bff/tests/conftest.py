@@ -55,6 +55,24 @@ def pytest_collection_modifyitems(config, items):
         item.add_marker(pytest.mark.flaky(reruns=reruns))
     config._edge_browser_reruns=(len(marked),reruns)
 
+# ERRORS M774: a test that leaves itself out at run time (pytest.skip in its body or in a fixture: a page that is not
+# built, no node, no Chromium, no database) was not run, and "skipped" reads like "nothing wrong". Where the environment
+# says it holds everything (EDGE_TEST_REQUIRE_NODE=1: CI's edge-bff job, and an author checking the tests of a change),
+# such a test fails with its own reason. A skip set by a mark (skip, skipif: a measurement run by hand) stays a skip.
+def unmet_skip(required, skipped, marked):
+    return bool(required and skipped and not marked)
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome=yield
+    report=outcome.get_result()
+    skipped=report.skipped and call.excinfo is not None and call.excinfo.errisinstance(pytest.skip.Exception)
+    marked=any(item.iter_markers('skip')) or any(item.iter_markers('skipif'))
+    if unmet_skip(os.environ.get('EDGE_TEST_REQUIRE_NODE')=='1', skipped, marked):
+        report.outcome='failed'
+        report.longrepr=(f'{call.excinfo.value} (EDGE_TEST_REQUIRE_NODE=1: a test that leaves itself out was not run; '
+                         'build or install what it names, then run it)')
+
 def pytest_report_collectionfinish(config, start_path, items):
     if getattr(config,'_edge_browser_reruns',None):
         n,reruns=config._edge_browser_reruns
@@ -62,6 +80,7 @@ def pytest_report_collectionfinish(config, start_path, items):
 
 @pytest.fixture(scope='session')
 def database():
+    """Every edge_bff migration but RIGHTS_CHANGES (below)."""
     admin=os.environ.get('EDGE_TEST_POSTGRES_URL','')
     if not admin: pytest.skip('EDGE_TEST_POSTGRES_URL requires a disposable Postgres')
     name='edge_test_'+uuid.uuid4().hex[:12];p=urlsplit(admin);url=urlunsplit((p.scheme,p.netloc,'/'+name,p.query,p.fragment))
@@ -130,11 +149,63 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261210_050_edge_bff_timeframe_limits.sql').read_text())
             # EXEC-TERMINAL-MULTICHART step 1.5: a layout's grid (terminal_layouts.grid)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261214_003_edge_bff_terminal_layouts_grid.sql').read_text())
+            # EXEC-SYNC-15DES: the admins' notices of account events (a registration, the day's registrations)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_050_edge_bff_admin_notices.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_051_edge_bff_tab_teasers.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_055_edge_bff_terminal_multichart.sql').read_text())
+            # EXEC-SYNC-15DES SY15 ("Opsi A"): the live-price streams an account holds, a right of the plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_051_edge_bff_live_streams.sql').read_text())
+            # SY18 (the user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb."): the hourly candle for visitors and
+            # Free with the release of live_hourly, applied after 051 as on dev
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_050_edge_bff_live_hourly_release.sql').read_text())
+            # EXEC-TERMINAL-ALERTS A3: the alerts, their log and settings; the alerts as a right of the plan (UD324, UD336)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_010_edge_bff_alerts.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_011_edge_bff_alert_rights.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_013_edge_bff_alerts_tab.sql').read_text())   # A8: the Alerts tab
+            # EXEC-CHART-PATTERNS CP56, CP57: Pattern Scan's stored results and the port's events
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_020_edge_bff_pattern_scan.sql').read_text())
+            # EXEC-CHART-PATTERNS CP58 A: the Pattern Scan tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql').read_text())
+            # EXEC-CHART-PATTERNS PS-R3, CP63: the 15m timeframe in the stored results and the port's events
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
+            # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
+            # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_010_edge_bff_alert_deliver_at.sql').read_text())
+            # EXEC-REFINE-17DEC RF36 (UD500 A): the drawings per layout, the layouts' drawings_inherit
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
         with psycopg.connect(admin,autocommit=True) as c:
             c.execute(f'DROP DATABASE "{name}" WITH (FORCE)');c.execute('DROP ROLE edge_bff_runtime')
+
+PLAN_ROWS = """SELECT 'plan' AS kind, plan_key AS a, '' AS b, concat(is_default, for_guests) AS c FROM edge_bff.plans
+    UNION ALL SELECT 'capability', capability_key, '', kind FROM edge_bff.capabilities
+    UNION ALL SELECT 'right', plan_key, capability_key, value::text FROM edge_bff.plan_capabilities ORDER BY 1, 2, 3"""
+
+
+@pytest.fixture(autouse=True)
+def plan_rows_kept(request):
+    """ERRORS M772: the plans, the capabilities and each plan's rights are one shared state of the session's database,
+    and tests read them as "what the migrations leave" (the snapshot of ACCESS_MATRIX.md, the tab states). A test that
+    changes them gives them back as it found them; this fails the test that does not, by name, instead of a later
+    test in another file."""
+    if 'database' not in request.fixturenames:
+        yield
+        return
+    url = request.getfixturevalue('database')
+    with psycopg.connect(url, autocommit=True) as c:
+        before = c.execute(PLAN_ROWS).fetchall()
+    yield
+    with psycopg.connect(url, autocommit=True) as c:
+        after = c.execute(PLAN_ROWS).fetchall()
+    if after != before:
+        gone, new = sorted(set(before) - set(after)), sorted(set(after) - set(before))
+        pytest.fail(f'this test left the plan rows changed (kind, plan or key, capability, value): removed or replaced '
+                    f'{gone[:8]}, added {new[:8]}. Give back exactly the rows the test changed (never a DELETE by a '
+                    'pattern that also takes rows it did not add).', pytrace=False)
+
 
 @pytest.fixture
 def store(database):
@@ -263,3 +334,34 @@ def built_pages(request, monkeypatch):
             build = builds.get(value.name)
             if build and not (value / 'index.html').is_file() and (build / 'index.html').is_file():
                 monkeypatch.setattr(main, name, build)
+
+
+# EXEC-SYNC-15DES step 3: migrations that take a right away from a seed plan. The tests of the mechanics (a paid account
+# runs a backtest, a plan change reaches a queued job) keep the seed plans, so these are not applied to the shared test
+# database; a test of such a migration, and the plan snapshot of ACCESS_MATRIX.md, apply them with `rights_changed` in a
+# transaction that is rolled back.
+RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql', '20261215_053_edge_bff_default_plan_intraday.sql')
+# A rights change that waits for a go of its own (the Terminal's next stage, the user 2026-12-15: "Sampai saya kasih go
+# nanti"): not in the shared test database and not in the plan snapshot of ACCESS_MATRIX.md until it is applied.
+HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',)
+# 20261216_050 (the hourly candle for visitors and Free, SY1b, SY13 B) left this list with the release of live_hourly
+# (SY18, the user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb."): applied like every other migration
+
+
+class rights_changed:
+    """`with rights_changed(connection):` every RIGHTS_CHANGES migration applied on the connection, undone on leaving."""
+
+    def __init__(self, connection, names=RIGHTS_CHANGES):
+        self.c, self.names = connection, names
+
+    def __enter__(self):
+        folder = Path(__file__).resolve().parents[3] / 'database/migrations'
+        self.c.execute('BEGIN')
+        for name in self.names:
+            body = '\n'.join(line for line in (folder / name).read_text().splitlines() if line.strip() not in ('BEGIN;', 'COMMIT;'))
+            self.c.execute(body)
+        return self.c
+
+    def __exit__(self, *exc):
+        self.c.execute('ROLLBACK')
+        return False

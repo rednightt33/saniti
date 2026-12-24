@@ -3,7 +3,9 @@
    screens, previews and counts are computed by screener-worker (tests/bundle checks the built file, report I1). */
 import '../../shared/example-storage.ts';       // 3e: first, so an example keeps nothing of the browser (ERRORS M527)
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
+import '../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
 import './styles/screener.css';
 import '../../terminal/src/styles/spin.css';   // EXEC-BACKTEST-SPIN: the loading ring every rack page shares
 import { bootPage } from './app.ts';

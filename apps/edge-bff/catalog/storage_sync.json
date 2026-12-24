@@ -1,6 +1,7 @@
 {
  "note": "generated from apps/edge-bff/shared/edge-session.ts STORAGE (sync keys and their cap) by shared/build-shell.mjs; do not edit",
  "keys": {
+  "edge-workspace-account": null,
   "edge-model-choice": "monitor.view",
   "ml.symbol": null,
   "ml.tf": "terminal.view",
@@ -21,6 +22,7 @@
   "ml.my": "backtest.view",
   "scr.last": "screener.view",
   "scr.extraCols": "screener.view",
-  "edge.watchlist.view": "watchlist.view"
+  "edge.watchlist.view": "watchlist.view",
+  "edge.pattern_poles": "pattern_scan.view"
  }
 }

@@ -262,7 +262,10 @@ export interface RefreshHost {
 export class Deferred extends Error { constructor(reason: string) { super(reason); this.name = 'Deferred' } }
 
 export class Refresher {
-  api: TerminalApi; client: TerminalClient; host: RefreshHost; limits: Limits; fileOrigin: (u: string) => boolean;
+  api: TerminalApi; client: TerminalClient; host: RefreshHost; limits: Pick<Limits, 'max_file_bytes' | 'max_refresh_bytes'>; fileOrigin: (u: string) => boolean;
+  /** EXEC-CHART-PATTERNS CP55 B: the pattern-worker's refresh, the bars only: the required files (price, actions), no
+      optional file, no broker day and of the reference files the tickers only (the Screener's refresh never sets it) */
+  barsOnly: boolean;
   running = false;
   phase: 'loading' | 'refreshing' | 'idle' = 'loading';
   lastState: PublicationState | null = null;
@@ -277,9 +280,10 @@ export class Refresher {
   private waitingFor: string | null = null;
   integrityFailures = 0;
 
-  constructor(o: { api: TerminalApi; client: TerminalClient; host: RefreshHost; limits: Limits; fileOrigin: string; pollMs?: number; idleMs?: number }) {
+  constructor(o: { api: TerminalApi; client: TerminalClient; host: RefreshHost; limits: Pick<Limits, 'max_file_bytes' | 'max_refresh_bytes'>; fileOrigin: string; pollMs?: number; idleMs?: number; barsOnly?: boolean }) {
     this.api = o.api; this.client = o.client; this.host = o.host; this.limits = o.limits; this.pollMs = o.pollMs ?? POLL_MS;
     this.idleMs = o.idleMs ?? 0;
+    this.barsOnly = o.barsOnly === true;
     const f = fileOriginOf(o.fileOrigin);
     if (!f) throw new Error('Refresher: fileOrigin must be an origin pattern.');
     this.fileOrigin = f;
@@ -352,12 +356,12 @@ export class Refresher {
       for (const name of PHASE1_FILES)
         if (!index[name]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} indexes no ${name} cross-sectional file (indexed: ${Object.keys(index).join(', ') || 'none'}).`, name);
       // EXEC-MCAP M5-4: the required files and the optional ones the publication indexes (snapshot.ts filesToRead)
-      const window = brokerWindow(index);
+      const window = this.barsOnly ? [] : brokerWindow(index);
       // rule 2: the per-file cap, before any grant, on every file this refresh may read (P4: the window's broker days too).
       // An optional file over the cap is left out with its reason (re-check agents_20261215-mcap-r1 R1, D-02 part 2), as
       // one the builder cannot read or its check refuses; a required file or a broker day over it fails the refresh
       const oversize: { file: string; reason: string }[] = [];
-      const reads = filesToRead(index).filter(name => {
+      const reads = (this.barsOnly ? [...PHASE1_FILES] : filesToRead(index)).filter(name => {
         const e = index[name];
         if (e.bytes <= this.limits.max_file_bytes) return true;
         if ((OPTIONAL_FILES as readonly string[]).includes(name)) {
@@ -467,6 +471,7 @@ export class Refresher {
       (EXEC-SCREENER-STOCK-LISTS) the indices and groups (stockLists). */
   private async reference(): Promise<SnapshotReference> {
     const ref: SnapshotReference = await this.client.reference('tickers');
+    if (this.barsOnly) return ref;
     const b = await this.brokerClasses();
     const stockLists = await this.stockLists();
     return { ...(b ? { ...ref, brokerClasses: b.classes, brokerList: b.list } : ref), stockLists };
@@ -495,7 +500,7 @@ export class Refresher {
       for FL34. The file is read as every data file is (TerminalClient.file: sha256 and size, the disk cache) from a URL on
       the bucket origin; a publication whose refs index does not name it (no sha256) or a failure leaves it out (null,
       logged broker_classes_unavailable): FL34 is then REQUIRES_DATA, the refresh goes on. */
-  /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): the same file's code, name and domicile too, for the page's broker list
+  /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): the same file's code, name and domicile too (and the class, R9), for the page's broker list
      (catalog data.brokers); a file without a name column gives codes only */
   private async brokerClasses(): Promise<{ classes: Record<string, string>; list: BrokerRef[] } | null> {
     try {
@@ -510,7 +515,9 @@ export class Refresher {
       const nm = (Array.isArray(doc.name) ? doc.name : []) as unknown[], ty = (Array.isArray(doc.type) ? doc.type : []) as unknown[];
       const list: BrokerRef[] = [];
       for (let k = 0; k < code.length; k++) if (typeof code[k] === 'string' && code[k])
-        list.push({ code: code[k] as string, name: typeof nm[k] === 'string' ? nm[k] as string : '', ...(typeof ty[k] === 'string' ? { type: ty[k] as string } : {}) });
+        list.push({ code: code[k] as string, name: typeof nm[k] === 'string' ? nm[k] as string : '', ...(typeof ty[k] === 'string' ? { type: ty[k] as string } : {}),
+          // EXEC-TERMINAL-REFINE R9: the class too, the dot of the broker's row in the page's picker (additive)
+          ...(typeof cls[k] === 'string' && cls[k] ? { cls: cls[k] as string } : {}) });
       return { classes: out, list };
     } catch (e) { log('warn', 'broker_classes_unavailable', errorFields(e)); return null }
   }

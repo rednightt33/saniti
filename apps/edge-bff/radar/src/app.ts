@@ -19,6 +19,21 @@ import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIn
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as unknown as T[];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "tampilan radar Ketika screen 14\" / 100% zoom / Bad
+   alignment"; UI_TABLES_LAYOUT.md L9, KNOWN SLOP KS-36): the Candidates head holds its title group and its controls on one
+   line where both fit (ct-one), else the controls as one line under the title from the left (ct-two; on a phone they wrap,
+   every line from the left). Before, from a card of 1220 px the controls stood beside the title and wrapped wherever the
+   browser broke them: Met, Table / Cards and the search at the right, Sort alone on a second line (1280-1504 px). Measured
+   on the head as drawn (the hint and the sort's words change its need), at every render and new width */
+export function fitCtHead(ch: HTMLElement) {
+  const l = ch.querySelector(':scope > .card-h') as HTMLElement | null, r = ch.querySelector(':scope > .ct-r') as HTMLElement | null;
+  if (!l || !r) return;
+  ch.classList.remove('ct-one', 'ct-two'); ch.classList.add('ct-measure');
+  const cs = getComputedStyle(ch), need = l.getBoundingClientRect().width + (parseFloat(cs.columnGap) || 0) + r.getBoundingClientRect().width
+    + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  ch.classList.remove('ct-measure');
+  ch.classList.add(need + 8 <= ch.clientWidth ? 'ct-one' : 'ct-two');
+}
 const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 /** a stock's monogram: its first letter in a circle, where it has no logo (the Watchlist's) */
 /** the board's rows (2026-11-28): a row's horizontal scrollbar is taken off its height, so its head and its stock
@@ -26,6 +41,20 @@ const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"
     (4 px here, classic or none elsewhere), so it is measured, not assumed. */
 const SCROLLBAR_DELAY_MS = 2000;
 /** the board's stock cards two to a column, the first above the second (option 10, the user 2026-11-29) */
+/** UD488 A (ERRORS M981; KNOWN SLOP KS-04; EXEC-RADAR-VIEW R-V1 for the board's rows): a box that scrolls sideways fades
+    at each side where more of it lies (`xs-r` more to the right, `xs-l` scrolled from the left; radar.css), none at the
+    scroll's end, read again on a scroll and on any change of the box's or its content's size (a resize, logos arriving).
+    `also`: boxes that show the same columns and scroll with it (the Candidates column heads copied under the stuck head) */
+export function sideCue(box: HTMLElement, also: () => (HTMLElement | null)[] = () => []) {
+  const cue = () => {
+    const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 1, left = box.scrollLeft > 1;
+    for (const b of [box, ...also()]) if (b) { b.classList.toggle('xs-r', right); b.classList.toggle('xs-l', left) }
+  };
+  box.addEventListener('scroll', cue, { passive: true });
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(cue); ro.observe(box); if (box.firstElementChild) ro.observe(box.firstElementChild) }
+  cue();
+  return cue;
+}
 const pairs = (cards: string[]) => { let out = ''; for (let i = 0; i < cards.length; i += 2) out += `<div class="kcol">${cards[i]}${cards[i + 1] ?? ''}</div>`; return out };
 function fitRows(kb: HTMLElement) {
   let most = 0;
@@ -243,8 +272,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
     // EXEC-RADAR-VIEW R-V1 (UD86 "1A"): a filter is a row, its stock cards scroll sideways; a fade marks the side with more
     $$('.kl', kb).forEach(l => {
-      const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) };
-      l.addEventListener('scroll', cue, { passive: true }); cue(); keepFocusClear(l);
+      sideCue(l); keepFocusClear(l);
       // the scrollbar shows once the pointer has rested on the row 2 s (the user 2026-11-28; radar.css .kl.sb)
       let t = 0; l.addEventListener('mouseenter', () => { clearTimeout(t); t = window.setTimeout(() => l.classList.add('sb'), SCROLLBAR_DELAY_MS) });
       l.addEventListener('mouseleave', () => { clearTimeout(t); l.classList.toggle('sb', false) });
@@ -346,8 +374,13 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       (nr.length ? `<tr class="sep"><td colspan="${own.length + 5}" class="l">${NEAR_LINE}</td></tr>` + nr.map(r => row(r, true)).join('') : '') + '</tbody>';
     // the column heads: a copy hangs under the sticky Candidates head once the table's own heads scrolled under it
     { const ch = $('.ct-head', view) as HTMLElement | null, ct = $('.ct', view) as HTMLElement | null;
-      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(ch);
-        ch.style.top = -(parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px';   // the page's top padding: no row shows above the head
+      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); fitCtHead(ch); set();
+        let cw = ch.clientWidth; new ResizeObserver(() => { if (ch.clientWidth !== cw) { cw = ch.clientWidth; fitCtHead(ch) } set() }).observe(ch);
+        /* EXEC-TERMINAL-REFINE R11 (the user 2026-12-15: "kasih a bit padding ... Ketika scroll header tablenya sudah sampai
+           bawah"): stuck, the head keeps the page's top padding above it, level with the preview card beside it (both stick at
+           top 0 of the padded page box); the room above it is painted the page's colour (radar.css .ct-head.stuck::before),
+           so no row shows there, and the head is drawn as the card's top (its border and rounded corners) */
+        ch.style.top = ''; ch.style.setProperty('--ct-room', (parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px');
         const tb = $('#tb', view) as HTMLTableElement | null, wrap = tb?.parentElement as HTMLElement | undefined;
         const cd = $('.conds', view) as HTMLElement | null; if (cd && cd.parentElement !== ch) ch.appendChild(cd);   // the same head stuck or not
         let box = ch.querySelector('.sth') as HTMLElement | null;
@@ -355,14 +388,22 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
           if (!box) { box = document.createElement('div'); box.className = 'sth'; box.setAttribute('aria-hidden', 'true'); ch.appendChild(box) }
           const fill = () => { const ths = [...tb.querySelectorAll('thead th')] as HTMLElement[], cb = ch.getBoundingClientRect(), wb = wrap.getBoundingClientRect();
             box!.style.left = (wb.left - cb.left) + 'px'; box!.style.width = wb.width + 'px';
-            box!.innerHTML = `<table class="tbl" style="width:${Math.max(tb.offsetWidth, wrap.clientWidth)}px;table-layout:fixed"><colgroup>${ths.map(x => `<col style="width:${x.getBoundingClientRect().width}px">`).join('')}</colgroup><thead>${tb.tHead ? tb.tHead.innerHTML : ''}</thead></table>`;
+            // UD488 A: its two cue bands (radar.css .sth-fl, .sth-fr) stick at its edges while it scrolls with the table
+            box!.innerHTML = `<i class="sth-fl"></i><table class="tbl" style="width:${Math.max(tb.offsetWidth, wrap.clientWidth)}px;table-layout:fixed"><colgroup>${ths.map(x => `<col style="width:${x.getBoundingClientRect().width}px">`).join('')}</colgroup><thead>${tb.tHead ? tb.tHead.innerHTML : ''}</thead></table><i class="sth-fr"></i>`;
             box!.scrollLeft = wrap.scrollLeft; $$('th[data-k]', box!).forEach(x => x.setAttribute('tabindex', '-1')); wireSort(box!) };
           fill(); new ResizeObserver(fill).observe(wrap);
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });
+          // UD488 A (ERRORS M981): the table and its copied heads fade at the side where more columns are
+          sideCue(wrap, () => [box]);
         } else if (box) box.innerHTML = '';
         const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;
         ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads; the head's own bottom border is its edge (RD-12)
-        const mark = () => ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
+        /* the copy shows only while the head is stuck (display:none before): a scroll of the table set while it was hidden did
+           not reach it, so it takes the table's place again when it shows (ERRORS M967: the heads 136 px off their columns
+           after a sideways scroll, then a scroll down; found building UD488 A) */
+        const mark = () => { const was = ch.classList.contains('stuck');
+          ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
+          if (!was && ch.classList.contains('stuck') && box && wrap && tb) box.scrollLeft = wrap.scrollLeft };
         view.addEventListener('scroll', mark, { passive: true }); mark() } }
     function wireSort(root: HTMLElement) { $$('th[data-k]', root).forEach(x => { const go = () => { const k = x.dataset.k as string; ST.detail.sk = sortClick(ST.detail.sk, k, !!TXT[k]); renderDetail(colId, sel?.t || null) }; x.onclick = e => { e.stopPropagation(); go() }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } }) }
     const tbE = $('#tb', view) as HTMLElement | null; if (tbE) wireSort(tbE);

@@ -26,6 +26,7 @@ export function pkClamp(x: number, y: number, w: number, h: number, vw: number, 
     keeps its head in view (pkClamp) */
 export const pkCentre = (w: number, h: number, vw: number, vh: number, m = 8) => pkClamp((vw - w) / 2, (vh - h) / 2, w, h, vw, vh, m);
 /** what a press on the floating picker may not drag it by: its fields, chips, list rows and buttons (a text selection in
-    the search field stays a text selection) */
+    the search field stays a text selection). The Universe picker is not one of these since UD497 B: its shared frame moves
+    by its head only (shared/uni-frame.ts), so a press on a list or its scrollbar never drags it */
 export const PK_NO_DRAG = 'input,button,label,select,textarea,a,.pk-list,.pk-sec,.pk-r,.pk-o';
 export const pkHandle = (t: { closest(s: string): unknown } | null) => !!t && !t.closest(PK_NO_DRAG);

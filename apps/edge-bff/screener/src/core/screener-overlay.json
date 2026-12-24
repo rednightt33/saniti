@@ -123,6 +123,112 @@
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "SMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "SMA crosses above its smoothing MA",
+                "crosses_below": "SMA crosses below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of SMA",
+                "lt": "Close below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of SMA",
+                "crosses_below": "Close crosses below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "sma",
+              "labels": {
+                "gt": "SMA below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of SMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of SMA"
+              }
+            }
+          ]
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of SMA",
+                "crosses_below": "Close crosses below the smoothing lower band of SMA"
+              }
             }
           ]
         }
@@ -206,6 +312,112 @@
               "labels": {
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "EMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "EMA crosses above its smoothing MA",
+                "crosses_below": "EMA crosses below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of EMA",
+                "lt": "Close below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of EMA",
+                "crosses_below": "Close crosses below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "ema",
+              "labels": {
+                "gt": "EMA below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of EMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of EMA"
+              }
+            }
+          ]
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of EMA",
+                "crosses_below": "Close crosses below the smoothing lower band of EMA"
               }
             }
           ]
@@ -899,6 +1111,93 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "RSI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing MA",
+                "crosses_below": "RSI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "RSI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing upper band",
+                "crosses_below": "RSI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "RSI crosses back above its smoothing lower band",
+                "crosses_below": "RSI crosses below its smoothing lower band"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing lower band"
+              }
             }
           ]
         }
@@ -1164,6 +1463,93 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "CCI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing MA",
+                "crosses_below": "CCI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "CCI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing upper band",
+                "crosses_below": "CCI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "CCI crosses back above its smoothing lower band",
+                "crosses_below": "CCI crosses below its smoothing lower band"
+              }
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing lower band"
+              }
             }
           ]
         }
@@ -2075,12 +2461,99 @@
               "defaults": {
                 "bars": 20
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "OBV above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing MA",
+                "crosses_below": "OBV crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "OBV above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing upper band",
+                "crosses_below": "OBV crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "OBV crosses back above its smoothing lower band",
+                "crosses_below": "OBV crosses below its smoothing lower band"
+              }
             }
           ],
           "disabled_tests": [
             {
               "form": "value",
               "reason": "The level of a cumulative line depends on where its history starts, so a threshold on it is not comparable across stocks (report 6.7)."
+            }
+          ]
+        },
+        "smooth_ma": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing MA"
+              }
+            }
+          ]
+        },
+        "smooth_upper": {
+          "tests": []
+        },
+        "smooth_lower": {
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing lower band"
+              }
             }
           ]
         }
@@ -2771,7 +3244,7 @@
     "I54": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Volatile",
+        "EDGE Volatile",
         "tail move",
         "distance from moving average",
         "Z band"
@@ -3124,7 +3597,7 @@
         "price action",
         "candle A",
         "candle B",
-        "Alpha Price Action BUY"
+        "EDGE Price Action BUY"
       ],
       "description": "Levels of Candle 1, A and B from the last N completed candles (highs above the lowest low) and their breaks.",
       "default_test": {
@@ -3317,7 +3790,7 @@
         "price action",
         "candle A",
         "candle B",
-        "Alpha Price Action SELL"
+        "EDGE Price Action SELL"
       ],
       "description": "Levels of Candle 1, A and B from the last N completed candles (lows below the highest high) and their breaks.",
       "default_test": {
@@ -3507,7 +3980,7 @@
     "I58": {
       "shape": "line",
       "synonyms": [
-        "Alpha KAMA",
+        "EDGE KAMA",
         "KAMA",
         "adaptive moving average",
         "VHF",
@@ -3673,7 +4146,7 @@
     "I59": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Extract",
+        "EDGE Extract",
         "BDO",
         "Baseline Deviation Oscillator",
         "BULL",
@@ -3770,7 +4243,7 @@
     "I60": {
       "shape": "line",
       "synonyms": [
-        "Alpha Divergence",
+        "EDGE Divergence",
         "divergence",
         "SMI",
         "swing high",
@@ -3935,7 +4408,7 @@
     "I61": {
       "shape": "line",
       "synonyms": [
-        "Alpha Bullish Price Structure",
+        "EDGE Bullish Price Structure",
         "higher high",
         "higher low",
         "HH HL",
@@ -4124,13 +4597,69 @@
               }
             }
           ]
+        },
+        "confirmed_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing high confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing high confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing low confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing low confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
         }
       }
     },
     "I62": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Block Money Anomaly",
+        "EDGE Block Money Anomaly",
         "block money",
         "orange bar",
         "frequency analyzer",
@@ -4293,7 +4822,7 @@
     "I63": {
       "shape": "osc",
       "synonyms": [
-        "Alpha Stochastic",
+        "EDGE Stochastic",
         "WaveTrend",
         "WT1",
         "WT2",
@@ -4872,7 +5401,7 @@
     "I64": {
       "shape": "line",
       "synonyms": [
-        "Alpha Price Structure V2",
+        "EDGE Price Structure V2",
         "price structure",
         "swing high",
         "swing low",
@@ -5183,7 +5712,7 @@
     "I65": {
       "shape": "line",
       "synonyms": [
-        "Alpha SMA Band",
+        "EDGE SMA Band",
         "SMA percent band",
         "SMA envelope",
         "percent band",
@@ -5549,7 +6078,7 @@
     "I66": {
       "shape": "osc",
       "synonyms": [
-        "Alpha ATR Score",
+        "EDGE ATR Score",
         "ATR score",
         "ATR percentile",
         "volatility rank",
@@ -5812,7 +6341,7 @@
     "I67": {
       "shape": "osc",
       "synonyms": [
-        "Alpha SMI Multitimeframe",
+        "EDGE SMI Multitimeframe",
         "SMI MTF",
         "multi timeframe SMI",
         "stochastic momentum index",

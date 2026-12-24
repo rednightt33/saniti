@@ -1,0 +1,8 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261218_020_edge_bff_pattern_scan_15m.sql sha256=3fb6095c8d23574f81e941eb3082d5c25ca5ae42cd03f2a8bd04846e0b1a0714
+OUT {"q": "timeframe_checks", "ms": 4, "part": 0, "rows": [["edge_bff.pattern_scan_events", "pattern_scan_events_timeframe_check", "CHECK ((timeframe = ANY (ARRAY['1D'::text, '4h'::text, '1h'::text, '15m'::text])))", true], ["edge_bff.pattern_scan_results", "pattern_scan_results_timeframe_check", "CHECK ((timeframe = ANY (ARRAY['1D'::text, '4h'::text, '1h'::text, '15m'::text])))", true]]}
+OUT {"q": "rows_by_timeframe", "ms": 4, "part": 0, "rows": [["events", "1D", 1], ["events", "1h", 1], ["events", "4h", 1], ["results", "1D", 1], ["results", "1h", 1], ["results", "4h", 1]]}
+OUT {"q": "runtime_grants", "ms": 5, "part": 0, "rows": [["pattern_scan_events", "DELETE,INSERT,SELECT,UPDATE"], ["pattern_scan_results", "DELETE,INSERT,SELECT,UPDATE"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

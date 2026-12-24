@@ -1,0 +1,697 @@
+{
+ "about": "EXEC-TERMINAL-ALERTS A2 (decision 2A, user 2026-12-17: the alert menu is built from a column of output kinds, so a new indicator gets its alerts without a code change): the kind of every output of terminal/src/data/indRegistry.json (indicators) and flowRegistry.json (flows). value: a number, the 13 conditions apply; event: 1 on the bar it happens (an alert \"Appears\"); state: 1 while it holds (an alert \"Starts\" or \"Holds for N bars\"); category: a code that changes (an alert \"From ... To ...\"); none: no alert (a set of lines per broker; and an output the alert-worker cannot read, which the dialog would offer and the worker refuse at Save: a Terminal-only indicator or output, `terminal_only` in the registries, which the Screener registry the worker reads leaves out: the chart pattern indicator by EXEC-CHART-PATTERNS CP55 B, FL49 and FL50, FL34's STD band and FL55/FL56's zero line by the user's \"A\" of 2026-11-08; a Flow whose data is not published to the worker: FL31's insider data; ERRORS M893). Kept by hand beside the registries: apps/edge-bff/tests/test_alert_output_kinds.py fails when an output has no kind, a kind is unknown, a marker of an indicator the worker reads is not an event, a Terminal-only output is not none, or a key names no output; apps/alert-worker/tests/dialog-contract.test.ts fails when an output with a kind other than none is one the worker refuses. The registry text alone does not tell state from event reliably (I54 outside_up reads \"1 when ...\" and holds while it lasts), so each internal state output was decided here.",
+ "kinds": [
+  "value",
+  "event",
+  "state",
+  "category",
+  "none"
+ ],
+ "indicators": {
+  "I01": {
+   "sma": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
+  },
+  "I02": {
+   "ema": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
+  },
+  "I03": {
+   "wma": "value"
+  },
+  "I04": {
+   "hma": "value"
+  },
+  "I05": {
+   "kama": "value"
+  },
+  "I06": {
+   "macd": "value",
+   "signal": "value",
+   "histogram": "value"
+  },
+  "I07": {
+   "adx": "value",
+   "plus_di": "value",
+   "minus_di": "value"
+  },
+  "I08": {
+   "aroon_up": "value",
+   "aroon_down": "value"
+  },
+  "I09": {
+   "supertrend": "value",
+   "direction": "value"
+  },
+  "I10": {
+   "upper": "value",
+   "basis": "value",
+   "lower": "value"
+  },
+  "I11": {
+   "upper": "value",
+   "basis": "value",
+   "lower": "value"
+  },
+  "I12": {
+   "sar": "value",
+   "direction": "value"
+  },
+  "I13": {
+   "rsi": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
+  },
+  "I14": {
+   "k": "value",
+   "d": "value"
+  },
+  "I15": {
+   "k": "value",
+   "d": "value"
+  },
+  "I16": {
+   "williams_r": "value"
+  },
+  "I17": {
+   "roc": "value"
+  },
+  "I18": {
+   "momentum": "value"
+  },
+  "I19": {
+   "cci": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
+  },
+  "I20": {
+   "cmo": "value"
+  },
+  "I21": {
+   "tsi": "value",
+   "signal": "value"
+  },
+  "I22": {
+   "trix": "value"
+  },
+  "I23": {
+   "uo": "value"
+  },
+  "I24": {
+   "ao": "value"
+  },
+  "I25": {
+   "ppo": "value",
+   "signal": "value",
+   "histogram": "value"
+  },
+  "I26": {
+   "bop": "value"
+  },
+  "I27": {
+   "upper": "value",
+   "basis": "value",
+   "lower": "value"
+  },
+  "I28": {
+   "percent_b": "value"
+  },
+  "I29": {
+   "bandwidth": "value"
+  },
+  "I30": {
+   "atr": "value"
+  },
+  "I31": {
+   "natr": "value"
+  },
+  "I32": {
+   "stddev": "value"
+  },
+  "I33": {
+   "historical_volatility": "value"
+  },
+  "I34": {
+   "adr": "value"
+  },
+  "I35": {
+   "volume_sma": "value"
+  },
+  "I36": {
+   "volume_ema": "value"
+  },
+  "I37": {
+   "rvol": "value"
+  },
+  "I38": {
+   "pvo": "value",
+   "signal": "value",
+   "histogram": "value"
+  },
+  "I39": {
+   "volume_roc": "value"
+  },
+  "I40": {
+   "obv": "value",
+   "smooth_ma": "value",
+   "smooth_upper": "value",
+   "smooth_lower": "value"
+  },
+  "I41": {
+   "pvt": "value"
+  },
+  "I42": {
+   "vwma": "value"
+  },
+  "I43": {
+   "vwap": "value",
+   "upper1": "value",
+   "lower1": "value"
+  },
+  "I44": {
+   "adl": "value"
+  },
+  "I45": {
+   "cmf": "value"
+  },
+  "I46": {
+   "chaikin_osc": "value"
+  },
+  "I47": {
+   "mfi": "value"
+  },
+  "I48": {
+   "force_index": "value"
+  },
+  "I49": {
+   "eom": "value"
+  },
+  "I50": {
+   "nvi": "value"
+  },
+  "I51": {
+   "pvi": "value"
+  },
+  "I52": {
+   "kvo": "value",
+   "signal": "value"
+  },
+  "I53": {
+   "market_fi": "value"
+  },
+  "I54": {
+   "distance": "value",
+   "decile": "value",
+   "upper_z": "value",
+   "lower_z": "value",
+   "direction": "value",
+   "outside_up": "state",
+   "outside_down": "state",
+   "outside_any": "state",
+   "back_in_up": "event",
+   "back_in_down": "event",
+   "back_in_any": "event"
+  },
+  "I55": {
+   "ib": "event",
+   "break_up": "event",
+   "break_down": "event"
+  },
+  "I56": {
+   "level_1": "value",
+   "level_a": "value",
+   "level_b": "value",
+   "break_1": "event",
+   "break_a": "event",
+   "break_b": "event"
+  },
+  "I57": {
+   "level_1": "value",
+   "level_a": "value",
+   "level_b": "value",
+   "break_1": "event",
+   "break_a": "event",
+   "break_b": "event"
+  },
+  "I58": {
+   "kama": "value",
+   "ema_x": "value",
+   "color_index": "value",
+   "color_state": "category",
+   "long": "event",
+   "short": "event"
+  },
+  "I59": {
+   "bdo": "value",
+   "signal": "value",
+   "upper": "value",
+   "upper_extreme": "value",
+   "lower": "value",
+   "lower_extreme": "value",
+   "bull": "event",
+   "bear": "event",
+   "positive": "state"
+  },
+  "I60": {
+   "bull_div": "event",
+   "bear_div": "event",
+   "buy_a": "event",
+   "swing_high": "value",
+   "swing_low": "value"
+  },
+  "I61": {
+   "break_high": "event",
+   "swing_high": "value",
+   "swing_low": "value",
+   "high_class": "category",
+   "low_class": "category",
+   "structure": "category",
+   "confirmed_high": "event",
+   "confirmed_low": "event"
+  },
+  "I62": {
+   "fa": "value",
+   "fa_average": "value",
+   "spike": "state",
+   "fa_spike": "state",
+   "z_spike": "state",
+   "vol_z": "value",
+   "fa_ratio": "value"
+  },
+  "I63": {
+   "wt1": "value",
+   "wt2": "value",
+   "ob": "value",
+   "os": "value",
+   "middle": "value",
+   "wt1_color": "value",
+   "wt2_color": "state",
+   "cross_ob": "event",
+   "cross_ob_up": "event",
+   "cross_ob_down": "event",
+   "cross_os": "event",
+   "cross_os_up": "event",
+   "cross_os_down": "event",
+   "x_above_ob": "event",
+   "x_above_ob_up": "event",
+   "x_above_ob_down": "event",
+   "x_below_os": "event",
+   "x_below_os_up": "event",
+   "x_below_os_down": "event",
+   "cross_ob_or_os": "event",
+   "x_ob_or_os": "event",
+   "in_ob": "state",
+   "in_os": "state",
+   "in_ob_or_os": "state",
+   "mid_up": "event",
+   "mid_down": "event"
+  },
+  "I64": {
+   "break_high": "event",
+   "break_low": "event",
+   "break_any": "event",
+   "confirmed_high": "event",
+   "confirmed_low": "event",
+   "swing_high": "value",
+   "swing_low": "value",
+   "developing_price": "value",
+   "swing_state": "category",
+   "high_unbroken": "state"
+  },
+  "I65": {
+   "sma": "value",
+   "upper": "value",
+   "lower": "value",
+   "distance_pct": "value",
+   "above_upper": "state",
+   "below_lower": "state",
+   "outside": "state",
+   "inside": "state",
+   "leave_up": "event",
+   "leave_down": "event",
+   "leave_any": "event",
+   "back_in_from_above": "event",
+   "back_in_from_below": "event",
+   "back_in_any": "event"
+  },
+  "I66": {
+   "score": "value",
+   "atr_ratio_pct": "value",
+   "upper": "value",
+   "lower": "value",
+   "below_lower": "state",
+   "above_upper": "state",
+   "outside": "state",
+   "between": "state",
+   "cross_up_upper": "event",
+   "cross_down_lower": "event",
+   "cross_any": "event",
+   "cross_down_upper": "event",
+   "cross_up_lower": "event"
+  },
+  "I67": {
+   "smi1": "value",
+   "smi1_ema": "value",
+   "smi2": "value",
+   "smi2_ema": "value",
+   "smi3": "value",
+   "smi3_ema": "value",
+   "smi1_ob": "state",
+   "smi1_os": "state",
+   "smi1_out": "state",
+   "smi2_ob": "state",
+   "smi2_os": "state",
+   "smi2_out": "state",
+   "smi3_ob": "state",
+   "smi3_os": "state",
+   "smi3_out": "state",
+   "both_ob": "state",
+   "both_os": "state",
+   "both_out": "state",
+   "all_ob": "state",
+   "all_os": "state",
+   "all_out": "state",
+   "x12_ob": "event",
+   "x12_ob_up": "event",
+   "x12_ob_down": "event",
+   "x12_os": "event",
+   "x12_os_up": "event",
+   "x12_os_down": "event"
+  },
+  "I68": {
+   "breakout_up": "none",
+   "breakout_down": "none"
+  }
+ },
+ "flows": {
+  "FL01": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL02": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL03": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL04": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL05": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL06": {
+   "ratio": "value"
+  },
+  "FL07": {
+   "value": "value"
+  },
+  "FL08": {
+   "value": "value"
+  },
+  "FL09": {
+   "value": "state"
+  },
+  "FL10": {
+   "value": "value"
+  },
+  "FL11": {
+   "value": "value",
+   "change": "value"
+  },
+  "FL12": {
+   "value": "value"
+  },
+  "FL13": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL14": {
+   "asym": "value"
+  },
+  "FL15": {
+   "value": "value"
+  },
+  "FL16": {
+   "value": "value"
+  },
+  "FL17": {
+   "value": "value"
+  },
+  "FL18": {
+   "value": "value"
+  },
+  "FL19": {
+   "value": "value"
+  },
+  "FL20": {
+   "value": "value"
+  },
+  "FL21": {
+   "value": "value"
+  },
+  "FL22": {
+   "value": "value"
+  },
+  "FL23": {
+   "lines": "none",
+   "total": "value"
+  },
+  "FL24": {
+   "value": "value"
+  },
+  "FL25": {
+   "value": "value"
+  },
+  "FL26": {
+   "value": "value"
+  },
+  "FL27": {
+   "value": "state",
+   "net": "state",
+   "gross": "state"
+  },
+  "FL28": {
+   "value": "value"
+  },
+  "FL29": {
+   "value": "value",
+   "balance": "value"
+  },
+  "FL30": {
+   "value": "value"
+  },
+  "FL31": {
+   "value": "none"
+  },
+  "FL32": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL33": {
+   "buy": "value",
+   "sell": "value"
+  },
+  "FL34": {
+   "value": "value",
+   "change": "value",
+   "upper": "none",
+   "lower": "none",
+   "band": "none"
+  },
+  "FL35": {
+   "value": "value"
+  },
+  "FL36": {
+   "value": "value"
+  },
+  "FL37": {
+   "value": "value"
+  },
+  "FL38": {
+   "value": "value"
+  },
+  "FL39": {
+   "value": "value"
+  },
+  "FL40": {
+   "value": "value"
+  },
+  "FL41": {
+   "value": "value"
+  },
+  "FL42": {
+   "value": "value"
+  },
+  "FL43": {
+   "value": "value"
+  },
+  "FL44": {
+   "value": "value"
+  },
+  "FL45": {
+   "value": "value"
+  },
+  "FL46": {
+   "value": "value"
+  },
+  "FL47": {
+   "value": "value"
+  },
+  "FL48": {
+   "value": "value"
+  },
+  "FL49": {
+   "value": "none"
+  },
+  "FL50": {
+   "foreign": "none",
+   "domestic": "none",
+   "verdict": "none"
+  },
+  "FL51": {
+   "lines": "none"
+  },
+  "FL52": {
+   "lines": "none"
+  },
+  "FL53": {
+   "fa": "value",
+   "average": "value",
+   "pctl": "value",
+   "above_avg": "state",
+   "above_pctl": "state"
+  },
+  "FL54": {
+   "fa": "value",
+   "average": "value",
+   "spike": "state",
+   "fa_spike": "state",
+   "z_spike": "state",
+   "vol_z": "value",
+   "fa_ratio": "value"
+  },
+  "FL55": {
+   "value": "value",
+   "zero": "none"
+  },
+  "FL56": {
+   "value": "value",
+   "zero": "none"
+  },
+  "FL57": {
+   "net": "value",
+   "shown": "none"
+  }
+ },
+ "units": {
+  "about": "EXEC-TERMINAL-ALERTS A2, decision 6A (the user 2026-12-17): Moving Up % and Moving Down % are offered only on a series that never goes below zero, read from the registry unit; every unit of indRegistry.json (indicators) and flowRegistry.json (flows) is classed here, positive (never below zero) or signed (can be negative, or a code where a percent has no meaning); a unit not classed fails tests/test_alert_output_kinds.py.",
+  "indicators": {
+   "price": "positive",
+   "index_0_100": "positive",
+   "oscillator": "signed",
+   "percent_signed": "signed",
+   "price_difference": "signed",
+   "price_difference_nonnegative": "positive",
+   "volume_derived": "positive",
+   "ratio_signed": "signed",
+   "ratio": "positive",
+   "raw_volume": "positive",
+   "index_cumulative": "signed",
+   "index_minus100_0": "signed",
+   "index_minus100_100": "signed",
+   "ratio_or_percent_defined_by_formula": "signed",
+   "percent_nonnegative": "positive",
+   "formula_defined_percent_or_fraction": "signed",
+   "cumulative_volume": "signed",
+   "cumulative_price_weighted_volume": "signed",
+   "cumulative_volume_weighted": "signed",
+   "price_times_volume": "positive",
+   "formula_defined": "signed",
+   "range_per_volume": "signed",
+   "dimensionless": "signed"
+  },
+  "flows": {
+   "%": "signed",
+   "price": "positive",
+   "IDR": "signed",
+   "x": "positive",
+   "0-100": "positive",
+   "flag": "signed",
+   "-1..1": "signed",
+   "0-1": "positive",
+   "lot|IDR": "signed",
+   "index": "signed",
+   "lot/tx": "positive",
+   "IDR/tx": "positive",
+   "diff": "signed",
+   "days": "positive",
+   "quadrant": "signed",
+   "lot": "signed"
+  }
+ },
+ "flow_params": {
+  "FL01": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL02": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL03": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL04": ["scope","brokers","top","rank","boards","investors","side","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL05": ["scope","brokers","top","rank","boards","investors","side","window"],
+  "FL06": ["scope","brokers","top","rank","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL07": ["scope","brokers","top","rank","boards","investors","window","denom","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL08": ["scope","brokers","top","rank","boards","investors","side","window","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL09": ["scope","brokers","top","rank","boards","investors","window","baseline","pct_min","ratio_min","part_min","flow_min","use_imb","imb_min"],
+  "FL10": ["scope","brokers","top","rank","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL11": ["scope","brokers","top","rank","boards","investors","window","lag","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL12": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL13": ["scope","brokers","top","rank","boards","investors","side","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL14": ["scope","brokers","top","rank","boards","investors","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL15": ["boards","investors","window","top","unit","even","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL16": ["boards","investors","window","top","unit","even","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL17": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL18": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL19": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL20": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL21": ["scope","brokers","top","rank","boards","investors","window","baseline","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL22": ["boards","investors","window","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL23": ["start","brokers","unit","view","boards","investors"],
+  "FL24": ["top","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL25": ["top","boards","investors","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL26": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL27": ["recent","baseline","volx","move","n_net","x_net","n_gross","x_gross"],
+  "FL28": ["window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL29": ["top","boards","investors","window","threshold"],
+  "FL30": ["investors","window"],
+  "FL32": ["boards","investors","baseline","measure","side","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL33": ["scope","brokers","top","rank","boards","investors","recent","baseline","side","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL34": ["boards","window","investors","inst","retail","lag","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL35": ["boards","investors","window"],
+  "FL36": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL37": ["scope","brokers","top","rank","boards","investors","window","baseline","stat","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL38": ["scope","brokers","top","rank","boards","investors","window","unit","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL39": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL40": ["boards","investors","baseline","measure","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL41": ["scope","brokers","top","rank","boards","investors","window","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL42": ["top","boards","investors","window"],
+  "FL43": ["scope","brokers","top","rank","boards","investors","window"],
+  "FL44": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL45": ["anchor","scope","brokers","top","rank","boards","investors"],
+  "FL46": ["num_measure","num_scope","num_brokers","num_top","num_rank","num_boards","num_investors","den_measure","den_scope","den_brokers","den_top","den_rank","den_boards","den_investors","unit","window","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL47": ["boards","investors","window","stat","baseline","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL48": ["top","boards","investors","window","form","ref","ref_avg","ref_pct","ref_window","ref_sd","ref_sd_len"],
+  "FL53": ["boards","multiplier","avg","pct_window","pct"],
+  "FL54": ["boards","multiplier","average_length","accumulation_multiplier","z_length","z_threshold","spike_method"],
+  "FL55": ["boards","window"],
+  "FL56": ["boards","window","investors","group","inst","retail"],
+  "FL57": ["boards","investors","group","inst","retail","list","rule","top_pct","lookback","min_lots"]
+ }
+}

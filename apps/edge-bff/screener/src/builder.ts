@@ -9,9 +9,9 @@ import { esc, nf } from './format.ts';
 import { refuse } from './refuse.ts';
 import { COLORS, IC, ico } from './icons.ts';
 import { activeCards, ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, flowBudget, flowSessions, isDefP, isFlowType, optionText, paramError, rangeText, type Entry } from './entries.ts';
+import { defaultParams, depthHint, flowBudget, flowSessions, isDefP, isFlowType, optionText, paramError, rangeText, shownParams, withPins, type Entry } from './entries.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
-import { cardErrors, cardName, condText, defaultOffered, displayUnit, isCustom, optOf, paramSummary, type Card, syncMetric } from './forms.ts';
+import { cardErrors, cardName, condText, defaultOffered, displayUnit, gapFields, gapOfOpt, isCustom, optOf, paramSummary, type Card, syncMetric, cardReads } from './forms.ts';
 import { confirmDialog, openSaveMetric, toast, toastAction } from './dialogs.ts';
 import { MY, OP_OPT, openAddCondition, openOperatorFor } from './add-condition.ts';
 import { offersOperators, operatorTitle } from './operators.ts';
@@ -75,7 +75,7 @@ function condRow(c: Card): string {
   const u = displayUnit(o?.unit);
   const err = (k: string) => errs[k] ? `<span class="ferr" role="alert">${esc(tw(errs[k]))}</span>` : '';
   const inv = (k: string) => errs[k] ? 'aria-invalid="true"' : '';
-  const vals = o && o.value === 'input' ? `<div class="vrow"><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value" value="${c.value}" ${inv('value')} aria-label="${o.between ? 'From' : 'Value'}">${o.between ? `<span class="unit">–</span><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value2" value="${c.value2}" ${inv('value2')} aria-label="To">` : ''}${u ? `<span class="unit">${esc(u)}</span>` : ''}</div>${err('value')}${err('value2')}` : '';
+  const vals = o && o.value === 'input' && o.form !== 'gap' ? `<div class="vrow"><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value" value="${c.value}" ${inv('value')} aria-label="${o.between ? 'From' : 'Value'}">${o.between ? `<span class="unit">–</span><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value2" value="${c.value2}" ${inv('value2')} aria-label="To">` : ''}${u ? `<span class="unit">${esc(u)}</span>` : ''}</div>${err('value')}${err('value2')}` : '';
   // a flow indicator's "within": at most the broker sessions held, with about how many the setup leaves as a hint (K1:
   // the worker judges the setup, its refusal shown on this card)
   const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params)) : '';
@@ -84,6 +84,9 @@ function condRow(c: Card): string {
   const within = o?.within ? `<div class="vrow"><span class="unit">within</span><input class="inp" type="number" min="1" max="${wmax}" step="1" data-c="${c.id}" data-k="within" value="${c.within}" ${inv('within')} aria-label="Within ${esc(wu)}"${wh ? ` title="${esc(wh)}"` : ''}><span class="unit">${esc(wu)}${wh ? ` · ${esc(wh)}` : ''}</span></div>${err('within')}` : '';
   // a category form's choice (EXEC-PINE-INDICATORS): its categories, or its changes from -> to, as a checkbox list
   const pick = o?.pick ? `<div class="vrow">${flowControlHtml(o.pick, c.pick, `data-c="${c.id}" data-k="pick"`, o.pick.label || o.pick.key, errs.pick || '', !!errs.pick)}</div>${err('pick')}` : '';
+  // EXEC-ALERT-LINE-GAP step 6 (ALERT_LINE_GAP_MOCKUP box 4): "At least" the amount and its unit on one row, "Std dev over"
+  // N sessions under it in Std dev only (forms.ts gapFields), in the card's own value-row look
+  const gap = o?.form === 'gap' ? gapRows(c, gapFields(e, c), inv, err, tw) : '';
   const pf = (p: Entry['params'][number], second = false) => {
     const v = second ? c.second[p.key] : c.params[p.key], k = (second ? '2.' : '') + p.key, attr = second ? 'data-p2' : 'data-p';
     // a flow indicator's list, anchor date or broker codes (param-fields.ts)
@@ -99,14 +102,24 @@ function condRow(c: Card): string {
   const mode = !e.params.length ? `<span class="note">No parameters</span>`
     : !defaultOffered(e) ? `<span class="seg sm mseg"><button class="on" data-segc="${c.id}" title="${esc(T.noDefault)}">Custom</button></span>`
     : `<span class="seg sm mseg"><button class="${cus ? '' : 'on'}" data-segd="${c.id}" title="Use the standard parameters (the defaults shown under each field)">Default</button><button class="${cus ? 'on' : ''}" data-segc="${c.id}" title="Set your own parameters">Custom</button></span>`;
-  const grid = e.params.length && (cus || twoLines) ? `<div class="pgrid">${e.params.map(p => pf(p)).join('')}${twoLines ? e.params.map(p => pf(p, true)).join('') : ''}</div><div class="mrow"><span class="pbadge my" data-pm="${c.id}" ${c.metric ? '' : 'hidden'}>★ ${esc(c.metric?.name || '')}</span><button class="link" data-savem="${c.id}">${ico(IC.star, 's')}Save as My metric</button></div>` : '';
+  // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams)
+  const grid = e.params.length && (cus || twoLines) ? `<div class="pgrid">${shownParams(e, c.params, cardReads(e, c)).map(p => pf(p)).join('')}${twoLines ? shownParams(e, c.second, cardReads(e, c)).map(p => pf(p, true)).join('') : ''}</div><div class="mrow"><span class="pbadge my" data-pm="${c.id}" ${c.metric ? '' : 'hidden'}>★ ${esc(c.metric?.name || '')}</span><button class="link" data-savem="${c.id}">${ico(IC.star, 's')}Save as My metric</button></div>` : '';
   // the same choices as Add a condition (user 2026-11-08: "A ada operator tapi B tidak"): "Operator…" where the
   // indicator takes one; choosing it opens Add a condition on this indicator with the operator panel open
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(tw(operatorTitle(e.ops!, e, c.params as any)))}">Operator…</option>` : '';
   const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>${err('op')}`;
   return `<div class="mc ${c.on ? '' : 'off'} ${cus ? 'cus' : ''} ${x}" data-card="${c.id}"${tip}>${head}
     <div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${review}
-    ${mode}${grid}${ops}${vals}${pick}${within}${pass}</div>`;
+    ${mode}${grid}${ops}${vals}${pick}${gap}${within}${pass}</div>`;
+}
+/** A gap card's rows (condRow): the amount with its unit select, then the Std dev's sessions; a field's error under its row */
+function gapRows(c: Card, F: ReturnType<typeof gapFields>, inv: (k: string) => string, err: (k: string) => string, tw: (t: string) => string): string {
+  const ctl = (f: (typeof F)[number]) => f.options
+    ? `<select class="sel" data-c="${c.id}" data-k="${f.k}" aria-label="${esc(f.label)}" ${inv(f.k)}>${f.options.map(x => `<option value="${esc(x.v)}" ${x.v === f.v ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`
+    : `<input class="inp" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step}" data-c="${c.id}" data-k="${f.k}" value="${esc(f.v)}" ${inv(f.k)} aria-label="${esc(tw(f.label))}">`;
+  const [amount, unit, n] = F;
+  return `<div class="vrow"><span class="unit">${esc(amount.label)}</span>${ctl(amount)}${ctl(unit)}</div>${err('value')}${err('gapUnit')}`
+    + (n ? `<div class="vrow"><span class="unit">${esc(n.label)}</span>${ctl(n)}<span class="unit">${esc(tw(n.unit))}</span></div>${err('gapN')}` : '');
 }
 
 /** update one card in place while typing (the prototype's paramUI2) */
@@ -148,10 +161,10 @@ export function renderConds() {
   keepField(el, () => {   // typed text survives the redraw (keep-field.ts, ERRORS M373)
     el.innerHTML = `<div class="builder-h">${tgl}${ico(IC.chev, 's')}Screen builder <small id="bSum">${bSum()}</small></button><span class="sp"></span>
         <div class="btabs" role="tablist" aria-label="Screen builder sections">${btabsHtml()}</div>
-        ${n > 1 ? `<span class="logic">Match <span class="seg sm" role="radiogroup" aria-label="Match"><button class="${S.logic === 'all' ? 'on' : ''}" data-logic="all" role="radio" aria-checked="${S.logic === 'all'}">All</button><button class="${S.logic === 'any' ? 'on' : ''}" data-logic="any" role="radio" aria-checked="${S.logic === 'any'}">Any</button><button class="${S.logic === 'at_least' ? 'on' : ''}" data-logic="at_least" role="radio" aria-checked="${S.logic === 'at_least'}">At least</button></span>${S.logic === 'at_least' ? `<input class="inp" type="number" min="1" max="${Math.max(1, a)}" step="1" data-s="atLeast" value="${S.atLeast}" aria-label="At least N">` : ''}<span>of ${a} active</span></span>` : ''}
+        ${n > 1 ? `<span class="logic">Match <span class="seg sm" role="radiogroup" aria-label="Match"><button class="${S.logic === 'all' ? 'on' : ''}" data-logic="all" role="radio" aria-checked="${S.logic === 'all'}">All</button><button class="${S.logic === 'any' ? 'on' : ''}" data-logic="any" role="radio" aria-checked="${S.logic === 'any'}">Any</button><button class="${S.logic === 'at_least' ? 'on' : ''}" data-logic="at_least" role="radio" aria-checked="${S.logic === 'at_least'}">At least</button></span><span class="lg-n">${S.logic === 'at_least' ? `<input class="inp" type="number" min="1" max="${Math.max(1, a)}" step="1" data-s="atLeast" value="${S.atLeast}" aria-label="At least N">` : ''}<span>of ${a} active</span></span></span>` : ''}
         ${n ? `<button class="btn sm ghost" data-act="clearconds">Clear</button>` : ''}</div>
       <div class="bt-view" id="btView" role="tabpanel" aria-label="${btab === 'metrics' ? 'My metrics' : 'Saved screens'}">${btab === 'cond' ? '' : btView()}</div>
-      ${S.bOpen ? `<div class="builder-b" role="tabpanel" aria-label="Conditions">${!ready ? `<div class="sbox">${spin(T.loadingIndicators)}</div>` : `<div class="adder"><button type="button" class="searchbox adder-open" data-act="addwin" aria-haspopup="dialog" title="Add a condition (Alt+A or /)">${ico(IC.search, 's')}<span class="ph">${W ? 'Search indicators to add' : `Add a condition — search ${ctx.catalog!.indicators.length} indicators: “RSI”, “Stochastic”, “VWAP”, “Supertrend”, or “breakout”…`}</span><kbd>/</kbd></button><button type="button" class="bh-add" data-act="addwin" aria-haspopup="dialog" title="Add a condition (Alt+A)" aria-label="Add a condition">${ico(IC.plus)}</button></div>`}
+      ${S.bOpen ? `<div class="builder-b" role="tabpanel" aria-label="Conditions">${!ready ? `<div class="sbox">${spin(T.loadingIndicators)}</div>` : `<div class="adder"><button type="button" class="searchbox adder-open" data-act="addwin" aria-haspopup="dialog" title="Add a condition (Alt+A or /)">${ico(IC.search, 's')}<span class="ph">${W ? 'Search indicators to add' : `Add a condition<span class="ph-l"> — search ${ctx.catalog!.indicators.length} indicators: “RSI”, “Stochastic”, “VWAP”, “Supertrend”, or “breakout”…</span>`}</span><kbd>/</kbd></button><button type="button" class="bh-add" data-act="addwin" aria-haspopup="dialog" title="Add a condition (Alt+A)" aria-label="Add a condition">${ico(IC.plus)}</button></div>`}
         ${lim && a > lim.value ? `<div class="note down" role="alert">${esc(lim.rule)}: switch off or remove ${a - lim.value} condition${a - lim.value > 1 ? 's' : ''}.</div>` : ''}
         ${n ? `<div class="strip" id="condList">${S.cards.map(condRow).join('')}<button class="mc madd" data-act="addwin" aria-haspopup="dialog">${ico(IC.plus)}<span>Add indicator</span></button></div>`
           : ready ? `<div class="bempty"><span class="muted">No conditions yet. Start from a preset, or open Add a condition:</span><div class="qrail">${quick().map(e => `<button class="btn sm" data-quick="${esc(e.key)}" ${e.available ? '' : `disabled title="${esc(e.reason || '')}"`}>${ico(IC.plus, 's')}${esc(e.short === e.key ? e.label : e.label.length > 18 ? e.short : e.label)}</button>`).join('')}</div></div>` : ''}</div>` : ''}`;
@@ -207,8 +220,8 @@ function deleteMetric(itemId: string) {
   });
 }
 const resetParams = (c: Card) => {
-  const e = entryOf(c)!; c.params = defaultParams(e); syncMetric(c); delete S.errors[c.id];
-  ui.markDirty(); ui.refresh('conds'); toast(`${e.label} back to default (${e.params.map(p => optionText(p, p.default)).join(', ')})`);
+  const e = entryOf(c)!; c.params = withPins(e, defaultParams(e), c.opt); syncMetric(c); delete S.errors[c.id];   // the condition's own line stays (EXEC-FL-SD-REF)
+  ui.markDirty(); ui.refresh('conds'); toast(`${e.label} back to default (${shownParams(e, c.params, cardReads(e, c)).map(p => optionText(p, p.default)).join(', ')})`);
 };
 
 
@@ -276,8 +289,11 @@ export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolea
     if (el.value === OP_OPT) { el.value = c.opt; if (e) openOperatorFor(e); return true }   // the card keeps its condition
     if (c.opt === el.value) return true;
     c.opt = el.value;
+    if (e) c.params = withPins(e, c.params, c.opt);   // EXEC-FL-SD-REF: a Reference line condition sets its line
     const o = e && optOf(e, c);
     if (o?.pick) c.pick = String(o.pick.default ?? ''); else delete c.pick;   // a category choice belongs to its condition
+    // a gap card's unit and sessions belong to the gap conditions: kept between above and below, gone on any other
+    const g = gapOfOpt(o, c); delete c.gapUnit; delete c.gapN; Object.assign(c, g);
     if (o?.value === 'input' && c.value === '') c.value = e!.def.value;
     if (o?.between && c.value2 === '') c.value2 = e!.def.value2 === '' ? (typeof c.value === 'number' ? c.value : 0) : e!.def.value2;
     checkCard(c); ui.markDirty(); ui.refresh('conds'); return true;
@@ -286,6 +302,8 @@ export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolea
     const o = e && optOf(e, c); if (!o?.pick) return true;
     c.pick = String(paramFieldValue(o.pick, el)); checkCard(c); ui.markDirty(); ui.refresh('conds'); return true;
   }
+  // a gap card's unit (EXEC-ALERT-LINE-GAP): the card is drawn again, its Std dev sessions shown only in Std dev
+  if (k === 'gapUnit') { c.gapUnit = el.value as Card['gapUnit']; checkCard(c); ui.markDirty(); ui.refresh('conds'); return true }
   const v = el.value.trim() === '' ? '' : Number(el.value);
   (c as any)[k] = v === '' || Number.isFinite(v) ? v : '';
   checkCard(c); ui.markDirty();

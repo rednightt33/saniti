@@ -1,0 +1,23 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261216_100_edge_algo_staged_read.sql"
+ ],
+ "probes": [
+  [
+   "new_full_PTPW",
+   null,
+   "SELECT count(*) AS stocks, sum(sessions) AS sessions, sum(milliseconds) AS ms FROM public.refresh_edge_algo(DATE '2026-12-15', 'full', NULL, ARRAY['PTPW'])"
+  ],
+  [
+   "new_full_PTRO",
+   null,
+   "SELECT count(*) AS stocks, sum(sessions) AS sessions, sum(milliseconds) AS ms FROM public.refresh_edge_algo(DATE '2026-12-15', 'full', NULL, ARRAY['PTRO'])"
+  ],
+  [
+   "new_full_batch40",
+   null,
+   "SELECT count(*) AS stocks, sum(sessions) AS sessions, sum(milliseconds) AS ms FROM public.refresh_edge_algo(DATE '2026-12-15', 'full', NULL, ARRAY['SDMU','SDPC','SDRA','SEMA','SFAN','SGER','SGRO','SHID','SHIP','SICO','SIDO','SILO','SIMP','SINI','SIPD','SKBM','SKLT','SKRN','SLIS','SMAR','SMBR','SMDM','SMDR','SMGA','SMGR','SMIL','SMKL','SMKM','SMLE','SMMA','SMMT','SMRA','SMSM','SNLK','SOCI','SOFA','SOHO','SOLA','SONA','SOSS'])"
+  ]
+ ]
+}

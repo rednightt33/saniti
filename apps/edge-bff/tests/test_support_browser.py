@@ -10,7 +10,7 @@ import pytest
 
 playwright = pytest.importorskip('playwright.sync_api')
 
-from e2e_people import CHROMIUM, ROOT, Live, browser_context, db, register, shell_navigate  # noqa: E402
+from e2e_people import CHROMIUM, ROOT, Live, browser_context, db, register, reveal_menu, shell_navigate  # noqa: E402
 
 PNG = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 4
 JPEG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00' + bytes(200)
@@ -54,6 +54,7 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
             # a visitor: the mailbox is in the rail, and its click asks to sign in (never the dialog)
             visitor = browser_context(browser).new_page()
             visitor.goto(site.origin + '/terminal')
+            reveal_menu(visitor)                        # RF30: on the Terminal the menu shows at the window's left edge
             visitor.locator(MAILBOX).click()
             box = visitor.get_by_role('dialog')
             box.get_by_text('Sign in to contact support').wait_for()
@@ -65,6 +66,7 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
             register(page, site, 'ana_support', 'ana@example.com')
             shell_navigate(page, '/terminal')
             page.locator('.terminal-page iframe.terminal-frame').wait_for()
+            reveal_menu(page)
             page.locator(MAILBOX).click()
             dialog = page.locator('.support-dialog')
             dialog.wait_for()
@@ -118,6 +120,7 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
                 site.store, 'SELECT filename, content_type, bytes FROM edge_bff.support_attachments ORDER BY position')] == [
                 ('screen.png', 'image/png', len(PNG)), ('photo.jpg', 'image/jpeg', len(JPEG))]
             # the server's reason under its field (a hidden character), then the account's hourly limit above the actions
+            reveal_menu(page)
             page.locator(MAILBOX).click()
             dialog.wait_for()
             write(dialog, 'question', 'Hidden\u202echaracter', 'A question.')
@@ -129,6 +132,7 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
             dialog.get_by_role('button', name='Submit issue').click()
             dialog.locator('.support-success').wait_for()
             dialog.locator('.support-success').get_by_role('button', name='Close').click()
+            reveal_menu(page)
             page.locator(MAILBOX).click()
             write(dialog, 'bug', 'A third one', 'Over the limit.')
             dialog.get_by_role('button', name='Submit issue').click()

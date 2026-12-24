@@ -4,6 +4,7 @@ import re
 
 from test_answer_view import fixture_server  # noqa: F401 (fixture)
 from test_visual import browser_page, sign_in  # noqa: F401 (fixtures)
+from e2e_people import reveal_menu
 
 
 def test_the_tab_title_names_each_page(fixture_server, browser_page):
@@ -20,6 +21,7 @@ def test_the_tab_title_names_each_page(fixture_server, browser_page):
     assert page.title() == 'EDGE — Monitor'
     for nav, title in (('Terminal', 'EDGE — Terminal'), ('Backtest', 'EDGE — Backtest'), ('Screener', 'EDGE — Screener'),
                        ('Monitor', 'EDGE — Monitor')):
+        reveal_menu(page)                # RF30: on the Terminal the menu shows at the left edge (ERRORS M984)
         page.locator('nav.side-nav').get_by_role('button', name=nav, exact=True).click()
         page.wait_for_function('t => document.title === t', arg=title)
     # a page opened directly by its address gets its own title, and back/forward keeps it in step

@@ -14,10 +14,10 @@ import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
 import { orderRows, sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
-import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card } from './forms.ts';
+import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card, cardReads } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
-import { formatOfOpt, formatOfSide } from './entries.ts';
+import { formatOfOpt, formatOfSide, shownParams } from './entries.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { colorOf } from './builder.ts';
 import { csvText, metaOf } from './csv.ts';
@@ -204,7 +204,7 @@ export function renderResults() {
       // has this same condition (pageCardOf: same id, entry and form; a preset reuses ids, QA M1)
       // every indicator with parameters, a flow one too (its lists, dates and broker codes have fields in the box; user
       // 2026-11-08: "Klik 5 maka harusnya yang nongol adalah seperti versi simple moving average")
-      const ed = !!(e && e.params.length && pageCardOf(c)), lb = pv || (ed ? e!.params.map(p => String(c.params[p.key])).join('/') : '');
+      const ed = !!(e && e.params.length && pageCardOf(c)), lb = pv || (ed ? shownParams(e!, c.params, cardReads(e, c)).map(p => String(c.params[p.key])).join('/') : '');   // EXEC-FL-SD-REF: the fields the card shows
       const chip = ed ? `<button type="button" class="pvchip ${cus}" data-pedit="${esc(c.id)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Change parameters: ${esc(paramSummary(e!, c.params))}"><span class="pv ${cus}">${esc(lb)}</span></button>` : '';
       const sp = shortParts(e, c), ctf = screenedTf(c);
       // EXEC-MULTI-TIMEFRAME F4: a column on an intraday timeframe names it beside the indicator

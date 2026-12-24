@@ -183,7 +183,7 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
 | `POST /api/v1/auth/mfa/verify` | `code` or `recovery_code` | sets `mfa_passed_at`; a locked way answers 403 `MFA_LOCKED` with `details.locked`, `unlock_at` and `use`, the other way while it is open (none when both are locked; ERRORS M519) |
 | `GET /api/v1/auth/config` | — | public, no session: `{"multiuser": bool}`. The sign-in page shows "Create account" and "Forgot password?" only when true (added 2026-11-16 for the page builder). With the switch on also `registration` (false in pre-launch mode), `prelaunch`, `guests` and `upgrade_contact` (null when not set) (built, track guest (`dec-guest`, integrated on `fix-int2`; not deployed)) |
 | `GET /api/v1/auth/guest` | — | the visitor's access: with no session, the guest plan's access in the session answer's shape with `visitor` true (no login, owner key or CSRF token); a signed-in principal gets its own session answer with `visitor` false; 401 where guests are off or the client address cannot be read (built, track guest (`dec-guest`, integrated on `fix-int2`; not deployed)) |
-| `GET /api/v1/auth/session` | — | today's keys unchanged (`authenticated`, `login`, `csrf_token`, `capabilities` = configuration flags) plus `username`, a top-level `owner_key` (the same as `access.owner_key`, M481) and `access: {plan, role, status, expires_at, expired_plan, mfa_ok, capabilities:[…], limits:{…}, version, owner_key, mfa_enrolled, seed, next: null/"verify"/"mfa"/"pay"}`; `access.limits` reports the numbers the routes apply, min(plan, HARD) (built, `fix-plans`, R1-29); `seed` is true only for user #1 (the switch-off principal or the seed row): a browser with no last-login mark keeps its state only for it (section 12) |
+| `GET /api/v1/auth/session` | — | today's keys unchanged (`authenticated`, `login`, `csrf_token`, `capabilities` = configuration flags) plus `username`, a top-level `owner_key` (the same as `access.owner_key`, M481) and `access: {plan, role, status, expires_at, expired_plan, mfa_ok, capabilities:[…], limits:{…}, version, owner_key, mfa_enrolled, seed, next: null/"verify"/"mfa"/"pay"}`; `access.limits` reports the numbers the routes apply, min(plan, HARD) (built, `fix-plans`, R1-29); `seed` is true only for user #1 (the switch-off principal or the seed row): a browser with no last-login mark keeps its state only for it (section 12); `lab_tabs` (EXEC-CHART-PATTERNS CP53 B): the rail entries `{id, label, path, app, icon}` of the lab tabs the principal holds (the admin on the beta; `[]` otherwise), which the shell draws and routes (section 8 "Lab code") |
 
 **Registration rules:**
 - Enumeration: an existing email or username gets the same 202. An existing email receives "Your EDGE account already
@@ -347,7 +347,10 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
   - after the session read, it loads the server copy into memory and storage;
   - writes go to both, the server debounced;
   - on the first sign-in after this ships, a local value with no server copy is uploaded once, only when the page
-    identity equals the login that wrote it.
+    identity equals the login that wrote it;
+  - a key marked `mine` (EXEC-REFINE-23DEC D11: `edge-workspace-account`, the account's copy of the open tabs) is written
+    whole by the window in use: on a 409 that window's own value is written once more, with the version the refusal names,
+    instead of the server's taking its place; a sign-out sends it before the browser is cleared (at most 2.5 s).
 - **Sign-out** keeps clearing the browser (Phase 0), so nothing remains on a shared computer and nothing is lost.
 
 ## 5. Email
@@ -640,9 +643,12 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
     `hidden_tabs` hides the tab from the rail. The beta keeps it.
   - `tests/test_live_switch.py` fails when a capability tab or a shell page has no entry and is not in
     `BETA_ONLY_TABS`.
-  - Every tab is `released` today. Since 3f a `lab` tab's own page app (`<tab>-app`) is served, page and assets, to the
-    admin on the beta only (`app/main.py` page_app). Its rail entry, route and words are still in the public shell, so
-    no tab may be lab yet (`test_live_switch.py`, LAB_TAB_HELD_UNTIL; 8b "3f", "Held").
+  - Since 3f a `lab` tab's own page app (`<tab>-app`) is served, page and assets, to the admin on the beta only
+    (`app/main.py` page_app). Since EXEC-CHART-PATTERNS CP53 B (2026-12-17; it closed LAB_TAB_HELD_UNTIL) its rail entry
+    is the server's too: `catalog/lab_tabs.json` declares it (id, label, icon), the session answer's `lab_tabs` hands it
+    to the principals holding the tab (`auth.holds_lab_tab`: the admin on the beta past the second factor with
+    `<tab>.view`; `[]` otherwise and on the live site), its address `/<tab>` answers 404 to everyone else, and the shell
+    draws and routes what it is handed (`app/lab_tabs.py`, `tests/test_lab_tabs.py`). No public shell file names a lab tab.
 - Kinds and their registries (the id space is shared across tabs):
   - `indicator`: `terminal/src/data/indRegistry.json`;
   - `flow_indicator`: `flowRegistry.json` `indicators`;
@@ -820,6 +826,14 @@ is built, checked, and deployed on its own.
 - **Saved-item caps:** `min(p.limit(key, HARD), HARD)`, where HARD is today's constant and stays the storage
   guarantee. New limit capabilities: `terminal.layouts_max`, `terminal.presets_max`, `terminal.drawings_max`,
   `screener.saved_items`, `backtest.queued_jobs`. `limits()` and the answers report the principal's own numbers.
+  Since migration `20261215_055` (EXEC-TERMINAL-MULTICHART step 1.6; the user 2026-12-15: "free 4, paid 4") the
+  same rule holds the charts of a multi-chart layout: the flag `terminal.multichart` and the limit
+  `terminal.charts_max`, HARD `layouts.CHARTS_MAX` (4). A grid without the flag is refused by the plan
+  (`CAPABILITY_REQUIRED` or `PLAN_EXPIRED`); more charts than the plan's number is `LIMIT_REACHED`.
+  The page follows the same two keys since EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh", "A";
+  `terminal/src/app/grid/rights.ts`): without the flag one chart and the arrangement button locked (EDGE's box: sign
+  in for a visitor, upgrade for an account), an arrangement above the plan's number locked in the picker; a save
+  names a grid only while the page shows the grid the plan holds.
   - The paid seed gets today's values (decision D6).
   - The capability check comes before the limit (a free plan has no row).
   - A plan lowered below what a user already holds keeps reads; new items are refused (decision D5).
@@ -1101,7 +1115,9 @@ today.
     the ticker quotas before it builds cuts, but logs no row for them.
   - "Beyond the window": `/files` still grants a yearly file that lies entirely inside the window (its `first` after
     the window start); packs, older yearly files and the events `all` file are refused.
-  - Intraday bars are not cut: under a history cap `/bundle` answers them locked with `terminal.history_days`.
+  - Intraday bars are cut by the same window (EXEC-SYNC-15DES, 2026-12-15; before, they were locked under a history
+    cap): `/bundle` answers the asked timeframe as one cut, read from `GET /cut/<TICKER>/intraday?sha256=&timeframe=`;
+    a bar's day is read on the exchange's clock. A series that cannot be cut is locked with `terminal.history_days`.
   - A lone owner header, a header that breaks a rule, or `admin: true` with any limit is 400 with the field named.
   - Admin owner: the gateway's limits, counted on the owner's own row.
   - The page's downloads: `rack.ts` `credentialsFor(url)` sends the session cookie to a same-origin URL (the cut and
@@ -1307,8 +1323,9 @@ today.
     `flowKit`; built 2026-11-23, step 3 of the user's sequence; the earlier "does not export its map" was wrong).
 - **The held gaps (FUTURE_PLAN.md "Before the first lab item or tab"), each with where it stands. The item guard was lifted
   on 2026-11-23 (the user: "Cabut tes penjaga lab"; every item gap below closed on both sites by the deploys of
-  2026-11-22): a new item may be lab but a Flow indicator (`tests/test_releases.py` `LAB_KIND_HELD`); no tab yet
-  (`tests/test_live_switch.py` LAB_TAB_HELD_UNTIL). A lab indicator: `INDICATOR_BETA_TO_LIVE.md`.**
+  2026-11-22): a new item may be lab but a Flow indicator (`tests/test_releases.py` `LAB_KIND_HELD`); a tab since
+  2026-12-17, with its entry in `catalog/lab_tabs.json` (EXEC-CHART-PATTERNS CP53 B; it closed `tests/test_live_switch.py`
+  LAB_TAB_HELD_UNTIL). A lab indicator: `INDICATOR_BETA_TO_LIVE.md`.**
   - the workers' refusals listed and named items outside the principal's allow before the plan check (checker L2):
     closed. Both workers check allow on the request as sent; a reference whose id is not a string or is missing is
     refused by its field only; every refusal to a principal whose allow is not everything leaves with its registry
@@ -1459,11 +1476,13 @@ today.
   | `edge_bff.screener_items` | `owner_key` | delete |
   | `edge_bff.watchlist_lists` (and `watchlist_items`, by its cascade) | `owner_key` | delete |
   | `edge_bff.watchlist_items` | `owner_key` | delete (the Screener's star rows too) |
-  | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings` | `owner_key` | delete |
+  | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings`, `edge_bff.terminal_layout_drawings` (RF36, migration 20261219_020: a layout's own drawings, also deleted with their layout by its foreign key) | `owner_key` | delete |
   | `edge_bff.user_preferences` | `owner_key` | delete |
+  | `edge_bff.alerts`, `edge_bff.alert_events`, `edge_bff.alert_settings` (EXEC-TERMINAL-ALERTS, migration 20261217_010) | `owner_key` | delete (an alert's log has no foreign key to its alert, so the log rows go by their own owner key; the 90-day purge removes older ones anyway) |
   | `edge_bff.sessions` | `owner_key`, `user_id` | revoked first (every site), then deleted with the account |
   | `edge_bff.users` (and by cascade `identities`, `email_codes`, `mfa_totp`, `mfa_recovery_codes`, `user_capability_overrides`, `subscriptions`) | `user_id` | delete last, in the same transaction as the rows above |
   | `edge_bff.support_tickets` (and `support_attachments`, by its cascade; Phase 4, the contact-support panel) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); another account's ticket that this account marked done as an admin keeps its row and `done_by_user_id`, a plain number that names no row once the account is gone (pseudonymous, as `admin_audit`'s ids; section 1, R1-42). Outside EDGE's stores: each ticket's email in the admins' mailboxes (the message, its images, the sender's address) and its Telegram summary (section 18) stay where they were sent; the admin deletes them by hand when the account asks for its deletion |
+  | `edge_bff.admin_notices` (EXEC-SYNC-15DES, the admins' notice of a registration) | `user_id` | deleted with the `users` row (ON DELETE CASCADE); the row holds no name or address (its email and Telegram text are read from `users` when sent), a daily digest row names no account (a date and a count), and every row is purged 90 days after it was written. The admins' email of the notice carries the name and the address; it is an `email_outbox` row to the admins (its payload nulled after the send, the row purged after 30 days) |
   | `edge_bff.email_outbox` | `to_email` | delete the address's rows (the 24 h purge does it for an address with no account, the 30-day purge for every row sent, failed, expired or suppressed) |
   | `edge_bff.email_suppression` | `email` | kept: the address and the reason only (`email`, `reason`, `at`), so a bounce or complaint keeps protecting the sender (R2-27, the user's "ok rekomendasi", 2026-11-19) |
   | `edge_bff.admin_audit` | `actor_user_id`, `target_user_id` | kept: the ids name no row once the account is gone (pseudonymous, never rewritten; section 1) |

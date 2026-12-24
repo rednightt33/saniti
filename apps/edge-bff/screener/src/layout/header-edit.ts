@@ -7,7 +7,7 @@ import { esc } from '../format.ts';
 import { ctx, entryOf, S } from '../state.ts';
 import { isFlowType, optionText, rangeText, type Entry, type EntryParam } from '../entries.ts';
 import { flowControlHtml } from '../param-fields.ts';
-import { cardName, optOf, displayUnit, type Card } from '../forms.ts';
+import { cardName, gapFields, optOf, displayUnit, type Card } from '../forms.ts';
 import { onBuilderField, colorOf } from '../builder.ts';
 import { toast } from '../dialogs.ts';
 import { openCardCustomize } from '../add-condition.ts';
@@ -31,11 +31,15 @@ function fields(e: Entry, c: Card): PF[] {
 /** the rule and the numbers it needs, each with the catalog default of this indicator */
 function rule(e: Entry, c: Card) {
   const o = optOf(e, c), u = displayUnit(o?.unit), errs = S.errors[c.id] || {};
+  // a gap condition's fields (EXEC-ALERT-LINE-GAP; forms.ts gapFields): the amount, its unit (a select) and the Std dev's sessions
+  if (o?.form === 'gap') return { o, ruleChg:c.opt !== e.def.opt, thr:gapFields(e, c).map(g => ({ f:g.k, label:g.label, unit:g.unit, v:g.v, d:g.def, ch:String(g.v) !== String(g.def), err:errs[g.k],
+    options:g.options, min:g.min, max:g.max, step:g.step })) };
   const L: { f: 'value' | 'value2' | 'within'; label: string; unit: string }[] = [];
   if (o?.value === 'input') { if (o.between) L.push({ f:'value', label:'From', unit:u }, { f:'value2', label:'To', unit:u }); else L.push({ f:'value', label:'Value', unit:u }) }
   if (o?.within) L.push({ f:'within', label:'Within', unit:'sessions' });
   const def = (f: string) => f === 'value2' ? (e.def.value2 === '' ? e.def.value : e.def.value2) : f === 'within' ? e.def.within : e.def.value;
-  return { o, ruleChg:c.opt !== e.def.opt, thr:L.map(l => ({ ...l, v:c[l.f], d:def(l.f), ch:String(c[l.f]) !== String(def(l.f)), err:errs[l.f] })) };
+  return { o, ruleChg:c.opt !== e.def.opt, thr:L.map(l => ({ ...l, v:c[l.f] as number | string, d:def(l.f) as number | string, ch:String(c[l.f]) !== String(def(l.f)), err:errs[l.f],
+    options:undefined as { v: string; t: string }[] | undefined, min:l.f === 'within' ? 1 : undefined as number | undefined, max:l.f === 'within' ? withinMax() : undefined as number | undefined, step:(l.f === 'within' ? 1 : 'any') as number | 'any' })) };
 }
 const changed = (e: Entry, c: Card) => { const r = rule(e, c); return fields(e, c).some(x => x.ch) || r.ruleChg || r.thr.some(t => t.ch) };
 
@@ -57,7 +61,9 @@ function html(c: Card, e: Entry): string {
     <div class="pe6-g">${F.map(fld).join('')}</div>
     <div class="pe6-sec">Condition</div>
     <label class="pf6 w${R.ruleChg ? ' chg' : ''}" data-pf6="k.op"><span>Rule</span><select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}"${x.key === c.opt ? ' selected' : ''}${x.disabled ? ` disabled title="${esc(x.disabled)}"` : ''}>${esc(x.label)}${x.disabled ? ' — not offered' : ''}</option>`).join('')}</select><small>default ${esc(defO?.label || '')}</small></label>
-    ${R.thr.length ? `<div class="pe6-g">${R.thr.map(t => `<label class="pf6${t.ch ? ' chg' : ''}" data-pf6="k.${t.f}"><span>${esc(t.label)}${t.unit ? ` (${esc(t.unit)})` : ''}</span><input class="inp" type="number" step="${t.f === 'within' ? 1 : 'any'}" ${t.f === 'within' ? `min="1" max="${withinMax()}"` : ''} data-c="${c.id}" data-k="${t.f}" value="${esc(t.v ?? '')}" aria-invalid="${!!t.err}"><small>default ${esc(t.d ?? '')}</small><em class="pf6-err" role="alert"${t.err ? '' : ' hidden'}>${esc(t.err || '')}</em></label>`).join('')}</div>` : `<div class="pe6-none">No threshold for this rule</div>`}
+    ${R.thr.length ? `<div class="pe6-g">${R.thr.map(t => `<label class="pf6${t.ch ? ' chg' : ''}" data-pf6="k.${t.f}"><span>${esc(t.label)}${t.unit ? ` (${esc(t.unit)})` : ''}</span>${t.options
+      ? `<select class="sel" data-c="${c.id}" data-k="${t.f}" aria-invalid="${!!t.err}">${t.options.map(x => `<option value="${esc(x.v)}"${x.v === t.v ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select><small>default ${esc(t.options.find(x => x.v === t.d)?.t ?? t.d)}</small>`
+      : `<input class="inp" type="number" step="${t.step}" ${t.min != null ? `min="${t.min}"` : ''} ${t.max != null ? `max="${t.max}"` : ''} data-c="${c.id}" data-k="${t.f}" value="${esc(t.v ?? '')}" aria-invalid="${!!t.err}"><small>default ${esc(t.d ?? '')}</small>`}<em class="pf6-err" role="alert"${t.err ? '' : ' hidden'}>${esc(t.err || '')}</em></label>`).join('')}</div>` : `<div class="pe6-none">No threshold for this rule</div>`}
     <div class="pe6-f"><button type="button" class="link" data-pe6reset${ch ? '' : ' disabled'}>Reset to default</button><span class="sp"></span><button type="button" class="btn sm" data-pe6done>Done</button></div>
     <div class="pe6-note">Also changes the condition card in the Screen builder. Press Screen now to update the table.</div>`;
 }
@@ -113,14 +119,15 @@ function trap(e: KeyboardEvent) {
 }
 const apply = (el: HTMLInputElement | HTMLSelectElement) => {
   onBuilderField(el);
-  if (el.matches('[data-k="op"]')) { requestAnimationFrame(() => { const c = cardOf(id), e = c && entryOf(c); if (!box || !c || !e) return; box.innerHTML = html(c, e); placeEditor(); (box.querySelector('[data-k="op"]') as HTMLElement | null)?.focus() }); return }
+  // a new rule, or a gap card's unit (its Std dev sessions shown only in Std dev), draws the editor again
+  if (el.matches('[data-k="op"],[data-k="gapUnit"]')) { requestAnimationFrame(() => { const c = cardOf(id), e = c && entryOf(c); if (!box || !c || !e) return; box.innerHTML = html(c, e); placeEditor(); (box.querySelector('[data-k="op"]') as HTMLElement | null)?.focus() }); return }
   requestAnimationFrame(sync);
 };
 function reset() {
   const c = cardOf(id), e = c && entryOf(c); if (!box || !c || !e) return;
   // each changed field back to its default through the card's own handler, rule first (it decides the thresholds)
   if (c.opt !== e.def.opt) { const sel = box.querySelector('[data-k="op"]') as HTMLSelectElement | null; if (sel) { sel.value = e.def.opt; onBuilderField(sel); box.innerHTML = html(c, e) } }
-  for (const t of rule(e, c).thr.filter(t => t.ch)) { const el = box.querySelector(`[data-k="${t.f}"]`) as HTMLInputElement | null; if (el) { el.value = String(t.d); onBuilderField(el) } }
+  for (const t of rule(e, c).thr.filter(t => t.ch)) { const el = box.querySelector(`[data-k="${t.f}"]`) as HTMLInputElement | HTMLSelectElement | null; if (el) { el.value = String(t.d); onBuilderField(el) } }
   for (const x of fields(e, c).filter(x => x.ch)) { const el = box.querySelector(`[data-pf6="${x.two ? '2.' : ''}${CSS.escape(x.p.key)}"] :is(.inp,.sel)`) as HTMLInputElement | null; if (!el) continue; el.value = String(x.d); onBuilderField(el) }
   box.innerHTML = html(c, e); placeEditor(); toast('Parameters and condition back to default');
   (box.querySelector('.inp,.sel') as HTMLElement | null)?.focus();

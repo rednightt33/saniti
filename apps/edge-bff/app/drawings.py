@@ -6,14 +6,24 @@ The trend lines, rays, brush strokes and texts the signed-in owner draws, one se
 an indicator pane's 16 hexadecimal digits. edge-bff stores the drawing library's list as the page sent it: it checks the
 shape (a list of objects) and the size, never the meaning.
 
+EXEC-REFINE-17DEC RF36 (the user 2026-12-19, UD500: "A Gambar per layout"; migration 20261219_020, app/drawing_sets.py):
+the drawings follow the layout open in the Terminal. Every route takes `layout` (the open layout's id; it needs
+terminal.layouts as well): its sets are the layout's own, and a layout saved before RF36 (one that inherits) also shows the
+per-ticker sets it holds none of its own for (`inherited` true); its first save or removal of such a set writes its own row
+(an empty list for a removal, so the per-ticker set does not come back). Without `layout`, the per-ticker sets, as before
+(the page with no layout open, and the live site's older page).
+
 Routes (session; writes also with the CSRF header, as /api/v1/terminal/layouts):
-  GET    /api/v1/terminal/drawings?ticker=BBRI          {sets: [{ticker, set_id, drawings, revision, updated_at}], limits}
-  PUT    /api/v1/terminal/drawings/{ticker}/{set_id}    {drawings, revision?}: create (no revision) or replace
-  DELETE /api/v1/terminal/drawings/{ticker}/{set_id}
+  GET    /api/v1/terminal/drawings?ticker=BBRI[&layout=lay_…]   {sets: [{ticker, set_id, drawings, revision, updated_at,
+                                                                 layout_id, inherited}], limits}
+  PUT    /api/v1/terminal/drawings/{ticker}/{set_id}[?layout=…] {drawings, revision?}: create (no revision) or replace (the
+                                                                 revision it was read with, an inherited set's too)
+  DELETE /api/v1/terminal/drawings/{ticker}/{set_id}[?layout=…]
 Errors: {"error": {code, field?, message, details?}} (the layouts' shape and handler): 422 INVALID_INPUT by field /
-LIMIT_EXCEEDED (SET_BYTES per set), 403 LIMIT_REACHED (the plan's sets cap, at most SET_LIMIT; errors.plan_cap), 404
-NOT_FOUND, 409 REVISION_CONFLICT, 503 DRAWINGS_NOT_READY (migration not applied). A body over 131,072 bytes is refused
-before the route (main.py, 413).
+LIMIT_EXCEEDED (SET_BYTES per set; drawing_sets.ROWS_HARD sets stored), 403 LIMIT_REACHED (the plan's places cap, at most
+SET_LIMIT; errors.plan_cap) / CAPABILITY_REQUIRED (a layout without terminal.layouts), 404 NOT_FOUND (field layout: no such
+layout), 409 REVISION_CONFLICT, 503 DRAWINGS_NOT_READY (migration not applied; with a layout, 20261219_020). A body over
+131,072 bytes is refused before the route (main.py, 413).
 """
 import asyncio
 from contextlib import contextmanager
@@ -26,17 +36,20 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
+from . import drawing_sets as S
+from .drawing_sets import SCHEMA_VERSION
 from .errors import plan_cap
-from .layouts import LayoutError, invalid, storable
+from .layouts import LAYOUT_ID, LayoutError, invalid, storable
 from .principal import Principal
+from .alerts import delete_orphans
 
 TICKER = re.compile(r'[A-Z0-9]{1,12}')                   # terminal-api's ticker rule; migration 20261107_001
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')     # migration 20261107_001; terminal src/data/drawingsApi.ts
 SET_BYTES = 100000                                        # migration 20261107_001 (octet_length(drawings::text))
-SET_LIMIT = 5000                                          # sets per owner (tickers x places; HARD of the plan's cap)
+SET_LIMIT = 5000                                          # places per owner (tickers x places; HARD of the plan's cap)
 CAPABILITY, LIMIT_KEY = 'terminal.drawings', 'terminal.drawings_max'   # EXEC-MU-ACCOUNTS Phase 3a (CONTRACT.md 8b)
+LAYOUTS = 'terminal.layouts'                              # RF36: a layout's drawings are a part of the layout
 DEPTH = 10
-SCHEMA_VERSION = 1
 RETRY_SECONDS = 30
 FIELDS = ('ticker', 'set_id', 'drawings', 'schema_version', 'revision', 'created_at', 'updated_at')
 MESSAGES = {
@@ -85,12 +98,20 @@ def checked_drawings(drawings):
     return drawings
 
 
-def set_of(row):
-    return jsonable_encoder({k: row[k] for k in FIELDS})
+def set_of(row, layout_id=None):
+    """a set as the routes answer it: where it is kept (layout_id, None for the per-ticker set) and whether a layout shows
+    it from the per-ticker sets (inherited)"""
+    return jsonable_encoder({k: row[k] for k in FIELDS} | {'layout_id': row.get('layout_id', layout_id), 'inherited': bool(row.get('inherited'))})
+
+
+def layout_gone():
+    return failure('NOT_FOUND', 404, 'layout', 'That layout no longer exists (it was deleted on another device or tab): open '
+                   'another layout, or save this chart as a layout, and draw again.')
 
 
 class DrawingStore:
-    """edge_bff.terminal_drawings; every statement names the owner. A missing table is 503 DRAWINGS_NOT_READY."""
+    """edge_bff.terminal_drawings (the per-ticker sets) and edge_bff.terminal_layout_drawings (a layout's own sets, RF36);
+    every statement names the owner. A missing table is 503 DRAWINGS_NOT_READY."""
 
     def __init__(self, store):
         self.store = store
@@ -103,43 +124,131 @@ class DrawingStore:
         except psycopg.errors.UndefinedTable as e:
             raise failure('DRAWINGS_NOT_READY', 503, headers={'Retry-After': str(RETRY_SECONDS)}) from e
 
-    def list(self, owner, ticker):
-        with self.connect() as c:
-            return c.execute(f'''SELECT {", ".join(FIELDS)} FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
-                ORDER BY set_id''', (owner, ticker)).fetchall()
+    @staticmethod
+    def _layouts_ready(c):
+        if not S.ready(c):                                # a layout's drawings wait for migration 20261219_020
+            raise failure('DRAWINGS_NOT_READY', 503, headers={'Retry-After': str(RETRY_SECONDS)})
 
-    def put(self, owner, ticker, set_id, drawings, revision, limit=SET_LIMIT):
+    def list(self, owner, ticker, layout=None):
+        with self.connect() as c:
+            if layout is None:
+                return c.execute(f'''SELECT {", ".join(FIELDS)} FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
+                    ORDER BY set_id''', (owner, ticker)).fetchall()
+            self._layouts_ready(c)
+            rows = S.layout_sets(c, owner, ticker, layout)
+        if rows is None:
+            raise layout_gone()
+        return rows
+
+    @staticmethod
+    def _room(c, owner, ticker, set_id, limit, ready):
+        """A new set may be stored: a place new to the owner counts against the plan's places (terminal.drawings_max, each
+        place once whatever the layouts that hold it, drawing_sets), every new set against drawing_sets.ROWS_HARD. Before
+        migration 20261219_020 the per-ticker sets are the places, as before."""
+        if not ready:
+            held = c.execute('SELECT count(*) AS n FROM edge_bff.terminal_drawings WHERE owner_key=%s', (owner,)).fetchone()['n']
+            if held >= limit:
+                code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)    # re-check R2-39
+                raise failure(code, status, message=message, details=details)
+            return
+        if not S.place_held(c, owner, ticker, set_id):
+            held = S.places_held(c, owner)
+            if held >= limit:
+                code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)
+                raise failure(code, status, message=message, details=details)
+        rows = S.rows_held(c, owner)
+        if rows >= S.ROWS_HARD:
+            raise S.too_many_sets(rows + 1)
+
+    def put(self, owner, ticker, set_id, drawings, revision, limit=SET_LIMIT, layout=None):
         with self.connect() as c:
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('drawings:' + owner,))
-            row = c.execute('''SELECT revision FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s AND set_id=%s
-                FOR UPDATE''', (owner, ticker, set_id)).fetchone()
+            ready = S.ready(c)
             try:
+                if layout is not None:
+                    self._layouts_ready(c)
+                    return self._put_layout(c, owner, ticker, set_id, drawings, revision, limit, layout)
+                row = c.execute('''SELECT revision FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s AND set_id=%s
+                    FOR UPDATE''', (owner, ticker, set_id)).fetchone()
                 if revision is None:
                     if row:
                         raise failure('REVISION_CONFLICT', 409, details={'revision': row['revision']})
-                    held = c.execute('SELECT count(*) AS n FROM edge_bff.terminal_drawings WHERE owner_key=%s',
-                                     (owner,)).fetchone()['n']
-                    if held >= limit:
-                        code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)    # re-check R2-39
-                        raise failure(code, status, message=message, details=details)
+                    self._room(c, owner, ticker, set_id, limit, ready)
                     return c.execute('''INSERT INTO edge_bff.terminal_drawings(owner_key,ticker,set_id,drawings,schema_version)
                         VALUES (%s,%s,%s,%s,%s) RETURNING *''', (owner, ticker, set_id, Jsonb(drawings), SCHEMA_VERSION)).fetchone(), True
                 if not row:
                     raise failure('NOT_FOUND', 404)
                 if row['revision'] != revision:
                     raise failure('REVISION_CONFLICT', 409, 'revision', details={'revision': row['revision']})
-                return c.execute('''UPDATE edge_bff.terminal_drawings SET drawings=%s,schema_version=%s,revision=revision+1,
+                saved = c.execute('''UPDATE edge_bff.terminal_drawings SET drawings=%s,schema_version=%s,revision=revision+1,
                         updated_at=now() WHERE owner_key=%s AND ticker=%s AND set_id=%s RETURNING *''',
-                        (Jsonb(drawings), SCHEMA_VERSION, owner, ticker, set_id)).fetchone(), False
+                        (Jsonb(drawings), SCHEMA_VERSION, owner, ticker, set_id)).fetchone()
+                # EXEC-TERMINAL-ALERTS decision 5: the alerts of a drawing this save no longer holds go with it
+                delete_orphans(c, owner, ticker, set_id, drawings)
+                return saved, False
             except psycopg.errors.CheckViolation as e:
-                if e.diag.constraint_name == 'terminal_drawings_size':
+                if e.diag.constraint_name in ('terminal_drawings_size', 'terminal_layout_drawings_size'):
                     raise too_large() from e
                 raise
 
-    def delete(self, owner, ticker, set_id):
+    def _put_layout(self, c, owner, ticker, set_id, drawings, revision, limit, layout):
+        """RF36: a set of the open layout. Its own row is replaced as a per-ticker set is; a set it inherits (an older
+        layout) is replaced by its first own row (drawing_sets.take), read with the inherited set's revision; else a new set."""
+        inherits = S.layout_inherits(c, owner, layout, lock=True)
+        if inherits is None:
+            raise layout_gone()
+        own = S.own_row(c, owner, layout, ticker, set_id, lock=True)
+        if own is None:
+            shown = S.ticker_row(c, owner, ticker, set_id, lock=True) if inherits else None
+            if shown is not None:                         # the layout shows the per-ticker set: a replace of it
+                if revision != shown['revision']:
+                    raise failure('REVISION_CONFLICT', 409, 'revision' if revision is not None else None,
+                                  details={'revision': shown['revision']})
+                saved = S.take(c, owner, layout, ticker, set_id, shown, drawings)
+                delete_orphans(c, owner, ticker, set_id, drawings, layout)
+                return {**saved, 'layout_id': layout}, False
+            if revision is not None:
+                raise failure('NOT_FOUND', 404)
+            self._room(c, owner, ticker, set_id, limit, True)
+            return {**c.execute('''INSERT INTO edge_bff.terminal_layout_drawings(owner_key,layout_id,ticker,set_id,drawings,schema_version)
+                VALUES (%s,%s,%s,%s,%s,%s) RETURNING *''', (owner, layout, ticker, set_id, Jsonb(drawings), SCHEMA_VERSION)).fetchone()}, True
+        if revision is None:
+            raise failure('REVISION_CONFLICT', 409, details={'revision': own['revision']})
+        if own['revision'] != revision:
+            raise failure('REVISION_CONFLICT', 409, 'revision', details={'revision': own['revision']})
+        saved = c.execute('''UPDATE edge_bff.terminal_layout_drawings SET drawings=%s,schema_version=%s,revision=revision+1,
+                updated_at=now() WHERE owner_key=%s AND layout_id=%s AND ticker=%s AND set_id=%s RETURNING *''',
+                (Jsonb(drawings), SCHEMA_VERSION, owner, layout, ticker, set_id)).fetchone()
+        delete_orphans(c, owner, ticker, set_id, drawings, layout)
+        return saved, False
+
+    def delete(self, owner, ticker, set_id, layout=None):
         with self.connect() as c:
-            gone = c.execute('DELETE FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s AND set_id=%s',
-                             (owner, ticker, set_id)).rowcount
+            if layout is None:
+                gone = c.execute('DELETE FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s AND set_id=%s',
+                                 (owner, ticker, set_id)).rowcount
+                if gone:
+                    delete_orphans(c, owner, ticker, set_id, [])     # EXEC-TERMINAL-ALERTS decision 5
+            else:
+                self._layouts_ready(c)
+                c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('drawings:' + owner,))
+                inherits = S.layout_inherits(c, owner, layout, lock=True)
+                if inherits is None:
+                    raise layout_gone()
+                own = S.own_row(c, owner, layout, ticker, set_id, lock=True)
+                shown = S.ticker_row(c, owner, ticker, set_id, lock=True) if inherits else None
+                # an inheriting layout keeps an empty set where the per-ticker set would show through again
+                if own is not None and shown is not None:
+                    c.execute('''UPDATE edge_bff.terminal_layout_drawings SET drawings='[]', revision=revision+1, updated_at=now()
+                        WHERE owner_key=%s AND layout_id=%s AND ticker=%s AND set_id=%s''', (owner, layout, ticker, set_id))
+                elif own is not None:
+                    c.execute('DELETE FROM edge_bff.terminal_layout_drawings WHERE owner_key=%s AND layout_id=%s AND ticker=%s AND set_id=%s',
+                              (owner, layout, ticker, set_id))
+                elif shown is not None:
+                    S.take(c, owner, layout, ticker, set_id, shown, [])
+                gone = own is not None or shown is not None
+                if gone:
+                    delete_orphans(c, owner, ticker, set_id, [], layout)
         if not gone:
             raise failure('NOT_FOUND', 404)
 
@@ -160,6 +269,18 @@ class Drawings:
             raise invalid('set_id', 'set_id is chart, flow, or pane_ followed by 16 lowercase hexadecimal digits')
         return set_id
 
+    @staticmethod
+    def layout(layout, p):
+        """RF36: the open layout whose drawings are meant (None: the per-ticker sets); a layout's drawings are a part of the
+        layout, so terminal.layouts is needed too (the page names none without it)"""
+        if not layout:
+            return None
+        if not LAYOUT_ID.fullmatch(layout):
+            raise invalid('layout', 'layout is the open layout\'s id, lay_ followed by 32 lowercase hexadecimal digits, or absent for the drawings kept without a layout')
+        if not p.can(LAYOUTS):
+            raise p.refusal(LAYOUTS)
+        return layout
+
     def routes(self, app, auth):
         store = self.store      # LayoutError answers through the layouts' handler
         # EXEC-MU-ACCOUNTS Phase 3a (CONTRACT.md 8b, D5): every route needs terminal.drawings; the cap is the plan's
@@ -168,12 +289,14 @@ class Drawings:
         auth.ceiling(LIMIT_KEY, SET_LIMIT)             # the session's access.limits reports the applied cap (R1-29)
 
         @app.get('/api/v1/terminal/drawings')
-        async def drawings(ticker: str = '', p: Principal = Depends(reader)):
-            rows = await asyncio.to_thread(store.list, p.owner_key, self.ticker(ticker))
-            return JSONResponse({'sets': [set_of(r) for r in rows], 'limits': {'set_bytes': SET_BYTES, 'sets': p.capped(LIMIT_KEY, SET_LIMIT)}})
+        async def drawings(ticker: str = '', layout: str = '', p: Principal = Depends(reader)):
+            lay = self.layout(layout, p)
+            rows = await asyncio.to_thread(store.list, p.owner_key, self.ticker(ticker), lay)
+            return JSONResponse({'sets': [set_of(r, lay) for r in rows], 'limits': {'set_bytes': SET_BYTES, 'sets': p.capped(LIMIT_KEY, SET_LIMIT)}})
 
         @app.put('/api/v1/terminal/drawings/{ticker}/{set_id}')
-        async def put_drawings(ticker: str, set_id: str, request: Request, p: Principal = Depends(writer)):
+        async def put_drawings(ticker: str, set_id: str, request: Request, layout: str = '', p: Principal = Depends(writer)):
+            lay = self.layout(layout, p)
             try:
                 body = json.loads(await request.body() or b'null')
             except (ValueError, RecursionError):
@@ -188,10 +311,11 @@ class Drawings:
                 raise invalid('revision', 'revision is the positive whole number the drawings were read with')
             row, created = await asyncio.to_thread(store.put, p.owner_key, self.ticker(ticker), self.set_id(set_id),
                                                    checked_drawings(body.get('drawings')), revision,
-                                                   p.capped(LIMIT_KEY, SET_LIMIT))
-            return JSONResponse(set_of(row), status_code=201 if created else 200)
+                                                   p.capped(LIMIT_KEY, SET_LIMIT), lay)
+            return JSONResponse(set_of(row, lay), status_code=201 if created else 200)
 
         @app.delete('/api/v1/terminal/drawings/{ticker}/{set_id}', status_code=204)
-        async def delete_drawings(ticker: str, set_id: str, p: Principal = Depends(writer)):
-            await asyncio.to_thread(store.delete, p.owner_key, self.ticker(ticker), self.set_id(set_id))
+        async def delete_drawings(ticker: str, set_id: str, layout: str = '', p: Principal = Depends(writer)):
+            lay = self.layout(layout, p)
+            await asyncio.to_thread(store.delete, p.owner_key, self.ticker(ticker), self.set_id(set_id), lay)
             return Response(status_code=204)

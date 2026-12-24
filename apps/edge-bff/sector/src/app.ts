@@ -4,10 +4,10 @@
    Breadth heatmap table's "Up <range>" column, UD83-UD84) and draws the five tabs of the user's final prototype with them. The viewer's choices
    live in the address (as the Overview's); nothing is kept in the browser's storage. */
 import { FILE, SectorError, cached } from './api.ts';
-import { lockOnly } from '../../shared/example-view.ts';
+import { coverOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, fitCardTables, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -29,10 +29,9 @@ const LAYOUT: Record<TabKey, string> = {
   pm: '<div class="g-pm"><div data-slot="pmM"></div><div data-slot="pmR"></div><div data-slot="pmT"></div><div data-slot="pmS"></div></div>',
   br: '<div class="g-br"><div data-slot="brH"></div><div data-slot="brT"></div><div data-slot="brA"></div><div data-slot="brN"></div><div data-slot="brD"></div></div>',
 };
-/* decision J (UD66): in the example every control but the five tabs asks for the shell's sign-in or upgrade box, as a click
-   on a locked control of the Overview's example does; hover and scrolling stay */
-const CONTROL = 'button, select, input, a[href], [role=button], [role=tab], [data-n], [data-t], [data-a], [data-k], [data-tg], [data-term], .bz, .ihc, .fwx';
-export const exampleLocked = (el: Element) => !!el.closest(CONTROL) && !el.closest('#tabs [role=tab]') && !el.closest('.dchip');
+/* The example is a cover (EXEC-SYNC-15DES step 3, the user 2026-12-15: "Hanya cover depan, klik apapun ... paywall/login
+   page - hover state tetap aktif"; it replaces decision J's five switching tabs): every press asks for the shell's sign-in
+   or upgrade box (shared/example-view.ts coverOnly); hover and scrolling stay */
 
 type PageCtx = Ctx & { alive: boolean };
 export function start(api: SectorApi, view: HTMLElement, opts: { example?: boolean } = {}) {
@@ -40,7 +39,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
   let index: SectorIndex, meta: Meta, series: Series, day: Day, D: M.Data;
   const S: State = cloneState(DEFAULT_STATE);
   if (!example) readHash(S);
-  if (example) lockOnly({ source: 'sector', name: W.page.title, locked: exampleLocked });
+  if (example) coverOnly({ source: 'sector', name: W.page.title });
 
   let toastT = 0;
   const toast = (m: string) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => (t.hidden = true), 3200) };
@@ -104,6 +103,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     const a = document.activeElement as HTMLElement | null, focus = a && el.contains(a) ? focusKey(a) : null;
     morphing(el);       // SECTOR-QA-20261214 (J-03, J-05): the drawing keeps the card's tables, rows, rails and buttons (morph.ts)
     try { card.render(el, c) } catch (e) { console.error(e); el.innerHTML = `<div class="cv-empty pad">${esc(W.err.card)}</div>` }
+    if (!c.win) fitCardTables(el);       // UD450 B a: its tables end on a whole row (before their scroll comes back)
     $$('[data-scroll]', el).forEach((x, i) => {
       const s = scroll[i]; if (!s || s.k !== (x.dataset.scrollKey || '')) return;
       x.scrollTop = s.t; x.scrollLeft = s.l; x.dataset.kept = '1'; if (s.end) x.dataset.atEnd = '1';
@@ -111,7 +111,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     if (focus) { const f = el.querySelector(focus) as HTMLElement | null; f?.focus({ preventScroll: true }) }
     watchSize(card, el, c);
     scrollCues(el);
-    requestAnimationFrame(() => scrollCues(el));
+    requestAnimationFrame(() => { if (!c.win && el.isConnected) fitCardTables(el); scrollCues(el) });
     // the touch areas once its chart is drawn (a card draws its chart in the next frame; check 2 MX2-4)
     requestAnimationFrame(() => requestAnimationFrame(() => fitTouch(el)));
   }

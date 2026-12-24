@@ -30,9 +30,9 @@
    of a cross at the window's first bar (at - within_max + 1) would need bar at - within_max - 1, one bar before the
    tail, and would silently miss that event.
    Pure module (no DOM, no Node API). */
-import { compare } from '../../../backtest/src/core/conditions.ts';
+import { channel, compare } from '../../../backtest/src/core/conditions.ts';
 import { dayOf } from '../../../backtest/src/core/timekey.ts';
-import type { Op } from '../../../backtest/src/core/conditions.ts';
+import type { ChannelOp, Op } from '../../../backtest/src/core/conditions.ts';
 import type { Bars, Num } from '../../../terminal/src/calc/indicators.ts';
 import type { Cell, CellRemark, HistoryClass, NaReason, ValueTest } from './contract.ts';
 import { effectiveStartAt, effectiveStarts, movingBars } from './effective.ts';
@@ -68,8 +68,16 @@ export function compareAt(lhs: Operand, op: Op, rhs: Operand, i: number): boolea
   const b = typeof rhs === 'number' ? null : [rhs.get(i - 1), rhs.get(i)];
   return compare(a, op, b, typeof rhs === 'number' ? rhs : 0, 2)[1] === 1;
 }
-/** The cross of EventCross as a signal by bar (compareAt with crosses_above / crosses_below). */
-export const crossSignal = (lhs: Operand, op: 'crosses_above' | 'crosses_below', rhs: Operand) => (i: number): boolean => compareAt(lhs, op, rhs, i);
+/** The cross of EventCross as a signal by bar (compareAt with crosses_above / crosses_below / crosses). */
+export const crossSignal = (lhs: Operand, op: 'crosses_above' | 'crosses_below' | 'crosses', rhs: Operand) => (i: number): boolean => compareAt(lhs, op, rhs, i);
+/** EXEC-TERMINAL-ALERTS A1: channel(of, op, upper, lower)[i] of the backtest core at one bar, computed by core channel
+    itself over the bars i-1 and i (compareAt's way), so the rule cannot drift from the core's. */
+export function channelAt(of: Operand, op: ChannelOp, upper: Operand, lower: Operand, i: number): boolean {
+  if (!(i >= 1)) return false;
+  const two = (x: Operand) => typeof x === 'number' ? null : [x.get(i - 1), x.get(i)];
+  const a = [valueAt(of, i - 1), valueAt(of, i)];
+  return channel(a, op, two(upper), typeof upper === 'number' ? upper : 0, two(lower), typeof lower === 'number' ? lower : 0, 2)[1] === 1;
+}
 
 /** Why a series has no value at `at` (null when it has one), report 6.9 NA reason codes and TEST PLAN 10b.3:
     NULL_AT_EVALUATION when the ticker lacks a bar field the series needs (v.inputMissing: "an option that needs volume
@@ -154,6 +162,15 @@ export function evaluateState(lhs: Operand, op: 'gt' | 'lt', rhs: Operand, at: n
 }
 const num = (x: number): number | null => Number.isFinite(x) ? x : null;
 
+/** CHANNEL (EXEC-TERMINAL-ALERTS A1): pass iff channelAt(of, op, upper, lower, at). NA only when a series side has no
+    value at `at` (naReason, `of` first, then upper, then lower), as evaluateState; lhs is the value of `of`. */
+export function evaluateChannel(of: Operand, op: ChannelOp, upper: Operand, lower: Operand, at: number): Evaluation {
+  const a = valueAt(of, at);
+  const reason = [of, upper, lower].map(x => typeof x === 'number' ? null : naReason(x, at)).find(r => r) ?? null;
+  if (reason) return { status: 'na', reason, lhs: num(a), rhs: null };
+  return { status: channelAt(of, op, upper, lower, at) ? 'pass' : 'fail', reason: null, lhs: a, rhs: null };
+}
+
 /** STATE pattern (report 6.9): pass iff signal[at] === 1, else fail (a pattern signal is 0 where its inputs are missing,
     as the core's PRICE_ACTION conditions are; it is never NA). */
 export function evaluateStatePattern(signal: ArrayLike<number> | BarView, at: number): Evaluation {
@@ -220,6 +237,17 @@ export function seriesLookbackStart(r: LookbackSeries, bars: Bars, firstValid: n
   if (r.historyClass === 'recursive' && r.effectiveWindow !== undefined && firstValid >= 0)
     return Math.min(effectiveStartAt(bars, r.inputs, r.effectiveWindow, at - extra), at - extra - firstValid);
   return lookbackStart(r.historyClass, firstValid, at, extra);
+}
+/** What the lookback rule reads of a series at `extra` (EXEC-ALERT-LINE-GAP open part a): the series itself, and each
+    series a local operator reads (metrics.ts ResolvedSeries.lookbackOperands) at `extra` plus the sessions it reads it
+    over, and theirs in turn. A caller takes the earliest start over them (seriesLookbackStart of each on its own first
+    value; a bar field at at - extra): gap in standard deviations over N sessions of SMA(20) reads back N + 20 bars, not
+    the 3 bars its own first value shows. The Screener's cell mark (condition.ts readStart) and the Backtest's trade flag
+    (backtest-worker grammar.ts noteReach) both read it. */
+export function lookbackSides(r: ResolvedSeries, extra = 0): { r: ResolvedSeries; extra: number }[] {
+  const out = [{ r, extra }];
+  for (const o of r.lookbackOperands ?? []) out.push(...lookbackSides(o.series, extra + o.sessions));
+  return out;
 }
 /** seriesLookbackStart at every bar 0 .. n - 1, in one pass over the bars (the Backtest flags every trade). */
 export function seriesLookbackStarts(r: LookbackSeries, bars: Bars, firstValid: number, n: number, extra = 0): (number | null)[] {

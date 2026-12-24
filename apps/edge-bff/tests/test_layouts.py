@@ -20,7 +20,9 @@ from conftest import FakeOrc
 ORIGIN = {'Origin': 'http://testserver'}
 MIGRATION = Path(__file__).resolve().parents[3] / 'database/migrations/20261106_001_edge_bff_terminal_layouts.sql'
 GRID_MIGRATION = MIGRATION.parent / '20261214_003_edge_bff_terminal_layouts_grid.sql'
-DROP = 'DROP TABLE IF EXISTS edge_bff.terminal_layouts'
+# RF36 (UD500 A): a layout's own drawings, whose foreign key names the layouts (tests/test_layout_drawings.py)
+DRAW_MIGRATION = MIGRATION.parent / '20261219_020_edge_bff_terminal_layout_drawings.sql'
+DROP = 'DROP TABLE IF EXISTS edge_bff.terminal_layout_drawings, edge_bff.terminal_layouts'
 A, B = 'lay_' + 'a' * 32, 'lay_' + 'b' * 32
 STATE = {'ml.ind.v1': '[{"def":"RSI","params":{"len":14},"on":true}]', 'ml.tf': 'D', 'ml.vol.on': '1'}
 # a layout of four charts as the page sends it (terminal src/app/grid/layoutGrid.ts)
@@ -260,29 +262,86 @@ def test_before_the_grid_migration_a_layout_of_one_chart_works_and_a_grid_is_503
             assert r.status_code == 503 and r.json()['error']['code'] == 'LAYOUTS_NOT_READY' and r.headers['retry-after'] == '30'
     finally:
         with app.app.state.store.connect() as c:
-            c.execute('TRUNCATE edge_bff.terminal_layouts')
+            c.execute('TRUNCATE edge_bff.terminal_layouts CASCADE')
         with psycopg.connect(database, autocommit=True) as conn:
             conn.execute(GRID_MIGRATION.read_text())
 
 
-def test_the_live_site_neither_takes_nor_returns_a_grid(settings, store):
-    """Multi-chart is lab (the beta only): on the live site a grid is refused, never returned, and a grid the beta saved
-    on the shared database stays as it is when the layout is saved there."""
-    from test_beta_live_site import live_of, sign_in_admin
-    with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
-        c.h = sign_in_admin(c, store)
+def test_a_grid_follows_the_plans_right_and_number_of_charts(settings, store):
+    """EXEC-TERMINAL-MULTICHART step 1.6 (migration 20261215_055; the user 2026-12-15: "free 4, paid 4"): a grid is the
+    plan's right, on the live site too. An account with terminal.multichart saves and reads a grid of at most its own
+    number of charts (terminal.charts_max, never above CHARTS_MAX); one without the right is refused by the plan, is not
+    returned the grid, and a grid it stored before stays stored through its saves."""
+    from test_beta_live_site import live_of
+    from test_phase3a_gates import override, paid_user
+    from test_principal import sign_in
+    live = live_of(settings)
+    with TestClient(create_app(live, store, FakeOrc())) as c:
+        users = {name: paid_user(store, name) for name in ('holds', 'two', 'lost')}
+        with store.connect() as conn:                     # the live site signs in test accounts only until the launch
+            for u in users.values():
+                conn.execute("""INSERT INTO edge_bff.admin_audit(action, target_user_id, after, reason)
+                    VALUES ('account.test_mark', %s, '{"test_account": true}', 'test: a test account')""", (u['user_id'],))
+                conn.execute('UPDATE edge_bff.users SET test_account = true WHERE user_id = %s', (u['user_id'],))
+        override(store, users['two']['user_id'], L.CHARTS_KEY, '2')
+        c.h = sign_in(c, 'holds', 'holds-password')
+        limits = c.get('/api/v1/auth/session').json()['access']['limits']
+        assert limits[L.CHARTS_KEY] == L.CHARTS_MAX == 4
         r = put(c, A, grid=GRID)
-        assert r.status_code == 422 and r.json()['error']['field'] == 'grid' and 'not available on this site' in r.json()['error']['message']
-        r = put(c, A, grid=None)
-        assert r.status_code == 201 and 'grid' not in r.json()
-        with store.connect() as conn:
-            conn.execute('UPDATE edge_bff.terminal_layouts SET grid=%s', (Jsonb(GRID),))    # the beta saved four charts
-        assert 'grid' not in c.get(f'/api/v1/terminal/layouts/{A}').json()
-        for body in ({}, {'grid': None}):
-            r = put(c, A, revision=c.get(f'/api/v1/terminal/layouts/{A}').json()['revision'], state={**STATE, 'ml.tf': 'W'}, **body)
+        assert r.status_code == 201 and r.json()['grid'] == GRID and c.get(f'/api/v1/terminal/layouts/{A}').json()['grid'] == GRID
+        r = put(c, B, name='Five', grid={**GRID, 'a': '5x', 'cells': {}})      # above the code's ceiling: no plan holds it
+        assert r.status_code == 422 and r.json()['error']['details'] == {'limit': 'layout_charts', 'allowed': 4, 'needed': 5}
+        override(store, users['holds']['user_id'], L.CHARTS_KEY, '100')       # an override cannot raise the ceiling
+        assert c.get('/api/v1/auth/session').json()['access']['limits'][L.CHARTS_KEY] == 4
+        assert put(c, B, name='Five', grid={**GRID, 'a': '5x', 'cells': {}}).status_code == 422
+
+        c.cookies.clear(); c.h = sign_in(c, 'two', 'two-password')            # a plan of two charts
+        assert c.get('/api/v1/auth/session').json()['access']['limits'][L.CHARTS_KEY] == 2
+        r = put(c, 'lay_' + 'c' * 32, name='Four', grid=GRID)
+        error = r.json()['error']
+        assert r.status_code == 403 and error['code'] == 'LIMIT_REACHED' and error['field'] == 'grid', r.text
+        assert error['details'] == {'limit': L.CHARTS_KEY, 'allowed': 2, 'needed': 4} and 'Charts at once (2)' in error['message'], error
+        two = {'v': 1, 'a': '2v', 'cells': {'0': {'s': 'BBCA'}, '1': {'s': 'BBRI', 'state': {}}}, 'sizes': {'c': [0.3, 0.7]}}
+        assert put(c, 'lay_' + 'c' * 32, name='Two', grid=two).json()['grid'] == two
+
+        c.cookies.clear(); c.h = sign_in(c, 'lost', 'lost-password')          # layouts, but no multi-chart
+        lost = 'lay_' + 'd' * 32
+        assert put(c, lost, name='Mine', grid=GRID).status_code == 201         # saved while it held the right
+        override(store, users['lost']['user_id'], L.MULTICHART, 'false')
+        assert L.MULTICHART not in c.get('/api/v1/auth/session').json()['access']['capabilities']
+        r = put(c, lost, name='Mine', revision=1, grid=GRID)
+        assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', r.text
+        assert r.json()['error']['details']['capability'] == L.MULTICHART and 'Multi-chart' in r.json()['error']['message']
+        assert 'grid' not in c.get(f'/api/v1/terminal/layouts/{lost}').json()
+        for body in ({}, {'grid': None}):                                      # chart 1 saved: the stored grid stays
+            r = put(c, lost, name='Mine', revision=c.get(f'/api/v1/terminal/layouts/{lost}').json()['revision'],
+                    state={**STATE, 'ml.tf': 'W'}, **body)
             assert r.status_code == 200 and 'grid' not in r.json(), r.text
         with store.connect() as conn:
-            assert conn.execute('SELECT grid FROM edge_bff.terminal_layouts').fetchone()['grid'] == GRID
+            assert conn.execute('SELECT grid FROM edge_bff.terminal_layouts WHERE layout_id = %s', (lost,)).fetchone()['grid'] == GRID
+        override(store, users['lost']['user_id'], L.MULTICHART, 'true')        # the right back: its grid is there
+        assert c.get(f'/api/v1/terminal/layouts/{lost}').json()['grid'] == GRID
+
+
+def test_the_multichart_migration_gives_accounts_four_charts_and_visitors_none(database):
+    """Migration 20261215_055 as the test database holds it: the flag and the limit exist; every plan of accounts
+    (not the visitors', not one that holds '*') holds the flag and 4 charts; a second run is refused."""
+    with psycopg.connect(database) as conn:
+        rows = conn.execute("""SELECT p.plan_key, p.for_guests, p.is_default,
+                   EXISTS (SELECT 1 FROM edge_bff.plan_capabilities h WHERE h.plan_key = p.plan_key AND h.capability_key = '*') AS everything,
+                   (SELECT value FROM edge_bff.plan_capabilities h WHERE h.plan_key = p.plan_key AND h.capability_key = 'terminal.multichart') AS flag,
+                   (SELECT value FROM edge_bff.plan_capabilities h WHERE h.plan_key = p.plan_key AND h.capability_key = 'terminal.charts_max') AS charts
+            FROM edge_bff.plans p""").fetchall()
+        kinds = dict(conn.execute("""SELECT capability_key, kind FROM edge_bff.capabilities
+            WHERE capability_key IN ('terminal.multichart', 'terminal.charts_max')""").fetchall())
+    assert kinds == {'terminal.multichart': 'flag', 'terminal.charts_max': 'limit'}
+    assert any(r[2] for r in rows) and any(r[1] for r in rows) and any(not r[1] and not r[2] and not r[3] for r in rows), rows
+    for plan, guests, _, everything, flag, charts in rows:
+        assert (flag, charts) == ((None, None) if guests or everything else (True, L.CHARTS_MAX)), (plan, flag, charts)
+    with psycopg.connect(database, autocommit=True) as conn:
+        with pytest.raises(psycopg.errors.RaiseException, match='ran already'):
+            conn.execute((MIGRATION.parent / '20261215_055_edge_bff_terminal_multichart.sql').read_text())
+        conn.execute('ROLLBACK')
 
 
 # ---- migration and provisioning (the screener precedent, tests/test_screener.py) ----------------------------------
@@ -307,6 +366,7 @@ def test_the_migration_refuses_a_runtime_role_with_more_than_the_code_does(datab
             conn.execute(DROP)
             conn.execute(MIGRATION.read_text())
             conn.execute(GRID_MIGRATION.read_text())
+            conn.execute(DRAW_MIGRATION.read_text())
 
 
 def test_the_migration_refuses_public_with_any_privilege(database):
@@ -335,6 +395,7 @@ def test_the_migration_refuses_public_with_any_privilege(database):
             conn.execute(DROP)
             conn.execute(MIGRATION.read_text())
             conn.execute(GRID_MIGRATION.read_text())
+            conn.execute(DRAW_MIGRATION.read_text())
 
 
 def test_the_table_holds_its_rules(database):

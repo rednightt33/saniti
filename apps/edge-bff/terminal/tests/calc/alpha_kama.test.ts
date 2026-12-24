@@ -1,4 +1,4 @@
-// EXEC-PINE-INDICATORS (2026-11-23): the lab formula Alpha KAMA (the user's Pine v5 "VHF Adaptive Linear Regression
+// EXEC-PINE-INDICATORS (2026-11-23): the lab formula EDGE KAMA (the user's Pine v5 "VHF Adaptive Linear Regression
 // KAMA", © simwai, MPL-2.0) against a second implementation written here as the Pine runs it: one loop over the bars,
 // every Pine variable a history array, every block's own history advanced only on the bars it runs. Both follow the same
 // reading of Pine, measured on TradingView on 2026-12-15 (tests/calc/pine_epsilon.test.ts: equal to the bit on synthetic
@@ -119,7 +119,7 @@ const near = (a: N, b: N) => a === null || b === null ? a === b : Math.abs(a - b
 const DEF = { kamaLength: 89, f1: 0.66, f2: 0.0645, smoothing: 'T3', sLen: 3, vhf: true, linreg: false, gl: 14 };
 const B = bars(1400);
 
-describe('Alpha KAMA (lab)', () => {
+describe('EDGE KAMA (lab)', () => {
   const out = F.alpha_kama(B as any, {}) as Record<string, N[]>, ref = pine(B, DEF);
   it('KAMA, colour index and state, ENTER LONG and SHORT equal the Pine on every bar (defaults)', () => {
     for (let t = 0; t < B.C.length; t++) {

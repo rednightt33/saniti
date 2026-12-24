@@ -1,4 +1,4 @@
-// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha Stochastic (I63; the user's Pine v6 "Nic- Oscilator
+// EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula EDGE Stochastic (I63; the user's Pine v6 "Nic- Oscilator
 // WT1 V5") against the Pine itself, run on TradingView (UD253 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
 // WT1, WT2, the WT1 and WT2 colours and the eleven alerts with the user's per-direction additions ("3 B"), at the
 // defaults and with Overbought 30 / Oversold -35 (so every alert fires in the window); plus the first valid bar, flat
@@ -19,7 +19,7 @@ function path(n: number, seed = 99): number[] {
   return Array.from({ length: n }, (_, i) => Math.round(3000 + 600 * Math.sin(i / 23) + 200 * Math.sin(i / 7) + (rnd() - 0.5) * 80));
 }
 
-describe('Alpha Stochastic (I63) against the Pine on TradingView', () => {
+describe('EDGE Stochastic (I63) against the Pine on TradingView', () => {
   it('defaults: WT1 and WT2 within 1e-5 (the 650-bar start against TradingView whole history), colour and alerts exact', () => {
     const r = tv.runs.alpha_stochastic, o = run(tvBars());
     for (const [j, i] of closedBars(r)) {
@@ -41,7 +41,7 @@ describe('Alpha Stochastic (I63) against the Pine on TradingView', () => {
   });
 });
 
-describe('Alpha Stochastic (I63) edges', () => {
+describe('EDGE Stochastic (I63) edges', () => {
   it('first valid bar: 5 x tuner EMA, its deviation EMA, then 10 x tuner EMA (tuner 5: 97; tuner 2: 37), WT2 two bars later', () => {
     const C = path(400);
     for (const [tuner, first] of [[5, 97], [2, 37]] as const) {

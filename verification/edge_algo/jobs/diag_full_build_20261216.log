@@ -1,0 +1,13 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "activity_1", "ms": 22, "part": 0, "rows": [[119165, "terminal_publisher_login", "", "active", null, null, "0:15:58", "0:15:58", "SELECT r.ticker, r.changed_from::text, r.sessions, r.picks, r.last_status, r.milliseconds FROM public.refresh_edge_algo($1, $2, $3::jsonb, $"]]}
+OUT {"q": "sleep_1", "ms": 4007, "part": 0, "rows": [[""]]}
+OUT {"q": "activity_2", "ms": 1, "part": 0, "rows": [[119165, "terminal_publisher_login", "", "active", "IO", "DataFileRead", "0:15:58", "0:15:58", "SELECT r.ticker, r.changed_from::text, r.sessions, r.picks, r.last_status, r.milliseconds FROM public.refresh_edge_algo($1, $2, $3::jsonb, $"]]}
+OUT {"q": "sleep_2", "ms": 4004, "part": 0, "rows": [[""]]}
+OUT {"q": "activity_3", "ms": 1, "part": 0, "rows": [[119165, "terminal_publisher_login", "", "active", "IO", "DataFileRead", "0:15:58", "0:15:58", "SELECT r.ticker, r.changed_from::text, r.sessions, r.picks, r.last_status, r.milliseconds FROM public.refresh_edge_algo($1, $2, $3::jsonb, $"]]}
+OUT {"q": "waiting_locks", "ms": 1442, "part": 0, "rows": []}
+OUT {"q": "advisory_held", "ms": 1, "part": 0, "rows": [[119165, 0, 339745372, "ExclusiveLock", true], [120092, 4294967295, 2944142836, "ShareLock", true]]}
+OUT {"q": "db_io", "ms": 12, "part": 0, "rows": [[314487261, 4484755632, 11614, "219 GB"]]}
+OUT {"q": "edge_algo_rows", "ms": 97, "part": 0, "rows": [[0, 0]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

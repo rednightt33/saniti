@@ -15,7 +15,8 @@ EXEC-MU-ACCOUNTS Phase 0 (verification/edge_multiuser/access_tiers/CONTRACT.md s
   domain is removed) the direct cookie sign-in and every cookie route answer 403 direct_access_closed; the gateway key,
   the service keys and the admin key keep working;
 - every key (the EDGE gateway key, a service key, the admin key) is accepted only on a request addressed to the private
-  host (Host exactly terminal-api.railway.internal with an optional :port, any letter case) that did not pass Railway's
+  host (Host exactly the service's own private name, terminal-api.railway.internal for the service terminal-api,
+  with an optional :port, any letter case) that did not pass Railway's
   public edge (none of EDGE_HEADERS). Otherwise the answer is 403 gateway_host_not_allowed with one generic message,
   the same whether the key is valid, wrong or absent (C1 M3, L2): the public answer never says a key is real nor names
   the private host or a variable; the detailed reason goes to the server log only (never the key).
@@ -69,8 +70,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
 from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
-from .config import PRIVATE_HOST, SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
-from .cut import CutCache, CutError, make_cut
+from .config import SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
+from .cut import CutCache, CutError, instant, intraday_window, make_cut, make_intraday_cut
 from .refcut import RefError, make_copy
 from .entitlements import (APPLIED_HEADER, CAPS_HEADER, CLIENT_EXAMPLE, CLIENT_HEADER, EXAMPLE as CAPS_EXAMPLE,
                            EXTRA_DATASETS, OWNER_HEADER, HeaderError, applied, parse_capabilities, parse_client,
@@ -95,7 +96,6 @@ PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'}),
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
-PRIVATE_URL = f'http://{PRIVATE_HOST}:8080'
 # RFC 9110 7.2: Host = uri-host [":" port]. Only a plain name and an optional port of digits; userinfo, a path, a query,
 # a fragment, a trailing dot or anything else is not a private host (C1 L2). No trailing dot: Railway does not rewrite
 # Host on the private network, it is the name in the caller's URL, and every caller uses the name without one.
@@ -150,7 +150,8 @@ class FilesRequest(Strict):
 BUNDLE_DATASET = Literal['price', 'broker', 'events', 'yield']
 # EXEC-MU-ACCOUNTS Phase 3c: the dataset ids a plan grants (terminal.dataset:<id>): every per-ticker file dataset of
 # /bundle, each one dated (its files carry the date column `d`, so a capped owner gets it as a cut, cut.py), plus the
-# intraday bars and the reference files (entitlements.EXTRA_DATASETS), which are not cut
+# intraday bars (cut by the same window, cut.py make_intraday_cut; EXEC-SYNC-15DES) and the reference files
+# (entitlements.EXTRA_DATASETS; a plan's own copy, refcut.py)
 DATED = tuple(get_args(BUNDLE_DATASET))
 DATASETS = DATED + EXTRA_DATASETS
 HISTORY_DATASET = {'history_price': 'price', 'history_broker': 'broker'}
@@ -185,6 +186,9 @@ class BundleRequest(Strict):
     # EXEC-INTRADAY-FEATURES C2 (user 2026-11-01): the intraday files of one timeframe as well (its archive and its
     # current period, manifest `intraday`); which timeframes exist is the manifest's, never a list here
     timeframe: str | None = Field(default=None, pattern=r'^[0-9]{1,3}[mh]$')
+    # FUTURE_PLAN EDGE-ALGO-FLOW: the ticker's EDGE algo parts as well (manifest `algo`, terminal-publisher edge_algo.py),
+    # answered beside `datasets` as `algo`; lab (the beta's admin only, ALGO_LOCK) until the user releases it
+    algo: bool = Field(default=False, strict=True)
 
     @model_validator(mode='after')
     def _asks_something(self):
@@ -195,6 +199,14 @@ class BundleRequest(Strict):
                              'alone are answered; right: {"ticker": "BBCA", "datasets": [], "timeframe": "1h"}, wrong: '
                              '{"ticker": "BBCA", "datasets": []}')
         return self
+
+
+# FUTURE_PLAN EDGE-ALGO-FLOW: who reads the EDGE algo parts. Lab (UD275: "ini masih draft"; the divergence marks stay lab
+# until the large test): only a caller whose plan is not limited (no owner header, or an owner holding *), whom the lab
+# Terminal's /bundle comes from; any other is answered {locked, capability, reason}, never a file
+ALGO_LOCK = {'locked': True, 'capability': 'terminal.edge_algo',
+             'reason': 'EDGE algo is a lab feature: the administrator\'s beta only, until it is released'}
+ALGO_PARTS = ('recent', 'older')
 
 
 class XsectionRequest(Strict):
@@ -320,6 +332,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     services = tuple((name, key, service_email(name)) for name, key in settings.service_keys)
     accounts = AccountCache()
 
+    private_url = f'http://{settings.proxy_hosts[0]}:8080'     # this service's own private name (config.py)
+
     def direct_closed(what):
         """Private-only mode (Settings.private_only): no browser can reach this service, so a sign-in or a session
         cookie is refused before any database read."""
@@ -327,7 +341,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
               f'{what} is closed: this terminal-api runs private-only (no public domain; TERMINAL_ALLOWED_ORIGINS and '
               f'RAILWAY_PUBLIC_DOMAIN are unset), so a direct sign-in or a session cookie is refused. Fix: open the '
               f'Terminal in EDGE (/terminal), which reaches terminal-api through its gateway; a service calls '
-              f'{PRIVATE_URL} with its key in {PROXY_HEADER}. Example: GET {PRIVATE_URL}{API}/state with '
+              f'{private_url} with its key in {PROXY_HEADER}. Example: GET {private_url}{API}/state with '
               f'{PROXY_HEADER}: <the value of TERMINAL_SERVICE_KEY_<NAME>>.')
 
     def private_call(request: Request):
@@ -909,8 +923,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         EXEC-MULTI-TIMEFRAME F1: `intraday` is, per published intraday-{tf} cross-sectional file, {through,
         bars_per_year} (null before the publisher writes it); it names no key.
         Phase 3c: no data file, so no refusal; for an owner whose plan is not * `xsection` is null (it is never granted
-        to an owner) and so is `refs` without the dataset `reference`, and `intraday` whenever /bundle would lock the
-        owner's intraday bars (no dataset `intraday`, or a history limit)."""
+        to an owner) and so is `refs` without the dataset `reference`, and `intraday` without the dataset `intraday` or
+        with a history limit (the cross-sectional intraday files are not cut to a window; a ticker's own bars are,
+        /bundle)."""
         caller = who[0]
         state = bucket.state()
         if not state:
@@ -929,7 +944,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         capability}, and with a history cap only the files /files would grant are listed (each entirely after the
         window start), with `cut` {history_days, after}. EXEC-MULTI-TIMEFRAME F2: `intraday` lists every intraday
         timeframe of the ticker {first, last, rows, bars_per_year, utc_offset_seconds} (the Backtest's published-data
-        check), or {locked, capability} whenever /bundle would lock the owner's intraday bars."""
+        check), or {locked, capability} whenever /bundle would lock the owner's intraday bars; with a history cap each
+        timeframe carries `cut` and the window's start in the place of the series' `first`."""
         caller = who[0]
         need_ticker(caller, ticker)
         m = ticker_manifest(ticker)
@@ -949,7 +965,22 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if caps and not caps.dataset_ok('intraday'):
             intraday = {'locked': True, 'capability': 'terminal.dataset:intraday'}
         elif caps and caps.history_days is not None:
-            intraday = {'locked': True, 'capability': 'terminal.history_days'}
+            # EXEC-SYNC-15DES: each timeframe with the window /bundle cuts its bars to (rows: only the cut knows them);
+            # a series whose entry cannot give a window is locked, as /bundle locks it
+            intraday = {}
+            for tf, s in (m.get('intraday') or {}).items():
+                try:
+                    after = intraday_window(s, caps.history_days)[0]
+                except CutError:
+                    intraday[tf] = {'locked': True, 'capability': 'terminal.history_days'}
+                    continue
+                opens = dt.datetime.combine(after + dt.timedelta(days=1), dt.time(), dt.timezone.utc).timestamp() \
+                    - s['utc_offset_seconds']
+                first = instant(s.get('first'))
+                intraday[tf] = {'first': bar_time(max(opens, first if first is not None else opens)),
+                                'last': s.get('last'), 'rows': None, 'bars_per_year': s.get('bars_per_year'),
+                                'utc_offset_seconds': s.get('utc_offset_seconds'),
+                                'cut': {'history_days': caps.history_days, 'after': after.isoformat()}}
         else:
             intraday = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'utc_offset_seconds')}
                         for tf, s in (m.get('intraday') or {}).items()}
@@ -1041,12 +1072,19 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     cuts = CutCache()
 
-    def cut_of(m, ticker, dataset, days):
-        """The Cut (cut.py) of a dated dataset, None when no row is in the window; CutError when it cannot be cut."""
+    def cut_of(m, ticker, dataset, days, timeframe=None):
+        """The Cut (cut.py) of a dated dataset, or of the intraday bars of `timeframe`; None when no row is in the
+        window; CutError when it cannot be cut."""
+        if timeframe:
+            return make_intraday_cut(bucket.read, m, ticker, timeframe, days, cuts)
         return make_cut(bucket.read, m, ticker, dataset, days, cuts)
 
-    def cut_url(ticker, dataset, sha):
-        return f'{API}/cut/{ticker}/{dataset}?sha256={sha}'
+    def cut_url(ticker, dataset, sha, timeframe=None):
+        return f'{API}/cut/{ticker}/{dataset}?sha256={sha}' + (f'&timeframe={timeframe}' if timeframe else '')
+
+    def bar_time(seconds):
+        """A bar's open time as the manifest writes it (the publisher's ISO instant, UTC)."""
+        return None if seconds is None else dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat()
 
     @app.post(f'{API}/bundle')
     def bundle(body: BundleRequest, request: Request, caller=Depends(granted)):
@@ -1058,9 +1096,10 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         intraday timeframe likewise, dataset `intraday`). With a history cap N every dated dataset answers one file,
         its cut (cut.py), in the pack shape the page reads: {"year": null, "pack": "cut", "url":
         "/api/terminal/v1/cut/<TICKER>/<dataset>?sha256=<hex>" (relative: edge-bff relays it), "sha256", "bytes",
-        "rows"}; `packs` makes no difference, intraday bars are not cut ({locked, capability terminal.history_days,
-        reason}) and a dataset that cannot be cut answers {locked, capability terminal.history_days, reason}, never
-        its whole files."""
+        "rows"}; `packs` makes no difference. EXEC-SYNC-15DES: the asked timeframe's bars are one cut as well
+        (`intraday.files` one entry, "part": "cut", url ".../cut/<TICKER>/intraday?sha256=<hex>&timeframe=<tf>", with
+        the cut's own first, last and rows and `cut` {history_days, after}); a dataset or a series that cannot be cut
+        answers {locked, capability terminal.history_days, reason}, never its whole files."""
         same_origin_post(request)
         need_ticker(caller, body.ticker)
         m = ticker_manifest(body.ticker)
@@ -1092,16 +1131,29 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         intraday_lock = None
         if body.timeframe and caps and not caps.dataset_ok('intraday'):
             intraday_lock = {'locked': True, 'capability': 'terminal.dataset:intraday'}
-        elif body.timeframe and caps and caps.history_days is not None:
-            intraday_lock = {'locked': True, 'capability': 'terminal.history_days',
-                             'reason': 'intraday bars are not cut to a window of days, so a plan with a history '
-                                       'limit is not served them'}
-        if series and not intraday_lock:
+        # EXEC-SYNC-15DES: with a history cap the timeframe's bars are one cut too (cut.py make_intraday_cut), never
+        # the published files, which hold older bars
+        bars_capped = bool(series and not intraday_lock and caps and caps.history_days is not None)
+        if series and not intraday_lock and not bars_capped:
             chosen += [('intraday', part, series['files'][part]) for part in ('archive', 'current')
                        if part in series.get('files', {})]
+        # FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo parts (recent first), counted with the bundle; lab: the unlimited
+        # caller only (ALGO_LOCK); a ticker without them (not a common stock, not built yet) answers no file
+        algo = m.get('algo') or {}
+        algo_lock = ALGO_LOCK if body.algo and caps is not None else None
+        if body.algo and not algo_lock:
+            chosen += [('algo', part, algo['parts'][part]) for part in ALGO_PARTS if part in (algo.get('parts') or {})]
         made = {}
-        if capped:
+        if capped or bars_capped:
             ticker_quota(caller, body.ticker)                # before any bucket read of a cut
+        bars = None
+        if bars_capped:
+            try:
+                bars = cut_of(m, body.ticker, 'intraday', caps.history_days, body.timeframe)
+            except CutError as e:
+                intraday_lock = {'locked': True, 'capability': 'terminal.history_days',
+                                 'reason': f'the {body.timeframe} bars cannot be cut to the plan\'s window: {e.reason}'}
+        if capped:
             for name in capped:
                 try:
                     made[name] = cut_of(m, body.ticker, name, caps.history_days)
@@ -1128,11 +1180,28 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if body.timeframe:
             # the asked timeframe: its files (archive first, then the current period) and how to read them; no files
             # when the ticker has none of it
-            out['intraday'] = {'timeframe': body.timeframe, **intraday_lock} if intraday_lock else {
-                'timeframe': body.timeframe, 'files': [
+            if bars_capped and not intraday_lock:
+                # the cut in the place of the series' files; first, last and rows are the cut's own
+                out['intraday'] = {
+                    'timeframe': body.timeframe, 'files': [] if bars is None else [
+                        {'year': None, 'url': cut_url(body.ticker, 'intraday', bars.sha256, body.timeframe),
+                         'sha256': bars.sha256, 'bytes': bars.bytes, 'rows': bars.rows, 'pack': 'cut', 'part': 'cut'}],
+                    **{k: series.get(k) for k in ('bars_per_year', 'timezone', 'utc_offset_seconds', 'period', 'current')},
+                    'first': bar_time(bars.first) if bars else None, 'last': bar_time(bars.last) if bars else None,
+                    'rows': bars.rows if bars else 0,
+                    'cut': {'history_days': caps.history_days,
+                            'after': intraday_window(series, caps.history_days)[0].isoformat()}}
+            elif intraday_lock:
+                out['intraday'] = {'timeframe': body.timeframe, **intraday_lock}
+            else:
+                out['intraday'] = {'timeframe': body.timeframe, 'files': [
                     {**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'intraday'],
-                **{k: (series or {}).get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'timezone',
-                                                      'utc_offset_seconds', 'period', 'current')}}
+                    **{k: (series or {}).get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'timezone',
+                                                          'utc_offset_seconds', 'period', 'current')}}
+        if body.algo:
+            out['algo'] = dict(algo_lock) if algo_lock else {
+                **{k: algo.get(k) for k in ('rule', 'through', 'from', 'status')},
+                'files': [{**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'algo']}
         # every intraday timeframe of the ticker, so a page knows which it can offer before asking for one
         timeframes = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year')} for tf, s in intraday.items()}
         # EXEC-FI-TERMINAL: a government bond's manifest says so (`kind` fixed_income, `instrument` name, country, units)
@@ -1142,38 +1211,52 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     @app.get(f'{API}/cut/{{ticker}}/{{dataset}}')
     def cut_file(ticker: str, dataset: str, request: Request,
-                 sha256: str = Query(pattern=SHA256.pattern), caller=Depends(granted)):
+                 sha256: str = Query(pattern=SHA256.pattern),
+                 timeframe: str | None = Query(default=None, pattern=r'^[0-9]{1,3}[mh]$'), caller=Depends(granted)):
         """Phase 3c (decision D2 = A): the cut of one dated dataset of one ticker for the owner whose plan caps the
         history at N days, N read from x-terminal-capabilities only (never from the query). The answer is the cut's
         gzip bytes as they are (application/gzip, no Content-Encoding: the page checks the sha256 of these very
         bytes), with ETag and X-Terminal-Cut-Sha256. It is counted as one file of its bytes, with one audit row
         (object_key cut/<TICKER>/<dataset>/<N>/<sha256>). `sha256` is the one /bundle announced: when the publication
-        changed since, the current cut is served, the page's check fails and it asks a new /bundle (rack.ts)."""
+        changed since, the current cut is served, the page's check fails and it asks a new /bundle (rack.ts).
+        EXEC-SYNC-15DES: dataset `intraday` with ?timeframe=<tf> is the cut of that timeframe's bars (audit object_key
+        cut/<TICKER>/intraday-<tf>/<N>/<sha256>)."""
         caps = plan(caller)
         if not caps or caps.history_days is None:
             error(404, 'no_cut', f'GET {API}/cut serves a cut only to an EDGE owner whose plan limits the history '
                                  f'(x-terminal-capabilities "history_days": N); this caller has no limit. Fix: ask POST '
                                  f'{API}/bundle, whose answer names every file to read. Example: POST {API}/bundle '
                                  f'{{"ticker": "BBCA", "datasets": ["price"], "packs": true}}.')
-        if dataset not in DATED:
-            error(404, 'unknown_dataset', f'A cut is made of a dated data set: {", ".join(DATED)}; {dataset[:32]!r} is '
-                                          f'not one. Example: GET {API}/cut/BBCA/price?sha256=<the hex /bundle gave>.')
+        bars = dataset == 'intraday'
+        if not bars and dataset not in DATED:
+            error(404, 'unknown_dataset', f'A cut is made of a dated data set ({", ".join(DATED)}) or of intraday bars '
+                                          f'(intraday, with timeframe); {dataset[:32]!r} is neither. Example: GET '
+                                          f'{API}/cut/BBCA/price?sha256=<the hex /bundle gave>.')
+        if bars != bool(timeframe):
+            error(400, 'invalid_request', 'timeframe goes with the intraday cut and only with it. Right: GET '
+                                          f'{API}/cut/BBCA/intraday?sha256=<hex>&timeframe=5m and GET '
+                                          f'{API}/cut/BBCA/price?sha256=<hex>; wrong: intraday without timeframe, or '
+                                          'price with one.')
         need_ticker(caller, ticker)
         need_dataset(caller, dataset)
         m = ticker_manifest(ticker)
-        if dataset not in (m.get('datasets') or {}):
+        if bars and timeframe not in (m.get('intraday') or {}):
+            error(404, 'no_rows_in_window', f'{ticker} has no {timeframe} bars; POST {API}/bundle answers the timeframe '
+                                            'with no file.')
+        if not bars and dataset not in (m.get('datasets') or {}):
             # the ticker has no such dataset: nothing to cut (3c check C3-4), as /bundle answers it with no file
             error(404, 'no_rows_in_window', f'{ticker} has no {dataset} data set; POST {API}/bundle answers it with no '
                                             'file.')
         try:
-            cut = cut_of(m, ticker, dataset, caps.history_days)
+            cut = cut_of(m, ticker, dataset, caps.history_days, timeframe)
         except CutError as e:
             error(503, 'cut_unavailable', f'{dataset} of {ticker} cannot be cut to the plan\'s window: {e.reason}. It is '
                                           'not served whole; try again after the next publication.')
         if cut is None:
             error(404, 'no_rows_in_window', f'{dataset} of {ticker} has no row in the plan\'s last '
                                             f'{caps.history_days} days; POST {API}/bundle answers it with no file.')
-        grant(request, caller, ticker, [(dataset, None, {'key': f'cut/{ticker}/{dataset}/{caps.history_days}/{cut.sha256}',
+        named = f'{dataset}-{timeframe}' if bars else dataset
+        grant(request, caller, ticker, [(dataset, None, {'key': f'cut/{ticker}/{named}/{caps.history_days}/{cut.sha256}',
                                                           'bytes': cut.bytes})])
         return Response(cut.body, media_type='application/gzip',
                         headers={'ETag': f'"{cut.sha256}"', 'X-Terminal-Cut-Sha256': cut.sha256,

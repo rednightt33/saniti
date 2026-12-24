@@ -115,8 +115,10 @@ Facts that matter downstream:
     window-class output its window; a recursive output (RSI, EMA, MACD) its effective window, the moving bars after
     which a bar before them moves its value by less than 0.1 % of its magnitude (UD55, the user 2026-11-25 "3. Ok
     boleh"; measured by the Screener's registry generator, its window grown with the lengths by the registry's scaling
-    rule, `screener/src/core/registry.ts` `historyOf`), so a break older than that no longer flags the trade; the whole
-    history for an output without one (whole-number flags, a Parabolic SAR, a swing level, a setting the generator did
+    rule, `screener/src/core/registry.ts` `historyOf`), so a break older than that no longer flags the trade; a local
+    operator (a lag, a change, a rolling extreme, gap) also each series it reads over the sessions it reads before the
+    bar (`evaluate.ts` `lookbackSides`; EXEC-ALERT-LINE-GAP: gap in standard deviations over N sessions of SMA(20)
+    reads back N + 20 bars, its own first value only 3); the whole history for an output without one (whole-number flags, a Parabolic SAR, a swing level, a setting the generator did
     not measure) and for cumulative ones; the class of the setting in use (UD52: Bollinger at an EMA or RMA basis).
   - No adjusted close is computed anywhere in the backtest. A fix belongs in the data layer (idx-price-cron or the
     price table, decision K4). INFERENCE: corrected closes change the price stamp, so the publisher would republish
@@ -982,8 +984,10 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   derived from the series it checks (`apps/edge-bff/screener/tests/core/cuts.ts`, both gates; re-check of 2026-11-25:
   on four fixed cuts a read of the next bar in a sparse series passed), and each check fails when one of its series
   changes in none of its cases (CONTRACT.md 13.10). edge-bff and
-  screener-worker are to deploy only on green checks (K10 a, applied with the deploy after Gate 3; not live yet, M459); the worker, a CLI upload,
-  only after a green run on the uploaded commit, its ID recorded (`apps/backtest-worker/README.md`, Deploy).
+  screener-worker were to deploy only on green checks (K10 a); since the user's decisions of 2026-11-23 (Wait for CI off)
+  and 2026-12-16 ("Tidak ada menunggu CI untuk deploy ya ... Menunggu result CI tidak harus dilakukan untuk mengizinkan
+  deployment") no deploy waits for CI, the worker's CLI upload included: the gate runs in parallel on the uploaded commit,
+  is read to its end and a red run is reported at once (`apps/backtest-worker/README.md`, Deploy).
 - **Stage C review (ERRORS M458).** An independent review found what the gate did not test; fixed on the branch: the
   engine-level look-ahead case runs grammar, Flow and point-in-time conditions and a late series; `dSignal` is
   truncation-tested; a named broker whose first row is after the period's end is refused per stock; an unused
@@ -1029,8 +1033,18 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   - The cross-thread broker budget of K9 b item 4.
   - The page port (Stage D).
 - **How to change things (section 14).** Adding a Flow indicator, transform or pattern needs no list here: the
-  registries decide, and the look-ahead gate tests it. Changing the Screener's lag probe or registry rebuilds
-  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`).
+  registries decide, and the look-ahead gate tests it. A Flow indicator with a Reference line (registry parameter `ref`)
+  also gives the reference tests `<series>_above`, `_below` and `_out` (EXEC-FL-SD-REF, the user 2026-12-15), which
+  `calc/flow.ts` `computeFlow` adds and the gate computes at every `ref` choice; the Backtest reads them through the
+  grammar (the Screener's "Above the Average line", "Outside the SD band"). Changing the Screener's lag probe or registry rebuilds
+  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`). A Flow condition on the page
+  has the Backtest's window, the whole history (UD306, UD308, UD311, the user 2026-12-16; ERRORS M796): the worker's
+  catalog gives per indicator the numbers a card opens at (`flow_indicators[].defaults`, the Screener core's
+  `catalogParams` with no session cap) and what a run fills in for a left-out number the Screener's window lowers
+  (`filled`: the worker's validation fills a left-out Flow number at the core's design window, 60 sessions, and the run
+  computes the filled request); the page opens at `defaults`, refuses and shortens nothing for 60 sessions, and states a
+  number unless the run would fill in exactly it (CONTRACT.md section 13, the condition window). A new Flow indicator or
+  parameter needs nothing here: the numbers are derived.
 
 ## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
 
@@ -1083,7 +1097,7 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals 
 
 ### 19.x EXEC-ALPHA-SMI-MTF (2026-12-14): an indicator that reads other timeframes
 
-An indicator whose registry parameters carry `reads_timeframe` (Alpha SMI Multitimeframe, I67) reads the bars of the
+An indicator whose registry parameters carry `reads_timeframe` (EDGE SMI Multitimeframe, I67) reads the bars of the
 timeframes they name in every run, daily or intraday: the request's check lists them (`checked.frames`, counted in
 `max_timeframes`), the job loads them beside the run's bars, and the core's `Calc` hands them to the formula as
 `bars.mtf`, which reads each as of the bar's close (`apps/edge-bff/backtest/CONTRACT.md` 14.9). The Screener reads them

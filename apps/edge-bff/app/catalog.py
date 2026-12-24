@@ -76,11 +76,12 @@ def holds_every(p, kind):
 
 
 def holds_every_item(p):
-    """3f (CONTRACT.md 8 "Lab code"): whether the principal holds every item of every kind at any stage (holds_every for
-    each of releases.KINDS). A page's lab build carries every item's definition and the lab formulas, so it goes only to
-    a principal every catalog lists each of them to; one holding a lab item by its id or stage only is served the public
-    build (fail closed)."""
-    return all(holds_every(p, kind) for kind in releases.KINDS)
+    """3f (CONTRACT.md 8 "Lab code"): whether the principal holds every item of every kind a build carries at any stage
+    (holds_every for each of releases.BUILT_KINDS). A page's lab build carries every item's definition and the lab
+    formulas, so it goes only to a principal every catalog lists each of them to; one holding a lab item by its id or
+    stage only is served the public build (fail closed). The kinds served only to holders (the data sets) are in no build:
+    each is decided by the server at every request, so their stages do not shut a build (ERRORS M820)."""
+    return all(holds_every(p, kind) for kind in releases.BUILT_KINDS)
 
 
 def held(p, kind):

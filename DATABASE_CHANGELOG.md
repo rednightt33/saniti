@@ -1,5 +1,492 @@
 # Database changelog
 
+## 2026-12-19 — EXEC-REFINE-17DEC RF36: the Terminal's drawings per layout (migration 20261219_020), applied on the shared database
+
+The user 2026-12-19, register UD500: "A Gambar per layout" (each layout its own drawings per ticker; a new layout starts empty;
+"Save as" copies them; the drawings of today go to every layout that exists); UD502: "B: alert tetap pada gambar lama yang tidak
+terikat layout, dan tandanya hilang dari layout yang sudah mengubah gambar itu."; the deploy go: "Ok, once done kamu check
+yourself. Jika tidak ada yang perlu saya confirm, sync to main and deploy." ERRORS M990.
+
+- **`20261219_020_edge_bff_terminal_layout_drawings.sql`** (sha256 `05cc50d5253d2874bcad89ee086be9370cd80ba729d3a2dcc63110f33569a44c`):
+  a new table `edge_bff.terminal_layout_drawings` (owner_key, layout_id `^lay_[0-9a-f]{32}$`, ticker, set_id; drawings a JSON
+  list of at most 100,000 bytes, check `terminal_layout_drawings_size`; schema_version; revision; key (owner_key, layout_id,
+  ticker, set_id); foreign key `terminal_layout_drawings_layout` (layout_id, owner_key) to `terminal_layouts` ON DELETE CASCADE);
+  `terminal_layouts.drawings_inherit boolean NOT NULL DEFAULT true` (every layout saved before reads the per-ticker set until its
+  first save of it; no row rewritten); `terminal_layouts_layout_owner UNIQUE (layout_id, owner_key)` (the key the foreign key
+  names). `edge_bff_runtime` SELECT, INSERT, UPDATE, DELETE only, nothing for PUBLIC (the verify block refuses more); a second run
+  refused; rollback block in the file. `terminal_drawings` unchanged. No market data. Expand-only: the live site's code names
+  neither the table nor the column.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for the run
+  and removed, `VAR_REMOVED`):** DRYRUN `83f744fa` (body OK, rolled back), APPLY `4d2b4675`, `JOB_EXIT 0` each; parameters
+  `verification/refine17/round5-d/migration20261219_020{,_apply}.params.json`, logs `_dryrun.log` / `_apply.log`. The first try
+  stopped at the runner guard (`DEPLOYMENT_LIST_FAILED`, a transient read; the retry passed). Rehearsed first on a disposable
+  local PostgreSQL 16 (`apps/edge-bff/tests/test_layout_drawings.py`).
+- **Read back (the APPLY job's probes):** the table and its columns; `drawings_inherit` boolean, not null, default true, all 11
+  layouts true; both constraints validated, the foreign key `confdeltype` c; the runtime role's four grants; 11 layouts, 34
+  per-ticker sets, 0 layout sets. The beta and the live site answer `/ready` 200 after it. Not a large write (an empty table, a
+  catalog-only column). `APPLIED.sha256` has the line.
+- **Rollback:** a new forward migration with the file's rollback block (it deletes every drawing kept in a layout; the per-ticker
+  sets stay), after edge-bff runs code without the per-layout drawings.
+
+## 2026-12-19 — UD467: migration 20261219_010 (a firing held until the owner's schedule opens) applied on the shared database
+
+The user 2026-12-19: "A: dikirim saat bursa buka keesokan harinya" (register UD467, check round r2 D-03), for a Custom
+schedule "Pilihan 1, Custom ikut aturan A", then "Go, abis itu kamu ensure that it works.. then langsung deploy".
+
+- **`20261219_010_edge_bff_alert_deliver_at.sql`:** the column `edge_bff.alert_events.deliver_at` (timestamptz, nullable):
+  when a firing that read broker data while the owner's schedule was closed is sent (the schedule's next opening; set to
+  the moment it went once sent); the partial index `alert_events_deliver` (deliver_at) where it is set; the comment of
+  `sent` lists every status. Expand-only: code before it names its columns in every INSERT and reads no `deliver_at`.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/terminal_api/alerts/jobs/migration20261219_010{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `40cd11a6…`, `JOB_EXIT 0` (the first removal check of the DRYRUN read an empty variable list and retried).
+- **Read back (the APPLY job's probes):** `deliver_at` timestamp with time zone, nullable; the index
+  `alert_events_deliver ... WHERE (deliver_at IS NOT NULL)`; 0 log rows and 2 alerts (the admin's) on the shared database.
+
+## 2026-12-18 — EXEC-ALERT-LINE-GAP: migration 20261218_030 applied on the shared database
+
+The user 2026-12-18: "Deploy to beta", answering the question that named this migration (the line alerts: the column
+`edge_bff.alerts.line_alert`, Paid 5 of 25; the live site's older code reads neither).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `339526a5`, then APPLY `6b584ade`,
+  `verification/terminal_api/alerts/jobs/migration20261218_030{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `64122246…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** `line_alert` boolean, not null, default false; `terminal.line_alerts_max` 5 held
+  by `paid` (the one plan holding `terminal.alerts_max` 25); 81 capabilities; the 2 alerts held (the admin's) unchanged.
+
+## 2026-12-18 — EXEC-ALERT-LINE-GAP UD465: migration 20261218_030 (line alerts within the alerts held) — written, not applied
+
+The user 2026-12-18: "buka untuk semua pengguna ketika di live, maks 10 per users", "maksudnya 10 alerts", then "benar, tetap
+25 yang basic, maksimal 5 diantaranya jenis baru" (register UD465).
+
+- **`20261218_030_edge_bff_line_alerts.sql`:** the column `edge_bff.alerts.line_alert` (boolean, not null, default false;
+  written by edge-bff from the alert worker's reading: Above By / Below By, or bars and broker data in one alert) and the
+  capability `terminal.line_alerts_max` (limit, alerts), 5 on every plan that holds `terminal.alerts_max` (Paid); the
+  admin's `*` no row (the code's ceiling). Expand only; refuses a second run; code before it names its columns in every
+  INSERT and reads neither. Applied with the ALERT-LINE-GAP deploy, before the edge-bff that reads the column, with the
+  user's go (a DRYRUN then APPLY job, as `20261217_013`).
+- **Tested:** the edge-bff test database applies it (`tests/conftest.py`); `tests/test_alerts.py` (22),
+  `tests/test_plan_rights_snapshot.py` (`verification/records/plan_rights.json` rewritten), ACCESS_MATRIX.md.
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M2: migration 20261217_013 applied on the shared database
+
+The user 2026-12-17: "Go M2", answering the question that named this migration (the Alerts tab: Paid opens the page, a
+visitor and a Free account see the tab with the Sign in / upgrade box; the live site's older code reads none of it).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `dfce88f1`, then APPLY `5764d377`,
+  `verification/terminal_api/alerts/jobs/migration20261217_013{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `7e922776…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** `alerts.view` held by `paid` (the one plan holding `terminal.alerts`);
+  `alerts.teaser` by `free` (the default plan) and `guest`; 79 capabilities (77 before).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A8: migration 20261217_013 (the Alerts tab's rights) — written (applied in M2, above)
+
+The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters `main` released with the user's go) and
+"3A" (UD336: a visitor and a Free account see the tab with the Sign in / upgrade box).
+
+- **`20261217_013_edge_bff_alerts_tab.sql`:** the capabilities `alerts.view` (flag: the page opens) and `alerts.teaser`
+  (flag: the tab's lock page); `alerts.view` for every plan holding `terminal.alerts` (today Paid), `alerts.teaser` for the
+  visitors' and the default plan when they hold neither; derived from the rows, refuses a second run, verify block,
+  rollback in a comment. Expand-only: the live site's older code reads no new key.
+- **Tests:** the edge-bff test database loads it (`tests/conftest.py`); `test_tab_states.py`, `test_live_switch.py`,
+  `test_plan_catalog.py` (79 capabilities), `test_plan_rights_snapshot.py` (snapshot rewritten) on a local PostgreSQL 16;
+  `ACCESS_MATRIX.md` section 2 rewritten.
+- **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
+
+## 2026-12-18 — EXEC-CHART-PATTERNS PS-R3 (CP63): migration 20261218_020 applied on the shared database (15m)
+
+The user 2026-12-18: "Deploy semua ke beta" (the migration, `PATTERN_SCANS_KEEP` 16 on pattern-worker, the push of
+`main`).
+
+- **What:** the timeframe CHECK of `edge_bff.pattern_scan_results` and `edge_bff.pattern_scan_events` allows `15m` besides
+  `1D`, `4h` and `1h`. No row, column, index, role or grant changed. Expand-only: the live site's edge-bff writes 1D, 4h
+  and 1h only and runs on it unchanged.
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `c9468548` (`DRYRUN_BODY_OK`, rolled back), then APPLY `2870f3c1`,
+  `verification/pattern_scan/jobs/migration20261218_020{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `3fb6095c…`, `JOB_EXIT 0`; the line added to `database/migrations/APPLIED.sha256`. Postgres memory 0.28 GB after each.
+- **Read back (the APPLY job's probes):** both constraints `CHECK (timeframe = ANY (ARRAY['1D','4h','1h','15m']))`,
+  validated; rows unchanged (one result and one event each of 1D, 4h, 1h); `edge_bff_runtime` still holds SELECT, INSERT,
+  UPDATE, DELETE on both tables.
+
+## 2026-12-17 — EXEC-CHART-PATTERNS: migrations 20261217_020 and 20261217_021 applied on the shared database
+
+The user 2026-12-17: "4 langkah sekaligus." (the beta deploy: the M340 check, the backtest-worker upload, these two
+migrations, the push of `main`).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `c4a1a552`, then APPLY `a56c7953`,
+  `verification/pattern_scan/jobs/migration20261217_020_021{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `26dd70c6…` (020) and `e34bddf0…` (021), `JOB_EXIT 0`; both lines added to `database/migrations/APPLIED.sha256`.
+- **Read back (the APPLY job's probes):** `edge_bff.pattern_scan_results` and `pattern_scan_events` with their indexes and
+  sequences; `engine` NOT NULL default `''`; the unique key `pattern_scan_results_version` (timeframe, profile, data
+  version, engine); `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE on both; `pattern_scan.view` a flag without a
+  data scope, held by no plan; 80 capabilities (79 before).
+
+## 2026-12-17 — EXEC-CHART-PATTERNS CP58 A, CP60 B: migration 20261217_021 (the Pattern Scan capability) and 20261217_020 changed before it is applied — written, not applied
+
+The user 2026-12-17: "Setuju CP58 sampai CP61" (CP58 A: a capability `pattern_scan.view` held by no plan; CP60 B: a stored
+result keyed by the engine version too).
+
+- **`20261217_021_edge_bff_pattern_scan_capability.sql`:** one row in `edge_bff.capabilities`, `pattern_scan.view` (flag, no
+  data scope), held by no plan: the admin through `*`, and an account the admin gives it one by one. Expand only; refuses
+  a second run; the verify block checks that no plan holds it. `verification/records/plan_rights.json` and
+  `ACCESS_MATRIX.md` regenerated.
+- **`20261217_020_edge_bff_pattern_scan.sql`, changed while not applied anywhere** (AGENTS.md "History rules" forbid
+  editing an applied migration only): `pattern_scan_results.engine` is `NOT NULL DEFAULT ''` (a claim's is `''`, a finished
+  row's the engine version), and the unique key is (timeframe, profile, data version, engine), so a changed engine scans the
+  same data again (CONTRACT.md section 4, "An engine change").
+- **Tests:** the edge-bff test database loads both; `tests/test_pattern_scan.py` 23 of 23 (two new: a new engine makes the
+  stored results of the old one stale; Screen answers only from a result of the engine the worker reported last).
+- **Not applied:** both are steps of the deploy, with the user's go.
+
+## 2026-12-17 — EXEC-CHART-PATTERNS CP56, CP57: migration 20261217_020 (Pattern Scan's stored results and the port's events) — written, not applied
+
+The user 2026-12-17: CP55 "B — Worker hanya untuk halaman Pattern Scan"; CP56 "Hasil cron diterbitkan sebagai file yang
+dibaca halaman saat dibuka", "CP56 bagian 1", "Ok A" (also read as the go to build CP53 B, CP55 B, CP56 and CP57); CP57
+"both" (the port carries what a message to the person and a post others see need).
+
+- **`20261217_020_edge_bff_pattern_scan.sql`:** two new tables in `edge_bff`, used by `edge_bff_runtime` only
+  (`apps/edge-bff/app/pattern_scan.py`, `app/store.py` `purge_pattern_scan_events`):
+  `pattern_scan_results` (one row per timeframe, profile and data version, unique: the hourly scan's claim while
+  `running`, the finished scan when `done`, with when it finished, the publication it read, its newest bar, its counts
+  and the gzip bytes of the worker's one-timeframe result, at most 32 MiB; edge-bff keeps the newest two done rows of each
+  timeframe and profile) and `pattern_scan_events` (the port: one row per stored scan, the event as it is sent with the
+  patterns new since the previous scan, its delivery state; kept 90 days by the housekeeping). Indexes: the claim's
+  unique key, the newest done row per timeframe and profile, the events not yet delivered, the events' age. Expand only
+  (the live site's older code reads neither table); refuses a second run; the verify block checks the grants (and that
+  PUBLIC has none). The results are the publication's, never a person's: no owner column, nothing to delete with an
+  account.
+- **Catalogs:** operational schema `edge_bff`, as `alert_events` (20261217_010): no `Table_Catalog` or `Column_Catalog`
+  row (the catalogs cover the public data tables, DATABASE_CATALOG.md) and `DATABASE_SCHEMA.md` unchanged (it is
+  generated from schema `public`).
+- **Login:** `scripts/provision_edge_bff_login.py` knows the two tables and their sequences (`PATTERN_GRANTS`,
+  `PATTERN_SEQUENCES`), so provisioning the EDGE login keeps refusing any other reachable relation.
+- **Tests:** the edge-bff test database loads it (`apps/edge-bff/tests/conftest.py`); `tests/test_pattern_scan.py` (the
+  grants, the checks, the claim's unique key, the purge) and the provisioning tests pass on a local PostgreSQL 16.
+- **Not applied:** applying it on the shared database is a step of the deploy, with the user's go; until then edge-bff
+  answers Screen through the worker as before (no stored result: `NotStored`, logged `pattern_scan_store_unreadable`).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1, UD340 A: migration 20261217_012 (the alert-worker's terminal-api service account) applied
+
+The user 2026-12-17: "A" (UD340: the alert worker reads terminal-api with a service account of its own, as the other
+workers, UD132), answering the question that named this migration and the restart of terminal-api with a new key.
+
+- **`20261217_012_terminal_alert_worker_account.sql`:** one row `alert-worker@terminal.local` in `terminal.subscriber`
+  (kind `service`, active, expiring 2100-01-01, no usable password), as 20261206_100 did for the broker-pnl-worker.
+  Operational schema `terminal`: no catalog row, no schema change (DATABASE_SCHEMA.md unchanged). Expand-only;
+  idempotent. terminal-api maps `TERMINAL_SERVICE_KEY_ALERT_WORKER` to it; `apps/terminal-api/app/config.py`
+  `SERVICE_ACCOUNT_MIGRATIONS` names this file (`tests/test_api.py`, 217 passed).
+- **Jobs (orc-test-runner, as above):** DRYRUN and APPLY,
+  `verification/terminal_api/alerts/jobs/migration20261217_012{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `0090bb84…`, `JOB_EXIT 0`.
+- **Read back (the APPLY job's probe):** four service accounts, each active to 2100-01-01: alert-worker,
+  backtest-worker, broker-pnl-worker, screener-worker. From the private network (job `cad609ad`,
+  `verification/terminal_api/alerts/jobs/service_key_job.py`): terminal-api answered 200 to `GET /reference/brokers`
+  with the alert worker's key.
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS M1: migrations 20261217_010 and 20261217_011 applied on the shared database
+
+The user 2026-12-17: "Go M1", answering the question that named the two migrations first among the five steps of the
+beta deploy (they only add tables and rights; the live site's older code reads none of them).
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN `53fc6735`, then APPLY `5a33e2b0`,
+  `verification/terminal_api/alerts/jobs/migration20261217_010_011{,_apply}.params.json` and `_dryrun.log`/`_apply.log`;
+  sha256 `fc434f57…` (010) and `c18031db…` (011), both `JOB_EXIT 0`.
+- **Read back (the APPLY job's probes):** the tables `alerts`, `alert_events`, `alert_settings`; their ten indexes;
+  `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE on the three; the plan `paid` holds `terminal.alerts` true,
+  `terminal.alerts_max` 25, `terminal.alert_emails_day` 20; the visitors' and the default (Free) plan none; `admin`
+  holds `*`; 77 capabilities (74 before), 4 plans.
+- **Postgres memory after the jobs:** 1.67 GB (small writes; the cron drops the cache at :15 and :45).
+
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A3: migrations 20261217_010 (alerts, their log and settings) and 20261217_011 (the Terminal's alert rights) — written (applied in M1, above)
+
+The user 2026-12-17: "Go 1A 2A" (EXEC-TERMINAL-ALERTS); the rights: "Alert maksimal paid 25, di LIVE maks 25, unlimited di
+MAIN karna hanya nutuk admin", "1A" (every alert counted), "Ok limit 20 per hari / orang - ensure ini sifatnya variable
+jadi bisa kita adjust" (register UD324, UD336).
+
+- **`20261217_010_edge_bff_alerts.sql`:** three new tables in `edge_bff`, used by `edge_bff_runtime` only:
+  `alerts` (one row per alert, conditions jsonb of at most 5 and 20,000 bytes, its site, its worker state),
+  `alert_events` (the log, kept 90 days, no foreign key so a deleted alert's log stays) and `alert_settings` (one row
+  per owner). Indexes: the owner's list, the worker's feed of active alerts per (site, ticker, timeframe), the owner's
+  log and unread rows, the log's age for the purge, the owner's alert emails of a day. Expand only; refuses a second run;
+  the verify block checks the grants (and that PUBLIC has none).
+- **`20261217_011_edge_bff_alert_rights.sql`:** the capabilities `terminal.alerts` (flag), `terminal.alerts_max` (limit,
+  alerts) and `terminal.alert_emails_day` (limit, emails); every sold plan gets true, 25 and 20; the visitors' plan and
+  the default plan none; a plan holding `*` (the admin) no row, so the code's ceiling and no email limit. The Alerts
+  page's tab rights come with the page (A8). `verification/records/plan_rights.json` and `ACCESS_MATRIX.md` section 2
+  rewritten from the test database that loads both.
+- **Tests:** the edge-bff test database loads both (`apps/edge-bff/tests/conftest.py`); `test_plan_rights_snapshot.py`,
+  `test_tab_states.py`, `test_live_switch.py` pass on a local PostgreSQL 16.
+- **Applied:** 2026-12-17 with the user's "Go M1" (entry above); the live site's older code reads none of these tables or keys.
+
+## 2026-12-17 — EXEC-SYNC-15DES SY18: migration 20261216_050 (the hourly candle for visitors and Free, `live_hourly`) applied with the release
+
+The user 2026-12-17: "Deploy semua: push main, pindah live, migrasi 050". Applied after the live site moved to `6151225e`
+(where `live_hourly` is released), so no visitor or Free account held it while it was at preview.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261216_050{,_apply}.params.json` and `_dryrun.log`/`_apply.log`; sha256
+  `c1c9f4b4…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes):** `terminal.dataset` of the plan free `{"ids": ["price", "intraday",
+  "live_hourly"]}`, guest `{"ids": ["price", "live_hourly"]}`, paid `{"all": true}` (unchanged); 4 plans; 0 overrides of
+  `terminal.dataset` (the load test's were deleted by its job); 74 capabilities.
+- **From outside:** a visitor's hourly candle of BBCA answered 200 on the live site (RAILWAY_CHANGELOG.md this date).
+
+## 2026-12-17 — EXEC-SYNC-15DES SY17: the load test's account (rows of `edge_bff.users`, `identities`, overrides and audit; made and taken down by one job)
+
+The user 2026-12-17: "A" (run the load test on the live site now), then, while it ran: "jalankan skrg saja gakpapa, site
+kt belum ada yg pakai gak usah nunggu bursa close". The account is SY16 A ("Akun khusus uji beban").
+
+- **Job (orc-test-runner `8af7c48a`, `scripts/onboarding/loadtest_job.py`, `DATABASE_URL` set for the run and removed,
+  `VAR_REMOVED`):** one transaction made user 5 `loadtest_202612170112` (an address under `.invalid`, the default plan,
+  active, verified), its password identity (scrypt at edge-bff's cost; the password only in the job's memory), the test
+  mark (audit `account.test_mark`) and two overrides with a reason and an end two hours later (`terminal.dataset` the
+  default plan's ids plus `live`, `terminal.live_streams` 1000; audit `account.override` each).
+- **Taken down in the same job (one transaction, committed before the line was printed):** overrides deleted 2,
+  sessions revoked 1, the test mark removed, status `disabled`, each with its audit row. The user row, its identity and
+  the audit rows stay (an account is never deleted; the address is nobody's mailbox).
+- **Read back:** from the job's own transaction (the counts above). The read-only pgweb role has no right on `edge_bff`
+  tables, so no second reader; the overrides would have ended by themselves at 03:12 UTC.
+- **Result of the test:** RAILWAY_CHANGELOG.md this date.
+
+## 2026-12-17 — EXEC-SYNC-15DES SY15: migration 20261216_051 (the live-price streams an account holds, `terminal.live_streams`) applied
+
+The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the question that named this migration
+(it adds the right with 6 on every plan of accounts: nothing changes for anyone) before the code that reads it.
+
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed):** DRYRUN then APPLY, `verification/edge_multiuser/jobs/migration20261216_051{,_apply}.params.json`
+  and `_dryrun.log`/`_apply.log`; sha256 `e9ca78c2…` (APPLIED.sha256).
+- **Read back:** the limit `terminal.live_streams` (unit streams, "Live price streams"); rows free 6 and paid 6; guest and
+  admin none (a visitor streams nothing; the admin's `*` reads the code's default 6); 0 overrides; 74 capabilities.
+
+## 2026-12-17 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 applied (the staged read, the move guard, the catalog NULL rules); 89 stocks recomputed
+
+The user 2026-12-17: "Jalankan ketiganya".
+- **DRYRUN** (`verification/edge_algo/jobs/migration20261216_100_dryrun.log`): body and checks OK; the new definitions in place
+  (`ea_src`, `c_move_max`, the batch's bitmap read), `refresh_edge_algo` SECURITY DEFINER, the grants unchanged, the note check
+  with `move`, the catalog's NULL rules; a recompute of ATIC inside the rolled-back transaction gave 2018-06-25 `move`.
+- **APPLY** 2026-12-17 04:43 UTC, sha256 `d944c291…` (`APPLIED.sha256`); the same probes read back. No user run before.
+- **Recompute:** terminal-publisher mode `edge_algo` with the 89 stocks that held a stored return beyond ±35 % (07:10-07:16 UTC):
+  149,852 sessions in 274 s at 2 GB. Read back: 0 returns beyond ±35 %, 142 sessions of 89 stocks `move`; 862 stocks,
+  1,379,936 day rows.
+- Not a large write beyond the 89 stocks; the cache dropped after it.
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW step 5: the first full build of `edge_algo_pick`, `edge_algo_member` and `edge_algo_day` on the shared database (a large write)
+
+The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalikan ke awal dan drop cache" (UD320).
+- **Source:** `Feature_05_Foreign_Domestic_Broker_Detail` (Regular board, 2016 to 2026-12-15), `Price_Stock_Indonesia_IDX`
+  (final daily closes), `idx_event_annotation` (corporate actions), the common stocks of `feature_09_universe()`; rule
+  version 1 of migration `20261215_100`. Writer: terminal-publisher mode `edge_algo` (deployment `b3d43083`,
+  `refresh_edge_algo(2026-12-15, 'full', NULL, <40 stocks>)` per batch, each its own transaction), 16:42-18:17 UTC.
+- **Time:** the first 40 stocks 40 minutes at 2 GB (the per-stock read waiting on the disk, ERRORS M822); the next 21
+  batches 2.5-3 minutes each with Postgres at 8 GB; 5,555 s for the refresh, 5,717 s for the run with its files.
+- **Read back (pgweb, 2026-12-16 18:19 UTC):** 862 stocks; `edge_algo_pick` 72,877 rows (25,794 `ok`), `edge_algo_member`
+  557,739, `edge_algo_day` 1,379,936 (through 2026-12-15); 350 MB with indexes (estimate was 0.6-0.8 GB). Marks: A3 10,412
+  sessions, A5 3,057, A4 854, A6 64,615, A7 2,472. The run's own count: 862 refreshed, 435 whose last pick is not
+  available (short history or fewer than 3 followers), 1,724 files (two parts a stock, 38.2 MB), no error.
+- **After:** the publisher back on `daily` (`b7f68fc6`); the cache dropped (6.39 → 0.34 GB, 18:21 UTC); the limit back to
+  2 GB and 4 vCPU on 2026-12-17 00:46-00:47 UTC (RAILWAY_CHANGELOG). Not yet checked: the beta's lab Terminal drawing the
+  lines with the admin's login (the user's), the large test (step 7, its own go).
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — APPLIED 2026-12-17 (entry above); the first full build ran with Postgres at 8 GB for a while (ERRORS M822, M823)
+
+The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
+running; A, the build's read changed for good).
+- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M823), while the
+  publisher's `edge_algo` run (deployment `b3d43083`, started 16:42 UTC) went on: its first 40 stocks took 40 minutes at
+  2 GB, the next batches about 3 minutes each. Back to 2 GB and the cache dropped after the run (entry to follow).
+- **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and
+  `edge_algo_ticker` with the definitions of `20261215_100` plus one change: the Regular rows of every stock read from its
+  first session are staged in one statement with index walks off (`ea_src`, a temp table of the transaction), and the
+  per-stock function reads its two broker reads from it; a stock not staged (the daily step, a correction) reads its own
+  rows with a bitmap scan from exactly the window its reads need, 79 sessions or 250 at a new month (2026-12-17, the
+  user: "perluas perbaikan A ke langkah harian juga"). No table, column, grant or catalog row changes (the functions'
+  names in `Table_Catalog.related_functions` stay). Tests: `apps/terminal-publisher/tests/test_edge_algo_sql.py` 17 passed
+  on a throwaway PostgreSQL 16. Its speed on dev is measured before the apply (2 GB, cache dropped); the apply waits for
+  the user's go.
+
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261215_100 (EDGE algo tables, functions and refresher role) applied on the shared database (expand only)
+
+The user 2026-12-16: "Terapkan migrasi", answering "Boleh saya terapkan migrasi EDGE algo di database dev sekarang?" (the
+first of the four EDGE algo steps, each with its own go: migration, publisher deploy, first full build, large test).
+
+- **Before (16:21 UTC, 23:21 WIB):** pgweb read: no `edge_algo_*` table, no role `edge_algo_refresher`, no catalog row;
+  the preflight's needs present (`Feature_05_Foreign_Domestic_Broker_Detail.buy_lots`/`sell_lots`,
+  `corporate_action_price_basis()`, `feature_09_universe()`, roles `terminal_market_reader`, `pgweb_reader`,
+  `terminal_publisher_login`; Feature 05 owned by `postgres`, the job's user). No deployment waiting or building
+  (edge-bff `00909eab`, screener-worker `fbe7b073`, the runner's last job ended). terminal-publisher runs code without
+  the EDGE algo step (its upload predates `cbdf6e02`), so nothing calls the new function.
+- **DRYRUN** job `3d9059e3` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): body
+  OK, its own preflight and `$check$` blocks passed, 15 probes; under `edge_algo_refresher`,
+  `refresh_edge_algo(2026-12-15, 'daily')` before any build returned 0 stocks in 1.2 s (nothing is built by the daily mode
+  before the first full build).
+- **APPLY** job `5af23d3c`, 2026-12-16 16:24-16:25 UTC (a first start at 16:24:17 stopped at the runner check with
+  `DEPLOYMENT_LIST_FAILED`, a transient answer of the Railway CLI: the same list read fine by hand seconds later; nothing
+  started). `DATABASE_URL` removed from the runner after each job (`VAR_REMOVED`). sha256 `b356fa6b…`
+  `20261215_100_edge_algo.sql` (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only, and pgweb):**
+  - `edge_algo_pick` 16 columns, `edge_algo_member` 9, `edge_algo_day` 34; 0 rows each; indexes: the three primary keys
+    and `edge_algo_day_basis_idx`;
+  - SELECT on the three tables: `terminal_market_reader`, `pgweb_reader` (and `terminal_publisher_login` through them);
+    none for `market_ai_sql_reader` (refused: "permission denied for table edge_algo_day") or PUBLIC; no role may write;
+  - EXECUTE: `refresh_edge_algo` (SECURITY DEFINER, owner `postgres`) only by `edge_algo_refresher`, held by
+    `terminal_publisher_login`; `terminal_market_reader` refused ("permission denied for function refresh_edge_algo");
+    `edge_algo_return_basis` and `edge_algo_tag` by the two readers; `edge_algo_ticker` by nobody but its owner;
+  - role `edge_algo_refresher` NOLOGIN, its one member `terminal_publisher_login`;
+  - catalog: 3 `Table_Catalog` rows (Derived, PARTIAL), 59 `Column_Catalog` rows;
+  - no user run (`edge_bff.jobs` 0, orc turns 0) before and after; no other client statement active.
+- **The sites after it:** the beta (`07f2d554`) and the live site (`37ef9a05`) answer `/ready` 200. The beta's lab
+  Terminal still answers EDGE algo "Not available" until the publisher with the EDGE algo step is deployed and the first
+  full build has run (each its own go). `scripts/provision_terminal_logins.py` accepts the publisher login's new role
+  (`optional_groups`, ERRORS M806).
+- Not a large write (empty tables; Postgres memory 0.34 GB before and after; no restart). `DATABASE_SCHEMA.md`: the three
+  tables are written by the daily schema refresh (`database-schema-docs.yml`, 18:17 UTC; a large read, ERRORS M350), not
+  by hand. Logs: `verification/edge_algo/jobs/migration20261215_100_{dryrun,apply}.log`.
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_052 (the Backtest for the admin only) and _053 (the default plan's intraday) applied with the promotion of `live`
+
+The user 2026-12-16, answering the question that named the promotion and these two migrations: "Ok, sync with main juga sebelum deploy."
+
+- **When:** after `live` moved to `2efd0af0` and edge-bff-live called its own terminal-api (`terminal-api-live`, which
+  runs the intraday-cut code), RAILWAY_CHANGELOG.md this date. No user run (`edge_jobs` 0, `orc_turns` 0).
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261215_052_053{,_apply}.params.json` and `_dryrun.log`/`_apply.log`.
+  sha256: `052` `28f71c4a…`, `053` `4db00018…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes, the same as the DRYRUN's):** no `backtest.*` row on the plans free, guest and paid
+  (the admin plan holds `*`); the 9 `backtest.*` capabilities kept; 0 overrides touched; 175 stored backtest jobs kept;
+  the default plan's `terminal.dataset` `{"ids": ["price", "intraday"]}`, the guest plan's `{"ids": ["price"]}`, Paid's
+  `{"all": true}`; 2 accounts.
+- **Not applied:** `20261215_054` (held until the user's go) and `20261215_100` (EDGE algo, another session's).
+
+## 2026-12-16 — EXEC-SYNC-15DES SY8: login `terminal_api_live_login` for the live site's own terminal-api (a role, no table changed)
+
+The user 2026-12-16: "Oke, proceed." (SY10: create the empty service `terminal-api-live` with its variables, and the
+database login `terminal_api_live_login`).
+
+- **How:** `scripts/provision_terminal_logins.py --only terminal_api_live_login` (`6a43a888`, ERRORS M797) run by
+  `scripts/onboarding/terminal_login_job.py` on orc-test-runner, job `12041323-f561-463e-9003-93b3f07ffed6`
+  (`verification/edge_multiuser/jobs/terminal_api_live_login.{params.json,log}`). The password is the service's
+  `TERMINAL_DB_PASSWORD`, given to the job as a Railway reference and removed after it. No other login was read or
+  changed; no migration (the terminal logins are provisioned by the script, as `terminal_api_login` on 2026-10-25).
+- **What:** `CREATE ROLE terminal_api_live_login LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+  CONNECTION LIMIT 20`; member of `terminal_runtime` and `terminal_market_reader`; `statement_timeout` 10s,
+  `lock_timeout` 2s, `idle_in_transaction_session_timeout` 15s, `search_path` as `terminal_api_login`'s.
+- **Verified:** the job signed in as the login (settings as above, the 13 base relations readable, a public table outside
+  its groups refused), VERDICT OK. Read back through pgweb (read-only): `terminal_api_live_login` and
+  `terminal_api_login` both limit 20, no elevated right, the same role settings; each reaches 40 relations and they
+  differ on 0; no session of the new login yet. Logins with a limit now total 102 of `max_connections` 500.
+- **Observed, not changed:** `search_path` of both terminal logins is stored as one quoted name
+  (`"terminal,pg_catalog"`), a schema that does not exist, so only `pg_catalog` is searched. Harmless today: every
+  table the API names carries its schema (`terminal.`, `public.`). Recorded in ERRORS M797.
+
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_050, _051 and _055 applied on the shared database (expand only)
+
+The user 2026-12-16, after the report that named the three steps waiting for a confirmation (apply the migrations,
+deploy to the beta, promote to live): "Ok migrasi, deploy dan promote."
+
+- **Before:** no deployment of another session waiting or building (`list-deployments`, 02:10 UTC); no user run
+  (`scripts/restart_postgres.py`: `edge_jobs` 0, `orc_turns` 0); `edge_bff.admin_notices` absent (pgweb catalog read);
+  the runner free (its last job ended `JOB_EXIT 0`).
+- **DRYRUN** job `e2ff3059` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): the
+  three bodies OK, each file's own `$verify$` block passed, 10 probes.
+- **APPLY** job `9c12025b`, 2026-12-16 about 02:19 UTC (between the pgweb read of 02:16 and the push of 02:22); `DATABASE_URL` removed from the runner after each job
+  (`VAR_REMOVED`). sha256: `37b2ca60…` `20261215_050_edge_bff_admin_notices.sql`, `2b993cf8…`
+  `20261215_051_edge_bff_tab_teasers.sql`, `e73f4e3a…` `20261215_055_edge_bff_terminal_multichart.sql`
+  (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only):**
+  - `edge_bff.admin_notices`: 10 columns as written, 0 rows; `edge_bff_runtime` holds DELETE, INSERT, SELECT, UPDATE and
+    reads it; nothing for PUBLIC;
+  - 11 `<tab>.teaser` flags for 11 `<tab>.view`; held by `free` and `guest` (`broker_pnl`, `corp_actions`,
+    `leaderboard`) and `paid` (`broker_pnl`);
+  - `terminal.multichart` (flag) and `terminal.charts_max` (limit, charts): `free` and `paid` true and 4; the visitors'
+    plan and `admin` (`*`) hold no row;
+  - plan rows now: admin 1, free 22, guest 14, paid 39; no account override names a new key; 2 accounts;
+  - the `backtest.*` rows are untouched (guest 1, free 1, paid 4): 052 is not applied.
+- **The sites after it:** the beta (`3fae4d05`) and the live site (`37ef9a05`) answer `/ready` 200; their code reads
+  none of the new keys or the table.
+- **Not applied:** `20261215_052` and `_053` (with the promotion of `live`, the user's answer to SY7), `_054` (held: the
+  user's own go).
+- Not a large write (Postgres memory 1.67 GB before and after; no restart). `DATABASE_SCHEMA.md` lists the schema
+  `public` only and does not change. Logs:
+  `verification/edge_multiuser/jobs/migration20261215_050_051_055_{dryrun,apply}.log`.
+
+## 2026-12-15 — EDGE plans: a tab's lock page becomes a right, the Backtest for the admin only (EXEC-SYNC-15DES step 3) — 051 and 055 APPLIED 2026-12-16 (entry above); 052, 053 and 054 WRITTEN, NOT APPLIED
+
+The user 2026-12-15: the access table per kind of user; Backtest "Remove kecuali tuk admin." and, for Paid, Free and
+visitors, "Fully gone"; Leaderboard "No, maksudnya follow my table" (a card for a visitor and Free, hidden for Paid and
+the admin); "Mulai bangun."
+
+- **Migrations (session branch only, applied to no shared database, 2026-12-15):**
+  - `20261215_051_edge_bff_tab_teasers.sql`, expand only: one flag `<tab>.teaser` for each of the 11 tabs with a
+    `<tab>.view` (derived from the catalog, not listed); plan rows that keep today's lock pages (guest and free:
+    `corp_actions.teaser`, `broker_pnl.teaser`; paid: `broker_pnl.teaser`) and add the Leaderboard's card
+    (`leaderboard.teaser` for the guest plan and the default plan); the description of `overview.example` and
+    `sector.example` (both are covers now). The older edge-bff on the live site does not read the new keys: nothing
+    changes there until the code of this commit runs.
+  - `20261215_052_edge_bff_backtest_admin_only.sql`, **a rights change, not expand only**: every `backtest.*` row of a
+    plan without `*` is deleted (guest and free `backtest.example`; paid `backtest.view`, `backtest.run`,
+    `backtest.queued_jobs`, `backtest.candle_pattern`). The capabilities, every account's own override and every stored
+    backtest stay. It takes effect on the next request of whichever edge-bff reads the database (the older live code
+    would show the Backtest's lock page to everyone but the admin), so it is applied **with the live promotion**
+    (EXEC-SYNC-15DES step 7), on the user's go.
+  - `20261215_053_edge_bff_default_plan_intraday.sql`, **a rights change**: the default plan's (`is_default`, today
+    `free`) `terminal.dataset` list gains `intraday` (`{"ids": ["price", "intraday"]}`); the visitor's plan is not
+    changed. With the older terminal-api the bars stay locked for a plan with a history limit, so nothing breaks;
+    with the terminal-api of this commit they open, cut to the plan's window. Applied **with the live promotion**, after
+    terminal-api runs this commit. Written, not applied.
+  - `20261215_054_edge_bff_terminal_next_stage_broker.sql`, **held, a rights change**: the visitor's plan and the default
+    plan gain the data set `broker` (Flow Timeline and Broker activity on the tickers and inside the window they already
+    hold; corporate actions stay locked). **Not applied with the promotion**: only on the user's own go for the
+    Terminal's next stage ("Sampai saya kasih go nanti"). Written, not applied; the tests keep it out of the plan
+    snapshot (`tests/conftest.py` `HELD_CHANGES`).
+  - `20261215_055_edge_bff_terminal_multichart.sql`, expand only (EXEC-TERMINAL-MULTICHART step 1.6; the user
+    2026-12-15: "free 4, paid 4", a visitor one chart): the flag `terminal.multichart` and the limit
+    `terminal.charts_max`; every plan of accounts (not the visitors' plan, not a plan that holds `*`: today `free` and
+    `paid`) gets the flag and 4. The older edge-bff on the live site reads neither key. With the edge-bff of this
+    commit `app/layouts.py` takes a layout's grid by these rights instead of by the site. It replaces the values
+    prepared on 2026-12-14 (UD241: free 1, guest 1, paid 4), never applied. Written, not applied.
+- **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
+  (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
+  lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).
+- **Verified so far:** on a disposable Postgres 16 only: `apps/edge-bff/tests/test_tab_states.py` (each plan against its
+  own rows on both sites; 052 applied, checked and taken back by its own rollback block; both refuse a second run),
+  `tests/test_plan_rights_snapshot.py` (`verification/records/plan_rights.json`, the source of `ACCESS_MATRIX.md`,
+  holds the rows after both migrations). The shared test database of the other tests leaves 052 out
+  (`tests/conftest.py` `RIGHTS_CHANGES`): they test the mechanics with a paid account that runs a backtest.
+- **Rollback:** the commented block at the end of each file (052 first, then 051 after edge-bff runs code that shows
+  the lock page of every released tab again).
+
+## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — APPLIED 2026-12-16 (entry above)
+
+The user 2026-12-15: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; "Both - agree
+alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
+
+- **Migration:** `20261215_050_edge_bff_admin_notices.sql`, on the session branch only. **Not applied to the shared
+  database** (2026-12-15): it is applied, with the user's go, before an edge-bff that carries this code is deployed,
+  because that code's readiness check reads the table (`app/store.py`). Expand-only: the live site's older code does not
+  read it.
+- **What it adds:** one table, `edge_bff.admin_notices` (one row per thing the admins are told: its kind, a unique key
+  per event such as `registration:<user id>` or `registration_digest:<date>`, the site, the account when there is one,
+  a small JSON payload of at most 1,024 bytes, how many emails were queued, and the Telegram delivery), two indexes
+  (undelivered rows, rows of one account) and the grants SELECT, INSERT, UPDATE, DELETE to `edge_bff_runtime`. A row of
+  a deleted account goes with it (cascade). No existing table, row or grant changes.
+- **Who reads and writes it:** only edge-bff (`app/notices.py`); not a public data table, so no `Table_Catalog` row
+  (schema `edge_bff`, as the support tables). `scripts/provision_edge_bff_login.py` lists it (`NOTICE_GRANTS`).
+- **Size and plans:** one row per registration and one per day; rows older than 90 days are deleted by the hourly
+  housekeeping. No large index, no plan measured (hundreds of rows).
+- **Verified so far:** on a disposable Postgres 16 only (`apps/edge-bff/tests/conftest.py` applies it;
+  `tests/test_notices.py` 10 tests, `tests/test_edge.py::test_provisioned_login_can_only_access_operational_schema`).
+  (Corrected 2026-12-16: `DATABASE_SCHEMA.md` lists the schema `public` only and holds no `edge_bff` table, so it
+  does not change with this migration.)
+- **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
+
 ## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED B3: migration 20261215_030 (schema `index_stage`) applied on dev
 
 The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=SHADOW, a second shadow round).

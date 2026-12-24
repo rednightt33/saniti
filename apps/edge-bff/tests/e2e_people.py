@@ -238,9 +238,10 @@ class FakeTerminalApi:
                             out[d] = {'files': [], 'data_through': None}
                     tf = body.get('timeframe')
                     if tf:
-                        # terminal-api: an asked intraday timeframe outside the plan, or under a history cap, is locked;
-                        # else this fake publishes none of it
-                        if caps is not None and (not caps.dataset_ok('intraday') or caps.history_days is not None):
+                        # terminal-api (main.py bundle): an asked intraday timeframe outside the plan is locked; under a
+                        # history cap it is a cut of the plan's window since EXEC-SYNC-15DES (ERRORS M771), not a lock.
+                        # This fake publishes no intraday bars, so a held timeframe has no files
+                        if caps is not None and not caps.dataset_ok('intraday'):
                             out['intraday'] = {'timeframe': tf, 'locked': True, 'capability': 'terminal.dataset:intraday'}
                         else:
                             out['intraday'] = {'timeframe': tf, 'files': []}
@@ -429,6 +430,33 @@ def admin_sign_in(page, live):
     page.get_by_role('button', name='Continue').click()
     page.get_by_placeholder('Ask a research question…').wait_for(timeout=15000)
     return uid
+
+
+# EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the shell's left menu and tab strip hide until the pointer rests at the
+# window's left or top edge, each with a pin kept by the browser (static/edge-app.js `room`, key edge-terminal-pins).
+# A test about something else that works the menu or the tabs while the Terminal shows pins both in its context with this
+# init script, which keeps the layout of every other page there; tests/test_terminal_room_browser.py checks the room itself.
+PINNED_ROOM = "try { localStorage.setItem('edge-terminal-pins', JSON.stringify({ menu: true, tabs: true })) } catch (e) {}"
+
+
+def reveal_menu(page, seconds=5):
+    """RF30: bring the left menu out as a person does on the Terminal (the pointer resting at the window's left edge, over
+    the Terminal's frame) before a click on it; nothing to do where the menu shows (another page, a pin, a phone)."""
+    page.wait_for_selector('.side-nav', state='attached', timeout=seconds * 1000)
+    if page.evaluate('() => document.documentElement.getAttribute("data-room-menu")') != 'hidden':
+        return
+    # a pointer resting still gets no event: while the Terminal's frame is still loading the first rest may go unread, so
+    # the pointer comes to the edge again, as a person's would, until the menu shows
+    for _ in range(seconds * 2):
+        page.mouse.move(400, 300)
+        page.mouse.move(1, 300)
+        try:
+            page.wait_for_function('() => document.documentElement.getAttribute("data-room-menu") !== "hidden"', timeout=500)
+            break
+        except Exception:  # noqa: BLE001 - not yet shown: once more
+            continue
+    assert page.evaluate('() => document.documentElement.getAttribute("data-room-menu")') != 'hidden', 'the menu did not show'
+    page.wait_for_timeout(260)                      # the slide in (static/index.html: transform .16s)
 
 
 def shell_navigate(page, path):

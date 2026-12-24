@@ -36,6 +36,7 @@
    dispatches on the entry's `compute`).
    Worker-side module (imports the Terminal's flow module); the page reads the entries from GET /catalog. */
 import { boardIndex, computeFlow, flowDefaults, investorIndex } from '../../../terminal/src/calc/flow.ts';
+import { listProblem, unknownBroker, unknownBrokerText } from '../../../shared/broker-entries.ts';
 import type { FlowContext, FlowOut, FlowRows, Num } from '../../../terminal/src/calc/flow.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { isIsoDate } from '../../../backtest/src/core/signals.ts';
@@ -67,6 +68,9 @@ export interface FlowBindContext {
       date, because the Backtest uses today's classification on every date (user decision 5, 2026-11-15). The Screener
       never sets it. */
   allDates?: boolean;
+  /** ERRORS M757 (A2-02): the published broker list's codes (terminal-api /reference/brokers), when the caller has it: a
+      list naming a broker outside it is refused, as the Backtest refuses it, instead of reading no rows (a value 0) */
+  brokers?: readonly string[];
 }
 
 /** The flow entry of a reference, or INVALID_CONDITION with the 48 ids. */
@@ -132,6 +136,12 @@ function checkParam(e: FlowRegistryEntry, p: FlowRegistryParam, v: unknown, f: s
     case 'brokers': {
       if (isToken(v, p)) return v as string;
       const lo = p.min ?? 0, hi = p.max ?? undefined;
+      /* EXEC-FL-UPDATE (UD267 = A): a list the registry marks `typed` may give each broker its investor type or name a
+         group (shared/broker-entries.ts); the rule, how to pass it and an example of each are in the refusal */
+      if (p.typed) { const why = listProblem(v, c => BROKER.test(c)); if (why) throw bad(why) }   // M757 (A2-03): a string as a typed list's rule too
+      if (p.typed && Array.isArray(v) && (v.length < lo || (hi !== undefined && v.length > hi)))
+        throw bad(`is a list of ${lo && hi !== undefined ? `${lo} to ${hi} ` : hi !== undefined ? `at most ${hi} ` : lo ? `at least ${lo} ` : ''}brokers or groups (right: ["AK:F", "BK:D"]; wrong: ${JSON.stringify(Array.from({ length: (hi ?? 1) + 1 }, (_, k) => `B${k}:F`))})`);
+      if (p.typed && Array.isArray(v)) { const why = listProblem(v, c => BROKER.test(c)); if (why) throw bad(why); return [...v] as string[] }
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string' || !BROKER.test(x)) || new Set(v).size !== v.length || v.length < lo || (hi !== undefined && v.length > hi))
         throw bad(`is ${typeof p.default === 'string' ? `${JSON.stringify(p.default)} or ` : ''}a list of ${lo && hi !== undefined ? `${lo} to ${hi} ` : hi !== undefined ? `at most ${hi} ` : lo ? `at least ${lo} ` : ''}broker codes, each once (right: ["YP", "AK"]; wrong: ["yp", "YP", "YP"])`);
       return [...v] as string[];
@@ -169,13 +179,57 @@ export function resolveFlowParams(e: FlowRegistryEntry, given: unknown, field: s
   // K1: a built-in baseline left out is capped to the window less the indicator's own window (derived, flowDepth)
   const base = specs.find(p => p.key === 'baseline' && p.kind === 'int');
   if (base && !Object.prototype.hasOwnProperty.call(g, 'baseline')) {
-    const o = output ?? e.default_output, d = indicatorDepth(e, o, out);
+    // (a Reference line's test: on its series, so the baseline is the one its card shows; EXEC-FL-SD-REF)
+    const o0 = output ?? e.default_output, o = e.outputs.find(x => x.key === o0)?.ref?.of ?? o0, d = indicatorDepth(e, o, out);
     if (d !== null && d > sessions) {
       const lowered = Math.max(base.min ?? 1, (out.baseline as number) - (d - sessions));
       if (lowered < (out.baseline as number)) out.baseline = lowered;
     }
   }
+  /* EXEC-FL-SD-REF: the Reference line's parameters are stated only while a line is chosen, each number only with its
+     own choice (a condition without a line keeps the form, and the hashes, it had before the line reached the Screener),
+     and a look-back left out is capped like the baseline, at its choice, to what the loaded window holds: in the
+     Screener's 60 sessions a Standard deviation of a one-session series over 59, over the whole history (the Backtest)
+     the registry's (UD282: 120). The page states the numbers of the chosen line (forms.ts flowRef), so a card computes
+     the number it shows. */
+  // (the test read, or the first one: a Sell line's test is capped on the Sell line)
+  const test = e.outputs.find(o => o.ref && o.key === output) ?? e.outputs.find(o => o.ref), line = specs.find(p => p.key === 'ref');
+  for (const p of specs) {
+    const choice = p.when?.ref;
+    if (!choice) continue;
+    if (!choice.includes(String(out.ref))) { delete out[p.key]; continue }
+    if (p.kind !== 'int' || !test || Object.prototype.hasOwnProperty.call(g, p.key)) continue;
+    const d = indicatorDepth(e, test.key, out);
+    if (d !== null && d > sessions) {
+      const lowered = Math.max(p.min ?? 1, (out[p.key] as number) - (d - sessions));
+      if (lowered < (out[p.key] as number)) out[p.key] = lowered;
+    }
+  }
+  if (line && out.ref === line.default) delete out.ref;
   return out;
+}
+/** The parameters a catalog opens a flow entry with (the worker's catalog and the page fixture's): its defaults resolved
+    at the loaded window and, EXEC-FL-SD-REF, each number of the Reference line at its own choice's (resolveFlowParams
+    with that choice: capped as a condition with that line reads it), so a card on a reference condition opens at the
+    number it computes. */
+export function catalogParams(e: FlowRegistryEntry, sessions: number): Record<string, FlowParamValue> {
+  const out = resolveFlowParams(e, undefined, 'catalog', sessions), line = e.params.find(p => p.key === 'ref' && p.condition);
+  if (!line) return out;
+  out.ref = line.default as FlowParamValue;
+  for (const v of (line.options || []).map(optionValue).filter(x => x !== line.default)) {
+    const at = resolveFlowParams(e, { ref: v }, 'catalog', sessions);
+    for (const p of e.params) if (p.when?.ref?.includes(v) && p.key in at) out[p.key] = at[p.key];
+  }
+  return out;
+}
+/** EXEC-FL-SD-REF: the sessions each choice of the Reference line reads at the catalog's numbers for it (the depth of the
+    entry's first reference test, indicatorDepth; null where the probe gives it no value): the page offers a reference
+    condition only where it fits the loaded window, and its hint counts from it. null without a Reference line. */
+export function refDepths(e: FlowRegistryEntry, sessions: number): Record<string, number | null> | null {
+  const test = e.outputs.find(o => o.ref), line = e.params.find(p => p.key === 'ref' && p.condition);
+  if (!test || !line) return null;
+  return Object.fromEntries((line.options || []).map(optionValue).filter(v => v !== line.default)
+    .map(v => [v, indicatorDepth(e, test.key, resolveFlowParams(e, { ref: v }, 'catalog', sessions))]));
 }
 
 /* ---- outputs -------------------------------------------------------------------------------------------------------- */
@@ -206,6 +260,14 @@ export function seriesKeyOf(e: FlowRegistryEntry, output: string, params: Record
   if (!e.outputs.some(o => o.key === output))
     throw new ScreenerError('INVALID_CONDITION', `${field}.output: ${JSON.stringify(output)} is not an output of ${e.id} ${e.name}; use one of ${e.outputs.map(o => o.key).join(', ')}.`, `${field}.output`, { allowed: e.outputs.map(o => o.key) });
   const produced = producedOutputs(e.id, params);
+  // EXEC-FL-SD-REF: a reference test is given only while the Reference line names a line (a band for `out`)
+  const rt = e.outputs.find(o => o.key === output)?.ref, line = e.params.find(p => p.key === 'ref');
+  if (!produced.includes(output) && rt && line) {
+    if (!produced.includes(rt.of)) seriesKeyOf(e, rt.of, params, field);   // its series is not drawn at all (a side): that refusal
+    const now = params.ref ?? line.default, all = (line.options || []).map(optionValue).filter(v => v !== line.default);
+    const ok = rt.test === 'out' ? all.filter(v => (line.bands || []).includes(v)) : all, f = `${field}.params.ref`;
+    throw new ScreenerError('INVALID_CONDITION', `${f}: ${e.id} ${e.name} gives no ${output} series while its Reference line is ${JSON.stringify(now)}: set params.ref to ${ok.map(v => JSON.stringify(v)).join(' or ')} (right: ${JSON.stringify(ok[0])}; wrong: ${JSON.stringify(now)}).`, f, { allowed: ok });
+  }
   if (!produced.includes(output)) {
     const side = e.params.find(p => p.key === 'side'), total = e.params.find(p => p.key === 'total' && p.kind === 'bool');
     const how = side && (output === 'buy' || output === 'sell') ? `set params.side to ${output} or both (it is ${JSON.stringify(params.side)}), or read output ${produced[0]}`
@@ -301,6 +363,12 @@ export interface TickerFlow {
   /** the caller's meter (the worker's cost model, QA unit B, QA4): the window's context is built through it, once per
       view, so its time is the context's own and not the flow series' that happens to build it first */
   meter?: { context<T>(build: () => T): T };
+  /** EXEC-ALERT-LINE-GAP decision 6: a value series reads, on every bar from its first value, the latest value published
+      up to it (the alert worker's readings, CalcMeta.carryFlow): on the bars after the window (the live bar) and on a
+      candle inside it whose value is empty (ERRORS T-07; check round r2 P-01: carried here, at the Flow series, so a
+      transform over it and the price, such as gap, reads the day's price against the line, not the day before's result).
+      The Screener and the Backtest never set it: a candle reads its own value there. */
+  carry?: boolean;
 }
 /** The candles of a ticker inside the window: bars [lo, lo + N) (found by date, cheap), and the FlowContext on them
     (built on the first computeFlow the memo does not answer). */
@@ -396,9 +464,15 @@ function presenceOf(t: TickerBars): { lo: number; out: FlowOut } {
   return { lo: fr.lo, out };
 }
 /** A series of the window's candles placed on the ticker's bars (null outside). */
-function aligned(n: number, lo: number, s: ArrayLike<Num> | undefined): Num[] {
+function aligned(n: number, lo: number, s: ArrayLike<Num> | undefined, carry = false): Num[] {
   const o: Num[] = new Array(n).fill(null);
   if (s) for (let k = 0; k < s.length; k++) o[lo + k] = s[k];
+  // TickerFlow.carry: from the first value on, an empty bar (inside the window, and every bar after it) reads the latest
+  // value published up to it
+  if (carry && s && s.length) {
+    let v: number | null = null;
+    for (let i = lo; i < n; i++) { const x = o[i]; if (typeof x === 'number' && Number.isFinite(x)) v = x; else if (v !== null) o[i] = v }
+  }
   return o;
 }
 
@@ -429,6 +503,9 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     if (!w.sessions) throw unavailable(FLOW_REASONS.none);
     if (!w.complete) throw unavailable(FLOW_REASONS.loading(w.sessions), 'FLOW_UNAVAILABLE');
     if (e.needs_classification && !w.classification && Object.values(params).some(v => typeof v === 'string' && v.startsWith('class:'))) throw unavailable(FLOW_REASONS.classification);
+    if (w.brokers?.length) { const known = new Set(w.brokers);
+      for (const q of e.params) if (q.kind === 'brokers') { const miss = unknownBroker(params[q.key], c => known.has(c));
+        if (miss) { const f = `${field}.params.${q.key}[${miss.index}]`; throw new ScreenerError('INVALID_CONDITION', unknownBrokerText(f, miss.code) + '.', f) } } }
     for (const q of e.params) {
       const v = params[q.key];
       if (q.kind === 'date' && typeof v === 'string' && v !== 'view' && (w.first === null || w.last === null || v < w.first || v > w.last))
@@ -452,9 +529,11 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     integer: kind === 'D' || kind === 'F' || kind === 'B',
     flowEntry: e, outputKind: kind, flowDepth: indicatorDepth(e, output, params), flowReads, flowFromStart, flowPriceSides: [],
     full: (t: TickerCalc) => {
-      if (reach !== undefined) { const { lo, s } = lazyOutOf(t, e, params, key, reach); return aligned(t.dates.length, lo, s) }
+      if (reach !== undefined) { const { lo, s } = lazyOutOf(t, e, params, key, reach); return aligned(t.dates.length, lo, s, !!t.flow!.carry) }
       const { lo, out } = flowOutOf(t, e, params);
-      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? currentOnly(t, lo, out[key]) : out[key]);
+      // EXEC-FL-SD-REF: a reference test reads the series' earlier values, which the point-in-time guard leaves missing, so
+      // it is missing too (as an operator over the history is)
+      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? (probed?.ref ? undefined : currentOnly(t, lo, out[key])) : out[key], !!t.flow!.carry);
     },
   };
 }

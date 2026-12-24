@@ -8,7 +8,8 @@ it. These tests read the pages' code and refuse the copies, so the next page or 
 - the expand window frame comes from shared/expand-window.ts: no page keeps the old frame classes;
 - no page CSS overrides the design system's field-focus tokens, and no focus rule of a typeable field or search box
   draws a dark border, an outline or a ring (rule 8);
-- no selected treemap tile draws a dark border (shadow only).
+- no selected treemap tile draws a dark border (shadow only);
+- a native checkbox, radio or range is the design system's ink one, never the browser's blue (EXEC-TERMINAL-REFINE R22).
 The Terminal is outside these rules except its search fields (the user: "Kolom cari saja"; design system rule 11).
 """
 import re
@@ -17,7 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard')
+PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard', 'pattern_scan', 'alerts')
 CANON = {'edge-canonical.css', 'spec-v1.2.css'}
 
 
@@ -114,3 +115,49 @@ def test_selected_treemap_tile_has_no_dark_border(page, css, sel):
     bad = [f'{s} {{{d.strip()[:80]}}}' for s, d in _rules(text) if re.search(sel, s)
            and re.search(r'stroke\s*:\s*var\(--text\)|0 0 0 \d(\.\d)?px var\(--text\)|border[^;]*var\(--text\)', d)]
     assert not bad, 'a selected treemap tile draws a dark border; the user: "tanpa tanda, tapi shadow saja":\n' + '\n'.join(bad)
+
+
+NATIVE = ('checkbox', 'radio', 'range')
+DRAWS = re.compile(r"""type\s*=\s*\\?["']?(checkbox|radio|range)\b""")
+IMPORT = re.compile(r"""(?:import|from)\s*['"](\.{1,2}/[^'"]+)['"]""")
+
+
+def _page_files(page):
+    """the page's own code and styles and every file of apps/edge-bff its code imports (a shared module, another page's
+    module, a shared style sheet), followed as Vite follows relative imports"""
+    seen, todo = set(), [p for p in _src(page, {'.ts', '.css'})]
+    while todo:
+        p = todo.pop()
+        if p in seen or not p.is_file() or 'node_modules' in p.parts:
+            continue
+        seen.add(p)
+        if p.suffix != '.ts':
+            continue
+        for rel in IMPORT.findall(p.read_text()):
+            q = (p.parent / rel).resolve()
+            for cand in (q, q.with_suffix('.ts') if not q.suffix else q, q / 'index.ts'):
+                if cand.is_file() and ROOT in cand.parents and cand.suffix in ('.ts', '.css'):
+                    todo.append(cand)
+                    break
+    return sorted(seen)
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_native_controls_are_ink(page):
+    """EXEC-TERMINAL-REFINE R22 (found by the wave-1 sub-agent S4 2026-12-15; the user 2026-12-16: "R22-R24 OK"; KNOWN SLOP
+    KS-06): the Screener's Flow multi-select drew the browser's blue checkbox (`.msel .mopt input{accent-color:var(--blue)}`)
+    where the design system's is ink (spec-v1.2.css: `accent-color:var(--text)`). Every accent-color the page's styles (and
+    the shared ones it imports) write is the ink, and every kind of native control its code draws (a checkbox, a radio, a
+    range) has a rule for every input of that kind (`input[type=checkbox]{accent-color:var(--text)}`): an input no rule
+    reaches takes the browser's blue. The probe (docs/known-slop/probe) measures the same in the browser."""
+    files = _page_files(page)
+    css = [p for p in files if p.suffix == '.css']
+    bad = [f'{p.relative_to(ROOT)}: {s} {{accent-color:{v.strip()}}}' for p in css for s, d in _rules(p.read_text())
+           for v in re.findall(r'accent-color\s*:\s*([^;}]+)', d) if v.strip() != 'var(--text)']
+    assert not bad, 'a native control takes another colour than the ink (design system: accent-color var(--text)):\n' + '\n'.join(bad)
+    drawn = {t for p in files if p.suffix == '.ts' for t in DRAWS.findall(p.read_text())}
+    ink = {t for p in css for s, d in _rules(p.read_text()) if re.search(r'accent-color\s*:\s*var\(--text\)', d)
+           for part in s.split(',') for t in NATIVE if re.fullmatch(rf"""input\[type=["']?{t}["']?\]""", part.strip())}
+    missing = sorted(drawn - ink)
+    assert not missing, (f'{page} draws a native {", ".join(missing)} that no rule gives the ink, so the browser draws it blue; '
+                         f'add input[type={missing[0]}]{{accent-color:var(--text)}} to the page style (spec-v1.2.css line 140)')

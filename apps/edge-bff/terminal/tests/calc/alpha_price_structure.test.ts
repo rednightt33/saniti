@@ -1,4 +1,4 @@
-// EXEC-ALPHA-INDICATORS (2026-12-06): the lab formula Alpha Bullish Price Structure (I61; the user's Pine v6 "Nic - HH
+// EXEC-ALPHA-INDICATORS (2026-12-06): the lab formula EDGE Bullish Price Structure (I61; the user's Pine v6 "Nic - HH
 // LL" plus the user's "B": the HH/HL/LH/LL class of each confirmed swing and the structure state) against a second
 // implementation written here with the Pine's own variable names, bar by bar; the classes and the structure by hand on a
 // built path; the Terminal's drawing (labels on the swing candles, never an output); and causality of every output.
@@ -62,7 +62,7 @@ function pine(B: ReturnType<typeof bars>, smiKLen = 14, smiDLen = 5, smiEmaLen =
   return { out, highs, lows, smi };
 }
 
-describe('I61 Alpha Bullish Price Structure', () => {
+describe('I61 EDGE Bullish Price Structure', () => {
   const B = bars(900);
   const got = F.alpha_price_structure(B, {});
   const want = pine(B);

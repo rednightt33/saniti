@@ -67,6 +67,8 @@ test('the catalog: the Terminal\'s flow indicators with their Terminal setup and
   assert.deepEqual(app.state().current!.desc.data.broker_window, { first: FIRST, last: LAST, sessions: 60, complete: true });
   assert.equal(Object.keys(app.state().current!.desc.brokerClasses).length, CLASSES.length, 'the classification of the reference file brokers');
   const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
+  // EXEC-TERMINAL-REFINE R9: the page's broker list carries each broker's class, the dot of its row in the picker
+  assert.deepEqual((cat.data.brokers as { code: string; cls?: string }[]).map(b => [b.code, b.cls]), CLASSES.map(r => [r[0], r[3]]));
   const flows = (cat.metrics as any[]).filter(m => m.kind === 'flow' && m.flow);
   // derived (step 3 of 2026-11-23, the lab Flow dry run): every generated flow entry (screener-registry.json `flows`: 48
   // of the Terminal's indicators and the Screener's fnet and ksei_net today), so a new or lab Flow indicator changes no
@@ -81,7 +83,12 @@ test('the catalog: the Terminal\'s flow indicators with their Terminal setup and
   assert.deepEqual([fl23.flow.outputs.map((o: any) => o.key), fl23.flow.depth, fl18.flow.depth, fl18.flow.params.find((p: any) => p.key === 'anchor_sessions')],
     [['value', 'count'], 20, 21, { key: 'anchor_sessions', label: 'Anchor: sessions before the evaluated candle', kind: 'int', default: 20, min: 1, max: 59, text: fl18.flow.params.find((p: any) => p.key === 'anchor_sessions').text, condition: true, screener: true }]);
   const fl24 = flows.find(m => m.id === 'FL24'), fl37 = flows.find(m => m.id === 'FL37');
-  assert.deepEqual([fl24.label, fl24.unit, fl24.params, fl24.flow.default_output, fl24.flow.depth, fl24.flow.sessions, fl24.flow.outputs], ['Top Brokers · %', '%', [], 'value', 10, 60, [{ key: 'value', kind: 'K' }]]);
+  // EXEC-FL-SD-REF: then the Reference line's tests (derived from its `ref` parameter, the generated entry's), the sessions
+  // each line reads at the catalog's numbers for it, and the Standard deviation's look-back capped to the window (K1)
+  const tests = (SCREENER_REGISTRY as { flows: { id: string; outputs: { key: string; kind: unknown; label?: string; ref?: unknown }[] }[] }).flows.find(f => f.id === 'FL24')!.outputs.filter(o => o.ref).map(({ key, kind, label, ref }) => ({ key, kind, label, ref }));
+  assert.deepEqual(tests.map(o => o.key), ['value_above', 'value_below', 'value_out']);
+  assert.deepEqual([fl24.label, fl24.unit, fl24.params, fl24.flow.default_output, fl24.flow.depth, fl24.flow.sessions, fl24.flow.outputs], ['Top Brokers · %', '%', [], 'value', 10, 60, [{ key: 'value', kind: 'K' }, ...tests]]);
+  assert.deepEqual([fl24.flow.ref_depth, fl24.flow.params.find((p: any) => p.key === 'ref_sd_len').default, fl24.flow.params.find((p: any) => p.key === 'ref').default], [{ avg: 29, pctl: 49, sd: 60 }, 50, 'off']);
   assert.deepEqual([fl37.flow.params.find((p: any) => p.key === 'baseline').default, fl37.flow.depth], [40, 60], 'the built-in baseline capped to the window less its own (K1)');
   // the limit is published with its rule and examples before a user meets it (the gate rule)
   const limit = (cat.limits as any[]).find(l => l.name === 'broker_depth');

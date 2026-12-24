@@ -6,7 +6,9 @@
 import type {
   ConditionDef, IndicatorRef, MetricRef, ParamMap, ParamValue, Side, Test, TestOp, ValueTest,
 } from './core/contract.ts';
-import { defaultParams, displayScale, flowSessions, flowSetupErrors, isDefP, LIST_SEP, listOf, OPLABEL, optionText, testTakes, type Entry, type Opt } from './entries.ts';
+import { defaultParams, displayScale, flowSessions, flowSetupErrors, formatOfOpt, isDefP, LIST_SEP, listOf, OPLABEL, optionText, shownParams, testTakes, whenHolds, withPins, type Entry, type Opt } from './entries.ts';
+import type { ValueFormat } from './format.ts';
+import { GAP_N, GAP_UNITS, type GapUnit } from '../../shared/alert-words.ts';   // EXEC-ALERT-LINE-GAP: the units and sessions the alert dialog offers
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
 import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
@@ -19,6 +21,10 @@ export interface Card {
   value: number | ''; value2: number | ''; within: number | '';
   second: ParamMap;            // the second instance's parameters (state_instance / event_instance)
   pick?: string;               // a category form's choice (Opt.pick): category keys or from>to changes joined by LIST_SEP
+  /** EXEC-ALERT-LINE-GAP step 6 (ALERT_LINE_GAP_MOCKUP box 4): a "Close above / below <line> by" card's unit of its amount
+      (the transform gap's `unit`: price, pct, sd; 'pct' unless chosen) and, in Std dev, the sessions of the spread (5 to
+      250, 20 unless chosen); set only on such a card (newCard), its amount in `value` */
+  gapUnit?: GapUnit; gapN?: number | '';
   label?: string;
   metric?: { item_id: string; name: string; params: ParamMap };   // a My metric link (prototype c.m / mName / mp)
   raw?: Test;                  // a raw card's wire test
@@ -55,27 +61,87 @@ export const syncMetric = (c: Card) => { if (c.metric && JSON.stringify(c.metric
 
 /** A new card on an entry, at its default test (the overlay's default_test) and default parameters. */
 export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> = {}): Card {
-  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !o.disabled) || e.opts[0];
+  // a Reference line condition only when asked for (EXEC-FL-SD-REF): an entry with no condition of its own opens without one
+  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !o.disabled && !o.pin) || e.opts.find(o => !o.pin);
   return {
-    id:newCardId(taken), on:true, entry:e.key, params:{ ...defaultParams(e), ...(over.params || {}) }, opt:opt?.key || '',
+    // EXEC-FL-SD-REF: a condition that pins a parameter (a Reference line condition) sets it (entries.ts withPins)
+    id:newCardId(taken), on:true, entry:e.key, params:withPins(e, { ...defaultParams(e), ...(over.params || {}) }, opt?.key), opt:opt?.key || '',
     value:over.value ?? e.def.value, value2:over.value2 ?? e.def.value2, within:over.within ?? e.def.within,
     second:{ ...defaultParams(e), ...(opt?.defaults ? pick(opt.defaults, e) : {}), ...(over.second || {}) },
     ...(opt?.pick ? { pick:over.pick ?? String(opt.pick.default ?? '') } : {}),
+    ...(opt?.form === 'gap' ? { gapUnit:over.gapUnit ?? GAP_UNIT_DEFAULT, gapN:over.gapN ?? GAP_N.default } : {}),
     ...(over.metric ? { metric:over.metric } : {}), ...(over.op ? { op:{ ...over.op, margs:{ ...over.op.margs } } } : {}),
     ...(over.tf ? { tf:over.tf } : {}),
   };
+}
+/* ---- EXEC-ALERT-LINE-GAP step 6 (ALERT_LINE_GAP_MOCKUP box 4, approved 2026-12-18: "aight G thats good"): "Close above
+   <line> by" and "Close below <line> by", on every line whose values are a price level (entries.ts gapOpts), are VALUE
+   tests of the shared grammar's transform gap: above by X is gap >= X, below by X is gap <= -X, the amount never negative
+   (the Terminal's alert dialog, alertModel.ts lineCondition, writes the same). ------------------------------------- */
+/** the unit a new gap card opens in (the alert dialog's, and the catalog's default of gap's `unit`) */
+export const GAP_UNIT_DEFAULT: GapUnit = 'pct';
+/** One field of a gap card, as the Screener's card, its Add a condition window, the results header's editor and the
+    Backtest's condition window draw it: "At least" the amount, its unit (Price, %, Std dev) and, only in Std dev, "Std
+    dev over" N sessions. `k` is the card's own key (value, gapUnit, gapN). */
+export interface GapField { k: 'value' | 'gapUnit' | 'gapN'; label: string; unit: string; v: number | string; def: number | string; options?: { v: string; t: string }[]; min?: number; max?: number; step: number | 'any' }
+export function gapFields(e: Entry, c: Card): GapField[] {
+  const unit = c.gapUnit ?? GAP_UNIT_DEFAULT;
+  return [
+    { k:'value', label:'At least', unit:'', v:c.value, def:e.def.value, min:0, step:'any' },
+    { k:'gapUnit', label:'Unit', unit:'', v:unit, def:GAP_UNIT_DEFAULT, options:GAP_UNITS.map(u => ({ v:u.v, t:u.t })), step:'any' },
+    ...(unit === 'sd' ? [{ k:'gapN' as const, label:'Std dev over', unit:'sessions', v:c.gapN ?? GAP_N.default, def:GAP_N.default, min:GAP_N.min, max:GAP_N.max, step:1 }] : []),
+  ];
+}
+/** a gap card's fields as they leave its condition: an option that is not gap holds none (a choice belongs to its
+    condition, as a category's); one that is keeps them, else the defaults */
+export function gapOfOpt(o: Opt | undefined, c: Pick<Card, 'gapUnit' | 'gapN'>): Pick<Card, 'gapUnit' | 'gapN'> {
+  return o?.form === 'gap' ? { gapUnit:c.gapUnit ?? GAP_UNIT_DEFAULT, gapN:c.gapN ?? GAP_N.default } : {};
+}
+/** The format of a card's cell value (cell-text.ts, the preview's summary): a gap card's in its unit (a price difference,
+    a signed percent, standard deviations), any other card's by its condition (entries.ts formatOfOpt). */
+export function formatOfCard(e: Entry | undefined, c: Card): ValueFormat {
+  const o = e ? optOf(e, c) : undefined;
+  if (o?.form !== 'gap') return formatOfOpt(e, o);
+  return c.gapUnit === 'price' ? 'price_change' : c.gapUnit === 'sd' ? 'fraction' : 'pct_signed';
+}
+/** The amount of a gap card in words: "3%", "150", "2 std dev (20 sessions)" (an intraday condition's words count bars,
+    condText) */
+function gapAmountText(c: Card): string {
+  const v = vtxt(c.value), u = c.gapUnit ?? GAP_UNIT_DEFAULT;
+  return u === 'pct' ? `${v}%` : u === 'sd' ? `${v} std dev (${vtxt(c.gapN)} sessions)` : v;
+}
+/** Whether an indicator's gap card reads its line at the session before, as its "Close above / below" condition compares
+    the close with it there (the output's price_compare_lag on that side: Donchian's bands, whose band of the session
+    includes its own high or low; entries.ts lineWords says "(prior session)"); the core's gap reads the line it is given,
+    so the card gives it lag(line, 1) */
+const gapLagged = (e: Entry, o: Opt): boolean => !!e.indicator?.outputs.find(x => x.key === o.output)?.price_compare_lag?.[o.op === 'gt' ? 'gt' : 'lt'];
+/** The VALUE test of a gap card on its line (an indicator's output or a flow indicator's): the price compared is the
+    close, the level the line is drawn against (entries.ts gapOpts reads comparable_with close); the sessions only in
+    Std dev (the catalog fills in a length the other units never read: transforms.ts argsRead) */
+function gapTest(o: Opt, c: Card, line: MetricRef, v: number): ValueTest {
+  const unit = c.gapUnit ?? GAP_UNIT_DEFAULT, above = o.op === 'gt';
+  return { kind:'value', metric:{ kind:'transform', fn:'gap', of:line, args:{ unit, base:'close', ...(unit === 'sd' ? { length:num(c.gapN) } : {}) } } as MetricRef,
+    op:above ? 'ge' : 'le', value:above || v === 0 ? v : -v };
 }
 /** the defaults of a form that are the second instance's parameters (keys that are entry parameters) */
 const pick = (d: Record<string, ParamValue>, e: Entry) => Object.fromEntries(Object.entries(d).filter(([k]) => e.params.some(p => p.key === k)));
 
 export const optOf = (e: Entry, c: Card): Opt | undefined => e.opts.find(o => o.key === c.opt);
+/** The outputs a card reads (its line, and the second line of its condition or measure), for entries.ts shownParams'
+    output-scoped parameters (EXEC-TERMINAL-ALERTS UD338 B'). */
+export function cardReads(e: Entry | undefined, c: Card): string[] {
+  if (!e) return [];
+  if (c.op) { const by = String(c.op.by ?? ''); return [c.op.output, ...(by.startsWith('out:') ? [by.slice(4)] : [])].filter(Boolean) }
+  const o = optOf(e, c);
+  return o ? [o.output, o.with_output].filter((x): x is string => !!x) : [];
+}
 /** The entry's registry defaults are offered (catalog default_offered; P17 a: false for I43, whose registry default
     anchor Session the screener does not offer, so its card has no Default chip and its params' `default` is the value a
     card opens with, not the registry default). Metrics and indicators of an older catalog without the field: true. */
 export const defaultOffered = (e: Entry | undefined) => (e?.indicator as { default_offered?: boolean } | undefined)?.default_offered !== false;
 /** Custom = some parameter differs from its default (the prototype's isCustom), or the registry defaults are not
     offered (P17 consequence: such a card is always Custom) */
-export const isCustom = (e: Entry, c: Card) => !defaultOffered(e) || e.params.some(p => !isDefP(p, c.params[p.key]));
+export const isCustom = (e: Entry, c: Card) => !defaultOffered(e) || e.params.some(p => !p.pinned && !isDefP(p, c.params[p.key]));   // a pinned one is the condition's (EXEC-FL-SD-REF)
 /** the parameters the wire needs: those that differ from the registry default (missing ones take it). Where the
     registry default is not offered (default_offered false) every parameter is sent, because a missing one would take
     the registry default the worker refuses (registry.ts resolveScreenerParams, P17 a). */
@@ -87,8 +153,19 @@ const changed = (e: Entry, p: ParamMap): ParamMap => Object.fromEntries(e.params
     or a date for an anchor, the select's value, the number. */
 export function flowRef(e: Entry, params: ParamMap, output: string): MetricRef {
   const out: Record<string, unknown> = {};
+  // UD306, UD308 (the Backtest page: a parameter with `filled`): the setup at which the worker fills a left-out number with
+  // `filled`: every other parameter the card shows at its default (a pinned one is its condition's; a `when` one does not
+  // move the window's cut)
+  const atDefaults = (k: string) => e.params.every(q => q.key === k || q.pinned || q.when || isDefP(q, params[q.key]));
   for (const p of e.params) {
-    const v = params[p.key]; if (isDefP(p, v)) continue;
+    const v = params[p.key];
+    // the Backtest page: a number the Screener's window lowers is left out only where the run fills in exactly it, so the
+    // number shown is the number run (a request saved before, left out, keeps its form)
+    if (p.filled !== undefined) { if (String(v) === String(p.filled) && atDefaults(p.key)) continue }
+    // EXEC-FL-SD-REF: a number shown with a choice (a Reference line's look-back) is stated while its choice is made, even
+    // at the catalog's default: the worker fills a left-out one at the Screener's window, which a Backtest card (the whole
+    // history) does not show
+    else if (isDefP(p, v) && !(p.when && whenHolds(p, params, e.params))) continue;
     out[p.key] = p.type === 'multi' || p.type === 'brokers' ? listOf(v) : p.type === 'date' ? (v === '' || v == null ? 'view' : v) : v;
   }
   return { kind:'flow', metric:e.key, output, ...(Object.keys(out).length ? { params:out } : {}) } as MetricRef;
@@ -160,7 +237,7 @@ export function cardErrors(e: Entry | undefined, c: Card, withinMax = 130): Reco
     // the worker's to judge, its refusal shown on the card)
     const sr = seriesOf(e, o.output || '', c.params), key = o.kind === 'event' ? 'cross' : o.between ? 'range' : 'value';
     if (!sr || !sr.drawn) out.op = sr?.why || 'Pick a condition.';
-    else if (o.form === 'state_level') { if (!sr.comparable) out.op = `${sr.label} is not a price level at this setup, so "${o.label}" is not offered; pick another condition or an operator.` }
+    else if (o.form === 'state_level' || o.form === 'gap') { if (!sr.comparable) out.op = `${sr.label} is not a price level at this setup, so "${o.label}" is not offered; pick another condition or an operator.` }
     else if (!testTakes(e.ops, key, sr.type, key === 'cross')) out.op = `${sr.label} ${e.ops?.types[sr.type!]?.words ?? 'does not take this test'} at this setup, so "${o.label}" is not offered; pick another condition or an operator.`;
     const S0 = flowSessions(e);
     if (o.within && S0 != null && Number.isInteger(num(c.within)) && num(c.within) > S0)
@@ -177,6 +254,16 @@ export function cardErrors(e: Entry | undefined, c: Card, withinMax = 130): Reco
     const w = num(c.within);
     if (!Number.isInteger(w) || w < 1 || w > withinMax) out.within = `Enter whole sessions from 1 to ${withinMax}.`;
   }
+  // a gap card (EXEC-ALERT-LINE-GAP): the amount is how far, never negative (the condition names the side), its unit one of
+  // the three, and the Std dev's sessions whole from 5 to 250 (the catalog's range of gap's length)
+  if (o.form === 'gap') {
+    if (Number.isFinite(num(c.value)) && num(c.value) < 0) out.value = `At least: enter how far from the line, 0 or more; "${o.label}" already says which side (right: 3; wrong: −3).`;
+    if (!GAP_UNITS.some(u => u.v === c.gapUnit)) out.gapUnit = `Unit: pick ${GAP_UNITS.map(u => u.t).join(', ')}.`;
+    else if (c.gapUnit === 'sd') {
+      const n = num(c.gapN);
+      if (!Number.isInteger(n) || n < GAP_N.min || n > GAP_N.max) out.gapN = `Std dev over: enter whole sessions from ${GAP_N.min} to ${GAP_N.max} (right: ${GAP_N.default}; wrong: ${GAP_N.min - 1}).`;
+    }
+  }
   return out;
 }
 
@@ -190,13 +277,17 @@ export function toWire(e: Entry | undefined, c: Card): ConditionDef {
   const scale = displayScale(o.unit), v = num(c.value, scale), v2 = num(c.value2, scale), within = Number(c.within);
   if (e.kind !== 'indicator') {
     const ref = e.flow ? flowRef(e, c.params, o.output!) : metricRef(e, c.params);
+    if (o.form === 'gap') return { ...base, test:gapTest(o, c, ref, v) };
     if (e.flow && o.form === 'state_level') return { ...base, test:{ kind:'state', lhs:{ kind:'price', field:(seriesOf(e, o.output!, c.params)?.comparable || 'close') as 'close' }, op:o.op as 'gt' | 'lt', rhs:ref } };
-    if (o.kind === 'value') return { ...base, test:{ kind:'value', metric:ref, op:o.op as ValueTest['op'], value:v, ...(o.between ? { value2:v2 } : {}) } };
+    // a fixed value: EXEC-FL-SD-REF's reference conditions, a 0/1 test read as > 0.5
+    if (o.kind === 'value') return { ...base, test:{ kind:'value', metric:ref, op:o.op as ValueTest['op'], value:o.value === 'fixed' ? Number(o.defaults.value ?? 0) : v, ...(o.between ? { value2:v2 } : {}) } };
     if (ref.kind === 'pattern') return { ...base, test:o.kind === 'state' ? { kind:'state', pattern:ref } : { kind:'event', signal:{ pattern:ref }, within } };
     if (o.kind === 'state') return { ...base, test:{ kind:'state', lhs:ref, op:o.op as 'gt' | 'lt', rhs:{ value:v } } };
     return { ...base, test:{ kind:'event', within, signal:{ lhs:ref, op:o.op as 'crosses_above' | 'crosses_below', rhs:{ value:v } } } };
   }
   const out = o.output!, me = ind(e, c.params, out), field = (e.indicator!.outputs.find(x => x.key === out)?.comparable_with || 'close') as 'close' | 'volume';
+  // the line as drawn: the core reads it at the session before where its comparison lag says so (ERRORS M950, condition.ts bindValue)
+  if (o.form === 'gap') return { ...base, test:gapTest(o, c, me, v) };
   // the category forms (EXEC-PINE-INDICATORS): VALUE in_categories(output) > 0.5; a change within N sessions is a window
   // "ever" over VALUE category_change(output) > 0.5 (the session before to the session itself, OR over the changes)
   if (o.pick && (o.form === 'state_category' || o.form === 'event_category_change')) {
@@ -335,15 +426,41 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
   }
   /** the flow indicator a reference names (P5c), when it is one of the catalog's */
   const flowEntryOf = (r: any): Entry | undefined => { const e = r?.kind === 'flow' && typeof r.metric === 'string' ? entries.get(r.metric) : undefined; return e?.flow ? e : undefined };
+  /** a gap card (EXEC-ALERT-LINE-GAP; toWire's gapTest): VALUE gap ge X (X >= 0) or le -X of an indicator's or a flow
+      indicator's line, of the close, in one of the three units, its sessions given only in Std dev (a length in another
+      unit only at its default, which the catalog fills in); any other shape stays a kept card */
+  const gapCard = (m: any): Card | null => {
+    // the card sends the line as drawn (the core reads it at the session before where its comparison lag says so, ERRORS
+    // M950); a written lag(line, 1) on such a side reads the same and opens the same card
+    const lagged = isTr(m.of, 'lag') && isInd(m.of.of) && m.of.args?.bars === 1 && Object.keys(m.of.args).length === 1, line = lagged ? m.of.of : m.of;
+    const fe = flowEntryOf(line), e = fe ?? (isInd(line) ? entries.get(line.indicator) : undefined);
+    const above = t.op === 'ge', a = (m.args ?? {}) as Record<string, unknown>, unit = (a.unit ?? GAP_UNIT_DEFAULT) as GapUnit, n = a.length ?? GAP_N.default;
+    if (!e || (!above && t.op !== 'le') || typeof t.value !== 'number' || (above ? t.value < 0 : t.value > 0)) return null;
+    if (Object.keys(a).some(k => k !== 'unit' && k !== 'base' && k !== 'length') || !GAP_UNITS.some(u => u.v === unit) || (a.base ?? 'close') !== 'close') return null;
+    if (typeof n !== 'number' || (unit !== 'sd' && n !== GAP_N.default)) return null;
+    const params = fe ? flowParamsFromWire(fe, line.params) : full(e, line.params), output = fe ? line.output ?? fe.flow!.default_output : line.output;
+    if (!params || (fe && seriesOf(fe, output, params)?.comparable !== 'close')) return null;
+    const o = e.opts.find(x => x.form === 'gap' && x.output === output && x.op === (above ? 'gt' : 'lt') && !x.disabled);
+    return o && (!lagged || gapLagged(e, o)) ? { id:cd.id, on:cd.enabled !== false, entry:e.key, params, opt:o.key, value:above || t.value === 0 ? t.value : -t.value, value2:'', within:e.def.within,
+      second:full(e), gapUnit:unit, gapN:n, ...(cd.label ? { label:cd.label } : {}) } : null;
+  };
   try {
     if (t?.kind === 'value') {
       const m = t.metric;
       if (isInd(m)) { const e = entries.get(m.indicator); return (e && mk(e, 'value', m.output, t.op, m.params)) || raw() }
+      if (isTr(m, 'gap')) return gapCard(m) || raw();
       if ((isTr(m, 'pct_distance') || isTr(m, 'band_position')) && isInd(m.of)) {
         const e = entries.get(m.of.indicator); const form = m.fn === 'pct_distance' ? 'value_pct_distance' : 'value_band_position';
         return (e && mk(e, form, m.of.output, t.op, m.of.params)) || raw();
       }
       const fe = flowEntryOf(m);
+      // EXEC-FL-SD-REF: a reference test > 0.5 is the condition whose pin is the Reference line it was read with
+      const rt = fe && fe.flow!.outputs.find(x => x.key === m.output)?.ref;
+      if (fe && rt) {
+        const p = flowParamsFromWire(fe, m.params), o = p && fe.opts.find(x => x.pin && x.output === m.output && Object.entries(x.pin).every(([k, v]) => String(p[k]) === String(v)));
+        return p && o && t.op === o.op && t.value === Number(o.defaults.value) ? { id:cd.id, on:cd.enabled !== false, entry:fe.key, params:p, opt:o.key, value:'', value2:'',
+          within:fe.def.within, second:full(fe), ...(cd.label ? { label:cd.label } : {}) } : raw();
+      }
       if (fe) { const p = flowParamsFromWire(fe, m.params); return (p && mk(fe, 'metric', m.output ?? fe.flow!.default_output, t.op, p)) || raw() }
       const e = metricEntry(m);
       const p = e ? metricParams(e, m) : null;
@@ -404,8 +521,8 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
     numbers by their labels and its other settings only where they differ from the default (it has many: Top 3, Rolling
     days 10, Nego) */
 const pv = (e: Entry, c: Card) => e.flow
-  ? e.params.filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
-  : e.params.map(p => optionText(p, c.params[p.key])).join(', ');
+  ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
+  : e.params.filter(p => !p.of || p.of.some(k => cardReads(e, c).includes(k))).map(p => optionText(p, c.params[p.key])).join(', ');   // UD338 B': a scoped setting only where its line is read
 /** the card's name (a My metric's name, else the entry's label) */
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
 const vtxt = (v: number | '' | undefined) => v === '' || v == null ? '…' : String(v);
@@ -421,12 +538,15 @@ function condTextDaily(e: Entry | undefined, c: Card, tf: string): string {
   if (c.op && e.ops) { const p = pv(e, c); return `${cardName(e, c)}${p ? ` (${p})` : ''}: ${opText(e.ops, e, c.op, c.params)}` }
   const o = optOf(e, c); const p = pv(e, c), base = `${cardName(e, c)}${p ? ` (${p})` : ''}`;
   if (!o) return base;
-  // a flow indicator with several lines names the one the condition reads (Buy, Sell)
-  const line = e.flow && e.flow.outputs.length > 1 ? seriesOf(e, o.output || '', c.params)?.label : undefined;
+  // a flow indicator with several lines names the one the condition reads (Buy, Sell); a Reference line condition names
+  // it in its own words ("Buy above the Average line", EXEC-FL-SD-REF)
+  const line = e.flow && !o.pin && e.flow.outputs.filter(x => !x.ref).length > 1 ? seriesOf(e, o.output || '', c.params)?.label : undefined;
   const name = line ? `${base} · ${line}` : base;
   const u = displayUnit(o.unit), us = u === '%' || u === '×' ? u : u ? ' ' + u : '';
   const w = o.within ? ` · within ${vtxt(c.within)}${tf === 'daily' ? 'd' : ' bars'}` : '';
   if (o.pick) return `${name}: ${o.label} ${listOf(c.pick).length ? optionText(o.pick, c.pick) : '(none chosen)'}${w}`;
+  // ALERT_LINE_GAP_MOCKUP box 4: "Close above SMA by at least 2 std dev (20 sessions)", "Close below EMA by at least 3%"
+  if (o.form === 'gap') return `${name}: ${o.label} at least ${gapAmountText(c)}`;
   if (o.value !== 'input') return `${name}: ${o.label}${w}`;
   if (o.between) return `${name} ${vtxt(c.value)}–${vtxt(c.value2)}${us}`;
   if (o.kind === 'event' || o.kind === 'state') return `${name} ${o.label.toLowerCase()} ${vtxt(c.value)}${us}${w}`;
@@ -448,7 +568,7 @@ export function condRule(e: Entry | undefined, c: Card): string {
   return full.slice(pre.length).replace(/^(\s*·\s*)?:?\s*/, '').trim();
 }
 /** parameter summary (the prototype's paramSummary) */
-export const paramSummary = (e: Entry, p: ParamMap) => e.params.map(x => `${x.label || x.key} ${optionText(x, p[x.key])}${String(p[x.key]) !== String(x.default) ? ` (default ${optionText(x, x.default)})` : ''}`).join(' · ');
+export const paramSummary = (e: Entry, p: ParamMap) => shownParams(e, p).map(x => `${x.label || x.key} ${optionText(x, p[x.key])}${String(p[x.key]) !== String(x.default) ? ` (default ${optionText(x, x.default)})` : ''}`).join(' · ');
 /** the column header's short name and its parameter pill (the prototype's shortName, shortPv) */
 export const shortName = (e: Entry | undefined, c: Card) => {
   const base = c.metric?.name || (e ? e.short : cardName(e, c));
@@ -458,4 +578,4 @@ export const shortName = (e: Entry | undefined, c: Card) => {
 };
 /** the header's two lines (user 2026-11-08, option 2): the name, and the rule (an operator's measure and test) */
 export const shortParts = (e: Entry | undefined, c: Card) => ({ base:c.metric?.name || (e ? e.short : cardName(e, c)), rule:c.op && e?.ops ? opShort(e.ops, c.op, e) : '' });
-export const shortPv = (e: Entry | undefined, c: Card) => e ? e.params.filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';
+export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';

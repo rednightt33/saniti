@@ -1,0 +1,9 @@
+Starting Container
+OUT {"q": "live_streams_capability", "ms": 1, "part": 0, "rows": [["terminal.live_streams", "limit", "streams", "Live price streams"]]}
+OUT {"q": "live_streams_rows", "ms": 1, "part": 0, "rows": [["admin", false, null], ["free", false, "6"], ["guest", true, null], ["paid", false, "6"]]}
+OUT {"q": "overrides_touched", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "capabilities", "ms": 1, "part": 0, "rows": [[74]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG APPLY 20261216_051_edge_bff_live_streams.sql sha256=e9ca78c22a2fa5f58e37ac8aad197718d448aed9bcb7704e811291b4029d146d

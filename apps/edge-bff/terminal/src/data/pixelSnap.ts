@@ -1,5 +1,5 @@
 /* EXEC-PINE-INDICATORS checker V1-7 and its re-checks (wf_c2fe2424-bf4/terminal:NEW-1): a box drawn on a chart canvas in
-   media pixels (a label of Alpha Extract or Alpha Divergence, a broker's tag at a line's end) sits on whole pixels of
+   media pixels (a label of EDGE Extract or EDGE Divergence, a broker's tag at a line's end) sits on whole pixels of
    that canvas. Each axis has its own ratio, the canvas's bitmap size over its media size (a pane of a fractional height
    has a vertical ratio other than its horizontal one: 135 bitmap rows for 135.19 media px), and every edge is snapped:
    the left and top edges by their position, the width and height by their size, so the right and bottom edges land on

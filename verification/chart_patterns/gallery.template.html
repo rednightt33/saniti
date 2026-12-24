@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review flag putaran __ROUND__</title>
+<style>
+:root{--bg:#fafafa;--surface:#fff;--border:#eaeaea;--text:#171717;--text-2:#4d4d4d;--text-3:#6b6b6b;--green:#087f5b;--red:#d62839;--amber:#b45309;--blue:#0064d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}p{margin:4px 0;color:var(--text-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:14px}
+.hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.hd b{font-size:15px}.hd span{color:var(--text-3);font-size:12px}
+.seg{display:inline-flex;gap:2px;padding:2px;background:#f7f7f7;border-radius:8px;margin-left:auto}
+.seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12px;color:var(--text-2);cursor:pointer}
+.seg button.on{background:var(--text);color:#fff}.seg button:disabled{opacity:.4;cursor:not-allowed}
+.step{display:flex;gap:8px;margin-top:10px;font-size:12px}
+.step span{flex:1;padding:6px 10px;border-radius:8px;background:#f7f7f7;color:var(--text-3)}
+.step span.on{background:#eef4ff;color:var(--blue);font-weight:600}.step span.done{color:var(--text-2)}
+img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+.q{font-weight:600;margin-top:4px}.leg{font-size:12px;color:var(--text-3)}
+.ans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ans button{height:44px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--text-3);outline-offset:2px}
+.ans .y.on{background:var(--green);border-color:var(--green);color:#fff}.ans .n.on{background:var(--red);border-color:var(--red);color:#fff}.ans .u.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.nav{display:flex;align-items:center;gap:10px;margin-top:12px}.nav button{height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-weight:500;cursor:pointer}
+.nav button:disabled{opacity:.45;cursor:not-allowed}.nav button.big{height:40px;padding:0 18px;background:var(--text);border-color:var(--text);color:#fff;font-weight:600}
+#fin.done{border-color:var(--green);box-shadow:0 0 0 3px rgba(8,127,91,.12)}.nav .sp{flex:1}.prog{color:var(--text-3);font-size:12px}
+textarea{width:100%;height:110px;font:12px ui-monospace,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:8px;color:var(--text)}
+kbd{font:500 10.5px Inter,sans-serif;border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-3);background:#f7f7f7}
+</style></head><body><main>
+<h1>Review flag · putaran __ROUND__</h1>
+<p>__N__ gambar dari data harga nyata (tanpa nama saham, tanggal, atau harga). Tiap gambar dinilai <b>dua kali</b>.</p>
+<p class="leg">Garis biru putus-putus = tiang. Dua garis hitam = saluran flag. Titik biru = titik yang dipakai mesin. Segitiga ungu = candle breakout. Di langkah 2: garis putus-putus berwarna = target, abu-abu = invalidation. Sebagian gambar sengaja salah.</p>
+<div class="card"><div class="hd"><b id="t"></b><span id="k"></span><div class="seg" role="group" aria-label="Tampilan"><button id="vL">Dengan garis</button><button id="vP">Polos</button></div></div>
+<div class="step"><span id="s1">Langkah 1 · sampai candle breakout</span><span id="s2">Langkah 2 · sesudah breakout</span></div>
+<img id="im" alt="Chart kandidat flag">
+<div class="q" id="q"></div>
+<div class="ans"><button class="y" id="bY">Ya, layak <kbd>1</kbd></button><button class="n" id="bN">Bukan <kbd>2</kbd></button><button class="u" id="bU">Ragu <kbd>3</kbd></button></div>
+<div class="nav"><button id="pv">← Sebelumnya</button><span class="prog" id="pg"></span><span class="sp"></span><button id="nx">Berikutnya →</button></div></div>
+<div class="card" id="fin"><b id="finT">Jawaban Anda</b><p id="finP">Tidak perlu menyalin satu per satu. Semua jawaban terkumpul otomatis di kotak ini; setelah gambar terakhir, salin sekali lalu tempel ke chat.</p><textarea id="out" readonly aria-label="Semua jawaban, untuk disalin sekali"></textarea><div class="nav"><button id="cp" class="big">Salin semua jawaban</button><span class="prog" id="cs"></span></div></div>
+</main><script>
+const ITEMS=__ITEMS__,ROUND='__ROUND__',KEY='cp-r'+ROUND+'-answers-v2',OLD='cp-r'+ROUND+'-answers';
+let A={},i=0,step=1,view='lines';const $=id=>document.getElementById(id);
+try{A=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(OLD)||'{}');for(const k in o)if(!A[k])A[k]={a:o[k]}}catch(e){}   // the first gallery's answers are step 1
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
+const stepOf=it=>{const x=A[it.id]||{};return x.a&&!x.b?2:1};
+function show(){const it=ITEMS[i],x=A[it.id]||{};$('t').textContent='Gambar '+(i+1)+' dari '+ITEMS.length;$('k').textContent='Mesin menyebut: '+it.dir;
+ $('im').src='data:image/jpeg;base64,'+(step===2?it.formed:it[view]);
+ $('s1').className=step===1?'on':x.a?'done':'';$('s2').className=step===2?'on':x.b?'done':'';
+ $('s1').textContent='Langkah 1 · sampai candle breakout'+(x.a?' · '+({Y:'Ya',N:'Bukan',R:'Ragu'})[x.a]:'');$('s2').textContent='Langkah 2 · '+it.after+' candle sesudahnya'+(x.b?' · '+({Y:'Ya',N:'Bukan',R:'Ragu'})[x.b]:'');
+ $('q').textContent=step===1?'Sampai candle breakout saja: apakah ini flag yang layak?':'Sekarang dengan kelanjutannya: apakah ini flag yang layak (sudah jadi)?';
+ const cur=step===1?x.a:x.b;for(const [b,v] of [['bY','Y'],['bN','N'],['bU','R']])$(b).classList.toggle('on',cur===v);
+ $('vL').classList.toggle('on',step===1&&view==='lines');$('vP').classList.toggle('on',step===1&&view==='plain');$('vL').disabled=$('vP').disabled=step===2;
+ $('pv').disabled=i===0&&step===1;$('nx').disabled=i===ITEMS.length-1&&(step===2||!x.a);
+ const done=ITEMS.filter(z=>A[z.id]&&A[z.id].a&&A[z.id].b).length;$('pg').textContent=done+' dari '+ITEMS.length+' selesai (dua langkah)';
+ $('out').value='R'+ROUND+'b '+ITEMS.filter(z=>A[z.id]&&A[z.id].a).map(z=>z.id+'='+A[z.id].a+'/'+(A[z.id].b||'-')).join(' ');
+ const all=done===ITEMS.length;$('fin').classList.toggle('done',all);$('finT').textContent=all?'Selesai: '+ITEMS.length+' gambar dinilai':'Jawaban Anda';
+ $('finP').textContent=all?'Tekan "Salin semua jawaban", lalu tempel ke chat. Kalau tombolnya tidak bekerja, teks di kotak ini sudah terpilih: tekan Ctrl+C (Cmd+C di Mac).':'Tidak perlu menyalin satu per satu. Semua jawaban terkumpul otomatis di kotak ini; setelah gambar terakhir, salin sekali lalu tempel ke chat.'}
+function go(n,s){i=n;step=s;view='lines';show()}
+function finish(){show();if(ITEMS.every(z=>A[z.id]&&A[z.id].a&&A[z.id].b)){$('fin').scrollIntoView({behavior:'smooth',block:'center'});$('out').focus();$('out').select()}}
+function ans(v){const it=ITEMS[i];A[it.id]=A[it.id]||{};if(step===1){A[it.id].a=v;save();go(i,2)}else{A[it.id].b=v;save();if(i<ITEMS.length-1)go(i+1,stepOf(ITEMS[i+1]));else finish()}}
+$('bY').onclick=()=>ans('Y');$('bN').onclick=()=>ans('N');$('bU').onclick=()=>ans('R');
+$('pv').onclick=()=>{if(step===2)go(i,1);else if(i>0)go(i-1,A[ITEMS[i-1].id]&&A[ITEMS[i-1].id].a?2:1)};
+$('nx').onclick=()=>{const x=A[ITEMS[i].id]||{};if(step===1&&x.a)go(i,2);else if(i<ITEMS.length-1)go(i+1,stepOf(ITEMS[i+1]))};
+$('vL').onclick=()=>{view='lines';show()};$('vP').onclick=()=>{view='plain';show()};
+$('out').onclick=()=>$('out').select();
+$('cp').onclick=async()=>{const t=$('out');t.focus();t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e2){}}
+ $('cs').textContent=ok?'Tersalin. Tempel ke chat.':'Teks sudah terpilih: tekan Ctrl+C (Cmd+C di Mac), lalu tempel ke chat.'};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='1')ans('Y');if(e.key==='2')ans('N');if(e.key==='3')ans('R');if(e.key==='ArrowLeft')$('pv').click();if(e.key==='ArrowRight')$('nx').click()});
+const first=ITEMS.findIndex(z=>!(A[z.id]&&A[z.id].a&&A[z.id].b));go(first<0?0:first,first<0?1:stepOf(ITEMS[first]));
+</script></body></html>

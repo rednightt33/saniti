@@ -37,15 +37,16 @@
    Worker-side module (imports the backtest core through metrics.ts). */
 import type { Bars } from '../../../terminal/src/calc/indicators.ts';
 import type {
-  Cell, CellRemark, ConditionDef, FlowRef, MetricRef, NaReason, ParamMap, PatternRef, RankRef, ResolvedParams, Side, Test, TestKind, UniverseRow, ValueTest, WindowTest, XsectionRef,
+  Cell, CellRemark, ChannelTest, ConditionDef, FlowRef, MetricRef, NaReason, ParamMap, PatternRef, RankRef, ResolvedParams, Side, Test, TestKind, UniverseRow, ValueTest, WindowTest, XsectionRef,
 } from './contract.ts';
-import { WINDOW_MODES } from './contract.ts';
+import { CHANNEL_OPS, WINDOW_MODES } from './contract.ts';
+import { channel } from '../../../backtest/src/core/conditions.ts';
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG, appliesTo, metricSpec, resolveCatalogParams } from './catalog.ts';
 import type { MetricDefinition, MetricsCatalog } from './catalog.ts';
 import {
-  cellRemarkOf, compareAt, crossSignal, crossedDates, evaluateEvent, evaluateWindow, valuePasses, evaluateState, evaluateStatePattern, evaluateValue,
-  naReason, seriesLookbackStart, signalAt, toCell, viewOfSeries, viewOfTail,
+  cellRemarkOf, compareAt, crossSignal, crossedDates, evaluateChannel, evaluateEvent, evaluateWindow, valuePasses, evaluateState, evaluateStatePattern, evaluateValue,
+  lookbackSides, naReason, seriesLookbackStart, signalAt, toCell, viewOfSeries, viewOfTail,
 } from './evaluate.ts';
 import type { BarView, Evaluation, Operand, SessionOutcome } from './evaluate.ts';
 import { laggedSeries, missingInput, notSeriesRefusal, resolveSeries } from './metrics.ts';
@@ -74,6 +75,12 @@ export interface BindContext extends ParamOptions {
   flowLazy?: boolean;
   /** set by bindTest from the test when flowLazy (metrics.ts SeriesResolveContext) */
   flowReach?: number | null;
+  /** EXEC-TERMINAL-ALERTS A6 (the user 2026-12-17: the thirteen conditions on the indicators, the Alpha and the Flow
+      indicators): the test reads one stock, an alert's. The output-type rules of OPERATORS.md section 4 (typeAllows: no
+      value test on lots per transaction or a price level, no cross of lots against a fixed number, ...) keep a screen of
+      many stocks on one date comparable; on one stock they are the person's choice, so they are not applied. The
+      Screener and the Backtest never set it. */
+  oneStock?: boolean;
   /** where the test sits (metrics.ts TestPlace; bindWindow sets 'window' for its inner test, a metric filter's binding
       'filter'): a refusal of a reference that is not a series says how to pass there. Default a condition. */
   place?: TestPlace;
@@ -146,6 +153,20 @@ const isValueSide = (s: Side): s is { value: number } => isObj(s) && !('kind' in
     effective window of a recursive output, UD55, else lookbackStart), on the ticker's bars. */
 const startOf = (r: ResolvedSeries, tail: Tail, input: TickerInput, extra: number): number | null =>
   seriesLookbackStart(r, input.bars, tail.firstValid, input.at, extra);
+/** The first bar a series' value at input.at reads, null for the whole history (EXEC-ALERT-LINE-GAP open part a): the
+    earliest start over what the lookback rule reads of it (evaluate.ts lookbackSides): its own (startOf, on `tail`) and,
+    for a local operator, each series it reads over its sessions, on that series' own first value (a bar field: its one
+    bar and those sessions; `tail` is r's own, read through input.series when not given). gap in standard deviations over
+    N sessions of SMA(20) reads back N + 20 bars. */
+function readStart(r: ResolvedSeries, tail: Tail | undefined, input: TickerInput, extra: number): number | null {
+  let lo = Infinity;
+  for (const s of lookbackSides(r, extra)) {
+    const st = s.r.kind === 'price' ? input.at - s.extra : startOf(s.r, s.r === r && tail ? tail : input.series(s.r).tail, input, s.extra);
+    if (st === null) return null;
+    if (st < lo) lo = st;
+  }
+  return lo;
+}
 
 /** Reads a series for one ticker as a view; checks that the tail holds the bars an evaluation at `at` reads. A bar
     before the tail reads as missing, which is exact when the full series has no value before the tail (its firstValid
@@ -190,12 +211,14 @@ export function bindTest(id: string, test: Test, f: string, ctx: BindContext): B
 type RawBound = Omit<BoundCondition, 'readsFlow' | 'evaluateAt'>;
 /** The sessions a test reads beyond its series' own (K1, OPERATORS.md section 3): an event's within, a window's
     length (plus what its inner test reads). */
-const testSessions = (t: Test): number => t.kind === 'event' ? t.within : t.kind === 'window' ? t.length + testSessions(t.test) : 0;
+const testSessions = (t: Test): number => t.kind === 'event' ? t.within : t.kind === 'window' ? t.length + testSessions(t.test)
+  : t.kind === 'channel' ? +(t.op === 'enters' || t.op === 'exits') : 0;
 /** testSessions of a test not yet checked (a malformed one reads none; bindTestRaw refuses it). */
 const readSessions = (t: unknown): number => {
   if (!isObj(t)) return 0;
   const n = (v: unknown) => Number.isInteger(v) && (v as number) > 0 ? v as number : 0;
-  return t.kind === 'event' ? n(t.within) : t.kind === 'window' ? n(t.length) + readSessions(t.test) : 0;
+  return t.kind === 'event' ? n(t.within) : t.kind === 'window' ? n(t.length) + readSessions(t.test)
+    : t.kind === 'channel' ? +(t.op === 'enters' || t.op === 'exits') : 0;
 };
 /** The bar of a ticker's last candle with broker data on or before `at` (P10 a), from the broker-data series
     (flowmetrics.ts FLOW_PRESENCE); -1 when it has none in the window. */
@@ -258,10 +281,11 @@ function bindTestRaw(id: string, test: Test, f: string, ctx: BindContext): RawBo
     const sig = t.signal as unknown as Record<string, unknown>;
     if (!isObj(sig)) throw new ScreenerError('INVALID_CONDITION', `${f}.signal must be a cross or a pattern.`, `${f}.signal`);
     if ('pattern' in sig) return bindPattern(id, 'event', sig.pattern as PatternRef, within, `${f}.signal.pattern`, ctx);
-    return bindCompare(id, 'event', sig.lhs as Side, sig.op as 'crosses_above' | 'crosses_below', sig.rhs as Side, within, `${f}.signal`, ctx);
+    return bindCompare(id, 'event', sig.lhs as Side, sig.op as 'crosses_above' | 'crosses_below' | 'crosses', sig.rhs as Side, within, `${f}.signal`, ctx);
   }
+  if (t.kind === 'channel') return bindChannel(id, t, f, ctx);
   if (t.kind === 'window') return bindWindow(id, t, f, ctx);
-  throw new ScreenerError('INVALID_CONDITION', `${f}.kind must be value, state, event or window.`, `${f}.kind`, { allowed: ['value', 'state', 'event', 'window'] });
+  throw new ScreenerError('INVALID_CONDITION', `${f}.kind must be value, state, event, channel or window.`, `${f}.kind`, { allowed: ['value', 'state', 'event', 'channel', 'window'] });
 }
 
 function bindValue(id: string, t: ValueTest, f: string, ctx: BindContext, catalog: MetricsCatalog): RawBound {
@@ -308,13 +332,24 @@ function bindValue(id: string, t: ValueTest, f: string, ctx: BindContext, catalo
   }
   if (m.kind === 'rank') return bindRank(id, m as RankRef, t, f, ctx, catalog);
   if (m.kind === 'pattern') throw notSeriesRefusal(m, `${f}.metric`, { as: 'value' }, ctx.place, catalog);
-  const r = resolveSeries(m, `${f}.metric`, ctx);
+  const r0 = resolveSeries(m, `${f}.metric`, ctx);
+  /* EXEC-ALERT-LINE-GAP (ERRORS M950): a gap compares the price with its line, so it reads the line the way a STATE or
+     EVENT comparison of the price with that line does (bindCompare `lagged`): at the session before where the line's
+     compareLag says so for the test's direction (Donchian's bands, rolling_max of the high: a band that holds the
+     session's own high or low). Above By (gt, ge) reads compareLag.gt, Below By (lt, le) compareLag.lt; a range reads
+     the line as given. The definition keeps the line as given (the echo is the unlagged gap): every client sends the
+     plain line and the rule lives here once. */
+  const gapSide = m.kind === 'transform' && (m as { fn?: string }).fn === 'gap'
+    ? (t.op === 'gt' || t.op === 'ge' ? 'gt' : t.op === 'lt' || t.op === 'le' ? 'lt' : null) : null;
+  const gapOf = gapSide ? (m as { of?: MetricRef }).of : undefined;
+  const r = gapSide && isObj(gapOf) && resolveSeries(gapOf as MetricRef, `${f}.metric.of`, ctx).compareLag[gapSide] === 1
+    ? resolveSeries({ ...(m as object), of: { kind: 'transform', fn: 'lag', of: gapOf, args: { bars: 1 } } } as unknown as MetricRef, `${f}.metric`, ctx) : r0;
   // OPERATORS.md section 4 (operators 1 and 15 by the output type: not on lots per transaction or a price level; no
   // range on a 0/1 signal), then K7
-  typeAllows(r, t.op === 'between' || t.op === 'outside' ? 'range' : 'value', `${f}.op`);
+  typeAllows(r, t.op === 'between' || t.op === 'outside' ? 'range' : 'value', `${f}.op`, false, ctx);
   wholeOnly(r.integer === true, r.label, r.unit as string | null);
   return {
-    id, kind: 'value', test: testOf(r.ref), series: [r], xsection: null, universeAttr: null,
+    id, kind: 'value', test: testOf(r0.ref), series: [r], xsection: null, universeAttr: null,
     summary: summaryOf([{ kind: 'series', r }], r.label, r.unit, catalog),
     evaluate: input => {
       const { view, tail, source, windowStart } = read(input, r, 0);
@@ -330,7 +365,8 @@ const OPS = METRICS_CATALOG.operators;
 /** Refuses a test the operators block does not offer on the series' output type (tests[].not_on; not_against_value: a
     cross of lots per transaction against a fixed number), naming the series, its type and what it takes, with a right
     and a wrong example (AGENTS.md "Gates and evidence"). A series without a type takes every test. */
-function typeAllows(r: ResolvedSeries, key: 'value' | 'range' | 'cross' | 'rank', f: string, againstValue = false): void {
+function typeAllows(r: ResolvedSeries, key: 'value' | 'range' | 'cross' | 'rank', f: string, againstValue = false, ctx?: { oneStock?: boolean }): void {
+  if (ctx?.oneStock) return;                                       // EXEC-TERMINAL-ALERTS A6 (BindContext.oneStock)
   const type = outputType(r), spec = OPS.tests.find(x => x.key === key);
   if (!type || !spec) return;
   if (!(spec.not_on || []).includes(type) && !(againstValue && (spec.not_against_value || []).includes(type))) return;
@@ -352,7 +388,7 @@ function sameUnit(a: ResolvedSeries, b: ResolvedSeries, f: string): void {
     `second`): its not_on decides which output types a STATE between two series takes. */
 const SECOND = OPS.measures.find(m => m.second)?.fn;
 function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string, rhs: Side, within: number, f: string, ctx: BindContext): RawBound {
-  const ops = kind === 'state' ? ['gt', 'lt'] : ['crosses_above', 'crosses_below'];
+  const ops = kind === 'state' ? ['gt', 'lt'] : ['crosses_above', 'crosses_below', 'crosses'];
   if (!ops.includes(op)) throw new ScreenerError('INVALID_CONDITION', `${f}.op must be ${ops.join(' or ')}.`, `${f}.op`, { allowed: ops });
   if (!isObj(lhs) || !isObj(rhs)) throw new ScreenerError('INVALID_CONDITION', `${f}: lhs and rhs are both required.`, f);
   const L0 = bindSide(lhs, `${f}.lhs`, ctx, kind), R0 = bindSide(rhs, `${f}.rhs`, ctx, kind);
@@ -360,6 +396,11 @@ function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string,
   // reads the series' previous bar. The bar field's direction decides the lag: price gt / crosses_above x reads
   // x.compareLag.gt; with the bar field on the right (x gt price, i.e. price lt x) the direction turns over
   const isBar = (s: BoundSide) => s.kind === 'series' && s.r.kind === 'price';
+  // EXEC-TERMINAL-ALERTS A1: a cross either way has no single direction, so a level the bar field can only be compared
+  // with one bar late in one direction (Donchian's upper and lower: price_compare_lag) is refused, naming the fix
+  if (op === 'crosses') for (const [bar, other, side] of [[L0, R0, 'rhs'], [R0, L0, 'lhs']] as const)
+    if (isBar(bar) && other.kind === 'series' && !isBar(other) && (other.r.compareLag.gt === 1 || other.r.compareLag.lt === 1))
+      throw new ScreenerError('INVALID_CONDITION', `${f}.op: ${other.r.label} holds the bar's own high or low, so the price is compared with it one bar late, and the lag depends on the direction; "crosses" (either way) has none. Use crosses_above or crosses_below (right: close crosses above Donchian upper; wrong: close crosses Donchian upper).`, `${f}.op`, { allowed: ['crosses_above', 'crosses_below'], side });
   const up = op === 'gt' || op === 'crosses_above';
   const lagged = (s: BoundSide, d: 'gt' | 'lt', field: string): BoundSide => s.kind === 'series' && s.r.compareLag[d] === 1 ? { kind: 'series', r: laggedSeries(s.r, field, ctx) } : s;
   const L = isBar(R0) && !isBar(L0) ? lagged(L0, up ? 'lt' : 'gt', `${f}.lhs`) : L0;
@@ -371,15 +412,15 @@ function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string,
   // and 8: the same unit)
   if (L0.kind === 'series' && R0.kind === 'series' && (readsFlow(L0.r) || readsFlow(R0.r))) {
     sameUnit(L0.r, R0.r, `${f}.rhs`);
-    if (kind === 'event') for (const [s, side] of [[L0, 'lhs'], [R0, 'rhs']] as const) typeAllows(s.r, 'cross', `${f}.${side}`);
+    if (kind === 'event') for (const [s, side] of [[L0, 'lhs'], [R0, 'rhs']] as const) typeAllows(s.r, 'cross', `${f}.${side}`, false, ctx);
   } else for (const [s, other, side] of [[L0, R0, 'lhs'], [R0, L0, 'rhs']] as const)
-    if (s.kind === 'series' && other.kind === 'value') typeAllows(s.r, kind === 'event' ? 'cross' : 'value', `${f}.${side}`, kind === 'event');
+    if (s.kind === 'series' && other.kind === 'value') typeAllows(s.r, kind === 'event' ? 'cross' : 'value', `${f}.${side}`, kind === 'event', ctx);
   const sides = [L, R];
   const series = sides.flatMap(s => s.kind === 'series' ? [s.r] : []);
   const norm = (s: BoundSide): Side => s.kind === 'value' ? { value: s.value } : s.r.ref;
   const test: Test = kind === 'state'
     ? { kind: 'state', lhs: norm(L0), op: op as 'gt' | 'lt', rhs: norm(R0) }
-    : { kind: 'event', signal: { lhs: norm(L0), op: op as 'crosses_above' | 'crosses_below', rhs: norm(R0) }, within };
+    : { kind: 'event', signal: { lhs: norm(L0), op: op as 'crosses_above' | 'crosses_below' | 'crosses', rhs: norm(R0) }, within };
   // report 8.5: '<id>.<output>' for a level against the price (the example's condition b), '<lhs> x <rhs>' for two
   // references, the reference alone against a value
   const name = isBar(L0) && R0.kind === 'series' ? R0.r.label : isBar(R0) && L0.kind === 'series' ? L0.r.label
@@ -396,11 +437,54 @@ function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string,
       const lv = operand(0), rv = operand(1);
       const e = kind === 'state'
         ? evaluateState(lv, op as 'gt' | 'lt', rv, input.at)
-        : evaluateEvent(crossSignal(lv, op as 'crosses_above' | 'crosses_below', rv), within, ctx.withinMax, input.at, { lhs: lv, rhs: rv });
+        : evaluateEvent(crossSignal(lv, op as 'crosses_above' | 'crosses_below' | 'crosses', rv), within, ctx.withinMax, input.at, { lhs: lv, rhs: rv });
       const read2 = sides.flatMap((s, k) => s.kind === 'value' ? [] : [{ r: s.r, tail: reads[k]!.tail, extra: kind === 'event' ? within : 0, ws: reads[k]!.windowStart }]);
       // a bar field is the snapshot itself (never computed for a request), so only the other sides decide the source
       const source: SeriesSource = reads.every((x, k) => !x || x.source === 'precomputed' || (sides[k] as { r: ResolvedSeries }).r.kind === 'price') ? 'precomputed' : 'dynamic';
       return { cell: cellOf(id, e, input, unit, read2), source };
+    },
+  };
+}
+
+/** CHANNEL (EXEC-TERMINAL-ALERTS A1; contract.ts ChannelTest): `of` (a series) against upper and lower, each a series or
+    a value. The rules of a STATE comparison apply to each bound against `of` (bindCompare): a flow series and its bound
+    in the same unit, an output type the catalog offers a value or range test on, a level the bar field is compared with
+    one bar late read that way (upper as a level crossed upwards, lower as one crossed downwards). Both bounds constant
+    with upper below lower is refused (the channel would be read the other way round, which a typo never means). */
+function bindChannel(id: string, t: ChannelTest, f: string, ctx: BindContext): RawBound {
+  if (!(CHANNEL_OPS as readonly string[]).includes(t.op as string))
+    throw new ScreenerError('INVALID_CONDITION', `${f}.op must be one of ${CHANNEL_OPS.join(', ')}.`, `${f}.op`, { allowed: [...CHANNEL_OPS] });
+  if (!isObj(t.of) || isValueSide(t.of as unknown as Side)) throw new ScreenerError('INVALID_CONDITION', `${f}.of must be a series reference (the value tested against the channel), not a number.`, `${f}.of`);
+  if (!isObj(t.upper) || !isObj(t.lower)) throw new ScreenerError('INVALID_CONDITION', `${f}: upper and lower are both required (a series or {"value": number}).`, f);
+  const O = bindSide(t.of, `${f}.of`, ctx, 'state'), U0 = bindSide(t.upper, `${f}.upper`, ctx, 'state'), W0 = bindSide(t.lower, `${f}.lower`, ctx, 'state');
+  if (U0.kind === 'value' && W0.kind === 'value' && U0.value < W0.value)
+    throw new ScreenerError('INVALID_CONDITION', `${f}.upper (${U0.value}) must be at least lower (${W0.value}) (right: upper 120, lower 80; wrong: upper 80, lower 120).`, `${f}.upper`);
+  const isBar = (s: BoundSide) => s.kind === 'series' && s.r.kind === 'price';
+  const lagged = (s: BoundSide, d: 'gt' | 'lt', field: string): BoundSide => s.kind === 'series' && s.r.compareLag[d] === 1 ? { kind: 'series', r: laggedSeries(s.r, field, ctx) } : s;
+  const U = isBar(O) && !isBar(U0) ? lagged(U0, 'gt', `${f}.upper`) : U0;
+  const W = isBar(O) && !isBar(W0) ? lagged(W0, 'lt', `${f}.lower`) : W0;
+  if (O.kind === 'series') for (const [b, side] of [[U0, 'upper'], [W0, 'lower']] as const) {
+    if (b.kind === 'series' && (readsFlow(O.r) || readsFlow(b.r))) sameUnit(O.r, b.r, `${f}.${side}`);
+    else if (b.kind === 'series' && SECOND) { operatorTakes(SECOND, O.r, `${f}.of`); operatorTakes(SECOND, b.r, `${f}.${side}`) }
+    else if (b.kind === 'value') typeAllows(O.r, 'range', `${f}.of`, false, ctx);
+  }
+  const sides = [O, U, W];
+  const series = sides.flatMap(s => s.kind === 'series' ? [s.r] : []);
+  const norm = (s: BoundSide): Side => s.kind === 'value' ? { value: s.value } : s.r.ref;
+  const test: Test = { kind: 'channel', of: (O as { r: ResolvedSeries }).r.ref as MetricRef, op: t.op, upper: norm(U0), lower: norm(W0) };
+  const name = `${nameOf(O)} ${t.op} ${nameOf(U0)} to ${nameOf(W0)}`;
+  const unit = O.kind === 'series' && !isBar(O) ? O.r.unit : (U0.kind === 'series' ? U0.r.unit : W0.kind === 'series' ? W0.r.unit : null);
+  const reach = +(t.op === 'enters' || t.op === 'exits');
+  return {
+    id, kind: 'channel' as TestKind, test, series, xsection: null, universeAttr: null,
+    summary: summaryOf([O, U0, W0], name, unit as string | null, ctx.catalog ?? METRICS_CATALOG),
+    evaluate: input => {
+      const reads = sides.map(s => s.kind === 'value' ? null : read(input, s.r, reach));
+      const operand = (k: number): Operand => sides[k].kind === 'value' ? (sides[k] as { value: number }).value : reads[k]!.view;
+      const e = evaluateChannel(operand(0), t.op, operand(1), operand(2), input.at);
+      const read2 = sides.flatMap((s, k) => s.kind === 'value' ? [] : [{ r: s.r, tail: reads[k]!.tail, extra: reach, ws: reads[k]!.windowStart }]);
+      const source: SeriesSource = reads.every((x, k) => !x || x.source === 'precomputed' || (sides[k] as { r: ResolvedSeries }).r.kind === 'price') ? 'precomputed' : 'dynamic';
+      return { cell: cellOf(id, e, input, unit as string | null, read2), source };
     },
   };
 }
@@ -492,8 +576,8 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
   const it = t.test as unknown as Record<string, unknown>;
   // the inner test (OPERATORS.md 5, 9, 10: "an inner condition"): a value test, a state comparison or pattern, or an event
   // (a cross or a pattern) read on each session, i.e. within 1
-  if (!isObj(it) || (it.kind !== 'value' && it.kind !== 'state' && it.kind !== 'event'))
-    throw new ScreenerError('INVALID_CONDITION', `${f}.test must be a value test, a state test or an event with within 1 on the ticker's bars.`, `${f}.test`, { allowed: ['value', 'state', 'event'] });
+  if (!isObj(it) || (it.kind !== 'value' && it.kind !== 'state' && it.kind !== 'event' && it.kind !== 'channel'))
+    throw new ScreenerError('INVALID_CONDITION', `${f}.test must be a value test, a state test, a channel test or an event with within 1 on the ticker's bars.`, `${f}.test`, { allowed: ['value', 'state', 'event', 'channel'] });
   if (it.kind === 'event' && it.within !== 1)
     throw new ScreenerError('INVALID_CONDITION', `${f}.test.within must be 1 inside a window: the window counts the sessions on which the cross or pattern happened (right: crosses above 70 on 3 of the last 10 sessions = an event with within 1 in a window of 10; wrong: within 5 inside it).`, `${f}.test.within`);
   // an event inside a window is read one session at a time: bound with within_max 1, so its tail read reaches one bar back;
@@ -599,11 +683,11 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
   if (ex.length || lots.length) {
     const price: (number | null)[] = [], lot: number[] = [];
     for (const { r, tail, extra } of sides) {
-      if (!readsFlow(r)) { if (ex.length) price.push(startOf(r, tail, input, extra)); continue }
+      if (!readsFlow(r)) { if (ex.length) price.push(readStart(r, tail, input, extra)); continue }
       const reads = r.flowReads ?? FLOW_READS, s = flowStart(input, r, extra);
       if (reads.includes('lots')) lot.push(s);
       if (ex.length && reads.some(x => x !== 'lots')) price.push(s);
-      if (ex.length) for (const p of r.flowPriceSides ?? []) price.push(p.kind === 'price' ? at - extra : startOf(p, input.series(p).tail, input, extra));
+      if (ex.length) for (const p of r.flowPriceSides ?? []) price.push(readStart(p, undefined, input, extra));
     }
     mark = cellRemarkOf(crossedDates(price, input.dates, at, ex), crossedDates(lot, input.dates, at, lots));
   }
@@ -617,7 +701,7 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
     if (readsFlow(r)) continue;
     const start = laterStart(input, ws);
     if (start === undefined) continue;
-    const s0 = startOf(r, tail, input, extra);
+    const s0 = readStart(r, tail, input, extra);
     if (s0 === null || s0 < firstBarFrom(input, start)) { mark = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [onInputCalendar(input, start)] }; break }
   }
   return toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: unit as string | null, remark: mark.remark, remarkDates: mark.dates });
@@ -706,6 +790,13 @@ export function conditionSignal(b: BoundCondition, full: (r: ResolvedSeries) => 
     return out;
   }
   if (t.kind === 'window') return null;                             // bound windows carry b.window (above)
+  if (t.kind === 'channel') {
+    // EXEC-TERMINAL-ALERTS A1: the series sides in order (of, upper, lower; lagged where bound so), the core's channel()
+    const rs = [...b.series], view = (s: Side) => isValueSide(s) ? null : full(rs.shift()!) as ArrayLike<number | null>;
+    const a = view(t.of as unknown as Side), u = view(t.upper), l = view(t.lower);
+    const series = (x: ArrayLike<number | null> | null) => x ? Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? v : null) : null;
+    return channel(series(a)!, t.op, series(u), isValueSide(t.upper) ? t.upper.value : 0, series(l), isValueSide(t.lower) ? t.lower.value : 0, n);
+  }
   const sig = (t.kind === 'state' ? t : t.signal) as { lhs: Side; op: 'gt' | 'lt' | 'crosses_above' | 'crosses_below'; rhs: Side };
   const views: Operand[] = [], rs = [...b.series];                 // the series sides in order, lagged where bound so
   for (const s of [sig.lhs, sig.rhs]) views.push(isValueSide(s) ? s.value : viewOfSeries(full(rs.shift()!) as ArrayLike<number | null>));

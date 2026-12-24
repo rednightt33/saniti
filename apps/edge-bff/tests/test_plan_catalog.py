@@ -78,7 +78,12 @@ def test_the_default_plan_without_a_subscription(on, store):
         # Phase 3c (20261118_002): the free plan's Terminal quota limits (D6's numbers, an assumption the user may change)
         assert got['limits'] == {'terminal.tickers': ['BBCA'], 'terminal.history_days': 730, 'terminal.tickers_per_hour': 60,
                                  'terminal.tickers_per_day': 200, 'terminal.files_per_hour': 300,
-                                 'terminal.megabytes_per_day': 500}
+                                 'terminal.megabytes_per_day': 500,
+                                 # EXEC-TERMINAL-MULTICHART 1.6 (20261215_055; the user 2026-12-15: "free 4, paid 4")
+                                 'terminal.charts_max': 4,
+                                 # SY15 A (20261216_051): the live-price streams at once, the code's earlier 6
+                                 'terminal.live_streams': 6}
+        assert 'terminal.multichart' in flags
         assert header == got['version'] and header.startswith('db-')
 
 
@@ -334,7 +339,14 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # the 41 of 20261117_003, the 7 of Phase 3a (20261117_004), less the 4 families of the 3b follow-up (20261118_001),
     # plus the 4 Terminal quotas of Phase 3c (20261118_002), support.send of Phase 4 (20261122_001) and Sector Analysis's
     # sector.view and sector.example (20261126_050)
-    assert len(rows) == 60                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    # + one '<tab>.teaser' for each of the 11 tabs with a view (20261215_051, EXEC-SYNC-15DES step 3)
+    # + terminal.multichart and terminal.charts_max (20261215_055, EXEC-TERMINAL-MULTICHART step 1.6)
+    # + terminal.live_streams (20261216_051, EXEC-SYNC-15DES SY15 "Opsi A")
+    # + terminal.alerts, terminal.alerts_max, terminal.alert_emails_day (20261217_011, EXEC-TERMINAL-ALERTS)
+    # + alerts.view, alerts.teaser (20261217_013, EXEC-TERMINAL-ALERTS A8: the Alerts tab)
+    # + pattern_scan.view (20261217_021, EXEC-CHART-PATTERNS F3: the Pattern Scan tab; ERRORS M852, the two counts met on main)
+    # + terminal.line_alerts_max (20261218_030, EXEC-ALERT-LINE-GAP UD465; ERRORS M956: the count was left at 80)
+    assert len(rows) == 81                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
     # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,

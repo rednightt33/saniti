@@ -49,7 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { computeFlow } from '../../terminal/src/calc/flow.ts';
+import { REF_TESTS, computeFlow, isRefParam, refKeysOf } from '../../terminal/src/calc/flow.ts';
 import { probeMtf } from '../../terminal/src/calc/mtf.ts';
 import { probeContext, probeLength, scaledBars, scaledLots, turnedContext } from '../src/core/flowprobe.ts';
 import { computeEntry } from '../src/core/flowscreener.ts';
@@ -107,7 +107,7 @@ export const TEST_FORMS = {
   event_output: { ops: EVENT_OPS, with: true },
   event_instance: { ops: EVENT_OPS },
   event_vs_ma: { ops: EVENT_OPS, defaults: ['ma', 'length'] },
-  // EXEC-PINE-INDICATORS (the user 2026-11-23, Alpha KAMA "1a", "2a"): an output with categories (indRegistry outs[].
+  // EXEC-PINE-INDICATORS (the user 2026-11-23, EDGE KAMA "1a", "2a"): an output with categories (indRegistry outs[].
   // categories): in one of the chosen categories (transform in_categories), and changed from one category to another,
   // several changes joined by OR, within N sessions (transform category_change). `gt` is the form's one operator ("is").
   state_category: { ops: ['gt'], needs: 'categories', defaults: ['categories'] },
@@ -198,7 +198,7 @@ export const PROBE = Object.freeze({
     // break_every and measures the window at the user's `tolerance`. The factors span the actions in the data
     // (stockbit_corporate_action, 2026-11-26: splits up to 1:100, so the old prices up to 100 times the new; reverse
     // splits up to 100000:1, so down to 1e-5; RDTX's unrecorded 1:20 of 2026-11-24). Re-check round 3 (H3-1): every size
-    // the data holds, not a sample of them (a 10:1 or 20:1 reverse split held Alpha KAMA at its other sources longer than
+    // the data holds, not a sample of them (a 10:1 or 20:1 reverse split held EDGE KAMA at its other sources longer than
     // the 5:1 the set had): 1:100, 1:50, 1:25, 1:20, 1:10, 1:2, 2:1, 5:1, 10:1, 20:1, 25:1, 100000:1
     break_factors: Object.freeze([100, 50, 25, 20, 10, 2, 0.5, 0.2, 0.1, 0.05, 0.04, 1e-5]), break_every: 111,
     // H3-2: a break planted every real_every bars misses the worst position by a few bars (RSI 1-3 bars past its window
@@ -206,7 +206,7 @@ export const PROBE = Object.freeze({
     // never left unmarked inside it
     window_margin: 0.05,
     // and on the Terminal's real-price fixtures (apps/edge-bff/terminal/tests/calc/fixtures: a stock pinned at its floor
-    // for years, GOTO, holds a recursion such as Alpha KAMA's longer than any shape; H2-1): a break every real_every bars
+    // for years, GOTO, holds a recursion such as EDGE KAMA's longer than any shape; H2-1): a break every real_every bars
     // from real_from while real_margin bars follow it, the measure of tests/core/reach.test.mjs
     real_from: 60, real_every: 97, real_margin: 300,
   }),
@@ -289,7 +289,7 @@ export function scaleOf(s) { const v = finite(s).map(Math.abs).sort((a, b) => a 
 /** other[i] equals f(base[i]) on every bar from unit_from on where both are finite, the two have the same finite bars
     (on every bar), and there are at least min_common_bars such bars; equality within unit_tolerance x the larger
     magnitude. A unit is a property of the series once its start has decayed (ERRORS M555): a recursion that starts
-    from 0 rather than from the first price (the Pine `nz(x[1])` start, Alpha KAMA I58) is a price level that only reaches
+    from 0 rather than from the first price (the Pine `nz(x[1])` start, EDGE KAMA I58) is a price level that only reaches
     the shifted level after some hundred bars, so its values are compared on the second half of the fixture (bar 2000 of
     4000), where such a start has decayed below the tolerance. Every released output's unit is the same either way (the
     registry check of 2026-11-23). The scaled and shifted inputs
@@ -365,7 +365,7 @@ export function reachProbe(run, outputs) {
     history: 'recursive', the existing class whose lookback is the whole history and whose start's effect ends (a state
     the start left out is rebuilt by a later swing, compression or band exit), rather than 'cumulative' (a level that
     depends on the start forever, which the page notes as such). Its reach is not bounded by a parameter (the last swing
-    of Alpha Divergence can be a year old), and the contract has no window longer than the first valid bar. */
+    of EDGE Divergence can be a year old), and the contract has no window longer than the first valid bar. */
 export const reachClass = (cutClass, beyond) => cutClass === 'window' && beyond > 0 ? 'recursive' : cutClass;
 
 /* ---- the effective window (UD55; the user 2026-11-25, "3. Ok boleh": option (a) at 0.1 %; src/core/effective.ts) ----
@@ -379,7 +379,7 @@ export const reachClass = (cutClass, beyond) => cutClass === 'window' && beyond 
    0.1 % (EMA 20: 67 sessions on DEWI against 44), and the decay of a recursion is geometric, so a hundred times the
    tolerance covers a gap a hundred times larger. A price break is a larger gap than a cut, and a split far larger than
    1:2 a gap no margin bounds (re-check round 2, H2-1: a 1:20 split moved EMA, MACD and ADX past their window, a 5:1
-   reverse split on GOTO, pinned at its floor, held Alpha KAMA 688 moving bars against 140): so the probe also plants
+   reverse split on GOTO, pinned at its floor, held EDGE KAMA 688 moving bars against 140): so the probe also plants
    breaks of every size the data holds (PROBE.effective.break_factors) on the shapes and on the eight real-price
    fixtures, measured at the user's tolerance, and the window is the most moving bars any cut or break still differs
    on. The eight fixtures test both at 0.1 % at every measured setting (tests/core/reach.test.mjs). An
@@ -465,8 +465,16 @@ export function effectiveProbe(run, outputs, fieldsOf) {
     if (x.decay > r.decay) { r.decay = x.decay; r.decayAt = at }
     if (x.end > r.end) { r.end = x.end; r.endAt = at }
   };
-  E.shapes.forEach((shape, k) => {
-    const B = shapeFixture(shape, E.seed + k), full = run(B);
+  // the full histories first: an output whose values there are all whole numbers is 'discrete' (EFFECTIVE_REASONS: a
+  // whole-number value gets no window, whatever the cuts and breaks show), so when every output is whole on every shape
+  // and on every real fixture's own history the cuts and breaks are not run. They are the probe's cost (about 1,800 runs
+  // of the formula per configuration), which an expensive formula (the chart-pattern engine, about 0.26 s a run: ERRORS
+  // M837) cannot pay; the result is the same for every output of the committed registry (npm run registry:check). An
+  // output with one fractional value on any of them takes the whole probe, as before.
+  const shapes = E.shapes.map((shape, k) => { const B = shapeFixture(shape, E.seed + k); return { shape, k, B, full: run(B) } });
+  const wholeOn = fulls => outputs.every(o => { let n = 0; for (const f of fulls) for (const v of f[o]) if (isN(v)) { if (!Number.isInteger(v)) return false; n++ } return n > 0 });
+  if (wholeOn(shapes.map(x => x.full)) && wholeOn(REAL_BARS().map(({ bars }) => run(bars)))) return Object.fromEntries(outputs.map(o => [o, { bars: null, reason: 'discrete', at: null }]));
+  shapes.forEach(({ shape, B, full }) => {
     const mv = Object.fromEntries(outputs.map(o => [o, movingBars(B, fieldsOf(o))]));
     const tol = Object.fromEntries(outputs.map(o => [o, E.probe_tolerance * scaleOf(full[o])]));
     for (const o of outputs) for (const v of full[o]) if (isN(v)) { res[o].values++; if (!Number.isInteger(v)) res[o].whole = false }
@@ -1115,7 +1123,8 @@ const hasValue = out => Object.values(out).some(s => Array.isArray(s) && s.some(
     (flow.ts flowDefaults), so leaving it out changes no value either. */
 export function displayOnlyParams(r) {
   const defaults = Object.fromEntries(r.params.filter(p => p.default !== undefined).map(p => [p.key, p.default]));
-  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1);
+  // EXEC-FL-SD-REF: the reference line's parameters add the reference tests (refOutputsOf), so they are never display only
+  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1 && !isRefParam(p));
   const lists = r.params.filter(p => p.kind === 'multi' && choicesOf(p).length > 1).map(q => [q.key, [...choicesOf(q).map(o => [o]), choicesOf(q)]]);
   const others = [...choosers.map(q => [q.key, choicesOf(q)]), ...lists];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -1144,7 +1153,7 @@ export function displayOnlyParams(r) {
 function entryParams(r, sv, shared, W, problems) {
   const params = [], display = new Set(displayOnlyParams(r));
   for (const p of r.params) {
-    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": the reference lines, FL34's STD band)
+    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": FL34's STD band, the Plot and the reference line's contrast colour; EXEC-FL-SD-REF made the reference line's choice and numbers conditions)
     const rep = sv?.replace?.[p.key];
     if (rep === undefined) { params.push({ ...structuredClone(p), condition: !FLOW_DISPLAY_KINDS.includes(p.kind) && !display.has(p.key), ...(display.has(p.key) ? { display_only: true } : {}) }); continue }
     for (const x of rep) params.push(screenerParam(typeof x === 'string' ? shared[x] ?? { key: x } : x, W, `flow-kinds.json ${r.id}.screener`, problems));
@@ -1155,6 +1164,24 @@ function entryParams(r, sv, shared, W, problems) {
   for (const k of keys.filter((k, i) => keys.indexOf(k) !== i)) problems.push(`flow-kinds.json ${r.id}: parameter ${k} twice`);
   return params;
 }
+/* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"): where each series of an
+   indicator stands against its Reference line, the outputs computeFlow adds while a line is chosen (calc/flow.ts
+   withRefTests: `<series>_above`, `_below` and, for a band, `_out`), derived from the registry's `ref` parameter (its
+   choices, its `lines` words and its `bands`), never listed: a 0/1 signal (kind F) per test and series the line is drawn
+   for (calc/flow.ts refKeysOf), its words the line's, and `ref` naming the series and the test, which the page builds its
+   conditions from ("Above the Average line", "Outside the SD band"). */
+const REF_WORDS = { above: 'above the reference line', below: 'below the reference line', out: 'outside the reference band' };
+export function refOutputsOf(r, params, outKeys) {
+  const ref = params.find(p => p.key === 'ref' && p.condition && p.kind === 'select');
+  if (!ref) return [];
+  const bands = Array.isArray(ref.bands) ? ref.bands : [], multi = outKeys.length > 1;
+  const words = k => typeof r.draw?.[k]?.label === 'string' && r.draw[k].label ? r.draw[k].label : k[0].toUpperCase() + k.slice(1).replace(/_/g, ' ');
+  return refKeysOf(r.id).filter(k => outKeys.includes(k)).flatMap(k => REF_TESTS.filter(t => t !== 'out' || bands.length).map(t => {
+    const w = multi ? `${words(k)} ${REF_WORDS[t]}` : REF_WORDS[t];
+    return { key: `${k}_${t}`, kind: 'F', label: w[0].toUpperCase() + w.slice(1), ref: { of: k, test: t } };
+  }));
+}
+
 /** The Screener's flow entries (generated, never typed: P5_FLOW.md sections 2 and 3): one per FL of flowRegistry.json,
     with the registry's name, family, unit, place, tip and parameters as they are, the outputs with their kind from
     flow-kinds.json (a test fails, and this build stops, when an FL or an output has no row), the default output (the
@@ -1177,8 +1204,9 @@ export function flowEntries(reg, kinds) {
     if (!FLOW_COMPUTES.includes(compute)) problems.push(`${where} compute ${compute} is not one of ${FLOW_COMPUTES.join(', ')}`);
     return compute;
   };
-  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, the reference lines and
-     FL34's STD band) is drawn by the Terminal and not offered here, until a decision adds it with its kinds */
+  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, FL34's STD band) is drawn
+     by the Terminal and not offered here, until a decision adds it with its kinds (EXEC-FL-SD-REF added the reference
+     line's tests: refOutputsOf) */
   const flows = reg.indicators.filter(r => !r.terminal_only).map(r => {
     const row = rows[r.id];
     if (!row) { problems.push(`flow-kinds.json: ${r.id} ${r.name} has no row`); return null }
@@ -1193,7 +1221,8 @@ export function flowEntries(reg, kinds) {
       ...(Array.isArray(r.collections) && r.collections.length ? { collections: r.collections.map(String) } : {}),   // flowRegistry.json, as an indicator's
       // an output's words are the Terminal's own (flowRegistry draw[k].label: "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the
       // user 2026-12-06: "font FA harusnya CAPS."); an output the Terminal names nowhere keeps its key's words on the page
-      outputs: outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+      outputs: [...outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+        ...refOutputsOf(r, params, outKeys)],
       default_output: outKeys[0],
       params,
       adv_floor: !!row.adv_floor,
@@ -1248,7 +1277,9 @@ const basisDiffers = (a, b) => {
     window of one session, where a share or a concentration of one candle does not mix candles, is probed over several
     too. */
 export function basisContexts(e, compute = computeEntry) {
-  const cond = e.params.filter(p => p.condition && p.default !== undefined);
+  // EXEC-FL-SD-REF: the reference line's parameters stay at their defaults (they change no series the probe measures: a
+  // reference test reads what its series reads, basisReads)
+  const cond = e.params.filter(p => p.condition && p.default !== undefined && !isRefParam(p));
   const defaults = Object.fromEntries(cond.map(p => [p.key, structuredClone(p.default)]));
   for (const p of e.params) if (p.kind === 'date' && typeof defaults[p.key] === 'string') defaults[p.key] = 'view';
   const choosers = cond.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1).map(q => [q.key, choicesOf(q)]);
@@ -1281,6 +1312,13 @@ export function basisContexts(e, compute = computeEntry) {
     another). An entry never computed (compute none) gets none: null. */
 export function basisReads(e, compute = computeEntry) {
   if (e.compute === 'none') return null;
+  // EXEC-FL-SD-REF: a reference test (an output with `ref`) reads its series over the line's look-back, so it reads what
+  // that series reads, from where it reads it: measured on the series, given to the test
+  const tests = e.outputs.filter(o => o.ref);
+  if (tests.length) {
+    const own = basisReads({ ...e, outputs: e.outputs.filter(o => !o.ref) }, compute);
+    return own && { ...own, ...Object.fromEntries(tests.map(o => [o.key, structuredClone(own[o.ref.of])])) };
+  }
   const B = PROBE.basis, res = Object.fromEntries(e.outputs.map(o => [o.key, { reads: new Set(), told: false, whole: false }]));
   for (const values of basisContexts(e, compute)) {
     const P = probeLength(e.params, values), L = 2 * P + 2, t0 = P;
@@ -1425,6 +1463,9 @@ export async function build({ against = null } = {}) {
       const tp = ti.params.find(x => x.k === p.key);
       const q = { key: p.key, type: p.type, label: tp?.label ?? null, default: p.default };
       for (const k of ['min', 'max', 'step', 'options']) if (p[k] !== undefined) q[k] = p[k];
+      // EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): a setting that changes only some outputs
+      // (indRegistry `of`, the smoothing's), so a name or a card shows it only where one of them is read
+      if (Array.isArray(tp?.of)) q.of = tp.of.map(String);
       q.exclusive_min = false; q.integer = p.type === 'integer'; q.narrowing = [];
       const decided = ov.params?.[p.key];
       if (decided) {

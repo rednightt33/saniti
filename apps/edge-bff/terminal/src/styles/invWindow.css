@@ -1,0 +1,145 @@
+/* EXEC-FEATURE-ADD-17DEC FA6: the Broker inventory window (app/invWindow.ts), after the final mockup
+   (verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html) in the Terminal's tokens. */
+/* UD452 (the user 2026-12-18, "Fix all a-d mockup", ERRORS M923): the body as the mockup's: the line under the controls, the
+   chart and the line over the table from edge to edge; the rows 12 px in */
+.fw[data-win="inv"] .fw-body{padding:6px 0 0;overflow:hidden}
+.iw{flex:1;min-height:0;display:flex;flex-direction:column;font-size:12px;color:var(--text)}
+.iw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;padding:0 12px 2px}
+.iw-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 3px 0 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;
+  transition:opacity .12s,box-shadow .12s;white-space:nowrap}
+.iw-chip:hover{background:var(--hover)}
+.iw-chip b{font-weight:600}
+.iw-chip.lock{border-color:transparent;box-shadow:var(--sel-shadow)}                  /* C6a: a selected chip has no line, only the shadow */
+.iw-act .iw-chip:not(.on){opacity:.4}
+.iw-sw{display:inline-block;flex:none;width:11px;height:2px;background:var(--c)}
+.iw-sw.d{background:repeating-linear-gradient(90deg,var(--d) 0 4px,transparent 4px 7px);height:2px}
+.iw-am{display:inline-flex;width:13px;height:13px;color:var(--accent);flex:none}
+.iw-am svg{display:block;width:100%;height:100%}.iw-am circle{fill:var(--surface);stroke:currentColor;stroke-width:1.2}
+.iw-am path{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.iw-tag{font-size:10px;font-weight:500;color:var(--text-2);background:var(--sel);border-radius:4px;padding:0 5px;line-height:16px}
+.iw-side{border:0;font:inherit;font-size:10.5px;color:var(--text-2);background:var(--sel);border-radius:4px;padding:1px 5px;cursor:pointer;line-height:16px}
+.iw-side:hover,.iw-side[aria-expanded="true"]{background:var(--border);color:var(--text)}
+.iw-x,.iw-rm{border:0;background:none;color:var(--down);font:inherit;font-size:13px;line-height:1;width:18px;height:18px;border-radius:4px;cursor:pointer;display:inline-grid;place-items:center;flex:none}
+.iw-x:hover,.iw-rm:hover{background:color-mix(in srgb,var(--down) 10%,transparent)}
+.iw-add{height:24px;border:1px dashed var(--border-2);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;padding:0 8px;cursor:pointer;white-space:nowrap}
+.iw-add:hover,.iw-add[aria-expanded="true"]{border-color:var(--text-3);background:var(--hover)}
+.iw-btn{height:24px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;padding:0 8px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.iw-btn:hover{background:var(--hover)}
+.iw-btn[aria-pressed="true"]{background:var(--sel);border-color:transparent;box-shadow:var(--sel-shadow);font-weight:600}
+.iw-btn kbd{font:500 10.5px var(--sans);color:var(--text-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);line-height:14px}
+.iw-ctl{display:flex;align-items:center;gap:8px;flex:none;padding:6px 12px;border-bottom:1px solid var(--border)}
+.iw-ctl .iw-sel{height:24px;border-radius:6px;font-size:12px;padding:0 4px}   /* the mockup's .sel */
+.iw-ctl .seg{margin:0}
+/* the final mockup's segments (the user 2026-12-17, "1:1 dengan mockup"): a grey track, the chosen one raised white */
+.iw-ctl .seg{border:0;background:var(--sel);border-radius:6px;padding:2px;gap:0}
+.iw-ctl .seg button{height:auto;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:400;color:var(--text-3);line-height:1.45}
+.iw-ctl .seg button:hover{color:var(--text)}
+.iw-ctl .seg button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.iw-ctl .iw-tipsw{margin-left:auto}
+.iw-chart{position:relative;flex:none;user-select:none}
+.iw-chart.picking .iw-pane{cursor:col-resize}
+.iw-pane{position:relative;margin-left:20px}   /* LEFT in app/invWindow.ts: the "0" in this margin, outside the panes */
+.iw-z0{position:absolute;left:0;width:15px;text-align:right;font:10.5px/14px var(--sans);color:var(--text-3);pointer-events:none}.iw-z0[hidden]{display:none}
+.iw-pane[data-p="2"]>.zrs{display:none}
+.iw-svg{display:block}
+.iw-svg text{font:10.5px var(--sans);fill:var(--text-3)}
+.iw-svg .iw-ax{fill:var(--text-3);font-variant-numeric:tabular-nums}
+.iw-title rect{fill:var(--sel)}.iw-title text{fill:var(--text-2);font-weight:500}.iw-title .iw-tv{fill:var(--text);font-weight:600}
+.iw-area{fill:var(--text);fill-opacity:.08;stroke:none}
+.iw-close{fill:none;stroke:var(--text);stroke-width:1.3}
+.iw-wk{fill:none;stroke-width:1}.iw-wk.u{stroke:var(--up)}.iw-wk.d{stroke:var(--down)}.iw-bd.u{fill:var(--up)}.iw-bd.d{fill:var(--down)}   /* EXEC-REFINE-23DEC D22: the daily candles */
+.iw-ctl .seg button:disabled{opacity:.45;cursor:default}
+.iw-lastc{fill:var(--text)}.iw-svg .iw-lastt{fill:var(--surface);font-weight:600}
+.iw-grid{stroke:var(--sel)}.iw-zero{stroke:var(--border-2);stroke-dasharray:3 3}
+.iw-ln{fill:none;stroke-width:1.5;cursor:pointer;transition:stroke-opacity .12s}
+.iw-act .iw-ln{stroke-opacity:.15}.iw-act .iw-ln.on{stroke-opacity:1;stroke-width:2.4}
+.iw-lead{fill:none;stroke-opacity:.7}
+.iw-end{cursor:pointer}.iw-end text{font-weight:600}.iw-end .iw-btag{font-size:9.5px;font-weight:500;fill-opacity:.85}
+.iw-act .iw-end:not(.on){opacity:.3}
+.iw-band{fill:var(--blue);fill-opacity:.07}.iw-bedge{stroke:var(--blue);stroke-dasharray:3 3}
+.iw-plab rect{fill:var(--blue)}.iw-svg .iw-plab text{fill:#fff;font-weight:600}
+.iw-split{position:absolute;left:0;right:0;z-index:3;cursor:row-resize;touch-action:none}
+.iw-split::after{content:"";position:absolute;left:0;right:0;top:calc(4px + 9px);height:1px;background:var(--border)}
+.iw-split:hover::after,.iw-split.on::after{background:var(--text)}                     /* C19, T12: a 1 px black line, no shadow */
+.iw-tip{position:absolute;z-index:5;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--sel-shadow);padding:6px 8px;font-size:11px;min-width:150px}
+.iw-tip[hidden]{display:none}
+.iw-tip div{display:flex;gap:10px;justify-content:space-between;white-space:nowrap;line-height:17px;font-variant-numeric:tabular-nums}
+.iw-tip i{display:inline-block;width:8px;height:2px;margin-right:5px;vertical-align:middle}
+.iw-tip .iw-tip-h span{color:var(--text-2)}
+.iw-tip .up{color:var(--up)}.iw-tip .down{color:var(--down)}
+.iw-clear{position:absolute;top:1px;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.iw-clear:hover{background:var(--hover)}.iw-clear[hidden]{display:none}
+.iw-znote{flex:none;height:16px;font-size:11px;line-height:14px;color:var(--text-3);padding:2px 12px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* one line: the chart's height never follows the note */
+.iw-chrs{flex:none;height:9px;position:relative;cursor:row-resize;touch-action:none}
+.iw-chrs::after{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:var(--border)}
+.iw-chrs:hover::after,.iw-chrs.on::after{background:var(--text)}
+.iw-thead{display:flex;align-items:center;gap:8px;flex:none;padding:6px 12px 4px;font-size:11px;color:var(--text-3)}
+.iw-thead .iw-tt{color:var(--text);font-weight:600;font-size:12px}
+.iw-grow{flex:1}
+.iw-tog{border:0;background:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer;padding:0 6px 0 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.iw-tog .iw-chev{display:inline-block;transition:transform .15s;color:var(--text-3)}.iw-tog[aria-expanded="false"] .iw-chev{transform:rotate(-90deg)}
+.iw-sort{white-space:nowrap}.iw-sort[hidden]{display:none}
+.iw-tt,.iw-scope{white-space:nowrap}
+/* a phone (EXEC-REFINE-23DEC D14, D22; KS-01, KS-04): the control row in two lines, Line | Candle whole with the Tooltip switch at its
+   right; the table's title and dates on one line, its two buttons on the next */
+@media (max-width:640px){.iw-ctl,.iw-thead{flex-wrap:wrap}.iw-thead{row-gap:4px}.iw-thead .iw-grow{flex:1 0 100%;height:0;margin-top:-4px}.iw-thead .iw-sort{margin-left:auto}}
+.iw-lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);cursor:pointer}
+.iw-tbl{flex:1 1 auto;min-height:0;overflow:auto;container-type:inline-size}
+.iw-tbl[hidden]{display:none}
+.iw-tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;padding:0 12px}
+.iw-col{min-width:0}.iw-col+.iw-col{border-left:1px solid var(--border);padding-left:24px}
+@container (max-width:900px){.iw-tg2{grid-template-columns:1fr}.iw-col+.iw-col{border-left:0;padding-left:0}}
+.iw-ghd{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:5px 10px 7px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--text)}
+.iw-ghd .iw-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.iw-ghd .iw-n{font-size:11px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.iw-ghd small{font-weight:400;color:var(--text-3);font-size:11px;margin-left:auto;white-space:nowrap}
+.iw-ghd.acc{background:color-mix(in srgb,var(--up) 8%,transparent)}.iw-ghd.acc .iw-dot{background:var(--up)}.iw-ghd.acc .iw-n{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--green)}
+.iw-ghd.dst{background:color-mix(in srgb,var(--down) 7%,transparent)}.iw-ghd.dst .iw-dot{background:var(--down)}.iw-ghd.dst .iw-n{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--red)}
+.iw-t{width:100%;border-collapse:collapse;font-size:12px}
+.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:12px;color:var(--text-2);text-align:right;padding:0 18px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.iw-t th:hover,.iw-t th.on{color:var(--text)}
+.iw-t th .iw-mk{display:inline-block;width:16px;margin:0 -18px 0 2px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3", 15 px: EXEC-REFINE-23DEC D23, its number was cut at the next head), so a click never moves a column; T7: the label right-aligned as its figures */
+.iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
+.iw-t td{text-align:right;padding:0 18px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.iw-t .l{text-align:left;padding-left:2px}
+@container (max-width:1200px){.iw-t th:not(.l),.iw-t td:not(.l){padding-left:0}}   /* the two tables side by side down to 1152 px (D22): the gap stays the mark's 18 px */
+.iw-t td.l b{color:var(--text);font-weight:600}
+.iw-t td.up{color:var(--up)}.iw-t td.down{color:var(--down)}
+.iw-t td .iw-sw{margin-right:6px;vertical-align:middle}
+.iw-t td .iw-tag{margin-left:5px}
+.iw-t tbody tr.r{cursor:pointer}.iw-t tbody tr.r:hover td{background:var(--hover)}
+.iw-t tbody tr.r.on td{background:color-mix(in srgb,var(--blue) 6%,transparent)}        /* T5: tr.on, 6 % blue and a 3 px ink ribbon */
+.iw-t tbody tr.r.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.iw-rm{visibility:hidden;margin-left:4px;vertical-align:middle}
+.iw-t tr.r:hover .iw-rm,.iw-rm:focus-visible{visibility:visible}
+.iw-t td.iw-emp{color:var(--text-3);height:30px}
+.iw-empty{color:var(--text-3);padding:14px 2px;margin:0}
+.iw-foot{font-size:11px;color:var(--text-3);margin:0;padding:8px 12px 10px;text-wrap:pretty}
+.iw-pop{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.12);padding:6px;overflow:auto;max-width:calc(100vw - 16px)}
+.iw-pop.iw-padd{width:340px}
+.iw-pop{line-height:1.45}.iw-pop .iw-it2{padding:7px 9px;gap:2px}.iw-pop .iw-q{padding:0 8px}   /* the mockup's pops: its 1.45 line height (rows 28 px), its search field's 8 px inset */.iw-pop.iw-pedge{width:300px}.iw-pop.iw-pside{width:200px}
+.iw-it,.iw-it2{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;border:0;background:none;font:inherit;color:var(--text);text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:normal}
+.iw-it:hover:not(:disabled),.iw-it2:hover:not(:disabled),.iw-it.on{background:var(--hover)}
+.iw-it small,.iw-it2 small{color:var(--text-3);font-size:11px;line-height:1.35}
+.iw-it:disabled,.iw-it2:disabled{cursor:default;opacity:.55}
+.iw-mnote{font-size:10.5px;color:var(--text-3);padding:5px 6px 2px;margin:0;white-space:normal}
+.iw-q{width:100%;margin-bottom:6px}
+.iw-mlist{overflow:auto;scroll-snap-type:y mandatory}   /* its height: whole rows, set by app/invWindow.ts openAdd (KS-03, T2) */
+.iw-mlist .iw-mr{scroll-snap-align:start}
+.iw-mr{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px}
+.iw-mr:hover{background:var(--hover)}
+.iw-mr .iw-nm{color:var(--text-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iw-s3{margin:0;border:0;background:var(--sel);border-radius:5px;padding:1px;gap:0}.iw-s3 button{height:auto;padding:1px 6px;font-size:10.5px;font-weight:400;color:var(--text-3);border-radius:4px}
+.iw-s3 button.active{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.iw-go{border:0;border-radius:5px;background:var(--text);color:var(--surface);font:inherit;font-size:11px;padding:2px 9px;cursor:pointer}
+.iw-go:disabled{background:var(--sel);color:var(--text-3);cursor:default}
+/* RF11: the right panel's locked pill (shadow only, C6a) */
+.rp-chip.lock{border-color:transparent;box-shadow:var(--sel-shadow)}
+.rp-chip[data-b]{cursor:pointer}
+.iw-tg2.stack{grid-template-columns:1fr}.iw-tg2.stack .iw-col+.iw-col{border-left:0;padding-left:0}
+/* the final mockup's investor list: one line each, the word and its note side by side */
+.iw-pop.iw-pside{width:auto;min-width:0}   /* as wide as its rows, as the mockup's */
+.iw-pside .iw-it{flex-direction:row;align-items:center;gap:8px;padding:5px 8px;white-space:nowrap}
+.iw-pside .iw-it small{font-size:10px;line-height:1.45}   /* the mockup's note beside the word */
+/* a broker not on the chart has no colour yet: a neutral dash, not the next free colour every row would share */
+.iw-mr .iw-sw.none{background:var(--text-3);opacity:.45}

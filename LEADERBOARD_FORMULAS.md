@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=8ce7ae94faf25a33d1644981e19c48d9, page/cards.ts=adf40d03ae5ee51f521ff8a1191f7377 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -242,6 +242,15 @@ publisher dan worker.
 - BBCA 1M −Rp 3.284,22 M: persentil 43,65.
 - Dipakai pada saham (p4 "Pctl vs own 252"), jumlah sektor (p3), jumlah pasar per sesi (ubin p1) dan total non-regular per
   sesi (ubin b1).
+- Ubin 1D, 5D dan 1M p1 dan b1 (di kartu dan di jendelanya; EXEC-REFINE-17DEC RF15, user 2026-12-17, UD407 "A2 + B1")
+  menulis persentil itu sebagai garis 0-100 dengan tanda di 10 dan 90 dan titik di persentilnya, dengan kalimat
+  "Percentile 23 of the past year" di bawahnya (dulu "pctl 23"); angkanya tidak berubah. Persentil yang tidak bisa dihitung
+  (kurang dari 60 pembanding) tertulis "Percentile — of the past year" tanpa titik. Kalimat itu satu baris seperti mockup:
+  di ubin yang isinya lebih sempit dari 153 px, kata "of the past year" disembunyikan ("Percentile 23") dan kalimat utuhnya
+  ada di tooltip ubin; angkanya tetap sama. Nama ubin: "1D last session", "5D last
+  5 sessions", "1M last 20 sessions" (ubin yang lebih sempit dari 150 px, di kartu yang sempit, hanya "1D", "5D", "1M"); ubin b1 tetap menulis porsi nilainya ("25.7% of value") di baris bawah angka. Angka ubin tidak pernah terpotong:
+  angka yang lebih lebar dari ubinnya (misalnya "−Rp 385.9B", 114 px, di ubin 106 px pada layar 1440 px) diperkecil hurufnya
+  sampai muat utuh, paling kecil 12 px (ERRORS M924); nilainya tidak berubah.
 
 ### 5.3 Jumlah per sektor (p2, p3)
 
@@ -296,7 +305,19 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
 - **Net asing non-regular** (b6) = Σ beli klien asing − Σ jual klien asing. **Net asing Regular** di sebelahnya: 1D, 5D, 1M
   dari file; Custom dijumlah dari net asing harian `overview-stocks` pada rentang yang sama. Seri itu mulai lebih lambat
   dari sesi non-regular (di dev 12 Sep 2025 lawan 28 Jul 2025): rentang yang mulai lebih awal mengosongkan kolom Regular
-  dan Arah, dan kartu menulis tanggal pertama yang bisa dibandingkan (cek C1207-F03).
+  dan Arah, dan kartu menulis tanggal pertama yang bisa dibandingkan (cek C1207-F03). **Total** (EXEC-REFINE-23DEC D18) =
+  net asing non-regular + net asing Regular, kosong bila yang Regular kosong; contoh +Rp 90,1 M di luar papan Regular dan
+  −Rp 28,5 M di Regular → Total +Rp 61,6 M, arah **Opposite**. Tabelnya memuat semua saham, dimulai dari net non-regular
+  terbesar (beli atau jual); tanpa batang sejak 2026-12-23. Klik pertama pada kolom Off-board mengurutkannya dari jual bersih
+  terbesar (▲), klik berikutnya mengembalikan urutan awal. Angka di bawah Rp 1 juta di tabel ini ditulis dalam ribuan
+  ("+Rp 691.3K", dulu "+Rp 691,325", kolom jadi tidak rata); di HP 390 px ke bawah "Rp"-nya tidak ditulis supaya semua
+  kolom utuh. Nilainya tidak berubah.
+- **Penjelasan istilah** (D16): tab Nego + Cash tidak lagi menulis paragraf rumus di bawah panel; setiap istilah punya satu
+  kalimat di ikon ⓘ (judul kolom, atau di samping judul panel bila kolomnya tidak muat atau panelnya grafik). Rumus
+  lengkapnya di dokumen ini. **Batang** daftar peringkat (D15) = nilai baris itu dibagi nilai terbesar di daftarnya
+  sendiri; tooltip menyebut nilainya dalam satu kalimat. Panel yang satu urutannya dibagi dua kolom (b2: peringkat 1–10 dan
+  11–20) memakai satu skala: batang peringkat 11 diukur terhadap peringkat 1 (dulu terhadap kolomnya sendiri). Batang
+  "Net flow by sector" (p3) diukur terhadap net sektor terbesar di daftarnya, ke kanan beli, ke kiri jual.
 - BMRI 5D, 5 baris Nego (3, 4, 5, 6 dan 9 Nov) dengan premi +4,51%, −0,35%, +1,03%, −1,14%, +0,22% →
   nilai Rp 330,62 M, premi tertimbang **−0,11%**, harga rata-rata Rp 3.644,17, net asing non-regular −Rp 48,58 M;
   porsi nilai 330,62 ÷ (330,62 + 2.674,88) = **11,00%**; nilai ÷ harian 330,62 ÷ 915,01 = 0,36×.
@@ -401,7 +422,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
 | `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
-| `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
-| `page/cards.ts` | `a21b2402eceb2bfd87f09c0358768907` |
+| `page/panels.ts` | `8ce7ae94faf25a33d1644981e19c48d9` |
+| `page/cards.ts` | `adf40d03ae5ee51f521ff8a1191f7377` |
 
 <!-- leaderboard-live:end -->

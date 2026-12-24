@@ -113,7 +113,8 @@ describe('the catalog a user reads is plain words', () => {
     // the cases that used to show a wire value: a pattern's "Line" options (indicator ids), Keltner's bands style, and
     // a preset's unavailable legs (condition ids, metric_filters[0])
     const line = shown.filter(([w]) => w === 'metric new_high parameter of option').map(([, s]) => s);
-    expect(line).toEqual([...['I40', 'I41', 'I44', 'I50', 'I51'].map(id => cat.indicators.find(i => i.id === id)!.name), 'close', 'volume']);
+    // OBV names its line since it has the smoothing lines too (EXEC-TERMINAL-ALERTS A2)
+    expect(line).toEqual([`${cat.indicators.find(i => i.id === 'I40')!.name}, OBV`, ...['I41', 'I44', 'I50', 'I51'].map(id => cat.indicators.find(i => i.id === id)!.name), 'close', 'volume']);
     expect(shown.filter(([w]) => w === 'indicator I11 parameter bands_style option').map(([, s]) => s)).toEqual(['ATR', 'TR', 'HL range']);
     expect(legNames(cat.presets.find(p => p.id === 'magic')!)).toEqual(['condition 1 (Magic Formula rank)', 'universe filter 1 (Market cap)']);
     // the metrics' descriptions are their interpretation (entriesOf falls back to the formula only without one)

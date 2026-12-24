@@ -48,6 +48,22 @@ HOOK_TOLERANCE_SECONDS = 300
 SUPPRESS = {'email.bounced': 'bounce', 'email.complained': 'complaint'}
 
 
+# Check round r2 D-06: what a purpose does when one of its emails ends unsent (failed after the last try, suppressed,
+# expired): purpose -> fn(connection, idempotency_key, status), run in the transaction that ends the row. The alerts
+# register theirs (alerts.py: the firing's Log row says the email did not go, instead of "sent" when it was only queued).
+ON_UNSENT = {}
+
+
+def _unsent(c, rows):
+    for r in rows:
+        fn = ON_UNSENT.get(r['purpose'])
+        if fn:
+            try:
+                fn(c, r['idempotency_key'], r['status'])
+            except Exception as e:                  # noqa: BLE001 - the outbox goes on; the reason is logged by class only
+                logger.warning(json.dumps({'event': 'email_unsent_hook_failed', 'purpose': r['purpose'], 'error': type(e).__name__}))
+
+
 def enqueue(c, purpose, to_email, mail, expires_at=None, key=None):
     """One outbox row on the caller's connection (its transaction); the row's id, or None for a repeated key."""
     row = c.execute('''INSERT INTO edge_bff.email_outbox(idempotency_key, purpose, to_email, payload, expires_at)
@@ -95,13 +111,15 @@ class OutboxStore:
         """The next row to send under a new lease (its attempts raised by one), or None. Rows past expires_at become
         expired and rows to a suppressed address become suppressed on the way, both with their payload nulled."""
         with self.store.connect() as c:
-            c.execute('''UPDATE edge_bff.email_outbox SET status='expired', payload=NULL, lease_token=NULL,
+            _unsent(c, c.execute('''UPDATE edge_bff.email_outbox SET status='expired', payload=NULL, lease_token=NULL,
                     lease_expires_at=NULL
-                WHERE expires_at <= now() AND (status='pending' OR (status='sending' AND lease_expires_at < now()))''')
-            c.execute('''UPDATE edge_bff.email_outbox o SET status='suppressed', payload=NULL, lease_token=NULL,
+                WHERE expires_at <= now() AND (status='pending' OR (status='sending' AND lease_expires_at < now()))
+                RETURNING purpose, idempotency_key, status''').fetchall())
+            _unsent(c, c.execute('''UPDATE edge_bff.email_outbox o SET status='suppressed', payload=NULL, lease_token=NULL,
                     lease_expires_at=NULL
                 WHERE (status='pending' OR (status='sending' AND lease_expires_at < now()))
-                  AND EXISTS (SELECT 1 FROM edge_bff.email_suppression s WHERE s.email = o.to_email)''')
+                  AND EXISTS (SELECT 1 FROM edge_bff.email_suppression s WHERE s.email = o.to_email)
+                RETURNING purpose, idempotency_key, status''').fetchall())
             row = c.execute('''SELECT outbox_id FROM edge_bff.email_outbox
                 WHERE (status='pending' AND next_at <= now()) OR (status='sending' AND lease_expires_at < now())
                 ORDER BY next_at, outbox_id FOR UPDATE SKIP LOCKED LIMIT 1''').fetchone()
@@ -123,16 +141,20 @@ class OutboxStore:
         final = row['attempts'] > len(BACKOFF_SECONDS)
         delay = 0 if final else BACKOFF_SECONDS[row['attempts'] - 1]
         with self.store.connect() as c:
-            return c.execute('''UPDATE edge_bff.email_outbox SET status=CASE WHEN %s THEN 'failed' ELSE 'pending' END,
+            done = c.execute('''UPDATE edge_bff.email_outbox SET status=CASE WHEN %s THEN 'failed' ELSE 'pending' END,
                     payload=CASE WHEN %s THEN NULL ELSE payload END, next_at=now() + make_interval(secs => %s),
                     lease_token=NULL, lease_expires_at=NULL
-                WHERE outbox_id=%s AND lease_token=%s''', (final, final, delay, row['outbox_id'],
-                                                          row['lease_token'])).rowcount
+                WHERE outbox_id=%s AND lease_token=%s RETURNING purpose, idempotency_key, status''',
+                             (final, final, delay, row['outbox_id'], row['lease_token'])).fetchall()
+            if final:
+                _unsent(c, done)
+            return len(done)
 
     def expired(self, row):
         with self.store.connect() as c:
-            c.execute('''UPDATE edge_bff.email_outbox SET status='expired', payload=NULL, lease_token=NULL,
-                lease_expires_at=NULL WHERE outbox_id=%s AND lease_token=%s''', (row['outbox_id'], row['lease_token']))
+            _unsent(c, c.execute('''UPDATE edge_bff.email_outbox SET status='expired', payload=NULL, lease_token=NULL,
+                lease_expires_at=NULL WHERE outbox_id=%s AND lease_token=%s RETURNING purpose, idempotency_key, status''',
+                                 (row['outbox_id'], row['lease_token'])).fetchall())
 
     def ticket_exists(self, ticket_id):
         """Phase 4 (the checker's support-2): whether the support ticket an email is about still exists."""

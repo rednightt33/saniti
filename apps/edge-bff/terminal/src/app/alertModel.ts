@@ -1,0 +1,322 @@
+/* EXEC-TERMINAL-ALERTS A6 (go user 2026-12-17: "Go 1A 2A"; apps/edge-bff/alerts/CONTRACT.md 2.1): what the alert dialog
+   chooses, as conditions of the shared grammar. Pure: no DOM. The conditions of a line (decision 1: "semua
+   alert"), the three ways of a signal output (an event "Appears", a state "Starts" or "Holds for N bars", a category
+   "From ... To ..."), each from the output's kind (shared/alert-output-kinds.json, decision 2A), the percent moves only
+   on a series that never goes below zero (6A, the unit's class in the same file), and a drawing's own conditions
+   (CONTRACT.md 2.1 `drawing`). The worker checks and normalizes what is sent; the dialog never decides a rule the server
+   holds. */
+import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
+import { numberFormat } from '../data/intlCache';
+import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, type GapUnit, type LineOp } from '../../../shared/alert-words';
+
+export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
+export type Source =
+  | { kind: 'price'; field: PriceField }
+  | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
+  | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
+export type Target = { value: number } | Source;
+export type OutputKind = 'value' | 'event' | 'state' | 'category' | 'none';
+
+/* The words of a line's conditions and a drawing's name live in shared/alert-words.ts (ERRORS M919: the Alerts page reads them too). */
+export { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N };
+export type { GapUnit, LineOp };
+export const CHANNEL_OPS: readonly LineOp[] = ['enters', 'exits', 'inside', 'outside'];
+export const MOVE_OPS: readonly LineOp[] = ['moving_up', 'moving_down', 'moving_up_pct', 'moving_down_pct'];
+
+type Kinds = { indicators: Record<string, Record<string, OutputKind>>; flows: Record<string, Record<string, OutputKind>>;
+  units: { indicators: Record<string, string>; flows: Record<string, string> } };
+const K = KINDS as unknown as Kinds;
+
+/** ERRORS M844 (ALERTS_MOCKUP box 4): an indicator's outputs as the dialog lists them, by kind (signals first: an EDGE indicator's
+    alert is its signal unless the user picks a line). */
+export const OUTPUT_GROUPS: readonly [Exclude<OutputKind, 'none'>, string][] = [['event', 'Signals'], ['state', 'States'], ['category', 'Categories'], ['value', 'Lines']];
+const KIND_ORDER = new Map<string, number>(OUTPUT_GROUPS.map(([k], i) => [k, i]));
+/** The output the dialog opens on, of one indicator's outputs (in their order): the first of the first kind. */
+export function preferred<T extends { kind: OutputKind }>(outs: readonly T[]): T | undefined {
+  return [...outs].sort((a, b) => (KIND_ORDER.get(a.kind) ?? 9) - (KIND_ORDER.get(b.kind) ?? 9))[0];
+}
+/** An output's name beside its indicator's: the output itself ("ENTER LONG"), with what its own title adds to the
+    indicator's (a smoothing line's "(SMA, 14, 2)"), so the part that tells two outputs apart comes first and is never the
+    part a narrow field cuts (ERRORS M844). */
+export function outputLabel(label: string, title: string, base: string): string {
+  if (title === base || title.endsWith(label) && title.slice(0, -label.length).trim().replace(/[·\s]+$/, '') === base) return label;
+  const open = base.endsWith(')') ? base.slice(0, -1) : null;
+  if (open && title.startsWith(open) && title.endsWith(')')) {
+    const extra = title.slice(open.length, -1).replace(/^[,\s]+/, '');
+    if (extra) return `${label} (${extra})`;
+  }
+  /* ERRORS M977 (M845's check failing since UD457): the indicator's title may name a setting of another of its outputs (FL34's
+     "change vs 1D ago" while its Change line is drawn), so an output's own title holds fewer settings than the indicator's:
+     what it adds is its settings the indicator's title lacks (none: its name alone, "Level") */
+  const t = settingsOf(title), b = settingsOf(base);
+  if (t && b && t.name === b.name) {
+    const left = [...b.args], extra = t.args.filter(a => { const k = left.indexOf(a); if (k < 0) return true; left.splice(k, 1); return false });
+    return extra.length ? `${label} (${extra.join(', ')})` : label;
+  }
+  return `${label} · ${title}`;
+}
+/** a title "Name (a, b, c)": its name and its settings in order; null for a title without them */
+function settingsOf(s: string): { name: string; args: string[] } | null {
+  const i = s.indexOf(' (');
+  return i > 0 && s.endsWith(')') ? { name:s.slice(0, i), args:s.slice(i + 2, -1).split(',').map(x => x.trim()).filter(Boolean) } : null;
+}
+/** A value in its series' unit, as the dialog shows a drawing's level now (ERRORS M843): a price rounded with thousands
+    commas, a percent with at most two decimals and its % sign, any other at most two decimals (four below 1). */
+export function valueWords(v: number, unit: string | null | undefined): string {
+  if (!Number.isFinite(v)) return '';
+  const u = String(unit ?? '');
+  if (u === 'price' || u.startsWith('price_difference')) return numberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(v));
+  const d = Math.abs(v) < 1 && v !== 0 ? 4 : 2;
+  const t = numberFormat('en-US', { maximumFractionDigits: d }).format(Math.abs(v));
+  return `${v < 0 ? '\u2212' : ''}${t}${u === '%' || u.startsWith('percent') ? '%' : ''}`;
+}
+
+/** An output's alert kind (decision 2A); a price field is a value. */
+export function kindOf(s: Source): OutputKind {
+  if (s.kind === 'price') return 'value';
+  const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
+  return table?.[s.output] ?? 'none';
+}
+/** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
+export function positive(s: Source, unit: string | null | undefined): boolean {
+  if (s.kind === 'price') return true;
+  if (!unit) return false;
+  return (s.kind === 'indicator' ? K.units.indicators[unit] : K.units.flows[unit]) === 'positive';
+}
+/** EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 1): Above By and Below By read a price (not the volume) against a line drawn
+    on the price chart; the reason they are off on any other series, or on a chart with no such line. */
+export const GAP_OFF = 'Above By and Below By read a price against a line drawn on the price chart.';
+export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
+export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
+/** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
+    tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
+export function lineOps(s: Source, unit: string | null | undefined, lines = true): { op: LineOp; label: string; off: string | null }[] {
+  const pos = positive(s, unit);
+  return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
+    off: (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
+      : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : !lines ? GAP_NO_LINE : null) : null }));
+}
+
+export interface LineChoice { source: Source; op: LineOp; target?: Target; upper?: Target; lower?: Target; amount?: number; bars?: number;
+  /** Above By / Below By: the unit of the amount and the bars of the Std dev unit */
+  gapUnit?: GapUnit; gapN?: number }
+export type SignalChoice =
+  | { source: Source; way: 'appears' }
+  | { source: Source; way: 'starts' }
+  | { source: Source; way: 'holds'; bars: number }
+  | { source: Source; way: 'changes'; from: string | null; to: string; keys: readonly string[] };
+export type TestCondition = { kind: 'test'; test: Record<string, unknown>; src?: SrcRef[] };
+
+const isValue = (t: Target): t is { value: number } => !('kind' in t);
+const side = (t: Target) => (isValue(t) ? { value: t.value } : t);
+
+/** the settings of an indicator an alert takes: every one of a registry indicator; of a Flow indicator those a condition reads
+    (`flow_params` of shared/alert-output-kinds.json, written from the alert-worker's own rule by its test
+    tests/flow-params.test.ts). A setting that only draws (Plot, a reference line's colour, Deviation bands) stays on the
+    chart: sent along, the worker refused the whole alert (the check of 2026-12-23) */
+export function alertParams(flowId: string | null | undefined, params: Record<string, unknown>): Record<string, unknown> {
+  const keys = flowId ? (KINDS as any).flow_params?.[flowId] as string[] | undefined : undefined;
+  return Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== undefined && (!keys || keys.includes(k))));
+}
+
+/** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
+    other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
+export function hasAlertKind(id: string, flow: boolean): boolean {
+  const k = (flow ? (KINDS as any).flows : (KINDS as any).indicators)?.[id] as Record<string, string> | undefined;
+  return !!k && Object.values(k).some(x => x !== 'none');
+}
+
+/** The bars of a Std dev unit as sent: whole, 5 to 250, 20 when not given (EXEC-ALERT-LINE-GAP decision 2). */
+export const gapBars = (n: unknown) => Number.isFinite(Number(n)) && Number(n) > 0 ? Math.min(GAP_N.max, Math.max(GAP_N.min, Math.round(Number(n)))) : GAP_N.default;
+/** check round r2 I-02 (ALERT_LINE_GAP_MOCKUP box 2): the words of a gap's line in an alert's name, as its list shows it: the
+    indicator with its parameters ("SMA (20, close)"), with the line only where the indicator has more than one line on
+    the price scale ("BB (20, 2) Upper"); undefined for a source that is not one of `lines`. */
+export function gapLineLabel(lines: readonly { id: string; source: Source; label: string; group?: string; groupLabel?: string; outLabel?: string }[], s: Source): string | undefined {
+  const key = JSON.stringify(s), l = lines.find(x => JSON.stringify(x.source) === key);
+  if (!l) return undefined;
+  const head = l.groupLabel ?? l.label, own = l.group ?? l.id;
+  return lines.filter(x => (x.group ?? x.id) === own).length > 1 && l.outLabel ? `${head} ${l.outLabel}` : head;
+}
+/** A line choice as a grammar condition. */
+export function lineCondition(c: LineChoice): TestCondition {
+  const s = c.source;
+  /* Above By / Below By (EXEC-ALERT-LINE-GAP; the shared grammar's transform gap: the price minus the line, in rupiah, in
+     percent of the line, or in its spread over N bars, the root mean square of price minus line, decision 1A): Above By X
+     is the gap at least X, Below By X at most minus X. The line is the transform's series; the price field its base. */
+  if (GAP_OPS.includes(c.op)) {
+    const above = c.op === 'above_by', amount = Math.abs(Number(c.amount)), unit = c.gapUnit ?? 'pct';
+    const args: Record<string, unknown> = { unit, base: s.kind === 'price' ? s.field : 'close', ...(unit === 'sd' ? { length: gapBars(c.gapN) } : {}) };
+    return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'gap', of: side(c.target!), args }, op: above ? 'ge' : 'le', value: above ? amount : -amount } };
+  }
+  if (c.op === 'gt' || c.op === 'lt') return { kind: 'test', test: { kind: 'state', lhs: s, op: c.op, rhs: side(c.target!) } };
+  if (c.op === 'crosses' || c.op === 'crosses_above' || c.op === 'crosses_below')
+    return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: c.op, rhs: side(c.target!) } } };
+  if (CHANNEL_OPS.includes(c.op)) return { kind: 'test', test: { kind: 'channel', of: s, op: c.op, upper: side(c.upper!), lower: side(c.lower!) } };
+  // Moving Up / Down (%): the change over `bars` bars at least the amount (TradingView's "moving up X in N bars")
+  const pct = c.op === 'moving_up_pct' || c.op === 'moving_down_pct', up = c.op === 'moving_up' || c.op === 'moving_up_pct';
+  const amount = Math.abs(Number(c.amount)), bars = Math.max(1, Math.round(Number(c.bars) || 1));
+  return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: pct ? 'change_pct' : 'change', of: s, args: { bars } }, op: up ? 'ge' : 'le', value: up ? amount : -amount } };
+}
+
+/** A signal output's choice (an event, a state, a category) as a grammar condition (CONTRACT.md 2.1 table). */
+export function signalCondition(c: SignalChoice): TestCondition {
+  const s = c.source;
+  // ERRORS T-01: an event output is 1 on each bar it happens, so "appears" is the output on this bar (two events on two
+  // bars in a row are two firings; one after a bar without data is read); a state "starts" on the bar it turns on
+  if (c.way === 'appears') return { kind: 'test', test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } };
+  if (c.way === 'starts')
+    return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: 'crosses_above', rhs: { value: 0.5 } } } };
+  if (c.way === 'holds')
+    return { kind: 'test', test: { kind: 'window', mode: 'streak', length: Math.max(1, Math.round(c.bars)), test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } } };
+  // From any (every other category) or from one, to one: the bar the category changes so
+  const from = c.from === null ? c.keys.filter(k => k !== c.to) : [c.from];
+  return { kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'category_change', of: s, args: { changes: from.map(f => `${f}>${c.to}`).join(',') } }, op: 'gt', value: 0.5 } };
+}
+
+/* ---- the indicator each source was read from (EXEC-ALERT-LAYOUTS L1, UD464 nomor 5) ---------------------------------
+   The user 2026-12-19: "alert itu ikut value indikator yang dikasih alertnya. Kalau value indikator berubah karena
+   settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value." A condition names, beside its
+   sources, the chart's indicator each one was read from (`src`, edge-bff's alone: the worker never reads it): `at` the
+   source's place in the condition, `iid` the indicator's id on the chart (kept with its settings, ml.ind.v1) and `layout_id`
+   the layout it is in (absent: the chart without a layout). When that indicator's settings change, the Terminal gives the
+   alert the new ones (alerts.ts followIndicators). */
+export interface SrcRef { at: string; iid: string; layout_id?: string }
+export const IID = /^[0-9a-f]{16}$/;
+const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
+export function sourcePaths(x: unknown, at = ''): string[] {
+  if (!isRec(x)) return [];
+  if (at && (x.kind === 'indicator' || x.kind === 'flow') && isRec(x.params)) return [at];
+  return Object.entries(x).flatMap(([k, v]) => k === 'src' && !at ? [] : sourcePaths(v, at ? `${at}.${k}` : k));
+}
+/** what stands at a place of a condition */
+export function valueAt(x: unknown, at: string): unknown {
+  return at.split('.').reduce<unknown>((o, k) => isRec(o) ? o[k] : undefined, x);
+}
+/** a condition with what stands at one place replaced (a copy; the rest shared) */
+export function replacedAt<T>(x: T, at: string, v: unknown): T {
+  const [k, ...rest] = at.split('.');
+  if (!isRec(x)) return x;
+  return { ...x, [k]: rest.length ? replacedAt(x[k], rest.join('.'), v) : v } as T;
+}
+/** a condition with the indicator of each of its sources named (`used`: the sources the dialog chose, each with the id of
+    the chart's indicator it was read from; a price field or an option without an id names none) */
+export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null }[], layoutId?: string | null): C {
+  const refs: SrcRef[] = [];
+  for (const at of sourcePaths(cond)) {
+    const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}) });
+  }
+  const { src: _old, ...rest } = cond as C & { src?: unknown };
+  return (refs.length ? { ...rest, src: refs } : rest) as C;
+}
+/** the references of a condition (none for one made before L1) */
+export const srcOf = (cond: unknown): SrcRef[] => isRec(cond) && Array.isArray(cond.src)
+  ? (cond.src as unknown[]).filter((r): r is SrcRef => isRec(r) && typeof r.at === 'string' && typeof r.iid === 'string') : [];
+/** whether a reference names an indicator of this page (the layout rule of the drawings, drawingScope.removes: one naming the
+    open layout; one naming none while no layout is open) */
+export const srcInScope = (r: SrcRef, layout: string | null) => r.layout_id ? r.layout_id === layout : layout === null;
+/** An indicator's new settings as an alert's source takes them: only the settings the source holds (the worker completed
+    them when it was saved), each the indicator's now; null when none changed. */
+export function followedParams(was: Record<string, unknown>, now: Record<string, unknown>): Record<string, unknown> | null {
+  let changed = false;
+  const out = { ...was };
+  for (const k of Object.keys(was)) if (k in now && now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) { out[k] = now[k]; changed = true }
+  return changed ? out : null;
+}
+/** An alert's name or message after its indicator's title changed (the default name holds the title with its settings:
+    "RSI (14, close) Crossing 70"); a name the person wrote without the title stays as it is. */
+export const retitled = (text: string, was: string, now: string) => !was || was === now || !text.includes(was) ? text : text.split(was).join(now);
+/** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
+    title under other settings. */
+export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string }
+/** EXEC-ALERT-LAYOUTS L1: an alert after the indicators of `changed` (by iid) took new settings on this page (layout `layout`):
+    each source naming one of them in scope takes the settings it holds from the indicator now, and the name and message
+    the new title; null when nothing of the alert changes (no reference, another layout, an output no longer drawn, the
+    same settings). */
+export function followed<A extends { conditions: readonly unknown[]; name: string; message: string }>(a: A, changed: ReadonlyMap<string, LiveIndicator>, layout: string | null):
+    { conditions: A['conditions']; name: string; message: string } | null {
+  let conditions = [...a.conditions], name = a.name, message = a.message, moved = false;
+  a.conditions.forEach((c, k) => {
+    for (const r of srcOf(c)) {
+      const live = changed.get(r.iid);
+      if (!live || !srcInScope(r, layout)) continue;
+      const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
+      if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
+      const now = live.outs.get(`${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:${was.output}`);
+      if (!now) continue;
+      const params = followedParams(was.params, now);
+      if (!params) continue;
+      conditions = conditions.map((x, j) => j === k ? replacedAt(x, r.at, { ...was, params }) : x);
+      const before = live.titleOf(was.params);
+      name = retitled(name, before, live.base).slice(0, 120); message = retitled(message, before, live.base).slice(0, 2000);
+      moved = true;
+    }
+  });
+  return moved ? { conditions: conditions as unknown as A['conditions'], name, message } : null;
+}
+
+/* ---- drawings ---------------------------------------------------------------------------------------------------- */
+
+export const DRAWING_LINE_KINDS = ['trend-line', 'ray', 'extended-line', 'horizontal-line', 'horizontal-ray'];
+export const DRAWING_ZONE_KINDS = ['parallel-channel', 'rectangle', 'price-range'];
+/** The ops a drawing offers (shared/alert-geometry.ts opsOf: the worker reads the same list) with their labels. */
+export function drawingOps(kind: string): { op: string; label: string }[] {
+  // Above By and Below By read an indicator's line, not a drawing (the worker's opsOf has no such op on a drawing)
+  if (DRAWING_LINE_KINDS.includes(kind) || kind === 'fib-retracement') return LINE_GROUPS[0].ops.filter(o => !GAP_OPS.includes(o.op));
+  if (DRAWING_ZONE_KINDS.includes(kind)) return LINE_GROUPS[1].ops;
+  if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
+  return [];
+}
+export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number) {
+  return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }) } };
+}
+
+/* ---- names and messages ------------------------------------------------------------------------------------------ */
+
+const fmtNum = (v: number) => numberFormat('en-US', { maximumFractionDigits: 6 }).format(v);
+/** A source's words: "Close", "RSI (14, close) RSI", "FL34 value"; `label` names an indicator with its parameters (7A). */
+export function sourceWords(s: Source, label?: (s: Source) => string): string {
+  if (s.kind === 'price') return s.field[0].toUpperCase() + s.field.slice(1);
+  return label ? label(s) : s.kind === 'indicator' ? `${s.indicator} ${s.output}` : `${s.metric} ${s.output}`;
+}
+const targetWords = (t: Target | undefined, label?: (s: Source) => string) => !t ? '' : isValue(t) ? fmtNum(t.value) : sourceWords(t, label);
+/** The default name of an alert of one line choice (7A: with the parameters of what it reads). */
+export function lineName(c: LineChoice, label?: (s: Source) => string): string {
+  const a = sourceWords(c.source, label), op = OP_LABEL[c.op];
+  if (CHANNEL_OPS.includes(c.op)) return `${a} ${op} ${targetWords(c.upper, label)} – ${targetWords(c.lower, label)}`;
+  if (MOVE_OPS.includes(c.op)) return `${a} ${op} ${fmtNum(Math.abs(Number(c.amount)))}${c.op.endsWith('pct') ? '%' : ''} in ${c.bars} bars`;
+  // ALERT_LINE_GAP_MOCKUP box 2: "Low Below By 3% SMA (20, close)", "Close Above By 2 std dev VWAP Rolling (20)"; the bars of a
+  // Std dev unit only when not the default 20
+  if (GAP_OPS.includes(c.op)) {
+    const n = fmtNum(Math.abs(Number(c.amount))), u = c.gapUnit ?? 'pct', bars = gapBars(c.gapN);
+    const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== GAP_N.default ? ` over ${bars} bars` : ''}` : n;
+    return `${a} ${op} ${by} ${targetWords(c.target, label)}`;
+  }
+  return `${a} ${op} ${targetWords(c.target, label)}`;
+}
+/** The message a new alert opens with (placeholders: CONTRACT.md 2.5). */
+export const defaultMessage = (name: string) => `{{ticker}}, {{interval}} ${name}`;
+export const PLACEHOLDERS = ['ticker', 'interval', 'close', 'value', 'target', 'time', 'name'] as const;
+export type Placeholder = typeof PLACEHOLDERS[number];
+/** ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP box 7): each placeholder as the
+    person reads it; the template keeps the server's {{name}} (app/alerts.py message_of fills it when the alert fires) */
+export const PLACEHOLDER_WORDS: Record<Placeholder, string> = { ticker: 'Ticker', interval: 'Interval', close: 'Close', value: 'Source value',
+  target: 'Target value', time: 'Bar time (WIB)', name: 'Alert name' };
+export type MessagePart = { text: string } | { p: Placeholder };
+const PH = new RegExp(`\\{\\{\\s*(${PLACEHOLDERS.join('|')})\\s*\\}\\}`, 'g');
+/** a message template as its parts: the text between the placeholders, and the placeholders (as the server reads them) */
+export function messageParts(t: string): MessagePart[] {
+  const out: MessagePart[] = []; let at = 0;
+  for (const m of t.matchAll(PH)) {
+    if (m.index! > at) out.push({ text: t.slice(at, m.index) });
+    out.push({ p: m[1] as Placeholder }); at = m.index! + m[0].length;
+  }
+  if (at < t.length) out.push({ text: t.slice(at) });
+  return out;
+}
+/** the template of a message's parts (what is stored and sent) */
+export const messageOf = (parts: readonly MessagePart[]): string => parts.map(x => 'p' in x ? `{{${x.p}}}` : x.text).join('');
+/** the message in words: each placeholder its example value, or its word where the dialog has no value for it */
+export const messageWords = (t: string, examples: Partial<Record<Placeholder, string>>): string =>
+  messageParts(t).map(x => 'p' in x ? (examples[x.p] || PLACEHOLDER_WORDS[x.p]) : x.text).join('');

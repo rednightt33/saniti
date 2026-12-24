@@ -55,6 +55,8 @@ GUEST_OPEN = {
     ('POST', '/api/terminal/v1/{path:path}'): "the Terminal's data, for what the guest plan grants (terminal.view)",
     ('GET', '/api/v1/catalog/{kind}'): 'the items the Terminal shows the principal (catalog.py, CONTRACT 8a)',
     ('GET', '/api/v1/auth/guest'): "what a visitor holds (the guest plan's access)",
+    # EXEC-SYNC-15DES SY1b: today's daily candle once an hour, more than 10 minutes behind, for a visitor
+    ('GET', '/api/v1/live/hourly'): "the hourly daily candle, for what the guest plan grants (terminal.dataset:live_hourly)",
     # 3e, the example mode (user 2026-11-21; ERRORS M527): each tab's example, for what the guest plan grants
     # (<tab>.example, migration 20261121_002); a tab joins with its page (app/examples.py TABS)
     **{('GET', path.format(tab)): f"the {tab} example's files, for what the guest plan grants ({tab}.example)"

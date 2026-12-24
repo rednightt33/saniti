@@ -13,6 +13,8 @@ from .accounts import purge_codes, purge_pending
 from .config import BETA
 from .mailer import purge_hook_events, purge_outbox
 from .throttle import purge as purge_throttle
+from .notices import purge_notices
+from .alerts import purge_alert_events
 from .support import purge_support_images
 
 TERMINAL = {'FINISHED', 'FAILED', 'INTERRUPTED'}
@@ -75,6 +77,9 @@ class Store:
                 # so an edge-bff with the switch on started before them is not ready rather than refusing each one
                 c.execute('SELECT binding_hash FROM edge_bff.email_codes LIMIT 0')
                 c.execute('SELECT registration_client_hash FROM edge_bff.users LIMIT 0')
+                # EXEC-SYNC-15DES (migration 20261215_050): every registration writes its admins' notice there; without
+                # the table a registration would still pass (notices.record) but tell nobody, so it is not ready
+                c.execute('SELECT telegram_sent_at FROM edge_bff.admin_notices LIMIT 0')
             # Phase 4, the contact-support panel (migration 20261122_001): every message is kept there, on either site
             c.execute('SELECT telegram_sent_at FROM edge_bff.support_tickets LIMIT 0')
             c.execute('SELECT sha256 FROM edge_bff.support_attachments LIMIT 0')
@@ -435,6 +440,19 @@ def purge_sessions(c, limit=None):
 
 
 PURGE_BATCH = 500
+# EXEC-CHART-PATTERNS CP57: a Pattern Scan port event (edge_bff.pattern_scan_events, app/pattern_scan.py) is kept this long,
+# the alert log's 90 days (its consumer reads the events in order, well within it)
+PATTERN_SCAN_EVENT_DAYS = 90
+
+
+def purge_pattern_scan_events(c, limit=None):
+    """Port events older than PATTERN_SCAN_EVENT_DAYS; nothing before migration 20261217_020 is applied."""
+    if c.execute("SELECT to_regclass('edge_bff.pattern_scan_events') IS NOT NULL AS ok").fetchone()['ok'] is not True:
+        return 0
+    return c.execute('''DELETE FROM edge_bff.pattern_scan_events WHERE event_id IN (SELECT event_id FROM edge_bff.pattern_scan_events
+        WHERE created_at < now() - make_interval(days => %s) ORDER BY event_id LIMIT %s)''', (PATTERN_SCAN_EVENT_DAYS, limit)).rowcount
+
+
 # name -> purge(connection, limit) -> rows deleted; each runs hourly in worker.Housekeeping, in this order. EXEC-MU-ACCOUNTS
 # Phase 0: throttle rows older than 2 days; Phase 1: registrations never verified, after 24 h (their identity and codes
 # cascade); ERRORS R2-24: then, each batch in a transaction of its own (seeing the registrations purged before it), the
@@ -443,4 +461,10 @@ PURGE_BATCH = 500
 # the used email codes and the handled webhook deliveries go after 30 days (accounts.purge_codes, mailer.purge_hook_events);
 # Phase 4 (the user, 2026-11-22: "2B"): a support ticket's images 90 days after it is marked done (support.purge_support_images)
 PURGES = {'sessions': purge_sessions, 'throttle': purge_throttle, 'pending': purge_pending, 'outbox': purge_outbox,
-          'codes': purge_codes, 'hook_events': purge_hook_events, 'support_images': purge_support_images}
+          'codes': purge_codes, 'hook_events': purge_hook_events, 'support_images': purge_support_images,
+          # EXEC-SYNC-15DES: an admins' notice 90 days after it was written (notices.purge_notices)
+          'notices': purge_notices,
+          # EXEC-TERMINAL-ALERTS (UD335 8A): an alert's log row 90 days after it fired (alerts.purge_alert_events)
+          'alert_events': purge_alert_events,
+          # EXEC-CHART-PATTERNS CP57: a Pattern Scan port event 90 days after it was written (purge_pattern_scan_events)
+          'pattern_scan_events': purge_pattern_scan_events}

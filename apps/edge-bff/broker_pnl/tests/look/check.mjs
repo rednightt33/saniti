@@ -56,12 +56,17 @@ const local = await serve(), BASE = local.base;
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
-const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
+const LAUNCH = existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {};
+const browser = await playwright.chromium.launch(LAUNCH);
+/* UD441: headless Chromium hides scrollbars (Playwright's --hide-scrollbars); a desktop browser draws the page's 4 px ones
+   (edge-canonical.css), which take height from a box that scrolls sideways. `open(.., { bars: true })` shows them */
+let barsB = null;
+const withBars = async () => (barsB ??= await playwright.chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] }));
 const fails = [], done = [];
 let ctx, page, errs = [];
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = [];
   // a refused logo image (404: the stock falls back to its monogram) is the page's case, not an error of it
@@ -108,7 +113,7 @@ for (const w of [1440, 1000, 390]) for (const theme of ['light', 'dark']) await 
   const issues = await layout(); must(!issues.length, issues.slice(0, 6).join('; '));
   must(!(await page.locator('nav, .rail, #thm').count()), 'the page draws a rail or a theme button of its own (D-07, D-08)');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  must(theme === 'dark' ? bg === 'rgb(10, 10, 10)' : bg === 'rgb(250, 250, 250)', `the ${theme} background is ${bg}`);
+  must(theme === 'dark' ? bg === 'rgb(20, 20, 20)' : bg === 'rgb(250, 250, 250)', `the ${theme} background is ${bg}`);
   must((await rows()).length > 0, 'no stock row');
   await shot(`${w}-${theme}`);
   for (const y of [700, 1400, 2400]) { await page.evaluate(y => { document.querySelector('.page').scrollTop = y }, y); await settle(120); const more = await layout(); must(!more.length, more.slice(0, 6).join('; ')); await shot(`${w}-${theme}-${y}`) }
@@ -244,6 +249,48 @@ await step('F7 without broker_pnl_lab.custom (the live site): no Custom on the m
   const b = await box('#trap .tr-c'); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.keyboard.press('Alt+KeyB'); await settle(200);
   must(!(await page.locator('.rs-ov').count()), 'Alt+B started on the main page');
+});
+
+/* EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B leaves a chart of the whole history where the reader had it
+   (W5, the stock window). UD423 "B" (the user 2026-12-17): the page's Close and avg cost card draws only its period's candles,
+   so after an Alt+B pick it frames the new period (its default view: the period's first and last candle in view, nothing
+   before the first, Reset zoom hidden), whatever view it had; a period button still opens its own period's view. */
+const viewOf = sel => page.evaluate(s => document.querySelector(s)?._view?.() ?? null, sel);
+const frameOf = sel => page.evaluate(s => document.querySelector(s)?._frame?.() ?? null, sel);
+const sameView = (a, b) => !!a && !!b && a.a === b.a && a.b === b.b && Math.abs(a.fa - b.fa) < 0.2 && Math.abs(a.fb - b.fb) < 0.2;
+/** the card frames its period: the first candle (0) and the last (n - 1) in view, at most the half-bar margin before the first */
+const framed = f => !!f && f.from <= 0 && f.from >= -1 && f.to >= f.n - 1;
+const altB = async (b, dx) => {
+  const x = b.x + b.width * 0.5, y = b.y + b.height * 0.4;
+  await page.mouse.move(x, y); await settle(150); await page.keyboard.press('Alt+KeyB'); await settle(200);
+  must(await page.locator('.rs-ov').count() === 1, 'Alt+B did not start on the page');
+  await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 6 }); await page.mouse.up(); await settle(900);
+};
+await step('F8 Alt+B on the page\'s Close and avg cost card frames the new period (UD423 B), from its default view and from a view the reader moved; a period button frames its period', async () => {
+  await open();
+  const b = await box('#trap .tr-c .lw-c');
+  if (SHOTS) await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_before.png') });
+  await altB(b, 200);
+  must(await page.locator('.seg[data-f="per"] button[data-v="CUS"].on').count() === 1, 'the page is not on its Custom period');
+  const f1 = await frameOf('#trap .tr-c');
+  must(framed(f1), `the card does not frame the new period: ${JSON.stringify(f1)}`);
+  if (SHOTS) { await page.mouse.move(2, 2); await page.locator('#trap').screenshot({ path: join(SHOTS, 'ud423_page_after.png') }) }
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'Reset zoom is shown after the Alt+B pick (the card should be on its default view)');
+  // the reader zooms the card in (wheel over the chart, then rests), so its view is no longer the default; a second pick still frames
+  const b2 = await box('#trap .tr-c .lw-c'); await page.mouse.move(b2.x + b2.width * 0.7, b2.y + b2.height * 0.4);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -240); await settle(120) }
+  await settle(600);
+  const z = await frameOf('#trap .tr-c');
+  must(!framed(z) && await page.locator('#trap .lw-rs:not([hidden])').count() === 1, `the wheel did not zoom the card in: ${JSON.stringify(z)}`);
+  // a second pick, inside the zoomed view, makes a shorter period (a pick of the same period redraws nothing)
+  const per = async () => sp(await page.locator('.seg[data-f="per"] button[data-v="CUS"]').getAttribute('title') || ''), per1 = await per();
+  await altB(await box('#trap .tr-c .lw-c'), -70);
+  const f2 = await frameOf('#trap .tr-c'), per2 = await per();
+  must(per2 !== per1, `the second pick did not change the period: ${per2}`);
+  must(framed(f2) && f2.n !== f1.n && await page.locator('#trap .lw-rs[hidden]').count() === 1, `after a zoom, the Alt+B pick kept the view: ${JSON.stringify(f2)} (zoomed ${JSON.stringify(z)})`);
+  await seg('per', '20D'); await settle(600);
+  must(await page.locator('#trap .lw-rs[hidden]').count() === 1, 'a period button left a kept view (Reset zoom shown)');
+  must(framed(await frameOf('#trap .tr-c')), 'a period button did not frame its period');
 });
 
 /* ---------- R, T: the ribbons and the table ---------- */
@@ -480,7 +527,9 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   // a faint dot is a stock: a click selects it
   // (one with no full dot within the 14 px a click reaches: a full dot near it is picked first; the page back at its top,
   // the row click having scrolled the chart under the frozen filter bar)
-  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(150);
+  // (EXEC-REFINE-17DEC RF21: from 1381 px the cost card may span its row, the scatter below it; the scatter is brought to
+  // the middle of the screen rather than the page to its top)
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0; document.querySelector('#sc').scrollIntoView({ block: 'center' }) }); await settle(150);
   const s = await plotOf('#sc'), f = await page.evaluate(() => {
     const D = document.querySelector('#sc').__drawn, at = c => [c.x, c.y], full = D.dots.filter(d => d.tag !== 'bgd').map(at);
     const c = D.dots.filter(d => d.tag === 'bgd').find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
@@ -858,6 +907,8 @@ await step('V1 849 stocks: the body holds a window of rows, the columns as wide 
     w: [...document.querySelectorAll('#mt thead tr:first-child th')].map(t => Math.round(t.getBoundingClientRect().width)).join(',') }));
   const a = await st();
   must(a.count === 851 && a.drawn >= 30 && a.drawn < 120, `rows drawn ${a.drawn}, rowcount ${a.count}`);
+  // the table on the screen (EXEC-REFINE-17DEC RF21: from 1381 px the cards above it may take two rows)
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
   for (const f of [0.5, 1]) {
     await page.evaluate(f => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = (w.scrollHeight - w.clientHeight) * f }, f); await settle(300);
     const b = await st();
@@ -1063,7 +1114,7 @@ await step('SW3 type-to-search over a window switches the window alone; the page
 /* ---------- PP: the floating pickers open in the centre of the window, at every scroll position and width, after a drag too
    (the user 2026-12-06: "setiap kali kita klik itu, pop-up box-nya selalu appear di tengah layar") ---------- */
 const centred = () => page.evaluate(() => {
-  const p = document.querySelector('.pk.pkf')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const p = document.querySelector('.pk.pkf,.ugf')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;   // the Universe dialog: the shared frame (UD497 B)
   if (!p) return { ok: false, why: 'no panel' };
   const inView = p.left >= 7 && p.top >= 7 && p.right <= W - 7 && p.bottom <= H - 7;
   const mid = Math.abs(p.left - (W - p.width) / 2) <= 1 && (Math.abs(p.top - (H - p.height) / 2) <= 1 || (p.height > H - 16 && Math.abs(p.top - 8) <= 1));
@@ -1083,7 +1134,7 @@ for (const [w, name, q] of [[1440, 'both rows', ''], [1440, 'the Charts row shut
       must(r.ok, `${ctrl} at ${f * 100}%${dragged ? ' after a drag' : ''}: ${r.why}`);
       if (f === 0.5 && ctrl === '#stk .tkq' && !q && w === 1440) await shot('pp1-ticker-centred');
       // drag it away once: the next open is centred again
-      if (!dragged) { const hd = await page.locator('.pk-hd').boundingBox(); await page.mouse.move(hd.x + 40, hd.y + 15); await page.mouse.down(); await page.mouse.move(hd.x - 300, hd.y + 200, { steps: 4 }); await page.mouse.up(); dragged = true }
+      if (!dragged) { const hd = await page.locator('.pk-hd,.ugf-hd').first().boundingBox(); await page.mouse.move(hd.x + 40, hd.y + 15); await page.mouse.down(); await page.mouse.move(hd.x - 300, hd.y + 200, { steps: 4 }); await page.mouse.up(); dragged = true }
       await page.keyboard.press('Escape'); await settle(100);
     }
   }
@@ -1095,17 +1146,17 @@ await step('UF1 the Universe filter: three groups from the data with counts and 
   await open(1440);
   const all = (await rows()).length, c0 = await calls();
   await page.click('.tb .unb'); await settle(200);
-  must(await page.locator('.pku .un-s').count() === 3 && /Members as of 28 Nov 2026/.test(await text('.pku .un-s[data-g="index"]')), 'no three groups or no index date');
-  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9 && /Financials\s*2/.test(await text('.pku .un-s[data-g="sector"]')), 'the sectors or their counts: ' + await text('.pku .un-s[data-g="sector"]'));
-  await page.fill('.pku .pk-q input', 'ener'); await settle(100);
-  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 1, 'the search does not narrow the choices');
-  await page.fill('.pku .pk-q input', '');  await settle(100);
+  must(await page.locator('.pku .ugp-s').count() === 3 && /Members as of 28 Nov 2026/.test(await text('.pku .ugp-s[data-g="index"]')), 'no three groups or no index date');
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 9 && /Financials\s*2/.test(await text('.pku .ugp-s[data-g="sector"]')), 'the sectors or their counts: ' + await text('.pku .ugp-s[data-g="sector"]'));
+  await page.fill('.pku .ugf-q input', 'ener'); await settle(100);
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 1, 'the search does not narrow the choices');
+  await page.fill('.pku .ugf-q input', '');  await settle(100);
   await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="sector:Healthcare"]').check(); await settle(100);
-  must(/^3 of 12 stocks match/.test(await text('.pku .un-n')), 'two sectors are not either: ' + await text('.pku .un-n'));
+  must(/^3 of 12 stocks match/.test(await text('.pku .ugf-m')), 'two sectors are not either: ' + await text('.pku .ugf-m'));
   await page.locator('.pku input[value="index:IDX30"]').check(); await settle(100);
-  must(/^2 of 12 stocks match/.test(await text('.pku .un-n')), 'a sector and an index are not both: ' + await text('.pku .un-n'));
+  must(/^2 of 12 stocks match/.test(await text('.pku .ugf-m')), 'a sector and an index are not both: ' + await text('.pku .ugf-m'));
   await shot('uf1-picker');
-  await page.click('.pku .pk-ok'); await settle(600);
+  await page.click('.pku [data-ugf="apply"]'); await settle(600);
   const r = await rows();
   must(JSON.stringify([...r].sort()) === '["AAAA","BBBB"]', 'the table: ' + r.join(' '));
   must(/^2 sectors · IDX30/.test(await text('.tb .unc')), 'no chip: ' + await text('.tb .unq'));
@@ -1122,7 +1173,7 @@ await step('UF2 the Universe filter on a phone, in the stock window\'s strip, an
   const p = await page.evaluate(() => { const r = document.querySelector('.pk.pku').getBoundingClientRect(); return r.left >= 7 && r.right <= innerWidth - 7 && r.top >= 7 && r.bottom <= innerHeight - 7 });
   must(p, 'the picker is not inside a phone\'s window');
   await shot('uf2-phone');
-  await page.locator('.pku input[value="index:LQ45"]').check(); await page.click('.pku .pk-ok'); await settle(600);
+  await page.locator('.pku input[value="index:LQ45"]').check(); await page.click('.pku [data-ugf="apply"]'); await settle(600);
   must(/LQ45/.test(await text('.tb .unc')) && (await rows()).length > 0, 'no chip on a phone');
   const more = await layout(); must(!more.length, more.join('; '));
   // the stock window's strip holds the same filter, as a page filter
@@ -1130,7 +1181,183 @@ await step('UF2 the Universe filter on a phone, in the stock window\'s strip, an
   must(/LQ45/.test(await text('.fw .fw-tf .unc')), 'the window\'s strip does not show the page\'s Universe filter');
   await open(1440, 'light', { query: 'nolists=1' });
   await page.click('.tb .unb'); await settle(200);
-  must(/not in this publication yet/.test(await text('.pku .un-s[data-g="index"]')) && await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9, 'without lists: no note, or no sector');
+  must(/not in this publication yet/.test(await text('.pku .ugp-s[data-g="index"]')) && await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 9, 'without lists: no note, or no sector');
+});
+
+/* ---------- UNI: the Universe picker (round4-u; the user 2026-12-18 on the Leaderboard's, drawn there another way: "kamu liat
+   scrollbar sampingnya ada 3", "terlalu dempet"; this page's cut its long names and its phone lists 12 px into a row). The same
+   picker as the Leaderboard's (shared/uni-picker.ts; its check has the same steps and the same rule, UNI_RULE), measured on the
+   meta at the published size (?uni=big: 12 sectors, 58 industries, 33 index lists of long made-up names), scrollbars shown
+   ---------- */
+const UNI_RULE = { w: 760, cols: 3, divider: 1, gap: 4, countGap: 8, gutter: 'stable' };
+const UNI_Q = 'many=60&uni=big';
+const uniBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const dr = d.getBoundingClientRect(), want = Math.min(R.w, innerWidth - 16), phone = innerWidth <= 600;
+  if (Math.abs(dr.width - want) > 0.5) out.push(`the dialog is ${dr.width.toFixed(1)} px wide, not ${want}`);
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push(`the dialog is not inside the window: ${[dr.left, dr.top, dr.right, dr.bottom].map(Math.round)} in ${innerWidth} x ${innerHeight}`);
+  const g = d.querySelector('.ugp'), secs = [...g.querySelectorAll(':scope > .ugp-s')];
+  const cols = getComputedStyle(g).gridTemplateColumns.trim().split(/\s+/).length;
+  if (secs.length !== 3 || cols !== (phone ? 1 : R.cols)) out.push(`${secs.length} groups in ${cols} columns`);
+  if (!phone) { const ws = secs.map(x => x.getBoundingClientRect().width); if (Math.max(...ws) - Math.min(...ws) > 1) out.push(`columns of ${ws.map(Math.round)} px`) }
+  secs.forEach((x, i) => {
+    const k = x.dataset.g, xr = x.getBoundingClientRect(), div = parseFloat(getComputedStyle(x).borderRightWidth) || 0;
+    if (!phone && i < secs.length - 1 && div !== R.divider) out.push(`${k}: no ${R.divider} px divider (${div})`);
+    const l = x.querySelector('.ugp-list'), lr = l.getBoundingClientRect(), lc = getComputedStyle(l);
+    if (lc.scrollbarGutter !== R.gutter) out.push(`${k}: scrollbar-gutter ${lc.scrollbarGutter}`);
+    // the scrollbar inside its own column: its room kept (the gutter) and the list's right edge (the bar's) clear of the divider
+    const bar = l.offsetWidth - l.clientWidth - l.clientLeft * 2, room = xr.right - div - lr.right;
+    if (bar < 2) out.push(`${k}: no room for the scrollbar (${bar} px)`);
+    if (room < R.gap - 0.5) out.push(`${k}: the scrollbar ${room.toFixed(1)} px from the divider (at least ${R.gap})`);
+    for (const r of l.querySelectorAll('.ugp-r')) {
+      const n = r.querySelector('.ugp-l'), c = r.querySelector('.ugp-c'), rg = document.createRange(); rg.selectNodeContents(n);
+      const tr = rg.getBoundingClientRect(), nr = n.getBoundingClientRect(), cr = c.getBoundingClientRect(), nc = getComputedStyle(n);
+      if (nc.textOverflow === 'ellipsis' || n.scrollWidth > n.clientWidth + 0.5 || tr.right > nr.right + 0.5 || tr.left < nr.left - 0.5 || nr.right > cr.left + 0.5) out.push(`${k}: "${n.textContent}" cut`);
+      if (cr.right > lr.left + l.clientLeft + l.clientWidth - R.countGap + 0.5) out.push(`${k}: the count of "${n.textContent}" ${(lr.left + l.clientWidth - cr.right).toFixed(1)} px from the scrollbar`);
+    }
+    // at rest the list ends on its last whole row (UI_TABLES_LAYOUT T2)
+    if (l.scrollHeight > l.clientHeight + 1 && l.scrollTop === 0) {
+      const foot = lr.top + l.clientTop + l.clientHeight, rows = [...l.querySelectorAll('.ugp-r')].map(y => y.getBoundingClientRect()).filter(y => y.top < foot - 0.5);
+      const end = rows[rows.length - 1].bottom; if (Math.abs(end - foot) > 0.5) out.push(`${k}: the list ends ${(end - foot).toFixed(1)} px off its last row's foot`);
+    }
+  });
+  // side by side the three lists end on one line (no blank band above the foot line)
+  if (!phone) { const ends = secs.map(x => x.querySelector('.ugp-list').getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) out.push(`the lists end at ${ends.map(v => v.toFixed(1))}`) }
+  // nothing between the dialog and the groups scrolls (every group in view)
+  for (let e = g.parentElement; e && e !== d.parentElement; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) out.push(`${e.className} scrolls ${e.scrollHeight - e.clientHeight} px`);
+  return out;
+}, [sel, UNI_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI1 the Universe picker at ${w} x ${h} ${theme}: 760 px (the window's width on a phone), three equal columns with dividers (one on a phone), every name whole, every list on a whole row, its scrollbar ${UNI_RULE.gap} px or more from the divider, the lists ending on one line, the dialog inside the window`, async () => {
+  await open(w, theme, { bars: true, h, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  const bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  must(/Members as of 28 Nov 2026/.test(await text('.pku .ugp-s[data-g="index"]')), 'the Index group does not say the date of its members');
+  must(await page.locator('.pku .ugp-s[data-g="sector"] .ugp-r').count() === 12 && await page.locator('.pku .ugp-s[data-g="industry"] .ugp-r').count() === 58 && await page.locator('.pku .ugp-s[data-g="index"] .ugp-r').count() === 33, 'not 12 sectors, 58 industries and 33 indexes');
+  if (w === 1440 && theme === 'light') await shot('uni1-picker');
+});
+await step('UNI2 the Universe picker keeps a list where it is: a tick scrolled down the Industry list keeps its scroll, its node and the focus; a search draws the rows anew without moving the dialog; "No match"; a resize and a short window fit it again; a press on a list\'s scrollbar does not drag it', async () => {
+  await open(1440, 'light', { bars: true, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  const box0 = await page.evaluate(() => { const r = document.querySelector('.pku').getBoundingClientRect(); return { h: r.height, x: r.left, y: r.top } });
+  await page.evaluate(() => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'); l.scrollTop = Math.round((l.scrollHeight - l.clientHeight) * 0.4) }); await settle(100);
+  const at = await page.evaluate(() => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'), r = l.getBoundingClientRect(), row = [...l.querySelectorAll('.ugp-r')].find(x => x.getBoundingClientRect().top > r.top + 40); window.__row = row; return { top: l.scrollTop, v: row.querySelector('input').value } });
+  await page.locator(`.pku input[value="${at.v}"]`).click(); await settle(150);
+  const after = await page.evaluate(v => { const l = document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list'), c = l.querySelector(`input[value="${v}"]`); return { top: l.scrollTop, same: window.__row.isConnected && window.__row.contains(c), focus: document.activeElement === c, on: c.checked, head: document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-on').textContent } }, at.v);
+  must(after.top === at.top && after.same && after.focus && after.on && after.head === '1 picked', `after a tick: ${JSON.stringify({ ...after, before: at.top })}`);
+  must(/Apply · 1/.test(await text('.pku [data-ugf="apply"]')), 'Apply does not count the tick');
+  // a press on a list's scrollbar (its right 4 px) or on its free room under its rows scrolls or does nothing: it never drags
+  // the picker (the old .pk-list was kept out of the drag; the shared list is too, view.ts PK_NO_DRAG)
+  const press = async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y + 60, { steps: 4 }); await page.mouse.up(); await settle(100);
+    return page.evaluate(b => { const r = document.querySelector('.pku').getBoundingClientRect(); return Math.abs(r.left - b.x) + Math.abs(r.top - b.y) }, box0) };
+  const lb = await page.locator('.pku .ugp-s[data-g="sector"] .ugp-list').boundingBox();
+  let moved = await press(lb.x + lb.width - 2, lb.y + 30); must(moved < 1, `a press on the scrollbar dragged the picker by ${moved.toFixed(0)} px`);
+  await page.fill('.pku .ugf-q input', 'energy'); await settle(150);
+  const li = await page.locator('.pku .ugp-s[data-g="sector"] .ugp-list').boundingBox();
+  moved = await press(li.x + li.width / 2, li.y + li.height - 20); must(moved < 1, `a press under a list's rows dragged the picker by ${moved.toFixed(0)} px`);
+  await page.fill('.pku .ugf-q input', 'zzzz'); await settle(150);
+  must(JSON.stringify(await page.locator('.pku .ugp-e').allInnerTexts()) === JSON.stringify(['No match', 'No match', 'No match']), 'a search that hides every choice does not say "No match" in each group: ' + await page.locator('.pku .ugp-e').allInnerTexts());
+  await page.fill('.pku .ugf-q input', 'agricultural'); await settle(150);
+  const q = await page.evaluate(() => ({ h: document.querySelector('.pku').getBoundingClientRect().height, n: document.querySelectorAll('.pku .ugp-s[data-g="industry"] .ugp-r').length, top: document.querySelector('.pku .ugp-s[data-g="industry"] .ugp-list').scrollTop }));
+  must(Math.abs(q.h - box0.h) <= 1 && q.n === 3 && q.top === 0, `a search moved the dialog or kept the old scroll: ${JSON.stringify({ ...q, h0: box0.h })}`);
+  await page.fill('.pku .ugf-q input', ''); await settle(150);
+  must(await page.locator(`.pku input[value="${at.v}"]`).isChecked() && await page.locator('.pku .ugp-s[data-g="industry"] .ugp-r').count() === 58, 'the search lost the tick or the rows');
+  let bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, 'after the search: ' + bad.slice(0, 4).join(' | '));
+  const secH = () => page.evaluate(() => document.querySelector('.pku .ugp-s[data-g="sector"] .ugp-list').getBoundingClientRect().height);
+  for (const [vw, vh] of [[1096, 650], [390, 844], [1384, 440], [1384, 900]]) {
+    await page.setViewportSize({ width: vw, height: vh }); await settle(300);
+    bad = await uniBad('.pk.pku.ugp-dlg'); must(!bad.length, `resized to ${vw} x ${vh}: ` + bad.slice(0, 4).join(' | '));
+    const lh = await secH();
+    if (vh === 440) must(lh < 255, `a 440 px window: the lists keep ${lh.toFixed(0)} px (the dialog must give way)`);
+    if (vh === 900) must(lh > 255, `back at 900 px the lists do not take their room back (${lh.toFixed(0)} px)`);
+  }
+});
+
+/* ---------- UNI3: the Universe dialog's one frame (UD497 B, the user 2026-12-19: "B satu bingkai untuk keduanya"), the same as
+   the Leaderboard's (shared/uni-frame.ts; its check has the same steps and the same rule, FRAME_RULE): the head (a grip, the title
+   "Universe", "Drag to move" on a desktop, a close button at its right, 40 px) moves the dialog and keeps it inside the window;
+   the search at the input height (32 px) on the body's 12 px edges; the rule sentence under the groups, whole; the match line,
+   then Clear, Cancel and Apply as one set on one line at the right; Escape, × and Cancel close it and give the focus back to
+   the opener ---------- */
+const FRAME_RULE = { title: 'Universe', head: 40, search: 32, edge: 12, hint: 'Drag to move', rule: 'Picks in one group: any of them. Picks in two groups: both.', buttons: ['Clear', 'Cancel', 'Apply'] };
+const frameBad = sel => page.evaluate(([sel, R]) => {
+  const out = [], d = document.querySelector(sel); if (!d) return ['no Universe dialog'];
+  const q = s => d.querySelector(s), r = e => e.getBoundingClientRect(), dr = r(d), phone = innerWidth <= 640;
+  if (d.getAttribute('aria-label') !== R.title || d.getAttribute('role') !== 'dialog' || d.getAttribute('aria-modal') !== 'true') out.push('the dialog is not labelled ' + R.title);
+  const hd = q('.ugf-hd'), hr = r(hd), title = q('.ugf-hd b'), x = q('.ugf-hd .ugf-x'), grip = q('.ugf-hd .ugf-grip'), hint = q('.ugf-hd .ugf-hint');
+  if (Math.abs(hr.height - R.head) > 0.5) out.push(`the head is ${hr.height} px`);
+  if (title?.textContent !== R.title) out.push(`the title "${title?.textContent}"`);
+  if (!grip || r(grip).width < 4) out.push('no grip');
+  if (!x || x.getAttribute('aria-label') !== 'Close' || Math.abs(r(x).right - (hr.right - 6)) > 1.5) out.push('no close button at the head\'s right');
+  const hv = hint && getComputedStyle(hint).display !== 'none';
+  if (phone ? hv : !(hv && hint.textContent === R.hint)) out.push(`the hint ${hv ? 'shows' : 'is hidden'} at ${innerWidth} px`);
+  if (getComputedStyle(hd).cursor !== 'move') out.push('the head does not show it moves');
+  const sb = q('.ugf-q'), sr = r(sb), inp = q('.ugf-q input');
+  if (Math.abs(sr.height - R.search) > 0.5) out.push(`the search is ${sr.height} px tall, not ${R.search}`);
+  if (Math.abs(sr.left - dr.left - 1 - R.edge) > 0.6 || Math.abs(dr.right - 1 - sr.right - R.edge) > 0.6) out.push(`the search is not on the ${R.edge} px edges`);
+  if (!inp.placeholder || inp.getAttribute('aria-label') !== inp.placeholder) out.push('the search has no words');
+  const g = r(q('.ugp')), rule = q('.ugf-rule'), rr = r(rule);
+  if (rule?.textContent !== R.rule) out.push(`the rule sentence "${rule?.textContent}"`);
+  if (!(rr.top >= g.bottom - 0.5) || getComputedStyle(rule).display === 'none') out.push('the rule sentence is not under the groups');
+  if (rule.scrollWidth > rule.clientWidth + 0.5 || rr.right > dr.right - R.edge + 0.5) out.push('the rule sentence is cut');
+  const m = q('.ugf-m'), set = q('.ugf-b'), bs = [...set.querySelectorAll('button')], mr = r(m), br = r(set);
+  if (bs.map(b => b.textContent.replace(/ · .*$/, '')).join() !== R.buttons.join()) out.push(`the buttons ${bs.map(b => b.textContent)}`);
+  if (new Set(bs.map(b => Math.round(r(b).top))).size !== 1) out.push('the buttons are not on one line');
+  if (!bs.every(b => b.classList.contains('btn') && b.classList.contains('sm'))) out.push('a button of the set is not a small button (Clear a link?)');
+  if (Math.abs(dr.right - 1 - br.right - R.edge) > 0.6) out.push('the set does not end on the right edge');
+  if (!(br.top >= rr.bottom - 0.5)) out.push('the foot is not under the rule sentence');
+  if (mr.right > br.left + 0.5 && Math.abs(mr.top - br.top) < 4) out.push('the match line runs into the buttons');
+  // KS-36: a foot on two lines starts both at the dialog's edge (a phone: the buttons edge to edge on the second)
+  if (br.top > mr.bottom - 0.5 && (Math.abs(br.left - mr.left) > 0.6 || Math.abs(dr.left + 1 + R.edge - br.left) > 0.6)) out.push(`the foot's second line starts ${(br.left - mr.left).toFixed(1)} px from its first`);
+  if (m.scrollWidth > m.clientWidth + 0.5) out.push('the match line is cut');
+  if (dr.left < 7.5 || dr.top < 7.5 || dr.right > innerWidth - 7.5 || dr.bottom > innerHeight - 7.5) out.push('the dialog is not inside the window');
+  if (getComputedStyle(d).fontFamily.split(',')[0].replace(/"/g, '').trim() !== 'Inter') out.push('not in Inter');
+  return out;
+}, [sel, FRAME_RULE]);
+for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [1152, 'light', 650], [1152, 'dark', 650], [390, 'light', 844], [360, 'dark', 740]]) await step(`UNI3 the Universe dialog's frame at ${w} x ${h} ${theme}: the head (grip, Universe, ${FRAME_RULE.hint} on a desktop, × at its right, ${FRAME_RULE.head} px), the ${FRAME_RULE.search} px search, the rule sentence under the groups, the match line then Clear, Cancel and Apply on one line`, async () => {
+  await open(w, theme, { bars: true, h, query: UNI_Q, wait: 900 });
+  await page.click('.tb .unb'); await settle(400);
+  let bad = await frameBad('.pk.pku.ugf'); must(!bad.length, bad.slice(0, 6).join(' | '));
+  if (SHOTS && w >= 1000) { await page.mouse.move(2, 2); await page.locator('.ugf .ugf-q input').evaluate(e => e.blur()); await settle(100); await page.locator('.ugf').screenshot({ path: join(SHOTS, `uni3-broker_pnl-${w}-${theme}.png`) }) }
+  // a tick: Apply counts it, the match line follows
+  await page.locator('.ugf .ugp-s[data-g="sector"] .ugp-r input').first().check(); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · 1' && /\d+ of \d+ stocks match/.test(await text('.ugf .ugf-m')), 'after a tick: ' + await text('.ugf .ugf-f'));
+  bad = await frameBad('.pk.pku.ugf'); must(!bad.length, 'after a tick: ' + bad.slice(0, 4).join(' | '));
+  await page.click('.ugf [data-ugf="clear"]'); await settle(150);
+  must(await text('.ugf [data-ugf="apply"]') === 'Apply · all' && !(await page.locator('.ugf .ugp-r input:checked').count()), 'Clear did not clear the picks');
+});
+await step('UNI3 the Universe dialog moves by its head only, inside the window; Escape, × and Cancel close it and give the focus back to the Universe button; a press outside closes it (this page\'s floating pickers); the button toggles it', async () => {
+  await open(1440, 'light', { query: UNI_Q, wait: 900 });
+  const box = () => page.evaluate(() => { const r = document.querySelector('.ugf').getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, W: innerWidth, H: innerHeight } });
+  await page.click('.tb .unb'); await settle(400);
+  const b0 = await box(), hd = await page.locator('.ugf .ugf-hd').boundingBox();
+  must(Math.abs(b0.x - (b0.W - (b0.r - b0.x)) / 2) <= 1 && Math.abs(b0.y - (b0.H - (b0.b - b0.y)) / 2) <= 1, 'not centred: ' + JSON.stringify(b0));
+  await page.mouse.move(hd.x + 160, hd.y + 20); await page.mouse.down(); await page.mouse.move(hd.x - 40, hd.y - 60, { steps: 5 }); await page.mouse.up(); await settle(100);
+  const b1 = await box(); must(Math.abs(b1.x - (b0.x - 200)) <= 1 && Math.abs(b1.y - Math.max(8, b0.y - 80)) <= 1, `the head did not move it: ${JSON.stringify([b0, b1])}`);
+  const hd2 = await page.locator('.ugf .ugf-hd').boundingBox();
+  await page.mouse.move(hd2.x + 160, hd2.y + 20); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 4 }); await page.mouse.up(); await settle(100);
+  const b2 = await box(); must(b2.r <= b2.W - 8 + 1 && b2.b <= b2.H - 8 + 1, 'dragged out of the window: ' + JSON.stringify(b2));
+  // a press in the search, on the rule sentence or on a list never moves it (the floating pickers' free-area drag is not this dialog's)
+  for (const sel of ['.ugf .ugf-q input', '.ugf .ugf-rule', '.ugf .ugp-s[data-g="industry"] .ugp-list']) {
+    const a = await box(), e = await page.locator(sel).boundingBox();
+    await page.mouse.move(e.x + 20, e.y + 8); await page.mouse.down(); await page.mouse.move(e.x + 140, e.y + 20, { steps: 4 }); await page.mouse.up(); await settle(80);   // inside the dialog (a release outside is a click outside)
+    const z = await box(); must(Math.abs(z.x - a.x) + Math.abs(z.y - a.y) < 1, `a press on ${sel} moved the dialog`);
+  }
+  for (const how of ['Escape', '×', 'Cancel']) {
+    if (how !== 'Escape') { await page.click('.tb .unb'); await settle(300) }
+    if (how === 'Escape') await page.keyboard.press('Escape'); else await page.click(how === '×' ? '.ugf [data-ugf="close"]' : '.ugf [data-ugf="cancel"]');
+    await settle(150);
+    must(!(await page.locator('.ugf').count()) && await page.evaluate(() => !!document.activeElement?.classList.contains('unb')) && await page.locator('.tb .unb[aria-expanded="false"]').count() === 1, `${how} did not close and give the focus back`);
+  }
+  // a press outside closes it; the button opens and closes it
+  await page.click('.tb .unb'); await settle(300); await page.mouse.click(5, 300); await settle(150);
+  must(!(await page.locator('.ugf').count()), 'a press outside did not close it');
+  await page.click('.tb .unb'); await settle(300); must(await page.locator('.ugf').count() === 1 && await page.locator('.tb .unb[aria-expanded="true"]').count() === 1, 'the button did not open it');
+  await page.click('.tb .unb'); await settle(200); must(!(await page.locator('.ugf').count()), 'the button did not close it');
+  // Tab goes round inside the dialog
+  await page.click('.tb .unb'); await settle(300);
+  for (let i = 0; i < 80; i++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.ugf')), 'Tab left the dialog');
+  await page.keyboard.press('Escape'); await settle(100);
 });
 
 /* ---------- ST: a stock opened (the user 2026-12-06: "klik ticker ... lama munculnya chart") ---------- */
@@ -1149,6 +1376,58 @@ await step('ST1 a stock opened: its cards are drawn within 200 ms of its answer 
   console.log('     ST1 ms', Math.round(ms));
   must(ms < 400 + 200, `the cards took ${Math.round(ms)} ms of which 400 the answer`);
   must((await calls()).stock >= 1, 'no read');
+});
+
+/* ---------- RF34 (round 5 U3; the user 2026-12-19 on the Terminal's Broker inventory window, UD487 C: "mulai dari 2018 saja agar
+   tidak ada blank space merah spt terlampir"): the inventory card opens where its stock's close starts when its period starts
+   before it, never on a stretch with no close; the sessions before stay reachable by a zoom out; Reset comes back to the first
+   close; lots held before the first close are named on the date axis while out of view. Red on the base build (the close
+   began right of the plot's left edge). ---------- */
+const invState = host => page.evaluate(h => {
+  const c = document.querySelector(h), sv = c?.querySelector(':scope > svg'); if (!sv) return null;
+  const close = [...sv.querySelectorAll('path')].find(p => p.getAttribute('stroke') === 'var(--text)' && p.getAttribute('stroke-width') === '1.6');
+  const m = close?.getAttribute('d')?.match(/^M([\d.]+),/), t = sv.querySelector('[data-inv-x]'), tb = t?.getBoundingClientRect(), b = sv.getBoundingClientRect();
+  const rs = c.querySelector(':scope > .zrs');
+  const lw = document.querySelector('#trap .tr-c')?._frame?.();
+  return { closeX: m ? +m[1] : null, title: t?.textContent ?? '', titleIn: !!tb && tb.left >= b.left + 60 - 0.5 && tb.right <= b.right - 60 + 0.5, x0: sv.querySelector('[data-ax="x"]')?.textContent ?? '', reset: !!rs && !rs.hidden, home: +(c.dataset.home ?? -1), lwFrom: lw ? lw.from : null, n: lw ? lw.n : null };
+}, host);
+/** the Close and avg cost card opens at the same session (lw.ts closeStart): its view's first bar is the inventory chart's home */
+const lwSame = (t, s) => { const want = s ? Math.max(0, s.n - 63, s.home) - 0.5 : NaN;   // the library keeps a view from the first bar at 0
+  return s && s.lwFrom != null && (Math.abs(s.lwFrom - want) < 0.01 || (want < 0 && s.lwFrom >= want && s.lwFrom <= 0.01)) ? null : `${t}: the Close and avg cost card opens at ${s?.lwFrom}, its home ${s?.home} of ${s?.n}` };
+const pickStock = async t => { await page.locator(`#mt tbody tr[data-t="${t}"] td:nth-child(3)`).click(); await settle(700); await page.evaluate(() => document.querySelector('#invc').scrollIntoView({ block: 'center' })); await settle(300) };
+await step('RF34 the inventory card and the Close and avg cost card open where the close starts (a close later than the broker data, a stock listed inside the period), the older sessions a zoom out away, Reset back to the first close; a stock with its close from the start unchanged', async () => {
+  await open(1440, 'light', { query: 'latep=AAAA:20&ipo=BBBB:15', wait: 1200 });
+  const bad = [];
+  // AAAA: closes from 20 sessions before its last, its broker rows from the period's start
+  await pickStock('AAAA'); let s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1) bad.push(`AAAA: the close starts at x ${s?.closeX}, not the plot's left edge (60)`);
+  if (!/^Lots held before the first close \(/.test(s?.title) || !s.titleIn) bad.push(`AAAA: the date axis says "${s?.title}" (in its plot: ${s?.titleIn})`);
+  if (s?.reset) bad.push('AAAA: Reset shows at the default view');
+  if (!(s?.home > 0)) bad.push(`AAAA: no later home (${s?.home})`);
+  const l1 = lwSame('AAAA', s); if (l1) bad.push(l1);
+  await shot('rf34-latep-home');
+  const p = await plotOf('#invc .icv');
+  for (let i = 0; i < 12; i++) { await page.mouse.move(p.b.x + (p.L + p.R) / 2, p.b.y + (p.T + p.B) / 2); await page.mouse.wheel(0, 600); await page.waitForTimeout(60) }
+  await settle(600); s = await invState('#invc .icv');
+  if (!(s.closeX > 61)) bad.push(`AAAA zoomed out: the sessions before the first close did not come into view (close at x ${s.closeX})`);
+  if (s.title !== 'Session date') bad.push(`AAAA zoomed out: the date axis says "${s.title}"`);
+  if (!s.reset) bad.push('AAAA zoomed out: no Reset');
+  if (s.reset) { await page.locator('#invc .icv > .zrs').click(); await settle(700); s = await invState('#invc .icv');
+    if (Math.abs(s.closeX - 60) > 1 || s.reset) bad.push(`AAAA after Reset: the close at x ${s.closeX}, Reset ${s.reset ? 'shown' : 'hidden'}`) }
+  // BBBB: listed 15 sessions before its last (no close and no lots before): from the first close, nothing to name
+  await pickStock('BBBB'); s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || !(s.home > 0)) bad.push(`BBBB: ${JSON.stringify(s)}`);
+  { const l = lwSame('BBBB', s); if (l) bad.push(l) }
+  await shot('rf34-ipo-home');
+  // CCCC: its close from the period's first session: the whole period as before
+  await pickStock('CCCC'); s = await invState('#invc .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || s.title !== 'Session date' || s.reset || s.home !== 0) bad.push(`CCCC: ${JSON.stringify(s)}`);
+  { const l = lwSame('CCCC', s); if (l) bad.push(l) }
+  // the window opened from the card follows the same rule
+  await pickStock('AAAA'); await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  s = await invState('.fw .icv');
+  if (!s || Math.abs(s.closeX - 60) > 1 || !/^Lots held before the first close/.test(s.title)) bad.push(`the window: ${JSON.stringify(s)}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 
 /* ---------- IV: who holds the inventory (UD142, the user 2026-12-06): ten layers, the Corr. column, the legend's place ---------- */
@@ -1517,10 +1796,21 @@ await step('W5 Alt+B in the stock window reads the date under the pointer (D-01)
   await page.mouse.move(x + 1, y); await page.mouse.move(x, y); await settle(150);
   const tag = sp(await page.locator('.rs-t span').textContent());
   must(tag.startsWith(crossDate), `Alt+B reads "${tag}", the crosshair "${crossDate}" (D-01)`);
+  const v0 = await viewOf('.fw .fw-c1');
   await page.mouse.down(); await page.mouse.move(x + 120, y, { steps: 6 }); await page.mouse.up(); await settle(700);
   must(!(await page.locator('.rs-ov').count()), 'the picker stayed');
   must(await page.locator('.fw .wper button[data-v="CUS"].on').count() === 1, 'the window is not on its Custom period');
   must(new RegExp('^' + crossDate).test(await text('.fw .fw-pv')), `the period starts ${await text('.fw .fw-pv')}, not on ${crossDate}`);
+  // RF3 (UD400 "1B"): the window's chart stays where the reader had it; Reset zoom shows and frames the new period
+  const v1 = await viewOf('.fw .fw-c1');
+  must(sameView(v0, v1), `the window's chart moved: ${JSON.stringify(v0)} -> ${JSON.stringify(v1)} (RF3)`);
+  if (SHOTS) await page.locator('.fw .fw-c1').screenshot({ path: join(SHOTS, 'rf3_window_after.png') });
+  must(await page.locator('.fw .fw-c1 .lw-rs:not([hidden])').count() === 1, 'Reset zoom is not shown after the Alt+B pick (RF3)');
+  await page.click('.fw .fw-c1 .lw-rs'); await settle(900);
+  must(!sameView(v1, await viewOf('.fw .fw-c1')) && await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'Reset zoom did not frame the new period (RF3)');
+  // a period button frames its period as before (UD400 B): no kept view, Reset zoom hidden
+  await page.click('.fw .wper button[data-v="6M"]'); await settle(700);
+  must(await page.locator('.fw .fw-c1 .lw-rs[hidden]').count() === 1, 'the 6M button left a kept view (RF3, UD400 B)');
   await page.keyboard.press('Alt+KeyB'); await settle(150); await page.keyboard.press('Escape'); await settle(150);
   must(!(await page.locator('.rs-ov').count()) && await page.locator('.fw').count() === 1, 'Escape closed the window behind the picker');
 });
@@ -1587,7 +1877,7 @@ await step('CK2 C1207-H02: a filter that leaves no row keeps the selection, whic
   // at the default filters)
   await page.click('.tb .unb'); await settle(200);
   await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="industry:Coal"]').check(); await settle(100);
-  await page.click('.pku .pk-ok'); await settle(600);
+  await page.click('.pku [data-ugf="apply"]'); await settle(600);
   must(!(await rows()).length, 'the filter left rows');
   await page.click('.tb .unx'); await settle(600);
   must((await rows()).length > 0 && (await sel()) === t, `after a filter with no row and its clear the selection is ${await sel()}, not ${t}`);
@@ -1748,7 +2038,257 @@ await step('UC3 10 legends and S fields: the inventory legend above its chart to
   }
 });
 
-await ctx?.close(); await browser.close(); local.srv.close();
+/* EXEC-TERMINAL-REFINE R15 (the user 2026-12-15: "top border grid di stocks table module broker PNL agar sama seperti table
+   radar", "2 mengikuti 1 in terms of column top border"): a straight 1 px rule across the Stocks card above its column heads,
+   which stays above them while the table scrolls */
+for (const theme of ['light', 'dark']) for (const w of [1440, 1152, 390]) await step(`R15 the Stocks table: a 1 px rule across the card over its column heads, kept while it scrolls (${w} ${theme})`, async () => {
+  await open(w, theme);
+  // the rule is an inset 1 px line along the top of every cell of the heads' first row (it takes no height: a border on the
+  // scroll box cut the last row of the card's fixed height by 1 px at 390 and 360, the KNOWN SLOP probe's KS-03)
+  const m = () => page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), card = document.querySelector('#stk'), ths = [...document.querySelectorAll('#mt thead tr:first-child th')], a = tw.getBoundingClientRect(), c = card.getBoundingClientRect();
+    const line = th => { const s = getComputedStyle(th).boxShadow; return /inset/.test(s) && / 0px 1px 0px 0px inset|0px 1px 0px 0px inset/.test(s) && !/rgba\(0, 0, 0, 0\)/.test(s) };
+    const l = ths[0].getBoundingClientRect(), r = ths[ths.length - 1].getBoundingClientRect();
+    return { all: ths.every(line), shadow: getComputedStyle(ths[0]).boxShadow, wrapBorder: getComputedStyle(tw).borderTopWidth, edges: [Math.round(l.left - a.left), Math.round(Math.max(0, a.right - r.right - (tw.offsetWidth - tw.clientWidth)))], cardEdges: [Math.round(a.left - c.left), Math.round(c.right - a.right)], head: Math.round(l.top - a.top) } });
+  const a = await m();
+  must(a.all && a.wrapBorder === '0px' && a.edges.every(e => e <= 1) && a.cardEdges.every(e => e >= 0 && e <= 1) && Math.abs(a.head) <= 1, `the rule: ${JSON.stringify(a)}`);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 300 }); await settle(150);
+  const b = await m(); must(Math.abs(b.head) <= 1, `scrolled, the heads left the rule: ${JSON.stringify(b)}`);
+  // scrolled sideways (a narrow screen), the sticky first column keeps its line too
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollLeft = 240; document.querySelector('#stk .tbl-wrap').dispatchEvent(new Event('scroll')) }); await settle(150);
+  const c = await m(); must(c.all, `scrolled sideways, a head lost the rule: ${JSON.stringify(c)}`);
+});
+/* EXEC-TERMINAL-REFINE R16 (the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table", "refer saja ke
+   sub panel di sector analysis"): each table of the stock window has "Enlarge table" at the right of its tools; pressed, the
+   table takes the whole right panel, the other folds to its title, the chart at the left stays, the button reads "Show both"
+   (one width: nothing beside it moves); "Show both", or unfolding the other, gives both back */
+for (const w of [1440, 1152, 390]) await step(`R16 the stock window: Enlarge table on each table, the other folds, the chart stays; Show both (${w})`, async () => {
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const g = () => page.evaluate(() => { const R = document.querySelector('.fw-r').getBoundingClientRect(), L = document.querySelector('.fw-l').getBoundingClientRect(), sp = document.querySelector('.fw-split');
+    return { R: [R.top, R.bottom, R.right], L: [Math.round(L.width), Math.round(L.height)], split: !!sp && !sp.hidden, side: document.documentElement.scrollWidth > innerWidth + 1,
+      t: [...document.querySelectorAll('.fw-r .fw-rs')].map(x => { const r = x.getBoundingClientRect(), b = x.querySelector('.fw-big'), bt = b && b.offsetParent ? b.getBoundingClientRect() : null, ti = x.querySelector('.fw-dt b').getBoundingClientRect();
+        return { top: r.top, bot: r.bottom, folded: x.classList.contains('cx'), label: b ? [...b.children].find(c => getComputedStyle(c).visibility === 'visible')?.textContent : null, pressed: b?.getAttribute('aria-pressed'), bw: bt ? Math.round(bt.width) : 0, bIn: !!bt && bt.right <= R.right + 0.5, row: bt ? Math.abs(bt.top - ti.top) < 14 : null } }) } });
+  const bad = [], a = await g();
+  if (a.t.length !== 2 || a.t.some(t => t.label !== 'Enlarge table' || t.pressed !== 'false' || !t.bIn) || !a.split) bad.push(`at first ${JSON.stringify(a)}`);
+  if (w >= 1152 && a.t.some(t => !t.row)) bad.push(`the tools left the title's row ${JSON.stringify(a.t)}`);
+  for (const [i, k] of [[0, 'L'], [1, 'M']]) {
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const b = await g(), me = b.t[i], other = b.t[1 - i];
+    if (me.folded || !other.folded || b.split || me.label !== 'Show both' || me.pressed !== 'true') bad.push(`${k} enlarged ${JSON.stringify(b)}`);
+    // the two take the panel's height together, the folded one its title only: no room left between or under them
+    const [p0, p1] = b.t; if (w >= 1000 && (p0.top - b.R[0] > 20 || b.R[1] - p1.bot > 20 || Math.abs(p1.top - p0.bot) > 2 || other.bot - other.top > 64)) bad.push(`${k} does not fill the right panel ${JSON.stringify(b)}`);
+    if (me.bw !== a.t[i].bw) bad.push(`${k}: the button changed width ${a.t[i].bw} -> ${me.bw}`);
+    if (w >= 1152 && !me.row) bad.push(`${k}: the tools left the title's row when pressed`);
+    if (b.L[0] !== a.L[0] || (w >= 1000 && b.L[1] !== a.L[1])) bad.push(`${k}: the chart at the left changed ${JSON.stringify([a.L, b.L])}`);
+    if (b.side) bad.push(`${k}: sideways scroll`);
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const c = await g(); if (c.t.some(t => t.folded || t.label !== 'Enlarge table') || !c.split) bad.push(`${k}: Show both ${JSON.stringify(c.t)}`);
+  }
+  // unfolding the folded table gives both back; the keyboard presses the button
+  await page.click('#fw-big-L'); await settle(200); await page.locator('.fw-r .fw-rs').nth(1).locator('.fw-cx').click(); await settle(200);
+  const d = await g(); if (d.t.some(t => t.folded || t.label !== 'Enlarge table')) bad.push(`unfolding the other ${JSON.stringify(d.t)}`);
+  await page.focus('#fw-big-M'); await page.keyboard.press('Enter'); await settle(200);
+  const e = await g(); if (!e.t[0].folded || e.t[1].label !== 'Show both' || await page.evaluate(() => document.activeElement?.id) !== 'fw-big-M') bad.push(`Enter ${JSON.stringify(e.t)}`);
+  await page.keyboard.press('Enter'); await settle(200);
+  must(!bad.length, bad.slice(0, 5).join(' | '));
+});
+
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): each
+   table of a window shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the
+   box's own edges), the stock window's two tables at first, after the split between them is dragged, with one enlarged and
+   after a group is opened; the cost and depth windows too. The boxes took a flex share and cut their last row by 5-34 px
+   (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .fw-tw')].filter(tw => tw.offsetParent && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return `${tw.querySelector('table').dataset.tb}:${seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : 'none'}` }));
+const cutOf = a => a.filter(x => { const v = +x.split(':')[1]; return !Number.isFinite(v) || Math.abs(v) > 0.5 });
+for (const w of [1440, 1152, 390]) await step(`R24 the windows' tables show whole rows: at first, after the split is dragged, enlarged, a group opened (${w})`, async () => {
+  const bad = [], at = async what => { const a = await T2(); if (cutOf(a).length) bad.push(`${what}: ${cutOf(a).join(' ')} px`); return a };
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const a = await at('stock'); if (w !== 390 && a.length < 2) bad.push(`stock: ${a.length} scrolling tables (${a.join(' ')})`);
+  if (w !== 390) {
+    const sp = await page.locator('.fw .fw-split').boundingBox();
+    await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2); await page.mouse.down(); await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2 + 57, { steps: 4 }); await page.mouse.up(); await settle(300);
+    await at('stock, the split dragged');
+    await page.click('#fw-big-M'); await settle(300); await at('stock, the second enlarged'); await page.click('#fw-big-M'); await settle(300);
+  }
+  const g = page.locator('.fw table[data-tb="stockL"] tbody tr.fw-gr').first();
+  if (await g.count()) { await g.click(); await settle(300); await at('stock, a group toggled'); await g.click(); await settle(200) }
+  await page.keyboard.press('Escape'); await settle(300);
+  for (const [fw, btn] of [['trap', '#trap .fwx[data-fw="trap"]'], ['depth', '.fwx[data-fw="depth"]']]) {
+    await open(w, 'light', { query: 'many=40', wait: 1200 });
+    await page.click(btn); await settle(1100);
+    await at(fw);
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
+});
+
+/* ---------- UD441 "A" (the user 2026-12-18; ERRORS M898, found by FOLLOW-P's KNOWN SLOP probe): the Stocks table's box took the
+   height its card left it, so its foot fell inside a row (10 px at 1152 x 720) whenever the rows did not all fit: at every
+   size with the beta's 849 stocks. It ends on a whole row (UI_TABLES_LAYOUT T2: the room less a sideways scrollbar, the rows
+   grown at most 1.5 times on the layout's grid; app.ts fitTable through shared/table-fit.ts fitList, its windowed form), at
+   rest and at the end of its scroll, again after a sort, a filter, a resize and the Stocks row shut and opened; laptop widths
+   and phones, light and dark, scrollbars hidden and shown ---------- */
+const stkFoot = () => page.evaluate(() => {
+  const x = document.querySelector('#stk .tbl-wrap'), r = x.getBoundingClientRect(), foot = r.top + x.clientTop + x.clientHeight;
+  const trs = [...x.querySelectorAll('#mt tbody tr[data-t]')], rs = trs.map(t => t.getBoundingClientRect());
+  const cut = rs.find(q => q.top < foot - 0.5 && q.bottom > foot + 0.5), li = rs.map((q, i) => [q, i]).filter(([q]) => q.bottom <= foot + 0.5).pop();
+  return { cut: cut ? +(cut.bottom - foot).toFixed(2) : 0, gap: li ? +(foot - li[0].bottom).toFixed(2) : null, last: li ? trs[li[1]].getAttribute('aria-rowindex') : null,
+    count: document.querySelector('#mt').getAttribute('aria-rowcount'), down: x.scrollHeight > x.clientHeight + 1, side: x.scrollWidth > x.clientWidth + 1,
+    bar: x.offsetHeight - x.clientHeight, rh: rs.length ? Math.max(...rs.map(q => q.height)) : 0, rmin: rs.length ? Math.min(...rs.map(q => q.height)) : 0 };
+});
+const stkWhole = (m, where) => {
+  must(!m.cut, `${where}: the box's foot cuts a row by ${m.cut} px`);
+  if (m.down) must(m.gap !== null && Math.abs(m.gap) <= 0.5, `${where}: the box ends ${m.gap} px below its last whole row`);
+  must(m.rh <= 36 * 1.5 + 0.5 && m.rmin >= 35.5, `${where}: rows ${m.rmin} to ${m.rh} px`);
+};
+const stkEnd = async where => {
+  await page.evaluate(() => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = w.scrollHeight }); await settle(300);
+  const m = await stkFoot(); stkWhole(m, where + ', scrolled to the end');
+  must(m.last === m.count, `${where}: the last whole row at the end is ${m.last} of ${m.count}`);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 0 }); await settle(200);
+};
+for (const [w, h] of [[1152, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [390, 844], [360, 740]]) for (const theme of ['light', 'dark']) for (const bars of [false, true]) await step(`UD441 ${w} x ${h} (${theme}${bars ? ', scrollbars shown' : ''}): the Stocks table box ends on a whole row at rest and at the end of its scroll (849 stocks)`, async () => {
+  await open(w, theme, { ...BIG, h, bars });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  const m = await stkFoot();
+  must(m.down && m.count === '851', `the step needs the 849 stocks scrolling down: ${JSON.stringify(m)}`);
+  if (w >= 1000 && w <= 1366) must(m.side && (m.bar > 0) === bars, `the step needs a table that scrolls sideways${bars ? ' with its scrollbar' : ''} at ${w}: ${JSON.stringify(m)}`);
+  stkWhole(m, `${w} ${theme}`);
+  await stkEnd(`${w} ${theme}`);
+});
+await step('UD441 the small table (12 stocks, every row drawn) at 1152 x 720 and the room changed: a sort, a Show filter, a resize, the Stocks row shut and opened, the 849 stocks sorted', async () => {
+  await open(1152, 'light', { h: 720, bars: true });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  const m0 = await stkFoot(); must(m0.down && +m0.count >= 13 && +m0.count <= 14, `the small table does not scroll down here: ${JSON.stringify(m0)}`);
+  stkWhole(m0, 'small');
+  await page.click('#mt th.sort[data-k="netL"]'); await settle(300); stkWhole(await stkFoot(), 'small, sorted');
+  await seg('st', 'uw'); stkWhole(await stkFoot(), 'small, Show underwater'); await seg('st', 'all');
+  await page.setViewportSize({ width: 1280 - 56, height: 777 }); await settle(700); stkWhole(await stkFoot(), 'small, 1280 x 777');
+  await page.click('.crl[data-c="stocks"]'); await settle(300); await page.click('.crl[data-c="stocks"]'); await settle(400);
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  stkWhole(await stkFoot(), 'small, the Stocks row opened again');
+  await open(1440, 'dark', { ...BIG, h: 760, bars: true });
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  await page.click('#mt th.sort[data-k="corr"]'); await settle(400); stkWhole(await stkFoot(), '849, sorted');
+  await page.setViewportSize({ width: 1152 - 56, height: 700 }); await settle(800);
+  await page.evaluate(() => document.querySelector('#stk').scrollIntoView({ block: 'start' })); await settle(200);
+  stkWhole(await stkFoot(), '849, 1152 x 700'); await stkEnd('849, 1152 x 700');
+});
+
+/* ---------- UD450 "B" (the user 2026-12-18: "B: perbaiki di ronde refine sekarang"; found by FOLLOW2-P's KNOWN SLOP probe) ----------
+   c: a filter strip's segmented control never breaks inside (segfit.ts): a label beside its control, or above it as a column;
+      the control's padding narrowed, then (Behaviour) the page's short words, then a sideways scroll with its cue. Red on the
+      old code (Behaviour and Accumulation broken inside at 390 px, 2-3 px).
+   d: the cost card's and the inventory card's lists fit their card at every phone width (gaps narrowed, then columns give way:
+      the cost card's Behaviour, the inventory's Share). Red on the old code (Avg 29 px past a 360 px screen; the inventory's
+      "vs cost" past its card at 360-375 px).
+   e: no chip of the inventory card's legend is cut, and its list stays whole in its card (849 stocks, every width). Red on
+      the old code (at 1504 px "XI-F" cut, "Other" and "Close" hidden, the list pushed out of the card). */
+const stripBad = () => page.evaluate(() => {
+  const out = [], inner = el => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return { l: r.left + parseFloat(s.paddingLeft), r: r.right - parseFloat(s.paddingRight) } };
+  for (const strip of document.querySelectorAll('.tb, .fw-tbar')) {
+    if (!strip.getClientRects().length) continue;
+    for (const g of strip.querySelectorAll('.g')) {
+      const segs = [...g.querySelectorAll(':scope > .seg')]; if (!segs.length) continue;
+      const lab = g.querySelector(':scope > .plab'), name = (lab?.textContent || segs[0].getAttribute('aria-label') || '').trim(), box = inner(g.parentElement);
+      for (const s of segs) {
+        const bs = [...s.querySelectorAll('button')], tops = new Set(bs.map(b => Math.round(b.getBoundingClientRect().top)));
+        if (tops.size > 1) out.push(`${name}: the control broke inside (${tops.size} lines)`);
+        const r = s.getBoundingClientRect(); if (r.right > box.r + 0.5 || r.left < box.l - 0.5) out.push(`${name}: the control runs ${(r.right - box.r).toFixed(1)} px past its strip`);
+        for (const b of bs) { if (b.scrollWidth > b.clientWidth + 1) out.push(`${name}: "${b.textContent}" cut`); if (b.dataset.l != null && b.getAttribute('aria-label') !== b.dataset.l) out.push(`${name}: "${b.textContent}" lost its full name`) }
+        if (s.classList.contains('scr')) { const on = s.querySelector('button.on,button[aria-checked="true"],button[aria-pressed="true"]'); if (on) { const a = on.getBoundingClientRect(); if (a.left < r.left - 0.5 || a.right > r.right + 0.5) out.push(`${name}: its chosen "${on.textContent}" is scrolled out of view`) }
+          if (!s.classList.contains('cr') && !s.classList.contains('cl')) out.push(`${name}: it scrolls without a cue`) }
+        else if (s.scrollWidth > s.clientWidth + 1) out.push(`${name}: it overflows ${s.scrollWidth - s.clientWidth} px without scrolling`);
+      }
+      // a label and its control: on one line, or the label above as a column by design
+      const col = getComputedStyle(g).flexDirection.startsWith('column');
+      if (lab && !col) { const a = lab.getBoundingClientRect(), b = segs[0].getBoundingClientRect(); if (Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) > 4) out.push(`${name}: its label and its control are on two lines without the column`) }
+    }
+  }
+  return out });
+const segState = f => page.evaluate(f => { const s = document.querySelector(`.tb .seg[data-f="${f}"]`); return { scr: s.classList.contains('scr'), sp: s.style.getPropertyValue('--sp'), words: [...s.querySelectorAll('button')].map(b => b.textContent), names: [...s.querySelectorAll('button')].map(b => b.getAttribute('aria-label') || b.textContent) } }, f);
+const PH = [[360, 740], [375, 812], [390, 844], [412, 915], [430, 932]];
+for (const [w, h] of PH) for (const theme of ['light', 'dark']) await step(`UD450 c ${w} px (${theme}): every segmented control of the filter bar whole on one line, its label beside it or above it as a column`, async () => {
+  await open(w, theme, { h, touch: true }); const bad = await stripBad();
+  if (w === 390) { for (const f of ['beh', 'acc']) { const s = await segState(f); if (s.scr) bad.push(`${f} scrolls at 390 px`); if (f === 'beh' && s.words.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`Behaviour reads ${s.words}`) } }
+  if (w === 360) { const s = await segState('beh'); if (s.scr || s.words.join() !== 'All,Dip buy,Dip sell,Rally buy,Rally sell' || s.names.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`Behaviour at 360 px: ${JSON.stringify(s)}`) }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await step('UD450 c a short word still filters by its behaviour; the bar keeps its fit after the choice and after a resize', async () => {
+  await open(360, 'light', { h: 740, touch: true }); const bad = [];
+  await page.click('.tb .seg[data-f="beh"] button[data-v="dipadd"]'); await settle(500);
+  const s = await segState('beh'); if (!s.words.includes('Dip buy')) bad.push(`after the choice Behaviour reads ${s.words}`);
+  const on = await page.evaluate(() => document.querySelector('.tb .seg[data-f="beh"] button[aria-checked="true"]')?.dataset.v); if (on !== 'dipadd') bad.push(`chosen ${on}`);
+  bad.push(...(await stripBad()));
+  await page.setViewportSize({ width: 430, height: 932 }); await settle(700); bad.push(...(await stripBad()).map(x => '430: ' + x));
+  const t = await segState('beh'); if (t.words.join() !== 'All,Add on dip,Sell on dip,Add on rally,Sell on rally') bad.push(`at 430 px Behaviour reads ${t.words}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [1152, 1440]) await step(`UD450 c ${w} px: the filter bar unchanged on a laptop (every label beside its control, every padding 9 px, no short word)`, async () => {
+  await open(w); const bad = await stripBad();
+  const st = await page.evaluate(() => [...document.querySelectorAll('.tb .g')].filter(g => g.classList.contains('stk') || [...g.querySelectorAll('.seg')].some(s => s.style.getPropertyValue('--sp') || s.classList.contains('scr') || s.querySelector('[data-l]'))).map(g => g.textContent.trim().slice(0, 20)));
+  if (st.length) bad.push(`fitted on a laptop: ${st}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [390, 1152]) await step(`UD450 c the stock window's strip at ${w} px: its controls whole on their lines`, async () => {
+  await open(w, 'light', w < 1000 ? { h: 844, touch: true } : {});
+  await page.click('#trap .fwx[data-fw="trap"]'); await settle(1000);
+  must(await page.locator('.fw-tbar').count(), 'no window strip'); const bad = await stripBad();
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/** each list of the two cards: its box and every cell inside its card's content box */
+const listsBad = () => page.evaluate(() => {
+  const out = [];
+  for (const [id, list, cells] of [['trap', '.ls', '.lh > *, .lr > *, .lgh > *'], ['invc', '.il', '.ilh > *, .ilr > *']]) {
+    const c = document.querySelector('#' + id), l = c?.querySelector(list); if (!l) continue;
+    const cs = getComputedStyle(c), cr = c.getBoundingClientRect(), right = cr.right - parseFloat(cs.borderRightWidth);
+    const xs = [...l.querySelectorAll(cells)].map(x => x.getBoundingClientRect()).filter(r => r.width);
+    const far = Math.max(...xs.map(r => r.right)); if (far > right + 0.5) out.push(`${id}: a cell ends ${(far - right).toFixed(1)} px past its card`);
+    if (far > innerWidth + 0.5) out.push(`${id}: a cell ends ${(far - innerWidth).toFixed(1)} px past the screen`);
+    const lb = l.getBoundingClientRect(); if (lb.right > right + 0.5) out.push(`${id}: its list ends ${(lb.right - right).toFixed(1)} px past its card`);
+    const b = l.querySelector('.ilb'); if (b && b.scrollWidth > b.clientWidth + 1) out.push(`${id}: its rows scroll sideways by ${b.scrollWidth - b.clientWidth} px`);
+  }
+  return out });
+for (const [w, h] of PH) for (const big of [false, true]) await step(`UD450 d ${w} px${big ? ' (849 stocks)' : ''}: the cost card's and the inventory card's lists fit their card; the broker, Avg and the close against it stay`, async () => {
+  await open(w, 'light', { h, touch: true, ...(big ? BIG : {}) }); const bad = await listsBad();
+  const heads = await page.evaluate(() => ({ trap: [...document.querySelectorAll('#trap .lh > *')].map(x => x.textContent.trim()), inv: [...document.querySelectorAll('#invc .ilh > *')].map(x => x.textContent.trim()), tl: document.querySelector('#trap .ls')?.dataset.left || '', il: document.querySelector('#invc .il')?.dataset.left || '' }));
+  if (!heads.trap.some(t => /^Broker/.test(t)) || !heads.trap.some(t => /^Avg/.test(t)) || !heads.trap.some(t => /^%/.test(t))) bad.push(`the cost list's heads ${heads.trap}`);
+  if (!heads.inv.some(t => /^Broker/.test(t)) || !heads.inv.some(t => /^Avg/.test(t)) || !heads.inv.some(t => /^vs cost/.test(t))) bad.push(`the inventory's heads ${heads.inv}`);
+  if (w >= 430 && (heads.tl || heads.il)) bad.push(`a column gave way at ${w} px: ${heads.tl} ${heads.il}`);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+for (const w of [1152, 1280, 1366, 1440, 1504, 1536, 1600, 1664, 1728, 1920, 2560]) await step(`UD450 e ${w} px, the page alone (849 stocks): no chip of the inventory legend cut, its list whole in its card and ending on a whole row`, async () => {
+  await open(w + 56, 'light', BIG); const bad = await listsBad();
+  bad.push(...await page.evaluate(() => { const out = [], c = document.querySelector('#invc'); if (!c) return ['no inventory card']; const r = c.getBoundingClientRect();
+    for (const b of c.querySelectorAll('.xlg-i')) { const a = b.getBoundingClientRect(); if (a.right > r.right - 0.5 || a.left < r.left + 0.5) out.push(`chip "${b.textContent.trim()}" cut or hidden (${a.left.toFixed(0)}-${a.right.toFixed(0)} in ${r.left.toFixed(0)}-${r.right.toFixed(0)})`); if (b.scrollWidth > b.clientWidth + 1) out.push(`chip "${b.textContent.trim()}" cut`) }
+    const ib = c.querySelector('.ibd').getBoundingClientRect(); if (ib.bottom > r.bottom + 0.5) out.push(`the chart and list run ${(ib.bottom - r.bottom).toFixed(0)} px past the card's foot`);
+    const il = c.querySelector('.il').getBoundingClientRect(); if (il.width < 200) out.push(`the list is ${il.width.toFixed(0)} px wide`);
+    const sc = c.querySelector('.ilb'), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight, rows = [...sc.querySelectorAll('.ilr')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5);
+    if (sc.scrollHeight > sc.clientHeight + 1 && rows.length && Math.abs(rows[rows.length - 1].bottom - foot) > 0.5) out.push(`the list ends ${(foot - rows[rows.length - 1].top).toFixed(1)} px into a row`);
+    return out }));
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+for (const cw of [1000, 1100, 1300]) await step(`UD450 e the inventory card ${cw} px wide (as wide as a style the test sets, 849 stocks): its list beside the chart at its columns' width, no chip cut, nothing past the card`, async () => {
+  await open(1440, 'light', { ...BIG, h: 900 });
+  await page.addStyleTag({ content: `.rowA{grid-template-columns:${cw}px!important}.rowA>.card{grid-column:auto!important}` });
+  // another stock picked: the cards are drawn again at the card's new width (a resize alone keeps them: their signature)
+  await page.locator('#mt tbody tr[data-t]').nth(1).click(); await settle(1200);
+  const bad = await listsBad();
+  bad.push(...await page.evaluate(() => { const out = [], c = document.querySelector('#invc'), r = c.getBoundingClientRect();
+    if (c.querySelector('.ibd.vst')) out.push(`stacked in a ${r.width.toFixed(0)} px card`);
+    for (const b of c.querySelectorAll('.xlg-i')) { const a = b.getBoundingClientRect(); if (a.right > r.right - 0.5) out.push(`chip "${b.textContent.trim()}" cut`) }
+    const ic = c.querySelector('.icol')?.getBoundingClientRect(), il = c.querySelector('.il').getBoundingClientRect(), ib = c.querySelector('.ibd').getBoundingClientRect();
+    if (ic && ic.right > il.left + 0.5) out.push('the chart column runs under the list');
+    if (ib.bottom > r.bottom + 0.5) out.push(`the chart and list run ${(ib.bottom - r.bottom).toFixed(0)} px past the card's foot`);
+    const sc = c.querySelector('.ilb'), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight, rows = [...sc.querySelectorAll('.ilr')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5);
+    if (sc.scrollHeight > sc.clientHeight + 1 && rows.length && Math.abs(rows[rows.length - 1].bottom - foot) > 0.5) out.push(`the list ends ${(foot - rows[rows.length - 1].top).toFixed(1)} px into a row`);
+    return out }));
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+await ctx?.close(); await browser.close(); await barsB?.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }
 console.log(`\nall ${done.length} steps passed`);

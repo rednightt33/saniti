@@ -53,8 +53,22 @@ GRANT_STAGES = (LAB, RELEASED)
 # timekey.ts; daily is no item). Its ids are the timeframes the publisher lists from the database (state.json intraday),
 # never a list in code: one the file does not name is lab (fail closed), so a new timeframe in the data is on the beta
 # for the admin only until it is given a stage here with the user's go (tests/test_releases.py checks each id's form)
+# dataset (EXEC-IDX-REDIS-PILOT tahap 2, UD215 answered "UD215 ok" 2026-12-16: option A): the Terminal's data sets
+# (terminal_access.DATASET_IDS and the live prices of app/live_prices.py, `terminal.dataset:<id>`), so a data set moves
+# lab -> preview -> released as data in the release file, like an indicator, never by a code change
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion',
-         'timeframe')
+         'timeframe', 'dataset')
+# Kinds the server hands out only to a principal holding the item, so a public page may name them: no definition or
+# formula of theirs is in a page (UD215 A, 2026-12-16). A data set reaches a page only through a server check
+# (terminal_access._dataset for terminal-api's, auth.need for /api/v1/live/bars and /api/v1/live/hourly); a page names
+# "live" to ask for it and is refused. The scans of shipped code and public builds leave these kinds out
+# (tests/test_releases.py named_in_code, tests/test_3f_public_bundles.py lab_markers; ERRORS M818).
+SERVED_ONLY_TO_HOLDERS = frozenset({'dataset'})
+# Kinds whose items a page's build carries (their definitions, the lab formulas): every kind but those served only to
+# holders. A lab build goes only to a principal holding every item of these (catalog.holds_every_item); a data set's stage
+# decides nothing there, since no build carries a data set (ERRORS M820: `live` at preview shut every lab build to all but
+# '*', the class of M818, an exception for data sets read by some readers of a rule and not by the others).
+BUILT_KINDS = tuple(k for k in KINDS if k not in SERVED_ONLY_TO_HOLDERS)
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)
@@ -64,6 +78,7 @@ KIND_OF_FAMILY = {
     'screener.preset': 'screener_preset',
     'broker_pnl.criterion': 'broker_pnl_criterion',
     'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe',
+    'terminal.dataset': 'dataset',
 }
 FAMILIES_OF_KIND = {kind: tuple(f for f, k in KIND_OF_FAMILY.items() if k == kind) for kind in KINDS}
 TAB = re.compile(r'[a-z][a-z0-9_]{0,31}')

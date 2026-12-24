@@ -31,6 +31,15 @@ export function winTicks(a0: number, a1: number, n: number, fixed?: number): { s
   if (!fixed && out.length < 2 && n < 16) return winTicks(a0, a1, n * 2);      // a window always reads at least two labels
   return { st, out };
 }
+/** EXEC-CHART-PATTERNS F3 (the user 2026-12-17: an open right edge "pure kayak di bagian terminal"): the dates of a window
+    whose right end is open, as the Terminal's main chart: the window keeps its span (at most `maxSpan`), never starts before
+    `f0`, and may move right past the data into empty sessions without end while at least `keep` sessions of the data
+    (indices up to `last`) stay in view: its start is at most `last - keep` */
+export function clampOpenRight(a0: number, a1: number, f0: number, maxSpan: number, last: number, keep = 3): [number, number] {
+  const sp = Math.min(Math.max(0, a1 - a0), maxSpan), cap = Math.max(f0, last - keep);
+  const p = Math.max(f0, Math.min(cap, a0));
+  return [p, p + sp];
+}
 /** a window [a0, a1] kept inside the full [f0, f1] with its span (never wider than the full) */
 export function clampWin(a0: number, a1: number, f0: number, f1: number): [number, number] {
   if (a1 - a0 >= f1 - f0) return [f0, f1];
@@ -100,7 +109,8 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
       for (let i = ls.length; i < lines.length; i++) show1(lines[i], false);
       chips.forEach((c, i) => {
         let ce = chipEls[i];
-        if (!ce) { const t = mk('text', { 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' }); ce = chipEls[i] = { t, r: mk('rect', { rx: 3, fill: 'var(--text)', class: 'axb' }, t), tx: '' } }
+        if (!ce) { const t = mk('text', { 'font-size': 10.5, 'font-weight': 500, class: 'axc' }) as SVGTextElement; t.style.fill = 'var(--surface)';      // a style, not a fill attribute: a page's `svg text{fill}` beats the attribute (ERRORS M890's rule; two windows drew these chips' text grey, 2026-12-23)
+          ce = chipEls[i] = { t, r: mk('rect', { rx: 3, fill: 'var(--text)', class: 'axb' }, t), tx: '' } }
         show1(ce.r, true); show1(ce.t, true); if (ce.r.nextSibling !== ce.t) g.insertBefore(ce.r, ce.t);
         let x = c.x, a: string = c.a;
         set(ce.t, { x, y: c.y, 'text-anchor': a });
@@ -154,10 +164,10 @@ function resetButton(host: Host, label: string): HTMLButtonElement {
 }
 /** `above` (UD188, CHART_INTERACTIONS.md): a plot whose top right corner holds a label (a quadrant's name) has the button
     in the band above the plot, its right edge on the plot's, never over the label */
-function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement, above = false) {
+function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement | null, above = false) {
   const pb = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');
   if (host.dataset.plot !== pb) host.dataset.plot = pb;      // the plot box in the svg's px (the browser checks read it); written when it changes (SMOOTH-SCATTER-PERF)
-  if (!svg || b.hidden) return;
+  if (!svg || !b || b.hidden) return;
   /* while the view moves (a glide, a drag) the boxes stay where they are: the place is read once (reading it each frame forced
      a layout per frame; SMOOTH-SCATTER-PERF) */
   const key = `${pb}|${above}`, bb = b as HTMLButtonElement & { __at?: { svg: SVGSVGElement; key: string } };
@@ -367,8 +377,12 @@ export function scatterBox(z: Win, F: Win, p: Plot, ax: number, ay: number, bx: 
   const [x0, x1] = fit(vx(l), vx(r), F.x0, F.x1, H.x1 - H.x0), [y0, y1] = fit(vy(b), vy(t), F.y0, F.y1, H.y1 - H.y0);
   return { x0, x1, y0, y1 };
 }
+/** a drag that pans or stretches a chart never paints the page's text selection over its axis words (EXEC-REFINE-23DEC D12: two
+    axis labels of the panel's Broker inventory chart turned blue after a drag) */
+const noSelect = (host: HTMLElement) => { host.style.userSelect = 'none'; host.style.setProperty('-webkit-user-select', 'none') };
 /** binds the gestures of a scatter to its box (call after every full drawing of the card; the window lives in `z`) */
 export function scatterZoom(host: Host, o: ScatterBind) {
+  noSelect(host);
   // UD188: without its own default view the full window is the default and the limits are three spans beyond it either way
   const z = o.z, H = o.home || { ...o.F }, F = o.home ? o.F : widenWin(o.F), rs = resetButton(host, o.reset), boxOn = o.box !== false;
   const atHome = () => Math.abs(z.x0 - H.x0) < 1e-9 && Math.abs(z.x1 - H.x1) < 1e-9 && Math.abs(z.y0 - H.y0) < 1e-9 && Math.abs(z.y1 - H.y1) < 1e-9;
@@ -483,9 +497,20 @@ export interface DateBind {
   commit?(): void;
   /** whether the chart is at its default view (Reset hidden); the full window by default */
   atDefault?(): boolean;
-  /** what Reset does; every axis to its full window by default */
-  toDefault?(): void;
+  /** what Reset does; every axis to its full window by default. A window returned (EXEC-CHART-PATTERNS F3, Pattern Scan:
+      the chart's own default view) is where Reset glides to (C15), each axis kept inside its limits; nothing returned:
+      the chart moved itself (as before) */
+  toDefault?(): void | DWin;
+  /** EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "pure kayak di bagian terminal"): the dates' right end is open, as the
+      Terminal's main chart: a pan, a throw, a wheel or a box may move the view right past F.x1 into empty sessions without
+      end while at least `keep` (3) sessions of the data, its indices up to `last`, stay in view; F.x1 - F.x0 is then the
+      widest span (clampOpenRight). Off by default: every other chart keeps its dates inside F */
+  openRight?: { last: number; keep?: number };
   reset: string;
+  /** EXEC-CHART-PATTERNS PS-R4 (CP64, the user 2026-12-18: "Pattern Scan saja"): false draws no reset control (`reset`
+      is then unused); the chart offers the reset elsewhere (Pattern Scan: its right-click menu, Alt+R, 0) and calls
+      zoomReset(host), which does what the control's click does. Every other chart keeps its control (the default) */
+  resetControl?: boolean;
   /** false: the plot never pans or zooms by gesture (a static example); the crosshair stays */
   gestures?: boolean;
   /** the default view of the axes (a double-click on an axis gives it back); F is then the limits an axis may be stretched to */
@@ -496,10 +521,18 @@ export interface DateBind {
       picks a range of dates (svg px of the press, then of the pointer); a press and release that did not move stays the
       chart's own click; Esc while dragging cancels. The plot then moves with Shift + drag (C3). */
   pick?: { start(mx: number): void; move(mx: number, my: number): void; end(mx: number): void; cancel(): void };
+  /** the chart fits its value axes to the dates in view now (an automatic axis, until a person stretches it): a wheel, a move
+      or a throw then changes the dates alone. A gesture carried the axis of its first frame along, so the axis read as
+      stretched and the lines ran out of the plot (ERRORS M1021, KS-04) */
+  autoY?(): boolean;
+  /** a Ctrl box chosen, before the view goes there: a chart whose value axis is told from the dates in view (or whose lines
+      count from the view's first date) says the box's values in the new view's terms */
+  boxed?(w: DWin): void;
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
-  const rs = resetButton(host, o.reset);
+  noSelect(host);
+  const rs = o.resetControl === false ? null : resetButton(host, o.reset);
   const V = () => o.view();
   const zone = (mx: number, my: number) => {
     const v = V(); if (!v) return null;
@@ -513,7 +546,10 @@ export function dateZoom(host: Host, o: DateBind) {
      go past the data). The narrowest span is 3 % of the default view's */
   const lim = (v: { F: DWin }, a: Ax): [number, number] => { const f0 = g0(v.F, a) as number, f1 = g1(v.F, a) as number; return o.home || a === 'x' ? [f0, f1] : widen(f0, f1) };
   /* `w` the window changed: the drawn one (v.z) by default, or a target a glide goes to (C15) */
-  const set = (a: Ax, v0: number, v1: number, w?: DWin) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), [p, q] = clampWin(v0, v1, l0, l1), t = (w || v.z) as any; t[a + '0'] = p; t[a + '1'] = q };
+  const set = (a: Ax, v0: number, v1: number, w?: DWin) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), t = (w || v.z) as any;
+    // EXEC-CHART-PATTERNS F3: an open right edge (o.openRight) keeps the span and the first sessions of the data in view only
+    const [p, q] = a === 'x' && o.openRight ? clampOpenRight(v0, v1, l0, l1 - l0, o.openRight.last, o.openRight.keep ?? 3) : clampWin(v0, v1, l0, l1);
+    t[a + '0'] = p; t[a + '1'] = q };
   /** the narrowest span of an axis: 3 % of the default view's (CHART_INTERACTIONS.md C2), or the chart's own minimum when larger */
   const minSp = (v: { F: DWin }, a: Ax) => { const fs = sp(v.F, a), hs = o.home ? sp(o.home(), a) : fs; return Math.min(fs, Math.max(hs * 0.03, (o.min && o.min[a]) || 0)) };
   const zoomAx = (a: Ax, f: number, av: number, fr: number, w?: DWin) => {
@@ -524,16 +560,17 @@ export function dateZoom(host: Host, o: DateBind) {
      stretched wider than its data is not the default: Reset shows and the plot pans) */
   const full = () => { const v = V(); return !v || (o.home ? isFullDate(v.z, v.F) : AXES.every(a => g0(v.F, a) === undefined || (Math.abs((g0(v.z, a) as number) - (g0(v.F, a) as number)) < 1e-9 && Math.abs((g1(v.z, a) as number) - (g1(v.F, a) as number)) < 1e-9))) };
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
-  const sync = () => { hideOf(rs, atDefault()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
+  const sync = () => { if (rs) hideOf(rs, atDefault()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
   /* C15: the window glides to a zoom, a box, a reset or a double-click, and a throw glides on (one glide per host, across
      redrawings; a new window object, e.g. new data, stops the old glide) */
   const gl = glideOf(host), z0 = V()?.z; if (z0 && gl.ref !== z0) { glideStop(host); gl.ref = z0 } own(gl, z0);
   gl.z = () => { const v = V(); if (v && gl.ref !== v.z) { gl.ref = v.z; gl.tgt = null; gl.vx = gl.vy = 0; own(gl, v.z) } return (v?.z as unknown as Wd) || null };
   gl.frame = upd;
+  const vals = (): Ax[] => (o.autoY?.() ? [] : ['y', 'r']);              // the value axes a move carries
   gl.pan = (dx, dy) => { const v = V(); if (!v) return; const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, z = v.z, sx = (dx / iw) * (z.x1 - z.x0);
     set('x', z.x0 - sx, z.x1 - sx);
-    (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(z, a) as number) - (g0(z, a) as number)); set(a, (g0(z, a) as number) + sy, (g1(z, a) as number) + sy) }) };
+    vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(z, a) as number) - (g0(z, a) as number)); set(a, (g0(z, a) as number) + sy, (g1(z, a) as number) + sy) }) };
   /** the target of a gesture: where the glide is going, else the window on screen */
   const base = (): DWin | null => { const v = V(); if (!v) return null; const t = glideTarget(host) as unknown as DWin | null; return t && gl.ref === v.z ? { ...v.z, ...t } : { ...v.z } };
   let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number; mx?: number; sx?: number; sy?: number; esc?: (e: KeyboardEvent) => void; vx?: number; vy?: number; lx?: number; ly?: number; lt?: number } | null = null, inPlot = false;
@@ -577,7 +614,7 @@ export function dateZoom(host: Host, o: DateBind) {
     const w = base() as DWin, p = o.plot();
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const st = wheelPx(e) * sp(w, 'x') / Math.max(1, p.R - p.L); set('x', w.x0 + st, w.x1 + st, w) }
     else { const fr = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))); zoomAx('x', wheelZoom(e), w.x0 + sp(w, 'x') * fr, fr, w) }
-    glideTo(host, w as unknown as Wd);
+    glideTo(host, (o.autoY?.() ? { x0: w.x0, x1: w.x1 } : w) as unknown as Wd);
     if (zone(mx, my) === 'plot') { inPlot = true; cur(mx, my) }
   };
   host.onpointerdown = e => {
@@ -607,12 +644,12 @@ export function dateZoom(host: Host, o: DateBind) {
     }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
     if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
-    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
+    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, o.autoY?.() ? { x0: W0.x0, x1: W0.x1 } : W0);
     if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); cursorOf(host, 'ns-resize') }
     else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); cursorOf(host, 'ew-resize') }
     else {
       const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
-      (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
+      vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
       track(drag, e.clientX, e.clientY);
       cursorOf(host, 'grabbing');
     }
@@ -620,17 +657,24 @@ export function dateZoom(host: Host, o: DateBind) {
   };
   const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } cursorOf(host, ''); if (mv) host.__noClick = true;
     if (d.m === 'pan' && mv && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
-    if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) glideTo(host, w as unknown as Wd) } }
+    if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) { o.boxed?.(w); glideTo(host, w as unknown as Wd) } } }
     if (d.m === 'pick') { if (d.esc) document.removeEventListener('keydown', d.esc, true); if (mv) o.pick!.end(d.mx as number) } };
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
     if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
-  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { glideStop(host); o.toDefault(); return }
+  const resetNow = () => { const v = V(); if (!v) return;
+    if (o.toDefault) { glideStop(host); const h = o.toDefault(); if (!h) return;
+      // a window returned: Reset glides there (C15), each axis kept inside its limits
+      const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined && g0(h, a) !== undefined) set(a, g0(h, a) as number, g1(h, a) as number, w) }); glideTo(host, w as unknown as Wd); return }
     const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number, w) }); glideTo(host, w as unknown as Wd) };
+  if (rs) rs.onclick = e => { e.stopPropagation(); resetNow() };
+  (host as any).__zoomReset = resetNow;
   sync();
 }
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
 export const zoomSync = (host: HTMLElement) => (host as any).__zoomSync?.();
+/** what the reset control's click does (C5, gliding back, C15), for a chart that offers it elsewhere (`resetControl: false`) */
+export const zoomReset = (host: HTMLElement) => (host as any).__zoomReset?.();
 
 /* ===================== C3: the thin scrollbar under a date axis ===================== */
 /** CHART_INTERACTIONS.md C3 (EXEC-IR-TIDY, the user 2026-12-11: "kasih scroll barnya tipis saja"): where the view sits in

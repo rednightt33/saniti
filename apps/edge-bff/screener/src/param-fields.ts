@@ -38,6 +38,7 @@ export function paramFieldValue(p: EntryParam, el: HTMLInputElement | HTMLSelect
     return (p.options || []).filter(o => on.has(o)).join(LIST_SEP);
   }
   if (p.type === 'date') return el.value.trim() === '' ? 'view' : el.value.trim();
-  if (p.type === 'brokers') return el.value.split(/[\s,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean).join(LIST_SEP);
+  /* EXEC-FL-UPDATE: a typed list keeps a group's lower-case id ("@inst:F"); a code is in capitals either way */
+  if (p.type === 'brokers') return el.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean).map(x => x.startsWith('@') ? x.replace(/^@(\w+)/, (_, g) => '@' + g.toLowerCase()).replace(/:(\w+)$/, (_, t) => ':' + t.toUpperCase()) : x.toUpperCase()).join(LIST_SEP);
   return p.type === 'boolean' ? el.value === 'true' : p.options || p.type === 'enum' ? el.value : el.value.trim() === '' ? NaN : Number(el.value);
 }

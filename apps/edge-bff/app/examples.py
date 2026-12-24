@@ -40,7 +40,7 @@ Two sources (TABS):
   to that day (the whole series the publication holds, SECTOR_SESSIONS: the opening views of the page's five tabs read
   up to a year of it, CONTRACT 5), each file to the fields CONTRACT 3 names (SECTOR_*_SHAPE, fail closed). The older day
   files and every sector-stocks-<index> (a sector's stock lines, opened by a click) stay with sector.view. The page
-  keeps its five tabs switchable and locks every other control (its own lockOnly, shared/example-view.ts). Cut once per
+  is a cover: every press asks for the shell's box, hover stays (shared/example-view.ts coverOnly, EXEC-SYNC-15DES step 3). Cut once per
   publication and process.
 
 The guarantee is these routes: they hand out only the example's files, and only to a principal holding the tab's

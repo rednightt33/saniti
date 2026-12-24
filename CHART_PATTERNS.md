@@ -1,0 +1,392 @@
+# Chart patterns: how the engine works end to end, and how to add a pattern
+
+The user, 2026-12-18 (EXEC-CHART-PATTERNS PS-D1): "to ensure bahwa how the machine works, harus well documented terkait
+dengan screener ini. Arahnya adalah kalau kita menambahkan pattern baru, workflow dan lain-lain untuk build that new
+pattern harus bisa dilakukan dengan cara yang sama. Sama seperti we generate current patterns yg sudah di refine." Read
+this before adding, changing or removing a chart pattern (a type of the engine, a family, a threshold, a mark) or what
+shows one (the Pattern Scan page, the Terminal's indicator I68, alerts, the Backtest), and update it in the same commit as
+such a change. The decisions behind every rule below, in the user's words, are in `EXEC.md` EXEC-CHART-PATTERNS (CP1-CP74,
+PS-R1-PS-R14); the industry standards with their sources in `verification/chart_patterns/reports/pattern_standards.md`.
+
+`scripts/tests/test_chart_patterns_doc.py` fails when a type of the engine (`apps/edge-bff/chartpatterns/src/types.ts`
+`PATTERN_TYPES`) has no row in section 4, or a row names a type the engine does not have.
+
+## 1. What it is
+
+One pure TypeScript engine, `apps/edge-bff/chartpatterns/src`, finds chart patterns in one stock's bars of one timeframe.
+It is written once and read by every place that shows a pattern:
+
+| Where | What it does with the engine | Stage |
+|---|---|---|
+| Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
+| pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
+| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00 and 15:00 WIB), the port of new patterns | beta |
+| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | lab, Terminal only (CP55 B) |
+| Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
+| Backtest | not yet (F5) | — |
+
+The engine never decides what a pattern means for a trade: every name on a page says "Potential …" (the user
+2026-12-17), and no score is shown (CP50 A, "Ok locked"); the only quality marks are `textbook` and `lowerTimeframe`
+(section 5).
+
+## 2. How the engine works
+
+Entry point: `engine.ts` `scanPatterns(bars, config)`; the life cycle and the time are `core.ts`; the shapes are the
+families. Pure module: no DOM, no Node API, no clock.
+
+1. **Bars in.** `{T, O, H, L, C, V}` of one stock and one timeframe, oldest first. `T` holds each bar's key (a daily key
+   `YYYY-MM-DD`, an intraday key with its time); every price that leaves the engine is a real one.
+2. **Pivots** (`pivots.ts`). A pivot of scale `s` is the highest high (or lowest low) of `s` bars on each side; it is known
+   only `s` bars later. The profile's scales are 2, 3, 5 and 8. The swing view alternates highs and lows per scale.
+3. **Candidates** (`Detector.propose`, one file per family). At the bar a pivot becomes known, each family proposes the
+   structures that end on it (its points, its lines). Every family is written once, for the side that breaks UP; `core.ts`
+   runs it a second time on the mirrored bars (highs and lows swapped, prices negated inside the engine) for the side that
+   breaks down. That is why every shape has an up type and a down type.
+4. **Checks.** Each family's rules (`check(rule, value, op, limit)` against the profile's thresholds) pass or reject a
+   candidate; rejections are kept for diagnostics.
+5. **Life cycle, bar by bar** (`core.ts`): `forming` (the rules pass, the last point still moving) → `awaiting` (the
+   structure has stood for its scale's bars) → `confirmed` (a close beyond the family's breakout line: the breakout, the
+   target, the invalidation and the height are frozen at that bar) → `reached` (target), `failed` (invalidation),
+   `expired` (no breakout in time, or no outcome within `maxOutcomeBars` 60) or `ambiguous` (target and invalidation in one
+   bar). A target at or below zero is null (CP13).
+   - **How a pattern ended** (`outcome.ts`, CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti
+     dipecah", "Setuju usulan"): `endKind` reads the stage with whether the breakout was confirmed: `reached`; `failed`
+     (ambiguous too) or `expired` after the breakout; `no_breakout` when it ended before it, whatever its stage (failed: it
+     broke the other way; expired: it ran out of time). `endReason` gives the engine's reason (`flags.deadReason`) in plain
+     words in the pattern's direction (a bearish pattern's "lower line" in the flipped view is the chart's upper one).
+     `tests/outcome.test.ts` reads every reason the engine's files give and fails when one has no words, or words outlive
+     their reason. I68 and the pattern-worker (so the Pattern Scan page) read both; neither shows a target or an
+     invalidation for a pattern that did not break out.
+   - **The bar that ends a pattern before its breakout** is not its last low (ERRORS M959): `over()` judges the shape with
+     that bar's low, and when it ends the pattern the last low, its time and the structure's completion go back to what
+     they were, so the ended pattern's anchors and levels are the structure's own (SSIA daily: a falling wedge closed below
+     its lower line and took that bar's low as its last low: a target of +99.8 % and an invalidation of 1,335).
+6. **Causality.** At bar t the engine knows only bars up to t: a pivot is used from the bar it is known, indicator series
+   are the Terminal's causal formulas (`terminal/src/calc/indicators.ts` `F`), the last point of a structure is the running
+   extreme, and a breakout that happened before its structure was known ends the candidate. `causal.ts` `knownBy` is the
+   one definition the tests compare (the causality probe cuts real bars at t and compares).
+7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
+   duplicates of the first confirmed; the others carry `duplicateOf`. Families do not merge each other: a tight flag and a
+   channel flag on the same pole are both reported (how often: not measured).
+8. **Out** (`types.ts`): per pattern its type, direction, stage, anchors (role, index, key, price, kind, when known, in
+   time order; a reversal's first is `lead_in`, CP82: the start of the leg into its first bottom, for a chart to draw and
+   read by no rule; `times.start` is the anchor after it), lines, levels (breakout, target, invalidation, height), times (start, first seen, complete, confirmed, outcome),
+   metrics, flags (marks), fingerprint (indicator values, never a gate) and checks. `patternSignals` gives the
+   Screener-style series (1 on the bar a type's breakout is confirmed).
+9. **Bar length.** The engine reads the bar length from the bar keys (daily, or the usual gap between intraday keys); a
+   family may need bars of a minimum length in the profile (CP68 A, the user 2026-12-18: tight flags only on bars of one
+   hour or longer: "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it").
+
+The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
+**Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68.
+
+**The engine's identity** (CP71 A, the user 2026-12-18: "A ya") is derived, never raised by hand: the pattern-worker's
+`src/version.ts` `chartPatternsVersion` hashes every file of `apps/edge-bff/chartpatterns/src` (the folder walked whole,
+its subfolders too, so a new file is covered without a list) and every module outside it that those files load at run
+time, followed through their own imports (today the Terminal's formula file `terminal/src/calc/indicators.ts`, whose ATR,
+Bollinger, Keltner, RVOL, EMA, ADX and RSI the engine reads), in path order, each as its path, NUL, its byte length, NUL,
+its bytes: `cp-` and the first 16 hex of the sha256, e.g. `cp-9f86e2d6bb487a76`. The profiles are `config.ts`, so a
+threshold is covered. It is the `engine` of every result of the worker, the key edge-bff stores the results by and a part
+of the worker's scan key (with the profile's `configHash`); `/health` names it `chart_patterns`. So a change of any
+threshold, of the engine's code or of a formula it reads is another identity: stored scans of the old one are stale and
+scanned again (CP60 B), and the Backtest tripwire (section 7) moves. It replaced `ENGINE_VERSION` of core.ts (`cp-0.2.0`,
+raised by hand, which a change could forget). The engine itself carries no identity (it cannot read its files: it runs in
+the browser for I68); its result's `engine` holds the profile and its `configHash`. The worker's row rules
+(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are part of it too (that file
+itself, `ROW_RULES_FILE`), so a change of them also makes the stored results stale.
+
+## 3. Where it runs and how a scan is shared
+
+- **pattern-worker** loads the newest publication (terminal-api `/state`, the market-wide `price` file and the
+  `intraday-{tf}` files of 15m, 1h, 4h: the newest 1,500 bars of each stock), scans one timeframe and one profile in chunks
+  on its threads, and answers `POST /v1/patterns` (202 with progress, then 200 with the rows). It answers scans only: its
+  route of one stock's bars for the chart was removed 2026-12-18, since the page reads the candles from the published
+  files (CP70 B, below). It sleeps when idle (Railway Serverless; its `/state` poll pauses after `PATTERN_IDLE_POLL_S`).
+- **Stored results** (edge-bff, `edge_bff.pattern_scan_results`): one per timeframe, profile, data version (the hash of
+  the files the scan read) and engine. They are shared by every person: a Screen whose data has not changed is answered
+  from them at once, without the worker (CP72 (c), option 1); a scan runs only for data the scheduled scans have not
+  reached yet, or after an engine change. Scans asked at the same time are one scan (CP56).
+- **Scheduled scans** (`PatternScanLoop`, PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan
+  setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"): at 11:00 and 15:00
+  WIB, Monday to Friday (`SCHEDULE_WIB`), it reads `/state` and scans every timeframe the publication serves with both
+  profiles, Strict first then Loose (CP72 (b) "seluruh"), each one only when its newest result is not of the newest data
+  and engine, so a slot whose data did not change wakes nothing; then it stores it and writes the port's events of new
+  patterns and new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).
+  A slot missed while edge-bff restarted is run once when the loop starts, read from the table (`CONTRACT.md` section 4).
+  Outside the schedule only a Screen scans.
+- **The page** reads the stored results when it opens (`GET /stored`: PostgreSQL only, never the worker; PS-R12, the user
+  2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang
+  akan membangunkan dan menjalankan screen"); only the Screen button reaches the worker, which a sleeping worker is woken
+  by (edge-bff's wake transport); the page screens only when the person presses Screen or Alt+S, and it opens on 15m, 1h,
+  4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
+  one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
+  the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
+  chart works while the worker sleeps. A row clicked shows the pattern at about a quarter of the chart's width: three times
+  its length of history before it, at least 60 candles, or what the stock has (EXEC-REFINE-23DEC D5, UD516, the user
+  2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
+  `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
+  `edge.pattern_poles`).
+- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
+  user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
+  - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
+  - **Status** (a select since CP83; six did not fit the pill): All, Active (forming, awaiting, confirmed), Reached
+    (target), Failed (invalidation after the breakout, ambiguous too), Expired (no outcome in time after the breakout), Not
+    broken out (ended before any breakout: it broke the other way or ran out of time; no target, no invalidation on its
+    card, its reason in plain words there). The drawing only: an output is known at its breakout's close, a stage only
+    later (the look-ahead gate).
+  - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
+    Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
+    unticked ones). Duplicates are left out first, as the worker does.
+  - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
+    Recent, one per move with Status Active (the registry's `was`, `terminal/src/data/typeChoice.ts` `migrateParams`).
+  - **No Textbook filter** (CP95, the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): every pattern shows;
+    the Detection profile (Strict, Loose) stays. A chart saved with `textbook_only` on reads it as nothing (every pattern drawn
+    and every breakout an output); the card no longer names the Textbook mark.
+  - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
+  - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
+    bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every
+    pattern drawn but a measured move has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges,
+    rectangles, channels, flags, pennants; from the later of the two lines' first touches since CP90 (2), the wedges' from
+    each line's own as before), over the base (the base patterns), else its points closed to the breakout line. A tight
+    flag and a continuation wave have none since CP89 (below); their pullback's area of CP80 is withdrawn. The pattern
+    clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
+    before, another pattern in focus faded an area to 22% of its own, as little as 1%).
+  - **Drawing** (CP82, the user 2026-12-18 after two reference pictures: "chart pattern masih kurang yang di terminal,
+    tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1
+    `verification/pattern_scan/mockup_i68_drawing_v1.html`, its recommended switches: "Pakai rekomendasi"): one colour per
+    family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Base `#17348c`, Sideways channel `#a16207`, Triangle and
+    rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/lab/index.ts` `CP_FAMILIES`, the one place);
+    lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
+    leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
+    point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex, their area
+    from the later of the two touches (CP90 (2), the user 2026-12-19 on the before/after page: "ganti dengan your proposed
+    kecuali yang diatas": a left edge from one line's first touch to the other's shaded the move into the pattern; the
+    falling and rising wedge kept as they were, "keep as is"); a base's
+    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958); a
+    reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
+    <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
+    its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The
+    Style switch `levels` is named "Target". Painted by `terminal/src/app/cpDraw.ts`; tests
+    `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
+    instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
+    `leadInMinBars` 5): the reading the mockup drew, near the pattern.
+  - **Measured moves** (CP89, the user 2026-12-19 on the MAPA daily continuation down, with a sketch: "Opsi D tapi yang di
+    draw hanya garis merah saja"; CP90 (1) the tight flags with them): a continuation wave and a tight flag are drawn as
+    their pole (solid), their breakout line (dotted, from the pole's end to the breakout bar) and the target as a dotted leg
+    from the breakout to the target's level, its run half the breakout line's (3 bars at least), "Target" at its end (where
+    the leg leaves the plot, "Target ↑"/"↓" at the edge there). No correction line and no area: the engine keeps two points
+    of the correction (`core.ts` wave), and drawn straight and closed to the breakout line it made a triangle the price did
+    not draw. The pointer finds them near their lines. Before/after page (made-up bars, outside Git): scratch
+    `ba/i68_sebelum_sesudah.html`; mockup `verification/pattern_scan/mockup_continuation_display_v1.html`.
+  - **The price axis** (CP84 (1), the user 2026-12-19: "A. Sumbu dilebarkan sampai target", with the Pattern Scan page's
+    limit, "A — Pakai aturan A2"; illustration `verification/pattern_scan/mockup_cp84_choices.html`): the auto-fitted price
+    axis takes the targets of the active patterns whose breakout bar is in view (hidden and ended ones left out, and none
+    with the Style switch Target off), nearer targets first, while the range with them spans at most 1.3 times the candles'
+    in view (`terminal/src/app/cpDraw.ts` `cpAxis`, the page's `homeY` rule; the candles' lows and highs, their closes on a
+    line or return chart, in the chart's unit). The library merges that range with the candles' inside the price series' own
+    fit, so it takes the series' room (8 % above, 22 % below for the volume; `app/chart.ts` withRoom) and glides as any
+    auto-fitted axis (CHART_INTERACTIONS C15); a price axis the person stretched stays as they set it. A target farther than
+    that keeps the axis: its dotted line runs to the plot's edge and "Target ↑" ("Target ↓" for a bearish one) waits at the
+    top (bottom) edge, 6 px before the target's x. The target labels keep clear of the chart's notes at its top right ("1H
+    history … · Data through …"): the edge label a step of 30 px further in, a label in the plot on the other side of its
+    line. In mockup v1's 36 card windows the limit takes 5 of the 24 targets outside the candles' range and leaves 19 at the
+    edge (`terminal/tests/calc/chart_patterns_hide.test.ts`).
+  - **Labels with no free place** (CP84 (2), the user 2026-12-19: "B. Dibiarkan menimpa (seperti sekarang)"): a point's
+    label or the pattern's name keeps its first place over another label, an exception to C10 (`CHART_INTERACTIONS.md`,
+    the I68 row). The legend at the chart's top left is no place a label avoids either (CP90 (3), the user 2026-12-19 after
+    an illustration of labels that slid right past it: "ga penting sumpah, leave as is. Opsi B — Satu aturan untuk semua:
+    tidak bergeser"): a pattern near the top left may have its name under the legend; it can be hidden (CP85).
+  - **The selection** (CP85, the user 2026-12-19 on mockup v1: "kalau patternya di klik, maka akan on selected state for that
+    pattern, which akan menghighlight warna dll dan meredupkan pattern yang tidak selected. unselected adalah kalau user klik
+    area chart patternya lagi"): a click on a pattern selects it (lifted, area 22 %); every other pattern is then muted (the user
+    2026-12-19: "bukan hanya warnanya tambah contrast, tapi warna lain harus termute"): grey `#a3a3a3`, area 5 %, lines at 35 %,
+    no labels, no target (`terminal/src/app/cpArea.ts` `cpMuted`), while a pattern only under the pointer fades the others in
+    their colours (CP80, area at least 8 %);
+    the selected pattern draws a target even when it ended (CP88, the user 2026-12-19: "Pakai opsi B"): its own when it
+    broke out (reached, failed, expired), the one it would have had when it never broke out, worded "Target if broken"
+    (`cpDraw.ts` `cpShownTarget`; the drawing's `ifTarget`), and only that target widens the axis while it is selected;
+    a click on the selected pattern clears it (Esc too); a click on another selects that one; a press dragged more than 5 px is
+    a pan, never a click. CP92 (the user 2026-12-20; mockup `verification/pattern_scan/mockup_i68_select_cp92.html`): a click
+    outside every pattern clears the selection ("selain klik ESC, klik ke area lain will auto deselect"; before: kept); Ctrl (⌘)
+    + click adds a pattern or removes a selected one ("CTRL klik kiri ke area lain akan menambah selected state"), every
+    selected pattern in its colour with its labels and target; Lock beside Hide keeps a pattern selected through a click outside
+    and Esc ("tambah saja di sebelah hide ini \"lock\""), a padlock after its name, the button reading Unlock, kept with the
+    chart as the hidden list, per ticker and timeframe by its key ("Simpan bersama chart": `style.cpLocked`); Unlock lets it go
+    (`terminal/src/app/cpHide.ts` `cpNextSels`, `cpLock`, `cpLockedOf`). The pointer finds a pattern on a label of it (its name,
+    a point's name, its target; 6 px around), then on its area or within 6 px of a line, then anywhere in its box (from its
+    first point to its breakout bar, between its highest and lowest point, its labels with it), the smallest box where boxes
+    overlap ("Bisa dilakukan dengan mengklik label. Atau simply just hover ke area"; `cpDraw.ts` `cpHit`). An ended pattern
+    that broke out draws its target thin and grey without a label when it is not selected ("B — Tengah-tengah"; it widens no
+    axis); one that never broke out draws none. CP93 B (the user 2026-12-20: "B"): the pointer on a pattern shows its card only: it lifts nothing, fades no other pattern and brings no button; the highlight, the labels of an ended pattern and Hide/Lock come with a click (before: the hover lifted it, CP80, and brought Hide, CP85). The selected, the locked and the hovered patterns are found again by their key
+    when the drawing is computed again (new bars, a setting).
+  - **Hide** (CP85, answers (1) A "Pola ini saja: hanya gambarnya yang hilang dari chart. Sinyal dan alert tidak berubah",
+    (2) A "Tombol kecil ... Tombol itu diam di tempatnya, jadi bisa diklik", (3) B "Disimpan bersama chart"; mockup v1
+    `verification/pattern_scan/mockup_i68_hide_v1.html`): the pattern under the pointer, or the selected one with no hover
+    (the touch path: a tap, then Hide), has a Hide button (an eye with a stroke and "Hide", 26 px) at the end of its name
+    label, before the label where the plot ends; its tooltip "Hide this pattern from the chart · signals and alerts stay on".
+    On the way to the button the pointer may cross another pattern: one takes the hover from another only after the pointer
+    rests on it 250 ms, and off a pattern the hover stays while the pointer moves and 220 ms after it rests (`CpHover`); the
+    card goes under the pointer where it would cover the button. Hide takes the pattern's drawing off the chart and out of the
+    pointer's reach at once (the outputs, the Backtest, the Screener and the alerts are untouched: the list is no parameter),
+    clears its selection, and shows "<name> hidden · Undo" at the foot of the plot for 5 s.
+  - **The hidden list**: the legend row's chip "N hidden" opens "Hidden on this chart  <TICKER · TF>" under the row: each
+    hidden pattern with its colour, name, dates (its start to its breakout, end or newest bar) and stage ("Not drawn with
+    these settings" when a Status or Patterns choice leaves it out), and Show; the footer "Saved with this chart. Signals and
+    alerts stay on." with Show all; Esc or a press outside closes it. It is kept in the I68 entry's style,
+    `style.cpHidden = { "<TICKER>|<TF>": [{ k, n, c, t0, t1 }] }`, saved with the chart's indicators (`ml.ind.v1`, which the
+    account and a saved layout keep; never in a preset); `k` is the engine's pattern id, its type and the bar keys (dates, or
+    dates and times) of its points (`double_bottom:2019-09-18:2019-10-02`), never their indices, so a pattern stays hidden
+    as bars are added and the oldest leave the window. The settings window's Reset keeps the list (it is no field of that
+    window; Show all is its reset).
+  - Check: `verification/terminal_api/terminal_look/i68_settings_check.mjs` (synthetic rows, the lab build), and
+    `i68_hide_check.mjs` beside it (the hover and its button, Hide, Undo, the list, a reload, the selection, the axis, a pan
+    frame, the pictures beside mockup v1 and the CP84 illustration).
+
+Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's routes, the page);
+`PAGE_LOAD_ARCHITECTURE.md` (the wake); `apps/pattern-worker/README.md` (variables, deploy).
+
+## 4. The pattern types
+
+All levels are frozen at the breakout. A down type is the up type's mirror: read "high" for "low" and "above" for
+"below". Height `M` is what the target adds to the breakout line, times `targetK` (1 in both profiles), or times
+`poleTargetK` (0.8 in both profiles) where the height is a pole: the flags, pennants, tight flags, continuation waves and
+Rally-Base-Rally / Drop-Base-Drop (CP69 B, the user 2026-12-18: "Mungkin untuk yang sifatnya pole, targetnya kita potong
+80% deh dari breakout. Just to be safe."; the detector's `measure` says `pole: true`). The page's own target from a
+dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_TARGET_FACTOR`, held to the profiles by
+`scripts/tests/test_chart_patterns_doc.py`).
+
+| Type | Family (file) | Points | Breakout | Target | Invalidation | Marks |
+|---|---|---|---|---|---|---|
+| `bullish_flag` | flag (`flag.ts`) | pole L0-H1, channel H1-L2-H3, last low L4 | close above the upper line (H1-H3) | line + 0.8 × pole | the channel's lowest low | `textbook` (strict standard, never from a band pole), `volumeDriesUp` kept as a neutral fact (CP49) |
+| `bearish_flag` | flag (`flag.ts`) | mirror of `bullish_flag` | close below the lower line | line − 0.8 × pole | the channel's highest high | as `bullish_flag` |
+| `bullish_pennant` | flag (`flag.ts`) | pole, then converging lines (the width shrinks by `pennantMinConverge`) | close above the upper line | line + 0.8 × pole | the pennant's lowest low | as `bullish_flag`; one of flag or pennant per pole end |
+| `bearish_pennant` | flag (`flag.ts`) | mirror of `bullish_pennant` | close below the lower line | line − 0.8 × pole | the pennant's highest high | as `bullish_flag` |
+| `bullish_tight_flag` | tight_flag (`tightflag.ts`) | pole, then ONE pullback (no second swing high) | close above the pullback's falling edge (least squares of its highs, raised) | line + 0.8 × pole | the pullback's low | `textbook` = a pause of 7 bars or more (CP32, CP33); none on bars under 1 hour (CP68 A) |
+| `bearish_tight_flag` | tight_flag (`tightflag.ts`) | mirror of `bullish_tight_flag` | close below the pullback's rising edge | line − 0.8 × pole | the pullback's high | as `bullish_tight_flag` |
+| `double_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, neckline high N, B2 | close above the neckline | neckline + (neckline − lower bottom) | the last bottom (B2) | — |
+| `double_top` | reversal (`reversal.ts`) | mirror of `double_bottom` | close below the neckline | neckline − height | the last top | — |
+| `triple_bottom` | reversal (`reversal.ts`) | (lead-in L0, drawn only) B1, H2, B2, H4, B3 | close above the higher of H2 and H4 | neckline + (neckline − lowest bottom) | the last bottom (B3) | — |
+| `triple_top` | reversal (`reversal.ts`) | mirror of `triple_bottom` | close below the neckline | neckline − height | the last top | — |
+| `inverse_head_and_shoulders` | reversal (`reversal.ts`) | (lead-in L0, drawn only) LS, H2, head (clearly lowest), H4, RS | close above the neckline H2-H4 (may slope) | neckline at the breakout + (neckline at the head − head) | the right shoulder | — |
+| `head_and_shoulders` | reversal (`reversal.ts`) | mirror of `inverse_head_and_shoulders` | close below the neckline | neckline − height | the right shoulder | — |
+| `ascending_triangle_up` | consolidation (`consolidation.ts`) | level highs, rising lows (4 or 5 points) | close above the upper line | line + width at the first bar | the lower of the last low and the lower line at the breakout | — |
+| `ascending_triangle_down` | consolidation (`consolidation.ts`) | an ascending triangle that breaks down (the mirror of a descending one) | close below the lower line | line − width | the higher of the last high and the upper line | — |
+| `descending_triangle_up` | consolidation (`consolidation.ts`) | falling highs, level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `descending_triangle_down` | consolidation (`consolidation.ts`) | falling highs, level lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `symmetrical_triangle_up` | consolidation (`consolidation.ts`) | falling highs, rising lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `symmetrical_triangle_down` | consolidation (`consolidation.ts`) | mirror, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `rectangle_up` | consolidation (`consolidation.ts`) | level highs and level lows, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `rectangle_down` | consolidation (`consolidation.ts`) | level highs and lows, breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `falling_wedge` | consolidation (`consolidation.ts`) | both lines falling and converging, breaking up | close above the upper line | line + width | as `ascending_triangle_up` | — |
+| `rising_wedge` | consolidation (`consolidation.ts`) | mirror (both rising), breaking down | close below the lower line | line − width | as `ascending_triangle_down` | — |
+| `cup_and_handle` | cup (`cup.ts`) | left lip A, round bottom B, right lip C, handle of at least 10 bars | close above the right lip's high | lip + depth | the handle's low | — |
+| `inverted_cup_and_handle` | cup (`cup.ts`) | mirror of `cup_and_handle` | close below the right lip's low | lip − depth | the handle's high | — |
+| `cup_breakout` | cup (`cup.ts`) | a cup with no handle to speak of | close above the right lip's high | lip + depth | the handle's (running) low | — |
+| `inverted_cup_breakout` | cup (`cup.ts`) | mirror of `cup_breakout` | close below the right lip's low | lip − depth | the running high | — |
+| `cup_short_handle` | cup (`cup.ts`) | a cup with a handle of 6 to 9 bars | close above the right lip's high | lip + depth | the handle's low | — |
+| `inverted_cup_short_handle` | cup (`cup.ts`) | mirror of `cup_short_handle` | close below the right lip's low | lip − depth | the handle's high | — |
+| `rally_base_rally` | base (`base.ts`) | a leg up (a pole), a sideways base | close above the highest high of the leg's end and the base | line + 0.8 × leg | the base's low | — |
+| `drop_base_drop` | base (`base.ts`) | mirror of `rally_base_rally` | close below the base | line − 0.8 × leg | the base's high | — |
+| `drop_base_rally` | base (`base.ts`) | a leg down, a base above its low | close above the base's highest high | the leg's start (the leg undone) | the leg's low | — |
+| `rally_base_drop` | base (`base.ts`) | mirror of `drop_base_rally` | close below the base's lowest low | the leg's start | the leg's high | `textbook` = a base of 21 bars or more |
+| `continuation_up` | wave (`wave.ts`) | a pole, a correction of any shape above the pole's start | close above the pole's end | level + 0.8 × pole | the correction's low | `inside` names the patterns confirmed in the correction |
+| `continuation_down` | wave (`wave.ts`) | mirror of `continuation_up` | close below the pole's end | level − 0.8 × pole | the correction's high | as `continuation_up` |
+| `resistance_breakout` | sideways (`sideways.ts`) | a flat box (Choppiness, both lines touched twice or more) | close above the upper line | line + box height | the lower line | `lowerTimeframe` = a box under `lowerTfBelowBars` bars |
+| `support_breakdown` | sideways (`sideways.ts`) | mirror of `resistance_breakout` | close below the lower line | line − box height | the upper line | as `resistance_breakout` |
+
+The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/pattern_scan/src/model.ts` `FAMS`, `SHAPES`,
+`GLYPH`); the Terminal names them in `terminal/src/lab/index.ts` `CP_NAME`.
+
+## 5. Marks, profiles and what was measured
+
+- **Marks** come from the user's eye on the shape, never from the outcome (the method the user approved): `textbook`
+  (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
+  bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`). `volumeDriesUp` stays in the output as a
+  neutral fact and is never shown as quality (CP49, after it failed the final test).
+- **Profiles:** Strict (`FLAG_V0`) by default; Loose (`FLAG_V0_LOOSE`) on a Screen with Loose; the scheduled scans scan
+  both (CP72 (b)).
+- **What was measured** (`verification/chart_patterns/reports/final_test.md`, read once on 2026-12-17 on 2025-01-01 to
+  2026-12-14): support breakdown, rectangle down, all patterns together and the bearish patterns together stood above
+  random entries that carry the market's drift; cup and handle and inverse head and shoulders below; the volume mark
+  failed. That period has been read: it is training data now, and a new claim needs a new locked period.
+
+## 6. How the current patterns were built: the workflow for a new one
+
+A new pattern takes the same road the 36 took (EXEC-CHART-PATTERNS steps 1.1-1.12, the rounds and galleries of
+2026-12-14 to 2026-12-17). The user decides at the marked steps (Questions to the user, AGENTS.md); nothing reaches a page
+before step 9.
+
+1. **Research the standard first** (the user 2026-12-15: "Untuk setiap pattern yg mau di tes, harus di jalankan research
+   dulu agar tahu standard industry pattern tsb dikatakan valid gimana"). Write its section in
+   `verification/chart_patterns/reports/pattern_standards.md` with the sources (read directly, secondary, or memory to
+   check) and the rules the engine will use; mark every number without a traceable source.
+2. **Plan and ask.** An EXEC.md entry: the type names (an up and a down type), the family (an existing file, or a new one),
+   its points, breakout, target, invalidation and marks; the user's decisions as numbered questions with context.
+3. **Write the detector.** A new family is one file with a `Detector` (`core.ts`: `propose`, `lines`, `levels`, `checks`,
+   `fingerprint`, optional `marks`, `group`, `order`) written for the side that breaks up; the core mirrors it, times it and
+   freezes its levels. Add its types to `types.ts` `PATTERN_TYPES`, its thresholds to both profiles in `config.ts` (with
+   their validation), and the family to `engine.ts` `DETECTORS` and the profiles' `families`. A threshold the profile holds
+   is never written into a caller.
+4. **Test it** (`apps/edge-bff/chartpatterns/tests`, `npm test`): synthetic series that must and must not match, the mirror
+   (the down type from the mirrored bars), the stages, and the causality probe on real bars
+   (`verification/chart_patterns/replay.ts --profile v0 --probe 60`). CI: `.github/workflows/backtest-lookahead.yml` job
+   `chartpatterns` (the look-ahead gate; a test is never skipped to pass it).
+5. **Replay on real bars, training set only.** `snapshot.py` (read-only, through pgweb; the datasets `idx_1d_300`,
+   `idx_4h_200`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
+   (ignored by Git: market data never goes into Git).
+6. **Look with the user.** Pictures cut at the breakout (`render.ts`, `sample.ts`, `gallery.ts`, `gallery3.ts`): two to
+   three verifier sub-agents judge blind to the engine's scores, the jury is code (`judge.ts`, `judge2.py`), and the user
+   answers a gallery (Y / N / R, one line, e.g. `R1b v029=Y/Y …`). Thresholds move only from these answers, on the training
+   set, and each move is recorded with the answers it came from.
+7. **Measure.** `measure_all.py` and `measure_matched.py --mode market` (random entries with the market's drift, same
+   target and invalidation), per timeframe and per period. A mark is kept only if the user's eye defines it; it is never
+   tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked
+   period is read once (`--final-test`, `final_claims.py`).
+8. **What depends on the engine.** Nothing is raised by hand: the engine's identity is derived from its files (section 2,
+   CP71 A), so the change itself makes every stored scan stale; they are scanned again at the next scheduled scan or Screen
+   after the first scan of the new engine (CP60 B). A new file of the folder is covered without a list; a new module the
+   engine imports from outside the folder is followed too, and must be in the pattern-worker's image
+   (`node scripts/check_image_imports.mjs apps/pattern-worker/Dockerfile`; `apps/pattern-worker/tests/version-sources.test.ts`).
+   A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) changes it too (`ROW_RULES_FILE` of
+   `version.ts`). Re-record the Backtest
+   tripwire with the user's decision (`scripts/screener/check_backtest_untouched.mjs`, records in the order release,
+   screener, core, worker); the workers' version tests (`apps/backtest-worker/tests/version.test.ts`,
+   `apps/screener-worker/tests/version-sources.test.ts`) must still cover every module.
+9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
+   names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
+   is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/lab/index.ts`, and the up and down types as a row of their
+   family in I68's Patterns list with their names (`terminal/src/data/indRegistry.json` I68 `hidden_types`: `groups`,
+   `names`; `terminal/tests/data/type_choice.test.ts` fails when the list and the engine's types differ). Alerts:
+   only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
+   changes, and the page's look check.
+10. **Records and release.** EXEC.md progress with the user's words; a defect found on the way goes to
+    `ERRORS_AND_SOLUTIONS.md` (and `docs/known-slop/` when a checker or the user found it); a feature tested by its author
+    only enters `verification/records/recheck_ledger.json` as `to_check` in the same commit (`RECHECK.md` rewritten). A new
+    type reaches the live site only with the page's release (lab → released, `LIVE_PROMOTION.md`,
+    `INDICATOR_BETA_TO_LIVE.md`), on the user's request.
+
+## 7. Changing an existing pattern
+
+The handoff for a refinement the user asks for is `verification/chart_patterns/REFINE_HANDOFF.md` (the user 2026-12-19:
+what to read, which data to download and what to do with it, the rounds with the user and the gallery's format, with the
+example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
+compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
+step 8. The final-test period of 2026-12-17 cannot prove a change any more.
+
+## 8. Files
+
+| What | Where |
+|---|---|
+| Engine | `apps/edge-bff/chartpatterns/src` (`README.md` lists every file) |
+| Engine tests | `apps/edge-bff/chartpatterns/tests` |
+| Standards | `verification/chart_patterns/reports/pattern_standards.md` |
+| Studies, galleries, replays | `verification/chart_patterns/` (`README.md`), outputs in `out/`, `data/` (ignored) |
+| Final test | `verification/chart_patterns/reports/final_test.md`, `final_test_claims.json` |
+| Worker | `apps/pattern-worker` (`README.md`) |
+| edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
+| Contract | `verification/pattern_scan/CONTRACT.md` |
+| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
+| Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
+| A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
+| This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

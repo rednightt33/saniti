@@ -2,7 +2,7 @@
    Choosing a ticker stores it and reloads, as in the reference; the list is the instrument master (live: the
    published ticker reference with its sector). */
 import type { Ctx } from './context';
-import { $, hasLogos, logoHtml, onLogos, store } from './context';
+import { $, hasLogos, logoFinal, logoHtml, onLogos, rememberLogo, store } from './context';
 import { askLocked, lockMark } from './locked';
 import { followTab } from './tab';
 
@@ -10,7 +10,15 @@ export function initSearch(ctx: Ctx) {
   const { SYMBOL, INSTRUMENTS } = ctx;
   $('symText').textContent = SYMBOL;
   /* EXEC-TERMINAL-LOGO; ERRORS M333: drawn again when the logo list arrives after the chart */
-  onLogos(() => { document.querySelector('#symbolPill .tk-pill')?.remove(); if(hasLogos()) $('symText').insertAdjacentHTML('beforebegin', logoHtml(SYMBOL, 'tk-pill')) });
+  /* RF45: the slot drawn with the first paint (main.ts paintRights, context.ts logoSlot) stays until the list arrives, and the
+     same logo is not drawn again */
+  onLogos(() => {
+    if(!hasLogos() || !logoFinal(SYMBOL)) return;            // a stock's monogram is not drawn before the list says it has no logo
+    const have = document.querySelector('#symbolPill .tk-pill'), html = logoHtml(SYMBOL, 'tk-pill');
+    rememberLogo(SYMBOL);
+    if(have && have.outerHTML === html) return;
+    have?.remove(); $('symText').insertAdjacentHTML('beforebegin', html);
+  });
   document.title = `${SYMBOL} · Market Lab`;
   const ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
   let layer = null, opener = null;

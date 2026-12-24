@@ -156,4 +156,6 @@ def test_the_released_stage_of_the_family_holds_released_criteria_only(on, store
             assert [x['id'] for x in r.json()['criteria']] == ['net', 'steady']
     finally:
         with psycopg.connect(database, autocommit=True) as c:
-            c.execute("DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'paid' AND capability_key LIKE 'broker\\_pnl%'")
+            # only the two rows this test added: the plan's other rows of the family (its teaser, 20261215_051) stay
+            c.execute("DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'paid' "
+                      "AND capability_key IN ('broker_pnl.view', 'broker_pnl.criterion')")

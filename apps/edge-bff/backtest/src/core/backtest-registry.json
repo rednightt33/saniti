@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "1ad987acb792159a",
+  "registry_version": "446bde919c9ff12f",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
+      "sha256": "9d937d3efac0ffc01a593d2499c84b535b2d817bf7e9e57add261b9a888008d3"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
+      "sha256": "56226da0aa935db16cf9b3bdb3de919083453f3292d281bf555d06b9cd0d5f34"
     }
   ],
   "indicators": [
@@ -24,7 +24,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "sma"
+        "sma",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -47,6 +50,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -63,7 +93,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "ema"
+        "ema",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -86,6 +119,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -528,7 +588,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "rsi"
+        "rsi",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -551,6 +614,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -791,7 +881,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "cci"
+        "cci",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -807,6 +900,33 @@
           "default": 0.015,
           "min": 0,
           "step": 0.001
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -1672,9 +1792,40 @@
       ],
       "price_input": "close",
       "outputs": [
-        "obv"
+        "obv",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
-      "params": [],
+      "params": [
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
+        }
+      ],
       "not_accepted": [
         {
           "key": "calculation_parameters",
@@ -2118,7 +2269,7 @@
     {
       "id": "I54",
       "key": "alpha_volatile",
-      "name": "Alpha Volatile",
+      "name": "EDGE Volatile",
       "category": "Volatility",
       "function": "F.alpha_volatile",
       "inputs": [
@@ -2211,7 +2362,7 @@
     {
       "id": "I56",
       "key": "price_action_buy",
-      "name": "Alpha Price Action BUY",
+      "name": "EDGE Price Action BUY",
       "category": "Trend",
       "function": "F.price_action_buy",
       "inputs": [
@@ -2253,7 +2404,7 @@
     {
       "id": "I57",
       "key": "price_action_sell",
-      "name": "Alpha Price Action SELL",
+      "name": "EDGE Price Action SELL",
       "category": "Trend",
       "function": "F.price_action_sell",
       "inputs": [
@@ -2295,7 +2446,7 @@
     {
       "id": "I58",
       "key": "alpha_kama",
-      "name": "Alpha KAMA",
+      "name": "EDGE KAMA",
       "category": "Trend",
       "function": "F.alpha_kama",
       "inputs": [
@@ -2388,7 +2539,7 @@
     {
       "id": "I59",
       "key": "alpha_extract",
-      "name": "Alpha Extract",
+      "name": "EDGE Extract",
       "category": "Momentum",
       "function": "F.alpha_extract",
       "inputs": [
@@ -2506,7 +2657,7 @@
     {
       "id": "I60",
       "key": "alpha_divergence",
-      "name": "Alpha Divergence",
+      "name": "EDGE Divergence",
       "category": "Momentum",
       "function": "F.alpha_divergence",
       "inputs": [
@@ -2539,7 +2690,7 @@
     {
       "id": "I61",
       "key": "alpha_price_structure",
-      "name": "Alpha Bullish Price Structure",
+      "name": "EDGE Bullish Price Structure",
       "category": "Trend",
       "function": "F.alpha_price_structure",
       "inputs": [
@@ -2554,7 +2705,9 @@
         "swing_low",
         "high_class",
         "low_class",
-        "structure"
+        "structure",
+        "confirmed_high",
+        "confirmed_low"
       ],
       "params": [
         {
@@ -2593,7 +2746,7 @@
     {
       "id": "I62",
       "key": "alpha_block_money",
-      "name": "Alpha Block Money Anomaly",
+      "name": "EDGE Block Money Anomaly",
       "category": "Volume",
       "function": "F.alpha_block_money",
       "inputs": [
@@ -2684,7 +2837,7 @@
     {
       "id": "I63",
       "key": "alpha_stochastic",
-      "name": "Alpha Stochastic",
+      "name": "EDGE Stochastic",
       "category": "Momentum",
       "function": "F.alpha_stochastic",
       "inputs": [
@@ -2756,7 +2909,7 @@
     {
       "id": "I64",
       "key": "alpha_price_structure_v2",
-      "name": "Alpha Price Structure V2",
+      "name": "EDGE Price Structure V2",
       "category": "Trend",
       "function": "F.alpha_price_structure_v2",
       "inputs": [
@@ -2819,7 +2972,7 @@
     {
       "id": "I65",
       "key": "alpha_sma_band",
-      "name": "Alpha SMA Band",
+      "name": "EDGE SMA Band",
       "category": "Trend",
       "function": "F.alpha_sma_band",
       "inputs": [
@@ -2864,7 +3017,7 @@
     {
       "id": "I66",
       "key": "alpha_atr_score",
-      "name": "Alpha ATR Score",
+      "name": "EDGE ATR Score",
       "category": "Volatility",
       "function": "F.alpha_atr_score",
       "inputs": [
@@ -2926,7 +3079,7 @@
     {
       "id": "I67",
       "key": "alpha_smi_mtf",
-      "name": "Alpha SMI Multitimeframe",
+      "name": "EDGE SMI Multitimeframe",
       "category": "Momentum",
       "function": "F.alpha_smi_mtf",
       "inputs": [
@@ -3044,6 +3197,14 @@
       ],
       "not_accepted": [],
       "available_for_backtest": true
+    }
+  ],
+  "terminal_only": [
+    {
+      "id": "I68",
+      "key": "chart_patterns",
+      "name": "Chart Patterns",
+      "reason": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one."
     }
   ]
 }

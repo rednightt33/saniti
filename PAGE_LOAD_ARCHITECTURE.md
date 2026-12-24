@@ -61,6 +61,25 @@ answers are not needed for the page's first view (the default period and group a
   `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
   and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
   shown at once.
+The Pattern Scan page does not follow that rule: opening it wakes no worker (EXEC-CHART-PATTERNS PS-R12, the user
+2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1) yang
+akan membangunkan dan menjalankan screen"; it replaced the morning's wake on open, "Pattern Scan saja"). Its first request,
+`GET /api/pattern-scan/v1/stored`, answers the stored results (the scans of 11:00 and 15:00 WIB, or an earlier Screen's)
+from PostgreSQL and never reaches the pattern-worker. Only the Screen button does, and only when the stored results are
+not of the newest data and engine (`verification/pattern_scan/CONTRACT.md` section 4): its call to a sleeping worker is
+refused at the connection, and edge-bff's worker client (`app/wake.py` `async_transport`) asks the worker's `/health`
+until it answers and sends the call again; a scan that reaches the worker while it still loads is answered 202 and asked
+again on the next poll, and a read answered 503 `WARMING` or `SCREENER_NOT_READY` with `Retry-After` is kept as loading
+and asked again within the shared two minutes (`shared/warming.ts`, `pattern_scan/src/api.ts` `warmRead`: a scan's key,
+and a 503 WARMING of the candles' read). So the first Screen after a sleep waits for the worker's start: measured on
+Railway 2026-12-18, a 3 s start and a 24 s load of the publication. Since CP70 B (the user 2026-12-18: "B") the chart's candles do not wait for the worker: they are the stock's
+published files read as the Terminal reads them, `POST /api/terminal/v1/bundle` (1D: `datasets ['price']`, the price
+pack; 15m, 1h, 4h: `datasets []` with the `timeframe`, its intraday parts and `utc_offset_seconds`), each file from the
+browser's file cache by its sha256 or downloaded and checked (`shared/reference-file.ts`), decoded by the Terminal's own
+code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or as far back as
+the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
+`pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
+plot area says so.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s
@@ -70,6 +89,65 @@ the load of the data, whether the service slept or stayed awake and dropped its 
 
 **Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
 the session. Starting the frame before the session is known is a decision of its own (register UD199).
+
+**The frame takes the shell's session (ERRORS M821 B, the user's go 2026-12-17: "jalankan ini").** Since step 3 starts a
+frame only after the shell's session read answered, the shell already holds that answer when the page's script runs. A
+page in EDGE's frame (any page that reads its session through `shared/edge-session.ts`) takes it instead of reading
+`/api/v1/auth/session` again: an account's answer (`window.Edge.auth`), or, on a page that allows visitors (the Terminal),
+the visitor's answer of `/api/v1/auth/guest` (`window.Edge.visitorAccess`). The identity checks run on it as on a read of
+the page's own (`fromShell`, `accept`, `asVisitor`). Only the page's first read takes it: any later read (a 401, a new
+entitlements version, a CSRF refusal) asks the server. Another origin, a page opened alone, nothing held or a failure:
+the page reads its own, as before. A chart frame of the multi-chart Terminal still takes chart 1's answer (section 7a B).
+Measured on the live site before the change (a visitor, first visit): the frame's second session and guest reads came
+at 2.12-2.31 s after the shell's at 1.33-1.59 s. `terminal/tests/data/edge_session_adopt.test.ts`,
+`tests/test_rights_first_paint_browser.py` (the Terminal frame reads neither).
+
+**What depends on the person is drawn when the person is known (ERRORS M821 A, KNOWN SLOP KS-33).** A page draws no part
+that depends on what the person holds (a ticker, a panel shown, folded or locked, a lock mark, a plan's buttons) from
+its shipped markup, the browser's kept state or a fixed default. The Terminal ships `<body class="rights-pending">`
+(the side columns, the Flow Timeline, the ticker and the plan's controls unseen, the ring naming no ticker) and draws
+them in one step (`main.ts` `paintRights`) when the ticker the rights chose answered its `/bundle`: the ticker, the data
+sets answered as locked, a bond, the panels' folds (`context.ts` `foldedAtStart`, the panels' own rule) and the
+timeframes; the built page draws the same again. The ticker a page opens on comes from one rule
+(`shared/opening-ticker.ts`: the Terminal and the Backtest). Measured in the browser guard (locally): the rights drawn
+170-220 ms before the chart; on the code before, every case drew a part and then changed it (a visitor's panels open
+then gone, a kept ticker after MAPI, the timeframes D then D W M).
+
+**What the browser already knows is drawn with the first paint (ERRORS M1007, EXEC-REFINE-17DEC RF45, KS-33).** The parts of
+the live Terminal that depend on this browser's settings and not on the ticker's data are drawn by `main.ts` `chromeFirst` in
+the page's first script, before any read answers: no exchange label, the icon rail (`rail.ts` `railFirst`), the drawing tools'
+column (`drawings.ts` `drawBarFirst`), the Alert, arrangement, Layout (named from the open layout) and Full screen buttons, and
+the toolbar fitted with them; `paintRights` adds the Flow Timeline's fold (`data/flowFold.ts`, the panel's own rule) and the
+ticker's logo (the version this browser last drew, `ml.logo.seen`, else the logo's empty frame). Each module draws its part
+with one markup and its init in `start()` takes it over, so the first paint and the built page cannot differ. Measured on the
+beta (AALI D, 2026-12-19): before, these parts changed 2.1 s after the first paint, when the chart was drawn; after, only the
+chart area changes. Guard: `tests/test_rights_first_paint_browser.py` (`CHROME`).
+
+**What grows with the candles is computed beside the page (ERRORS M1012, EXEC-REFINE-17DEC RF49, PAGE_PERFORMANCE.md rule 9).**
+When the Terminal's page is built (its first load, a timeframe or ticker switch in place, a new intraday candle) and when a live
+price changes the last candle, each indicator is computed again. One expected to take a frame or more on the chart's candles
+(timed in this browser, `app/offCompute.ts`, `ml.calc.cost`) is computed in a second Web Worker beside the data worker
+(`calc/computeWorker.ts`), so the chart is drawn and answers the mouse first, and the indicator is drawn when its answer comes;
+an answer for a chart built again is dropped. Measured on the beta (AALI, the user's layout with Chart Patterns): the longest
+block of a 15M switch 571 → 140 ms, a live change 378 → 0 ms. The first time a browser meets an indicator it computes it on the
+page once, to measure it.
+
+**The open tabs come with the session (EXEC-REFINE-23DEC D11, UD518 A, KNOWN SLOP KS-33).** The tabs of the workspace are
+kept in this browser (`edge-workspace-tabs`: what a reload restores) and, since 2026-12-23, also on the account
+(`edge-workspace-account`, one more `sync` preference; rules in `shared/workspace-account.ts`). No step is added: the copy
+arrives with step 2 in the session answer's `preferences` (M651), is in the browser's storage before the shell mounts the
+workspace, and the strip is painted once, with the tabs in it. It is read only at a sign-in or into a browser that holds no
+tabs of its own; then the active tab's page is the one step 3 starts, and the other tabs load when opened, as after a reload.
+It is written about 3 s after the last change, when the window closes and at the sign-out, which waits for that write (at
+most 2.5 s) before the browser is cleared. Guard: `tests/test_account_tabs_browser.py`.
+
+**A Terminal opened for an alert starts on the alert's layout (EXEC-REFINE-23DEC D17, KS-33).** The shell leaves the alert's
+ticker, timeframe and layout on the frame (`shared/alert-open.ts`). When nothing in the browser would be lost (no unsaved
+change, one chart), the page's script reads that layout first (`GET /api/v1/terminal/layouts/<id>`, `main.ts` `boot` with
+`app/layouts.ts` `alertLayoutFirst`) and then asks the ticker's `/bundle`: one read more before step 4, in place of a page
+built on the open layout and loaded a second time. Measured locally: the alert's chart 477 ms after the click against
+1,217 ms, and the other layout, shown for about half a second before, is never drawn. With unsaved work or a multi-chart
+layout the page is built first and the layout opens as from the Layout menu. Guard: `tests/test_alert_chart_browser.py`.
 
 ## 3. Hints: how a read starts with its document
 
@@ -143,6 +221,18 @@ A file that grows without end is published as the part the first view needs and 
   says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
 - The whole file stays published while a site runs a page that reads it (the live site, section 8).
 
+A per-ticker file in parts (FUTURE_PLAN EDGE-ALGO-FLOW, the lab Terminal's EDGE algo, 2026-12-15): the stock's EDGE algo
+file is `algo/{TICKER}/recent` (the sessions from 1 January of the year before the newest one, and the newest pick's state)
+and `algo/{TICKER}/older` (everything before), named in the stock's manifest and answered with its `/bundle` when the page
+asks `"algo": true` (`apps/terminal-publisher/edge_algo.py`, terminal-api `main.py` `ALGO_LOCK`). The page reads the recent
+part with the chart and the older part after it (`terminal/src/app/algo/edgeAlgo.ts`). Instead of a `set` digest of the
+whole document in both parts, the older part carries the digest of its own content and the recent part names it
+(`part.older.digest`): the page joins only a matching pair (`app/algo/model.ts` `joinParts`), so parts of two publications
+are still never joined, and the older part is written again only when its own content changes (a correction before the
+recent part, the full build, a new year), not with every new session of 861 stocks. A4, A6 and A7 (UD309, 2026-12-16) add
+five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
+count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
@@ -179,7 +269,7 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
 
-## 7a. The multi-chart Terminal (lab on the beta; ERRORS M703, the user's go 2026-12-14)
+## 7a. The multi-chart Terminal (every build, by the plan's right since EXEC-SYNC-15DES SY6; ERRORS M703, the user's go 2026-12-14)
 
 Charts 2-4 are the Terminal page again in frames of chart 1's page (EXEC-TERMINAL-MULTICHART). Measured on the beta on
 2026-12-14 before this change (ABMM, chart 1 D, chart 2 15M): chart 2 was drawn 1.3-1.8 s after a reload (chart 1
@@ -201,12 +291,25 @@ read the session again and downloaded its broker files beside its price. Now:
   3.89 s on a first visit (before 4.27 s). It still lags chart 1 (0.58-0.73 s) by 0.4-0.65 s: a same-origin frame shares
   the page's one browser thread, so its code waits while chart 1 builds, and its four reference lists, read beside chart
   1's, answer in 350-500 ms. Taking those lists from chart 1 too (the part of item B not built) is the next step if wanted.
+- **By right (EXEC-SYNC-15DES SY6, 2026-12-16).** The grid is in the public build; who sees several charts is the
+  session answer's `terminal.multichart` and `terminal.charts_max` (`app/grid/rights.ts`; the server enforces the same
+  on a saved layout, `app/layouts.py`). Item A stays: before the session answer the page starts the charts kept in
+  `ml.grid` and writes nothing; the answer then confirms them, or takes them away with everything of the grid this
+  browser kept (`ml.grid`, the `mc.<k>.` settings). A visitor whose browser kept no grid starts no chart frame. Both
+  keys are the account's (`shared/edge-session.ts` `STORAGE`, kind `user`): they go at sign-out and when another
+  identity uses the browser. A chart frame's parent is chart 1's page, not EDGE's shell: a box it asks for (a locked
+  ticker, indicator or data set) is passed on by chart 1 (ERRORS M775). A new chart starts on the grid's own timeframe
+  (1H, 15M, W); when the plan does not hold it the chart opens on the daily chart without a box (ERRORS M776).
 
 ## 8. What is still open
 
 - **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the
   user 2026-12-11, UD199 "Go with option B": the first-read hints only; a signed-out visitor would see a page start to
   load before the sign-in page).
+- **The Terminal's catalogs are not first reads** (ERRORS M821, asked as SY21): the three catalogs the Terminal reads for
+  its rights (`/api/v1/catalog/indicator`, `flow_indicator`, `dataset`) answer a visitor too (`auth.visitor`), so
+  `shell_files.needs_of` finds no capability and names no hint (fail closed), and a visitor gets no hint at all
+  (`auth.holder` is None, UD199). With the shell's session taken (above) they start as soon as the page's script runs.
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

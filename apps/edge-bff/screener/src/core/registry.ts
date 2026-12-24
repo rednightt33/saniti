@@ -33,6 +33,9 @@ export interface ScreenerParam {
   narrowing: Narrowing[];
   cost_class?: CostClass;            // integer parameters: how the compute grows with the value (decides the cap)
   cost_review?: { reason: string; reviewed: string };   // a class lowered to O(N) with its reviewed reason (overlay cost_reviews)
+  /** the outputs it changes, when only some (the smoothing settings, EXEC-TERMINAL-ALERTS UD338 B'): a name or a card shows
+      it only where one of them is read; every reference still states it (normalization unchanged) */
+  of?: string[];
 }
 /** Units the scaling and shift probes derive (report 6.8): a price level (comparable with close), a price change, a
     volume level or quantity, a product of price and volume, dimensionless (percent, ratio, index), other (EOM, MFI-BW). */
@@ -92,7 +95,7 @@ export interface ScreenerOutput {
 export interface OracleRow { output: string; params: ParamMap; table: string; column?: string; expr?: string; columns?: string[] }
 export interface ScreenerIndicator {
   id: string; key: string; name: string; category: string; short: string | null; formula_version: string;
-  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["EDGE"]; EXEC-ALPHA-GROUP) */
   collections?: string[];
   /** one plain-English line (screener-overlay.json): the catalog's tooltip and search text */
   description: string;
@@ -135,6 +138,13 @@ export interface FlowRegistryParam {
       Terminal's display options, "Plot"; build-screener-registry.mjs displayOnlyParams): condition false, refused if
       sent, computeFlow takes its default */
   display_only?: boolean;
+  /** EXEC-FL-UPDATE (UD267 = A): a broker list whose entries may carry their investor type ("AK:F") or name a group
+      ("@inst:D"), shared/broker-entries.ts (the Flow registry's `typed`) */
+  typed?: boolean;
+  /** EXEC-FL-SD-REF: a field shown only with another field's choices (flowRegistry.json `when`: the reference line's
+      numbers), and, on the reference line's choice `ref`, each line's words in a condition and the choices that are a band */
+  when?: Record<string, string[]>;
+  lines?: Record<string, string>; bands?: string[];
 }
 /** An output's kind (flow-kinds.json): a letter of OPERATORS.md section 4, {kind, unit}, or by a select parameter (whose
     options may again follow another select parameter, FL23's value by series, then by unit). */
@@ -156,6 +166,10 @@ export interface FlowRegistryOutput {
   /** the Terminal's own words for the output (flowRegistry.json draw[key].label), absent where it names none */
   label?: string;
   reads?: FlowRead[]; reads_from?: 'depth' | 'window_start'; reads_probe?: 'measured' | 'cannot_tell';
+  /** EXEC-FL-SD-REF: a reference test (build-screener-registry.mjs refOutputsOf, computeFlow's `<of>_<test>`): 1 where the
+      series `of` is above its reference line, below it, or outside a band, 0 where not, missing until the line exists;
+      given only while the parameter `ref` names a line (`out` a band) */
+  ref?: { of: string; test: 'above' | 'below' | 'out' };
 }
 export interface FlowRegistryEntry {
   id: string; name: string; family: string; unit: string; place: string; tip: string | null; needs_frequency: boolean;
@@ -345,7 +359,10 @@ export function capProblems(capBudgetMs: number): string[] {
 
 /* ---- parameters ------------------------------------------------------------------------------------------------- */
 
-export interface ParamOptions { capBudgetMs: number }
+/** oneStock (EXEC-ALERT-LAYOUTS L7, ERRORS M908 A-01): a reading of one stock, an alert's (condition.ts BindContext.oneStock):
+    an enum takes every option the indicator computes (the chart's), not the Screener's narrowing for a screen of many stocks
+    (P17 a: VWAP's anchor Session is not offered there). The Screener and the Backtest never set it. */
+export interface ParamOptions { capBudgetMs: number; oneStock?: boolean }
 
 const rangeDetails = (p: ScreenerParam, f: string, capBudgetMs: number) => {
   const max = maxOf(p, capBudgetMs);
@@ -397,7 +414,7 @@ export function resolveScreenerParams(ind: ScreenerIndicator, given: unknown, fi
   try { params = resolveParams(BY_ID[ind.id], given, field) }
   catch (e) { throw mapCoreError(e, ind, field, opts) }
   for (const p of ind.params) {
-    if (p.type === 'enum' && p.options && !p.options.includes(params[p.key] as string)) {
+    if (p.type === 'enum' && p.options && !opts.oneStock && !p.options.includes(params[p.key] as string)) {
       // a base option the screener does not offer (P17 a), including a registry default left out of the request
       const f = `${field}.${p.key}`, sent = !!given && typeof given === 'object' && Object.prototype.hasOwnProperty.call(given, p.key);
       throw new ScreenerError('INVALID_CONDITION', `${f}: ${JSON.stringify(params[p.key])} is not offered for ${ind.id} ${ind.name}${sent ? '' : ` (it is the registry default, taken because ${p.key} was left out)`}; use one of ${p.options.join(', ')}.`, f, { allowed: p.options });
@@ -434,6 +451,7 @@ export function catalogIndicator(ind: ScreenerIndicator, opts: ParamOptions): Ca
       ...(p.min !== undefined ? { min: p.min } : {}), ...(max !== undefined ? { max } : {}),
       exclusive_min: p.exclusive_min, integer: p.integer,
       ...(p.options ? { options: p.options } : {}), ...(p.step !== undefined ? { step: p.step } : {}),
+      ...(p.of ? { of: p.of } : {}),
     };
   });
   const outputs: CatalogOutput[] = ind.outputs.map(o => ({

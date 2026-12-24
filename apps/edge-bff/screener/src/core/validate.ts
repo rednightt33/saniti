@@ -451,7 +451,10 @@ function normalizeTest(t: Test, field: string, ctx: ValidateContext): Test {
   if (t.kind === 'window') return { kind: 'window', mode: t.mode, length: t.length, ...(t.mode === 'at_least' ? { count: t.count } : {}), test: normalizeTest(t.test, `${field}.test`, ctx) as typeof t.test };
   if (t.kind === 'state') return 'pattern' in t && t.pattern ? { kind: 'state', pattern: normalizeRef(t.pattern, `${field}.pattern`, ctx) as never }
     : { kind: 'state', lhs: side((t as { lhs: Side }).lhs, `${field}.lhs`), op: (t as { op: 'gt' | 'lt' }).op, rhs: side((t as { rhs: Side }).rhs, `${field}.rhs`) };
-  const s = t.signal as { pattern?: MetricRef; lhs?: Side; op?: 'crosses_above' | 'crosses_below'; rhs?: Side };
+  // EXEC-TERMINAL-ALERTS A1: a channel test is bound by the alerts only (validateTest refuses its kind: the Screener and
+  // Backtest pages do not offer it, decision 1A); normalized here for the type's completeness
+  if (t.kind === 'channel') return { kind: 'channel', of: normalizeRef(t.of, `${field}.of`, ctx), op: t.op, upper: side(t.upper, `${field}.upper`), lower: side(t.lower, `${field}.lower`) };
+  const s = t.signal as { pattern?: MetricRef; lhs?: Side; op?: 'crosses_above' | 'crosses_below' | 'crosses'; rhs?: Side };
   return s.pattern ? { kind: 'event', signal: { pattern: normalizeRef(s.pattern, `${field}.signal.pattern`, ctx) as never }, within: t.within }
     : { kind: 'event', signal: { lhs: side(s.lhs!, `${field}.signal.lhs`), op: s.op!, rhs: side(s.rhs!, `${field}.signal.rhs`) }, within: t.within };
 }

@@ -92,6 +92,10 @@ describe('every series a condition reads is causal: its value at a bar never rea
       { kind: 'transform', fn: 'relative', of: close, args: { form: 'ratio', by: { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 50 } } } },
       { kind: 'transform', fn: 'slope', of: rsi, args: { length: 20 } }, { kind: 'transform', fn: 'acceleration', of: close, args: { length: 10 } },
       { kind: 'transform', fn: 'distance_to_extreme', of: { kind: 'price', field: 'high' }, args: { extreme: 'highest', length: 50, form: 'percent' } },
+      // EXEC-ALERT-LINE-GAP: the price against a line in each unit; the spread of sd over the N sessions before t only
+      { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 20 } } },
+      { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I27', output: 'upper' }, args: { unit: 'price', base: 'high' } },
+      { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I02', output: 'ema', params: { length: 50 } }, args: { unit: 'sd', base: 'low', length: 30 } },
     ] as Record<string, unknown>[];
     // the category transforms (EXEC-PINE-INDICATORS) read an output the registry codes in categories, every category and
     // every change between two of them. The public build's registry holds none (today only a lab indicator has one): the

@@ -27,6 +27,28 @@ export interface PickBroker { code: string; name: string; cls: BrokerClass | nul
 export interface BrokerPick { cls: BrokerClass | null; sides: Side[]; keys: string[] }
 export const NO_PICK: BrokerPick = Object.freeze({ cls: null, sides: ['D', 'F'], keys: [] }) as BrokerPick;
 export const isClass = (v: unknown): v is BrokerClass => (CLASSES as readonly unknown[]).includes(v);
+
+/* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15: "Kita akan gunakan opsi 1 ya, dalam hal bagaimana nama broker di-show ini
+   skopnya hanyalah untuk menu-menu kalau kita menambahkan broker saja. Jadi cek juga module2 lain"): one look of a broker
+   row in every menu that adds brokers, the Terminal's broker filter (terminal/src/app/flow.ts makeFilter with grid and
+   mono, UD166 option 1): a dot of the broker's class, its code, its name in grey cut with "…". This module's own list, the
+   Screener's picker and the Backtest's broker field write it with brokerRow; its look is shared/broker-row.css (the
+   Terminal's values, compared by tests/test_broker_row_look.py); the Terminal's own lists keep the filter's classes. Kept
+   here, in plain TypeScript with no import, because the broker-pnl-worker loads this module (its image copies this file
+   alone). */
+/** IDX_Broker_Profile's classification as a class key (the Terminal's CLS_KEY); a key passes; null for none or another */
+export const classKeyOf = (c: unknown): BrokerClass | null =>
+  isClass(c) ? c : ({ 'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', Mixed: 'mixed', Niche: 'niche' } as Record<string, BrokerClass>)[String(c ?? '')] ?? null;
+/** whether a list names any broker's class: its rows then carry the class dot (none: no dot, as the Terminal's filter) */
+export const anyClass = (bs: readonly { cls?: unknown }[]): boolean => bs.some(b => classKeyOf(b.cls) !== null);
+/** a broker row's inside: the class dot (when `dots`), the code, the name (when it is not the code) */
+export function brokerRow(b: { code: string; name?: string | null; cls?: unknown }, dots: boolean): string {
+  const k = classKeyOf(b.cls), nm = b.name && b.name !== b.code ? b.name : '';
+  return (dots ? `<i class="brow-dot k-${k ?? 'none'}" title="${esc(k ? CLASS_NAME[k] : 'No class')}"></i>` : '')
+    + `<b class="brow-code">${esc(b.code)}</b>${nm ? `<span class="brow-nm">${esc(nm)}</span>` : ''}`;
+}
+/** a broker row's hover: its code and name ("AK · UBS Sekuritas Indonesia"), as the Terminal's filter */
+export const brokerTitle = (b: { code: string; name?: string | null }) => b.name && b.name !== b.code ? `${b.code} · ${b.name}` : b.code;
 const sideName = (s: Side) => (s === 'D' ? PW.domestic : PW.foreign);
 
 export const PW = {
@@ -120,7 +142,7 @@ export function openBrokerPicker(o: PickerOpts) {
     + `<div class="bpk-f"><button type="button" class="btn sm" data-cancel>${PW.cancel}</button><button type="button" class="btn sm primary" data-apply>${PW.apply}</button></div>`;
   document.body.appendChild(pop);
   const $ = (s: string) => pop.querySelector(s) as HTMLElement;
-  const inClass = (k: BrokerClass) => o.brokers.filter(b => b.cls === k).length;
+  const inClass = (k: BrokerClass) => o.brokers.filter(b => b.cls === k).length, dots = anyClass(o.brokers);
   const full = () => o.max != null && S.picks.size >= o.max;
 
   const paintCls = () => {
@@ -133,7 +155,8 @@ export function openBrokerPicker(o: PickerOpts) {
     $('.bpk-n').textContent = PW.count(shown.length);
     $('.bpk-list').innerHTML = shown.map(b => {
       const on = S.picks.get(b.code), off = !on && full();
-      return `<div class="bpk-r${S.cls ? ' dim' : ''}" data-code="${esc(b.code)}"><button type="button" class="bpk-nm" data-both="${esc(b.code)}" title="${esc(PW.both1(b.code))}"${off ? ' disabled' : ''}><b>${esc(b.code)}</b>${b.name !== b.code ? `<span>${esc(b.name)}</span>` : ''}</button>`
+      // R9: the row's broker as every add-broker menu shows it (brokerRow); one column, for its Domestic and Foreign switches
+      return `<div class="bpk-r${S.cls ? ' dim' : ''}" data-code="${esc(b.code)}"><button type="button" class="bpk-nm brow" data-both="${esc(b.code)}" title="${esc(`${brokerTitle(b)}\n${PW.both1(b.code)}`)}"${off ? ' disabled' : ''}>${brokerRow(b, dots)}</button>`
         + SIDES.map(s => `<button type="button" class="bpk-sd" data-code="${esc(b.code)}" data-s="${s}" aria-pressed="${!!on?.has(s)}" aria-label="${esc(`${b.code} ${sideName(s)}`)}"${off ? ' disabled' : ''}>${sideName(s)}</button>`).join('') + `</div>`;
     }).join('') || `<div class="bpk-e">${PW.noMatch}</div>`;
   };

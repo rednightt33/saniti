@@ -52,7 +52,9 @@ export const OP_SIGN: Record<string, string> = { gt: '>', lt: '<', ge: '≥', le
     apply to it (K7); forms: an indicator output's test forms, which its plain series is tested through; drawn: the
     setup draws it (why not, when it does not); fmt: how its values are written. */
 export interface Series { key: string; label: string; unit: string | null; comparable: string | null; type: string | null; whole: boolean;
-  forms: TestFormSpec[] | null; drawn: boolean; why: string | null; fmt: ValueFormat }
+  forms: TestFormSpec[] | null; drawn: boolean; why: string | null; fmt: ValueFormat;
+  /** EXEC-FL-SD-REF: a flow indicator's reference test (where a line stands against its Reference line), no line of its own */
+  ref?: true }
 /** The series of an entry: an indicator's outputs, or a flow indicator's outputs at `params` (the catalog's defaults
     when none are given). */
 export function seriesList(e: Entry, params?: ParamMap): Series[] {
@@ -60,7 +62,7 @@ export function seriesList(e: Entry, params?: ParamMap): Series[] {
   if (isSignal(e)) return [{ key:SIGNAL_KEY, label:e.short || e.label, unit:null, comparable:null, type:SIGNAL_TYPE, whole:wholeKind(e.ops, SIGNAL_TYPE),
     forms:null, drawn:true, why:null, fmt:'raw' }];
   if (e.flow) return flowOutputs(e, params ?? defaultParams(e)).map(o => ({ key:o.key, label:o.label, unit:o.unit, comparable:o.comparable, type:o.kind || null,
-    whole:wholeKind(e.ops, o.kind), forms:null, drawn:o.drawn, why:o.why, fmt:formatOfMetric(o.unit) }));
+    whole:wholeKind(e.ops, o.kind), forms:null, drawn:o.drawn, why:o.why, fmt:formatOfMetric(o.unit), ...(o.ref ? { ref:true as const } : {}) }));
   /* checker SC-7 (2026-11-23): an output coded in categories is tested by its category forms ("is one of", "changed from
      -> to"), and an output that only colours another one is no series: neither is offered measures such as a z-score of
      a colour code (both read from the catalog, nothing named here) */
@@ -259,7 +261,7 @@ export const opsOf = (t: OpTest): string[] => t.ops.filter(o => o !== 'eq' && o 
     level). key: 'out:<output>' or 'price:<field>'. */
 export function secondOptions(e: Entry, output: string, params?: ParamMap): { key: string; label: string }[] {
   const all = seriesList(e, params), o = all.find(x => x.key === output); if (!o) return [];
-  const outs = all.filter(x => x.key !== output && x.drawn && x.unit === o.unit && x.comparable === o.comparable)
+  const outs = all.filter(x => x.key !== output && x.drawn && !x.ref && x.unit === o.unit && x.comparable === o.comparable)   // a reference test is a 0/1, no series to compare with
     .map(x => ({ key: `out:${x.key}`, label: x.label }));
   const prices = o.comparable === 'close' ? ['close', 'open', 'high', 'low'] : o.comparable === 'volume' ? ['volume'] : [];
   return [...outs, ...prices.map(f => ({ key: `price:${f}`, label: f.charAt(0).toUpperCase() + f.slice(1) }))];
@@ -464,7 +466,7 @@ export function signalText(test: OperatorTestKey | string, n: number | string, k
     "Detected on at least 3 of the last 10 sessions". */
 export function opText(ops: CatalogOperators, e: Entry, op: OpState, params?: ParamMap): string {
   if (isSignal(e) && op.measure === 'none') return signalText(op.test, v(op.n), v(op.k));
-  const all = seriesList(e, params), out = all.find(s => s.key === op.output), line = all.length > 1 ? ` ${out?.label || op.output}` : '';
+  const all = seriesList(e, params), out = all.find(s => s.key === op.output), line = all.filter(s => !s.ref).length > 1 || out?.ref ? ` ${out?.label || op.output}` : '';
   const mt = measureText(ops, e, op, params), what = `${line}${mt ? `${line ? ' ·' : ''} ${mt}` : ''}`.trim();
   const sign = OP_SIGN[op.cmp] ? `${OP_SIGN[op.cmp]} ${v(op.value)}` : op.cmp === 'between' ? `between ${v(op.value)} and ${v(op.value2)}` : op.cmp === 'outside' ? `outside ${v(op.value)} to ${v(op.value2)}` : `${OP_WORDS[op.cmp] || op.cmp} ${v(op.value)}`;
   switch (op.test) {

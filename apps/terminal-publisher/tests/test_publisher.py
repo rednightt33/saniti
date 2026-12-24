@@ -247,6 +247,9 @@ class FakeConn:
         # EXEC-LEADERBOARD: its size function is absent here too (tests/test_leaderboard.py answers its statements)
         if sql == pub.leaderboard.PROBE_SQL:
             return [(False,)]
+        # FUTURE_PLAN EDGE-ALGO-FLOW: its tables are absent here too (tests/test_edge_algo.py answers its statements)
+        if sql == pub.edge_algo.PROBE_SQL:
+            return [(False,)]
         if sql == pub.STOCK_LISTS_SQL:
             if self.stock_lists is None:
                 raise RuntimeError('relation "Stock_List" does not exist')
@@ -1806,7 +1809,7 @@ def test_the_cleanup_comes_after_state_json_so_a_slow_or_failed_listing_never_ho
     assert names.index('done') < names.index('replaced') < names.index('gc_failed')
     assert 'price/IHSG/2019.json.gz' in bucket.objects and bucket.modified['state.json'] == bucket.clock
     done = [e for e in out if e['event'] == 'done'][0]
-    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
+    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
 
 
 def test_after_the_run_a_ticker_whose_manifest_a_run_that_did_not_finish_wrote_keeps_its_objects(capsys):

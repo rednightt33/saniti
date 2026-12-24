@@ -1,0 +1,44 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261217_020_edge_bff_pattern_scan.sql",
+  "20261217_021_edge_bff_pattern_scan_capability.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='edge_bff' AND c.relname LIKE 'pattern_scan%' ORDER BY 1"
+  ],
+  [
+   "result_unique_key",
+   null,
+   "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname='edge_bff' AND tablename='pattern_scan_results' ORDER BY 1"
+  ],
+  [
+   "engine_column",
+   null,
+   "SELECT column_name, is_nullable, column_default FROM information_schema.columns WHERE table_schema='edge_bff' AND table_name='pattern_scan_results' AND column_name IN ('engine','data_version','state') ORDER BY 1"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE table_schema='edge_bff' AND table_name LIKE 'pattern_scan%' AND grantee='edge_bff_runtime' GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "capability",
+   null,
+   "SELECT capability_key, kind, data_scope FROM edge_bff.capabilities WHERE capability_key='pattern_scan.view'"
+  ],
+  [
+   "plans_holding",
+   null,
+   "SELECT count(*) FROM edge_bff.plan_capabilities WHERE capability_key='pattern_scan.view'"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ]
+ ]
+}

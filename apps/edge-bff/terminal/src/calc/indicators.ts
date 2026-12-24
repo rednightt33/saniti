@@ -33,8 +33,8 @@ export type IndicatorFn = (B: Bars, p?: Params) => Out;
 export const isN = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /* Pine's float comparison (UD261, the user 2026-12-15, "Perbaiki 261"; measured on TradingView, IDX:BBCA, 2026-12-15:
    1e-10 != 0 is false, 1e-9 != 0 true, 1 < 1 + 5e-11 false, 1 < 1 + 1e-9 true): two floats closer than PINE_EPS are
-   equal. The ports of the user's Pine scripts (Alpha Volatile, Inside Bar, Alpha Price Action, Alpha KAMA, Alpha
-   Extract, Alpha Divergence and the lab Alpha ports) compare through these, so a value that decays toward 0 on a flat
+   equal. The ports of the user's Pine scripts (EDGE Volatile, Inside Bar, EDGE Price Action, EDGE KAMA, EDGE
+   Extract, EDGE Divergence and the lab ports) compare through these, so a value that decays toward 0 on a flat
    or suspended stock, or a back-adjusted price with float noise, reads as TradingView reads it; two values further
    apart than PINE_EPS compare as before. */
 export const PINE_EPS = 1e-10;
@@ -50,7 +50,7 @@ export const pineNe = (a: number, b: number): boolean => Math.abs(a - b) > PINE_
 /** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M744; TradingView 2026-12-15): the mean
     of the last n VALID values, a missing value skipped, and on a bar whose value is missing the last mean held; missing
     until n values exist. The shared `sma` restarts at a missing value (the released indicators' rule), so a Pine port
-    reads a series with holes (Alpha KAMA's, missing between two runs of its block) through this one. */
+    reads a series with holes (EDGE KAMA's, missing between two runs of its block) through this one. */
 export function pineSma(x: In, n: number): Series {
   const o = nul(x.length), buf: number[] = []; let last: Num = null;
   for(let i = 0; i < x.length; i++){
@@ -254,16 +254,24 @@ const needSrc = (s: unknown) => SOURCE_NEED[String(s)] || 'C';
 export const truthy = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
 /** Registry defaults (indRegistry `def`), used for parameters the caller leaves out. */
+/* EXEC-TERMINAL-ALERTS A2 (the user 2026-12-17: "4. Tambahkan juga", decision 4B; "6A": off by default): the smoothing
+   TradingView puts under SMA, EMA, RSI, CCI and OBV. smooth_ma is a moving average of the indicator's own line (ma_type
+   over ma_length, the basis rule of Bollinger Bands, maOf); smooth_upper and smooth_lower are TradingView's "SMA +
+   Bollinger Bands" around it: smooth_ma plus and minus bb_mult times the population standard deviation of the line over
+   ma_length (TA-Lib STDDEV, as the bands of I27). Causal (each bar reads the line up to it); the outputs are drawn off by
+   default (indRegistry `vis` false), so a chart looks as before until they are switched on. */
+export const SMOOTH_OUTS = ['smooth_ma', 'smooth_upper', 'smooth_lower'];
+const SMOOTH_DEFAULTS: Params = { ma_type:'SMA', ma_length:14, bb_mult:2 };
 export const DEFAULTS: Record<string, Params> = {
-  sma:{ length:20, source:'close' }, ema:{ length:20, source:'close' }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
+  sma:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, ema:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
   kama:{ length:10, fast_length:2, slow_length:30, source:'close' },
   macd:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, adx:{ di_length:14, adx_smoothing:14 }, aroon:{ length:14 },
   supertrend:{ atr_length:10, factor:3 }, donchian:{ length:20 },
   keltner:{ length:20, source:'close', multiplier:2, use_exponential_ma:true, bands_style:'ATR', atr_length:10 },
-  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close' },
+  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close', ...SMOOTH_DEFAULTS },
   stoch_rsi:{ rsi_length:14, stoch_length:14, smooth_k:3, smooth_d:3, source:'close' }, stochastic:{ k_length:14, smooth_k:3, d_length:3 },
   williams_r:{ length:14, source:'close' }, roc:{ length:9, source:'close' }, momentum:{ length:10, source:'close' },
-  cci:{ length:20, constant:0.015 }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
+  cci:{ length:20, constant:0.015, ...SMOOTH_DEFAULTS }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
   trix:{ length:15, source:'close' },
   ultimate_osc:{ fast_length:7, middle_length:14, slow_length:28, weight_fast:4, weight_middle:2, weight_slow:1 },
   awesome_osc:{ fast_length:5, slow_length:34 }, ppo:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, bop:{},
@@ -272,7 +280,7 @@ export const DEFAULTS: Record<string, Params> = {
   atr:{ length:14, smoothing_type:'RMA' }, natr:{ length:14, smoothing_type:'RMA' }, stddev:{ length:20, source:'close', stdev_method:'population' },
   hist_vol:{ length:20, source:'close', return_type:'log', annualization_periods:252 }, adr:{ length:14 },
   volume_sma:{ length:20 }, volume_ema:{ length:20 }, rvol:{ length:20 }, pvo:{ fast_length:12, slow_length:26, signal_length:9 },
-  volume_roc:{ length:10 }, obv:{}, pvt:{}, vwma:{ length:20, source:'close' },
+  volume_roc:{ length:10 }, obv:{ ...SMOOTH_DEFAULTS }, pvt:{}, vwma:{ length:20, source:'close' },
   vwap:{ anchor:'Session', source:'hlc3', bands_mode:'StdDev', band_1_multiplier:1 }, adl:{}, cmf:{ length:20 },
   chaikin_osc:{ fast_length:3, slow_length:10 }, mfi:{ length:14 }, force_index:{ length:13 }, eom:{ length:14, volume_scale:1000000 },
   nvi:{ initial_value:1000 }, pvi:{ initial_value:1000 }, kvo:{ fast_length:34, slow_length:55, signal_length:13 }, market_fi:{ volume_scale:1 },
@@ -315,7 +323,7 @@ export function def(key: string, outs: string[], need: (p: Params) => string, ca
 }
 export const SRC = (p: Params) => needSrc(p.source);
 
-/* EXEC-PINE-INDICATORS: a drawing an indicator shows on the Terminal only, beside its outputs (Alpha Divergence: the
+/* EXEC-PINE-INDICATORS: a drawing an indicator shows on the Terminal only, beside its outputs (EDGE Divergence: the
    labels at the swing candles, which TradingView places in hindsight, the divergence lines, the BUY A level, the
    background ranges). Never an output of F: the Screener, the Backtest and the look-ahead gate read F alone, so a
    drawing may place a mark on an earlier bar than the day it became known. Keyed by the registry entry's `key`; each mark,
@@ -327,15 +335,18 @@ export interface Drawing {
     style?: 'label'; price?: number; textColor?: string; size?: 'tiny' | 'small' | 'normal' | 'large' }[];
   segments?: { i0: number; v0: number; i1: number; v1: number; layer: string; color: string; width?: number; dash?: boolean; ray?: boolean }[];
   shades?: { i0: number; i1: number; layer: string; color: string }[];
+  /** EXEC-CHART-PATTERNS F4: whole chart patterns (area, lines, badges, target, invalidation, the card's figures), drawn and
+      hit-tested by app/indicators.ts DrawingPrim; their layers are area, lines, names, points and levels */
+  patterns?: any[];
 }
 export const DRAWINGS: Record<string, (B: Bars, p: Params) => Drawing> = {};
 
 /* ---- the 53 indicators ---- */
 export const F: Record<string, IndicatorFn> = {
   /* I01 SMA: FEATURE_04 (TA-Lib SMA) */
-  sma: def('sma', ['sma'], SRC, (B, p) => ({ sma:runs(srcOf(B, p.source), x => kSma(x, p.length)) })),
+  sma: def('sma', ['sma', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const sma = runs(srcOf(B, p.source), x => kSma(x, p.length)); return { sma, ...smoothing(sma, B, p) } }),
   /* I02 EMA: FEATURE_04 (TA-Lib EMA, SMA seed) */
-  ema: def('ema', ['ema'], SRC, (B, p) => ({ ema:runs(srcOf(B, p.source), x => kEma(x, p.length)) })),
+  ema: def('ema', ['ema', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const ema = runs(srcOf(B, p.source), x => kEma(x, p.length)); return { ema, ...smoothing(ema, B, p) } }),
   /* I03 WMA: TA_LIB WMA */
   wma: def('wma', ['wma'], SRC, (B, p) => ({ wma:runs(srcOf(B, p.source), x => kWma(x, p.length)) })),
   /* I04 Hull MA: HTML (lengths floor(n/2) and floor(sqrt(n)), at least 1) */
@@ -444,7 +455,7 @@ export const F: Record<string, IndicatorFn> = {
     return { sar, direction:dir };
   }),
   /* I13 RSI: FEATURE_04 (TA-Lib RSI; 0 when gains and losses are both 0) */
-  rsi: def('rsi', ['rsi'], SRC, (B, p) => ({ rsi:runs(srcOf(B, p.source), x => kRsi(x, p.length)) })),
+  rsi: def('rsi', ['rsi', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const rsi = runs(srcOf(B, p.source), x => kRsi(x, p.length)); return { rsi, ...smoothing(rsi, B, p) } }),
   /* I14 Stochastic RSI: HTML; RSI as I13, fast %K as TA-Lib STOCHRSI (0 on a zero range), K = SMA(fastK), D = SMA(K) */
   stoch_rsi: def('stoch_rsi', ['k', 'd'], SRC, (B, p) => {
     const r = runs(srcOf(B, p.source), x => kRsi(x, p.rsi_length)), raw = runs(r, x => kFastK(x, x, x, p.stoch_length));
@@ -465,7 +476,7 @@ export const F: Record<string, IndicatorFn> = {
   /* I18 Momentum: TA_LIB MOM */
   momentum: def('momentum', ['momentum'], SRC, (B, p) => ({ momentum:change(srcOf(B, p.source), p.length) })),
   /* I19 CCI: TA_LIB CCI (TA-Lib's circular-buffer sums; 0 when TP = mean or the deviation is 0); constant generalises 0.015 */
-  cci: def('cci', ['cci'], () => 'HLC', (B, p) => {
+  cci: def('cci', ['cci', ...SMOOTH_OUTS], p => 'HLC' + smoothNeed(p), (B, p) => {
     const n = p.length, N = B.N, tp = srcOf(B, 'hlc3'), o = nul(N);
     for(let t = n - 1; t < N; t++){
       let m = 0, flat = true; for(let j = 0; j < n; j++){ const v = tp[t - (((t - j) % n) + n) % n]; if(v !== tp[t]) flat = false; m += v }
@@ -475,7 +486,7 @@ export const F: Record<string, IndicatorFn> = {
       const d = tp[t] - m;
       o[t] = d !== 0.0 && md !== 0.0 ? d / (p.constant * (md / n)) : 0.0;
     }
-    return { cci:o };
+    return { cci:o, ...smoothing(o, B, p) };
   }),
   /* I20 CMO: HTML (Chande plain n-bar sums; not talib.CMO) */
   cmo: def('cmo', ['cmo'], SRC, (B, p) => {
@@ -545,7 +556,7 @@ export const F: Record<string, IndicatorFn> = {
   /* I39 Volume ROC: TA_LIB ROC on volume; null when V[t-n] = 0 (spec) */
   volume_roc: def('volume_roc', ['volume_roc'], () => 'V', (B, p) => { const n = p.length; return { volume_roc:B.V.map((v, i) => i >= n && B.V[i - n] !== 0 ? ((v / B.V[i - n]) - 1.0) * 100.0 : null) } }),
   /* I40 OBV: TA_LIB OBV (starts at the first bar's volume) */
-  obv: def('obv', ['obv'], () => 'CV', B => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o } }),
+  obv: def('obv', ['obv', ...SMOOTH_OUTS], () => 'CV', (B, p) => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o, ...smoothing(o, B, p) } }),
   /* I41 PVT: HTML (starts at 0) */
   pvt: def('pvt', ['pvt'], () => 'CV', B => ({ pvt:cum(B.N, i => i && B.C[i - 1] ? B.V[i] * (B.C[i] - B.C[i - 1]) / B.C[i - 1] : 0) })),
   /* I42 VWMA: HTML */
@@ -635,9 +646,25 @@ function atrBy(B: Seg, n: number, type = 'RMA'): Series {
   const tr = kTr(B.H, B.L, B.C), k = type === 'SMA' ? kSma : type === 'EMA' ? kEma : type === 'WMA' ? kWma : null;
   return k ? runs(tr, x => k(x, n)) : kAtr(B.H, B.L, B.C, n);
 }
+/** A moving average of type t (SMA, EMA, WMA, RMA, VWMA; anything else SMA) over n bars: the basis of the bands and the
+    smoothing line. */
+function maOf(x: In, V: In, n: number, t: unknown): Series {
+  return t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, V, n) : runs(x, v => kSma(v, n));
+}
+/** The smoothing outputs of a line (SMOOTH_OUTS, above DEFAULTS). */
+function smoothing(x: In, B: Seg, p: Params): Out {
+  const n = p.ma_length, ma = maOf(x, B.V, n, p.ma_type), sd = runs(x, v => kStd(v, n)), k = Number(p.bb_mult);
+  return {
+    smooth_ma:ma,
+    smooth_upper:ma.map((v, i) => isN(v) && isN(sd[i]) ? v + k * (sd[i] as number) : null),
+    smooth_lower:ma.map((v, i) => isN(v) && isN(sd[i]) ? v - k * (sd[i] as number) : null),
+  };
+}
+/** The fields a smoothed indicator needs besides its own: volume for a VWMA smoothing. */
+const smoothNeed = (p: Params) => p.ma_type === 'VWMA' ? 'V' : '';
 function bands(B: Seg, p: Params) {                                     // TA-Lib BBANDS (other basis types keep the SMA-centred stdev)
   const x = srcOf(B, p.source), n = p.length, t = p.basis_ma_type;
-  const basis = t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, B.V, n) : runs(x, v => kSma(v, n));
+  const basis = maOf(x, B.V, n, t);
   const sd = runs(x, v => kStd(v, n)), k = p.std_dev;
   const dev = (i: number) => k === 1.0 ? sd[i] as number : (sd[i] as number) * k;
   return {
@@ -663,9 +690,9 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
 
 /* ======== the indicators released from the lab (EXEC-PINE-INDICATORS I54-I60; INDICATOR_BETA_TO_LIVE.md Part B; the
    user 2026-11-26: "Push to main push to live beserta indikator baru", "A": released to every paid user). Moved here from
-   src/lab/index.ts as they were; Alpha KAMA's settle rule moved to calc/settle.ts. ======== */
+   src/lab/index.ts as they were; EDGE KAMA's settle rule moved to calc/settle.ts. ======== */
 
-/* ---- Alpha Volatile (EXEC-PINE-INDICATORS; the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", 2026-11-23,
+/* ---- EDGE Volatile (EXEC-PINE-INDICATORS; the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", 2026-11-23,
    defaults from the user's screenshot: EMA 26, lookback 100, decile 9, Z 2). Causal: every value at bar t reads bars up
    to t. As the Pine:
    - distance = close - MA(close, ma_length) (EMA seeded with the SMA of its first ma_length closes, as ta.ema; or SMA);
@@ -738,7 +765,7 @@ F.inside_bar = def('inside_bar', ['ib', 'break_up', 'break_down'], () => 'HLC', 
   return { ib, break_up: up, break_down: down };
 });
 
-/* ---- Alpha Price Action BUY / SELL (EXEC-PINE-INDICATORS; the user's Pine "Nic - Candle A BUY" / "Nic - Candle A SELL",
+/* ---- EDGE Price Action BUY / SELL (EXEC-PINE-INDICATORS; the user's Pine "Nic - Candle A BUY" / "Nic - Candle A SELL",
    2026-11-23). Causal: on bar t only the N completed bars before it (offsets 1..N) are read, from bar N on. As the Pine:
    - BUY: Candle 1 = the lowest low (a tie: the most recent); A = the first older bar with high > Candle 1's high; B = the
      first older bar than A with high > A's high; levels = the highs of 1, A, B (null when not found);
@@ -771,7 +798,7 @@ DEFAULTS.price_action_sell = { lookback_length: 30, break_source: 'Low (wick)' }
 F.price_action_buy = def('price_action_buy', PA_OUTS, () => 'HLC', (B: Seg, p) => priceAction(B, p, true));
 F.price_action_sell = def('price_action_sell', PA_OUTS, () => 'HLC', (B: Seg, p) => priceAction(B, p, false));
 
-/* ---- Alpha KAMA (EXEC-PINE-INDICATORS; the user's Pine v5 "VHF Adaptive Linear Regression KAMA", 2026-11-23).
+/* ---- EDGE KAMA (EXEC-PINE-INDICATORS; the user's Pine v5 "VHF Adaptive Linear Regression KAMA", 2026-11-23).
    Translated from the original script, © simwai, under the Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/):
    this block is a translation of that work and stays under the MPL 2.0.
    Causal: the value at bar t reads the bars up to t - 1 (the script's request.security of [close[1], high[1], low[1]] on
@@ -904,8 +931,8 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
    above, the Screener and the Backtest are unchanged. EMA X is the released EMA of the close, not read from KAMA: drawn
    as it is. The 0.5 % is a design value the agent proposed (EXEC, the open detail of UD33). */
 
-/* ---- Alpha Extract (EXEC-PINE-INDICATORS; the user's Pine v6 "Baseline Deviation Oscillator [Alpha Extract]", named
-   Alpha Extract by the user, 2026-11-23; defaults the Pine's, "4 nilai bawaan"). Causal: every value at bar t reads bars
+/* ---- EDGE Extract (EXEC-PINE-INDICATORS; the user's Pine v6 "Baseline Deviation Oscillator [Alpha Extract]", named
+   EDGE Extract by the user, 2026-11-23; defaults the Pine's, "4 nilai bawaan"). Causal: every value at bar t reads bars
    up to t. As the Pine (its warm-up included, the user's "2 sama persis"):
    - baseline = the median of the last median_length values of MA(source, ma_length) (EMA by default; RMA, SMA, WMA,
      HMA with lengths floor(n/2) and floor(sqrt(n)), TEMA = 3 EMA1 - 3 EMA2 + EMA3), missing until those values exist;
@@ -913,7 +940,7 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
      ta.atr); raw = (close - baseline) / scale (the Pine's close, whatever the source);
    - BDO = EMA(raw, smooth_length); Signal = EMA(BDO, max(2, round(smooth_length x signal_multiplier)));
    - +Upper = max(nz(EMA(highest(BDO, dynamic_window), dynamic_smooth)), 0), -Upper = min(nz(EMA(lowest(BDO, ...)), 0), 0)
-     (a window's missing values left out, as for Alpha KAMA's VHF), the extremes x (1 + dynamic_expansion): 0 until the
+     (a window's missing values left out, as for EDGE KAMA's VHF), the extremes x (1 + dynamic_expansion): 0 until the
      levels exist, as TradingView draws them;
    - BULL = BDO crosses above -Upper or -Extreme, BEAR = BDO crosses below +Upper or +Extreme (a > b and a[1] <= b[1]);
      1 on the bar, else 0; missing until BDO has two values. The zero crosses are alerts only (the user's "3 tidak").
@@ -975,8 +1002,8 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
     positive: bdo.map(v => v === null ? null : pineGe(v, 0) ? 1 : 0) };
 });
 
-/* ---- Alpha Divergence (EXEC-PINE-INDICATORS; the user's Pine v6 "Nic - Divergence Detector - Swing Comparison", named
-   Alpha Divergence by the user, 2026-11-23). As the Pine, bar by bar:
+/* ---- EDGE Divergence (EXEC-PINE-INDICATORS; the user's Pine v6 "Nic - Divergence Detector - Swing Comparison", named
+   EDGE Divergence by the user, 2026-11-23). As the Pine, bar by bar:
    - SMI = 200 x EMA(EMA(close - (highest(high, 10) + lowest(low, 10)) / 2, 3), 3) / EMA(EMA(highest - lowest, 3), 3);
      missing where the range average is 0;
    - a swing low is tracked from the bar SMI goes below -40 and confirmed on the bar SMI crosses above 0; Original mode

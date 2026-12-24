@@ -18,7 +18,9 @@ try { await page.locator('.side-nav').first().waitFor({ timeout: 30000 }); } cat
 await page.waitForTimeout(4000);
 const rail = (await page.locator('.side-nav button, .side-nav a, .topbar button').evaluateAll(ns => ns.map(n =>
   n.getAttribute('aria-label') || n.getAttribute('data-tip') || n.innerText || ''))).map(s => s.trim()).filter(Boolean);
-const text = await page.locator('body').innerText();
+// every frame's text: the Terminal draws inside its own iframe (terminal-app), so the top page alone never shows a
+// ticker (ERRORS M816: shows_bbca read false while the screenshot showed BBCA)
+const text = (await Promise.all(page.frames().map(f => f.locator('body').innerText().catch(() => '')))).join('\n');
 await page.screenshot({ path: png });
 console.log(JSON.stringify({
   landed, title: await page.title(), rail_shown: railShown, rail,

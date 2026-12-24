@@ -68,8 +68,28 @@ PAYMENT_GRANTS = {'payment_orders':{'SELECT','INSERT','UPDATE'},'payment_events'
 PAYMENT_TABLES = set(PAYMENT_GRANTS)
 # the events' identity sequence: USAGE only (nextval through the column default)
 PAYMENT_SEQUENCES = {'payment_events_event_id_seq'}
+# EXEC-SYNC-15DES step 5, the notices to the admins (migration 20261215_050): a notice is read and added, updated (its
+# delivery) and deleted (the housekeeping); its identity column needs no sequence grant
+NOTICE_GRANTS = {'admin_notices':{'SELECT','INSERT','UPDATE','DELETE'}}
+NOTICE_TABLES = set(NOTICE_GRANTS)
+# EXEC-TERMINAL-ALERTS A3 (migration 20261217_010): an alert, its log row and an owner's settings are read, added, updated
+# (an alert's status and state, a log row's read mark, the settings) and deleted (an alert by its owner, a log row by the
+# housekeeping); the log's identity sequence: USAGE only
+ALERT_GRANTS = {'alerts':{'SELECT','INSERT','UPDATE','DELETE'},'alert_events':{'SELECT','INSERT','UPDATE','DELETE'},'alert_settings':{'SELECT','INSERT','UPDATE','DELETE'}}
+ALERT_TABLES = set(ALERT_GRANTS)
+ALERT_SEQUENCES = {'alert_events_event_id_seq'}
+# EXEC-CHART-PATTERNS CP56, CP57 (migration 20261217_020): Pattern Scan's stored results and the port's events are read,
+# added, updated (a claim made a result; an event's delivery) and deleted (the newest two kept; the housekeeping); their
+# identity sequences: USAGE only
+PATTERN_GRANTS = {'pattern_scan_results':{'SELECT','INSERT','UPDATE','DELETE'},'pattern_scan_events':{'SELECT','INSERT','UPDATE','DELETE'}}
+PATTERN_TABLES = set(PATTERN_GRANTS)
+PATTERN_SEQUENCES = {'pattern_scan_results_result_id_seq','pattern_scan_events_event_id_seq'}
+# EXEC-REFINE-17DEC RF36 (migration 20261219_020): a layout's own drawings are read, created (a save, a copy), replaced and
+# deleted
+LAYOUT_DRAWING_GRANTS = {'terminal_layout_drawings':{'SELECT','INSERT','UPDATE','DELETE'}}
+LAYOUT_DRAWING_TABLES = set(LAYOUT_DRAWING_GRANTS)
 # a table of a later migration is held to exactly its grants, TRUNCATE included
-EXACT_GRANTS = {**BACKTEST_GRANTS, **SCREENER_GRANTS, **LAYOUT_GRANTS, **PRESET_GRANTS, **DRAWING_GRANTS, **WATCHLIST_GRANTS, **THROTTLE_GRANTS, **ACCOUNT_GRANTS, **REGISTRATION_GRANTS, **CATALOG_GRANTS, **EXAMPLE_GRANTS, **SUPPORT_GRANTS, **PAYMENT_GRANTS}
+EXACT_GRANTS = {**BACKTEST_GRANTS, **SCREENER_GRANTS, **LAYOUT_GRANTS, **PRESET_GRANTS, **DRAWING_GRANTS, **WATCHLIST_GRANTS, **THROTTLE_GRANTS, **ACCOUNT_GRANTS, **REGISTRATION_GRANTS, **CATALOG_GRANTS, **EXAMPLE_GRANTS, **SUPPORT_GRANTS, **PAYMENT_GRANTS, **NOTICE_GRANTS, **ALERT_GRANTS, **PATTERN_GRANTS, **LAYOUT_DRAWING_GRANTS}
 
 def main():
     url,password=os.environ.get('DATABASE_URL',''),os.environ.get('EDGE_DB_PASSWORD','')
@@ -89,11 +109,11 @@ def main():
         # Include inherited PUBLIC rights: a grant there is still a leak even with a dedicated login.
         reachable=c.execute("SELECT n.nspname,c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%%' AND c.relkind IN ('r','p','v','m','f') AND has_table_privilege(%s,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')",(LOGIN,)).fetchall()
         found={(r['nspname'],r['relname']) for r in reachable};backtest={('edge_bff',name) for name in BACKTEST_TABLES}
-        screener={('edge_bff',name) for name in SCREENER_TABLES};layouts={('edge_bff',name) for name in LAYOUT_TABLES};presets={('edge_bff',name) for name in PRESET_TABLES};drawings={('edge_bff',name) for name in DRAWING_TABLES};watchlists={('edge_bff',name) for name in WATCHLIST_TABLES};throttle={('edge_bff',name) for name in THROTTLE_TABLES};accounts={('edge_bff',name) for name in ACCOUNT_TABLES};registration={('edge_bff',name) for name in REGISTRATION_TABLES};catalog={('edge_bff',name) for name in CATALOG_TABLES};example={('edge_bff',name) for name in EXAMPLE_TABLES};support={('edge_bff',name) for name in SUPPORT_TABLES};payments={('edge_bff',name) for name in PAYMENT_TABLES}
+        screener={('edge_bff',name) for name in SCREENER_TABLES};layouts={('edge_bff',name) for name in LAYOUT_TABLES};presets={('edge_bff',name) for name in PRESET_TABLES};drawings={('edge_bff',name) for name in DRAWING_TABLES};watchlists={('edge_bff',name) for name in WATCHLIST_TABLES};throttle={('edge_bff',name) for name in THROTTLE_TABLES};accounts={('edge_bff',name) for name in ACCOUNT_TABLES};registration={('edge_bff',name) for name in REGISTRATION_TABLES};catalog={('edge_bff',name) for name in CATALOG_TABLES};example={('edge_bff',name) for name in EXAMPLE_TABLES};support={('edge_bff',name) for name in SUPPORT_TABLES};payments={('edge_bff',name) for name in PAYMENT_TABLES};notices={('edge_bff',name) for name in NOTICE_TABLES};alerts_={('edge_bff',name) for name in ALERT_TABLES};patterns={('edge_bff',name) for name in PATTERN_TABLES};layout_drawings={('edge_bff',name) for name in LAYOUT_DRAWING_TABLES}
         # each later migration's tables: all of them or none (a migration grants its tables together)
-        if found-backtest-screener-layouts-presets-drawings-watchlists-throttle-accounts-registration-catalog-example-support-payments!={('edge_bff',name) for name in TABLES} or found&backtest not in (set(),backtest) \
-                or found&screener not in (set(),screener) or found&layouts not in (set(),layouts) or found&presets not in (set(),presets) or found&drawings not in (set(),drawings) or found&watchlists not in (set(),watchlists) or found&throttle not in (set(),throttle) or found&accounts not in (set(),accounts) or found&registration not in (set(),registration) or found&catalog not in (set(),catalog) or found&example not in (set(),example) or found&support not in (set(),support) or found&payments not in (set(),payments):raise RuntimeError('EDGE has unexpected reachable relations; provisioning rolled back')
-        for name in sorted(TABLES|(BACKTEST_TABLES if found&backtest else set())|(SCREENER_TABLES if found&screener else set())|(LAYOUT_TABLES if found&layouts else set())|(PRESET_TABLES if found&presets else set())|(DRAWING_TABLES if found&drawings else set())|(WATCHLIST_TABLES if found&watchlists else set())|(THROTTLE_TABLES if found&throttle else set())|(ACCOUNT_TABLES if found&accounts else set())|(REGISTRATION_TABLES if found&registration else set())|(CATALOG_TABLES if found&catalog else set())|(EXAMPLE_TABLES if found&example else set())|(SUPPORT_TABLES if found&support else set())|(PAYMENT_TABLES if found&payments else set())):
+        if found-backtest-screener-layouts-presets-drawings-watchlists-throttle-accounts-registration-catalog-example-support-payments-notices-alerts_-patterns-layout_drawings!={('edge_bff',name) for name in TABLES} or found&backtest not in (set(),backtest) \
+                or found&screener not in (set(),screener) or found&layouts not in (set(),layouts) or found&presets not in (set(),presets) or found&drawings not in (set(),drawings) or found&watchlists not in (set(),watchlists) or found&throttle not in (set(),throttle) or found&accounts not in (set(),accounts) or found&registration not in (set(),registration) or found&catalog not in (set(),catalog) or found&example not in (set(),example) or found&support not in (set(),support) or found&payments not in (set(),payments) or found&notices not in (set(),notices) or found&alerts_ not in (set(),alerts_) or found&patterns not in (set(),patterns) or found&layout_drawings not in (set(),layout_drawings):raise RuntimeError('EDGE has unexpected reachable relations; provisioning rolled back')
+        for name in sorted(TABLES|(BACKTEST_TABLES if found&backtest else set())|(SCREENER_TABLES if found&screener else set())|(LAYOUT_TABLES if found&layouts else set())|(PRESET_TABLES if found&presets else set())|(DRAWING_TABLES if found&drawings else set())|(WATCHLIST_TABLES if found&watchlists else set())|(THROTTLE_TABLES if found&throttle else set())|(ACCOUNT_TABLES if found&accounts else set())|(REGISTRATION_TABLES if found&registration else set())|(CATALOG_TABLES if found&catalog else set())|(EXAMPLE_TABLES if found&example else set())|(SUPPORT_TABLES if found&support else set())|(PAYMENT_TABLES if found&payments else set())|(NOTICE_TABLES if found&notices else set())|(ALERT_TABLES if found&alerts_ else set())|(PATTERN_TABLES if found&patterns else set())|(LAYOUT_DRAWING_TABLES if found&layout_drawings else set())):
             granted=EXACT_GRANTS.get(name,{'SELECT','INSERT','UPDATE','DELETE'})
             # a backtest or screener table is held to exactly its grants, TRUNCATE included (it would empty the trials as
             # DELETE would, and every owner's saved items at once)
@@ -106,7 +126,7 @@ def main():
             if c.execute("SELECT has_table_privilege('public',%s,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS any",('edge_bff.'+name,)).fetchone()['any']:raise RuntimeError('PUBLIC can use an EDGE table; reconcile first')
         if found&accounts:
             # the account sequences: USAGE only, nothing for PUBLIC (Phase 1; the subscriptions' too, Phase 2)
-            for name in sorted(ACCOUNT_SEQUENCES|(CATALOG_SEQUENCES if found&catalog else set())|(PAYMENT_SEQUENCES if found&payments else set())):
+            for name in sorted(ACCOUNT_SEQUENCES|(CATALOG_SEQUENCES if found&catalog else set())|(PAYMENT_SEQUENCES if found&payments else set())|(ALERT_SEQUENCES if found&alerts_ else set())|(PATTERN_SEQUENCES if found&patterns else set())):
                 held={p for p in ('USAGE','SELECT','UPDATE') if c.execute('SELECT has_sequence_privilege(%s,%s,%s) AS a',(LOGIN,'edge_bff.'+name,p)).fetchone()['a']}
                 if held!={'USAGE'}:raise RuntimeError('Unexpected EDGE sequence grants; reconcile first')
                 if c.execute("SELECT has_sequence_privilege('public',%s,'USAGE,SELECT,UPDATE') AS a",('edge_bff.'+name,)).fetchone()['a']:raise RuntimeError('PUBLIC can use an EDGE sequence; reconcile first')

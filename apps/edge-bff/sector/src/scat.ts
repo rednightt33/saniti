@@ -56,8 +56,12 @@ export interface ScatCfg {
   /** how a value at the pointer reads on each axis (the hover chips) */
   fx(v: number): string; fy(v: number): string;
   /** the selected point's values (CHART_INTERACTIONS.md C6a opsi 2, the standard since the user 2026-12-13 "1A"): filled in
-      ink, a dashed line from each axis stopping at it, its values held as chips while the pointer is away */
-  sel?(): { x: number; y: number } | null;
+      ink, a dashed line from each axis stopping at it, its values held as chips while the pointer is away. `r`: the point's
+      own radius (the ink dot takes its size, as the Leaderboard's Net foreign vs price: EXEC-TERMINAL-REFINE R14, the user
+      2026-12-15 "harus sama seperti ... Net foreign vs price"; the card draws no larger dot, halo or ring under it); `at`: its
+      place in the svg's px where the card draws it off the plain map of the window (a dot clamped to the edge, a band less
+      than the plot) */
+  sel?(): { x: number; y: number; r?: number; at?: [number, number] } | null;
 }
 /** the dot a card's target names while the pointer is on it (`data-n` of its target): the canvas reads it to fade the others
     (box.dataset.hot) */
@@ -79,7 +83,7 @@ export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
   const drawSel = () => {
     ax?.hide();
     const v = cfg.sel?.(); if (!v) return;
-    const [X, Y] = at(v); if (!inPlot(X, Y)) return;
+    const [X, Y] = v.at ?? at(v); if (!inPlot(X, Y)) return;
     ax?.show({ lines: [[p.L, Y, X, Y], [X, Y, X, p.B]], chips: [{ ax: 'yl', x: p.L - 6, y: Y + 3.5, a: 'end', t: cfg.fy(v.y) }, { ax: 'x', x: X, y: cfg.xBase ?? p.B + 14, a: 'middle', t: cfg.fx(v.x) }] });
   };
   // `full`: the default view exactly (UD188: an axis stretched past the data is not it: the window's ticks, Reset's room)
@@ -88,8 +92,8 @@ export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
     const sv = box.querySelector(':scope > svg') as SVGSVGElement | null;
     if (sv) smoothDraw(box, sv, +(sv.getAttribute('width') || box.clientWidth), +(sv.getAttribute('height') || box.clientHeight), p, z, F, k => {
       r.ink(k);
-      const v = cfg.sel?.(); if (!v) return; const [X, Y] = at(v);
-      if (inPlot(X, Y)) k.dot(X, Y, k.r(5), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, tag: 'selo' });
+      const v = cfg.sel?.(); if (!v) return; const [X, Y] = v.at ?? at(v);
+      if (inPlot(X, Y)) k.dot(X, Y, Math.max(4.5, k.r(v.r ?? 5)), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, tag: 'selo' });
     });
     // a new overlay gets its hover layer; one kept while the view moves keeps its own (putSvg)
     if (sv !== axSv) { ax = sv ? axHover(sv, [p.L, p.R]) : null; axSv = sv }

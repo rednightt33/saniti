@@ -563,16 +563,19 @@ test('a result over BACKTEST_MAX_RESULT_BYTES of JSON ends the job FAILED LIMIT_
   } finally { await t.close() }
 });
 
+/* ERRORS M994 (UD469 A, the user 2026-12-19: "A, perlebar margin"): the job run after the timed-out one works under the
+   same limit, so the limit leaves it room on a slow runner: 3 s (it was 1 s, and a CI runner timed the next job out too),
+   the timed-out job's download 3.5 s, its deadline bound scaled */
 test('a job over BACKTEST_TIMEOUT_SECONDS ends FAILED TIMEOUT, its thread is stopped, and the next job runs', async () => {
-  const t = createApp(loadConfig(ENV({ BACKTEST_TIMEOUT_SECONDS: '1' })));
+  const t = createApp(loadConfig(ENV({ BACKTEST_TIMEOUT_SECONDS: '3' })));
   try {
     const at = `http://127.0.0.1:${await t.listen(0, '127.0.0.1')}`;
-    slow.bundleMs = 1500;
+    slow.bundleMs = 3500;
     const id = newId(), t0 = performance.now();
     assert.equal((await call('POST', '/v1/jobs', jobBody(id, pageDefault('UNVR')), { at })).status, 202);
     const { status } = await until(id, at);
     assert.equal(status.state, 'FAILED'); assert.equal(status.error!.code, 'TIMEOUT');
-    assert.ok(performance.now() - t0 < 1450, 'ended at the deadline, not when the download came back');
+    assert.ok(performance.now() - t0 < 3450, 'ended at the deadline, not when the download came back');
     assert.equal(t.threads.jobs.busy, false);
     // a preview over the time: 504 TIMEOUT
     const p = await call('POST', '/v1/signals', sig({ schema_version: 1, tickers: STOCKS, period: { from: '2019-06-03', to: THROUGH }, entry: pageDefault('UNVR').entry }), { at });

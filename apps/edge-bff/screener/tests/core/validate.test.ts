@@ -29,7 +29,7 @@ describe('normalization and the definition hash', () => {
     const long = validateDefinition({
       universe: { security_types: ['stock'], sectors_in: [], include_unclassified: false, price_min: null, adv20_min_idr: null, min_history_bars: null, traded_on_eval_date: false, exclude_price_breaks: false, tickers: null, metric_filters: [] },
       conditions: [{ ...c({ kind: 'value', op: 'lt', value: 30, metric: ind('I13', 'rsi', { length: 14, source: 'close' }) }), label: 'RSI oversold' }], logic: 'all' }, CTX);
-    expect(short.conditions[0].test).toEqual({ kind: 'value', metric: { kind: 'indicator', indicator: 'I13', params: { length: 14, source: 'close' }, output: 'rsi' }, op: 'lt', value: 30 });
+    expect(short.conditions[0].test).toEqual({ kind: 'value', metric: { kind: 'indicator', indicator: 'I13', params: { length: 14, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }, output: 'rsi' }, op: 'lt', value: 30 });
     expect(short.universe).toEqual({ security_types: ['stock'], include_unclassified: false, price_min: null, adv20_min_idr: null, min_history_bars: null, traded_on_eval_date: false, exclude_price_breaks: false, tickers: null });
     expect(await definitionHash(short)).toBe(await definitionHash(long));
     expect(long.conditions[0].label).toBe('RSI oversold');
@@ -41,8 +41,8 @@ describe('normalization and the definition hash', () => {
       c({ kind: 'state', lhs: ind('I40', 'obv'), op: 'gt', rhs: { kind: 'transform', fn: 'ma', of: ind('I40', 'obv') } }),
       c({ kind: 'event', within: 3, signal: { pattern: { kind: 'pattern', type: 'breakout' } } }, 'b'),
     ]), CTX);
-    expect(d.conditions[0].test).toEqual({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I40', params: {}, output: 'obv' }, op: 'gt',
-      rhs: { kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: {}, output: 'obv' }, args: { ma: 'EMA', length: 20 } } });
+    expect(d.conditions[0].test).toEqual({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I40', params: { ma_type: 'SMA', ma_length: 14, bb_mult: 2 }, output: 'obv' }, op: 'gt',
+      rhs: { kind: 'transform', fn: 'ma', of: { kind: 'indicator', indicator: 'I40', params: { ma_type: 'SMA', ma_length: 14, bb_mult: 2 }, output: 'obv' }, args: { ma: 'EMA', length: 20 } } });
     expect(d.conditions[1].test).toEqual({ kind: 'event', signal: { pattern: { kind: 'pattern', type: 'breakout', params: { length: 20 } } }, within: 3 });
   });
   it('every preset of presets.json whose legs are available validates, and is stable under normalization', async () => {

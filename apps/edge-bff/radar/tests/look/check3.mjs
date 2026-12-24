@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stickyBands } from '../../../../../docs/known-slop/probe/slop_probe.mjs';   // KS-36: the band of a stuck head
 
 const here = fileURLToPath(new URL('.', import.meta.url)), app = join(here, '..', '..');
 const playwright = (() => {
@@ -45,7 +46,9 @@ async function open(w, route = '#/radar', theme = 'light', o = {}) {
   page = await ctx.newPage(); errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   page.on('pageerror', e => errs.push(e.message));
-  await page.goto(BASE + (theme === 'dark' ? '?theme=dark' : '') + route, { waitUntil: 'load' });
+  // o.data: made-up files in place of the saved ones (tests/fixture/madeup.ts; 'wide' for UD488 A)
+  const q = [theme === 'dark' && 'theme=dark', o.data && `data=${o.data}`].filter(Boolean).join('&');
+  await page.goto(BASE + (q ? `?${q}` : '') + route, { waitUntil: 'load' });
   await page.waitForSelector(route.startsWith('#/filter') ? '.ct-head' : '#kb .kc', { timeout: 20000 });
   await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
 }
@@ -257,6 +260,66 @@ await step('RD-12 the stuck Candidates head draws its bottom edge in Cards too',
 });
 await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
   for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const r = await page.evaluate(() => [...document.querySelectorAll('#tb td, #pv')].map(t => t.textContent).join(' ').match(/Rp [\d,]{5,}\.\dB/g)); must(!r, `${f}: ${r}`) }
+});
+
+/* ---------- UD488 A (ERRORS M981; the user 2026-12-18, "Sesuai, bangun semua"): the Candidates table, wider than its card
+   with rows as wide as the beta's real lists (tests/fixture/madeup.ts `wide`: 1209 px of columns in a 934 px card at 1440 px,
+   where the beta measured 1160 in 938), fades at the side where more columns are and at neither side once nothing more lies
+   there; its column heads copied under the stuck head fade with it; a table that fits has no fade; the cue follows a resize
+   (KS-04, KS-05). Each width of the class (1440, 1152, a phone) in both themes. ---------- */
+// the copied heads' cue is painted (its bands .sth-fl, .sth-fr), never a mask (KS-36): read whether each band shows and
+// where it lies against the copy's visible box (it must stick at the edge while the copy scrolls)
+const cue = () => page.evaluate(() => { const w = document.querySelector('.ct .tbl-wrap'), s = document.querySelector('.ct-head .sth'), cs = getComputedStyle(w);
+  const band = sel => { const b = s && s.querySelector(sel); if (!b || getComputedStyle(b).visibility !== 'visible') return null; const r = b.getBoundingClientRect(), o = s.getBoundingClientRect(); return [Math.round(r.left - o.left), Math.round(o.right - r.right)] };
+  return { over: w.scrollWidth - w.clientWidth, r: w.classList.contains('xs-r'), l: w.classList.contains('xs-l'), mask: cs.maskImage || cs.webkitMaskImage,
+           sth: s && s.offsetWidth ? [!!band('.sth-fr'), !!band('.sth-fl')] : null, edges: s && s.offsetWidth ? { r: band('.sth-fr'), l: band('.sth-fl') } : null,
+           sthMask: s ? (getComputedStyle(s).maskImage || 'none') : 'none' } });
+const scrollTable = to => page.evaluate(to => { const w = document.querySelector('.ct .tbl-wrap'); w.scrollLeft = to === 'end' ? w.scrollWidth : to === 'mid' ? (w.scrollWidth - w.clientWidth) / 2 : 0 }, to);
+for (const w of [1440, 1152, 390]) for (const theme of ['light', 'dark']) await step(`UD488 A the Candidates table fades at the side with more columns, none at its end (${w}, ${theme})`, async () => {
+  await open(w, '#/filter/S1', theme, { data: 'wide' });
+  let c = await cue();
+  must(c.over > 0, `the wide rows fit their card (${c.over} px): nothing to cue`);
+  must(c.r && !c.l && c.mask !== 'none', `at the start: ${JSON.stringify(c)}`);
+  await scrollTable('mid'); await settle(150); c = await cue(); must(c.r && c.l, `in the middle: ${JSON.stringify(c)}`);
+  await scrollTable('end'); await settle(150); c = await cue(); must(!c.r && c.l, `at the end: ${JSON.stringify(c)}`);
+  // at the end the last columns (In radar, Also in) lie whole in the card: no badge is cut at its edge
+  const cut = await page.evaluate(() => { const e = document.querySelector('.ct .tbl-wrap').getBoundingClientRect().right;
+    return [...document.querySelectorAll('#tb tbody tr[data-s] td:nth-last-child(-n+2) .tag')].filter(t => t.getBoundingClientRect().right > e + 0.5).length });
+  must(!cut, `${cut} badges past the card's edge at the scroll's end`);
+  await scrollTable('start'); await settle(150); c = await cue(); must(c.r && !c.l, `back at the start: ${JSON.stringify(c)}`);
+  // the copied column heads (shown once the Candidates head is stuck) carry the table's cue
+  await page.evaluate(() => { document.querySelector('#view').scrollTop = 1500 }); await scrollTable('mid'); await settle(300);
+  c = await cue(); must(c.sth && c.sth[0] === c.r && c.sth[1] === c.l && c.sthMask === 'none', `the copied heads: ${JSON.stringify(c)}`);
+  // each band at its edge of the copy's visible box, the copy scrolled with the table (0 px from the edge, within 1)
+  must((!c.edges.r || c.edges.r[1] <= 1) && (!c.edges.l || c.edges.l[0] <= 1), `the copied heads' bands off their edges: ${JSON.stringify(c.edges)}`);
+  // the stuck head and its copy still cover the band above the rows that scroll under them (the probe's KS-36 measure)
+  const leaks = (await stickyBands(page, { root: '#view' })).filter(r => r.kind === 'sticky-head-lets-rows-through');
+  must(!leaks.length, `rows show through the stuck head: ${JSON.stringify(leaks)}`);
+});
+// ERRORS M967 (found building UD488 A): the copied heads sit on their columns whatever came first, the sideways scroll or the
+// scroll that sticks the head (they were 136 px off at 1440 after a sideways scroll, then a scroll down)
+for (const w of [1440, 1152]) await step(`M967 the copied column heads stay on their columns after a sideways scroll, then a scroll down (${w})`, async () => {
+  await open(w, '#/filter/S1', 'light', { data: 'wide' });
+  const off = () => page.evaluate(() => { const a = [...document.querySelectorAll('#tb thead th')], b = [...document.querySelectorAll('.ct-head .sth thead th')];
+    return { stuck: document.querySelector('.ct-head').classList.contains('stuck'), n: b.length, off: Math.max(0, ...a.map((t, i) => b[i] ? Math.abs(t.getBoundingClientRect().left - b[i].getBoundingClientRect().left) : 99)) } });
+  for (const to of ['mid', 'end', 'start']) {
+    await page.evaluate(() => { document.querySelector('#view').scrollTop = 0 }); await settle(200);
+    await scrollTable(to); await settle(150);
+    await page.evaluate(() => { document.querySelector('#view').scrollTop = 1500 }); await settle(300);
+    const r = await off(); must(r.stuck && r.n > 3 && r.off <= 1, `${to}: ${JSON.stringify(r)}`);
+  }
+});
+await step('UD488 A a table that fits its card has no fade (made-up rows of the usual width, 1152)', async () => {
+  await open(1152, '#/filter/S1', 'light', { data: 'madeup' });
+  const c = await cue(); must(c.over <= 0 && !c.r && !c.l && c.mask === 'none', JSON.stringify(c));
+});
+await step('UD488 A the cue follows a resize: 1152, then 2560 (the table fits), then 1152 again', async () => {
+  await open(1152, '#/filter/S1', 'light', { data: 'wide' });
+  let c = await cue(); must(c.r, `1152: ${JSON.stringify(c)}`);
+  await page.setViewportSize({ width: 2560 - 56, height: 1100 }); await settle(500);
+  c = await cue(); must(c.over <= 0 && !c.r && !c.l && c.mask === 'none', `2560: ${JSON.stringify(c)}`);
+  await page.setViewportSize({ width: 1152 - 56, height: 900 }); await settle(500);
+  c = await cue(); must(c.over > 0 && c.r, `1152 again: ${JSON.stringify(c)}`);
 });
 
 console.log(done.join('\n'));
