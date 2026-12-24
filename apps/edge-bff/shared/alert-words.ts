@@ -8,7 +8,7 @@ export type LineOp = 'crosses' | 'crosses_above' | 'crosses_below' | 'gt' | 'lt'
   | 'inside' | 'outside' | 'moving_up' | 'moving_down' | 'moving_up_pct' | 'moving_down_pct';
 
 /** The conditions of a line in the dialog's three groups (ALERTS_MOCKUP box 3; EXEC-ALERT-LINE-GAP, ALERT_LINE_GAP_MOCKUP
-    box 1, the user 2026-12-18 "sudah cocok" and "aight G thats good": Above By and Below By close Cross & compare; UD516, the
+    box 1, the user 2026-12-18 "sudah cocok" and "aight G thats good": Above By and Below By close Cross & compare; UD545, the
     user 2026-12-23 "Go, bangun keduanya": Above or Below By, the distance on either side of the line in one alert). */
 export const LINE_GROUPS: { label: string; ops: { op: LineOp; label: string }[] }[] = [
   { label: 'Cross & compare', ops: [{ op: 'crosses', label: 'Crossing' }, { op: 'crosses_above', label: 'Crossing Up' }, { op: 'crosses_below', label: 'Crossing Down' },
@@ -43,7 +43,7 @@ export const DRAWING_NAMES: Record<string, string> = {
   'fib-retracement': 'fib retracement', 'long-position': 'long position', 'short-position': 'short position',
 };
 
-/* ---- a Flow value against its own Reference line (UD516; the user 2026-12-23: "ketika value HI keluar dari, in this case
+/* ---- a Flow value against its own Reference line (UD545; the user 2026-12-23: "ketika value HI keluar dari, in this case
    percentile, maka alert akan trigger", "Go, bangun keduanya") ------------------------------------------------------------
    While an indicator's Reference line is on (Average, Percentile or a Standard deviation band), the alert engine reads
    where each of its values is against that line as outputs of the indicator, `<series>_above`, `<series>_below` and, for a

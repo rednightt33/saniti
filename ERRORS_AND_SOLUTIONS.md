@@ -10290,7 +10290,7 @@ in its staleness check.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
-### M1014 — An alert on 35 of the 47 Flow indicators the dialog offers, on ADR and on RVOL was refused at Save with the chart's default settings (found 2026-12-23 by a probe of the real dialog while building UD516; fixed in `98241564`, on the branch; tested by its author only)
+### M1026 — An alert on 35 of the 47 Flow indicators the dialog offers, on ADR and on RVOL was refused at Save with the chart's default settings (found 2026-12-23 by a probe of the real dialog while building UD545; fixed in `98241564`, on the branch; tested by its author only)
 
 - **Symptom:** Create answered a red refusal such as "plot is not a parameter of FL14"; no alert could be made on those
   indicators unless their settings happened to hold none of the refused ones.
@@ -10306,16 +10306,16 @@ in its staleness check.
   and the broker list drawn (`flowIndicators.ts` `alertParams`); a date that follows the view does not change the alert when
   the chart is scrolled. The contract test now sends every indicator's own default settings, and each drawing setting moved.
 - **Status:** fixed in `98241564`, on the branch. Alert-worker 77/77; `verification/terminal_api/alerts/flow_save_check.mjs`: 47 of 47 Flow,
-  84 of 84 with a Reference line, 60 of 60 other indicators saved through the real dialog. Ledger `errors/M1014`.
+  84 of 84 with a Reference line, 60 of 60 other indicators saved through the real dialog. Ledger `errors/M1026`.
 - **Lesson:** a contract test takes its input from the side that sends it, not from the shape the receiver would like.
 
-### M1015 — The alert dialog's red refusal stayed after the field was corrected (found 2026-12-23 by its author on a picture of the dialog; fixed in `98241564`, on the branch; tested by its author only)
+### M1027 — The alert dialog's red refusal stayed after the field was corrected (found 2026-12-23 by its author on a picture of the dialog; fixed in `98241564`, on the branch; tested by its author only)
 
 - **Symptom:** after "Enter an amount, more than 0" the amount was filled in and the red line stayed until the next Create.
 - **Verified cause (code):** `alertDialog.ts` hid the line only at the start of a save.
 - **General class:** a message about a state that no longer holds (KS-11).
 - **Solution:** any change in the dialog (a choice, a typed character) hides it.
-- **Status:** fixed in `98241564`, on the branch. Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1015`.
+- **Status:** fixed in `98241564`, on the branch. Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1027`.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

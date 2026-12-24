@@ -74,7 +74,7 @@ describe('Above By and Below By', () => {
   const fl43 = { kind: 'flow' as const, metric: 'FL43', output: 'vwap', params: {} };
   const label = (s: any) => s.kind === 'price' ? s.field : s.kind === 'flow' ? 'VWAP Rolling (20)' : 'SMA (20, close)';
 
-  it('close Cross & compare, eight in all, after Less Than (UD516: Above or Below By)', () => {
+  it('close Cross & compare, eight in all, after Less Than (UD545: Above or Below By)', () => {
     expect(LINE_GROUPS[0].ops.map(o => o.label)).toEqual(['Crossing', 'Crossing Up', 'Crossing Down', 'Greater Than', 'Less Than', 'Above By', 'Below By', 'Above or Below By']);
   });
 
@@ -95,7 +95,7 @@ describe('Above By and Below By', () => {
     expect((lineCondition({ source: close, op: 'below_by', target: sma, amount: -150, gapUnit: 'price' }).test as any).value).toBe(-150);   // the sign is the op's
   });
 
-  /* UD516 (the user 2026-12-23: "ketika price sudah keluar dari 2 standard deviation dari indikator by VWAP rolling ini";
+  /* UD545 (the user 2026-12-23: "ketika price sudah keluar dari 2 standard deviation dari indikator by VWAP rolling ini";
      "Go, bangun keduanya"): the distance on either side of the line, in one alert */
   it('Above or Below By sends the distance outside the amount on both sides, the amount itself included', () => {
     const t = (lineCondition({ source: close, op: 'either_by', target: fl43, amount: 2, gapUnit: 'sd', gapN: 20 }).test as any);

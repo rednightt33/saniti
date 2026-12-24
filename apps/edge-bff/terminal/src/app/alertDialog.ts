@@ -151,7 +151,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   // the account's schedule is shown until the alert is given its own (only a change on the Notifications screen stores one)
   let tg: TelegramState | null = o.telegram ?? null;
   const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}),
-    telegram: o.edit ? o.edit.notify.telegram === true : telegramDefault(tg, o.notify?.telegram) };   // UD514: an alert made before keeps its own
+    telegram: o.edit ? o.edit.notify.telegram === true : telegramDefault(tg, o.notify?.telegram) };   // UD543: an alert made before keeps its own
   if (!o.edit?.notify?.schedule) delete notify.schedule;
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
@@ -193,7 +193,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
-      // UD516: 0 on either side is every bar, so Above or Below By takes an amount above 0
+      // UD545: 0 on either side is every bar, so Above or Below By takes an amount above 0
       if (c.amount === '' || !(op === 'either_by' ? Number(c.amount) > 0 : Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line${op === 'either_by' && c.amount !== '' ? ', more than 0' : ''}` };
       return { cond: lineCondition(choice) as Condition, name: lineName(choice, gapLabel) };
     }
@@ -541,10 +541,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   let paints = 0, dirty = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
-  // ERRORS M1015: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
+  // ERRORS M1027: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
   dlg.addEventListener('input', () => { err.hidden = true });
   function paint() {
-    if (paints++ > 0) { dirty = true; err.hidden = true }     // ERRORS I-11: something was changed (a choice, a screen); M1015
+    if (paints++ > 0) { dirty = true; err.hidden = true }     // ERRORS I-11: something was changed (a choice, a screen); M1027
     // ERRORS I2-06: the control that had the focus gets it back after the screen is drawn again (not the page's body)
     const fk = (document.activeElement as HTMLElement | null)?.closest?.('[data-fk]')?.getAttribute('data-fk') ?? null;
     paintScreen();
@@ -607,7 +607,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
     }
-    /* UD516: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
+    /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
        words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
     for (const p of grid.querySelectorAll<HTMLElement>('.al-pr')) { const v = p.lastElementChild?.querySelector<HTMLElement>('.al-pick-t'); if (v && v.scrollWidth > v.clientWidth) p.classList.add('al-stacked') }
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));

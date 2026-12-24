@@ -72,7 +72,7 @@ export function valueWords(v: number, unit: string | null | undefined): string {
 }
 
 /** An output's alert kind (decision 2A); a price field is a value; a Flow value's test against its own Reference line
-    ("asym_above", shared/alert-words.ts) a state (UD516). */
+    ("asym_above", shared/alert-words.ts) a state (UD545). */
 export function kindOf(s: Source): OutputKind {
   if (s.kind === 'price') return 'value';
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
@@ -142,7 +142,7 @@ export function lineCondition(c: LineChoice): TestCondition {
   const s = c.source;
   /* Above By / Below By (EXEC-ALERT-LINE-GAP; the shared grammar's transform gap: the price minus the line, in rupiah, in
      percent of the line, or in its spread over N bars, the root mean square of price minus line, decision 1A): Above By X
-     is the gap at least X, Below By X at most minus X, Above or Below By X either of them (UD516). The line is the
+     is the gap at least X, Below By X at most minus X, Above or Below By X either of them (UD545). The line is the
      transform's series; the price field its base. */
   if (GAP_OPS.includes(c.op)) {
     const above = c.op === 'above_by', amount = Math.abs(Number(c.amount)), unit = c.gapUnit ?? 'pct';
@@ -227,7 +227,7 @@ export function followedParams(was: Record<string, unknown>, now: Record<string,
   for (const k of Object.keys(was)) if (k in now && now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(was[k])) { out[k] = now[k]; changed = true }
   return changed ? out : null;
 }
-/** UD516: a test against the indicator's Reference line follows the line as well: another choice (Percentile, then a Standard
+/** UD545: a test against the indicator's Reference line follows the line as well: another choice (Percentile, then a Standard
     deviation band) comes with its own numbers, which the alert did not hold (the worker keeps only the chosen line's). A
     line switched off, or changed to one without a band for an alert that reads "outside the band", leaves the alert on
     the line it was made with; its other settings follow. */
@@ -260,7 +260,7 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
       if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
       const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
-      // a test against a Reference line that is off now: the series it reads (UD516, followedRef)
+      // a test against a Reference line that is off now: the series it reads (UD545, followedRef)
       const now = live.outs.get(id + was.output) ?? (test ? live.outs.get(id + test.of) : undefined);
       if (!now) continue;
       const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);

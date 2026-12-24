@@ -52,8 +52,8 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
   | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
-  | Above or Below By (UD516) | value `outside` −X′ and X′ on the same transform `gap`, X above 0; `outside` is past its bounds, so X′ is the last number below X (alertModel.ts `justBelow`) and exactly X fires, as for Above By |
-  | a Flow value against its own Reference line (UD516) | event on the output `<series>_above`, `<series>_below` or, for a Standard deviation band, `<series>_out` (terminal calc/flow.ts `withRefTests`) `crosses_above` 0.5 ("Starts"), or the streak window ("Holds for"); `params` with `ref` and the numbers of that line. `value` and `target` of the firing are the series and the line it is past, not 0 and 1 |
+  | Above or Below By (UD545) | value `outside` −X′ and X′ on the same transform `gap`, X above 0; `outside` is past its bounds, so X′ is the last number below X (alertModel.ts `justBelow`) and exactly X fires, as for Above By |
+  | a Flow value against its own Reference line (UD545) | event on the output `<series>_above`, `<series>_below` or, for a Standard deviation band, `<series>_out` (terminal calc/flow.ts `withRefTests`) `crosses_above` 0.5 ("Starts"), or the streak window ("Holds for"); `params` with `ref` and the numbers of that line. `value` and `target` of the firing are the series and the line it is past, not 0 and 1 |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
@@ -73,10 +73,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   the alert anew. A copy of the layout, or another tab, never sends its own settings back on an unrelated save (only an
   indicator whose settings changed on that page is followed). Removing the indicator asks first and deletes its alerts;
   deleting the layout counts and deletes them with its drawings' (LAYOUT_ALERTS). An alert made before L1 (no `src`) keeps
-  the parameters it was made with. A test against a Reference line (UD516) follows the line too: another kind of line comes
+  the parameters it was made with. A test against a Reference line (UD545) follows the line too: another kind of line comes
   with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
 
-  The parameters are the page's own settings of that indicator (ERRORS M1014). A setting that only draws it (Plot, the
+  The parameters are the page's own settings of that indicator (ERRORS M1026). A setting that only draws it (Plot, the
   line's contrast colour, Total) is left out by the worker, derived from the registries (conditions.ts `onlyDraws`); one that
   changes a value and is not taken, or an unknown one, is refused by name. A start date that follows the chart's view is sent
   as the date in use, and stays (flowIndicators.ts `alertParams`): scrolling the chart changes no alert.
@@ -287,7 +287,7 @@ older guard (a state is not saved onto an alert edited after the exchange began)
 - Every page of the shell: the toast, the browser notification, the sound and the red dot of the Alerts tab.
 - The plain-language rules for people: `ALERTS_RULES.md` (repository root).
 
-## 8. Telegram (EXEC-ALERT-TELEGRAM, the user 2026-12-23: UD514 A, UD515 A)
+## 8. Telegram (EXEC-ALERT-TELEGRAM, the user 2026-12-23: UD543 A, UD544 A)
 
 The channel `telegram` beside toast, browser and email. The channels have one list: `CHANNELS` in `app/alerts.py` and in
 `shared/alert-words.ts` (`tests/test_alerts.py` compares them). Code: `app/telegram_alerts.py`; the pages' part
@@ -312,7 +312,7 @@ The channel `telegram` beside toast, browser and email. The channels have one li
 - **Sending.** A firing whose alert has `telegram` on follows the schedule, the lateness, the plan's end and the held firings
   as the email does (sections 4 and 6), then becomes a row of `telegram_outbox` in the firing's own transaction (key:
   account and firing id, so a firing handed twice is one message). The sender takes every waiting row of one account 3
-  seconds after the first, so the alerts of one round go as one message (UD515 A; at most 100, 20 named, the rest counted):
+  seconds after the first, so the alerts of one round go as one message (UD544 A; at most 100, 20 named, the rest counted):
   one alert: ticker and name, the message, what was read, the data's date, "Open chart"; several: a list with each reading,
   "Open Alerts". What was read is `values.label` with `values.value` when the subject has a name (the worker's
   `readingLabel`: "RSI 28.6"), else the close.

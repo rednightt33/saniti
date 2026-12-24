@@ -10,7 +10,7 @@ export interface LinkCode { url: string; expires_at: string }
 /** "Daniel (@name)": the chat a link names, as Telegram gives it */
 export const telegramWho = (l: Pick<TelegramLink, 'name' | 'username'>) => [l.name, l.username && (l.name ? `(@${l.username})` : `@${l.username}`)].filter(Boolean).join(' ') || 'your Telegram';
 export const telegramOn = (s: TelegramState | null | undefined) => !!s?.available && s.link?.status === 'linked';
-/** a new alert's Telegram choice: on by itself once linked (UD514 A), unless the account's defaults turned it off */
+/** a new alert's Telegram choice: on by itself once linked (UD543 A), unless the account's defaults turned it off */
 export const telegramDefault = (s: TelegramState | null | undefined, own?: boolean) => telegramOn(s) && own !== false;
 const LINKED = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' });
 /** "23 Dec 2026": the Jakarta day a chat was linked */

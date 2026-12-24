@@ -1,4 +1,4 @@
-/* UD516 (the user 2026-12-23, two screenshots: FL14 Concentration HHI with its Percentile line, FL17 Buy VWAP · Rolling with the
+/* UD545 (the user 2026-12-23, two screenshots: FL14 Concentration HHI with its Percentile line, FL17 Buy VWAP · Rolling with the
    price 2 standard deviations away; "Go, bangun keduanya"): the two alerts in the Terminal's real dialog, on made-up bars and
    broker rows (no market data), for the user before the deploy. Checks what is offered: the tests of the drawn line in the
    list, in the line's own words; Above or Below By on a price only, its amount above 0; the condition it sends.
@@ -74,7 +74,7 @@ try {
     await amount.fill('0'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(200);
     eq('an amount of 0 is not sent', [sent, /more than 0/.test((await texts('.al-dlg .al-err')).join(' '))], [null, true]);
     await amount.fill('2'); await page.waitForTimeout(150);
-    eq('M1015: the refusal goes with the change', await texts('.al-dlg .al-err'), []);
+    eq('M1027: the refusal goes with the change', await texts('.al-dlg .al-err'), []);
     await page.mouse.move(2, 895); await el(page, '.al-dlg', 'either_by');
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(400);
     const t = sent.conditions[0].test; eq('the condition', [t.kind, t.op, t.metric.fn, t.metric.of.metric, t.metric.args.unit, -t.value === t.value2, Math.abs(t.value2 - 2) < 1e-9], ['value', 'outside', 'gap', 'FL17', 'sd', true, true]);

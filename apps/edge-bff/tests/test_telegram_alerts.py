@@ -1,4 +1,4 @@
-"""EXEC-ALERT-TELEGRAM (go user 2026-12-23; UD514 A, UD515 A): an account's Telegram chat (link, stop, block), its alerts sent
+"""EXEC-ALERT-TELEGRAM (go user 2026-12-23; UD543 A, UD544 A): an account's Telegram chat (link, stop, block), its alerts sent
 there (alone, together, held, refused) and what must never happen (a second account's chat, the token in a log)."""
 import asyncio
 from dataclasses import replace
@@ -144,7 +144,7 @@ def test_one_press_of_start_links_the_chat(app, store):
     assert r['text'] == '<b>Telegram is linked to EDGE</b>\nAlerts for the account daniel arrive here. Not you? Send /stop.'
     got = app.get('/api/v1/alerts/telegram').json()['link']
     assert {**got, 'linked_at': 0} == {'name': 'Daniel <M>', 'username': 'danielm', 'status': 'linked', 'linked_at': 0}   # never the chat's id
-    assert app.get('/api/v1/alerts/settings').json()['settings']['notify']['telegram'] is True         # UD514: new alerts have it on
+    assert app.get('/api/v1/alerts/settings').json()['settings']['notify']['telegram'] is True         # UD543: new alerts have it on
     assert update(app, f'/start {k}')['text'].startswith('<b>Telegram is linked')                      # Telegram may send an update twice
     assert update(app, f'/start {k}', chat=777)['text'] == T.EXPIRED                                   # a code works once
     assert app.get('/api/v1/alerts/telegram').json()['link']['name'] == 'Daniel <M>'

@@ -174,7 +174,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_010_edge_bff_alert_deliver_at.sql').read_text())
             # EXEC-REFINE-17DEC RF36 (UD500 A): the drawings per layout, the layouts' drawings_inherit
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
-            # EXEC-ALERT-TELEGRAM (UD514, UD515): an account's Telegram chat, its link codes and the messages to send
+            # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url

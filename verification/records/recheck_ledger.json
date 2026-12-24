@@ -43748,15 +43748,15 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1014",
+   "key": "errors/M1026",
    "execution": "EXEC-ALERT-TELEGRAM",
    "area": "Dialog alert dan worker",
    "run": "",
-   "finding_id": "M1014",
+   "finding_id": "M1026",
    "title": "Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings",
-   "finding": "ERRORS M1014 symptom: with an indicator as the chart draws it by default, Create alert answers a red refusal naming a setting (\"plot is not a parameter of FL14\") for 35 of the 47 Flow indicators the dialog offers, ADR and RVOL.",
+   "finding": "ERRORS M1026 symptom: with an indicator as the chart draws it by default, Create alert answers a red refusal naming a setting (\"plot is not a parameter of FL14\") for 35 of the 47 Flow indicators the dialog offers, ADR and RVOL.",
    "errors": [
-    "M1014"
+    "M1026"
    ],
    "fix_commits": [
     "98241564"
@@ -43769,21 +43769,21 @@
    "recheck": [],
    "recheck_action": "On the beta, make an alert on every Flow indicator of the catalogue with its default settings, then with Plot, contrast colour and Total changed; scroll the chart of an FL23 alert and check the alert is not changed.",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1014",
+   "evidence": "ERRORS M1026",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
   {
-   "key": "errors/M1015",
+   "key": "errors/M1027",
    "execution": "EXEC-ALERT-TELEGRAM",
    "area": "Dialog alert Terminal",
    "run": "",
-   "finding_id": "M1015",
+   "finding_id": "M1027",
    "title": "The alert dialog's red refusal stayed after the field was corrected",
-   "finding": "ERRORS M1015 symptom: after \"Enter an amount, more than 0\" the amount was filled in and the red line stayed until the next Create.",
+   "finding": "ERRORS M1027 symptom: after \"Enter an amount, more than 0\" the amount was filled in and the red line stayed until the next Create.",
    "errors": [
-    "M1015"
+    "M1027"
    ],
    "fix_commits": [
     "98241564"
@@ -43796,7 +43796,7 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "ERRORS M1015",
+   "evidence": "ERRORS M1027",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -43806,7 +43806,7 @@
    "execution": "EXEC-ALERT-TELEGRAM",
    "area": "Dialog alert dan worker",
    "run": "",
-   "finding_id": "UD516",
+   "finding_id": "UD545",
    "title": "Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation)",
    "finding": "Check on the beta: with a Flow indicator's Reference line on (FL14, Percentile 90 of 40), the alert dialog offers the value above and below the line, and outside the band for Standard deviation, with the line's numbers in the name; the alert fires on the day the value passes the line as drawn; changing the line's settings changes the alert, switching the line off does not; the message says the value and the line, not 0 and 1; the 28 indicators with a Reference line all offer it.",
    "errors": [],
@@ -43821,7 +43821,7 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "EXEC UD516",
+   "evidence": "EXEC UD545",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
@@ -43846,7 +43846,7 @@
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
-   "evidence": "EXEC UD516",
+   "evidence": "EXEC UD545",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
@@ -43856,7 +43856,7 @@
    "execution": "EXEC-ALERT-TELEGRAM",
    "area": "Alert ke Telegram",
    "run": "",
-   "finding_id": "UD514/UD515",
+   "finding_id": "UD543/UD544",
    "title": "Alerts to the account's own Telegram: link, send, test, disconnect",
    "finding": "Check on the beta with the admin's account: Link Telegram (from an alert's Notifications and from Notification settings) shows a QR and Open Telegram, Start links the chat and the window updates by itself, a code works once and for 10 minutes; an alert with Send to Telegram on arrives on the phone with ticker, name, message, what was read, the data's date and Open chart; alerts firing at one moment arrive as one message with a list; the schedule, a held Flow firing and Once only follow the email's rules; Send test, Disconnect, /stop, a blocked bot and Turn on for all my alerts; the Log says why a message did not go; another person's Telegram can never read or receive this account's alerts; the live site shows nothing of it.",
    "errors": [],

@@ -177,7 +177,7 @@ test('the check above finds an offered output the worker cannot read (its self-t
     assert.throws(() => checkConditions([signalCondition({ source, way: 'starts' })]), (e: unknown) => e instanceof AlertError && /\.(indicator|metric)$/.test(e.field));
 });
 
-/* ERRORS M1014 (found 2026-12-23 building UD516): the walks above send an output with no setting, or with the few a condition
+/* ERRORS M1026 (found 2026-12-23 building UD545): the walks above send an output with no setting, or with the few a condition
    takes, while the page sends every setting its chart holds. 35 Flow indicators, ADR and RVOL were refused at Save for one
    that only draws them (Plot, the reference line's contrast colour). Here each indicator goes as the page sends it: every
    setting of the chart's own registry at its default, then each choice of each setting in turn, on every output offered. */
@@ -199,9 +199,9 @@ const refusal = (source: Source, kind: string): string | null => {
 /* what the page offers under these settings: the series the chart draws with them (Side on Buy draws no sell series) */
 const drawn = (id: string, params: Record<string, unknown>) => { const o = flowOut(id, params); return (k: string) => Array.isArray(o[k]) };
 /* A choice of the chart the grammar has no reading of, refused with the choice to make (as the Screener and the Backtest
-   refuse it): the cost of a position is a net buyer's, so FL19 and FL20 rank by net buying only. Known, not M1014. */
+   refuse it): the cost of a position is a net buyer's, so FL19 and FL20 rank by net buying only. Known, not M1026. */
 const knownLimit = (id: string, what: string, m: string) => /^rank=/.test(what) && /is computed for net buyers only .*set params\.rank to net_buy/.test(m);
-test('M1014: every Flow output, with every setting its chart holds, is taken', () => {
+test('M1026: every Flow output, with every setting its chart holds, is taken', () => {
   const refused: string[] = []; let sent = 0;
   for (const r of FREG) {
     const kinds = KINDS_OF.flows[r.id] ?? {}, base = flowSettings(r);
@@ -220,7 +220,7 @@ test('M1014: every Flow output, with every setting its chart holds, is taken', (
   assert.ok(sent > 600, `${sent} sent`);
   assert.deepEqual(refused, []);
 });
-test('M1014: every indicator output, with every setting its chart holds, is taken', () => {
+test('M1026: every indicator output, with every setting its chart holds, is taken', () => {
   const refused: string[] = [];
   for (const r of REG as unknown as { id: string; params: { k: string; def: unknown; opts?: unknown[]; type: string }[] }[]) {
     const base = Object.fromEntries((r.params ?? []).filter(q => q.type !== 'fixed' && q.def !== undefined && q.def !== null).map(q => [q.k, q.def]));
@@ -232,7 +232,7 @@ test('M1014: every indicator output, with every setting its chart holds, is take
   }
   assert.deepEqual(refused, []);
 });
-test('M1014: a setting left out changes no value of an output offered; one that does, or an unknown one, is refused by name', () => {
+test('M1026: a setting left out changes no value of an output offered; one that does, or an unknown one, is refused by name', () => {
   const moved: string[] = []; let left = 0;
   for (const r of FREG) {
     const outs = Object.entries(KINDS_OF.flows[r.id] ?? {}).filter(([, k]) => k !== 'none').map(([o]) => o), base = flowSettings(r);
@@ -263,11 +263,11 @@ import { probeContext } from '../../edge-bff/screener/src/core/flowprobe.ts';
 const FCTX = probeContext(160);
 const CLASSES = Object.fromEntries([...new Set((FCTX as unknown as { rows: { brokers: string[] } }).rows.brokers)].map((b, i) => [b, i % 2 ? 'Institutional' : 'Retail']));
 
-/* UD516 (the user 2026-12-23: "ketika value HI keluar dari, in this case percentile, maka alert akan trigger"; "Go, bangun
+/* UD545 (the user 2026-12-23: "ketika value HI keluar dari, in this case percentile, maka alert akan trigger"; "Go, bangun
    keduanya"): every Flow indicator with a Reference line, each of its series, each line (Average, Percentile, Standard
    deviation) and each test the dialog offers: the worker takes it as the page sends it, and the alert's signal is the
    chart's own reading of that value against that line; the message names the value and the line, not 0 and 1. */
-test('UD516: a Flow value against its own Reference line, on every indicator that has one', () => {
+test('UD545: a Flow value against its own Reference line, on every indicator that has one', () => {
   const M = market(), A = M.stocks[0];
   const calcOf = (more: object) => new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, broker: { columns: brokerColumns(M.rows[A.ticker]), classification: CLASSES }, ...more } as never);
   // the worker's frame carries a Flow value over the days without one (T-07); the plain one is the chart's own reading, empty
@@ -314,9 +314,9 @@ test('UD516: a Flow value against its own Reference line, on every indicator tha
   assert.deepEqual([...blankIds], ['FL28']);
 });
 
-/* UD516: Above or Below By X fires where Above By X or Below By X would, on every bar and in each unit, an amount met to the
+/* UD545: Above or Below By X fires where Above By X or Below By X would, on every bar and in each unit, an amount met to the
    digit included (a distance in rupiah is a whole number: "by 100" at exactly 100) */
-test('UD516: Above or Below By is Above By or Below By, the exact amount included', () => {
+test('UD545: Above or Below By is Above By or Below By, the exact amount included', () => {
   const one = (op: 'above_by' | 'below_by' | 'either_by', amount: number, gapUnit: 'price' | 'pct' | 'sd', target: LineChoice['target'] = sma) =>
     ok([lineCondition({ source: close, op, target, amount, gapUnit, gapN: 20 })])[0];
   for (const { v: unit } of GAP_UNITS) for (const amount of unit === 'price' ? [10, 25] : [0.5, 1, 2]) {

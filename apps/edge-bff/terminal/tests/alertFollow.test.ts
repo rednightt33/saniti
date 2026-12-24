@@ -80,7 +80,7 @@ describe('an alert follows its indicator', () => {
   });
 });
 
-/* UD516 (the user 2026-12-23: "ketika value HI keluar dari, in this case percentile, maka alert akan trigger"): a Flow value
+/* UD545 (the user 2026-12-23: "ketika value HI keluar dari, in this case percentile, maka alert akan trigger"): a Flow value
    against its own Reference line, an output of the indicator (`asym_above`), follows the indicator and its line. */
 describe('a Flow value against its own Reference line', () => {
   const pctl = { window: 5, scope: 'all', ref: 'pctl', ref_pct: 90, ref_window: 40 };
@@ -114,8 +114,8 @@ describe('a Flow value against its own Reference line', () => {
     expect(followedRef('asym_above', pctl, { ...pctl, ref_color: true })).toBeNull();
   });
 });
-/* ERRORS M1014: a start date kept by the alert while the chart's follows the view names the alert's title, not the chart's */
-it('M1014: the title of a followed alert is of the settings the alert holds', () => {
+/* ERRORS M1026: a start date kept by the alert while the chart's follows the view names the alert's title, not the chart's */
+it('M1026: the title of a followed alert is of the settings the alert holds', () => {
   const src = (p: Record<string, unknown>): Source => ({ kind: 'flow', metric: 'FL18', output: 'value', params: p });
   const t = (p: Record<string, unknown>) => `Buy VWAP · Anchored (${p.anchor}, top ${p.top})`;
   const was = { anchor: '2026-10-01', top: 3 }, c = withSrc(lineCondition({ source: { kind: 'price', field: 'close' }, op: 'crosses', target: src(was) }), [{ source: src(was), iid: A1 }], LAY);

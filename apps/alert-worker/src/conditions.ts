@@ -223,7 +223,7 @@ export function appearsOf(t: unknown): unknown {
     ? { kind: 'state', lhs: g.lhs, op: 'gt', rhs: { value: 0.5 } } : t;
 }
 
-/* ERRORS M1014: the Terminal hands an indicator's settings as its chart holds them, the ones that only draw it included
+/* ERRORS M1026: the Terminal hands an indicator's settings as its chart holds them, the ones that only draw it included
    (how it is plotted, its guide levels, the contrast colour of its reference line, a note). A condition has no such setting
    and refused the alert, on 35 of the 47 Flow indicators the dialog offers (and on ADR and RVOL). A setting the chart's
    own registry marks as drawing only, or the calculation does not read, changes no value: it is left out here, so the
@@ -390,7 +390,7 @@ export function readingLabel(cond: AlertCondition | undefined): string | null {
   return out && own.length > 1 && out.label && out.label !== name ? `${name} ${out.label}` : name;
 }
 
-/** UD516: what a test on a Flow indicator's Reference line reads (`<series>_above`, `_below`, `_out`: calc/flow.ts
+/** UD545: what a test on a Flow indicator's Reference line reads (`<series>_above`, `_below`, `_out`: calc/flow.ts
     withRefTests), for the alert's message: the series, and the line it is past (above: the line or a band's upper one;
     below: the line or the lower one; outside: the one nearer the value). null for any other series.
     Read on the chart's own days (a Calc that carries nothing), then each bar takes the last day the test itself was read
@@ -485,7 +485,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const rhs = t.kind === 'state' ? t.rhs : t.kind === 'event' ? t.signal?.rhs : undefined;
     const value = b.series.length ? full(b.series[0]) : null;
     const target = rhs && typeof rhs.value === 'number' ? rhs.value : b.series.length > 1 ? full(b.series[1]) : null;
-    // UD516: a Flow value against its own Reference line is a 0/1 output; the message says the value and the line it is past
+    // UD545: a Flow value against its own Reference line is a 0/1 output; the message says the value and the line it is past
     const ref = b.series.length ? refReading(c, b.series[0], field, limits, shared) : null;
     return { signal, ...(ref ?? { value, target }) };
   }

@@ -1,4 +1,4 @@
-"""EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD514 A: chosen per alert, UD515 A:
+"""EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD543 A: chosen per alert, UD544 A:
 the alerts that fire together go as one message; apps/edge-bff/alerts/CONTRACT.md section 8; migration 20261223_010).
 
 - One bot per site, made for this (never the operations bots of telegram-monitor and telegram-update-bot). One secret names
@@ -216,7 +216,7 @@ class TelegramStore:
             c.execute('''INSERT INTO edge_bff.telegram_links(owner_key, bot, chat_id, name, username) VALUES (%s,%s,%s,%s,%s)
                 ON CONFLICT (owner_key, bot) DO UPDATE SET chat_id=EXCLUDED.chat_id, name=EXCLUDED.name, username=EXCLUDED.username,
                     status='linked', linked_at=now(), status_at=now()''', (owner, self.bot, chat, name, username))
-            # UD514 A: on by itself for the alerts made from now on (without saved defaults the pages take it from the link)
+            # UD543 A: on by itself for the alerts made from now on (without saved defaults the pages take it from the link)
             c.execute('''UPDATE edge_bff.alert_settings SET settings = jsonb_set(settings, '{notify,telegram}', 'true'), updated_at=now()
                 WHERE owner_key=%s AND jsonb_typeof(settings->'notify') = 'object' ''', (owner,))
             return owner

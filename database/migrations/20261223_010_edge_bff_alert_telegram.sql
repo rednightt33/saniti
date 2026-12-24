@@ -1,4 +1,4 @@
--- EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD514 A, UD515 A;
+-- EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD543 A, UD544 A;
 -- apps/edge-bff/alerts/CONTRACT.md section 8): the Telegram chat an account linked, the one-time codes that link it, and the
 -- messages to send. Three new tables in the operational schema edge_bff, used by edge_bff_runtime only
 -- (apps/edge-bff/app/telegram_alerts.py). No market data; no existing table, role or grant changes, so the live site on
@@ -8,7 +8,7 @@
 --                                 status blocked: the person blocked the bot; nothing is sent until they unblock it or link again.
 --   edge_bff.telegram_link_codes  the code in the link t.me/<bot>?start=<code>, as its SHA-256; 10 minutes, one use.
 --   edge_bff.telegram_outbox      one row per firing (or test) to send, the chat read from the link when it is sent; the rows of
---                                 one account waiting together go as one message (UD515 A). Its own table: the email
+--                                 one account waiting together go as one message (UD544 A). Its own table: the email
 --                                 sender claims every row of edge_bff.email_outbox, whatever its purpose.
 --
 -- Each row goes with its account (ON DELETE CASCADE on edge_bff.users.owner_key).
@@ -79,7 +79,7 @@ CREATE INDEX telegram_outbox_unsent ON edge_bff.telegram_outbox (bot, next_at) W
 CREATE INDEX telegram_outbox_owner ON edge_bff.telegram_outbox (owner_key);
 -- the housekeeping deletes by age
 CREATE INDEX telegram_outbox_age ON edge_bff.telegram_outbox (created_at);
-COMMENT ON TABLE edge_bff.telegram_outbox IS 'EDGE alert messages to Telegram, one row per firing; the rows of one account waiting together go as one message (UD515 A). The payload is emptied once sent; a finished row is deleted after 30 days.';
+COMMENT ON TABLE edge_bff.telegram_outbox IS 'EDGE alert messages to Telegram, one row per firing; the rows of one account waiting together go as one message (UD544 A). The payload is emptied once sent; a finished row is deleted after 30 days.';
 
 COMMENT ON COLUMN edge_bff.alert_events.sent IS 'Per channel (toast, browser, email, telegram): sent, no_page, muted_schedule, deferred (held until deliver_at), stopped, email_limit, email_failed, email_suppressed, email_expired, telegram_not_linked, telegram_blocked, telegram_failed, telegram_expired, too_late or plan_ended.';
 

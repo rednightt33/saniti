@@ -721,7 +721,7 @@ export function initFlowIndicators(ctx: Ctx) {
         const last = !!byKey.end && (p.end ?? 'view') === 'view';
         return first || last ? `${first ? a : ''}:${last ? b : ''}` : null;
       },
-      /* ERRORS M1014: this indicator's settings as an alert keeps them (Ind.alertSources). A start that follows the view (an
+      /* ERRORS M1026: this indicator's settings as an alert keeps them (Ind.alertSources). A start that follows the view (an
          anchor on "view", Broker Inventory's first candle) is the date the numbers on screen are counted from: an alert reads
          the same date every day, and does not move as the chart is scrolled. A growing broker list (FL23) is the rule's while
          the user has touched nothing, else the brokers drawn now. `moves`: the settings that change with the view alone,

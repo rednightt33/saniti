@@ -1,4 +1,4 @@
-/* ERRORS M1014, UD516: every indicator of the Terminal, one chart each, its alert made in the real dialog and what the page
+/* ERRORS M1026, UD545: every indicator of the Terminal, one chart each, its alert made in the real dialog and what the page
    sent read by the alert worker's own check (apps/alert-worker/src/conditions.ts checkConditions). A refusal is an alert the
    page offers and nobody can save. Made-up data only. Build the Terminal first (apps/edge-bff/terminal: npm run build).
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \

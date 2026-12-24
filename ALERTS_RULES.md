@@ -34,7 +34,7 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
 5. **Less Than**: lebih kecil dari target pada bar ini.
 6. **Above By**: harga (Close, High, Low atau Open) paling sedikit X **di atas** sebuah garis di grafik harga.
 7. **Below By**: harga paling sedikit X **di bawah** garis itu.
-8. **Above or Below By** (UD516, user 23 Des "Go, bangun keduanya"): harga paling sedikit X dari garis itu, **ke arah mana
+8. **Above or Below By** (UD545, user 23 Des "Go, bangun keduanya"): harga paling sedikit X dari garis itu, **ke arah mana
    pun**. Satu alert untuk kedua sisi pita. Contoh: Close Above or Below By 2 Std dev Buy VWAP · Rolling berbunyi saat harga
    keluar dari pita ±2 std dev di sekitar VWAP itu. X harus lebih dari 0; tepat X sudah berbunyi, sama dengan Above By.
 
@@ -69,7 +69,7 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
 - **nilai** (harga, RSI, MACD, net Flow…): 16 kondisi di atas (Above By, Below By dan Above or Below By hanya untuk harga);
-- **nilai Flow terhadap garis acuannya sendiri** (UD516; user 23 Des: "ketika value HI keluar dari, in this case percentile,
+- **nilai Flow terhadap garis acuannya sendiri** (UD545; user 23 Des: "ketika value HI keluar dari, in this case percentile,
   maka alert akan trigger"): selama **Reference line** indikator Flow menyala (Average, Percentile atau Standard deviation),
   dialog menawarkan **Above …** dan **Below …** garis itu, dan untuk Standard deviation juga **Outside ±k SD**, dengan
   angka garisnya di namanya ("Above Percentile 90 (40)"). Ini sebuah *keadaan*: **Starts** (hari pertama melewati garis)
@@ -190,9 +190,9 @@ alert diberi tanda jam. Sebaliknya, menghapus alert **tidak** menghapus gambarny
   - Menautkan: tombol **Link Telegram** (di layar Notifications sebuah alert, atau di Notification settings) menampilkan
     kode QR dan tombol Open Telegram; tekan **Start** di chat bot, lalu EDGE tahu sendiri. Kode berlaku 10 menit dan sekali
     pakai. Satu akun EDGE satu Telegram, dan satu Telegram satu akun EDGE.
-  - Dipilih per alert (UD514 A). Sesudah ditautkan, alert **baru** otomatis memakai Telegram; alert lama tetap seperti semula
+  - Dipilih per alert (UD543 A). Sesudah ditautkan, alert **baru** otomatis memakai Telegram; alert lama tetap seperti semula
     sampai dinyalakan (tombol "Turn on for all my alerts").
-  - Alert yang berbunyi pada saat yang sama digabung menjadi satu pesan berisi daftar (UD515 A), supaya HP berbunyi sekali.
+  - Alert yang berbunyi pada saat yang sama digabung menjadi satu pesan berisi daftar (UD544 A), supaya HP berbunyi sekali.
   - Isi pesan: ticker, nama alert, pesan sendiri, nilai yang dibaca (misalnya "RSI 28.6"), tanggal datanya, dan tombol Open
     chart. Harga di EDGE terlambat sekitar 10 menit; pesan yang membaca harga live menyebutnya.
   - Mengikuti Jadwal di bawah, sama seperti email. Pesan yang tertahan lebih dari 1 jam tidak dikirim lagi.

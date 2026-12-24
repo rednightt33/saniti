@@ -2268,7 +2268,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
-| `errors/M1014` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | branch | M1014 | 0 |
+| `errors/M1026` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | branch | M1026 | 0 |
 
 ### Re-check alert: engine (1)
 
@@ -2716,7 +2716,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1015` | The alert dialog's red refusal stayed after the field was corrected | `98241564` | branch | M1015 | 0 |
+| `errors/M1027` | The alert dialog's red refusal stayed after the field was corrected | `98241564` | branch | M1027 | 0 |
 
 ## Hitungan per status
 

@@ -57,7 +57,7 @@ const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?
 const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
 const outKind = (s: Record<string, any>): string | undefined => s?.kind === 'indicator' ? outputKind((OUT_KINDS as any).indicators?.[s.indicator], s.output)
   : s?.kind === 'flow' ? outputKind((OUT_KINDS as any).flows?.[s.metric], s.output) : 'value';
-/** UD516: a Flow value against its own Reference line, in the dialog's words ("Above Percentile 90 (40)"), the value named where
+/** UD545: a Flow value against its own Reference line, in the dialog's words ("Above Percentile 90 (40)"), the value named where
     the indicator has more than one of its own ("Buy above Average 20") */
 const flowTest = (o: Record<string, any>): string | null => {
   const kinds = (OUT_KINDS as any).flows?.[o.metric] as Record<string, string> | undefined, t = refTestOf(o.output);
