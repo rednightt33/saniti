@@ -50,7 +50,10 @@
 
    --outcomes-out <file> (CP180): for every pole of the sets read, with that limit opened, how its correction ended and
    the figures at each bar it was shown (the correction's bars over the pole's and its depth over the pole's height),
-   for measuring how often a continuation shown at a given reach goes on.
+   for measuring how often a continuation shown at a given reach goes on; and at the bar Strict first shows it, what the
+   bars up to it say (the pole's height and speed in average ranges, the pause's volume against the pole's, the pause's
+   lean, the move before the pole, where the last close sits between the pause's low and the pole's end, how long ago
+   the low was, the last bar's direction), for finding what tells a pause that goes on.
 
        ... pullback_gallery.ts --engine --tag P2 --out verification/chart_patterns/out/gallery_P2.html \
          --sets idx_1h_300,idx_4h_300,idx_1d_300,binance_15m_40,binance_30m_40,binance_1h_40,binance_4h_40 [--old <dir>] */
@@ -95,7 +98,15 @@ function leanAt(cl: (x: number) => number, h1: number, t: number, lowAt: number,
   return (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / P;
 }
 
-const outcomes: { set: string; d: number; pb: number; end: string; n: number; sh: number[][] }[] = [];
+const outcomes: { set: string; d: number; pb: number; end: string; n: number; sig: Record<string, number> | null; sh: number[][] }[] = [];
+/** the average true range over 14 bars at each bar (the bars up to it), for the outcome figures */
+const ATRS = new WeakMap<Stock, number[]>();
+function atrOf(s: Stock): number[] {
+  let a = ATRS.get(s); if(a) return a;
+  a = []; let sum = 0; const tr: number[] = [];
+  for(let i = 0; i < s.C.length; i++){ tr.push(i ? Math.max(s.H[i] - s.L[i], Math.abs(s.H[i] - s.C[i - 1]), Math.abs(s.L[i] - s.C[i - 1])) : s.H[i] - s.L[i]); sum += tr[i]; if(i >= 14) sum -= tr[i - 14]; a.push(sum / Math.min(i + 1, 14)) }
+  ATRS.set(s, a); return a;
+}
 const r = rng(seed + (STATES_OUT ? [...SETS.join(',')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) : 0)), stocks = new Map<string, Stock>(), cells = new Map<string, { list: State[]; seen: number }>(), counts = { poles: 0, states: 0 };
 const manifests: Record<string, { snapshot_id: string; test_from: string; timeframe: string; cls: Cls }> = {};
 const stockOf = (set: string, ticker: string) => stocks.get(`${set}|${ticker}`) ?? stocks.set(`${set}|${ticker}`, loadFrom(path.join(HERE, 'datasets', set), ticker)).get(`${set}|${ticker}`)!;
@@ -177,7 +188,19 @@ for(const set of STATES_IN ? [] : SETS){
         counts.poles++;
         const lows: number[] = [], lowAts: number[] = []; let low = Infinity, lowAt = -1;
         for(let t = i1 + 1; t <= shown[shown.length - 1]; t++){ if(lo(t) < low){ low = lo(t); lowAt = t } lows[t] = low; lowAts[t] = lowAt }
-        if(OUTCOMES) outcomes.push({ set, d, pb: i1 - i0, end, n: endAt - i1, sh: shown.map(t => [t - i1, Math.round(1e4 * (top - lows[t]) / P) / 1e4]) });
+        if(OUTCOMES){
+          /* the bar Strict first shows this correction (its reach at the limit), and what the bars up to it say */
+          const ts = shown.find(t => Math.hypot((t - 1 - i1) / (i1 - i0), (top - lows[t]) / P) >= LIMIT), r4 = (x: number) => Math.round(1e4 * x) / 1e4;
+          let sig: Record<string, number> | null = null;
+          if(ts !== undefined){
+            const A = atrOf(s), pb = i1 - i0, mean = (a: number, b: number) => { let v = 0; for(let x = a; x <= b; x++) v += s.V[x]; return v / (b - a + 1) }, back = Math.max(0, i0 - 3 * pb);
+            const vp = mean(i0 + 1, i1), vc = mean(i1 + 1, ts), lowT = lows[ts];
+            sig = { dt: ts - i1, X: r4((top - lowT) / P), pole_atr: A[i0] > 0 ? r4(P / A[i0]) : -1, pole_speed: A[i0] > 0 ? r4(P / A[i0] / pb) : -1, vol_pause_to_pole: vp > 0 ? r4(vc / vp) : -1,
+              lean: r4(leanAt(cl, i1, ts, lowAts[ts], P)), before: r4((cl(i0) - cl(back)) / P), bounce: top > lowT ? r4((cl(ts) - lowT) / (top - lowT)) : -1,
+              since_low: r4((ts - lowAts[ts]) / (ts - i1)), last_up: cl(ts) > cl(ts - 1) ? 1 : 0 };
+          }
+          outcomes.push({ set, d, pb: i1 - i0, end, n: endAt - i1, sig, sh: shown.map(t => [t - i1, r4((top - lows[t]) / P)]) });
+        }
         const pick = new Map<string, { t: number; X: number; lean: number; seen: number }>();
         for(const t of shown){
           const X = (top - lows[t]) / P, lean = leanAt(cl, i1, t, lowAts[t], P), cp = (t - 1 - i1) / (i1 - i0), len = AROUND ? bandOf(SHARES, Math.hypot(cp, X)) : bandOf(BARS, t - i1), depth = AROUND ? Math.min(2, Math.floor(Math.atan2(X, cp) / (Math.PI / 6))) : bandOf(THIRDS, X);
@@ -315,7 +338,7 @@ picked.forEach((q, i) => {
   key.push({ id, pole_reader: q.src, set: q.set, timeframe: q.tf, ticker: q.ticker, dir: q.dir, form: q.form, cell: { length: q.len, depth: q.depth }, pole_start: q.l0, pole_end: q.h1, pole_end_known: q.known, pole_bars: q.poleBars, cut: q.t,
     keys: { pole_start: s.T[q.l0], pole_end: s.T[q.h1], cut: s.T[q.t] }, A: q.A, a_ratio: +q.ratio.toFixed(4), X: +q.X.toFixed(4), lean: +q.lean.toFixed(4),
     after: { end: q.end, bars_after_cut: q.endAt - q.t }, engine_today: pr ? pr.now : reported(scanPatterns, FLAG_V0, s, q), corr_bars: q.A - 1, corr_pole: (q.A - 1) / q.poleBars,
-    ...(AROUND ? { reach: Math.hypot((q.A - 1) / q.poleBars, q.X), strict_shows_it: reported(scanPatterns, FLAG_V0, s, q) } : {}),
+    ...(AROUND ? { reach: Math.hypot((q.A - 1) / q.poleBars, q.X), over_the_limit: Math.hypot((q.A - 1) / q.poleBars, q.X) >= LIMIT } : {}),
     ...(q.cls ? { class: q.cls, engine_id: q.id } : {}),
     ...(pr?.old ? { engine_before: pr.old, before_showed_it: pr.old.some(p => (p.type === 'continuation_up' || p.type === 'continuation_down') && SHOWN.has(p.stage) && p.anchors.includes(q.h1)) } : {}) });
 });
