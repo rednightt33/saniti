@@ -2,8 +2,8 @@
 
 Writes the files a page reads for an asset of the asset door (crypto first): daily candles, intraday candles in parts, a
 manifest, the list of assets and their logos. It reads Postgres-Assets with a read-only login and writes under
-`assets/v1/` of the display bucket, in the form of the stock files; the stock files are under `v1/` and no key this job
-can name reaches them (`publisher.py` `Store.key`). The modes, the objects and the parts are described at the top of
+`assets/v1/` of a bucket of its own (UD625, the user 2026-12-24), in the form of the stock files; it holds no key of the
+stock files' bucket (`terminal-display`), and every key it names is made in one place (`publisher.py` `Store.key`). The modes, the objects and the parts are described at the top of
 `publisher.py`.
 
 - **What starts it.** A Railway cron, every hour at :35. A run does nothing while a loader runs (the loader's session
@@ -22,7 +22,7 @@ can name reaches them (`publisher.py` `Store.key`). The modes, the objects and t
 | Variable | Meaning |
 | --- | --- |
 | `DATABASE_URL` | Postgres-Assets as `asset_publish_login` (role `asset_reader`; made by the loader's step `prepare` from `ASSET_PUBLISH_PASSWORD`) |
-| `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the display bucket |
+| `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the asset bucket (its own; not `terminal-display`) |
 | `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup` |
 | `ASSET_PUBLISH_ONLY` | optional, a comma list of asset codes: a trial with those assets only |
 | `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
