@@ -45355,7 +45355,7 @@
     "d7df6bfde"
    ],
    "fix_note": "ERRORS M1028",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/feature_add_17dec.test.ts; the local build on BBRI: Alt+B over 29 Jul to 28 Aug, both choices of Lines until, then Ctrl+Z",
    "status": "waiting",
    "open_row": "",
@@ -46283,7 +46283,7 @@
     "74b9daad7"
    ],
    "fix_note": "ERRORS M1029",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_layout_sign_in_browser.py, workspace-account.test.ts, layouts.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -46310,7 +46310,7 @@
     "54167fcfb"
    ],
    "fix_note": "ERRORS M1030",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alertFollow.test.ts UD541 A, look_check11.mjs UD541 A",
    "status": "waiting",
    "open_row": "",
@@ -46337,7 +46337,7 @@
     "9f99459c8"
    ],
    "fix_note": "ERRORS M1031",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: table_fit.test.ts, the look checks of the three pages, look_check11.mjs UD540 A",
    "status": "waiting",
    "open_row": "",

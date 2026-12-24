@@ -10482,7 +10482,7 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
-### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde` on the branch; tested by its author only)
+### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
   lines and their box went on counting from the first candle in view. Only the box's "Select on chart" and the legend's icon worked.
@@ -10492,10 +10492,10 @@ in its staleness check.
   broker picked in the right panel (`Ind.brokerPicked`) and a crosshair of linked charts, both told by one call.
 - **Solution:** `Ind.periodPicked`: the period goes to every indicator on the chart that shades its picked period (`def.pickSpan`,
   Broker Inventory), one undo step. Loaders keeps its own pick (it also changes its side and its lines). The right panel as before.
-- **Status:** fixed in `d7df6bfde` on the branch. Tested by its author only (ledger `agents_20261223-refine-r1/A4-F5`).
+- **Status:** fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only (ledger `agents_20261223-refine-r1/A4-F5`).
 - **Lesson:** a gesture the user names in a request is tried as they name it, not only by the other road to the same result.
 
-### M1029 — After a sign-in the Terminal opened without its layout, and another device's chart could have been saved into one (found 2026-12-24 by the main agent while building UD538 A; fixed in `74b9daad7` on the branch; tested by its author only)
+### M1029 — After a sign-in the Terminal opened without its layout, and another device's chart could have been saved into one (found 2026-12-24 by the main agent while building UD538 A; fixed in `74b9daad7`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom:** after signing out and in, the tabs came back (D11) but the Terminal's layout button said "Layouts": the drawings
   kept in the layout showed only after choosing it again.
@@ -10510,11 +10510,13 @@ in its staleness check.
   settings than those, it reads the layout from the account before the page is built (`layouts.ts` `layoutAgainFirst`).
 - **Left:** two devices changing the same chart setting while both pages stay open: the last one saved wins, as before. With
   Autosave off nothing is replaced, the unsaved mark shows. A phone keeps no copy of the tabs.
-- **Status:** fixed in `74b9daad7` on the branch. Tested by its author only: `tests/test_layout_sign_in_browser.py`,
+- **Status:** fixed in `74b9daad7`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `tests/test_layout_sign_in_browser.py`,
   `workspace-account.test.ts`, `layouts.test.ts`.
+- **Seen as drawn (2026-12-24, test account):** a horizontal line drawn by hand, signed out and in: the line and the layout's name show at
+  once. The committed test compares the layout read, not the painted line.
 - **Lesson:** before a mark follows the account, list what it names and whether that follows too.
 
-### M1030 — An alert on a Flow line that starts at the first candle in view kept a date before the first broker day, and the dialog did not say which date it keeps (UD541 A; found 2026-12-24 by the main agent with its own look check; fixed in `54167fcfb` on the branch; tested by its author only)
+### M1030 — An alert on a Flow line that starts at the first candle in view kept a date before the first broker day, and the dialog did not say which date it keeps (UD541 A; found 2026-12-24 by the main agent with its own look check; fixed in `54167fcfb`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Before:** M1022 left these alerts refused (FL18, FL19, FL20, FL44, FL45, and FL23's start). Another session fixed the refusal the
   same day (M1026): the date in use is sent. This entry is what that left, found when the two were merged; one mechanism stays,
@@ -10529,10 +10531,10 @@ in its staleness check.
 - **Solution:** `flowIndicators.ts` `alertParams` clamps a start that follows the view; the dialog says "Line starts 02 Jun 2026,
   fixed for this alert" for either side of a condition (`alertModel.ts` `keptStart`); `staying` leaves out what moves with the
   view, for both follow paths.
-- **Status:** fixed in `54167fcfb` on the branch. Tested by its author only: `alertFollow.test.ts` "UD541 A", `look_check11.mjs` "UD541 A".
+- **Status:** fixed in `54167fcfb`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `alertFollow.test.ts` "UD541 A", `look_check11.mjs` "UD541 A".
 - **Lesson:** a date shown on the chart and the date sent are read from one place, and a check compares the two.
 
-### M1031 — Uneven gaps between columns in four older tables, and Corporate Actions' Status cut at the table's edge (UD540; found 2026-12-23 and 2026-12-24 by the main agent with the KNOWN SLOP probe; fixed in `9f99459c8` on the branch; tested by its author only)
+### M1031 — Uneven gaps between columns in four older tables, and Corporate Actions' Status cut at the table's edge (UD540; found 2026-12-23 and 2026-12-24 by the main agent with the KNOWN SLOP probe; fixed in `9f99459c8`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom (measured on the beta's data, a typical row, 1440 px):** Corporate Actions 14 to 100 px, Watchlist 22 to 135, Pattern
   Scan 6 to 84, the Terminal's Broker summary 40 to 76. On pages of 1,181 to 1,224 px Corporate Actions' Status was cut at the
@@ -10549,9 +10551,31 @@ in its staleness check.
   leaves out a column of buttons.
 - **Left:** the Pattern Scan's Pattern column keeps a wider gap (84 px): its longest name stands whole (D14) and most are shorter;
   its heads stay on one line (CP77), so a head can still set a gap.
-- **Status:** fixed in `9f99459c8` on the branch. Tested by its author only: `table_fit.test.ts`, the look checks of the three pages
+- **Status:** fixed in `9f99459c8`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `table_fit.test.ts`, the look checks of the three pages
   and `look_check11.mjs` "UD540 A".
+- **Found before the deploy:** the Watchlist's two heads without a sort (Trend, Events · Radar) stood 1 px higher than the others;
+  fixed in `3a0617d3`, measured by its look check.
 - **Lesson:** a table is measured from its rows as drawn, two neighbours at a time, before its widths are chosen.
+
+### M1032 — On the Terminal's Line chart a drawing stands at a wrong price, and one drawn there is stored with a wrong price (found 2026-12-24 by the main agent on a picture of the sign-in check; open: not fixed, waits for the user's word, UD546; both sites show it)
+
+- **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stands where the axis
+  reads 3,258; a line drawn where the axis reads about 3,125 is labelled, and stored, 3,242. On candles both are right.
+- **Verified cause (code, and measured on the beta):** `chart.ts` `updateMainDisplay` hides the candles on Line
+  (`candle.applyOptions({ visible:false })`). lightweight-charts 5.2.1 moves a hidden series to a scale of its own (read on the page:
+  `priceScaleId` `__hidden1`), and the drawings' manager is tied to the candles (`drawings.ts`, `new DrawingManager(chart, candle)`). At the height
+  of 3,445 on the candles' scale the shown line's scale reads 3,257.85. The same code since `87e29b86` (2026-10-25), in the live
+  site's commit `6c739f7f` too.
+- **General class:** a price turned into a height through a series that is not the one shown (KS-24, two receivers of one switch).
+  Checked: markers, labels and overlays of indicators already choose the shown series (`indicators.ts`, `flow.ts`, `rangeSelect.ts`);
+  the drawings are hidden on Return; the band candles' label works on candles only.
+- **What it touches:** an alert on a drawing made on the Line chart reads the stored price, so it can fire at another price than the
+  one the person drew at. A drawing made on candles is stored right and only shown wrong on Line.
+- **Solution (proposed, not built):** the drawings are tied to the series the page shows, changed with the chart style in the one
+  place that changes it (`updateMainDisplay`), and a look check that compares a drawing's height with the axis on both styles.
+  Drawings made on Line keep the stored price: which price the person meant is not known.
+- **Status:** open, asked 2026-12-24 (UD546).
+- **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone.
 
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
