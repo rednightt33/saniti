@@ -46959,9 +46959,9 @@
     "M1080"
    ],
    "finding": "The user, 2026-12-24: \"kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... Kemudian kita close. The website atau kita reload, sekilas atau sekelibat akan terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya.\" A recording of the reload (BULL 1D, the price chart maximised, the Alerts panel open) held the Flow Timeline's empty header, Broker activity, the words Volume and Bandar detector, EDGE's menu and tabs, and the price scale jumping, before the kept view.",
-   "fix_note": "terminal/src/app/firstView.ts (one reveal after every hold), main.ts, rail.ts, layouts.ts, drawings.ts, alerts.ts, events.ts, flow.ts, assets.ts, indicators.ts; static/edge-app.js room",
-   "author_test": "By its author only: tests/test_rights_first_paint_browser.py (22 cases, states from the storage registry), first_view.test.ts, screen recordings on the beta's own answers through a stand-in (one picture after the ring, before 5 to 9). Not deployed.",
-   "recheck_action": "Reload the Terminal in several kept states (maximised chart, full screen, folded and widened panels, the Alerts and Watchlist panels, a saved layout with drawings, compared stocks, two charts, 15M) and record the screen: after the ring one picture, nothing that changes but live prices. Also a slow connection, an answer that never comes, and a page opened in a background tab.",
+   "fix_note": "terminal/src/app/firstView.ts (one reveal after every hold), main.ts, rail.ts, layouts.ts, drawings.ts, alerts.ts, events.ts, flow.ts, assets.ts, indicators.ts; static/edge-app.js room; chart.ts (the opening dates set again at each new width until the page is shown), stats.ts, indicators.ts placeRow (the legend row watched)",
+   "author_test": "By its author only: tests/test_rights_first_paint_browser.py (25 cases, states from the storage registry; the opened dates against Reset chart view, a pane's room against its legend), first_view.test.ts, screen recordings on the beta's own answers through a stand-in (one picture after the ring, before 21 to 22 (9 reloads)). Not deployed.",
+   "recheck_action": "The opened dates equal Reset chart view (252 sessions, 104 weeks) in every kept state and after a timeframe switch, and no pane's bars stand behind its legend. Reload the Terminal in several kept states (maximised chart, full screen, folded and widened panels, the Alerts and Watchlist panels, a saved layout with drawings, compared stocks, two charts, 15M) and record the screen: after the ring one picture, nothing that changes but live prices. Also a slow connection, an answer that never comes, and a page opened in a background tab.",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -46974,7 +46974,8 @@
    "fix_commits": [
     "d34c5a0bc",
     "d6a50e529",
-    "c64cd592f"
+    "c64cd592f",
+    "9530e2d82"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1080"
   },

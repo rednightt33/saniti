@@ -128,19 +128,25 @@ switched off, are drawn when they are seen or after the page (`seenOnly`, `whenS
 hidden from its first frame on a page that opens on the Terminal, not slid away (`static/edge-app.js` `room`). Guard: `tests/test_rights_first_paint_browser.py`, whose
 states come from the list of kept keys.
 
-Measured 2026-12-24 on the beta's own answers (a stand-in in front of the beta: the code of `9f1244f9` against this one; the
-user's layout, BULL 1D, a maximised chart with nine indicators; 200 ms added to every request, reloads in turns, a recording of
-the screen; this container draws in software, slower than a person's computer):
+Measured 2026-12-24 on the beta's own answers (a stand-in in front of the beta: the code of `9f1244f9` against `9530e2d8`; the
+user's layout on 1D, a maximised chart with its indicators and the right panel; 200 ms added to every request, reloads in turns, 12 for the
+steps and 9 with a recording of the screen; medians, in brackets the lowest and the highest; this container draws in software, slower
+than a person's computer):
 
 | After a reload | Before | After |
 |---|---|---|
-| The frame's document asked | 448 ms | 253 ms |
-| The data service's answer read | 1,129 ms | 722 ms |
-| The chart built | 1,299 ms | 898 ms |
-| The chart first seen | 1,443-1,718 ms, not complete | 1,634-1,667 ms, complete |
-| The last change of the picture | 1,993-2,068 ms | 1,634-1,667 ms |
-| Different pictures after the ring | 5 to 9 | 1 |
-| Requests to `/api/` | 22 | 14 |
+| The frame's document asked | 450 ms | 254 ms |
+| The data service's answer read | 1,130 ms | 703 ms |
+| The chart built | 1,296 ms | 876 ms |
+| The chart first seen | 1,526 ms (1,367-1,959), not complete | 1,731 ms (1,583-1,870), complete |
+| The last change of the picture | 2,742 ms (2,567-2,895) | 1,731 ms (1,583-1,870) |
+| Different pictures from the first chart on | 21 to 22 | 1 |
+| Requests to `/api/` | 20 | 12 |
+
+The stand-in answers a `/bundle` with references as the new terminal-api does: one request to the beta, the lists' addresses from its last
+answer. An earlier stand-in asked for the five at once, which queued behind the account's lock (M1081) and read 0.1 to 0.9 s slower.
+What the picture waits for between the built and the shown chart: the recent broker years (1,084 ms), which move the price scale, and the
+drawing of what they bring.
 
 **The frame takes the shell's session (ERRORS M821 B, the user's go 2026-12-17: "jalankan ini").** Since step 3 starts a
 frame only after the shell's session read answered, the shell already holds that answer when the page's script runs. A

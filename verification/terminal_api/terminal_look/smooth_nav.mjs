@@ -49,9 +49,9 @@ const geo = await p.evaluate(() => { const n = document.getElementById('chart').
   return { x:box.x, w:box.width, lw:c.priceScale('left').width(), rw:c.priceScale('right').width(), plotW:c.timeScale().width(),
     panes:c.panes().map(pn => { const r = pn.getHTMLElement().getBoundingClientRect(); return [r.top, r.bottom] }) } });
 const cx = geo.x + geo.lw + geo.plotW * .55, cy = geo.panes[0][0] + 160;
-/* the logical position under a page x */
-const logicalAt = x => p.evaluate(x => { const n = document.getElementById('chart').__smoothNav, el = document.getElementById('chart');
-  return n.chart.timeScale().coordinateToLogical(x - el.getBoundingClientRect().left - n.chart.priceScale('left').width()) }, x);
+/* the logical position under a page x, from the range (coordinateToLogical rounds to a whole bar: with the point 0.2 of a bar past
+   a bar's middle a zoom that moves it 0.08, half a pixel, read as a whole bar) */
+const logicalAt = async x => { const v = await view(); return v.from + (x - geo.x - geo.lw) / geo.plotW * v.span };
 
 /* N1 */
 { await p.mouse.move(cx, cy); const at0 = await logicalAt(cx), s0 = (await view()).span;

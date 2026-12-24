@@ -145,7 +145,9 @@ names what to measure.
 - **Examples.** M921 part 1 (the Pattern Scan heatmap fitted its rows on the window's resize only: a wrapped filter row cut
   its last row), M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
   `.fw-r .fw-tab{flex:1}` beat `height:520px`), M580 class 1 (a page's own scroll box not measured), M575 class 1 (a chart
-  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's).
+  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's), M1080 (the
+  Terminal's opening dates set at a width that was not the last: about 450 candles on a maximised chart, 252 after Reset; a pane's
+  room measured on its legend before the values gave it a second line). Detect it: the opened view equals the view after Reset.
 - **Code.** M619, `apps/edge-bff/leaderboard/src/styles` narrow block (fix `57faca31`): the table box grew to its full height
   and never scrolled while `table.ts` `paint()` redrew only on the box's own scroll.
 
@@ -1103,7 +1105,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
 | M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
 | M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
-| M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user) | KS-33 |
+| M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user); its opening dates and a legend's room measured at a size that was not the last | KS-33, KS-05 |
+| M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
+| M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
 
 ### Checker findings with no ERRORS entry
 

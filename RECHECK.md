@@ -2918,7 +2918,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1080` | The Terminal opened on parts of a view the person had closed, then changed to the kept view | `d34c5a0bc`, `d6a50e529`, `c64cd592f` | branch | M1080 | 0 |
+| `errors/M1080` | The Terminal opened on parts of a view the person had closed, then changed to the kept view | `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82` | branch | M1080 | 0 |
 | `errors/M1081` | Opening the Terminal failed or waited 2 to 4 seconds while the database was busy | `708e127ad`, `f09f9f089` | branch | M1081 | 0 |
 
 ## Hitungan per status

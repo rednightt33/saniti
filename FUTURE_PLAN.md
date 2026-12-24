@@ -1734,3 +1734,8 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   (2.87 -> 1.44 s for 12 tickers; the JIT fires on large tickers, 0.26-0.37 s); Feature 03 per date 165 -> 126 ms;
   Feature 05 and the Radar per ticker never trigger the JIT. Feature 02 on 12 tickers 28.7 -> 21.1 s (-26%; 1.5-1.8 s of
   JIT on large tickers). The INDEX steps (scripts, not functions) are not measured.
+
+## TERMINAL-PHONE-NOTE — tulisan "No broker data yet" terpotong di ponsel (ERRORS M1083, 2026-12-24)
+
+Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
+chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.

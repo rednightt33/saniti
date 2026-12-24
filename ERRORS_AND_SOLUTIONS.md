@@ -22349,7 +22349,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, on the branch; tested by its author only)
+### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the branch; tested by its author only)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
   terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya."
@@ -22378,14 +22378,29 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   `drawOnce`, `watchEvery`), so no list names them. The shell's menu and tab strip are hidden from the first frame of a page that
   opens on the Terminal (`static/edge-app.js` `room`). The commits name this entry M1042 and UD558 (numbers `origin/main` had
   taken for others; renumbered at the merge).
-- **Checked (by its author):** a screen recording of a reload on the beta's own answers through a stand-in (the user's layout): before 5 to 9
-  different pictures after the ring until 1,993-2,068 ms, after one, complete, at 1,634-1,667 ms (PAGE_LOAD_ARCHITECTURE.md
+- **Checked (by its author):** a screen recording of a reload on the beta's own answers through a stand-in (the user's layout): before 21 to
+  22 different pictures from the first chart on until 2,742 ms (median of 9), after one, complete, at 1,731 ms (PAGE_LOAD_ARCHITECTURE.md
   section 2). The guard `apps/edge-bff/tests/test_rights_first_paint_browser.py` takes its states from the storage registry's kept view
   keys and records every element of the page after it is shown (22 cases); `terminal/tests/data/first_view.test.ts`.
+- **Three more parts of it, found by comparing the settled pictures of the beta and the branch over 12 kept views (fixed in
+  `9530e2d82`):** a figure taken while the page still has a size that is not its last.
+  1. The opening dates. The chart opens on 252 sessions (104 weeks), set once while its box was not final; the chart library keeps a
+     candle's width, not the dates, when the box changes. The beta shows about 250 candles beside its panels, but about 450 on a chart
+     maximised or full screen over open panels, and "Reset chart view" gives 252; the branch first showed 225. The same on a timeframe
+     switch in place (the beta on a maximised chart: 179 weeks, 426 days). Now the dates are set again at each new width until the page
+     is shown, unless the person moved the view (`terminal/src/app/chart.ts` `homeDrawn`, `newWidth`). **Seen by the user:** a maximised or
+     full-screen chart over open panels opens on 252 sessions, not on about 450.
+  2. The Statistics panel followed those dates one frame after the page was shown (`app/stats.ts`; `firstView.ts` `nextFrameOnce`).
+  3. A pane's room above its lines was measured on its legend's one line before the values came; a legend that then took a second line
+     stood over the bars (Concentration HHI beside a second chart: 0.397 of the pane kept free, 0.5 needed). On the beta the same measure
+     came right only because later redraws repeated it. The legend row is now watched as the pane is (`app/indicators.ts` `placeRow`).
+  The guard compares the opened dates with Reset chart view, a pane's room with its legend, and a timeframe switch on a maximised chart
+  (25 cases; the date cases red on the code before `9530e2d82`, the legend case red without the watch).
 - **Not covered:** the ring stays while the data loads; an answer later than 600 ms after the build joins the shown page; an
   intraday chart's live candle moves as prices come.
-- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`; not deployed (the beta's deploy is asked).
-- **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys.
+- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; not deployed (the beta's deploy is asked).
+- **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys. A view that is set
+  before the box has its last size is set again at that size, and a check compares the opened view with the reset one.
 
 ### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the branch; tested by its author only)
 
@@ -22407,10 +22422,30 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   an older terminal-api as before); the page asks once more after a 503 (`terminal/src/data/live.ts`); terminal-api logs the time of
   each step of a grant that takes over 500 ms (`grant_slow`). The opening's requests leave with the shell and the tab's frame starts
   held before the session answered (`shared/opening-ask.ts`), and one answer serves every part that reads the same address
-  (22 requests an opening before, 14 after). The commits name this entry M1043 and UD559 (renumbered at the merge).
+  (20 requests an opening before, 12 after). The commits name this entry M1043 and UD559 (renumbered at the merge).
 - **Not covered:** the lock itself: another request of the same account that is slow still holds the one grant (then the second try);
   UD547 (the round's short read) is the other half. The cause of the slow first grant stays suspected until a round's `grant_slow` lines
   are read (owner: the main agent; trigger: the first Stockbit round after terminal-api's upload).
 - **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; not deployed (terminal-api needs an upload, asked with the
   beta's deploy).
 - **Lesson:** a lock per account is counted per page load, not per request.
+
+### M1082 — Two look checks read a neighbour as the thing they measure: a wheel zoom "moved" one bar, a light badge "had" white text (found 2026-12-24 by the main agent; fixed in the checks, nothing to deploy)
+
+- **Symptom:** `smooth_nav.mjs` N1 red on the branch ("at0 1322, at1 1321") and green on the beta; `look_check11.mjs` "UD427 A" red on both
+  versions, for another colour in each.
+- **Verified cause:** N1 read the bar under the pointer with the library's `coordinateToLogical`, which rounds to a whole bar: the point
+  moved 0.08 of a bar (0.6 px) on both versions, across a rounding edge on one. "UD427 A" read a badge's rows down to its last one,
+  though the next price label covers its last 4 rows: the neighbour's own fill (#f9ca7b, luminance 206) counted as white text.
+- **General class (KS-29):** a check whose reading holds something else than what it judges: it goes red or green with the data.
+- **Solution:** N1 computes the place under the pointer from the visible range; the badge reader leaves out the rows another badge covers.
+  Proven on a drawn pair of overlapping badges: the right text reads 0 white pixels, white text on the light fill still 33.
+- **Status:** fixed in the checks. **Lesson:** run a red check on the version before the change too, before calling it a regression.
+
+### M1083 — On a phone the "No broker data yet" beside an indicator's name ends in "No broke…" (found 2026-12-24 by the main agent with the slop probe; open)
+
+- **Symptom:** at 390 and 360 px the legend row of a broker pane cuts the note 44 and 74 px short; the same on the beta (`9f1244f9`).
+- **Verified cause:** the legend's name, note and "Filters" button share one line of 186 px (`terminal/src/styles`, `.flow-nodata-tip` with
+  `text-overflow:ellipsis`). **Class:** KS-01. The full sentence stands at the chart's top.
+- **Status:** open; owner: the main agent; trigger: the next change of the Terminal's legend rows or its phone layout (`FUTURE_PLAN.md`,
+  TERMINAL-PHONE-NOTE).

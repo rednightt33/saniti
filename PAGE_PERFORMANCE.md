@@ -220,10 +220,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   The frame's document still waits for the session (not chosen; since UD601 step 3, 2026-12-24, the Terminal's of a workspace tab
   does not). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
 - **The Terminal's opening (UD600, UD601; ERRORS M1080, M1081; the user 2026-12-24: "Bangun semuanya").** Measured on the beta's
-  answers through a stand-in, before (`9f1244f9`) and after, reloads in turns at 200 ms a request, a screen recording (the
-  user's layout, BULL 1D, nine indicators, a container without a graphics card): the chart is built after 898 ms (1,299), the
-  picture is complete after 1,634-1,667 ms (1,993-2,068) and is drawn once (5 to 9 different pictures before); 14 requests to
-  `/api/` (22). The chart is first seen 0.1 s later at the median than its first, incomplete picture before (1,523 ms).
+  answers through a stand-in, before (`9f1244f9`) and after (`9530e2d8`), reloads in turns at 200 ms a request, a screen recording (the
+  user's layout on 1D, a container without a graphics card), medians: the chart is built after 876 ms (1,296), the picture is
+  complete after 1,731 ms (2,742) and is drawn once (21 to 22 different pictures before); 12 requests to `/api/` (20). The chart is
+  first seen 0.2 s later than its first, incomplete picture before (1,526 ms).
   PAGE_LOAD_ARCHITECTURE.md section 2 has the table. A new part of the page's first picture passes `holdView` (an answer it
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
