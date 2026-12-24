@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 202 item
+## Fitur baru menunggu cek pertama: 203 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -227,8 +227,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp177-min-blade` | A continuation's main reading is shown only while its blade (from the pole's end to the price now: bars and the last close's depth, both against the pole) is long enough; the limit is derived from the answers to the pullback galleries | `306ae3d2`, `4fa48611`, `81c0da4a`, `74b3ef6e` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp183-chance-internal` | The engine records, on a continuation inside its pause, how often such a correction went on (internal: no page shows it); the table is derived from counts kept in Git | `8774f788` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp188-pole-reader` | The continuation's box reading has a pole reader of its own (the pole starts after the last long move against it); built, off in both profiles | `67537a49` | branch |
 
-## Menunggu uji ulang: 857 item
+## Menunggu uji ulang: 858 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -499,7 +500,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: continuation (type A) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: tests of the worker and the Terminal | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Chart patterns: the Terminal build | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2682,17 +2683,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1021` | The Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build | `0051206` | branch | M1021 | 0 |
 
-### Chart patterns: continuation (the pause after a pole) (1)
+### Chart patterns: continuation (the pause after a pole) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `feature/chart-patterns-cp175-continuation-hand-over` | A pause of 21 bars or more that is no level box is shown by one of the two continuation readings (the hand-over is a rule, not an end) | `9d9b1ac8` | branch | M1028 | 0 |
+| `fix/chart-patterns-m1029-pole-gallery-reader` | The pole galleries named a main reading with a nearer start as the box reader's | `67537a49` | branch | M1029 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 857 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 858 |
 | `fixed` | diuji ulang agen lain: beres | 351 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -2700,9 +2702,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 202 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 203 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1620** |
+| **Total** | | **1622** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

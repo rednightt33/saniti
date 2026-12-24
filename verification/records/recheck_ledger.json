@@ -43619,6 +43619,58 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp188-pole-reader",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "",
+   "finding_id": "CP188",
+   "title": "The continuation's box reading has a pole reader of its own (the pole starts after the last long move against it); built, off in both profiles",
+   "finding": "To check (the user 2026-12-24: \"khusus untuk continuation kita build separte engine to detect pole specific for continuation\"; T3: the cut pole right or fine on 15 of 19 pictures): (1) wave.ts poleCuts reads only bars up to the pole's top (look-ahead) and returns the starts in order; an episode counts by cutShare, cutBars and cutSize as CHART_PATTERNS.md says; both directions. (2) boxPole takes the shortest start whose pole passes pole_atr, prior_move and pole_bars, else the whole move; brokenBox, the continued box and the short reading's hand-over (boxShows) read the same pole. (3) With wave.box.cut 0 (both profiles) the engine lists exactly what it listed before (ids, anchors, fingerprints apart from the new pole_whole_bars). (4) scripts/chart_pattern_limits.py pole_cut_block: the score per form as its docstring says, the tie rule, the refusal when the table was read with other pole checks; WAVE_POLE_CUT equals it. (5) labels/pole_cut.json holds no stock, date or price, and its engine_bars are what boxPole reads now. (6) The measured consequence recorded in CP188 (with the cut on, 10 of the 15 cut pictures leave the box reading's list, 9 for box_depth) is reproduced.",
+   "errors": [],
+   "fix_commits": [
+    "67537a49"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts, outcome.test.ts, review.test.ts 20 of 20 (the new test: the cut, no cut for a move too short or too small, a cut pole under minPoleAtr stays whole, the mirror, every cut of the bars, the profiles hold it off); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; Pattern Scan tests/model.test.ts 39 of 39 and tsc; pattern-worker tests/patterns.test.ts 9 of 9; test_chart_pattern_limits and test_generated_files 15 passed; pullback_cases.ts both HYPEUSDT cases held. Not run: the look-ahead gate and the whole suites (the user: after the fine-tune).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Check the six points; run the look-ahead gate.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP185 to CP188; apps/edge-bff/chartpatterns/src/wave.ts (poleCuts, boxPole), src/config.ts wave.box.cut, src/calibration.ts WAVE_POLE_CUT; scripts/chart_pattern_limits.py pole_cut_block; verification/chart_patterns/pole_cut_gallery.ts, labels/pole_cut.json",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "fix/chart-patterns-m1029-pole-gallery-reader",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "",
+   "finding_id": "M1029",
+   "title": "The pole galleries named a main reading with a nearer start as the box reader's",
+   "finding": "ERRORS M1029 as its symptom: on the galleries P5, T1 and T2, 16 pictures carried the wrong reader (an id ending :ltf:near read as 'box'), so 12 of the 62 judged poles were counted for the wrong reader.",
+   "errors": [
+    "M1029"
+   ],
+   "fix_commits": [
+    "67537a49"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: pole_cut_gallery.ts --table passes its cross-check (the engine's boxPole with the cut off reads the gallery's pole on all 35 box pictures); chart_pattern_limits.py --check ok.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the reader of every item of P5, T1 and T2 in labels/pullback.json against its engine id in the keys; look for other tools of verification/chart_patterns that sort a pattern by an id suffix.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1029; verification/chart_patterns/pullback_gallery.ts, pole_cut_gallery.ts, labels/pullback.json",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

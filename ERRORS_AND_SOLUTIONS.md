@@ -9588,6 +9588,18 @@ in its staleness check.
 - **Status:** fixed on the session branch (`9d9b1ac8`); not deployed; permanent (no stopgap).
 - **Lesson:** when a reader hands a case to another at a threshold, write the hand-over as "the other one shows it", derived from the other reader's own verdict, never as "past the threshold it is the other's". A test of the split must hold at every bar and for a shape the second reader refuses, not only for the shape it takes.
 
+### M1029 — Chart patterns: the pole galleries named a main reading with a nearer start as the box reader's (found 2026-12-24 by the agent; fixed in `67537a49` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** on the pole galleries P5, T1 and T2 (`verification/chart_patterns/pullback_gallery.ts --listed`), 16 pictures carried the wrong reader in their key and in `labels/pullback.json`; 12 of the 62 judged poles were counted as the box reader's while main's reading (`pole.ts`) had read them. The report of 2026-12-24 said "11 of the 12 refused poles are the box reader's"; it is 9 and 3. Found when `pole_cut_gallery.ts --table` read each judged top with the engine's own `boxPole` and got another pole on 12 of them.
+- **Verified cause (code):** the tool told the two readings apart with `id.endsWith(':ltf')`. Main's reading also lists a pole with a nearer start, whose id ends `:ltf:near`.
+- **General class:** a property of an engine object read from the shape of its id by a rule that covers only the id forms seen so far; every tool of `verification/chart_patterns/` that classifies a pattern by a suffix (`:ltf`, `:near`, the continued box's third key) can meet a form it does not know, on any timeframe or asset.
+- **Solution (the tools):** the reader is read with `includes(':ltf')` in `pullback_gallery.ts` and `pole_cut_gallery.ts`; `labels/pullback.json` corrected from the keys' engine ids (galleries P5, T1, T2, each with a `reader_corrected` note); `pole_cut_gallery.ts --table` refuses to write when the engine's reader, with the cut off, reads another pole than the gallery showed on a picture named 'box'.
+- **Covers:** the three pole galleries and every later run of the two tools. **Does not cover:** a new id form of a later reader; the cross-check of `--table` catches it only for the box reader.
+- **Risks and cost:** none on the engine or the pages (verification tools and labels only). The derived form of the pole reader was read after the correction.
+- **Verification (its author only):** `pole_cut_gallery.ts --table` passes its cross-check on all 35 box pictures; `python3 scripts/chart_pattern_limits.py --check` ok.
+- **Status:** fixed on the session branch (`67537a49`); not deployed (no service runs these tools); permanent.
+- **Lesson:** a tool that sorts the engine's objects reads the property from the engine (a mark, a field, or the engine's own function on the same bars), and cross-checks the sort against it once, before a count from it is reported.
+
 ### M1015 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the session branch, not deployed)
 
 - **Symptom:** gallery I2 (24 wedges at random after M1014's fix, stocks never shown): 17 accepted, one short of the 18
