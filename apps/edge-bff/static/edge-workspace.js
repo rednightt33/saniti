@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=fedfa86da8a975042f11f83b6cc2a10aaff673a79f2527c393cb1a2aa716d72b by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=968f0cb1e696f33a324b171c60769de96f89ee636bb6d0502a8e6aeb9f252f53 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -358,10 +358,11 @@ var EdgeWorkspace = (() => {
     if (arranged) out.push([GRID_KEY, JSON.stringify({ ...was, tabs })]);
     return out;
   }
-  function accountPage(text, opens) {
-    const a = readAccount(text);
+  function accountPage(text, opens, own = null) {
+    const a = readAccount(text), here = readAccount(own);
     if (!a?.on) return null;
-    const mine = a.tabs.filter((t2) => typeof t2.page === "string" && opens(t2.page)), t = mine.find((t2) => t2.id === a.active) || mine[0];
+    const open = (tabs) => tabs.filter((t2) => typeof t2.page === "string" && opens(t2.page));
+    const mine = open(a.tabs), t = open(here?.tabs ?? []).find((t2) => t2.id === here.active) || mine.find((t2) => t2.id === a.active) || mine[0];
     return t ? { page: t.page, sym: typeof t.sym === "string" ? t.sym : null } : null;
   }
 

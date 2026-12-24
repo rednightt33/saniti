@@ -1419,7 +1419,9 @@ const shownAt = () => { const loc = routeLocation(), r = routeOf(loc.pathname);
 let tabsOffered = false;
 const tabsBack = () => { try {
     if (!tabsOffered || !wideScreen() || typeof EdgeWorkspace === "undefined") return "";
-    const t = EdgeWorkspace.accountPage(localStorage.getItem("edge-workspace-account"), page => !!routeOf(`/${page}`) && tabOpens(page));
+    // ERRORS M1084: a session already open here goes on with this browser's own tabs (a sign-in has cleared older ones,
+    // edge-client.js enter): the account's copy may be on a tab another browser opened since
+    const t = EdgeWorkspace.accountPage(localStorage.getItem("edge-workspace-account"), page => !!routeOf(`/${page}`) && tabOpens(page), localStorage.getItem("edge-workspace-tabs"));
     return t ? `/${t.page}${t.page === "terminal" && TICKER_RE.test(t.sym || "") ? `?s=${t.sym}` : ""}` : "";
 } catch { return ""; } };
 const landing = (consume = false) => { const here = routeLocation().pathname, r = routeOf(here), from = authFlow.from;
@@ -3653,6 +3655,18 @@ function App() {
         // a sign-out or another user: the saved tabs go too (the registry cleared them; nothing may write them again)
         return () => { const now = Edge.auth?.owner_key || Edge.auth?.login || ""; workspace?.destroy(!Edge.auth || now !== who); workspace = null; };
     }, [wsWanted, who, checked]);
+    /* ERRORS M1084 (the user 2026-12-24: "baru pertama kali dibuka kalau terminal jadi seperti di SS": an empty page): signed in
+       at an address with no page of its own (the site's address, /login after a reload or by Back, one the site does not
+       know), the shell drew the landing page's frame (`shown` below) while the tabs still read the address, a sign-in page,
+       and stayed hidden. The address now becomes the landing page's, in place, so everything reads one page. A sign-in sets
+       its own address (go(landing(true))) in the same task, before this runs. */
+    const lost = checked && authenticated && authMode() === null && routeOf(path)?.auth === false;
+    onLifecycle(viewRecord, "address", () => {
+        if (!lost) return;
+        const wait = setTimeout(() => { if (currentPath() !== path) return;
+            routeHistory.replaceState({}, "", landing()); wsCause = "load"; setPath(currentPath()); setLoc(routeLocation().pathname + routeLocation().search); }, 0);
+        return () => clearTimeout(wait);
+    }, [lost, path]);
     // the address chose a page: the tabs show it (a page of the rail), or hide while the shell shows its own page
     onLifecycle(viewRecord, "workspace-follow", () => {
         if (!workspace) return;
