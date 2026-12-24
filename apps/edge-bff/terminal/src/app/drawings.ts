@@ -350,7 +350,7 @@ export function initDrawings(ctx: Ctx) {
     let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
     /* the price chart's drawings, and (ERRORS M845) each indicator pane's, on its own series below the pane's top */
     const top = container.getBoundingClientRect().top;
-    const places: { set: string; m: any; series: any; dy: number }[] = [{ set:'chart', m:dm, series:candle, dy:0 }];
+    const places: { set: string; m: any; series: any; dy: number }[] = ctx.displayMode === 'return' ? [] : [{ set:'chart', m:dm, series:candle, dy:0 }];   // on Return its drawings are hidden (M1032)
     for(const h of paneHosts.values() as Iterable<any>) {
       const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect?.();
       if(r && h.inst?.on !== false && !h.inst?.fold) places.push({ set:`pane_${h.inst.pid}`, m:h.m, series:h.series, dy:r.top - top });
@@ -889,7 +889,7 @@ export function initDrawings(ctx: Ctx) {
       const out = prices.some(v => { const y = host.series.priceToCoordinate(v); return y === null || y < 0 || y > h });
       if(out && vr && ps.options().mode === 0) { const lo = Math.min(vr.from, ...prices), hi = Math.max(vr.to, ...prices), pad = (hi - lo) * 0.08; ps.setVisibleRange({ from:lo - pad, to:hi + pad }) }
     } catch(e) { /* the scale keeps its view */ } marksOnRange() };       // the marks placed on the scale as drawn now
-    requestAnimationFrame(() => requestAnimationFrame(priceIn));
+    if(setId !== 'chart' || ctx.displayMode !== 'return') requestAnimationFrame(() => requestAnimationFrame(priceIn));   // a percent scale never takes a price in (M1032)
     [dm, ...[...paneHosts.values()].map((x: any) => x.m), ...[...hosts].map(x => x.m)].forEach((m: any) => { if(m !== host.m && m.selection().length) m.select([]) });
     host.m.select([drawingId]);
     flash = { key:`${setId}/${drawingId}`, until:Date.now() + 2400 }; queueMarks(); setTimeout(queueMarks, 2500);
@@ -1106,7 +1106,7 @@ export function initDrawings(ctx: Ctx) {
   syncTool(null); syncMagnet(); syncRemove(); syncLineButton(); applyCursor();
 
   /* drawings are price-based: hide them while the chart shows % returns */
-  ctx.onDisplayMode = () => dm.setDrawingsVisible(ctx.displayMode !== 'return');
+  ctx.onDisplayMode = () => { dm.setDrawingsVisible(ctx.displayMode !== 'return'); if(ctx.alerts) queueMarks() };
 
   const loadChart = () => { const g = scopeGen; repo.load(SYMBOL).then(json => { if(g !== scopeGen) return; dm.importJSON(json); base = dm.exportJSON(); syncRemove(); queueMarks() }) };
   loadChart();

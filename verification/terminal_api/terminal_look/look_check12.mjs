@@ -27,7 +27,7 @@ const altH = async (x, y) => { await p.mouse.move(x, y); await p.mouse.move(x + 
 drawings.down = true;
 await p.goto(origin + '/terminal-app/'); await boot();
 await altH(700, 180);
-check('away: kept in this browser', (await p.evaluate(() => JSON.parse(localStorage.getItem('ml.drawings.BBRI') || '[]').length)) === 1, await p.evaluate(() => localStorage.getItem('ml.drawings.BBRI')?.slice(0, 80)));
+check('away: kept in this browser', (await p.evaluate(() => (d => (d?.drawings || d || []).length)(JSON.parse(localStorage.getItem('ml.drawings.BBRI') || 'null')))) === 1, await p.evaluate(() => localStorage.getItem('ml.drawings.BBRI')?.slice(0, 80)));
 check('away: said so', /could not be saved to your EDGE account/.test(await p.$eval('.lay-toast.top', e => e.textContent).catch(() => '')), await p.$eval('.lay-toast.top', e => e.textContent).catch(() => null));
 drawings.down = false;
 await p.reload(); await boot();

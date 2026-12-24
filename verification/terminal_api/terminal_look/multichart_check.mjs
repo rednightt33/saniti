@@ -177,13 +177,23 @@ check('Sync Date range: zooming chart 1 moves the others', after.some((a, i) => 
    chart 1 reads it at the pointer, at two heights of its price pane; not the close of the bar at that time */
 await p.evaluate(() => { window.__mcGot = []; for (const f of document.querySelectorAll('.mc-frame')) { const c = f.contentWindow.__mcChart?.ctx; if (!c) continue;
     const o = c.chart.setCrosshairPosition.bind(c.chart); c.chart.setCrosshairPosition = (pr, t, sr) => { window.__mcGot.push(+pr); return o(pr, t, sr) } }
-  window.__mcEv = null; const m = window.__mcChart.ctx; m.chart.subscribeCrosshairMove(q => { if (q.sourceEvent && q.point && (q.paneIndex ?? 0) === 0) window.__mcEv = m.candle.coordinateToPrice(q.point.y) }) });
+  window.__mcEv = null; const m = window.__mcChart.ctx; m.chart.subscribeCrosshairMove(q => { if (q.sourceEvent && q.point && (q.paneIndex ?? 0) === 0) { window.__mcAxis = m.mainLine.coordinateToPrice(q.point.y); window.__mcEv = m.candle.coordinateToPrice(q.point.y) } }) });
 const pane0 = await p.evaluate(() => { const r = [...document.querySelectorAll('#chart table tr')].map(t => t.getBoundingClientRect()).filter(q => q.height > 30)[0]; return { x:r.left + r.width * .5, top:r.top, h:r.height } });
 const hov = [];
 for (const f of [.35, .7]) { await p.mouse.move(pane0.x, pane0.top + pane0.h * f); await p.mouse.move(pane0.x + 3, pane0.top + pane0.h * f + 1); await p.waitForTimeout(300);
   hov.push(await p.evaluate(() => ({ pointer:window.__mcEv, sent:window.__mcGot.at(-1) ?? null }))) }
 check('Sync Crosshair: the other charts take the value under chart 1\'s pointer, at two heights (ERRORS M755)',
   hov.every(x => x.pointer != null && x.sent != null && Math.abs(x.sent - x.pointer) <= 1e-6 * Math.abs(x.pointer)) && hov[0].sent !== hov[1].sent, hov);
+/* ERRORS M1032: the same with chart 1 on the Line chart, whose candles are hidden: the value sent is the one its axis reads under
+   the pointer (the main line converts it), and chart 1 is put back on candles */
+await p.mouse.click(pane0.x, pane0.top + pane0.h * .5); await p.waitForTimeout(300);            // the toolbar follows the chart chosen: chart 1
+await p.click('[data-style="line"]'); await p.waitForTimeout(700);
+const hovLine = [];
+for (const f of [.35, .7]) { await p.mouse.move(pane0.x, pane0.top + pane0.h * f); await p.mouse.move(pane0.x + 3, pane0.top + pane0.h * f + 1); await p.waitForTimeout(300);
+  hovLine.push(await p.evaluate(() => { const m = window.__mcChart.ctx; return { axis:window.__mcAxis, sent:window.__mcGot.at(-1) ?? null, style:m.chartStyle } })) }
+check('Sync Crosshair on the Line chart: the other charts take the value chart 1\'s axis reads under the pointer, at two heights (ERRORS M1032)',
+  hovLine.every(x => x.style === 'line' && x.axis != null && x.sent != null && Math.abs(x.sent - x.axis) <= 1e-6 * Math.abs(x.axis)) && hovLine[0].sent !== hovLine[1].sent, hovLine);
+await p.click('[data-style="candle"]'); await p.waitForTimeout(700);
 
 /* ---- step 1.5: the grid in a saved layout ---- */
 const stored = name => [...LAYOUTS.rows.values()].find(r => r.name === name);
