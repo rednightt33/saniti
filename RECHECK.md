@@ -2933,7 +2933,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1085` | Two CI runs red on main: a browser test read without the browser library, a document's line pointers | `1e0989364` | branch | M1085 | 0 |
+| `errors/M1085` | Three CI runs red on main: a browser test read without the browser library, a document's line pointers, a test of the lab documents' first reads | `1e0989364`, `23360d703` | branch | M1085 | 0 |
 
 ## Hitungan per status
 

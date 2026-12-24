@@ -47033,12 +47033,12 @@
   {
    "key": "errors/M1085",
    "finding_id": "M1085",
-   "title": "Two CI runs red on main: a browser test read without the browser library, a document's line pointers",
+   "title": "Three CI runs red on main: a browser test read without the browser library, a document's line pointers, a test of the lab documents' first reads",
    "errors": [
     "M1085"
    ],
-   "finding": "CI on 2d0e8307f, 2026-12-24: 'Generated files are current' (edge-bff) ModuleNotFoundError: No module named 'playwright'; 'Backtest look-ahead gate' (screener-worker) 6 stale line pointers in SCREENER_ONBOARDING.md.",
-   "fix_note": "apps/edge-bff/tests/test_opening_ahead_browser.py, scripts/tests/test_generated_files.py, SCREENER_ONBOARDING.md",
+   "finding": "CI on 2d0e8307f, 2026-12-24: 'Generated files are current' (edge-bff) ModuleNotFoundError: No module named 'playwright'; 'Backtest look-ahead gate' (screener-worker) 6 stale line pointers in SCREENER_ONBOARDING.md; 'Backend tests' (edge-bff) tests/test_3f_lab_pages.py::test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_visitor AssertionError: terminal-app.",
+   "fix_note": "apps/edge-bff/tests/test_opening_ahead_browser.py, apps/edge-bff/tests/test_3f_lab_pages.py, scripts/tests/test_generated_files.py, SCREENER_ONBOARDING.md",
    "author_test": "By its author only: the new guard, onboarding_pointers.test.ts 2 of 2; the two workflows run on the next push to main.",
    "recheck_action": "Read the two workflows on the next commit of main; collect every test folder without Playwright installed.",
    "run": "",
@@ -47051,7 +47051,8 @@
    "execution": "EXEC-REFINE-23DEC",
    "area": "CI dan dokumen",
    "fix_commits": [
-    "1e0989364"
+    "1e0989364",
+    "23360d703"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1085"
   },

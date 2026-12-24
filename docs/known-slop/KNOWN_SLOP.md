@@ -1110,7 +1110,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
 | M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
 | M1084 | EDGE opened at the site's own address, signed in, showed an empty page: the page drawn and the page the tabs follow were two answers (found by the user) | KS-24, KS-23 |
-| M1085 | A browser test read without its library stopped the generated-files check; six line pointers of a document stale (found by CI) | KS-29, KS-30 |
+| M1085 | A browser test read without its library stopped the generated-files check; six line pointers of a document stale; a test kept asking what a page no longer does (found by CI) | KS-29, KS-30 |
 | M1086 | Another ticker in the Terminal loads the whole page again, so the rule made for an opening (shown once, complete) held the candles back at every pick (found by the user; open) | KS-24, KS-13 |
 | M1087 | A row picked in the Screener empties the chart, waits a fixed 120 ms and asks for what could have been prepared (found by the user; open) | KS-13 |
 

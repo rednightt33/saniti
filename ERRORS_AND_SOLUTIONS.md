@@ -22482,20 +22482,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   Monitor last, the bare address opens the last tab; after a sign-out from the Monitor, the Monitor (as D11 decided).
 - **Lesson:** a change of where a sign-in lands is tested at every address that asks where to land, the bare site address first.
 
-### M1085 — Two CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, and a document's line pointers (found 2026-12-24 by CI; fixed in `1e0989364`, on the branch; tested by its author only)
+### M1085 — Three CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, a document's line pointers, and a test of the lab documents' first reads (found 2026-12-24 by CI; fixed in `1e0989364` and `23360d703`, on the branch; tested by its author only)
 
 - **Symptom:** "Generated files are current" stopped at collecting (`ModuleNotFoundError: No module named 'playwright'`), so none of
   edge-bff's generated files was compared; "Backtest look-ahead gate" red in the screener-worker's suite, 6 pointers of
-  `SCREENER_ONBOARDING.md` into two `main.py`. The look-ahead tests themselves passed; nothing that runs is affected.
+  `SCREENER_ONBOARDING.md` into two `main.py`. The look-ahead tests themselves passed; nothing that runs is affected. "Backend tests", its
+  edge-bff job (read when it ended, 13:02 UTC): 1 failed, 1,843 passed, `test_3f_lab_pages.py` "the real lab builds are served whole".
 - **Verified cause:** `test_opening_ahead_browser.py` (`f09f9f089`) imported Playwright at its top, where the other browser tests use
   `pytest.importorskip`; the marked tests are found by reading every module. The pointers name line numbers, and the change of the two
-  `main.py` moved the lines; the pointer test was not in the targeted tests run before the deploy.
+  `main.py` moved the lines; the pointer test was not in the targeted tests run before the deploy. The third asked that the Terminal's
+  document names its first reads, which UD601 moved to the shell on purpose (PAGE_LOAD_ARCHITECTURE.md section 3); the page is right, the
+  test was not changed with it, and was not among the targeted tests either.
 - **General class (KS-29, KS-30):** a check that one file can stop for all, and a document that names lines of a file that changes.
 - **Solution (permanent):** the import skips its own module; `scripts/tests/test_generated_files.py`
   `test_no_test_module_needs_a_browser_to_be_read` fails for any test module of the repository that imports it at its top. The pointers name the
-  lines as they are now.
+  lines as they are now. The third test now asks that the Backtest's document names its catalog and the Terminal's names nothing (run on
+  the real builds, passed).
 - **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
-  `apps/screener-worker/tests/onboarding_pointers.test.ts`.
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`; a change of how a page loads also runs `tests/test_3f_lab_pages.py`.
 
 ### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; open, UD604)
 
