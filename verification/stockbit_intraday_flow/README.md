@@ -47,3 +47,13 @@ lots, average price, frequency, foreign value). `market_day.py` reads one date a
 - **Not usable per date:** Trade Flow takes one symbol a request; `/order-trade/market-mover` ignores a date (newest day, 100 stocks),
   and its `net_buy`/`net_sell` hold the two sides the other way round.
 - `start` to `end` over several dates gives one total for the range (at most 360 days), not a row a date.
+
+## Two definitions of the day's flow: with or without the opening and closing auctions (2026-12-24)
+
+The user's screen (web Trade Flow, BBRI, 2026-12-21) showed buy 258 B and sell 420.3 B against 283.79 B and 471.83 B here. The
+cause is the widget's setting: `data_mode=TRADE_BOOK_DATA_MODE_EXCLUDE_PRE` and `..._EXCLUDE_POST` (both, repeated parameter) give
+exactly 258.0 / 420.3. The pre-opening holds 13.78 / 20.75 B and the closing 12.01 / 30.78 B of that date. The full day is the
+figure that equals Feature 05's traded value.
+Which source can leave the auctions out: Trade Flow can, for a range from 2026-07-01 (one request a stock) and for a single date
+from 2025-01-02 (one request a stock and date); `top-stock` (the whole market per date) ignores `data_mode`, so it always gives the
+full day.
