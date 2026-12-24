@@ -11039,7 +11039,7 @@ in its staleness check.
   - The same market in rupiah and quoted just below 1: every output equal on the 7 fixtures and BTC, except GOTO's I58 line on 24 candles and I64 on 10
     around its flat stretch of August 2026 (the fixed tolerance of a price of 1 and more is itself looser at 5,000 than at 50: left as it is, on purpose).
   - The Terminal's suite (2,229 tests: parity with Feature 04, TA-Lib and TradingView), the workers' suites and both registries rebuilt
-    (`backtest-registry.json` `registry_version` `446bde919c9ff12f` to `acdc939ca0657704`; in `screener-registry.json` only the versions change). Timing on
+    (`backtest-registry.json` `registry_version` `446bde919c9ff12f` to `6208dc3fa8df2640`; in `screener-registry.json` only the versions change). Timing on
     81,297 hourly candles, 60 indicators: 1.84 s before, 1.81 s after. The Screener's and the Backtest's page suites (2,086 and 146 tests, their bundle
     tests after a build) and the Screener's frozen results (`golden-grammar`) pass. In this session's container three heap-limit tests fail the same way on
     the code before the change (`backtest-worker` `server.test.ts` M463, `screener-worker` `heap.test.ts`), and the registry check takes 22 min 49 s against
