@@ -1,4 +1,4 @@
-"""EXEC-STOCKBIT-DAILY-SPEED UD554 (the user 2026-12-15: "Setuju UD269 sampai 272"; the condition "kita tidak mau
+"""EXEC-STOCKBIT-DAILY-SPEED UD588 (the user 2026-12-15: "Setuju UD269 sampai 272"; the condition "kita tidak mau
 mengorbankan kualitas data karena kecepatan"): Feature 02 and 06 have two formula texts while both paths exist,
 refresh_feature_02/06 (one ticker, unchanged) and feature_02_insert/feature_06_insert (many tickers, history statistics
 only for written rows, migration 20261215_020). The equality gate proved them equal for the texts below
@@ -60,7 +60,7 @@ def test_the_proven_texts_are_the_newest():
         where, body = got
         if where != migration or digest(body) != HASHES[name]:
             stale.append(f'{name}: newest definition {where} ({digest(body)}), proven {migration} ({HASHES[name]})')
-    assert not stale, ('a Feature 02/06 formula changed without the equality gate (EXEC-STOCKBIT-DAILY-SPEED UD554): '
+    assert not stale, ('a Feature 02/06 formula changed without the equality gate (EXEC-STOCKBIT-DAILY-SPEED UD588): '
                        'change refresh_feature_0X and feature_0X_insert together in one new migration, run '
                        'verification/stockbit_daily_speed/gate/gate1.py against it, then record the new texts here:\n'
                        + '\n'.join(stale))

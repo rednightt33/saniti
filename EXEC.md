@@ -17447,16 +17447,16 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
   | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
-  | UD546 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
-  | UD547 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
-  | UD548 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
-  | UD549 | ERRORS M1031 (2026-12-16): the cache drop of postgres-memory-cron is held from about 05:20 to 09:15 WIB every morning by the restart guards it shares (another cron within 45 minutes, B6), while the price crons and the publisher fill the cache to 2 GB. Asked: may the cache drop alone use a narrow cron margin (about 5 minutes) and keep the running-work guards, the restart keeping its 45 minutes and B6; then an upload of postgres-memory-cron | 2026-12-16 in chat; the user: "nanti" | the morning cache drop | when the user takes it up |
-  | UD550 | terminal-publisher (2026-12-16 read-only study): every signal runs the full daily mode; a run with nothing new still takes 8.5-13 min (the intraday watermark re-reads all 3,444 series, ERRORS M1032; the price xsection always rebuilt; the 19:00 WIB run wrote 0 files); the run after a Stockbit round took 92 min (events stamps all changed, 18.8 min). Asked: which of options A-H (study in the session report) to plan | 2026-12-16 in chat | publisher speed | when the user answers |
-  | UD551 | (answered 2026-12-24: "B. Semua tetap bayangan. Paling hati-hati": both modes stay SHADOW for the next round) (after that round, 2026-12-24: "Nyalakan Feature 02 06": Feature 02/06 ON, the INDEX steps stay SHADOW) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: the round that loads the 6 missing broker dates needs a new `STOCKBIT_TOKEN`. Asked: run it with `FEATURE_BATCH_MODE=ON` (Feature 02/06 written by the new path: one shadow round and 519,621 stored rows with 0 differences) and `INDEX_STAGE_MODE=SHADOW` (its first real shadow round), or keep both in SHADOW for one more round | 2026-12-24 in chat | the switch of Feature 02/06 to the new path | before the next round |
-  | UD552 | (answered 2026-12-15: option A, the user changed the CPU in the dashboard, "Sudah saya ubah, coba cek.", then "Biarkan 4 vCPU"; M1033 itself stays open: the next limit change still has no path from an agent session) ERRORS M1033: the user asked for a temporary 2 vCPU test of Postgres (2026-12-14: "Oke, jalankan uji 2 vCPU sementara sekarang"; STOCKBIT-DAILY-SPEED step 5). The only limit script (`set_postgres_memory.py`) refuses from an agent session: the 30-minute eviction cron is always in its 45-minute margin, and pgweb cannot see other sessions (M443 guard). Asked: (a) the user changes the CPU in the Railway dashboard after the agent reads what it can see, then back to 1 after the test; or (b) first build a limit change that runs in postgres-memory-cron (it waits for jobs, as the Restart button) and skips its own cron | 2026-12-14 in the report | the 2 vCPU measurement (STOCKBIT-DAILY-SPEED step 5) and any later Postgres limit change | before the next Postgres limit change |
-  | UD553 | ERRORS M1028: Railway redeployed the market Postgres by itself ("vuln-remediation", 2026-12-13 13:44 UTC) and cut every connection; the Stockbit round then running stopped after 4 of 24 dates and resumed when run again. Asked: (a) find out whether Railway announces such a redeploy or lets it be scheduled (a project setting), and (b) whether the long jobs (the updater, the publisher) reconnect and retry the unit once on `AdminShutdown` instead of failing the round | 2026-12-15 in the report (written 2026-12-13 as "to ask", entered now) | a decision on M1028 | before the next round planned at a fixed hour |
-  | UD554 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) STOCKBIT-DAILY-SPEED design study (`verification/stockbit_daily_speed/REPORT.md`): Feature 02 takes about 33 of the round's 58 feature minutes because each of 894 calls recomputes 312 sessions for every broker pair and keeps only the newest date. Asked: go or no-go to build the Feature 02 and 06 batch functions (same formulas; equal to the stored rows for every ticker on 1 and 24 dates) and the runner change (4 reused connections, batches of about 10 tickers); about 36 of the 58 minutes, the measured part | 2026-12-15 in the report | the batch functions and the runner change | before the next build of STOCKBIT-DAILY-SPEED |
-  | UD555 | (answered 2026-12-24: "Nyalakan indeks"; ON in `52272a02`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: may the INDEX steps write with the new path (`INDEX_STAGE_MODE=ON`, a redeploy of stockbit-updater)? Proof: shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored route), all 77 entities, 0 differing rows; 6 dates in 4 minutes against about 47 | 2026-12-24 in chat | the INDEX part of the faster round | before the next trading day's round |
+  | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
+  | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
+  | UD582 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
+  | UD583 | ERRORS M1063 (2026-12-16): the cache drop of postgres-memory-cron is held from about 05:20 to 09:15 WIB every morning by the restart guards it shares (another cron within 45 minutes, B6), while the price crons and the publisher fill the cache to 2 GB. Asked: may the cache drop alone use a narrow cron margin (about 5 minutes) and keep the running-work guards, the restart keeping its 45 minutes and B6; then an upload of postgres-memory-cron | 2026-12-16 in chat; the user: "nanti" | the morning cache drop | when the user takes it up |
+  | UD584 | terminal-publisher (2026-12-16 read-only study): every signal runs the full daily mode; a run with nothing new still takes 8.5-13 min (the intraday watermark re-reads all 3,444 series, ERRORS M1064; the price xsection always rebuilt; the 19:00 WIB run wrote 0 files); the run after a Stockbit round took 92 min (events stamps all changed, 18.8 min). Asked: which of options A-H (study in the session report) to plan | 2026-12-16 in chat | publisher speed | when the user answers |
+  | UD585 | (answered 2026-12-24: "B. Semua tetap bayangan. Paling hati-hati": both modes stay SHADOW for the next round) (after that round, 2026-12-24: "Nyalakan Feature 02 06": Feature 02/06 ON, the INDEX steps stay SHADOW) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: the round that loads the 6 missing broker dates needs a new `STOCKBIT_TOKEN`. Asked: run it with `FEATURE_BATCH_MODE=ON` (Feature 02/06 written by the new path: one shadow round and 519,621 stored rows with 0 differences) and `INDEX_STAGE_MODE=SHADOW` (its first real shadow round), or keep both in SHADOW for one more round | 2026-12-24 in chat | the switch of Feature 02/06 to the new path | before the next round |
+  | UD586 | (answered 2026-12-15: option A, the user changed the CPU in the dashboard, "Sudah saya ubah, coba cek.", then "Biarkan 4 vCPU"; M1065 itself stays open: the next limit change still has no path from an agent session) ERRORS M1065: the user asked for a temporary 2 vCPU test of Postgres (2026-12-14: "Oke, jalankan uji 2 vCPU sementara sekarang"; STOCKBIT-DAILY-SPEED step 5). The only limit script (`set_postgres_memory.py`) refuses from an agent session: the 30-minute eviction cron is always in its 45-minute margin, and pgweb cannot see other sessions (M443 guard). Asked: (a) the user changes the CPU in the Railway dashboard after the agent reads what it can see, then back to 1 after the test; or (b) first build a limit change that runs in postgres-memory-cron (it waits for jobs, as the Restart button) and skips its own cron | 2026-12-14 in the report | the 2 vCPU measurement (STOCKBIT-DAILY-SPEED step 5) and any later Postgres limit change | before the next Postgres limit change |
+  | UD587 | ERRORS M1060: Railway redeployed the market Postgres by itself ("vuln-remediation", 2026-12-13 13:44 UTC) and cut every connection; the Stockbit round then running stopped after 4 of 24 dates and resumed when run again. Asked: (a) find out whether Railway announces such a redeploy or lets it be scheduled (a project setting), and (b) whether the long jobs (the updater, the publisher) reconnect and retry the unit once on `AdminShutdown` instead of failing the round | 2026-12-15 in the report (written 2026-12-13 as "to ask", entered now) | a decision on M1060 | before the next round planned at a fixed hour |
+  | UD588 | (answered 2026-12-15: "Setuju UD269 sampai 272"; being built, EXEC-STOCKBIT-DAILY-SPEED B1-B3) STOCKBIT-DAILY-SPEED design study (`verification/stockbit_daily_speed/REPORT.md`): Feature 02 takes about 33 of the round's 58 feature minutes because each of 894 calls recomputes 312 sessions for every broker pair and keeps only the newest date. Asked: go or no-go to build the Feature 02 and 06 batch functions (same formulas; equal to the stored rows for every ticker on 1 and 24 dates) and the runner change (4 reused connections, batches of about 10 tickers); about 36 of the 58 minutes, the measured part | 2026-12-15 in the report | the batch functions and the runner change | before the next build of STOCKBIT-DAILY-SPEED |
+  | UD589 | (answered 2026-12-24: "Nyalakan indeks"; ON in `52272a02`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: may the INDEX steps write with the new path (`INDEX_STAGE_MODE=ON`, a redeploy of stockbit-updater)? Proof: shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored route), all 77 entities, 0 differing rows; 6 dates in 4 minutes against about 47 | 2026-12-24 in chat | the INDEX part of the faster round | before the next trading day's round |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28410,7 +28410,7 @@ selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
 
 
-## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1034, M753) (plan and tests approved 2026-12-13)
+## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
 
 **The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.
 Setelah kamu fix atau sure dengan jawabannya, baru kita exercise. Termasuk juga event. dan corporate action yang saat ini
@@ -28419,7 +28419,7 @@ sebelum kita rubah script stock bit runner." Reading: the plan and tests 1-3 now
 writing to the database and without changing `apps/stockbit-updater/broker_import.py`; the change of the updater, its
 upload and the round each wait for the user's go.
 
-**Why (ERRORS M1034, verified):** Stockbit answers `GET /marketdetectors/{symbol}` (the importer's per-symbol broker
+**Why (ERRORS M1066, verified):** Stockbit answers `GET /marketdetectors/{symbol}` (the importer's per-symbol broker
 summary, 6 asks per symbol and date: 5,454 a date, about 131,000 for the 24-session gap) about 2 times per 30 seconds per
 account and every other ask "200" with no data. `GET /order-trade/broker/activity` (per broker, date, investor type and
 board, every symbol: value, lot, average price, frequency) answered all 672 filters of 2026-11-09 in 108 s at 2 at a time
@@ -28488,9 +28488,9 @@ the new publisher's run.
 ## EXEC-STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat: JIT dimatikan untuk panggilan berulang, event dan daftar saham bersamaan (rencana 2026-12-15; belum "go")
 
 **Nomor (2026-12-24, saat menggabungkan `main` `f19fa3c42` dan `3d09a4efc`, yang memakai nomor yang sama untuk hal lain):** di chat dan di
-migration yang sudah diterapkan (20261215_010, _020, _030, tidak boleh diubah) UD267 = UD552, UD268 = UD553, UD269 = UD554,
-UD270 = UD546, UD271 = UD547, UD272 = UD548, UD274 = UD549,
-UD275 = UD550; ERRORS M751 = M1033, M754 = M1034, M755 = M1028, M769 = M1029, M770 = M1030, M771 = M1031, M772 = M1032.
+migration yang sudah diterapkan (20261215_010, _020, _030, tidak boleh diubah) UD267 = UD586, UD268 = UD587, UD269 = UD588,
+UD270 = UD580, UD271 = UD581, UD272 = UD582, UD274 = UD583,
+UD275 = UD584; ERRORS M751 = M1065, M754 = M1066, M755 = M1060, M769 = M1061, M770 = M1062, M771 = M1063, M772 = M1064.
 
 **Kata user:** 2026-12-14 "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu."; 2026-12-15 "Biarkan 4 vCPU",
 "Buat rencana eksekusi", lalu (2026-12-15, mempersempit): "UD234 itu asalnya dari nomor4 which pindah ke bounded. Ini kita
@@ -28616,7 +28616,7 @@ dipakai bila lulus 0 beda pada setiap langkah:
 4. round bayangan: cara lama menulis tabel asli, cara baru menulis tabel bayangan untuk tanggal yang sama; ganti hanya
    sesudah satu atau beberapa round 0 beda;
 5. pengecekan jumlah baris dan rekonsiliasi yang ada tetap dipakai.
-Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD554 dan UD546-UD548
+Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD588 dan UD580-UD582
 serta konfirmasi. Catatan: batas 30 detik pgweb bisa dinaikkan per kueri (`SET statement_timeout`, diuji 40 detik).
 
 Hasil langkah 1 dan 2 (2026-12-15 13:26-14:50 UTC, hanya membaca, `verification/stockbit_daily_speed/gate/GATE.md`):
@@ -28631,26 +28631,26 @@ hanya 72 kasus; tabel internal baris INDEX ringkas belum ada (aturan agregasi ul
 dibangun); pemanasan dari baris INDEX tersimpan yang basi (penjaga untuk 76 entitas belum ada); proses menulis, kunci dan
 urutan tunggu runner belum diuji (langkah 3 dan 4); pemeriksaan Python skrip INDEX belum dijalankan pada jalur baru.
 
-**Go bangun UD554 dan UD546-UD548, user 2026-12-15:** "Setuju UD269 sampai 272". Tafsiran: UD554 membangun fungsi batch Feature 02
-dan 06 serta perubahan runner (4 koneksi dipakai ulang, batch sekitar 10 saham); UD546 tabel internal kecil berisi baris
+**Go bangun UD588 dan UD580-UD582, user 2026-12-15:** "Setuju UD269 sampai 272". Tafsiran: UD588 membangun fungsi batch Feature 02
+dan 06 serta perubahan runner (4 koneksi dipakai ulang, batch sekitar 10 saham); UD580 tabel internal kecil berisi baris
 INDEX ringkas, dan perubahan riwayat anggota yang mundur (retroaktif) WAJIB memicu staging ulang penuh (jawaban "setuju" atas
-"must a retroactive change ... force a full re-stage"); UD547 pemeriksaan INDEX pada run inkremental hanya tanggal yang
-ditulis, entitas lewat 2-3 koneksi; UD548 pencarian tanggal penuh dijalankan sesudah langkah fitur. Gerbang kesamaan
+"must a retroactive change ... force a full re-stage"); UD581 pemeriksaan INDEX pada run inkremental hanya tanggal yang
+ditulis, entitas lewat 2-3 koneksi; UD582 pencarian tanggal penuh dijalankan sesudah langkah fitur. Gerbang kesamaan
 tetap syarat: cara baru masuk tabel bayangan dulu (langkah 3-4) dan menggantikan cara lama hanya sesudah 0 beda dan
 konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menunggu konfirmasi tersendiri.
 
 **Rencana bangun (urutan):**
-- B1 (UD554): migration fungsi `feature_02_insert`/`feature_06_insert` (rumus final yang lulus gerbang, tabel sumber dan
+- B1 (UD588): migration fungsi `feature_02_insert`/`feature_06_insert` (rumus final yang lulus gerbang, tabel sumber dan
   tujuan sebagai parameter, `jit = off`, `enable_mergejoin = off`) dan `refresh_feature_02_batch`/`refresh_feature_06_batch`
   (kunci per saham sama dengan fungsi lama, urut ticker); skema `shadow` berisi tabel bayangan UNLOGGED; fungsi lama tidak
   diubah (expand-only, gerbang langkah 4 butuh keduanya). Tes penjaga: rumus fungsi batch sama dengan fungsi lama.
-- B2 (UD554): runner `refresh.py` dengan `FEATURE_BATCH_MODE` OFF (bawaan, cara lama) / SHADOW (cara lama menulis tabel
+- B2 (UD588): runner `refresh.py` dengan `FEATURE_BATCH_MODE` OFF (bawaan, cara lama) / SHADOW (cara lama menulis tabel
   asli, cara baru menulis tabel bayangan, dibandingkan `EXCEPT ALL` dua arah, hasilnya di catatan round) / ON (cara baru
   menulis tabel asli); 4 koneksi dipakai ulang, batch 10 saham, urutan tunggu antar langkah tetap.
-- B3 (UD546, UD547): skrip INDEX memakai pemanasan dari baris INDEX tersimpan dan tabel internal baris ringkas; staging
+- B3 (UD580, UD581): skrip INDEX memakai pemanasan dari baris INDEX tersimpan dan tabel internal baris ringkas; staging
   ulang penuh bila riwayat anggota berubah mundur atau data mentah tanggal lama berubah; pemeriksaan hanya tanggal yang
   ditulis; entitas lewat 2-3 koneksi.
-- B4 (UD548): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
+- B4 (UD582): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
 
 **Status bangun 2026-12-15 (branch; belum diterapkan, belum di-upload):**
 - B1 `fcb333865`: migration `20261215_020_feature_02_06_batch.sql` dan `scripts/tests/test_feature_batch_formula.py`
@@ -28659,8 +28659,8 @@ konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menun
   ticker ganda/kosong/tidak berpasangan. Diterapkan kedua kali ditolak oleh pemeriksaan awal (sengaja).
 - B2 `86c924169`: `FEATURE_BATCH_MODE` di `refresh.py` (bawaan OFF), `test_feature_batch.py` 12 tes; terhadap PostgreSQL
   lokal mode SHADOW dan ON 0 baris beda.
-- B3 (UD546-UD547): sedang dibangun.
-- B4 (UD548), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
+- B3 (UD580-UD581): sedang dibangun.
+- B4 (UD582), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
   ke sesudah langkah fitur tidak mempercepat data terbit (total round sama). Ditanyakan ke user sebelum dibangun.
   **Keputusan user 2026-12-15: "UD272 pilih a, tidak usah dibangun".** B4 tidak dibangun; urutan round tetap (pencarian
   tanggal penuh SHADOW sebelum langkah fitur). Varian (b) (pencarian penuh sebagai pengecek sesudah publisher dipicu) tidak
@@ -28703,7 +28703,7 @@ Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round ked
 
 **Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
 dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
-(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD550): user "Publisher nanti saja". Hasil: SUCCESS dalam 14 menit 54 detik, bukan uji bayangan: data broker hanya EOD (user: "data broker hanya di update EOD dari
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD584): user "Publisher nanti saja". Hasil: SUCCESS dalam 14 menit 54 detik, bukan uji bayangan: data broker hanya EOD (user: "data broker hanya di update EOD dari
 stockbit"), `broker_plan dates=[]`, tidak ada tanggal berubah, Feature dan indeks dilewati ("no changed broker date and no
 newer IHSG price"); event dan daftar saham disegarkan, Radar menghitung ulang 17.171 baris tanggal event. Round bayangan
 yang sesungguhnya menunggu data broker 16 Desember (token berlaku sampai 2026-12-16 22:23 WIB).
@@ -28713,7 +28713,7 @@ berjalan. terakhir sudah sampai mana"):** `main` `f19fa3c42` digabung ke branch.
 (2026-12-16); data broker sampai 2026-12-15, harga sampai 2026-12-23, jadi 6 tanggal tertinggal (16, 17, 18, 21, 22, 23
 Desember); `STOCKBIT_TOKEN` tersimpan kedaluwarsa 2026-12-16 15:23 UTC. stockbit-updater `3473c629` masih dengan
 `FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`; `index_stage` 0 baris (jalur indeks baru belum pernah jalan di
-round). Cara baru belum menulis tabel publik apa pun. Ditanyakan: UD551. **Dijawab 2026-12-24: "B. Semua tetap
+round). Cara baru belum menulis tabel publik apa pun. Ditanyakan: UD585. **Dijawab 2026-12-24: "B. Semua tetap
 bayangan."**: round berikutnya dengan `FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`, tanpa perubahan di
 Railway; menunggu `STOCKBIT_TOKEN` baru dan Run Now dari user.
 
@@ -28748,7 +28748,7 @@ dipakai round, tidak menulis apa pun: jumlah baris dan xmin terbaru setiap tabel
 | 2026-12-16, entitas | 76 dari 76 | 48.024 / 1.022 | 0 / 0 | 225,3 detik | sekitar 2.417 detik (round `fadcb7a7`) |
 
 Feature 01 dan 04 juga 0 beda. Waktu uji belum memuat penulisan ke tabel publik; waktu cara lama memuatnya. Dua koneksi.
-Belum teruji di round: penulisan indeks oleh jalur baru (di lokal 0 beda) dan langkah Radar lewat 4 koneksi. Ditanyakan: UD555.
+Belum teruji di round: penulisan indeks oleh jalur baru (di lokal 0 beda) dan langkah Radar lewat 4 koneksi. Ditanyakan: UD589.
 
 **Keputusan user 2026-12-24: "Nyalakan indeks".** `INDEX_STAGE_MODE=ON`, deployment `52272a02` SUCCESS 09:08 UTC, dibaca
 ulang; `FEATURE_BATCH_MODE=ON` tetap. Belum selesai sampai round hari bursa berikutnya (token baru dari user) diperiksa:

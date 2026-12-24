@@ -762,12 +762,12 @@ The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, s
   3 relations. Read back with pgweb.
 - **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
   reads the large tables; not run before the open).
-## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M1034, M1028), Features, INDEX, events, stock lists and Radar refreshed
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M1066, M1060), Features, INDEX, events, stock lists and Radar refreshed
 
 - **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
   the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
   `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
-  Postgres redeploy, M1028) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+  Postgres redeploy, M1060) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
 - **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
   261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
 - **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06

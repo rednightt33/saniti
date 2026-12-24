@@ -135,7 +135,7 @@ class RefreshFailed(RuntimeError):
     pass
 
 
-# EXEC-STOCKBIT-DAILY-SPEED B2 (UD554, the user 2026-12-15: "Setuju UD269 sampai 272"): Feature 02 and 06 for many
+# EXEC-STOCKBIT-DAILY-SPEED B2 (UD588, the user 2026-12-15: "Setuju UD269 sampai 272"): Feature 02 and 06 for many
 # tickers in one statement (migration 20261215_020), sent over a few reused connections. FEATURE_BATCH_MODE:
 #   OFF    (default) one call of refresh_feature_02/06 per ticker, as before;
 #   SHADOW the old calls write the public tables, then feature_02_insert/feature_06_insert write the same tickers and
@@ -524,7 +524,7 @@ def index_from_date(c) -> date:
 
 def index_stage_mode(b) -> str:
     """INDEX_STAGE_MODE (scripts/backfill_index_features.py): OFF (default) the INDEX path before B3; SHADOW that path
-    writes, then the new path (warmup from stored rows, UD546) runs as a dry run and is compared with the rows just
+    writes, then the new path (warmup from stored rows, UD580) runs as a dry run and is compared with the rows just
     written, the result in index_result.shadow and index_result.entities.shadow, never raised; ON the new path writes."""
     try:
         return b.stage_mode()

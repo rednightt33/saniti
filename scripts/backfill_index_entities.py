@@ -31,7 +31,7 @@ broker rows are the sum of its member stocks of that day.
 Default is a dry run (nothing public is written). --apply writes each entity with backfill_index_features.apply_chunks
 (per year, idempotent, read back).
 
-EXEC-STOCKBIT-DAILY-SPEED B3 (UD546, UD547; migration 20261215_030_index_stage.sql). INDEX_STAGE_MODE
+EXEC-STOCKBIT-DAILY-SPEED B3 (UD580, UD581; migration 20261215_030_index_stage.sql). INDEX_STAGE_MODE
 (backfill_index_features.stage_mode) decides: OFF (default) the path above, unchanged; SHADOW that path writes, then
 shadow_entities runs what follows as a dry run and compares it with the rows just written (reported, never raised);
 ON what follows writes. A continuing entity on the new path:
@@ -48,7 +48,7 @@ ON what follows writes. A continuing entity on the new path:
   time, each with its own session tables and its advisory lock; a failure stops the entities not started yet and fails
   the run when the running ones have ended. Each connection has the session's work_mem (64 MB per sort or hash), so
   three of them may use three times what one does.
-- The independent checks sample the dates from the accepted sample on (UD547)."""
+- The independent checks sample the dates from the accepted sample on (UD581)."""
 from __future__ import annotations
 
 import argparse
@@ -82,7 +82,7 @@ SESSION = ("SET statement_timeout='30min'", "SET lock_timeout='10s'", "SET work_
            'SET max_parallel_workers_per_gather=0')
 
 
-# UD546's second part: a member-history re-stage removes the stored rows it no longer produces, after archiving them in
+# UD580's second part: a member-history re-stage removes the stored rows it no longer produces, after archiving them in
 # migration_archive.index_feature_rows (apply_chunks replace=; the user 2026-12-15: "Ok hapus otomatis", "dan arsip").
 # SHADOW only reports how many stored rows it would remove. With False such an entity is refused instead (run raises
 # after the others are written).
@@ -302,7 +302,7 @@ def seed_anchors(db, ticker, s0, from_date):
 
 def stage_entity(db, e, window_first, from_date, mode, broker_first, history_first, warm_from=None):
     """The per-entity session tables in the names the IHSG stages read, then the features and their checks.
-    broker_first: the first broker date; history_first: where hist6 starts in this run. warm_from (UD546): the rows of
+    broker_first: the first broker date; history_first: where hist6 starts in this run. warm_from (UD580): the rows of
     bulk5_all and hist6 before it are stored rows (Feature_05_..._INDEX without coverage counts, index_stage.collapsed),
     from it on they were read from raw in this run."""
     ticker = e['ticker']
@@ -366,7 +366,7 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
         seed_anchors(db, ticker, s0, from_date)
     started = time.monotonic()
     # Feature 02/03 from the accepted sample (the last stored session before the from date) or, for a first fill, the
-    # from date; the independent checks sample from there (UD547)
+    # from date; the independent checks sample from there (UD581)
     sample = db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s', (from_date,)).fetchone()['d']
     start = (sample if mode == 'continue' else from_date) if b.NEW_PATH else None  # off: every staged date, as before
     b.stage2(db, ticker, whole=True, start=start)
@@ -425,7 +425,7 @@ def market_window(db, before, sessions=b.WARMUP_SESSIONS):
     return rows if len(rows) == sessions else None
 
 
-# UD546: member periods of one entity recorded (or closed) after some date of the entity was staged, that change who is
+# UD580: member periods of one entity recorded (or closed) after some date of the entity was staged, that change who is
 # a member on a date before the from date for a symbol with raw rows on that date. The periods are stage_members' (a
 # list's first members and a stock's first universe row also hold before their record). A new period changes
 # [its start, its end); a closed one changes the dates from its end. A date staged after the record already has it.
@@ -471,7 +471,7 @@ def member_changes(db, ticker, from_date):
 
 
 def plan_warm(db, e):
-    """Where a continuing entity takes its warmup from (UD546); sets warm, reason, window_first and may move from_date
+    """Where a continuing entity takes its warmup from (UD580); sets warm, reason, window_first and may move from_date
     back (a warmup date changed in raw) or turn the entity into a first fill (its member history changed)."""
     e.update(warm='raw', reason='first fill', replace=False, window_first=None)
     if e['mode'] != 'continue':
@@ -520,7 +520,7 @@ def plan(db, ents, until=None, since=None):
 
 def plan_warmups(db, ents, full=False):
     """plan_warm for every entity, also those with nothing new (a changed warmup date or member history gives them
-    work); with INDEX_FULL=1 (full) or without index_stage every entity stays on the raw path, as before UD546."""
+    work); with INDEX_FULL=1 (full) or without index_stage every entity stays on the raw path, as before UD580."""
     staging = not full and b.has_stage(db)
     for e in ents:
         e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed' if b.NEW_PATH else 'INDEX_STAGE_MODE is not ON', replace=False)
@@ -626,7 +626,7 @@ def run_stored(group, p, apply, snapshot, connections, connect, check=None, resu
 
 def run_raw(db, todo, p, apply, batch, snapshot, check=None, results=None):
     """Entities staged from raw, on the main connection: one read of IDX_Broker_Summary per month for a batch (the first
-    batch's read also collapses every entity), as before UD546. Records what it staged in index_stage. check, results
+    batch's read also collapses every entity), as before UD580. Records what it staged in index_stage. check, results
     (SHADOW): a dry run whose rows are compared per entity; an entity's error is recorded in results, not raised."""
     window_first = market_window_start(db, min(e['from_date'] for e in todo))
     if window_first is None:
@@ -755,7 +755,7 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
             result['shadow'] = shadow_entities(db, plans, p, batch, connections, connect)
     if refused:
         raise RuntimeError('member history changed for ' + ', '.join(e['ticker'] for e in refused) + ': the full re-stage '
-                           "would remove stored rows, which ALLOW_REPLACE does not permit (UD546); the other entities were "
+                           "would remove stored rows, which ALLOW_REPLACE does not permit (UD580); the other entities were "
                            'written. ' + '; '.join(f"{e['ticker']}: {e['reason']}" for e in refused)[:600])
     return result
 

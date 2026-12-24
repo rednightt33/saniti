@@ -1,4 +1,4 @@
-# B3: INDEX steps with the warm-up from stored rows (UD546, UD547)
+# B3: INDEX steps with the warm-up from stored rows (UD580, UD581)
 
 Built 2026-12-15. Nothing was committed, pushed, deployed or written on Railway by me. Local PostgreSQL 16 databases
 `b3*` hold the rehearsal; dev was read through pgweb only, and not while round 5440ef95 ran.

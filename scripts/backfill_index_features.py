@@ -11,7 +11,7 @@ Without enough sessions before from_date the run is the full rebuild.
 Reads monthly raw slices once, computes aggregate history once, validates accepted samples before
 public writes, and applies idempotent year chunks. Temporary stages survive chunk commits.
 
-EXEC-STOCKBIT-DAILY-SPEED B3 (UD546, UD547; migration 20261215_030_index_stage.sql): an incremental run takes its warmup
+EXEC-STOCKBIT-DAILY-SPEED B3 (UD580, UD581; migration 20261215_030_index_stage.sql): an incremental run takes its warmup
 from stored rows when they are known to be current, and stages raw rows from from_date only.
 - Broker rows of the warmup (bulk5) are the stored Feature_05_..._INDEX rows; the rows Feature 06 reads (per date, board
   and investor type, with the frequency coverage) are index_stage.collapsed. IHSG's Feature 06 then takes the collapsed
@@ -23,7 +23,7 @@ from stored rows when they are known to be current, and stages raw rows from fro
   index_stage tables keep the raw path.
 - Feature 02 is written by public.feature_02_insert (migration 20261215_020, the stock formula) from the last stored
   session before from_date; INSERT_TICKER stays for a database without that function.
-- The independent checks of an incremental run (validate2, validate3) sample the dates from that session on (UD547);
+- The independent checks of an incremental run (validate2, validate3) sample the dates from that session on (UD581);
   compare_sample still shows that the warmup reproduces the last stored session.
 """
 from __future__ import annotations
@@ -159,7 +159,7 @@ def copy_rows(db,table,names,rows):
         for r in rows:cp.write_row([r[c] for c in names])
 
 def stage_raw(db,ticker,first,last,stored_before=None):
-    """stored_before (UD546): the broker rows of [first, stored_before) are the stored Feature_05_..._INDEX rows (their
+    """stored_before (UD580): the broker rows of [first, stored_before) are the stored Feature_05_..._INDEX rows (their
     coverage columns stay 0: Feature 06 then reads index_stage.collapsed, stage_collapsed); raw months from stored_before."""
     db.execute('CREATE TEMP TABLE bulk5 (LIKE public."Feature_05_Foreign_Domestic_Broker_Detail" INCLUDING ALL) ON COMMIT PRESERVE ROWS')
     db.execute('ALTER TABLE bulk5 '+','.join('ADD COLUMN '+c+' bigint NOT NULL DEFAULT 0' for c in COVER))
@@ -308,7 +308,7 @@ def stage_prices(db,ticker):
     return history
 
 def validate2(db,start=None):
-    """start (UD547): an incremental run checks only dates from it (the last stored session before the first written
+    """start (UD581): an incremental run checks only dates from it (the last stored session before the first written
     date): that session, the first written date and the last date, with the usual samples that fall in that range."""
     calendar=[r['date'] for r in db.execute('SELECT date FROM index_market_calendar ORDER BY date')]
     sample_days={calendar[i] for i in (0,4,19,59,270,310,len(calendar)-1) if i<len(calendar)}
@@ -618,7 +618,7 @@ def prepare(db,ticker,sample,smoke=False,from_date=None):
         # the accepted sample is the last stored session before from_date: its rows were not changed, the window
         # must reproduce them exactly (a check of the warmup on every incremental run)
         sample=db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s',(from_date,)).fetchone()['d']
-    # new path: Feature 02/03 from the accepted sample on, and the checks too (UD547); else every staged date, as before
+    # new path: Feature 02/03 from the accepted sample on, and the checks too (UD581); else every staged date, as before
     start=sample if (NEW_PATH and from_date is not None) else None
     stage2(db,ticker,start=start)
     if stored:
@@ -666,7 +666,7 @@ def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=Fa
     """from_date (EXEC-INDEX-INCREMENTAL): broker features written for dates >= from_date only; prices in full.
     EXEC-INDEX-GROUP-HISTORY: features limits the features written (a group has no price: 2, 3, 5, 6), all_features
     applies from_date to the price features too (an entity's rows start at its rows_from), catalog=False leaves the
-    catalog text to its own migration. replace (UD546: an entity re-staged in full because its member history changed):
+    catalog text to its own migration. replace (UD580: an entity re-staged in full because its member history changed):
     stored rows of a written chunk that the stage does not hold are copied to migration_archive.index_feature_rows
     under the run's snapshot id, read back there, and deleted before the read-back of the chunk (without replace the
     read-back refuses them, which is what an ordinary run does). After the last chunk the run's index_stage rows are
