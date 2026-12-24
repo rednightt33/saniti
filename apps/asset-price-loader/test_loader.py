@@ -1,0 +1,207 @@
+"""EXEC-ASSET-DOOR: the rules that decide a coin, a stitch and a stored candle. The database tests need TEST_DATABASE_URL
+(an empty database of their own); without it they are skipped."""
+import json
+import os
+from datetime import datetime, timezone
+
+import pytest
+
+import discover
+import loader
+import tv
+
+DAY = 86400
+D0 = 1_700_006_400 - 1_700_006_400 % DAY
+
+
+def day(i, close=1.0, volume=10.0, at=0):
+    return (D0 + i * DAY + at, close, close * 1.1, close * 0.9, close, volume)
+
+
+def test_one_ticker_two_coins_is_decided_by_market_cap():
+    coins = [{"id": 1, "symbol": "ONE", "quotes": [{"marketCap": 100.0}]}, {"id": 2, "symbol": "ABC", "quotes": [{"marketCap": 100.0}]}]
+    tv_coins = [{"d": ["ONE", "XTVCONE", "Harmony", 5.0]}, {"d": ["ABC", "XTVCABC", "", 130.0]}, {"d": ["ABC", "XTVCABC2", "", 9.0]}]
+    assert discover.match(coins, tv_coins) == ({2: "XTVCABC"}, {1: "MARKET_CAP_DIFFERS"})
+
+
+def test_only_plain_spot_pairs_count():
+    rows = [{"s": s, "d": [b, q, v, t]} for s, b, q, v, t in [
+        ("GATE:RIVERUSDT.3L", "R", "USDT", "GATE", "spot"), ("BYBIT:RIVERUSDT.P", "R", "USDT", "BYBIT", "swap"),
+        ("GATE:RIVERUSDT", "R", "USDT", "GATE", "spot"), ("BINANCE:RIVERUSD", "R", "USD", "BINANCE", "spot"), ("GATE:RIVERUSD", "R", "USD", "GATE", "spot"), ("BITHUMB:RIVERKRW", "R", "KRW", "BITHUMB", "spot")]]
+    assert [p["symbol"] for p in discover.spot_pairs(rows, discover.TIERS, discover.QUOTES)["R"]] == ["GATE:RIVERUSDT", "GATE:RIVERUSD"]
+
+
+def test_a_day_that_opens_at_another_hour_becomes_utc_days():
+    four = [(D0 + i * 14400, 1.0 + i, 2.0 + i, 0.5, 1.5 + i, 1.0) for i in range(7)]
+    days = tv.utc_days(four)
+    assert days[0] == (D0, 1.0, 7.0, 0.5, 6.5, 6.0) and days[1][0] == D0 + DAY and len(days) == 2
+
+
+def test_only_closed_and_sound_candles_are_kept():
+    bars = [day(0), day(1), (D0 + 2 * DAY, 1, 0.5, 0.9, 1, 1)]
+    assert loader.keep(bars, DAY, D0 + 2 * DAY, None, None) == ([day(0), day(1)], 0)
+    assert loader.keep(bars, DAY, D0 + 2 * DAY - 1, None, None) == ([day(0)], 0)
+    assert loader.keep(bars, DAY, D0 + 9 * DAY, None, None)[1] == 1
+    assert loader.keep(bars, DAY, D0 + 9 * DAY, D0 + DAY, D0 + 2 * DAY) == ([day(1)], 0)
+
+
+def test_a_small_price_survives():
+    assert loader.keep([(D0, 3.911954e-06, 4e-06, 3.9e-06, 3.92e-06, None)], 300, D0 + 300, None, None)[0][0][1] == 3.911954e-06
+
+
+def test_the_message_page_is_read_and_a_refusal_is_named():
+    bars = {}
+    done = tv.absorb([{"m": "timescale_update", "p": ["cs", {"s1": {"s": [{"i": 0, "v": [D0, 1, 2, 0.5, 1.5, 7]}]}}]},
+                      {"m": "series_completed", "p": ["cs", "s1", "streaming", "s1", {"data_completed": "end"}]}], bars)
+    assert done == "end" and bars == {D0: (D0, 1.0, 2.0, 0.5, 1.5, 7.0)}
+    with pytest.raises(tv.SymbolError):
+        tv.absorb([{"m": "symbol_error", "p": ["cs", "sym", "invalid symbol"]}], {})
+    with pytest.raises(tv.AuthError):
+        tv.absorb([{"m": "critical_error", "p": ["cs", "invalid auth token"]}], {})
+
+
+def test_the_token_never_reaches_a_message(monkeypatch, capsys):
+    monkeypatch.setenv("TV_AUTH_TOKEN", "aaa.bbb.ccc")
+    loader.say("x", error="refused aaa.bbb.ccc")
+    assert "aaa.bbb.ccc" not in capsys.readouterr().out
+
+
+def test_expiry_and_ids():
+    import base64
+    body = base64.urlsafe_b64encode(json.dumps({"exp": 123}).encode()).decode().rstrip("=")
+    assert loader.token_expiry(f"h.{body}.s") == 123 and loader.token_expiry("nonsense") is None and loader.token_expiry(None) is None
+    assets = [{"cmc_id": 9, "rank": 2, "symbol": "frax"}, {"cmc_id": 5, "rank": 1, "symbol": "FRAX"}]
+    assert loader.asset_ids(assets, "CRYPTO") == {5: "CRYPTO:FRAX", 9: "CRYPTO:FRAX.9"}
+    assert [loader.stitch_status(x) for x in (None, 1, 3, 51)] == ["unchecked", "ok", "flagged", "held"]
+
+
+# ---- the loader against a real database, TradingView replaced by a table of bars ----
+
+URL = os.environ.get("TEST_DATABASE_URL")
+needs_db = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
+
+
+def venue(symbol, quote="USDT", first=D0, last=D0 + 9 * DAY):
+    return {"symbol": symbol, "quote": quote, "first": first, "last": last}
+
+
+@pytest.fixture
+def db(monkeypatch, tmp_path):
+    import psycopg
+    conn = psycopg.connect(URL, autocommit=True)
+    conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+    loader.migrate(conn)
+    loader.migrate(conn)
+    cut = D0 + 10 * DAY + 5 * 3600
+    monkeypatch.setenv("LOADER_CUTOFF", datetime.fromtimestamp(cut, timezone.utc).isoformat())
+    monkeypatch.setenv("LOADER_ALLOW_ANONYMOUS", "true")
+    monkeypatch.setenv("LOADER_WORKERS", "3")
+    monkeypatch.delenv("TV_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("LOADER_ONLY", raising=False)
+    monkeypatch.setattr(loader.time, "sleep", lambda s: None)
+    cmc = [{"id": i, "cmcRank": i, "symbol": s, "name": s, "slug": s, "tags": ["memes"], "circulatingSupply": 5,
+            "quotes": [{"price": 1.0, "marketCap": 5}]} for i, s in ((1, "AAA"), (2, "BBB"), (3, "CCC"))]
+    base = {"tags": ["memes"], "price": 1.0, "skip": None}
+    manifest = {"taken_at": "2026-12-24T00:00:00+00:00", "asset_class": "CRYPTO", "tiers": ["BINANCE", "GATE"], "quotes": {"BINANCE": ["USDT"], "GATE": ["USDT", "USD"]},
+                "since": D0 - 100 * DAY, "cmc": cmc, "assets": [
+        {**base, "cmc_id": 1, "rank": 1, "symbol": "AAA", "name": "A", "tv_id": "A", "pairs": [
+            {**venue("BINANCE:AAAUSDT", first=D0 + 5 * DAY), "venue": "BINANCE", "role": "primary", "from": D0 + 6 * DAY, "to": None, "own_from": None},
+            {**venue("GATE:AAAUSDT"), "venue": "GATE", "role": "prefix", "from": None, "to": D0 + 6 * DAY, "own_from": None}], "gap_pct": 3.0, "overlap_days": 4},
+        {**base, "cmc_id": 2, "rank": 2, "symbol": "BBB", "name": "B", "tv_id": "B", "pairs": [
+            {**venue("GATE:BBBUSDT"), "venue": "GATE", "role": "primary", "from": None, "to": None, "own_from": None}], "gap_pct": None, "overlap_days": None},
+        {**base, "cmc_id": 3, "rank": 3, "symbol": "CCC", "name": "C", "tv_id": None, "pairs": [], "skip": "NOT_ON_TRADINGVIEW", "gap_pct": None,
+         "overlap_days": None}]}
+    loader.seed(conn, manifest)
+    loader.seed(conn, manifest)
+
+    def bars(symbol, tf, **_):
+        step, first = tv.SECONDS[tf], D0 + (5 * DAY if symbol.startswith("BINANCE") else 0)
+        price = 2.0 if symbol.startswith("BINANCE") else 1.0
+        return [(t, price, price, price, price, step / 300.0) for t in range(first, cut + step, step)], "end"
+    monkeypatch.setattr(tv, "fetch_bars", bars)
+    monkeypatch.setattr(tv, "fetch_daily", lambda s, **k: bars(s, "1D"))
+    yield conn
+    conn.close()
+
+
+@needs_db
+def test_a_backfill_stitches_stops_at_the_cutoff_and_repeats_without_change(db):
+    loader.backfill(URL, db, "r1")
+    count = lambda: db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone()  # noqa: E731
+    rows = dict(db.execute("SELECT venue_symbol, count(*) FROM asset_price_view WHERE asset_id = 'CRYPTO:AAA' AND timeframe = '1D' GROUP BY 1").fetchall())
+    assert rows == {"GATE:AAAUSDT": 6, "BINANCE:AAAUSDT": 4}
+    last = dict(db.execute("SELECT timeframe, extract(epoch FROM max(bar_time))::bigint FROM asset_price GROUP BY 1").fetchall())
+    cut = D0 + 10 * DAY + 5 * 3600
+    assert all(last[tf] + tv.SECONDS[tf] <= cut < last[tf] + 2 * tv.SECONDS[tf] for tf in loader.STEPS)
+    before = count()
+    loader.backfill(URL, db, "r2")
+    db.execute("DELETE FROM asset_load_log")
+    loader.backfill(URL, db, "r3")
+    assert count() == before
+
+
+@needs_db
+def test_a_failed_series_leaves_nothing_and_is_taken_again(db, monkeypatch):
+    good = tv.fetch_bars
+    monkeypatch.setattr(tv, "fetch_bars", lambda s, tf, **k: (_ for _ in ()).throw(TimeoutError("x")) if tf == "5m" else good(s, tf))
+    loader.backfill(URL, db, "r1")
+    assert db.execute("SELECT count(*) FROM asset_price WHERE timeframe = '5m'").fetchone()[0] == 0
+    assert db.execute("SELECT count(*) FROM asset_load_log WHERE status = 'FAILED' AND timeframe = '5m'").fetchone()[0] == 3
+    monkeypatch.setattr(tv, "fetch_bars", good)
+    loader.backfill(URL, db, "r2")
+    assert db.execute("SELECT count(DISTINCT asset_key) FROM asset_price WHERE timeframe = '5m'").fetchone()[0] == 2
+
+
+@needs_db
+def test_weeks_months_quality_and_report(db, capsys):
+    loader.backfill(URL, db, "r1")
+    loader.derive(db)
+    weeks = db.execute("SELECT count(*), bool_and(extract(isodow FROM bar_time AT TIME ZONE 'UTC') = 1) FROM asset_price WHERE timeframe = '1W'").fetchone()
+    assert weeks[0] > 0 and weeks[1]
+    loader.quality(db)
+    assert db.execute("SELECT count(*) FROM asset_price_quality WHERE status <> 'COMPLETE'").fetchone()[0] == 0
+    capsys.readouterr()
+    loader.report(db)
+    out = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert {o["id"]: o["v"] for o in out if o["event"] == "asset"} == {"CRYPTO:AAA": "FAIL", "CRYPTO:BBB": "PASS"}   # AAA closes at 2.0, CMC says 1.0
+
+
+@needs_db
+def test_a_bad_token_stops_everything_without_failing_a_series(db, monkeypatch):
+    monkeypatch.setattr(tv, "fetch_bars", lambda *a, **k: (_ for _ in ()).throw(tv.AuthError("no")))
+    monkeypatch.setattr(tv, "fetch_daily", tv.fetch_bars)
+    with pytest.raises(SystemExit):
+        loader.backfill(URL, db, "r1")
+    assert db.execute("SELECT count(*) FROM asset_load_log").fetchone()[0] == 0
+
+
+def pair(symbol, quote="USDT"):
+    return {"symbol": symbol, "venue": symbol.split(":")[0], "quote": quote}
+
+
+def test_the_older_exchange_is_used_until_the_first_full_day_of_the_primary():
+    daily = {"BINANCE:AUSDT": [day(i, 1.0) for i in range(5, 30)], "GATE:AUSDT": [day(i, 1.01) for i in range(8, 30)],
+             "COINBASE:AUSDT": [day(i, 1.0) for i in range(20, 30)], "COINBASE:AUSD": [day(i, 1.03) for i in range(0, 30)]}
+    plan = discover.plan_asset([pair("BINANCE:AUSDT"), pair("GATE:AUSDT"), pair("COINBASE:AUSDT"), pair("COINBASE:AUSD", "USD")], daily)
+    role = {p["symbol"]: p for p in plan["pairs"]}
+    assert role["COINBASE:AUSD"]["role"] == "prefix" and role["COINBASE:AUSD"]["to"] == role["BINANCE:AUSDT"]["from"] == D0 + 6 * DAY
+    assert plan["gap_pct"] == 3.0 and role["GATE:AUSDT"]["role"] == "alternate"
+
+
+def test_a_ticker_used_before_by_another_coin_is_cut_off():
+    old = [day(i, 7.0) for i in range(0, 50)]
+    assert discover.own_start(old + [day(i, 150.0) for i in range(60, 70)]) == D0 + 60 * DAY       # another coin after a hole
+    assert discover.own_start(old + [day(i, 0.07) for i in range(50, 70)]) == D0 + 50 * DAY        # a redenomination
+    assert discover.own_start(old + [day(i, 7.0) for i in range(145, 150)]) == D0 + 145 * DAY      # delisted for months
+    carried = [(D0 + 50 * DAY, 7.0, 900.0, 7.0, 800.0, 1.0)] + [day(i, 800.0) for i in range(51, 70)]
+    assert discover.own_start(old + carried) == D0 + 51 * DAY                                      # the open carries the old price
+    crash = [(D0 + 50 * DAY, 7.0, 7.0, 0.001, 0.001, 1.0)] + [(D0 + i * DAY, 0.001, 0.001, 0.001, 0.001, 1.0) for i in range(51, 70)]
+    assert discover.own_start(old + crash) is None                                                 # a traded collapse is history
+    assert discover.own_start(old + [day(i, 6.0) for i in range(60, 70)]) is None                  # a quiet pair
+    assert discover.own_start(old + [day(50, 0.003)] + [day(i, 7.0) for i in range(51, 70)]) is None   # one bad print
+
+
+def test_a_long_hole_is_kept_when_nobody_else_has_the_days_and_the_coin_was_known():
+    bars = [day(i, 7.0) for i in range(0, 200)] + [day(i, 7.0) for i in range(400, 420)]
+    first = lambda added: discover.plan_asset([pair("HTX:TUSDT")], {"HTX:TUSDT": bars}, added)["pairs"][0]["first"]  # noqa: E731
+    assert first(D0 - 5 * DAY) == D0 and first(D0 + 390 * DAY) == D0 + 400 * DAY
