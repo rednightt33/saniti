@@ -1787,10 +1787,10 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   sekalian, dan nama broker yang tangga tersebut during that period."
 - **Done 2026-12-24 (a study, nothing built):** the rule as tried, its evidence on the user's example and on every stock, and
   what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD617).
-- **Open (pending-decisions register):** UD614 a run of step days in a row (count it, or five sessions at most), UD616 a mark
-  in the Terminal, UD617 the user's check of the list and the design values. Answered: UD615, and the other halves of UD614
-  and UD616.
-- **Trigger and owner:** the user's answers to UD614, UD616 and UD617; the main agent then proposes the definition with its evidence, as
+- **The definition is confirmed (the user 2026-12-24, after the check in the Terminal: "Benar, hitung beruntun"):** the rule of
+  `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
+- **Open (pending-decisions register):** UD616 a mark in the Terminal. Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
+- **Trigger and owner:** the user's go for an execution plan (asked 2026-12-24); the main agent then proposes the definition with its evidence, as
   the user's rules for a proposal ask (root cause is not the case here: the general class, what it covers and does not, how it is
   verified).
 

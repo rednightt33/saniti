@@ -39,9 +39,9 @@ median was high. The stock's normal day does not move with the broker's own regi
 
 ## Not covered, open
 
-- A broker that buys or sells large on most days of the window (a long steep rise) is not found. A run of step days in a row
-  inside a window that is mostly quiet is counted; whether such a run counts, or a step lasts five sessions at most, is the
-  user's (UD614).
+- A run of step days in a row inside a window that is mostly quiet is counted (the user 2026-12-24, after checking the list in
+  the Terminal: "Benar, hitung beruntun"). A broker that buys or sells large on most days of the window (a long steep rise) is
+  not found: fewer than half its days are quiet.
 - The five design values come from one example and the market's distribution; they are parameters.
 - A stock with fewer than 60 sessions has no normal day and is not judged. Negotiated and cash boards are not read.
 - Not tested: whether the figure says anything about later prices.
