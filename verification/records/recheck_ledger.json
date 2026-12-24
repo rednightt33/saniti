@@ -43273,6 +43273,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp159-lengths",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP159",
+   "title": "The lengths of the user's sketch (distances between neighbouring bottoms, hump widths, outer legs) are figures of doubles and triples, with limits derived from the answers",
+   "finding": "To check (gallery R8, the user 2026-12-24: \"panjang A B, Y dan X1 X2 juga diperhatikan, on equal footing with other fingerprint\"): apps/edge-bff/chartpatterns/src/reversal.ts reports, for a triple, every_bottoms_apart (the fewest bars between two neighbouring bottoms, the running last one included), bottoms_apart_ratio and hump_ratio, and for a double and a triple hump_bars (from the first to the last bar between two bottoms whose high reaches the upper half of the hump); the fingerprint carries bottoms_apart_min, hump_bars_min, hump_bars_ratio, first_leg_bars, last_leg_bars. Check that each is computed from bars up to the evaluated bar only (no look-ahead), mirrored rightly for tops, right on a triple with skipped swings, and that the limits dtMinPairBars, dtMinPairRatio, dtMinHumpBars, dtMinHumpRatio refuse exactly at their value; that verification/chart_patterns/reversal_labels.ts and scripts/chart_pattern_limits.py read the same figures; and that with the limits open (1, 0, 0, 0) the engine shows what it showed before.",
+   "errors": [],
+   "fix_commits": [
+    "93493dd"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/reversal.test.ts (a new test of the four limits on made-up triples) and tests/wave.test.ts 22 of 22; the limits', document and generated-file tests; pattern-worker tests/patterns.test.ts 9 of 9; the Terminal's tsc --noEmit 0 errors; on every bar of the 300 stocks Strict shows the same 2,617 patterns with a breakout as the commit before (none different). The look-ahead probe was not run again.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run tests/reversal.test.ts; read spans() and the four checks in reversal.ts against the sketch (A, B the bars between neighbouring bottoms; X1, X2 the humps; Y the outer legs); run the look-ahead probe (verification/chart_patterns/replay.ts --profile v0 --probe) and tests/causal.test.ts on the engine with a limit set (dtMinPairBars 7); compare the shown patterns with the commit before on a sample of stocks with the limits open; check the pattern-worker and the Terminal's I68 still read the patterns (their chart-pattern tests, tsc).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP156; CHART_PATTERNS.md (the double's and the triple's rows, section 6 step 6)",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
