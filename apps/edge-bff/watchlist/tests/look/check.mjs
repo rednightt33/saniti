@@ -48,6 +48,9 @@ for (const theme of ['light', 'dark']) for (const w of [1440, 1280, 1152, 390]) 
   if (!await p.$('table.tbl')) await p.click('[data-act="view"][data-v="table"]');
   await p.waitForSelector('table.tbl.evg'); await p.waitForTimeout(150);
   const t = await table(p), spread = Math.max(...t.gaps) - Math.min(...t.gaps);
+  // a head without a sort stood 1 px higher than the others (found on the beta's data, 2026-12-24)
+  const tops = await p.evaluate(() => { const rg = document.createRange(); return [...document.querySelectorAll('table.tbl thead th')].filter(h => h.textContent.trim()).map(h => { rg.selectNodeContents(h.querySelector('.thb') ?? h.querySelector('.thl') ?? h); const q = [...rg.getClientRects()].filter(x => x.width); return h.querySelector('small') || new Set(q.map(x => Math.round(x.top))).size > 1 ? null : q[0].top }).filter(x => x !== null) });
+  must(tops.length > 3 && Math.max(...tops) - Math.min(...tops) <= .5, `${at}: the one-line heads stand at ${tops.map(x => x.toFixed(1)).join(' ')}`);
   if (w >= 1280) must(spread <= 1, `${at}: gaps ${t.gaps.map(x => x.toFixed(1)).join(' ')}`);
   if (w >= 1152) must(t.scroll <= 0, `${at}: the table scrolls sideways by ${t.scroll} px`);
   must(t.heads.every(x => x <= 2), `${at}: a head on ${Math.max(...t.heads)} lines`);
