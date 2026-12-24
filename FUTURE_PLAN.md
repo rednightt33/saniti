@@ -1664,7 +1664,11 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Isi: 200 filter Screener lama (163 bisa dipakai dengan 872 pilihan tetap, 37 tampil tanpa data) dan 7 filter Radar.
   Tabel lengkap: `verification/screener/PARAMETRIZED_REVIEW.md`; aturan persis: `verification/screener/param_catalog.json`.
 - Terbuka, ditanyakan 2026-12-24 (register "Pending decisions" di EXEC.md):
-  - UD351: go untuk mockup halaman dari katalog ini.
+  - UD351: dijawab 2026-12-24, A: "Buat mockup Screener". Aturan desain dari user pada hari yang sama: "Jangan pakai tampilan
+    screener yang lama karena itu bukan desain Edge. Anggaplah tampilan screener yang lama tidak ada. Feel free untuk buat from
+    scratch menggunakan Edge design agar konsisten dengan page-page lainnya kecuali page screener." Go ini hanya untuk mockup.
+    Mockup dikirim 2026-12-24; kode tanpa data pasar: `verification/screener/param_mockup/`.
+  - UD546: tinjauan user atas mockup itu, sebelum rencana pembangunan ditulis.
   - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
     ya: biaya hitung ulang diukur dulu (belum diukur).
-  - UD353: perbaikan M1026 di Screener lama.
+  - UD353: perbaikan M1028 di Screener lama.
