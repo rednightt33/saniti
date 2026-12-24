@@ -28,6 +28,7 @@ import json
 import os
 import pathlib
 import queue
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -66,13 +67,21 @@ def stitch_status(gap: float | None) -> str:
     return "unchecked" if gap is None else "held" if gap > HOLD_PCT else "flagged" if gap > FLAG_PCT else "ok"
 
 
+CODE = re.compile(r"[A-Z0-9]{1,12}")    # the code of CLASS:CODE (apps/edge-bff/catalog/instrument_codes.json `asset`; migration 006)
+# how an exchange writes its own name (asset_venue_tier.venue_name); one missing here stops the seed, so a page never shows a raw code
+VENUE_NAMES = {"BINANCE": "Binance", "BYBIT": "Bybit", "KUCOIN": "KuCoin", "OKX": "OKX", "GATE": "Gate", "KRAKEN": "Kraken", "BITGET": "Bitget",
+               "MEXC": "MEXC", "HTX": "HTX", "CRYPTOCOM": "Crypto.com", "COINBASE": "Coinbase"}
+
+
 def asset_ids(assets: list[dict], asset_class: str) -> dict[int, str]:
-    """CMC id -> asset_id. The highest ranked coin of a ticker keeps it; the others carry their CMC id."""
+    """CMC id -> asset_id, CLASS:CODE (EXEC-CRYPTO-PAGES D2). The highest ranked coin of a ticker keeps it; a coin whose ticker is
+    taken, or is not 1 to 12 capital letters and digits, carries its CMC id (CRYPTO:CMC38590). symbol keeps the coin's own writing."""
     out, used = {}, set()
     for a in sorted(assets, key=lambda a: a["rank"]):
-        name = f"{asset_class}:{a['symbol'].strip().upper()}"
-        if name in used:
-            name = f"{name}.{a['cmc_id']}"
+        symbol = a["symbol"].strip().upper()
+        name = f"{asset_class}:{symbol}"
+        if name in used or not CODE.fullmatch(symbol):
+            name = f"{asset_class}:CMC{a['cmc_id']}"
         used.add(name)
         out[a["cmc_id"]] = name
     return out
@@ -143,8 +152,8 @@ def seed(conn, manifest: dict) -> None:
         before = {r[0]: r[1:] for r in conn.execute("SELECT cmc_id, asset_key, status FROM asset_catalog WHERE asset_class = %s", (cls,))}
         if not before:
             with conn.cursor() as cur:
-                cur.executemany("INSERT INTO asset_venue_tier VALUES (%s, %s, %s, %s)",
-                                [(cls, v, i + 1, manifest["quotes"][v]) for i, v in enumerate(manifest["tiers"])])
+                cur.executemany("INSERT INTO asset_venue_tier (asset_class, venue, tier_rank, quotes, venue_name) VALUES (%s, %s, %s, %s, %s)",
+                                [(cls, v, i + 1, manifest["quotes"][v], VENUE_NAMES[v]) for i, v in enumerate(manifest["tiers"])])
                 cur.executemany("INSERT INTO crypto_cmc_snapshot VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                                 [(manifest["taken_at"], c["id"], c["cmcRank"], c["symbol"], c["name"], c.get("slug"), c.get("tags") or [],
                                   c["quotes"][0]["price"], c["quotes"][0]["marketCap"], c.get("circulatingSupply"),

@@ -1,0 +1,35 @@
+# asset-publisher: the display files of the asset door (EXEC-CRYPTO-PAGES T1)
+
+Writes the files a page reads for an asset of the asset door (crypto first): daily candles, intraday candles in parts, a
+manifest, the list of assets and their logos. It reads Postgres-Assets with a read-only login and writes under
+`assets/v1/` of the display bucket, in the form of the stock files; the stock files are under `v1/` and no key this job
+can name reaches them (`publisher.py` `Store.key`). The modes, the objects and the parts are described at the top of
+`publisher.py`.
+
+- **What starts it.** A Railway cron, every hour at :35. A run does nothing while a loader runs (the loader's session
+  lock) or when `asset_load_log` has no row newer than the last publication and the catalog did not change. After the
+  daily price cron it publishes that day: about 4,300 candles read and 7 files written for a coin with every timeframe.
+- **A day's run reads little.** A changed part is its published file up to the first changed candle plus the database's
+  candles from there on, counted against the database; a difference reads the whole part.
+- **Nothing breaks when it stops.** Files are named by their content and a manifest is written after its files; a run
+  that stops leaves at most unnamed files, which `cleanup` deletes. The next run does the work again.
+- **The code of an asset** is `asset_catalog.asset_id`, `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`,
+  migration 006). An asset outside the rule, or with a calendar other than `24/7 UTC`, is left out and named in
+  `state.json` `left_out` and the log.
+- **Logos** come from the sources of the asset's class in order (CoinMarketCap, then TradingView for crypto);
+  `logo_first.json` names the assets that try another source first, each with the user's decision.
+
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL` | Postgres-Assets as `asset_publish_login` (role `asset_reader`; made by the loader's step `prepare` from `ASSET_PUBLISH_PASSWORD`) |
+| `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the display bucket |
+| `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup` |
+| `ASSET_PUBLISH_ONLY` | optional, a comma list of asset codes: a trial with those assets only |
+| `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
+| `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
+
+A service with a cron schedule does not run when it is deployed: for a run now, set the mode and use Run Now.
+
+Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:
+`apps/asset-publisher/deploy.sh` (a CLI upload; the user's confirmation first). A trial on real candles:
+`verification/asset_door/publisher_trial/`.

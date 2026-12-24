@@ -2,6 +2,8 @@
 (an empty database of their own); without it they are skipped."""
 import json
 import os
+import pathlib
+import re
 from datetime import datetime, timezone
 
 import psycopg
@@ -81,7 +83,14 @@ def test_expiry_and_ids():
     body = base64.urlsafe_b64encode(json.dumps({"exp": 123}).encode()).decode().rstrip("=")
     assert loader.token_expiry(f"h.{body}.s") == 123 and loader.token_expiry("nonsense") is None and loader.token_expiry(None) is None
     assets = [{"cmc_id": 9, "rank": 2, "symbol": "frax"}, {"cmc_id": 5, "rank": 1, "symbol": "FRAX"}]
-    assert loader.asset_ids(assets, "CRYPTO") == {5: "CRYPTO:FRAX", 9: "CRYPTO:FRAX.9"}
+    assert loader.asset_ids(assets, "CRYPTO") == {5: "CRYPTO:FRAX", 9: "CRYPTO:CMC9"}
+    # EXEC-CRYPTO-PAGES D2: an id is CLASS:CODE, 1 to 12 capital letters and digits; a ticker outside that carries the source's id
+    odd = [{"cmc_id": 38590, "rank": 1, "symbol": "币安人生"}, {"cmc_id": 7, "rank": 2, "symbol": "a.b"}, {"cmc_id": 8, "rank": 3, "symbol": "ABCDEFGHIJKLM"},
+           {"cmc_id": 1, "rank": 4, "symbol": " btc "}]
+    ids = loader.asset_ids(odd, "CRYPTO")
+    assert ids == {38590: "CRYPTO:CMC38590", 7: "CRYPTO:CMC7", 8: "CRYPTO:CMC8", 1: "CRYPTO:BTC"}
+    rule = json.loads((pathlib.Path(__file__).resolve().parents[1] / "edge-bff" / "catalog" / "instrument_codes.json").read_text())["asset"]
+    assert all(re.fullmatch(rule[1:-1], i) for i in ids.values()) and rule.endswith(":" + loader.CODE.pattern + "$")
     assert [loader.stitch_status(x) for x in (None, 1, 3, 51)] == ["unchecked", "ok", "flagged", "held"]
 
 

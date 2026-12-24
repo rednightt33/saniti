@@ -28997,14 +28997,16 @@ Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-
 
 
 
-## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; T0 dibangun di branch `e50faf15`, belum dipasang; langkah lain belum go)
+## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; T0 dibangun di branch `e50faf15`, belum dipasang; go T1 2026-12-24, kode dan tes di branch; langkah lain belum go)
 
 Lanjutan EXEC-ASSET-DOOR (tabel, cron dan harga live 486 koin sudah jalan). Kata user 2026-12-24: "Sekarang saya mau tanya ... apakah kondisi
 existing sudah cukup? ... apakah kita perlu membuat data tambahan lagi, seperti table fitur"; "kalau screener bagaimana, apakah data sekarang
 sudah cukup?"; lalu "Susun rencananya". Sesudah rencana ditulis: "bagaimana screener dan backtest? sudah ready juga? tapi pasti indikator flow dan
 fundamental tidak bisa and thats OK." (Flow dan fundamental tidak dibuat untuk koin: disetujui; Backtest diusulkan sebagai langkah B1.) Atas pertanyaan "dengan Backtest ikut
 sebagai langkah terakhir?" user menjawab "Tanpa Backtest dulu" (2026-12-24): B1 ditunda sampai user memintanya (UD617).
-Go T0 2026-12-24: "UTC ok", jawaban atas "Boleh saya mulai langkah 1, dan jam di chart koin memakai WIB atau UTC?". Persetujuan menulis rencana bukan perintah jalan. Kode yang dibaca: `origin/main` `52da14b7`.
+Go T0 2026-12-24: "UTC ok", jawaban atas "Boleh saya mulai langkah 1, dan jam di chart koin memakai WIB atau UTC?".
+Go T1 2026-12-24: "Go langkah 2", jawaban atas "Boleh saya lanjut membangun langkah 2 di branch, tanpa pemasangan?" (kode dan tes di branch; layanan baru di
+Railway, login database dan setiap pemasangan ditanyakan terpisah). Persetujuan menulis rencana bukan perintah jalan. Kode yang dibaca: `origin/main` `52da14b7`.
 
 **Jawaban atas pertanyaan itu.** Tabel fitur tidak perlu: Terminal dan Screener menghitung indikator dari candle, dengan rumus yang sama
 (`apps/edge-bff/terminal/src/calc/indicators.ts`). Yang belum ada adalah jalannya: file yang dibaca halaman, harga live dari Redis-Assets, dan

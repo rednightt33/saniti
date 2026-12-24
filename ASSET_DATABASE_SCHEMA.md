@@ -5,17 +5,19 @@ F2"). A PostgreSQL of its own on Railway, apart from the IDX database (UD553); `
 is written by hand from `database/asset_migrations/` (the source of the exact types and constraints).
 
 - Service `Postgres-Assets`, private network only (`postgres-assets.railway.internal`), 2 GB memory, 50 GB volume.
-- Roles without login: `asset_loader` (writes), `asset_reader` (reads; login `asset_live_login` for asset-redis-worker). The loader connects with the service's own
+- Roles without login: `asset_loader` (writes), `asset_reader` (reads; logins `asset_live_login` for asset-redis-worker and
+  `asset_publish_login` for asset-publisher, EXEC-CRYPTO-PAGES T1: made by the loader's step `prepare` once its password is set). The loader connects with the service's own
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
-- Its one reader is asset-redis-worker (the coin list and the daily check); no terminal-api, page or AI connection exists.
+- Its readers are asset-redis-worker (the coin list and the daily check) and asset-publisher (the display files under `assets/v1/` of the
+  display bucket; code on the branch, not deployed). No terminal-api, page or AI connection exists.
 
 ## Tables
 
 | Table | One row is | What it holds |
 |---|---|---|
-| `asset_catalog` | an asset | `asset_id` (`CRYPTO:BTC`), name, categories, status `active` or `skipped` with the reason |
-| `asset_venue_tier` | an exchange of a class | the order of the exchanges and their accepted quote currencies, in order |
+| `asset_catalog` | an asset | `asset_id` (`CRYPTO:BTC`), symbol, name, categories, status `active` or `skipped` with the reason |
+| `asset_venue_tier` | an exchange of a class | the order of the exchanges, their accepted quote currencies in order, and `venue_name`, the exchange's name as it writes it (migration 006) |
 | `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there |
 | `crypto_cmc_snapshot` | a coin of a snapshot | the CoinMarketCap top 600 as read on 2026-12-24 |
 | `asset_price` | a closed candle | OHLCV per asset and timeframe, with its exchange pair |
@@ -32,6 +34,10 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 
 ## Rules a reader must know
 
+- **The code of an asset** (migration 006, EXEC-CRYPTO-PAGES D2; written, not applied yet): `asset_id` is `CLASS:CODE`, the class 2 to 12 and the code
+  1 to 12 capital letters and digits (`apps/edge-bff/catalog/instrument_codes.json` `asset`; CHECK `asset_catalog_asset_id_code`). The code is the
+  symbol when it fits and no higher ranked asset of the class holds it, else the source's id: `CRYPTO:CMC38590` for a symbol in another script,
+  `CRYPTO:CMC6953` for the second coin named FRAX. `symbol` keeps the asset's own writing. It is the asset's name in a file, a URL and a page.
 - **Time:** `bar_time` is the open of the candle in UTC. A crypto day is 00:00 to 24:00 UTC. Only closed candles are stored.
 - **Timeframes:** 5m, 15m, 30m, 1h, 4h and 1D come from the source; 1W (from Monday) and 1M are built from 1D (UD551 A).
 - **Depth:** TradingView gives about 21,000 5m candles (2.5 months), 15m from 2026-05, 30m from 2025-01, 1h from 2024-01, 4h
@@ -58,5 +64,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; `20261224_006_asset_code_and_venue_name.sql` waits for the
+user's go). Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

@@ -22,7 +22,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
 | `quality` | counts bars per class, timeframe and day |
 | `report` | one verdict per asset (PASS, NOTE, FAIL) in the log |
-| `prepare` | as the owner, before `daily`: next year's 5m partition, the logins of the Telegram buttons and of the live worker |
+| `prepare` | as the owner, before `daily`: next year's 5m partition, the logins of the Telegram buttons, of the live worker and of asset-publisher (each once its password variable is set) |
 | `daily` | the closed candles since the last stored one, for every active asset (below) |
 
 After its steps every run (the daily cron's too) drops the page cache it filled, `evict_file_cache()` of migration 004: twice, 75 s apart,
@@ -48,6 +48,8 @@ Moving a coin to another exchange (UD565): give it its new pairs and `moved_from
 `move,derive,quality,report` with a token. A coin whose series fail, or whose history would get shorter, keeps what it has (`kept` in `move_end`).
 
 Adding coins or another class: change the lists in `discover.py`, run it, commit the manifest, then run `seed,backfill,derive,quality,report`.
+An asset's id is `CLASS:CODE` (`loader.asset_ids`, migration 006): the ticker when it is 1 to 12 capital letters and digits and no higher
+ranked coin holds it, else `CMC<id>`. A new exchange needs its name in `loader.VENUE_NAMES`, or the seed stops.
 
 ## The older history (`archive`, UD567)
 

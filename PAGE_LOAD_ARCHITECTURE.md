@@ -314,6 +314,15 @@ recent part, the full build, a new year), not with every new session of 861 stoc
 five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
 count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
 
+An asset's intraday candles in parts (EXEC-CRYPTO-PAGES T1, `apps/asset-publisher/publisher.py`, 2026-12-24; written to the
+branch, no page reads them yet: step T2). A coin trades every hour of every day, so BTC's 5m history is 974,789 candles
+(19 MB gzip) where a stock's is about 7,400. Each timeframe is cut at calendar months into blocks of at most 10,000
+candles (5m a month, 15m three, 30m six, 1h a year, 4h four years). The manifest names the block of the newest candle as
+`files.current` and the one before it as `files.archive`, a stock's two names, so an opening chart reads between one and
+two blocks (about 15,000 candles and 350 KB for BTC); the blocks before them are listed under `older` and are read only
+when a chart asks for them. A closed block's file never changes, so a day's publication writes the current blocks only.
+Measured: `verification/asset_door/publisher_trial/README.md`.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
