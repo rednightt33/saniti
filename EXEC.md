@@ -29099,7 +29099,13 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
     0 angka berbeda antara kode lama dan baru. Yang ke-68, I67, membaca timeframe lain lewat pemuatnya sendiri; rumus SMI-nya ikut diuji lewat I64.
   - Uji skala harga: setiap indikator memberi jawaban yang sama untuk pasar yang sama dalam dua satuan harga (selisih 2^40). Kode lama gagal di 22 dari 67.
   - Pita Bollinger PEPE tidak lagi rata; BTC dan ZIL tidak berubah.
-  - Tes Terminal 2.229 lulus; tes worker Backtest, Screener, alert dan pattern lulus; kedua daftar dibangun ulang.
+  - Tes: Terminal 2.229 lulus; worker Backtest, Screener, alert, pattern dan mesin pola 696 lulus; halaman Screener 2.086 dan bundelnya 35; halaman Backtest
+    146 dan bundelnya 6; hasil beku Screener (`golden-grammar`) tidak berubah. Kedua daftar dibangun ulang: hanya nomor versi yang berubah.
+  - Yang gagal di mesin uji sesi ini dan bukan karena perubahan ini: tiga tes batas memori (`backtest-worker` `server.test.ts` M463, `screener-worker`
+    `heap.test.ts` dua tes) gagal sama persis pada kode sebelum perubahan; `screener-worker` `refresh.test.ts` sekali putus sambungan saat mesin penuh,
+    lulus dua kali saat diulang. Penunjuk baris `SCREENER_ONBOARDING.md` ke `indicators.ts` bergeser 15 baris dan sudah dibetulkan.
+  - Pemeriksaan daftar Screener (`build-screener-registry.mjs --check`, batas tes 25 menit): "is current" pada kode baru dalam 22 menit 49 detik; kode
+    lama, dijalankan berdampingan di mesin yang sama, 21 menit 59 detik. Lamanya bukan dari perubahan ini, tetapi jaraknya ke batas tipis di mesin ini.
 - **Yang tidak dicakup** (rinci di ERRORS M1097): harga IDX di bawah 1 dalam riwayat hasil penyesuaian (belum dihitung ada atau tidak); ambang MFI untuk pasar
   yang nilainya dihitung dalam satuan bernilai besar; teks nilai indikator dan desimal harga 1 ke atas (baris T2); aturan 35 % (baris S2 dan B1).
 - **Saat dipasang nanti:** `registry_version` Backtest berubah (seperti setiap perubahan file rumus), dan screener-worker, alert-worker, pattern-worker serta
