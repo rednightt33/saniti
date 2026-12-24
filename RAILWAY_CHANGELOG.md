@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-24 — `main` `379058003` -> `1d7e2e18d`: the faster Stockbit round on `main` (EXEC-STOCKBIT-DAILY-SPEED), no service in its watch paths
+
+- **Why:** the user 2026-12-24: "Dorong ke main" (UD590). stockbit-updater is uploaded from the command line and already ran
+  this code (`52272a02`, commit `4d61ea535`; only the ids in comments differ); an upload from `main` would have brought the
+  old path back.
+- **What moved (fast-forward, 79 files):** `apps/stockbit-updater`, `scripts/backfill_index_features.py`,
+  `scripts/backfill_index_entities.py`, their tests, the migrations 20261215_010, _020 and _030 (applied since 2026-12-15),
+  evidence and records.
+- **Read back 09:24 UTC:** the 19 GitHub-connected services each made a SKIPPED deployment for `1d7e2e18d`; the beta, the live
+  site and `live` unchanged; no other deployment started.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
 
 - **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push
