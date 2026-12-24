@@ -18,14 +18,20 @@ How a limit is derived, the same for each (a limit passes a figure at or above i
   It loosens only when SUPPORT accepted gallery pictures or more lie past the starting value: one early picture (W1 w04)
   had moved the wedge's narrowing from 20% to 2%, and channels no gallery had ever shown came through (I1: 7 of 24
   "lebih ke channel", CP132). The user's own cases always count.
-- Strict: keeps STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in Strict
-  what the ninety-percent rule had dropped): it never refuses a picture the user accepted and refuses beyond the furthest
-  one, never looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose.
-- An unsure answer counts against a picture in Strict only (the user 2026-12-24 on gallery R8, CP159: "Strict tolak
-  ragu"; 14 of its 24 triples were answered unsure and none refused, so no limit could form): a limit with no refusal
-  beyond it moves to the furthest accepted picture when SUPPORT unsure pictures or more, which no other limit of Strict
-  refuses, lie beyond that picture. The limit with the most such pictures moves first and the count is taken again, so a
-  picture one limit explains moves no other. Loose is derived without the unsure answers. Doubles and triples only
+- Strict: starts from STRICT_KEEP of the Y that Loose keeps (all of them since gallery R4, where the user accepted in
+  Strict what a ninety-percent rule on every limit had dropped): each limit at the furthest accepted picture, never
+  looser than Loose; with fewer than MIN_Y_STRICT such Y it equals Loose. Then the majority rule below.
+- Strict follows the majority where the answers are mixed (the user 2026-12-24, CP164: "Aturan mayoritas"; before it
+  CP159, gallery R8: "Strict tolak ragu"). An unsure answer counts against a picture in Strict only. A limit of Strict
+  moves in to an accepted picture when that takes out at least SUPPORT more pictures answered unsure or refused than
+  accepted ones, counted over what every limit of Strict shows at that moment. The moves that lose no accepted picture
+  come first (CP159: to the furthest accepted one), so what lies beyond every accepted picture never pays for a cut
+  among them (the last leg: four pictures out for nothing at 2 bars, then five against three at 3: no move). Then, of
+  the moves that lose some, the one with the largest margin, the limit's own best split (of equal ones the fewest
+  accepted lost). The count is taken again after each move, so a picture one limit explains moves no other. Why: where
+  the user's eye is mixed at the far end of a figure, one accepted picture pinned the limit whatever stood beside it
+  (the band after gallery R10, the neckline's two points on R11: ERRORS M1022). Loose is derived without the unsure
+  answers and keeps its own split, so every accepted picture Strict gives up stays in Loose. Doubles and triples only
   (UNSURE): the wedge is at the user's checkpoint (CP153) and the continuation on hold.
 - The user's own screenshot cases (kind "case", answer Y) pass both profiles whatever the split says; a reading the user
   rejected on their own screenshot (a case answered N, O or P, e.g. a triple where they drew a double) is refused, by
@@ -234,26 +240,29 @@ def derive(items):
             if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
                 t = min(t, c[lim[1]]) if lim[2] == 'min' else max(t, c[lim[1]])
         strict[lim[0]] = rounded(lim, t)
-    while doubt:                                # an unsure answer counts against a picture in Strict (the header)
+    while UNSURE:                               # Strict follows the majority where the answers are mixed (the header)
         best = None
+        pool = [u for u in items + doubt if all(passes(u, l, strict[l[0]]) for l in LIMITS)]    # what Strict shows now
         for lim in LIMITS:
-            ys = [i[lim[1]] for i in kept if applies(i, lim)]
-            if len(ys) < MIN_Y_STRICT:
+            if sum(1 for i in kept if applies(i, lim)) < MIN_Y_STRICT:
                 continue
-            q = min(ys) if lim[2] == 'min' else max(ys)
-            for c in items:                     # the user's cases pass
+            case = None                         # the user's cases pass
+            for c in items:
                 if c['kind'] == 'case' and c['answer'] == 'Y' and applies(c, lim):
-                    q = looser(lim, q, c[lim[1]])
-            q = rounded(lim, q)
-            if tighter(lim, strict[lim[0]], q) == strict[lim[0]]:
-                continue                        # the limit stands there already, or tighter
-            beyond = sum(1 for u in doubt if applies(u, lim) and not passes(u, lim, q) and all(passes(u, l, strict[l[0]]) for l in LIMITS))
-            if beyond >= SUPPORT and (best is None or beyond > best[0]):
-                best = (beyond, lim, q)
+                    case = c[lim[1]] if case is None else looser(lim, case, c[lim[1]])
+            for v in sorted({i[lim[1]] for i in pool if i['answer'] == 'Y' and applies(i, lim)}):   # a limit stands at an accepted picture
+                q = rounded(lim, v if case is None else looser(lim, v, case))
+                if tighter(lim, strict[lim[0]], q) == strict[lim[0]]:
+                    continue                    # the limit stands there already, or tighter
+                gone = [u['answer'] for u in pool if applies(u, lim) and not passes(u, lim, q)]
+                lost, out = sum(1 for a in gone if a == 'Y'), sum(1 for a in gone if a in REFUSE or a in UNSURE)
+                if out - lost >= SUPPORT and (best is None or (lost == 0, out - lost, -lost) > best[0]):
+                    best = ((lost == 0, out - lost, -lost), lim, q, out, lost)
         if best is None:
             break
         strict[best[1][0]] = best[2]
-        evidence.setdefault(best[1][0], {})['unsure_out'] = best[0]
+        e = evidence.setdefault(best[1][0], {})
+        e['majority'] = (e.get('majority', (0, 0))[0] + best[3], e.get('majority', (0, 0))[1] + best[4])
     return strict, loose, evidence, len(kept)
 
 
@@ -329,7 +338,7 @@ def block(name, title, items, limits, refuse, base, more=None, notes=()):
         e = ev.get(lim[0], {})
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
                      + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '')
-                     + (f'; Strict moved to the furthest accepted picture by {e["unsure_out"]} unsure pictures beyond it' if 'unsure_out' in e else '') + '.')
+                     + (f'; Strict moved in by the majority: {e["majority"][0]} unsure or refused pictures beyond it, {e["majority"][1]} accepted' if 'majority' in e else '') + '.')
     lines += [f'   {x}' for x in notes]
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in {**d, **(more or {})}.items()) + ' }'
@@ -408,7 +417,7 @@ def render(items, witems=None, aitems=None):
         e = ev.get(lim[0], {})
         lines.append(f'   {lim[0]} ({lim[5]}): Strict {strict[lim[0]]}, Loose {loose[lim[0]]}; Y {e.get("y", 0)}, kept {e.get("y_kept", 0)}; refusals {e.get("refused", 0)}, refused here {e.get("refused_out", 0)}'
                      + (f'; moved to refuse {e["by_case"]}' if 'by_case' in e else '')
-                     + (f'; Strict moved to the furthest accepted picture by {e["unsure_out"]} unsure pictures beyond it' if 'unsure_out' in e else '') + '.')
+                     + (f'; Strict moved in by the majority: {e["majority"][0]} unsure or refused pictures beyond it, {e["majority"][1]} accepted' if 'majority' in e else '') + '.')
     lines[-1] += ' */'
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     lines += ['export const REVERSAL_DT_LIMITS = {', f'  strict: {fmt(strict)},', f'  loose: {fmt(loose)},', '} as const;']

@@ -5,23 +5,23 @@
    minSeparation (bars between the last two tops or bottoms): Strict 12, Loose 11; Y 119, kept 117; refusals 19, refused here 7.
    maxLastPast (the last top or bottom past the ones before (share of the height)): Strict 0.215, Loose 0.222; Y 117, kept 117; refusals 15, refused here 3.
    maxLastShort (the last top or bottom short of the ones before (share of the height)): Strict 0.225, Loose 0.25; Y 117, kept 117; refusals 12, refused here 0.
-   necklineTol (a triple's two neckline highs apart (share of the height)): Strict 0.334, Loose 0.4; Y 39, kept 39; refusals 8, refused here 0.
+   necklineTol (a triple's two neckline highs apart (share of the height)): Strict 0.308, Loose 0.4; Y 39, kept 39; refusals 8, refused here 0; Strict moved in by the majority: 7 unsure or refused pictures beyond it, 3 accepted.
    extremumTol (a triple's middle bottom apart from the first or the last (share of the height)): Strict 0.179, Loose 0.25; Y 39, kept 39; refusals 8, refused here 0.
    dtMinPriorTrend (the move into the pattern (heights)): Strict 0.625, Loose 0.625; Y 117, kept 117; refusals 12, refused here 0.
    dtMinHeightAtr (the height (ATR)): Strict 3.032, Loose 3.0; Y 117, kept 117; refusals 12, refused here 0.
    dtMaxFormationBars (bars from the first top or bottom to the breakout): Strict 172, Loose 250; Y 117, kept 117; refusals 12, refused here 0.
    dtMaxWaitBars (bars from the last top or bottom to the breakout): Strict 79, Loose 83; Y 117, kept 117; refusals 15, refused here 3.
    dtMinLegAB (bars from the first bottom to the first neckline high (A to B)): Strict 1, Loose 1; Y 117, kept 117; refusals 12, refused here 0.
-   dtMinLegBC (bars from the last neckline high to the last bottom (B to C)): Strict 2, Loose 1; Y 117, kept 117; refusals 12, refused here 0; Strict moved to the furthest accepted picture by 4 unsure pictures beyond it.
+   dtMinLegBC (bars from the last neckline high to the last bottom (B to C)): Strict 2, Loose 1; Y 117, kept 117; refusals 12, refused here 0; Strict moved in by the majority: 4 unsure or refused pictures beyond it, 0 accepted.
    dtMinLegRatio (the shorter of the first and the last leg against the longer): Strict 0.105, Loose 0.098; Y 117, kept 117; refusals 14, refused here 2.
    dtMaxLastLegAtr (bars of the last leg for each ATR of height): Strict 14.567, Loose 15.404; Y 117, kept 117; refusals 13, refused here 1.
-   dtMinPairBars (a triple's closest two neighbouring tops or bottoms (bars)): Strict 1, Loose 1; Y 39, kept 39; refusals 8, refused here 0.
+   dtMinPairBars (a triple's closest two neighbouring tops or bottoms (bars)): Strict 11, Loose 1; Y 39, kept 39; refusals 8, refused here 0; Strict moved in by the majority: 6 unsure or refused pictures beyond it, 3 accepted.
    dtMinPairRatio (a triple's shorter distance between neighbouring tops or bottoms against the longer): Strict 0.222, Loose 0.212; Y 39, kept 39; refusals 10, refused here 2.
    dtMinHumpBars (the narrowest hump between two tops or bottoms (bars across its upper half)): Strict 0, Loose 0; Y 117, kept 117; refusals 12, refused here 0.
    dtMinHumpRatio (a triple's narrower hump against the wider): Strict 0.0, Loose 0.0; Y 39, kept 39; refusals 8, refused here 0.
    dtMaxBand (a triple's three tops or bottoms, the highest against the lowest (share of the height)): Strict 0.179, Loose 0.181; Y 42, kept 39; refusals 15, refused here 7. */
 export const REVERSAL_DT_LIMITS = {
-  strict: { minSeparation: 12, maxLastPast: 0.215, maxLastShort: 0.225, necklineTol: 0.334, extremumTol: 0.179, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 172, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 2, dtMinLegRatio: 0.105, dtMaxLastLegAtr: 14.567, dtMinPairBars: 1, dtMinPairRatio: 0.222, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.179 },
+  strict: { minSeparation: 12, maxLastPast: 0.215, maxLastShort: 0.225, necklineTol: 0.308, extremumTol: 0.179, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 172, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 2, dtMinLegRatio: 0.105, dtMaxLastLegAtr: 14.567, dtMinPairBars: 11, dtMinPairRatio: 0.222, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.179 },
   loose: { minSeparation: 11, maxLastPast: 0.222, maxLastShort: 0.25, necklineTol: 0.4, extremumTol: 0.25, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.0, dtMaxFormationBars: 250, dtMaxWaitBars: 83, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.098, dtMaxLastLegAtr: 15.404, dtMinPairBars: 1, dtMinPairRatio: 0.212, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.181 },
 } as const;
 /* The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1). Answers read: E 2, G 1, N 14, O 9, Y 274; Y kept by Loose: 267.

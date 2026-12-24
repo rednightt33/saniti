@@ -91,3 +91,7 @@ R11 r01=Y r02=Y r03=L r04=R r05=R r06=Y r07=Y r08=Y r09=Y r10=Y r11=Y r12=N r13=
 # 0.164 to 0.25. necklineTol stays 0.334 and 0.4: the neckline difference of r03 (0.333), r04 (0.321) and r13 (0.319) is
 # that of accepted triples (R10 r19 and R11 r11 0.333, R11 r24 0.324, R7 r14 0.313, R11 r01 0.308), and Strict never
 # refuses an accepted picture (asked: CP164).
+# CP164 answered 2026-12-24: "Aturan mayoritas". Strict follows the majority where the answers are mixed
+# (scripts/chart_pattern_limits.py): necklineTol 0.334 to 0.308 in Strict (out: R8 r01, r16, R9 r03, r11, R11 r03, r04,
+# r15; accepted given up: R7 r14, R10 r19, R11 r24) and dtMinPairBars 1 to 11 (out: R8 r03, r07, r13, R10 r06, r17,
+# R11 r12; given up: R8 r10, r12, R11 r14). Loose unchanged.

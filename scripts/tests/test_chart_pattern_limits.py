@@ -86,6 +86,32 @@ def test_an_unsure_answer_counts_against_a_picture_in_strict_only():
         L.family(*saved)
 
 
+def test_strict_follows_the_majority_where_the_answers_are_mixed():
+    """CP164 (the user 2026-12-24: "Aturan mayoritas"): Strict gives up accepted pictures when at least SUPPORT more
+    unsure or refused ones go with them; what lies beyond every accepted picture never pays for a cut among them; the
+    user's screenshot cases pass; Loose and a family without the rule keep every accepted picture"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    lim = ('dtMinPairBars', 'pair_min', 'min', True, None, '')
+    saved = (L.LIMITS, L.REFUSE, L.BASE, L.UNSURE)
+    try:
+        item = lambda answer, v, kind='gallery': {'answer': answer, 'kind': kind, 'type': 'triple_top', 'source': '', 'pair_min': v}
+        def limits(accepted_low, unsure_at, unsure=('R',), cases=()):
+            L.family([lim], {'N'}, {'strict': {'dtMinPairBars': 1}, 'loose': {'dtMinPairBars': 1}}, unsure)
+            strict, loose, _, _ = L.derive([item('Y', 12) for _ in range(16)] + [item('Y', 7) for _ in range(accepted_low)]
+                                           + [item('R', v) for v in unsure_at] + [item('Y', v, 'case') for v in cases])
+            return strict['dtMinPairBars'], loose['dtMinPairBars']
+        assert limits(1, [9] * (L.SUPPORT + 1)) == (12, 1)              # one accepted lost for SUPPORT + 1 unsure
+        assert limits(1, [9] * (L.SUPPORT + 1), ()) == (1, 1)           # a family without the rule
+        assert limits(1, [9] * L.SUPPORT) == (1, 1)                     # a margin under SUPPORT moves nothing
+        assert limits(2, [5] * (L.SUPPORT + 1) + [9] * L.SUPPORT) == (7, 1)     # the free move first; the rest is 3 against 2
+        assert limits(2, [5] * (L.SUPPORT + 1) + [9] * (L.SUPPORT + 2)) == (12, 1)
+        assert limits(1, [9] * (L.SUPPORT + 1), cases=[8]) == (1, 1)    # the user's case at 8 holds the limit: nothing to gain at 8
+        assert limits(1, [6] * (L.SUPPORT + 1), cases=[8]) == (7, 1)    # beyond every accepted picture: out for nothing, the case untouched
+    finally:
+        L.family(*saved)
+
+
 def test_the_share_that_counts_as_empty_is_the_one_that_parts_the_answers():
     """M1015, CP136: at 0.20 a refused picture passes among the accepted, at 0.30 it stands apart"""
     sys.path.insert(0, str(ROOT / 'scripts'))
