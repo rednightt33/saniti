@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 198 item
+## Fitur baru menunggu cek pertama: 200 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -223,6 +223,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp164-majority` | Strict follows the majority where the answers are mixed (doubles and triples): a triple's neckline points within 0.308 of the height, its closest pair 11 bars | `6f82757` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp165-final-gallery` | A gallery of the final test period for doubles and triples (F1) whose answers never set a limit | `a6f01a9` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp167-second-way` | A triple top or bottom passes by a second set of derived limits (small or tight after a large move); answers on pictures another judge chose set that second way only | `3e5d8677` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
 
 ## Menunggu uji ulang: 856 item
 
@@ -2689,9 +2691,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 198 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 200 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1615** |
+| **Total** | | **1617** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

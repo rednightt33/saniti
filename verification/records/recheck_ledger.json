@@ -43485,6 +43485,60 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp167-second-way",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP167",
+   "title": "A triple top or bottom passes by a second set of derived limits (small or tight after a large move); answers on pictures another judge chose set that second way only",
+   "finding": "To check (the user 2026-12-24, CP167: \"Terkuat (8 gambar) ini sebenernya valid, kalau diliat di lower TF... cara how you detect it ini saja yang ditambahkan on top of existing engine yang tadi sudah di uji di branch\"): (1) reversal.ts reports a triple when every derived limit of the profile passes or every limit of config.reversal.tripleSecond; the checks of a reported triple state the limits of the way it passed by; a double and a head and shoulders never read the second set; with tripleSecond null the engine reports exactly what it did before; a candidate lives by the looser of its ways' ending limits and the way that ends sooner states its own check (formation_bars, wait_bars, last_bottom_not_past). (2) chart_pattern_limits.py derives the profiles' limits from the labels without `via` only (ERRORS M1024), fails on an unknown `via`, and derives REVERSAL_TRIPLE_SECOND from every answered triple the first Strict limits refuse, by the same rules, each limit starting from its value in force; both profiles carry the one set. (3) The first limits are unchanged against the commit before. (4) Look-ahead: the second way reads only bars up to the bar it judges, like the first.",
+   "errors": [
+    "M1024"
+   ],
+   "fix_commits": [
+    "3e5d8677"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: apps/edge-bff/chartpatterns tests/reversal.test.ts 17 of 17 (a new test of the second way on fixed limits: the limits stated, a smaller move refused, a first-way triple identical with and without, the ending limits, a double, configProblems); scripts/tests/test_chart_pattern_limits.py 9 (a picture chosen another way sets the second way only; unknown via stops the script); chart_pattern_limits.py --check; test_chart_patterns_doc.py, test_generated_files.py; the Terminal's four chart-pattern test files 82 of 82; type checks of the engine, the Terminal and the Pattern Scan page; on real prices (scratch) the 48 pictures of R12 and R13 scanned with and without the second way and the user's eight screenshot cases read the same both ways. Not run: the look-ahead gate, the whole suites, the whole-set counts (held to the close on the user's order).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the engine's reversal tests and scripts/tests/test_chart_pattern_limits.py; read gates(), propose() and over() of reversal.ts for a path where a double, a head and shoulders or a first-way triple reads tripleSecond, and for a check stated with the limit of a way other than the one that judged; scan a few stocks with tripleSecond null and with it and confirm every pattern of the first scan is in the second with the same checks (hidden under another reading only by the engine's own order); run apps/backtest-worker/tests/lookahead.test.ts on the pattern conditions; rebuild the labels and run chart_pattern_limits.py without --write: no diff; recompute the region and the second set from labels/reversal.json by hand for two limits.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP167, CP168; ERRORS M1024, M1025; CHART_PATTERNS.md pattern table (triple_bottom) and section 6 step 6; apps/edge-bff/chartpatterns/src/reversal.ts, config.ts, calibration.ts; scripts/chart_pattern_limits.py triple_second",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp170-lower-tf",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP170",
+   "title": "A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row",
+   "finding": "To check (the user 2026-12-24, CP170: \"yg baru terdetect triple top pake cara barusan result ini masuk ke lower TF ya\"): reversal.ts marks sets flags.lowerTimeframe on a confirmed triple top or bottom that passes only by the second way, and on no first-way triple, double or head and shoulders; the mark refuses nothing and does not change which pattern is shown. The Pattern Scan page shows the tag Lower TF on such a row, in the table and under the chart, with a sentence built from the row (model.ts lowerTfNote: a box by its bars, any other pattern by its own name; ERRORS M1026): a box's sentence is as before, a continuation no longer reads as a box.",
+   "errors": [
+    "M1026"
+   ],
+   "fix_commits": [
+    "2cb06ec6"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the engine's reversal tests 17 of 17 (the mark on the second-way triple only); apps/edge-bff/pattern_scan tests/model.test.ts 39 (two new: the sentence for a box, a triple top, a triple bottom, a continuation; the table's tag); apps/pattern-worker tests/patterns.test.ts 9; the Terminal's four chart-pattern test files 82; type checks of the engine, the page and the Terminal 0 errors. Not run: the page's look check (tests/look/check.mjs) and whole suite.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the three test files named; on the Pattern Scan fixture give one triple_top row lower_tf true and run the page's look check at the design system's widths: the tag in the table (the two-line cell) and the line under the chart fit, no clipped text, the tooltip reads for a triple; confirm on a real scan (pattern-worker local) that a second-way triple's row has lower_tf true and a first-way triple's false; read every other place a page words lower_tf (search, filters, alerts, the Terminal's I68).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP170; ERRORS M1026; CHART_PATTERNS.md section 5; verification/pattern_scan/CONTRACT.md; apps/edge-bff/pattern_scan/src/model.ts lowerTfNote",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
