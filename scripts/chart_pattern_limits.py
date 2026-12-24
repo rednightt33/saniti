@@ -367,8 +367,9 @@ BASE_P = {p: {'minCorrPole': 0} for p in ('strict', 'loose')}
 
 
 def pullback_items(doc):
-    """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases"""
-    out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] for i in g['items'] if i['pole_reader'] in READERS_P]
+    """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases. A
+    gallery marked `held` (with the reason and the register row that releases it) sets no limit yet"""
+    out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] if not g.get('held') for i in g['items'] if i['pole_reader'] in READERS_P]
     return out + [{**c, 'kind': 'case', 'type': 'continuation'} for c in doc['cases']]
 
 
