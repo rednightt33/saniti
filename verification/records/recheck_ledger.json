@@ -48754,7 +48754,7 @@
    "runs_on": "none",
    "author_test": "",
    "status": "open",
-   "open_row": "EXEC.md register UD615",
+   "open_row": "EXEC.md register UD615 (B: words only; the counting stays)",
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
@@ -49564,6 +49564,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/UD615-own-days",
+   "finding_id": "UD615",
+   "title": "5D, 1M and 3M returns say they count the stock's own trading days",
+   "errors": [
+    "M1110"
+   ],
+   "finding": "Check: Overview Top Movers and map on 5D and 1M, the Leaderboard's return columns and f4, the Watchlist's 1M, Return 5D and 3M: the words are there, whole at every width, and absent on 1D and Custom; the figures did not change.",
+   "fix_note": "shared/own-days.ts",
+   "author_test": "By its author only: overview/tests/own-days.test.ts; nine widths on the beta's data.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "fix_commits": [
+    "3978a9560"
+   ],
+   "evidence": "ERRORS M1110"
   }
  ]
 }

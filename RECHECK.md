@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 220 item
+## Fitur baru menunggu cek pertama: 221 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -245,6 +245,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D28-badge-lock` | A click keeps a band candle's distance label (UD610 A) | `482be09ed` | beta |
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | beta |
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | beta |
+| Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | branch |
 
 ## Menunggu uji ulang: 1025 item
 
@@ -3132,9 +3133,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 133 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 220 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 221 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1840** |
+| **Total** | | **1841** |
 
 Dari 133 baris `open`, 66 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

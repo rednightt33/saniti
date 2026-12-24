@@ -1145,10 +1145,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1107 | Backtest and Screener: the lenient luck test, no trades shown as zero, conditions that hid half their settings, a ghost sort key (found by a checker, 2026-12-24) | KS-31, KS-14, KS-21, KS-35, KS-11, KS-01 |
 | M1108 | Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, a kept view that came back different (found by a checker, 2026-12-24) | KS-04, KS-10, KS-08, KS-21 |
 | M1109 | The candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found by a checker, 2026-12-24) | KS-13 |
-| M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (open) (found by a checker, 2026-12-24) | KS-21, KS-19 |
+| M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (kept by the user, the words added) (found by a checker, 2026-12-24) | KS-21, KS-19 |
 | M1111 | PRDA's share count divided by its split ratio instead of multiplied (open) (found by a checker, 2026-12-24) | KS-19 |
 | M1112 | 21 funds count in the Radar's Broad and Liquid cuts (open) (found by a checker, 2026-12-24) | KS-19 |
-| M1113 | The list "IHSG" lacks 274 listed stocks (open) (found by a checker, 2026-12-24) | KS-19 |
+| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24; open) | KS-19 |
 | M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
 | M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
 

@@ -22841,12 +22841,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   231-265 → 152 ms; Pattern Scan's frame 31-42 → 17 ms; a switch to 5M 390-447 → 247-303 ms.
 - **Checked:** `bars_once.test.ts`, `test_workspace_tabs_browser.py`, the pages' look checks. **Not covered:** a timeframe switch still builds the whole chart (A1-F4, PAGE_PERFORMANCE.md section 5).
 
-### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; open: asked, UD615)
+### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; kept by the user's choice, UD615 B; the words added in `3978a9560`, on the branch; tested by its author only)
 
 - **Symptom:** Overview, Top Movers 1M: TRUK +333.10%, BIKE +168.80%, IDEA +145.87%; Sector Analysis shows IDEA +37.1% and no figure for the other two. The Leaderboard and the Watchlist show the Overview's figures.
 - **Verified cause:** the Overview reads Feature 01 `return_5d_pct` and `return_20d_pct`, which count the stock's own trading days; TRUK's 20th day back is 18 September. The Sector page and the Custom ranges count the market's sessions.
 - **General class (KS-21):** one name for two countings. Every page that reads a return of Feature 01 has it; every figure over "own 20 days" (average value) is meant so and is not of the class.
-- **Proposed solution (permanent):** the pages' 5D, 1M and longer count the market's sessions, and are empty when the stock has no close there; made in the publisher, where the pages' files are written, so every page has one figure. It reaches the live site too (one publisher).
+- **The user's choice (2026-12-24, "1 2 B"):** the counting stays, the pages say it. `shared/own-days.ts` holds the words once: the Overview's Top Movers ("By return · own last 20 trading days") and map, the Leaderboard's return columns and the f4 scatter, the Watchlist's 1M, 5D
+  and 3M (each with the whole sentence on hover).
+- **Not covered:** the figures themselves (TRUK still heads the list), and a stock whose days reach back is not marked one by one: the published files hold no date of their base.
+- **Checked:** `overview/tests/own-days.test.ts`, the three pages' unit tests, the Overview at nine widths and the Watchlist at three on the beta's data.
 
 ### M1111 — PRDA's share count of 18 December divided by 5 instead of multiplied (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F4; open: with PRDA's price history, UD614)
 
@@ -22862,12 +22865,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-19):** a percentile over a population that is not the one named. The Screener's liquidity uses a fixed amount and is not of the class.
 - **Proposed solution (permanent):** the gate takes stocks only (Security Type), in a migration, then the Radar's days are worked out again.
 
-### M1113 — The stock list "IHSG" lacks 274 listed stocks, among them BREN, DSSA, BYAN and BRIS (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; open: asked, UD617)
+### M1113 — The stock list "IHSG" is described as every listed stock, and the index no longer is that: BEI took 381 stocks out of it (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; the list is right, its description is not; open: asked again, UD617)
 
-- **Symptom:** with the universe "IHSG" the Leaderboard says "287 of 376 stocks match" and BREN, that day's largest foreign net sale, is not in it.
-- **Verified:** `Stock_List_Member` INDEX:467 holds 560 names, described as "every stock listed on the IDX"; `IDX_Stock_Universe` has 834 stocks. **Not verified:** whether the source (Stockbit) or IDX leaves them out; the check is IDX's own list of the index's members.
-- **General class (KS-19):** a list taken from a source and named by what it should be. Not looked at: the other lists' sizes.
-- **Proposed solution:** "IHSG" as every listed stock of `IDX_Stock_Universe`, or the list kept and its description changed, by what the index's own list says.
+- **Symptom:** with the universe "IHSG" the Leaderboard says "287 of 376 stocks match", and BREN, that day's largest foreign net sale, is not in it (nor DSSA, BYAN, BRIS, BNGA, BDMN, PANI, DCII).
+- **Verified cause (2026-12-24, after the user's "4 A cek apa root cause"):** the exchange changed the index, not our loader. BEI leaves stocks of high shareholding concentration (HSC: ten holders with 92.5 % or more) out of the IHSG since 2 November 2026: 82 on that day, 296
+  on 13 November (Peng-00219/BEI.POP/11-2026), AUTO, DGIK and NSSS in December. Our list followed on 2026-12-13 (`Stock_List_Load_Log` run 3: 962 → 558, 404 out; run 4 put ANDA and BUAT back). All 383 codes BEI published are among the 404; with the three of December and
+  18 companies that no longer trade (SRIL, COWL, TELE, ...) that is every one of them. 560 members are left; BEI counts 522 less three: about 41 more in ours, most likely the Acceleration Board, which BEI never counted (not checked by name).
+- **Other lists of the same round, the same cause:** ISSI −266 (BEI: 266 on 1 December), DBX −271, MBX −129. Their descriptions ("every sharia stock listed") have the same fault.
+- **General class (KS-19):** a list taken from a source and described by what it was on the day it was seeded (`semantic_review_status` INFERRED, seeded 2026-11-09, a week after the first change). Not of the class: IHSG's own flow and turnover, which sum every symbol of the
+  broker summary (`Feature_Index_Entity` ALL_SOURCE_SYMBOLS), never this list.
+- **What option A would do (every listed stock under the name "IHSG"):** the choice would no longer be the index of that name, and every page has "All stocks" for it already. Not built; asked again with these facts.
+- **Proposed solution:** the four descriptions say what the lists hold (a forward migration of `Stock_List.definition` and `definition_en`); the members stay as the source gives them.
 
 ### M1114 — A bearish tight flag whose "Fails at" is below its breakout (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F4; open: asked, UD618)
 
