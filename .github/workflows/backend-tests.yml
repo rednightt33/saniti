@@ -275,6 +275,37 @@ jobs:
       - run: python -m pytest -q -p no:cacheprovider .
       - run: python -m pytest -q -p no:cacheprovider ../../verification/mcap/test_m3_history_job.py
 
+  # EXEC-ASSET-DOOR: the coin prices' loader and its daily step (28 tests). Their database tests make their tables in the
+  # database TEST_DATABASE_URL names (they drop its public schema first), so it is this job's throwaway Postgres. Found by
+  # tests/test_cdb_ci_coverage.py: the service reached main at 8bc0de2ab without a job here (run 51533985737 red).
+  asset-price-loader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/asset-price-loader
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider .
+
   # EXEC-MCAP MC9 (the user 2026-12-14: "MC9 layanan lain sekarang"; ERRORS M678 part 2): nine services whose suites
   # ran in no workflow, each run in its folder on every push (all 652 tests passed in clean Python 3.12 venvs with
   # PostgreSQL 16, none skipped, 2026-12-14). A suite with database tests gets a throwaway Postgres under the variable
