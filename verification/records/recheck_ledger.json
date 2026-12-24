@@ -46263,6 +46263,141 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1028",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1028",
+   "title": "A ticker used before by another coin put that coin's prices in the series",
+   "finding": "ERRORS M1028 symptom: a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.",
+   "errors": [
+    "M1028"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "discover.py own_start",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_ticker_used_before_by_another_coin_is_cut_off",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1028",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1029",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1029",
+   "title": "The daily candle of HTX does not open at 00:00 UTC",
+   "finding": "ERRORS M1029 symptom: HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.",
+   "errors": [
+    "M1029"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "tv.py fetch_daily",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_day_that_opens_at_another_hour_becomes_utc_days",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1029",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1030",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1030",
+   "title": "TradingView lists leveraged tokens and an index as spot pairs",
+   "finding": "ERRORS M1030 symptom: the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.",
+   "errors": [
+    "M1030"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "discover.py spot_pairs",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_only_plain_spot_pairs_count",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1030",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1031",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1031",
+   "title": "Renamed coins were reported as absent from TradingView",
+   "finding": "ERRORS M1031 symptom: seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.",
+   "errors": [
+    "M1031"
+   ],
+   "fix_commits": [
+    "77e5d864"
+   ],
+   "fix_note": "discover.py match",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_renamed_coin_is_found_by_its_full_name_and_price",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1031",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/asset-door-f0-f2",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "F0-F2",
+   "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing.",
+   "errors": [],
+   "fix_commits": [
+    "ee26ddf9",
+    "38386013",
+    "77e5d864"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_loader.py and the loader's own report",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/asset_door",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
