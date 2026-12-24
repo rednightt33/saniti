@@ -19,3 +19,13 @@ Read-only probe, about 230 requests, nothing stored. Addresses read from the pub
   dates (2023-09-01 to 2026-12-23), and the Foreign net of 2 brokers. Trade Flow filled on 30 of 30 sampled dates.
 - **Not verified:** how Stockbit decides that a trade is a buy or a sell and the big-money threshold; other symbols' first
   dates; the request limit over thousands of requests (12 requests at 3 at once took 3.6 s, none refused).
+
+## Trade Flow as one row a stock and date (the user 2026-12-24: "kalau tradeflow daily saja gimana, per saham, 5 tahun kebelakang")
+
+- **Five years do not exist:** no stock tested has a value before 2025-01-02 (2024-12-30 empty for 6 of 6 stocks that traded).
+- **From 2026-07-01:** `from`/`to` with `time_interval=1d` gives every date in one request (at most 366 days), **cumulative
+  over the range**: a date's value is the difference from the date before. BBCA, 124 dates: buy + sell equals Feature 05's
+  Regular value on 124 of 124, and 4 dates equal the single-day read, buy and sell apart.
+- **2025-01-02 to 2026-06-30:** a range is refused ("data is only available since 2026-07-01"); only a single date at 1m, whose last
+  point is the day's total. AADI, BBRI, GOTO, BREN, CDIA, ABDA, ZATA, BUMI equal the broker table where they traded.
+- **Speed:** 3 at once 5.2 requests a second, none refused; 6 at once already gave 429.
