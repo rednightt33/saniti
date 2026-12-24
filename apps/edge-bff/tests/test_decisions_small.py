@@ -294,7 +294,7 @@ def top_alternatives(pattern):
 def terminal_samples():
     """(method, path, body) for each kind of path the proxy forwards: one at least per alternative of
     main.TERMINAL_ROUTES, so a new kind of terminal-api route fails here until it has a sample."""
-    gets = ['manifest/BBCA', 'reference/tickers', *[f'history/{d}' for d in terminal_access.HISTORY_DATASETS], 'logo/BBCA',
+    gets = ['state', 'manifest/BBCA', 'reference/tickers', *[f'history/{d}' for d in terminal_access.HISTORY_DATASETS], 'logo/BBCA',
             *[f'cut/BBCA/{d}' for d in terminal_access.CUT_DATASETS], 'reference/tickers/cut']
     posts = {'files': {'ticker': 'BBCA', 'dataset': 'price', 'years': [2026]}, 'bundle': {'ticker': 'BBCA', 'datasets': ['price']}}
     for method, samples in (('GET', gets), ('POST', list(posts))):

@@ -54,6 +54,9 @@ keluar dari daftarnya). Angka yang datanya tidak ada ditulis kosong (`null`), ti
 - "Net buy 20D" di tabel Most consistent buying = net 1M (20 sesi); "Net ÷ value 20D" = `fnv_1m`. Peringkat akumulasi
   (urutan "Most accumulation") dihitung halaman dari angka ini di dalam universe yang sedang tampil.
 
+- **Return 5D dan 1M** di jendela peringkat dan sumbu tegak f4 = Feature 01: 5 dan 20 hari terakhir saham itu sendiri
+  bertransaksi, bukan sesi bursa (dipertahankan user 2026-12-24, UD615 B); tooltip kolomnya menulis itu.
+
 ### 2.2 Beli dan jual kotor asing dan domestik (f2)
 
 - `fbuy`/`fsell` = beli/jual klien asing; `dbuy`/`dsell` = beli/jual klien domestik, 1D dan 5D, semuanya dari data
