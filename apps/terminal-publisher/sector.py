@@ -197,7 +197,8 @@ def stamp(conn):
     row = conn.execute(STAMP_SQL, {'m': m}).fetchone()
     f08 = run(F08_FP_SQL, (dates[-1], dates[0]))[0][0] if dates else None
     wfn = conn.execute(WEIGHT_FN_SQL).fetchone()[0]
-    return [None if v is None else str(v) for v in row] + [wfn, f08, digest(window_inputs(run, m)[1]), CODE]
+    return [None if v is None else str(v) for v in row] + [wfn, f08, digest([window_inputs(run, m)[1],
+                                                                             overview.closes_print(run, dates)]), CODE]
 
 
 def short_of(name):
@@ -472,6 +473,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     # the stocks' closes of the series dates (overview.stock_history: carried, the window and new stocks read again)
     prev_docs = [] if full_history else previous_stock_docs(read, previous)
     prev_stocks = None if full_history else previous_closes(read, previous, tickers, prev_docs)
+    moved = overview.moved_stocks(stream, prev_stocks, tickers, market_dates, set(window))
+    if moved:                                    # ERRORS M1118: a history written again: read whole, every weight and day again
+        prev_stocks, prev_docs, carry = overview.without(prev_stocks, moved), [], None
     hist, _, _ = overview.stock_history(stream, prev_stocks, tickers, market_dates, [], set(window), set())
     # the weights of the series dates: carried while the weight function is the same; the dates not held and the
     # recheck window read again (one feature_08_weight call a date)
