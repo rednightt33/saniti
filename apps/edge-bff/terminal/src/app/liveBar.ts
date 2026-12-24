@@ -62,7 +62,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /** the candle `i` on the chart as `s`: the real candle (`s` null), or the newest one on its way */
   function paint(i: number, s: Shape | null) {
     const b = ohlc[i], vol = volume[i], old = i < ctx.N - 1, r = s || realShape(i);
-    ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c }, old);
+    ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c, ...ctx.candleLook?.(i) }, old);
     ctx.volumeSeries.update({ time:b.time, value:r.v, color:vol.color }, old);
     if (ctx.displayMode !== 'return') { ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
     if (i === 0) { ctx.updateMainDisplay(); onWay = []; return }             // the Return line's base changed: the whole line

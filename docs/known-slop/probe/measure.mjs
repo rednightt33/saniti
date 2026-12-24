@@ -275,6 +275,55 @@ export function measure(opts = {}) {
     }
     if (best > 2) add('KS-08', 'text-over-text', 'fail', A.el, best, `${textOf(A.el)} | ${textOf(B.el)}`);
   }
+
+  /* KS-01: a closed select that cuts its choice (its text is not in the page's own text boxes): the chosen text's width in the
+     select's font against its room, the browser's arrow (about 18 px) left out where the page draws it itself */
+  const pen = document.createElement('canvas').getContext('2d');
+  for (const el of all) {
+    if (!(el instanceof HTMLSelectElement) || el.multiple || el.size > 1 || !el.selectedOptions[0]) continue;
+    const s = getComputedStyle(el); pen.font = s.font;
+    const need = pen.measureText(el.selectedOptions[0].textContent.trim()).width, room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 18);
+    if (need > room + 1) add('KS-01', 'select-choice-cut', 'look', el, need - room, el.selectedOptions[0].textContent.trim());
+  }
+
+  /* KS-40 (EXEC-REFINE-23DEC D18, D20): a table's columns, as drawn. The gap between two columns is the median over the rows of
+     the empty room from one cell's content to the next one's; a head stands on the edge its figures share (its sort mark and
+     its info icon left out). A row, a head and a cell are counted as drawn, so a hidden column is no column. */
+  for (const t of all) {
+    if (!(t instanceof HTMLTableElement) || !t.tHead) continue;
+    const rows = [...t.tBodies].flatMap(b => [...b.rows]).filter(r => r.getBoundingClientRect().height > 4 && ![...r.cells].some(c => c.colSpan > 1) && getComputedStyle(r).display === 'table-row').slice(0, 40);
+    const head = [...t.tHead.rows].pop();
+    if (rows.length < 3 || !head || rows.some(r => r.cells.length !== head.cells.length) || [...head.cells].some(c => c.colSpan > 1) || getComputedStyle(head).display !== 'table-row') continue;
+    // a pill, a badge or a circle is drawn to its own edge, not to its text's
+    const boxed = n => { const c = getComputedStyle(n), bg = rgba(c.backgroundColor); return (bg && bg.a > 0.02) || (parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none' && (rgba(c.borderLeftColor)?.a ?? 0) > 0.02) };
+    const ink = (cell, marks) => {
+      let l = Infinity, r = -Infinity;
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (n.nodeType === 3) {
+          if (!n.textContent.trim() || !n.parentElement || getComputedStyle(n.parentElement).visibility === 'hidden' || (marks && /^\s*[▲▼↑↓]\s*\d?\s*$/.test(n.textContent))) continue;
+          const g = document.createRange(); g.selectNodeContents(n);
+          if (marks) { const m = n.textContent.search(/\s*[▲▼↑↓]\s*\d?\s*$/); if (m > 0) g.setEnd(n, m) }
+          for (const q of g.getClientRects()) if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) }
+        } else if (!marks && (n instanceof SVGSVGElement || n instanceof HTMLImageElement || n instanceof HTMLCanvasElement || boxed(n))) { const q = n.getBoundingClientRect(); if (q.width > 0.5) { l = Math.min(l, q.left); r = Math.max(r, q.right) } }
+      }
+      const b = cell.getBoundingClientRect();
+      return l < r ? [Math.max(l, b.left), Math.min(r, b.right)] : null;
+    };
+    const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
+    const cols = [...head.cells].map((h, k) => ({ h, x:rows.map(r => (r.cells[k] && r.cells[k].offsetWidth > 1 ? ink(r.cells[k]) : null)) })).filter(c => c.x.filter(Boolean).length >= 3);
+    const gaps = cols.slice(1).map((c, k) => med(c.x.map((q, i) => (q && cols[k].x[i] ? q[0] - cols[k].x[i][1] : null)).filter(v => v !== null).concat([]))).filter(v => v !== undefined);
+    if (gaps.length >= 2) {
+      const d = Math.max(...gaps) - Math.min(...gaps);
+      if (d > 24) add('KS-40', 'column-gaps-uneven', 'look', t, d, gaps.map(v => Math.round(v)).join(' '));
+    }
+    for (const { h, x } of cols) {
+      const hd = ink(h, true); if (!hd) continue;
+      const ls = x.filter(Boolean).map(q => q[0]), rs = x.filter(Boolean).map(q => q[1]), dl = Math.max(...ls) - Math.min(...ls), dr = Math.max(...rs) - Math.min(...rs);
+      if (dr <= 1 && dl > 1 && Math.abs(hd[1] - med(rs)) > 2) add('KS-40', 'head-off-its-figures', 'fail', h, Math.abs(hd[1] - med(rs)));
+      else if (dl <= 1 && dr > 1 && Math.abs(hd[0] - med(ls)) > 2) add('KS-40', 'head-off-its-figures', 'look', h, Math.abs(hd[0] - med(ls)));
+    }
+  }
   return out;
 
   /** an icon's drawn box on the screen: an SVG's shapes (half the stroke around each), an image's box */

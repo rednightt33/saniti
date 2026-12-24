@@ -30,6 +30,9 @@ const PLANTED = {
   // EXEC-REFINE-17DEC RF22: a control row whose second line starts at the far side, a group of controls split across two
   // lines, and a sticky head whose band (the scroll box's top padding) lets rows through; the rule's side covers the band
   // with a pseudo-element the pointer goes through (pixels, not hit-testing)
+  // EXEC-REFINE-23DEC D20 (the user 2026-12-23: "jarak antara kolom harus rapi"): a table's columns with uneven gaps and heads
+  // that do not stand over their figures
+  ks40:['KS-40', ['column-gaps-uneven', 'head-off-its-figures'], 'ks40-uneven-columns.png'],
   ks36:['KS-36', ['control-row-lines-apart', 'control-group-split', 'sticky-head-lets-rows-through'], 'ks36-laptop-rows-and-sticky-heads.png'],
 };
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;

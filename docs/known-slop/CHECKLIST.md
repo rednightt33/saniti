@@ -18,7 +18,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 0. First pass with the probe (UI)
 
-- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
   a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
   run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
@@ -42,6 +42,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.
+- [ ] **[KS-40]** Each new or changed table with its real figures: the gaps between neighbouring columns are equal (within
+  1.5 px where the box has the room), every head ends or starts on the edge its figures share, and both still hold after a
+  sort by three columns and a scroll to the list's middle (no cell cut: the widths come from every row, not the drawn ones).
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.

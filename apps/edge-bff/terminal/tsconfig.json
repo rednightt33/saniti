@@ -13,7 +13,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client"],
-    "paths": { "@edge-lab": ["./src/lab/index.ts"], "@edge-lab-algo": ["./src/app/algo/index.ts"] }
+    "paths": { "@edge-lab": ["./src/lab/index.ts"], "@edge-lab-algo": ["./src/app/algo/index.ts"], "@edge-lab-bands": ["./src/app/bandCandles/index.ts"] }
   },
   "include": ["src", "tests"]
 }

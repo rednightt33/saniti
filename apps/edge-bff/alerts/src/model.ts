@@ -7,15 +7,16 @@ import OUT_KINDS from '../../shared/alert-output-kinds.json';
 import { OP_LABEL, DRAWING_NAMES } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
-export type Kind = 'Price' | 'Indicator' | 'Alpha' | 'Flow' | 'Drawing';
-export const KINDS: Kind[] = ['Price', 'Indicator', 'Alpha', 'Flow', 'Drawing'];
+export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing';
+export const KINDS: Kind[] = ['Price', 'Indicator', 'EDGE', 'Flow', 'Drawing'];
 export type Group = 'active' | 'triggered' | 'paused' | 'stopped';
 export const GROUPS: [Group | 'all', string][] = [['all', 'All'], ['active', 'Active'], ['triggered', 'Triggered'], ['paused', 'Paused'], ['stopped', 'Stopped']];
 
-const IND = new Map<string, { name: string; short: string }>((REG as any[]).map(r => [r.id, { name: r.name, short: r.short || r.name }]));
+const IND = new Map<string, { name: string; short: string; edge: boolean }>((REG as any[]).map(r => [r.id, { name: r.name, short: r.short || r.name, edge: (r.collections || []).includes('EDGE') }]));
 const FLOWS = new Map<string, string>(((Array.isArray(FLOW) ? FLOW : (FLOW as any).indicators || []) as any[]).map(r => [r.id, r.short || r.name || r.id]));
-/** an Alpha indicator: its registry name starts with "Alpha" (the Terminal's Alpha group; derived, never listed) */
-export const isAlpha = (id: string) => /^Alpha\b/.test(IND.get(id)?.name || '');
+/** an indicator of the Terminal's EDGE group ("Alpha" until 2026-12-23, EXEC-REFINE-23DEC D24): its registry `collections` name the
+    group (derived, never listed, and never read from its name: a renamed indicator keeps its kind) */
+export const isEdge = (id: string) => IND.get(id)?.edge === true;
 
 /** every series reference inside a condition: {kind:'indicator', indicator} / {kind:'flow', metric} / {kind:'price'} */
 function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[] {
@@ -27,12 +28,12 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
   }
   return out;
 }
-/** What an alert watches: a drawing first, then a Flow, an Alpha, another indicator, else the price. */
+/** What an alert watches: a drawing first, then a Flow, an EDGE indicator, another indicator, else the price. */
 export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
   if (a.conditions.some(c => c.kind === 'drawing')) return 'Drawing';
   const r = refs(a.conditions);
   if (r.some(x => x.kind === 'flow' || /^FL\d+$/.test(String(x.metric || x.indicator || '')))) return 'Flow';
-  if (r.some(x => x.kind === 'indicator' && isAlpha(String(x.indicator)))) return 'Alpha';
+  if (r.some(x => x.kind === 'indicator' && isEdge(String(x.indicator)))) return 'EDGE';
   if (r.some(x => x.kind === 'indicator')) return 'Indicator';
   return 'Price';
 }
@@ -47,7 +48,7 @@ export function watches(a: Pick<Alert, 'conditions'>): string {
   return [k, ...[...names].slice(0, 2)].join(' · ');
 }
 /* UD343 (ALERTS_PAGE_MOCKUP, the user 2026-12-17: "UD343 ikuti mockup untuk semua item"): the line under an alert's name says
-   its conditions in words ("Close Crossing trend line", "Alpha KAMA · ENTER LONG appears", "RSI Crossing 70"), read back
+   its conditions in words ("Close Crossing trend line", "EDGE KAMA · ENTER LONG appears", "RSI Crossing 70"), read back
    from the shared grammar (the Terminal's alertModel.ts writes it: lineCondition, signalCondition, drawingCondition) with
    the operators' and drawings' words of that same file and the outputs' names and kinds of the registries; derived, so a
    new indicator, output or drawing needs no change here. */
@@ -57,7 +58,7 @@ const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?
 const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
 const outKind = (s: Record<string, any>): string => s?.kind === 'indicator' ? (OUT_KINDS as any).indicators?.[s.indicator]?.[s.output]
   : s?.kind === 'flow' ? (OUT_KINDS as any).flows?.[s.metric]?.[s.output] : 'value';
-/** a series or a value in words: "Close", "RSI", "Alpha KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
+/** a series or a value in words: "Close", "RSI", "EDGE KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
 export function seriesWords(s: unknown): string {
   if (!s || typeof s !== 'object') return '';
   const o = s as Record<string, any>;
@@ -133,7 +134,7 @@ export const TRIGGER_WORDS: Record<Trigger, string> = { once: 'Once only', bar: 
 /** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP) */
 export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' ? 'Daily' : tf;
 /** the Terminal's own timeframe key for an alert's (data/timeframe.ts: D, W, M, 5m ... 4h) */
-export const terminalTf = (tf: string) => ({ '1D': 'D', '1W': 'W', '1M': 'M' } as Record<string, string>)[tf] || tf;
+export { terminalTf } from '../../shared/alert-open.ts';
 
 const WIB_DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short' });
 const WIB_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

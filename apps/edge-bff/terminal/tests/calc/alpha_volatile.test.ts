@@ -1,4 +1,4 @@
-// EXEC-PINE-INDICATORS (the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", named Alpha Volatile, 2026-11-23):
+// EXEC-PINE-INDICATORS (the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", named EDGE Volatile, 2026-11-23):
 // the lab formula (src/lab/index.ts) against a separate implementation written here from the Pine's own semantics
 // (ta.ema seeded with the SMA of its first `length` values, ta.sma, ta.stdev biased, the sorted-window decile), plus the
 // first valid bars, the flags and the edges (flat prices, short history, SMA, decile 10). INDICATOR_BETA_TO_LIVE.md
@@ -50,7 +50,7 @@ function reference(C: number[], p: { ma_type: string; ma_length: number; lookbac
 const close = (a: N, b: N) => a === null || b === null ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 const DEF = { ma_type: 'EMA', ma_length: 26, lookback_length: 100, decile: 9, z_multiplier: 2 };
 
-describe('Alpha Volatile (lab)', () => {
+describe('EDGE Volatile (lab)', () => {
   const C = closes(900), out = F.alpha_volatile(bars(C) as any, {}) as Record<string, N[]>, ref = reference(C, DEF);
 
   it('defaults are the user\'s screenshot: EMA 26, lookback 100, decile 9, Z 2', () => {

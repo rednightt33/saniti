@@ -30,7 +30,7 @@ export function addRefLines(o: Record<string, any>, p: any, keys: readonly strin
    takes the colour its line has (`lineInk`); a Sell bar points down (`mirror`: "kalau batangnya sel, dibuat saja turun ke
    bawah"), its figures still positive; the reference line chosen beside each series. The contrast (UD188, the user
    2026-12-10: "tidak sama seperti block money ... bar-bar yang tidak ada di average line akan di grayed out. Tolong
-   disamakan"): as Alpha Block Money, every candle above its line orange and every other grey (#b0b8b4), bars and lines
+   disamakan"): as EDGE Block Money, every candle above its line orange and every other grey (#b0b8b4), bars and lines
    alike, on Bar Y, Bar N and FL34's STD band (its band colours give way while the contrast is on); both colours are the
    Style tab's ("Below the line", "Above the line"). EXEC-FL-SD-REF (the user 2026-12-15): a Standard deviation band is two
    lines in one colour, "+k SD (n)" and "−k SD (n)", and the contrast takes every candle outside it, above or below ("atas

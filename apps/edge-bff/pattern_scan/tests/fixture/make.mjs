@@ -6,7 +6,10 @@
    Mockup v9 (PS-R3, PS-R5): 15m rows too (no tight flag under 1 hour, CP68), and the bars of a stock on a timeframe where it
    has no pattern of its own made from its daily bars (or its coarsest series): a daily bar split into its sessions' slots
    (its low and its high each on one of them, the mockup's fineOf), or finer bars gathered into a coarser one; an intraday
-   series made so keeps its newest 1,500 bars (the intraday files' window), so a daily pattern's start can be before it. */
+   series made so keeps its newest 1,500 bars (the intraday files' window), so a daily pattern's start can be before it.
+   D5 (EXEC-REFINE-23DEC, the user 2026-12-23: the first view shows three times the pattern's length of history): a stock's own
+   series holds OLDER more bars before the ones its pattern was drawn on, as the published files hold years; `held` (an
+   option of build) lets a derived intraday series keep more, for the glides on a daily pattern's 15m candles. */
 
 /* ---------- deterministic random ---------- */
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -57,6 +60,8 @@ export const TF_MIN = { '15m': 15, '1h': 60, '4h': 240, '1D': 1440 };
 const BPY = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
 /** the newest bars an intraday file holds */
 export const INTRADAY_HELD = 1500;
+/** the bars a stock's own file holds before the ones its pattern was drawn on */
+const OLDER = { '1D': 1000, '4h': 1000, '1h': 1000, '15m': 1000 };
 const KEYS = {};
 function keysFor(tf, n) {
   const k = `${tf}:${n}`; if (KEYS[k]) return KEYS[k];
@@ -67,9 +72,9 @@ function keysFor(tf, n) {
 
 /* ---------- one stock's bars around one pattern, and the pattern's row ---------- */
 const lineY = (A, B, x) => (A[0] === B[0] ? A[1] : A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0]));
-function series(st, tf, type, tpl, stage, seed) {
+function series(st, tf, type, tpl, stage, seed, len = 0) {
   const r = rng(seed), T = TPL[tpl], dir = SHAPES.find(s => s[1] === type) ? 1 : -1, mirror = dir === -1;
-  const Nf = ri(r, tf === '1D' ? 70 : 60, tf === '1D' ? 130 : 120), N = BPY[tf], pre = Math.max(Math.round(Nf * 1.4), N - Nf - ri(r, 10, 40));
+  const Nf = len || ri(r, tf === '1D' ? 70 : 60, tf === '1D' ? 130 : 120), N = BPY[tf], pre = Math.max(Math.round(Nf * 1.4), N - Nf - ri(r, 10, 40));
   const ax = T.pts.map(p => pre + Math.round(p[0] * Nf)); let ys = T.pts.map(p => p[1]); const L = T.pts.length - 1;
   const sk = [[0, ys[0]]];
   if (T.kind === 'cup') { const [a, , c] = T.cup; for (let i = 0; i <= L; i++) { if (i > a && i <= c) { const x0 = ax[a], x1 = ax[c], R0 = (ys[a] + ys[c]) / 2, Mc = R0 - ys[T.cup[1]], st2 = Math.max(2, Math.round((x1 - x0) / 8)); for (let x = x0 + st2; x < x1; x += st2) { const u = (x - x0) / (x1 - x0); sk.push([x, lineY([x0, ys[a]], [x1, ys[c]], x) - Mc * (1 - Math.pow(2 * u - 1, 2))]) } } if (i >= c || i <= a) sk.push([ax[i], ys[i]]) } }
@@ -163,13 +168,16 @@ export function build(o = {}) {
   // PS-R3: 15m rows from a stream of their own (the rows above stay as they were)
   const R15 = rng((o.seed ?? 20261217) + 15);
   for (const st of stocks) { if (R15() >= 0.62) continue; add(st, '15m', R15) }
+  /* D5: a short pattern (4 bars), as the one the user opened (a 1D bearish tight flag), on the first stock without a 1D row */
+  const shortOn = stocks.find(st => !bars.has(`${st.tk}|1D`));
+  if (shortOn) { const { row, bars: b } = series(shortOn, '1D', 'bearish_tight_flag', 'tfl', 'awaiting', 4242, 5); row.value20 = shortOn.val; row.rvol = 1; rows.push(row); bars.set(`${shortOn.tk}|1D`, b) }
   const made = new Map();
   /** a stock's bars of a timeframe it has no pattern on: from its daily bars, else its coarsest series (none: null) */
   const barsOf = (tk, tf) => {
-    const own = bars.get(`${tk}|${tf}`); if (own) return own;
     const k = `${tk}|${tf}`; if (made.has(k)) return made.get(k);
+    const own = bars.get(k); if (own) { const b = longer(own, tf, hashOf(k)); made.set(k, b); return b }
     const from = ['1D', '4h', '1h', '15m'].find(t => bars.has(`${tk}|${t}`)); if (!from) return null;
-    const b = derive(bars.get(`${tk}|${from}`), from, tf, hashOf(k));
+    const b = derive(barsOf(tk, from), from, tf, hashOf(k), o.held ?? INTRADAY_HELD);
     made.set(k, b); return b;
   };
   const facts = tf => ({ as_of: keysFor(tf, BPY[tf]).slice(-1)[0], stocks: n, scanned: n - 7, skipped: [{ reason: 'insufficient_history', count: 7 }] });
@@ -183,11 +191,26 @@ export function build(o = {}) {
   };
 }
 
+/* ---------- D5: the years before (a walk back from the first bar, in the ticks and the size of moves of the series) ---------- */
+function longer(b, tf, seed) {
+  const R = rng(seed ^ 0x5bd1), k = OLDER[tf], t = keysFor(tf, b.t.length + k).slice(0, k), out = { ticker: b.ticker, tf, t: [...t, ...b.t] };
+  const step = b.c.slice(1).reduce((a, c, i) => a + Math.abs(c / b.c[i] - 1), 0) / Math.max(1, b.c.length - 1), base = b.o[0];
+  const tick = p => (p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25), rp = p => Math.max(1, Math.round(p / tick(p)) * tick(p));
+  const O = [], H = [], L = [], C = [], V = []; let next = base;
+  for (let i = 0; i < k; i++) {
+    const c = next, o = rp(Math.max(base * 0.7, Math.min(base * 1.35, c * (1 + (R() - 0.5) * 3 * step))));
+    O.push(o); C.push(c); H.push(rp(Math.max(o, c) * (1 + R() * step))); L.push(rp(Math.min(o, c) * (1 - R() * step))); V.push(Math.round(1e5 + R() * 4e6)); next = o;
+  }
+  for (const [n, a] of [['o', O], ['h', H], ['l', L], ['c', C], ['v', V]]) out[n] = [...a.reverse(), ...b[n]];
+  for (let i = 0; i < k; i++) { out.h[i] = Math.max(out.h[i], out.o[i], out.c[i]); out.l[i] = Math.min(out.l[i], out.o[i], out.c[i]) }
+  return out;
+}
+
 /* ---------- PS-R5: a stock's bars on another timeframe (made from the bars it has) ---------- */
 const minOf = h => +h.slice(0, 2) * 60 + +h.slice(3);
 /** the bars of `src` (on `from`) as bars of `to`: a bar split into the slots of `to` inside its period (finer), or the bars of
-    `from` gathered by the period of `to` that holds them (coarser); an intraday result keeps its newest INTRADAY_HELD */
-function derive(src, from, to, seed) {
+    `from` gathered by the period of `to` that holds them (coarser); an intraday result keeps its newest `held` bars */
+function derive(src, from, to, seed, held) {
   const R = rng(seed), out = { ticker: src.ticker, tf: to, t: [], o: [], h: [], l: [], c: [], v: [] };
   const push = (k, o, h, l, c, v) => { out.t.push(k); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c); out.v.push(v) };
   if (TF_MIN[to] < TF_MIN[from]) {
@@ -218,7 +241,7 @@ function derive(src, from, to, seed) {
       const j = out.t.length - 1; out.h[j] = Math.max(out.h[j], src.h[i]); out.l[j] = Math.min(out.l[j], src.l[i]); out.c[j] = src.c[i]; out.v[j] += src.v[i];
     }
   }
-  if (to !== '1D' && out.t.length > INTRADAY_HELD) for (const c of ['t', 'o', 'h', 'l', 'c', 'v']) out[c] = out[c].slice(-INTRADAY_HELD);
+  if (to !== '1D' && out.t.length > held) for (const c of ['t', 'o', 'h', 'l', 'c', 'v']) out[c] = out[c].slice(-held);
   return out;
 }
 const hashOf = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h };

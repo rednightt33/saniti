@@ -9,7 +9,9 @@ import { A_MARK } from './autoMark';
 import { addRefLines, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { fdShown } from '../calc/fd';
+import { deviationBands } from '../calc/deviation';
 import { FLOW_TEXTS, meaningParas } from '../data/flowMeaning';
+import { orderRows, sortClick, sortNote, type SortKey } from '../../../shared/table-sort';
 import { FD_QUADRANTS, netGroup, netGroups, netShown, splitEntries, splitName, splitShade, type SplitLine } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
 import { sideWord } from '../data/sideWord';
@@ -25,6 +27,7 @@ import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
+import { rowsOfDays, type DayRows } from '../data/worker';
 
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
 export interface FlowRegIndicator { id: string; name: string; family: string; place: 'pane' | 'price' | 'marker'; unit: string; needs_frequency: boolean; outputs: string[]; tip: string; params: FlowRegParam[] }
@@ -155,6 +158,54 @@ export const INV_VIEW_INPUTS = [
   { key:'dist', label:'Net dist (brokers whose net is below 0)', kind:'bool', def:true },
   { key:'split', label:'Split Dom / Foreign (each broker as two lines)', kind:'bool', def:false },
 ];
+/* EXEC-REFINE-23DEC D19 (UD524 "1A 2A 3A", the user 2026-12-23: "kalau saya OLTB [Alt+B], let's say, dari 29 Juli, sampai 29
+   Agustus, maka cukup broker overlay line yang di-show di rentan tanggal itu saja. Harus ada opsi, untuk mendisplay seperti
+   yang saya sebutkan tadi, atau mendisplay sampai tanggal terakhir di mana data broker inventory ready"; mockup g23/m4/d19):
+   a period picked on the chart has an end, and the lines run to that end (the default) or on to the latest broker data. Choices of the
+   Terminal, as INV_VIEW_INPUTS: not in flowRegistry.json. A chart saved before D19 holds a start alone (no `end`): its lines
+   run to the latest data as before */
+/* EXEC-REFINE-23DEC D25 (the user 2026-12-23: "di setiap indikator yang ada VWAP-nya ... deviation band sama seperti Bollinger
+   Band"; UD528 A/A, UD529 A, mockups g23/m7/d25_design option A and d_set): two dashed lines around a Flow price line, the
+   line plus and minus Std dev times the usual distance of the close from it (calc/deviation.ts, the rule of the alert
+   "Above By / Below By X Std dev", so a band touched is that alert's level). Derived: every Flow indicator that is one
+   price line on the price chart (FL17, FL18, FL19, FL42, FL43, FL44 today). Display choices of the Terminal, as
+   INV_VIEW_INPUTS: not in flowRegistry.json, no condition of the Alerts, the Screener or the Backtest */
+export const isPriceLine = (r: { place: string; unit: string; outputs: readonly string[] }) => r.place === 'price' && r.unit === 'price' && r.outputs.length === 1 && r.outputs[0] === 'value';
+const bandsOn = (p: any) => p?.bands === true;
+export const BAND_INPUTS = [
+  { key:'bands', label:'Deviation bands', kind:'bool', def:false, hint:'Two dashed lines around the line: the line plus and minus Std dev times the usual distance of the close from it. The same rule as the alerts Above By and Below By in Std dev.' },
+  { key:'band_length', label:'Band length (sessions)', kind:'int', min:2, max:500, def:20, when:bandsOn, hint:'The usual distance is measured over this many sessions before each day; the day itself is not counted.' },
+  { key:'band_sd', label:'Std dev', kind:'num', min:0, max:10, minExclusive:true, step:'any', def:2, when:bandsOn, hint:'How many times the usual distance the bands stand from the line.' },
+];
+const bandOuts = (p?: any) => (['upper', 'lower'] as const).map(k => ({ k, label:k === 'upper' ? 'Upper' : 'Lower', r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', colors:['#171717'], lineStyle:'Dashed', dash:[4, 3], opacity:75, hidden:!bandsOn(p) }));
+
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v);
+/** the last day of the picked period, or null (the view, or a start alone) */
+export const pickedEnd = (p: any): string | null => isDay(p?.start) && isDay(p?.end) ? p.end.slice(0, 10) : null;
+/** the lines go on to the latest broker data */
+export const untilLatest = (p: any) => p?.until === 'latest';
+const UNTIL_LABELS: Record<string, string> = { pick:'End of pick', latest:'Latest data' };
+const UNTIL_INPUT = { key:'until', label:'Lines until', kind:'select', options:['pick', 'latest'], labels:UNTIL_LABELS, def:'pick', when:(p: any) => !!pickedEnd(p) };
+/** the picked period's end on Broker Inventory (Loaders has its own in the registry): set by the pick, not a field of the dialog */
+const END_INPUT = { key:'end', label:'End', kind:'date', def:'view', when:() => false };
+/** the box's row "Lines until", only while a period is picked */
+const untilRow = (p: any) => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">Lines until</span><span class="ldb-sg" role="group" aria-label="Lines until">${(['pick', 'latest'] as const).map(v =>
+  `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest broker data'}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
+/* EXEC-REFINE-23DEC D21 (UD525, the user 2026-12-23: "baik di showbox, indikator, loaders, dan broker inventory overlay, kolomnya harus
+   bisa di-sort?", "Mute juga ikut"): the two boxes' columns sort as every EDGE table (shared/table-sort.ts: a click adds a
+   column, a second turns it round, a third takes it out). Unsorted, the groups in their own order and every head grey; sorted,
+   one list without its group rows, the heads that sort dark with their mark. The keys are the box's (style.boxSort) */
+export interface BoxCol { k: string; t: string; tip?: string }
+const boxHead = (cols: readonly BoxCol[], sort: readonly SortKey[], rest = '') => `<thead><tr>${cols.map(({ k, t, tip }) => { const i = sort.findIndex(s => s.k === k);
+  return `<th data-sk="${k}"${k === 'b' ? ' data-text="1"' : ''} class="${i >= 0 ? 'on' : ''}" tabindex="0" aria-sort="${i < 0 ? 'none' : sort[i].dir < 0 ? 'descending' : 'ascending'}" title="${esc(tip ? tip + ' · click to sort' : 'Click to sort')}">${esc(t)}<span class="ldb-mk">${i < 0 ? '' : (sort[i].dir > 0 ? '▲' : '▼') + (sort.length > 1 ? i + 1 : '')}</span></th>` }).join('')}${rest}</tr></thead>`;
+/** the rows in the order of the box's keys; a missing figure last in either direction */
+export const boxOrder = <T>(rows: readonly T[], sort: readonly SortKey[], at: (r: T, k: string) => string | number | null): T[] => orderRows(rows, sort, (a, b, { k, dir }) => {
+  const x = at(a, k), y = at(b, k); if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+  return (typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number)) * dir });
+const boxSortNote = (cols: readonly BoxCol[], sort: readonly SortKey[]) => { if (!sort.length) return ''; const name = (k: string) => cols.find(c => c.k === k)?.t ?? k;
+  return `<p class="ldb-foot ldb-sorted">${esc(sort.length > 1 ? sortNote([...sort], name) : `Sorted by ${name(sort[0].k)} ${sort[0].dir > 0 ? '↑' : '↓'}`)} · <button type="button" class="ldb-lnk" data-act="clearsort">Clear sort</button></p>` };
+/** the keys that a box may hold: of its own columns only (a saved chart's, read back) */
+const boxKeys = (sort: unknown, cols: readonly BoxCol[]): SortKey[] => (Array.isArray(sort) ? sort : []).filter(s => cols.some(c => c.k === s?.k) && (s.dir === 1 || s.dir === -1)).slice(0, 3);
 /** EXEC-FEATURE-ADD-17DEC FA3 (UD411, the user 2026-12-17: "tambah keterangannya saja agar user aware of this function"): the
     boxes' line on how a row highlights its line, each phrase whole on its line (it wraps only between phrases, inside the
     box: it takes the box's width and never widens it, terminal.css .ldb-hint); with Split Dom / Foreign on, what the solid
@@ -277,6 +328,8 @@ export function initFlowIndicators(ctx: Ctx) {
   const firstBroker = () => { const R = ctx.flowRows; if (!R) return -1; for (let k = 0; k < R.N; k++) if (R.has[k]) return k; return -1 };
   /* the first broker session's own date (re-test N7: a weekly candle's date is its Monday, 29 Dec, not the 2 Jan session) */
   const firstBrokerDay = () => { const d0 = M.broker?.dates?.[0], fb = firstBroker(); return d0 || (fb >= 0 ? dates[fb].slice(0, 10) : '') };
+  /* D19: the last day with broker data */
+  const lastBrokerDay = () => { const D = M.broker?.dates; if (D?.length) return String(D[D.length - 1]).slice(0, 10); const R = ctx.flowRows; if (R) for (let k = Math.min(R.N, dates.length) - 1; k >= 0; k--) if (R.has[k]) return dates[k].slice(0, 10); return '' };
   /* EXEC-QA5-FIX (QA Q2, F2-12): rows that pass the indicator's own board and investor choice in candles a..b */
   const filterHasRows = (p: any, a: number, b: number) => {
     const R = ctx.flowRows; if (!R) return true;
@@ -304,6 +357,25 @@ export function initFlowIndicators(ctx: Ctx) {
       cached = { rows, ins:insider, cls:classification, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index } };
     return cached.c;
   };
+  /* The check of 2026-12-23 (D19): a picked period counts its own days on every timeframe. A weekly or monthly candle holds
+     days before the pick's first day or after its last, so the formulas read only the rows of the picked days
+     (data/worker.ts rowsOfDays) and start at the candle that holds the first of them; a daily chart's rows are its days */
+  let cut: { base:FlowContext; key: string; c: FlowContext }[] = [];
+  const pickedContext = (from: string, to: string | null): FlowContext => {
+    const base = context(); if (!(base.rows as DayRows).day) return base;
+    const key = `${from}|${to ?? ''}`; let e = cut.find(x => x.base === base && x.key === key);
+    if (!e) {
+      /* the last candle's close is the pick's last day's, not the week's (the Loaders box's "vs price") */
+      const D = M.dailyClose, close = to && D ? base.close.slice() : base.close;
+      if (to && D) { let k = dates.length - 1, i = D.d.length - 1; while (k >= 0 && dates[k].slice(0, 10) > to) k--; while (i >= 0 && D.d[i] > to) i--;
+        if (k >= 0 && i >= 0 && D.d[i] >= dates[k].slice(0, 10)) close[k] = D.c[i] }
+      e = { base, key, c:{ ...base, close, rows:rowsOfDays(base.rows as DayRows, from, to) } };
+      cut = [...cut.filter(x => x.base === base).slice(-7), e];
+    }
+    return e.c;
+  };
+  /* the date of the candle that holds a day: the candle's own date on a daily chart */
+  const candleDay = (d: string): string => { for (let k = 0; k < dates.length; k++) if ((ctx.endDates?.[k] || dates[k]).slice(0, 10) >= d) return dates[k].slice(0, 10) < d ? dates[k].slice(0, 10) : d; return d };
   /* the first visible candle's date (the default anchor and Broker Inventory's start) */
   const firstVisible = () => {
     const cd = ctx.dates;                                   // the same "in view" rule as the broker windows (visibleBars)
@@ -341,7 +413,8 @@ export function initFlowIndicators(ctx: Ctx) {
     const S = ctx.brokerShared; if (!S?.ready()) return null;
     const B = ctx.M.broker?.dates || [];
     const v = settledView(); if (followsView(p) && !v) return null;
-    const [from, to] = followsView(p) ? v! : [String(p.start).slice(0, 10), B[B.length - 1] || ''];
+    /* D19: the rule reads the picked period, whichever end the lines run to, so the choice "Lines until" never changes the list */
+    const [from, to] = followsView(p) ? v! : [String(p.start).slice(0, 10), pickedEnd(p) || B[B.length - 1] || ''];
     return S.autoPick(from, to, Array.isArray(p?.investors) ? p.investors : null, Array.isArray(p?.boards) ? p.boards : null);
   };
   /* the daily outputs on the candles: a value on every candle of its day, a marker once */
@@ -392,16 +465,23 @@ export function initFlowIndicators(ctx: Ctx) {
      FL51 Loaders' box. The rows: the period's three largest loaders and two largest net sellers (net lots), each with its
      cost, the last close's distance from it and its net-buy days; the foot: the loaders' share of all accumulation. A
      broker button joins Broker Inventory (data-broker); the period buttons are the engine's (data-act view | pick). */
-  const loadersBox = (raw: any, p: any): string => {
+  /** the head's period: "29 Jul 2026 – 29 Aug 2026", or "from 29 Jul 2026" while the lines run on (D19), the year once when it is the same */
+  const whenText = (p: any, from: string, to: string) => !to || (pickedEnd(p) && untilLatest(p)) ? `from ${from}`
+    : from.slice(-5) === to.slice(-5) && / \d{4}$/.test(from) ? `${from.slice(0, -5)} – ${to}` : `${from} – ${to}`;
+  const loadersBox = (raw: any, p: any, sort0?: unknown): string => {
     const T = raw?._box as { rows: LoaderRow[]; share: number | null; s: number; e: number; nl?: number; ns?: number } | undefined;
     const price = (v: number | null) => v === null ? '—' : ctx.priceText ? ctx.priceText(v) : spec.indicator(v);
     /* the period as read: from its first candle with broker data (the view may start before the data) */
     const R = ctx.flowRows; let s0 = T ? T.s : -1; if (T && R) while (s0 <= T.e && s0 < R.N && !R.has[s0]) s0++;
-    const from = T && s0 >= 0 && s0 < dates.length ? dayText(dates[s0].slice(0, 10)) : '', to = T && T.e >= 0 ? dayText(dates[Math.min(T.e, dates.length - 1)].slice(0, 10)) : '';
+    /* a picked end reads its own date on every timeframe (the check of 2026-12-23: a weekly chart read the candles' dates, and a pick after
+       the last broker day read backwards); the view, its first and last day with a candle */
+    const day = (k: number, end = false) => ((end && !DAY && ctx.endDates?.[k]) || dates[k]).slice(0, 10), fb = firstBrokerDay();
+    const from = isDay(p.start) ? dayText(p.start.slice(0, 10) < fb && !(pickedEnd(p) && pickedEnd(p)! < fb) ? fb : p.start.slice(0, 10)) : T && s0 >= 0 && s0 < dates.length ? dayText(day(s0)) : '';
+    const to = isDay(p.end) ? dayText(p.end.slice(0, 10)) : T && T.e >= 0 ? dayText(day(Math.min(T.e, dates.length - 1), true)) : '';
     const inView = (p.start ?? 'view') === 'view' && (p.end ?? 'view') === 'view';
-    const head = `<div class="ldb-head" data-drag="1"><b>Loaders</b><span class="ldb-when">${from && to ? `${esc(from)} – ${esc(to)}` : ''}</span>
+    const head = `<div class="ldb-head" data-drag="1"><b>Loaders</b><span class="ldb-when">${from && to ? esc(whenText(p, from, to)) : ''}</span>
       <span class="ldb-acts">${periodSwitch(inView, 'Choose a period on the chart (as Alt+B); off: the candles in view')}
-      <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the cost lines stay)">×</button></span></div>`;
+      <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the cost lines stay)">×</button></span></div>${untilRow(p)}`;
     /* option E (user 2026-11-08: "Opsi E sudah oke"): the side the box lists and how many, as labelled choices; each one is
        the indicator's own parameter (data-param), the same as in its Settings */
     /* user 2026-12-07 (Loaders box option 4, "Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top"):
@@ -436,17 +516,20 @@ export function initFlowIndicators(ctx: Ctx) {
         <td class="${x.lots >= 0 ? 'up' : 'down'}">${x.lots >= 0 ? '+' : '−'}${nfCompact.format(Math.abs(x.lots))}</td><td>${price(x.cost)}</td>
         <td class="${x.dist === null ? '' : x.dist >= 0 ? 'up' : 'down'}">${x.dist === null ? '—' : spec.pctChange(x.dist)}</td><td>${x.buyDays}/${x.days}</td></tr>` };
     const grp = (t: string) => `<tr class="ldb-grp"><td colspan="5">${t}</td></tr>`;
-    const body = (nl ? grp(`Top ${nl} loaders (net buyers)`) + T.rows.slice(0, nl).map(line).join('') : '')
+    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'lots', t:'Net lot' }, { k:'cost', t:costLabel }, { k:'dist', t:'vs price', tip:'The last close against the cost' }, { k:'buyDays', t:`Buy ${word}`, tip:`Net-buy ${word} of the ${word} with broker data` }];
+    const sort = boxKeys(sort0, cols);
+    const body = sort.length ? boxOrder(T.rows.map((x, j) => ({ x, j })), sort, (r, k) => (r.x as any)[k] ?? null).map(r => line(r.x, r.j)).join('')
+      : (nl ? grp(`Top ${nl} loaders (net buyers)`) + T.rows.slice(0, nl).map(line).join('') : '')
       + (ns ? grp(`Top ${ns} net sellers`) + T.rows.slice(nl).map((x, k) => line(x, nl + k)).join('') : '');
     const foot = T.share === null ? '' : `<p class="ldb-foot">Top ${nl} hold ${NF2.format(T.share)}% of total accumulation</p>`;
-    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld"><thead><tr><th>Broker</th><th>Net lot</th><th>${costLabel}</th><th title="The last close against the cost">vs price</th><th title="Net-buy days of the days with broker data">Buy days</th></tr></thead><tbody>${body}</tbody></table>${foot}${hlHint(false)}</div>`;
+    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld">${boxHead(cols, sort)}<tbody>${body}</tbody></table>${boxSortNote(cols, sort)}${foot}${hlHint(false)}</div>`;
   };
 
   /* user 2026-11-08 ("broker inventory ... muncul kayak semacam box juga ... kalau kita select chart, ya inventory dihitung
      dari start from that date"; "b. ok"): FL52's box. Its head: the start date, In view / Select on chart, ×; one row per
      broker: its code in its line's colour, its net position since the start (lots or Rupiah), the change over its last 5
      candles, and a button that takes the broker off this list. Moved and resized as the Loaders box. */
-  const inventoryBox = (raw: any, p: any): string => {
+  const inventoryBox = (raw: any, p: any, sort0?: unknown): string => {
     const codes: string[] = raw?._labels || [], inView = (p.start ?? 'view') === 'view';
     const R = ctx.flowRows, fb = (() => { if (!R) return -1; for (let k = 0; k < R.N; k++) if (R.has[k]) return k; return -1 })();
     const startDay = inView ? firstVisible() : String(p.start).slice(0, 10), shown = fb >= 0 && dates[fb] && dates[fb].slice(0, 10) > startDay ? dates[fb].slice(0, 10) : startDay;
@@ -459,9 +542,9 @@ export function initFlowIndicators(ctx: Ctx) {
     const autoSw = `<button type="button" class="ldb-sw" role="switch" aria-checked="${on}" data-act="${on ? 'autooff' : 'repick'}" title="${on
       ? 'Auto-pick is on: as the chart moves, the rule adds its brokers of the period in view (3 net buyers whose buying moved with the price, Corr., and 2 net sellers, of the 20 most active), marked A. Switch off to keep this list as it is'
       : 'Auto-pick is off: the list stays as it is. Switch on to choose the brokers of the period in view again (your saved brokers stay)'}"><span class="ldb-sw-t" aria-hidden="true"><i></i></span>Auto-pick</button>`;
-    const head = `<div class="ldb-head ldb-head2" data-drag="1"><div class="ldb-h1"><b>Broker Inventory</b><span class="ldb-when">from ${esc(dayText(shown))}</span>
+    const head = `<div class="ldb-head ldb-head2" data-drag="1"><div class="ldb-h1"><b>Broker Inventory</b><span class="ldb-when">${esc(whenText(p, dayText(shown), pickedEnd(p) ? dayText(pickedEnd(p)!) : ''))}</span>
       <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the lines stay)">×</button></div>
-      <div class="ldb-h2">${autoSw}${periodSwitch(inView, 'Count from a date picked on the chart (as Alt+B); off: from the first candle in view')}</div></div>`;
+      <div class="ldb-h2">${autoSw}${periodSwitch(inView, 'Choose a period on the chart (as Alt+B): the count starts at its first day; off: from the first candle in view')}</div></div>${untilRow(p)}`;
     /* EXEC-FEATURE-ADD-17DEC FA4 (UD409, "FA4 benar") and FA5 (UD410, "FA5 setuju"): under the head, the checkboxes Net
        accum and Net dist (the lines whose net over the period is above or below 0; both on by default; one off hides that
        group in the box and on the chart) and Split Dom / Foreign (each broker as its Foreign and its Domestic line). Each
@@ -492,14 +575,16 @@ export function initFlowIndicators(ctx: Ctx) {
       const code = side ? name.slice(0, -2) : name;
       const mark = isAuto(l, from) ? `<button type="button" class="ldb-am" data-keep="${esc(from)}" aria-label="${esc(code)} was added automatically: keep it" title="Added automatically. Click to keep ${esc(code)} on your list">${A_MARK}</button>`
         : isKept(l, from) ? `<button type="button" class="ldb-am is-kept" data-unkeep="${esc(from)}" aria-label="${esc(code)} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
-      const hl = ctx.invHL?.has(b), rmTip = side ? `Take ${esc(code)} off this list (both its lines)` : `Take ${esc(code)} off this list`;
+      const hl = ctx.invHL?.has(b), rmTip = side ? `Take ${esc(name)} off this list` : `Take ${esc(code)} off this list`;
       return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(name)} on the chart (Ctrl+click: add)"><td><span class="ldb-b${side === 'D' ? ' is-dom' : ''}" style="--c:${invLineColor(raw, j)}">${esc(code)}${side ? `<small class="ldb-side">·${side}</small>` : ''}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
-        <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(from)}" aria-label="${rmTip}" title="${rmTip}">×</button></td></tr>` };
+        <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(from)}"${side ? ` data-side="${side}"` : ''} aria-label="${rmTip}" title="${rmTip}">×</button></td></tr>` };
     /* FA4 (mockup v2, the user 2026-12-17: "Mockup perli di group by net dist dan net accum di tablenya"): the rows in
        groups, Net accum then Net dist, each from its largest net; a row at 0 (no trade since the start) under Flat */
     const GROUP_TEXT = { accum:'Net accum', dist:'Net dist', flat:'Flat' } as const, GROUP_TIP = { accum:'Net since the start date above 0', dist:'Net since the start date below 0', flat:'Net 0 since the start date: no net trade' } as const;
-    const body = netGroups(codes.map(rowOf)).map(g => `<tr class="ldb-grp" title="${GROUP_TIP[g.group]}"><td colspan="4">${GROUP_TEXT[g.group]} · ${g.rows.length}</td></tr>` + g.rows.map(row).join('')).join('');
-    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-inv"><colgroup><col class="c-b"><col><col><col class="c-x"></colgroup><thead><tr><th>Broker</th><th title="Net position since the start date (the date in the head)">Net</th><th title="Change over the last 5 candles">5D</th><th></th></tr></thead><tbody>${body}</tbody></table>${hlHint(split)}</div>`;
+    const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'net', t:'Net', tip:pickedEnd(p) && !untilLatest(p) ? 'Net position over the picked period' : 'Net position since the start date (the date in the head)' }, { k:'d5', t:`5${letter}`, tip:`Change over the last 5 ${word}` }];
+    const sort = boxKeys(sort0, cols), nameOf = (r: ReturnType<typeof rowOf>) => splitName({ entry:r.b, from:raw._from?.[r.j] ?? r.b, side:raw._side?.[r.j] ?? null });
+    const body = sort.length ? boxOrder(codes.map(rowOf), sort, (r, k) => k === 'b' ? nameOf(r) : (r as any)[k]).map(row).join('') : netGroups(codes.map(rowOf)).map(g => `<tr class="ldb-grp" title="${GROUP_TIP[g.group]}"><td colspan="4">${GROUP_TEXT[g.group]} · ${g.rows.length}</td></tr>` + g.rows.map(row).join('')).join('');
+    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-inv">${boxHead(cols, sort, '<th></th>')}<tbody>${body}</tbody></table>${boxSortNote(cols, sort)}${pickedEnd(p) ? `<p class="ldb-foot">${untilLatest(p) ? 'Net from the start of the pick to the latest broker data' : 'Net over the picked period'}</p>` : ''}${hlHint(split)}</div>`;
   };
   /** FL52's line colour (EXEC-TERMINAL-REFINE R4: the broker's own colour, data/brokerColors.ts); FA5 (C20, UD412 B4): a split
       line takes its broker's colour (the list's entry, raw._from), its Domestic line a lighter shade of it */
@@ -576,8 +661,10 @@ export function initFlowIndicators(ctx: Ctx) {
     /* EXEC-FL-SD-REF: a Reference line that offers a band (Standard deviation) draws a lower line too */
     const refBand = !!((byKey.ref as any)?.bands?.length);
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
+    const devBands = isPriceLine(r);                         // D25: the deviation bands, their fill between them
     /* the outputs with the reference line, its contrast and the Sell bar down (data/refLine.ts refOutputs) */
-    const withRef = (list: any[], p?: any) => refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+    const withRef = (list: any[], p?: any) => { const o = refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+      return devBands ? [...o.map((x: any) => x.k === 'value' ? { ...x, bare:bandsOn(p) } : x), ...bandOuts(p)] : o };   // D25: the line's own value stays unnamed beside Upper and Lower
     /* on an index: the indicator's own note, else (a Lot choice offered on a stock) that Lot is not offered here */
     const hasLot = r.params.some(q => q.kind === 'select' && (q.options || []).some(o => o[0] === 'lot'));
     const note0 = ctx.M.index ? INDEX_NOTE[r.id] || (hasLot ? ' Pada indeks (IHSG) tanpa pilihan Lot: lot berbagai saham tidak bisa dijumlahkan.' : '') : '';
@@ -592,7 +679,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
-      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
+      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:devBands ? 'upper ↔ lower' : null, ...(devBands ? { fillOpacity:6 } : {}), fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
        numerator and denominator each have their own scope (num_scope, den_scope) */
     const scopeKey = (key: string) => { const pre = key.replace(/(brokers|top|rank|ranking)$/, ''); return r.params.some(q => q.key === pre + 'scope') ? pre + 'scope' : null };
@@ -658,6 +745,10 @@ export function initFlowIndicators(ctx: Ctx) {
        and how (no figure changes), so they are not in flowRegistry.json, a source of the Screener's and the Backtest's
        engine version (apps/screener-worker/src/version.ts ENGINE_SOURCES; FL52 is terminal_only there) */
     if (brokerLines && ownAxis) inputs.push(...INV_VIEW_INPUTS);
+    if (devBands) inputs.push(...BAND_INPUTS);              // D25
+    /* D19: the end of a picked period and how far its lines run (both boxes) */
+    const picks = brokerLines && (byKey.start as any)?.kind === 'date';
+    if (picks) { const at = inputs.findIndex((f: any) => f.key === (byKey.end ? 'end' : 'start')) + 1; inputs.splice(at, 0, ...(byKey.end ? [] : [END_INPUT]), UNTIL_INPUT) }
     /* a start fixed to the first candle in view (Broker Inventory, on its pane or on the price chart) */
     const fixedStart = r.params.some(q => q.key === 'start' && q.kind === 'fixed');
     const viewBound = r.params.some(q => q.kind === 'date') || fixedStart;
@@ -679,15 +770,17 @@ export function initFlowIndicators(ctx: Ctx) {
       return fixedStart ? u ?? firstVisible() : null;
     };
     /* FL51's end: "view" is the last candle in view the last computation used */
-    const endOf = (p: any, key: any = p): string => (p?.end ?? 'view') === 'view' ? usedOf(key)?.end ?? lastVisible() : String(p.end).slice(0, 10);
+    const endOf = (p: any, key: any = p): string => (p?.end ?? 'view') === 'view' ? usedOf(key)?.end ?? lastVisible() : pickedEnd(p) && untilLatest(p) ? lastBrokerDay() || String(p.end).slice(0, 10) : String(p.end).slice(0, 10);
     /* EXEC-BROKER-INV-PANEL: an indicator that counts from the first candle on screen (a fixed `start`) marks its 0 in the
        pane; the pane's own broker, board and investor buttons are the user's choice for Broker Inventory (2026-11-06) */
     const zeroLabel = r.place === 'pane' && fixedStart;
     /* a choice its box offers (FL51's Show and Top N, option E) is not repeated on the legend row */
     const boxChoices = new Set(byKey.end ? ['side', 'top'] : []);
     const paneFilters = PANE_FILTER_KEYS.filter(k => !boxChoices.has(k) && inputs.some((f: any) => f.key === k));
+    /* D25: the bands beside the line, on the sessions the line is computed on (the days, also on an intraday chart) */
+    const withBands = (o: any, p: any) => devBands && bandsOn(p) ? { ...o, ...deviationBands(o.value, context().close, Number(p.band_length) || 20, Number(p.band_sd) || 2) } : o;
     return {
-      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null, fills,
+      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
       /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
@@ -706,7 +799,9 @@ export function initFlowIndicators(ctx: Ctx) {
          counts from the picked date */
       ...(byKey.end ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to, side:'load', top:'5', investors:[...(byKey.investors?.options || [])], lines:true }),
           pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
-        : brokerLines && ownAxis ? { pickPeriod:(from: string) => ({ start:from }), pickLabel:'Pick on the chart: count from that date' } : {}),
+        : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick the period to count on the chart' } : {}),
+      /* D19: the picked period, shaded on the price chart while it is picked (app/indicators.ts EndLabels) */
+      ...(brokerLines && ownAxis ? { pickSpan:(p: any): [string, string] | null => { const e = pickedEnd(p); return e ? [String(p.start).slice(0, 10), e] : null } } : {}),
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
       /* user 2026-11-11: the four colours first, the session's reading after them; no Flat, no height note */
       ...(r.unit === 'quadrant' ? { key:(col: ((v: number) => string) | null) => ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
@@ -726,7 +821,7 @@ export function initFlowIndicators(ctx: Ctx) {
          last settled, or the date picked; `autoKey` names that period, `autoPicks` gives the rule's brokers for it (null
          while the broker data is not there) and `grow` its token and cap */
       ...(byKey.brokers?.default in GROW_CAP ? { grow:{ token:byKey.brokers.default as string, cap:GROW_CAP[byKey.brokers.default as string] },
-        autoKey:(p: any) => followsView(p) ? (settled ? `view:${settled.join(':')}` : null) : `start:${String(p.start).slice(0, 10)}`,
+        autoKey:(p: any) => followsView(p) ? (settled ? `view:${settled.join(':')}` : null) : `start:${String(p.start).slice(0, 10)}${pickedEnd(p) ? `:${pickedEnd(p)}` : ''}`,
         autoPicks:(p: any) => autoInv(p) } : {}),
       pane:r.place === 'pane' ? 'sub' : 'overlay', format:F.fmt, minMove:F.minMove,
       outsOf:(p: any) => withRef(outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p), p),
@@ -740,7 +835,7 @@ export function initFlowIndicators(ctx: Ctx) {
         if (byKey.start?.kind === 'date' && !byKey.end) { if (q.start === 'view' || q.start == null) { q.start = firstVisible(); u.start = q.start } }
         /* FL51: a period of dates, each end "view" by default (the first and the last candle in view) */
         if (byKey.end) { if (q.start === 'view' || q.start == null) { q.start = firstVisible(); u.start = q.start }
-          if (q.end === 'view' || q.end == null) { q.end = lastVisible(); u.end = q.end } }
+          if (q.end === 'view' || q.end == null) { q.end = lastVisible(); u.end = q.end } else q.end = endOf(p) }
         /* FL23, FL52 (EXEC-TERMINAL-INV-UI): the list drawn, the saved brokers then the added ones; none yet (the broker
            data not loaded, or no broker in the period): no line */
         let added: string[] = [], keptL: string[] = [], listed: string[] = [], split: SplitLine[] | null = null;
@@ -761,9 +856,13 @@ export function initFlowIndicators(ctx: Ctx) {
         /* FL51 (EXEC-FEATURE-ADD-17DEC FA2, the user 2026-12-17: "kalua loadersnya seller, maka tidak ada line chart"): the
            box's rows and every row's own cost line, the sellers' too (calc/flow.ts FL51 returns the loaders' lines only, its
            Screener and Backtest meaning; the Terminal draws what its box lists), one computation for both */
-        const T = byKey.end ? loadersTable(context(), q) : null;
-        const o: any = toCandles(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
-          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), r.place === 'marker');
+        /* D19: a picked period (or a picked start) counts its own days, also where a candle holds more of them */
+        const from = byKey.start?.kind === 'date' && isDay(p.start) ? String(p.start).slice(0, 10) : null, to = pickedEnd(p) && !untilLatest(p) ? pickedEnd(p) : null;
+        const cx = from ? pickedContext(from, to) : context();
+        if (from && cx !== context()) q.start = candleDay(from);
+        const T = byKey.end ? loadersTable(cx, q) : null;
+        const o: any = toCandles(withBands(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
+          ? inventoryInChunks(q.brokers, part => computeFlow(r.id, cx, { ...q, brokers:part })) : computeFlow(r.id, cx, q), p), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */
         if (r.unit === 'quadrant') { const { x, y } = fdParts(context(), q);
           o._size = toCandles({ s:x.map((v, t) => v === null || y[t] === null ? null : Math.abs(v) + Math.abs(y[t] as number)) }, false).s }
@@ -781,6 +880,9 @@ export function initFlowIndicators(ctx: Ctx) {
           const pre = filterPrefix(p), w = Math.max(1, Number(p.window) || 1);
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
+        /* D19: a picked period's lines stop at its last day, so the box's Net and 5D, the tags and the badges read that day */
+        if (brokerLines && ownAxis && pickedEnd(p) && !untilLatest(p)) { const e = pickedEnd(p)!; let n = 0; while (n < ctx.dates.length && ctx.dates[n].slice(0, 10) <= e) n++;
+          for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, i: number) => i < n ? v : null) }
         if (refKeys.length) addRefLines(o, p, refKeys);        // UD186: the reference line and the candles above it
         if (r.id !== 'FL23' && !brokerLines) return o;
         /* FA4 (UD409): Net accum and Net dist show the lines whose net over the period (the last value) is above or below 0
@@ -834,6 +936,8 @@ export function initFlowIndicators(ctx: Ctx) {
         if (raw?._noPos?.[i]) return `Top ${Number(p?.top) || 3} hold no net position since ${dayText(String(startOf(p) ?? ''))}: they sold at least what they bought, so there is no cost`;
         /* FL51: a candle after the period's end (the legend reads the last candle, the period ends at the last one in view) */
         if (byKey.end) { const e = endOf(p); if (dates[di] && dates[di].slice(0, 10) > e) return `Period ends ${dayText(e)}` }
+        /* D19: a candle after the picked period */
+        if (picks && !byKey.end && pickedEnd(p) && !untilLatest(p) && dates[di] && dates[di].slice(0, 10) > pickedEnd(p)!) return `Period ends ${dayText(pickedEnd(p)!)}`;
         /* FL51 (EXEC-FEATURE-ADD-17DEC FA2): every listed broker has its cost line, sellers too (audit U19's "Sellers lists
            none" is gone); a candle where none has a cost: none of them bought (Avg buy), or none holds a position bought
            in the period (Cost held) */
@@ -954,6 +1058,7 @@ export function initFlowIndicators(ctx: Ctx) {
         const start0 = startOf(p, p0), fbd = firstBrokerDay(), start = start0 && fbd && start0 < fbd ? fbd : start0;   // re-test N5
         if (start) parts.push(`from ${dayText(start)}`);
         if (byKey.end) { const e = endOf(p, p0); if (e) parts.push(`to ${dayText(e)}`) }
+        else if (picks && pickedEnd(p) && !untilLatest(p)) parts.push(`to ${dayText(pickedEnd(p)!)}`);
         /* QA round 2/3 (open Low "units not written"): a figure in lots per trade says so (a lot/value choice is named by
            its select above, Rupiah figures carry "Rp" themselves) */
         if (r.unit === 'lot/tx') parts.push('lot per trade');

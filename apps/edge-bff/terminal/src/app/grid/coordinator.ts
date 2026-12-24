@@ -572,6 +572,16 @@ export function startGrid() {
   }
   const layout: LayoutGridHook = {
     get:layoutGet, apply:layoutOpen,
+    start:(k, tf) => { S.active = k; if (tf) try { k ? localStorage.setItem(space(k) + 'ml.tf', tf) : store.set('ml.tf', tf) } catch { /* storage off: the chart keeps its own */ } keep(); held = null },
+    show:(k, tf) => {
+      select(k);
+      if (!tf || tfOf(k) === tf) { ctxOf(k)?.alerts?.refresh(); return }
+      if (ctxOf(k)) { setTf(k, tf); return }
+      /* a chart still being built has no button to press: it starts on the timeframe (a frame that has begun, once more) */
+      try { localStorage.setItem(space(k) + 'ml.tf', tf) } catch { /* storage off: it keeps its own */ }
+      if (S.sync.interval) setTf(0, tf);
+      const fr = S.frames[k]; if (fr) fr.f.src = frameSrc(k);
+    },
     held:() => R.known && R.on && count(S.a) <= R.max,
     ready:() => !!S.main && shown().every(k => !!ctxOf(k)),
     watch:fn => { heard = fn; held = null },

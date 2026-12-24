@@ -47,6 +47,8 @@
 .iw-title rect{fill:var(--sel)}.iw-title text{fill:var(--text-2);font-weight:500}.iw-title .iw-tv{fill:var(--text);font-weight:600}
 .iw-area{fill:var(--text);fill-opacity:.08;stroke:none}
 .iw-close{fill:none;stroke:var(--text);stroke-width:1.3}
+.iw-wk{fill:none;stroke-width:1}.iw-wk.u{stroke:var(--up)}.iw-wk.d{stroke:var(--down)}.iw-bd.u{fill:var(--up)}.iw-bd.d{fill:var(--down)}   /* EXEC-REFINE-23DEC D22: the daily candles */
+.iw-ctl .seg button:disabled{opacity:.45;cursor:default}
 .iw-lastc{fill:var(--text)}.iw-svg .iw-lastt{fill:var(--surface);font-weight:600}
 .iw-grid{stroke:var(--sel)}.iw-zero{stroke:var(--border-2);stroke-dasharray:3 3}
 .iw-ln{fill:none;stroke-width:1.5;cursor:pointer;transition:stroke-opacity .12s}
@@ -77,6 +79,10 @@
 .iw-tog{border:0;background:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer;padding:0 6px 0 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .iw-tog .iw-chev{display:inline-block;transition:transform .15s;color:var(--text-3)}.iw-tog[aria-expanded="false"] .iw-chev{transform:rotate(-90deg)}
 .iw-sort{white-space:nowrap}.iw-sort[hidden]{display:none}
+.iw-tt,.iw-scope{white-space:nowrap}
+/* a phone (EXEC-REFINE-23DEC D14, D22; KS-01, KS-04): the control row in two lines, Line | Candle whole with the Tooltip switch at its
+   right; the table's title and dates on one line, its two buttons on the next */
+@media (max-width:640px){.iw-ctl,.iw-thead{flex-wrap:wrap}.iw-thead{row-gap:4px}.iw-thead .iw-grow{flex:1 0 100%;height:0;margin-top:-4px}.iw-thead .iw-sort{margin-left:auto}}
 .iw-lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);cursor:pointer}
 .iw-tbl{flex:1 1 auto;min-height:0;overflow:auto;container-type:inline-size}
 .iw-tbl[hidden]{display:none}
@@ -90,12 +96,13 @@
 .iw-ghd.acc{background:color-mix(in srgb,var(--up) 8%,transparent)}.iw-ghd.acc .iw-dot{background:var(--up)}.iw-ghd.acc .iw-n{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--green)}
 .iw-ghd.dst{background:color-mix(in srgb,var(--down) 7%,transparent)}.iw-ghd.dst .iw-dot{background:var(--down)}.iw-ghd.dst .iw-n{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--red)}
 .iw-t{width:100%;border-collapse:collapse;font-size:12px}
-.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:12px;color:var(--text-2);text-align:right;padding:0 14px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:12px;color:var(--text-2);text-align:right;padding:0 18px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 .iw-t th:hover,.iw-t th.on{color:var(--text)}
-.iw-t th .iw-mk{display:inline-block;width:12px;margin:0 -14px 0 2px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3"), so a click never moves a column; T7: the label right-aligned as its figures */
+.iw-t th .iw-mk{display:inline-block;width:16px;margin:0 -18px 0 2px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3", 15 px: EXEC-REFINE-23DEC D23, its number was cut at the next head), so a click never moves a column; T7: the label right-aligned as its figures */
 .iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
-.iw-t td{text-align:right;padding:0 14px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.iw-t td{text-align:right;padding:0 18px 0 4px;height:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .iw-t .l{text-align:left;padding-left:2px}
+@container (max-width:1200px){.iw-t th:not(.l),.iw-t td:not(.l){padding-left:0}}   /* the two tables side by side down to 1152 px (D22): the gap stays the mark's 18 px */
 .iw-t td.l b{color:var(--text);font-weight:600}
 .iw-t td.up{color:var(--up)}.iw-t td.down{color:var(--down)}
 .iw-t td .iw-sw{margin-right:6px;vertical-align:middle}

@@ -970,9 +970,9 @@ TEXTS = {
     'FL54': {
         'list': 'FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money).',
         'tip': ('FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money). FA adalah volume dibagi '
-                'jumlah transaksi pangkat tiga, seperti di Alpha Frequency Analyzer; batang oranye muncul menurut Spike '
+                'jumlah transaksi pangkat tiga, seperti di EDGE Frequency Analyzer; batang oranye muncul menurut Spike '
                 'Method: FA lebih dari 3 kali rata-ratanya, volume jauh di atas biasanya (z-score di atas 2), atau keduanya. '
-                'Gunanya untuk dibandingkan dengan Alpha Block Money Anomaly, yang memakai harga penutupan sebagai pengganti '
+                'Gunanya untuk dibandingkan dengan EDGE Block Money Anomaly, yang memakai harga penutupan sebagai pengganti '
                 'jumlah transaksi.'),
         'meaning': {
             'spike': ('{v} artinya FA pada {date} adalah {fa_ratio} kali rata-rata {average_length} sesinya, dan batangnya oranye '
@@ -1171,7 +1171,7 @@ def alpha_indicators(take):
     registry's way, as indRegistry.json `outs`: r, label, colors, palette, paletteFrom); `fills` an area between two
     outputs (Foreign and Broker Strength: green above 0, red below, the screenshot's zones); `guides` reference lines;
     `terminal_only_outputs` an output drawn and never offered by the Screener (the zero line the zones are filled to).
-    EXEC-ALPHA-GROUP (the user 2026-12-06): `collections` the extra groups the pickers list an indicator in ("Alpha":
+    EXEC-ALPHA-GROUP (the user 2026-12-06): `collections` the extra groups the pickers list an indicator in ("EDGE", named "Alpha" until 2026-12-23:
     FL53 and FL54, as I54 and I56-I62 in indRegistry.json; answered "10 indikator Alpha", "Muncul di keduanya"); FL53's
     "Colour bars above" (answered "Setiap batang di atas garis") colours each FA bar above the line picked in the Style
     tab's second colour, its palette chosen by that parameter (`paletteFrom: {param}`): a display choice, no value
@@ -1186,7 +1186,7 @@ def alpha_indicators(take):
     zones = [{'a': 'value', 'b': 'zero', 'color': '#089981', 'color2': '#f23645', 'opacity': 0.2}]
     strength_draw = {'value': line('Net', '#171717'), 'zero': {'r': 'line', 'label': 'Zero', 'colors': ['#8f8f8f'], 'w': 1}}
     return [
-        {'id': 'FL53', 'name': 'Alpha Frequency Analyzer', 'family': 'Transactions', 'collections': ['Alpha'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+        {'id': 'FL53', 'name': 'EDGE Frequency Analyzer', 'family': 'Transactions', 'collections': ['EDGE'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
          'outputs': ['fa', 'average', 'pctl', 'above_avg', 'above_pctl'],
          'tip': tip('FL53'),
          'params': [boards, multiplier,
@@ -1198,7 +1198,7 @@ def alpha_indicators(take):
          'draw': {'fa': hist('FA', colors=['#8f8f8f', '#ffa500'], palette=['#8f8f8f', '#ffa500'], paletteFrom={'param': 'bar_color'},
                              paletteLabels=['Bars', 'Above the line']), 'average': line('Average', '#e53935'), 'pctl': line('Percentile line', '#0070f3'),
                   'above_avg': state('FA above the average'), 'above_pctl': state('FA above the percentile line')}},
-        {'id': 'FL54', 'name': 'Alpha Block Frequency Anomaly', 'family': 'Transactions', 'collections': ['Alpha'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+        {'id': 'FL54', 'name': 'EDGE Block Frequency Anomaly', 'family': 'Transactions', 'collections': ['EDGE'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
          'outputs': ['fa', 'average', 'spike', 'fa_spike', 'z_spike', 'vol_z', 'fa_ratio'],
          'tip': tip('FL54'),
          'params': [boards, multiplier,

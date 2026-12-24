@@ -73,8 +73,8 @@ describe('history class on real prices (UD36)', () => {
 
   /* The check's power (as the look-ahead gate's self-test catches a centred average): every output the reach probe moved
      out of window (the cut probe alone finds it window, the registry does not), read as window, fails on these prices,
-     the 16 lab outputs of 2026-11-24 among them (Alpha Volatile's flags, Inside Bar's inside and break up, Alpha KAMA's
-     ENTER SHORT, Alpha Extract's at or above 0, Alpha Divergence's divergences, BUY A and swing levels). REACH_ONLY names
+     the 16 lab outputs of 2026-11-24 among them (EDGE Volatile's flags, Inside Bar's inside and break up, EDGE KAMA's
+     ENTER SHORT, EDGE Extract's at or above 0, EDGE Divergence's divergences, BUY A and swing levels). REACH_ONLY names
      an output the shapes catch and these stocks do not, with the reason; none today. */
   const REACH_ONLY = {};
   it('catches every output the reach probe moved out of window, read as window', () => {

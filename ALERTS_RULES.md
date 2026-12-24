@@ -65,7 +65,7 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 
 **Jenis output menentukan bentuk kondisi** (keputusan 2A; `apps/edge-bff/shared/alert-output-kinds.json`):
 - **nilai** (harga, RSI, MACD, net Flow…): 15 kondisi di atas (Above By dan Below By hanya untuk harga);
-- **kejadian** (sinyal Alpha seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
+- **kejadian** (sinyal EDGE seperti "ENTER LONG", swing terkonfirmasi I61): **Appears**, berbunyi pada bar sinyal itu
   muncul;
 - **keadaan** (mis. Oversold, Overbought): **Starts** (bar pertama keadaan itu) atau **Holds for N bars** (sudah N bar);
 - **kategori** (mis. fase): **From … To …** (berganti dari satu kategori ke kategori lain).
@@ -74,6 +74,11 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
   CP55 B: pola hanya di Terminal dan halaman Pattern Scan), **FL49** dan **FL50** (Daily Quadrant, Rotation), pita STD
   **FL34** (+1 SD, −1 SD, Band) dan garis nol **FL55**/**FL56**; juga **FL31** (Insider Net Change), karena data insider
   tidak diterbitkan ke worker. Sebelumnya sebagian ditawarkan lalu ditolak saat Save (ERRORS M893).
+
+**Setelan indikator Flow yang dikirim ke worker** (ERRORS M1022): hanya setelan yang ikut menghitung angkanya
+(`flow_params` di `alert-output-kinds.json`, ditulis dari pemeriksaan worker sendiri). Setelan yang hanya menggambar (Plot, warna
+garis acuan, Deviation bands) tidak ikut. Garis Flow yang dimulai dari candle pertama di layar (FL18, FL19, FL20, FL44, FL45) belum
+bisa diberi alert sebelum tanggal mulainya dipilih (UD541).
 
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 
@@ -119,6 +124,12 @@ punya alert, menunya "Edit alert on …" dan membuka alert itu, yang terbaru bil
 dan tanda jamnya disorot sebentar; garis di layout lain: catatan "This alert's line is on the layout …" dengan tombol Open
 layout; alert pada indikator: baris legend indikatornya disorot; alert ticker lain: Terminal pindah ke ticker itu lalu
 menunjukkannya; alert harga biasa tidak punya garis.
+
+**Klik alert di halaman Alerts** (barisnya atau Open chart; EXEC-REFINE-23DEC D17), dan **Open chart** di toast atau klik
+notifikasi browser: Terminal terbuka di ticker dan timeframe alert itu, langsung di **layout tempat gambar atau
+indikatornya berada**, lalu garis atau indikatornya disorot seperti di atas. Layout dibuka seperti lewat menu Layout:
+perubahan yang belum disimpan ditanyakan dulu. Alert tanpa layout membuka ticker dan timeframenya saja, di layout yang
+sedang terbuka; bila layoutnya sudah dihapus, begitu juga, dengan kalimat yang mengatakannya.
 
 **Alert mengikuti gambarnya:** menggeser gambar menggeser alertnya. Menghapus gambar yang dipakai alert bertanya dulu
 ("This drawing is used in an alert. Remove it anyway?") dan, bila diteruskan, ikut menghapus alertnya. Gambar yang dipakai

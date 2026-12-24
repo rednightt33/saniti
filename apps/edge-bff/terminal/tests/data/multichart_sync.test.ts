@@ -161,6 +161,16 @@ describe('UD424 B: the settings of charts 2-4 per workspace tab', () => {
     expect(snapshotOf(k => st.getItem(cellSpace(1) + k))).toEqual({ 'ml.ind.v1':'[{"def":"RSI"}]', 'ml.tf':'1h', 'ml.chart.style':'line' });
   });
 
+  it('a new tab\'s charts start from the open layout\'s own settings, not the shared ones; a copy from its source\'s', () => {
+    const base = JSON.stringify({ a:'2v', cells:{ 1:{ s:'BBRI', state:{ 'ml.tf':'D' } } } }), st = ls({ ...SHARED, 'ml.layout.gridbase':base });
+    seedCell('t1', 1);
+    expect(snapshotOf(k => st.getItem(cellSpace(1, 't1') + k))).toEqual({ 'ml.tf':'D' });
+    st.setItem(cellSpace(1, 't1') + 'ml.tf', 'W'); seedCell('t1', 1);                      // a reload: the tab's own change stays
+    expect(st.getItem(cellSpace(1, 't1') + 'ml.tf')).toBe('W');
+    seedCell('t2', 1, 't1');
+    expect(snapshotOf(k => st.getItem(cellSpace(1, 't2') + k))).toEqual({ 'ml.tf':'W' });
+  });
+
   it(`a tab's spaces go with its ml.grid entry (the ${TABS_KEPT} tabs written last); the others and the shared space stay`, () => {
     const g = { a:'2h', active:0, max:false, sync:{}, cells:{}, sizes:{} };
     let raw: string | null = null;

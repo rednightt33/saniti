@@ -12,23 +12,8 @@ import { dLong, pctNz as pct, rp, int, snum, times } from '../src/fmt.ts';
 import { pct as sharedPct, rp as sharedRp, int as sharedInt } from '../../shared/fmt.ts';
 import { nrMarket } from '../src/model.ts';
 import { W } from '../src/words.ts';
-// @ts-ignore: a plain module of the tests
-import { build } from './fixture/make.mjs';
+import { B, boot, calls } from './boot.ts';
 
-const B = build({ stocks: 80 });
-const calls: Record<string, number> = {};
-const never = (k: string) => () => { calls[k] = (calls[k] ?? 0) + 1; return new Promise<never>(() => {}) };
-function boot() {
-  for (const k of Object.keys(calls)) delete calls[k];
-  S.src = { base: never('base'), daily: never('daily'), nonregRecent: never('nonregRecent'), nonreg: never('nonreg'), group: never('group'), custom: never('custom'), reset: () => {} } as never;
-  S.base = { ok: readBase(B.files['overview-meta'], B.files['overview-series'], B.files['leaderboard-day']) };
-  S.daily = { ok: readDaily(B.files['overview-stocks']) };
-  S.nonreg = { ok: readNonReg(B.files['leaderboard-nonreg-recent']) };
-  S.nonregFull = null; S.groups.clear(); S.customs.clear(); C.retryAll();
-  S.daily = { ok: readDaily(B.files['overview-stocks']) }; S.nonreg = { ok: readNonReg(B.files['leaderboard-nonreg-recent']) };
-  S.tab = 'flow'; S.gate = 5e8; S.uni = { sec: [], ind: [], idx: [] }; S.who = { inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' };
-  S.blk = { board: 'all', floor: 0, brk: 'all', sel: [], cls: 'all' }; S.w = { ...W0 }; S.cust = { from: '', to: '', fixed: false };
-}
 const BD = '2026-11-09', tick = () => new Promise(r => setTimeout(r, 0));
 beforeEach(boot);
 
@@ -158,11 +143,11 @@ describe('ranges a panel cannot answer (F03, F04) and refusals (C02 page side)',
     S.cust = { from: ss[5], to: BD, fixed: false };
     expect(P.b6Note()[0]).toContain(dLong(fd[0])); expect(P.rangeNotes('b6')).toHaveLength(1);
     S.nonregFull = { ok: readNonReg(B.files['leaderboard-nonreg']) };
-    const rows = b6Rows(50) as { reg: number | null }[];
+    const rows = b6Rows() as { reg: number | null }[];
     expect(rows.length).toBeGreaterThan(0); expect(rows.every(r => r.reg === null)).toBe(true);
     S.cust = { from: fd[10], to: BD, fixed: false };
     expect(P.b6Note()).toEqual([]);
-    expect((b6Rows(50) as { reg: number | null }[]).some(r => r.reg !== null)).toBe(true);
+    expect((b6Rows() as { reg: number | null }[]).some(r => r.reg !== null)).toBe(true);
   });
   it('a 400 of the worker reads as its reason, or as the field in words; never "Some fields are not valid" (C02)', async () => {
     const refused = (p: Promise<unknown>) => p.then(() => { throw new Error('answered') }, (e: DataError) => e);

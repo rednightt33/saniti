@@ -76,8 +76,9 @@ Railway 2026-12-18, a 3 s start and a 24 s load of the publication. Since CP70 B
 published files read as the Terminal reads them, `POST /api/terminal/v1/bundle` (1D: `datasets ['price']`, the price
 pack; 15m, 1h, 4h: `datasets []` with the `timeframe`, its intraday parts and `utc_offset_seconds`), each file from the
 browser's file cache by its sha256 or downloaded and checked (`shared/reference-file.ts`), decoded by the Terminal's own
-code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or from 10 bars before the
-pattern's start, at most three windows: the rule of the worker's bars route, removed 2026-12-18 once nothing read it); a dataset the plan does not hold answers `locked` and the
+code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 15m 1,500 bars, or as far back as
+the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
+`pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
 plot area says so.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
@@ -130,6 +131,23 @@ price changes the last candle, each indicator is computed again. One expected to
 an answer for a chart built again is dropped. Measured on the beta (AALI, the user's layout with Chart Patterns): the longest
 block of a 15M switch 571 → 140 ms, a live change 378 → 0 ms. The first time a browser meets an indicator it computes it on the
 page once, to measure it.
+
+**The open tabs come with the session (EXEC-REFINE-23DEC D11, UD518 A, KNOWN SLOP KS-33).** The tabs of the workspace are
+kept in this browser (`edge-workspace-tabs`: what a reload restores) and, since 2026-12-23, also on the account
+(`edge-workspace-account`, one more `sync` preference; rules in `shared/workspace-account.ts`). No step is added: the copy
+arrives with step 2 in the session answer's `preferences` (M651), is in the browser's storage before the shell mounts the
+workspace, and the strip is painted once, with the tabs in it. It is read only at a sign-in or into a browser that holds no
+tabs of its own; then the active tab's page is the one step 3 starts, and the other tabs load when opened, as after a reload.
+It is written about 3 s after the last change, when the window closes and at the sign-out, which waits for that write (at
+most 2.5 s) before the browser is cleared. Guard: `tests/test_account_tabs_browser.py`.
+
+**A Terminal opened for an alert starts on the alert's layout (EXEC-REFINE-23DEC D17, KS-33).** The shell leaves the alert's
+ticker, timeframe and layout on the frame (`shared/alert-open.ts`). When nothing in the browser would be lost (no unsaved
+change, one chart), the page's script reads that layout first (`GET /api/v1/terminal/layouts/<id>`, `main.ts` `boot` with
+`app/layouts.ts` `alertLayoutFirst`) and then asks the ticker's `/bundle`: one read more before step 4, in place of a page
+built on the open layout and loaded a second time. Measured locally: the alert's chart 477 ms after the click against
+1,217 ms, and the other layout, shown for about half a second before, is never drawn. With unsaved work or a multi-chart
+layout the page is built first and the layout opens as from the Layout menu. Guard: `tests/test_alert_chart_browser.py`.
 
 ## 3. Hints: how a read starts with its document
 

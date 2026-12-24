@@ -1,4 +1,4 @@
-// EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A"): the lab formula Alpha SMI
+// EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A"): the lab formula EDGE SMI
 // Multitimeframe (src/lab/index.ts alphaSmiMtf, not registered until its registry row) and the alignment of calc/mtf.ts,
 // against the user's Pine "Nic - SMI V4 (Custom Timeframe)" run on TradingView (tradingview/antm_smi_mtf_2026-12-14.json,
 // IDX:ANTM): on a daily chart (SMI 1h, 4h, daily, their EMA and every alert bit) and on a 1h chart (4h and daily on the
@@ -27,7 +27,7 @@ const hourlyChart = (cut = fx.bars_1h.t.length) => {
     mtf: { base: '1h', close: T.map(k => closeKey(k, '1h', ends.get(k.slice(0, 10)))), ends, frames: { '4h': H4, daily: DAILY } } };
 };
 
-describe('Alpha SMI Multitimeframe against the Pine on TradingView', () => {
+describe('EDGE SMI Multitimeframe against the Pine on TradingView', () => {
   it('daily chart: SMI 1h, 4h, daily and their EMA within 1e-9, every alert bit exact (the forming last bar left out)', () => {
     const o = alphaSmiMtf(dailyChart({ '1h': H1, '4h': H4 }) as any, {}), bits = fx.flag_bits;
     for (let j = 5; j < mD - 1; j++) {                       // from the 5th bar: the 1h bars start four sessions before
@@ -48,7 +48,7 @@ describe('Alpha SMI Multitimeframe against the Pine on TradingView', () => {
   });
 });
 
-describe('Alpha SMI Multitimeframe rules', () => {
+describe('EDGE SMI Multitimeframe rules', () => {
   it('a lower timeframe on a daily bar reads the last bar of that session (UD255 A)', () => {
     const o = alphaSmiMtf(dailyChart({ '1h': H1, '4h': H4 }) as any, {}), { smi } = smiOfBars(H1.H, H1.L, H1.C, 10, 3, 3);
     for (const i of [nD - 3, nD - 2]) {

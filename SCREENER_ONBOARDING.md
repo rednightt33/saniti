@@ -491,7 +491,7 @@ field), `transform` (`pct_distance`, `band_position`, `lag`, `change`, `rolling_
 when the id or an output is unknown),
 `xsection` (`return_rank`), `universe` (a row attribute; fundamentals use this kind too, `contract.ts:166` `UniverseRef`). These
 lists are data, read from `screener-metrics.json` (section 1.11), never kept in code; `transforms.ts` implements each
-`fn` and pattern `type` (`IMPLEMENTED_TRANSFORMS` `:333`, `IMPLEMENTED_PATTERNS` `:760`), and `catalogProblems`
+`fn` and pattern `type` (`IMPLEMENTED_TRANSFORMS` `:334`, `IMPLEMENTED_PATTERNS` `:761`), and `catalogProblems`
 (`apps/edge-bff/screener/src/core/catalog.ts:278`) fails when the two disagree.
 
 | Test | Rule (`evaluate.ts`) |
@@ -809,7 +809,7 @@ available; it never runs with a leg removed.
   `cost_reviews` of lowered cost classes (none today) and the provisional `cost_model` of the caps (P5: 5.96 ns per bar per length unit, from one CCI(1000) run). The generator
   derives, by running `F`: `first_valid_bar` per output; `history_class` (window, recursive, cumulative, calendar) by a
   cut probe, then, for an output the cut probe finds window, by a reach probe (UD36, ERRORS M558 SC-3: one series of
-  one regime missed states real prices keep for long, the last swing of Alpha Divergence, a long Inside Bar
+  one regime missed states real prices keep for long, the last swing of EDGE Divergence, a long Inside Bar
   compression): the output is recomputed from a cut every 37 bars on four seeded price shapes (a long uptrend, a crash,
   a sideways range, a recovery; `PROBE.reach`), and when its value at a bar whose window the cut holds still differs
   from the full history (by more than 1e-6 of its magnitude; one bar is enough), it reads the whole history and is
@@ -1297,7 +1297,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 |---|---|
 | Indicators (registry release only): base registry regenerated (`npm run registry` in `apps/backtest-worker`), overlay entry (`shape`, the test forms per output with operators and labels, `synonyms`, a one-line `description` of 20-160 characters in our own words, `default_test`), screener registry regenerated (`npm run registry` in `apps/edge-bff/screener`), both `registry:check` green | the generated files; `tests/core/registry.test.ts` "has one entry per base id and vice versa" |
 | Other metrics: `screener-metrics.json` entries with the built fields (section 1.11): `id`, `group`, `kind`, `label`, `short`, `params` (ranges; flow maxima derived from the published window), `tests`, `unit`, `requires {file, columns}`, `decision`, `applies_to`, `unavailable_reason`, `formula`, `interpretation`, `misuse`, `evidence`, `default_test`, and on a universe attribute every `/universe` row shows, `row` (its row field: such an attribute is never gated by id, catalog.ts `SHOWN_ATTRIBUTES`; EXEC-MU-ACCOUNTS re-check R1-35, user 2026-11-19 "1a") | `apps/edge-bff/screener/src/core/catalog.ts:278` `catalogProblems` at import and at the worker's start |
-| A new transform `fn` or pattern `type`: its function in `transforms.ts` and its id in `IMPLEMENTED_TRANSFORMS` / `IMPLEMENTED_PATTERNS` (`transforms.ts:333, 760`); an offered pattern without a `decision` must be implemented | `tests/core/catalog.test.ts` "keeps its rules and lists exactly the transforms and patterns transforms.ts computes" |
+| A new transform `fn` or pattern `type`: its function in `transforms.ts` and its id in `IMPLEMENTED_TRANSFORMS` / `IMPLEMENTED_PATTERNS` (`transforms.ts:334, 761`); an offered pattern without a `decision` must be implemented | `tests/core/catalog.test.ts` "keeps its rules and lists exactly the transforms and patterns transforms.ts computes" |
 | A new fundamental: `catalogProblems` checks its rule (`apps/edge-bff/screener/src/core/catalog.ts:337` `Fundamental`): `kind: 'universe'` with the file it requires; no count is kept in code (FIXED, it held 32): that every fundamental of APPENDIX C.3 is there is derived from the prototype's catalogue, and a new one beyond it passes | `tests/core/catalog.test.ts` "holds every fundamental metric of the prototype's catalogue (APPENDIX C.3)" |
 | Availability derived, never coded: removing the file from a fixture index makes the metric `REQUIRES_DATA` with no code change | `tests/core/catalog.test.ts` "derives availability from the published index: flow needs its files, technical metrics need none, a decision wins" |
 | A new wire kind or NA reason added to `contract.ts` only when no existing one fits; each new refusal or NA meets the four "Gates and evidence" items (rule seen first, how to pass, right and wrong example, a message naming the field and the fix) | `contract.ts`; texts |
@@ -1597,7 +1597,7 @@ release; it touches files protected during the Screener build.
   parameters named so that `LENGTH_KEYS` (`indicators.ts:289`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
-  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:25` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
+  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:28` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
   show I54 after the release.
 - `npm run registry` in `apps/backtest-worker` → `apps/edge-bff/backtest/src/core/backtest-registry.json` with a new
   `registry_version`; `npm run registry:check` green.
@@ -1657,7 +1657,7 @@ changed, this document, `EXEC.md`. Saved screens are unaffected (a release only 
 
 ### 2.11.1 An output coded in categories: the category forms (EXEC-PINE-INDICATORS, 2026-11-23)
 
-Some outputs are not a number to compare but a state: Alpha KAMA's colour (I58 `color_state`, five colours). The user's
+Some outputs are not a number to compare but a state: EDGE KAMA's colour (I58 `color_state`, five colours). The user's
 decisions (EXEC.md EXEC-PINE-INDICATORS, 1a and 2a): such an output is screened as "is one of the chosen states" and as
 "changed from one state to another" (yesterday A, today B; several pairs joined by OR; ever within N sessions). Nothing
 of it is written per indicator:

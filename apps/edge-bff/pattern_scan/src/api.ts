@@ -22,6 +22,7 @@ import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
+import { historyBars } from './model.ts';
 import type { Bars, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
 
 export class PatternScanError extends Error {
@@ -61,15 +62,18 @@ const enc = encodeURIComponent;
 
 /* ---------- CP70 B: the candles from the stock's published files (the Terminal's path) ---------- */
 export const TERMINAL = '/api/terminal/v1';
-/** the window the chart draws: about a year (15m: the 1,500 bars its file holds) */
+/** the window the chart draws: about a year (15m: 1,500 bars, about 67 sessions) */
 export const CHART_BARS: Record<Tf, number> = { '1D': 250, '4h': 500, '1h': 1500, '15m': 1500 };
-/** a pattern that starts before the window: the window reaches back to FROM_PAD bars before its start, at most three windows */
+/** D5 (EXEC-REFINE-23DEC, the user 2026-12-23): the window reaches back to what the first view shows before the pattern
+    (model.ts historyBars) and FROM_PAD bars more; at most MOST_BARS (a daily pattern on 15m candles: every frame of a glide
+    draws the candles in view, PAGE_PERFORMANCE section 1) */
 const FROM_PAD = 10;
-/** the newest window of rows; from FROM_PAD bars before `from` (a pattern's start) when that is earlier, at most three windows
-    (the rule of the worker's bars route, removed 2026-12-18, so the chart shows what it showed) */
+export const MOST_BARS = 6000;
+/** the newest window of rows; further back when a pattern that starts at `from` needs it for the history of its first view:
+    its length is not known here, so it is taken as the most it can be, from its start to the newest bar */
 export function windowRows<T extends { d: string }>(rows: T[], tf: Tf, from: string | null = null): T[] {
   const n = rows.length; let a = Math.max(0, n - CHART_BARS[tf]);
-  if (from) { let i = 0; while (i < n && rows[i].d < from) i++; a = Math.max(0, n - 3 * CHART_BARS[tf], Math.min(a, i - FROM_PAD)) }
+  if (from) { let i = 0; while (i < n && rows[i].d < from) i++; a = Math.max(0, n - Math.max(MOST_BARS, CHART_BARS[tf]), Math.min(a, i - historyBars(n - i) - FROM_PAD)) }
   return rows.slice(a);
 }
 /** a file's key as the rows of a pattern write it: a date, or 'YYYY-MM-DD HH:MM' WIB (the files' 'YYYY-MM-DDTHH:MM') */

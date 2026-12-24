@@ -366,7 +366,7 @@ test('a yes/no condition first: the grid varies its first numeric setting (regis
   assert.deepEqual(sensitivityPlan(request({ sensitivity: true, conditions: [ind('s', 'I09', 'direction', 0, { atr_length: 12, factor: 3 })] }))!.xs, [7, 10, 12, 14, 17]);
   const sar = sensitivityPlan(request({ sensitivity: true, conditions: [ind('z', 'I12', 'direction', 0)] }))!;
   assert.deepEqual([sar.x_field, sar.xs], ['params.start', [0.012, 0.016, 0.02, 0.024, 0.028]]);
-  // a test condition in the Screener's grammar (STATE on Alpha Price Action BUY's break flag): Lookback 30 -> 18-42,
+  // a test condition in the Screener's grammar (STATE on EDGE Price Action BUY's break flag): Lookback 30 -> 18-42,
   // the setting written into the reference it compares; Lookback 10 steps by 2; 3 and 400 stay inside min 3, max 400
   const pa = sensitivityPlan(request({ sensitivity: true, conditions: [state('p', indRef('I56', 'break_1'))] }))!;
   assert.deepEqual([pa.x_param, pa.x_field, pa.x_label, pa.xs], ['setting', 'test.lhs.params.lookback_length', 'Lookback N (completed candles)', [18, 24, 30, 36, 42]]);
@@ -374,7 +374,7 @@ test('a yes/no condition first: the grid varies its first numeric setting (regis
   const lb = (n: number) => sensitivityPlan(request({ sensitivity: true, conditions: [state('p', indRef('I56', 'break_1', { lookback_length: n }))] }))!.xs;
   assert.deepEqual(lb(10), [6, 8, 10, 12, 14]); assert.deepEqual(lb(3), [3, 3, 3, 4, 5]); assert.deepEqual(lb(400), [240, 320, 400, 400, 400]);
   // an EVENT and a window over it read the signal's lhs; a category transform (in_categories, screener-metrics.json
-  // category_args) is 0/1 and varies the indicator it reads (Alpha KAMA's KAMA length 89, min 6)
+  // category_args) is 0/1 and varies the indicator it reads (EDGE KAMA's KAMA length 89, min 6)
   const ev = sensitivityPlan(request({ sensitivity: true, conditions: [{ id: 'e', kind: 'test', test: { kind: 'window', mode: 'ever', length: 5, test: { kind: 'event', within: 3, signal: { lhs: indRef('I09', 'direction'), op: 'crosses_above', rhs: { value: 0 } } } } }] }))!;
   assert.deepEqual([ev.x_field, ev.xs], ['test.test.signal.lhs.params.atr_length', [6, 8, 10, 12, 14]]);
   const cat = sensitivityPlan(request({ sensitivity: true, conditions: [{ id: 'k', kind: 'test', test: { kind: 'value', metric: { kind: 'transform', fn: 'in_categories', of: indRef('I58', 'color_state'), args: { categories: 'green' } }, op: 'gt', value: 0.5 } }] }))!;
@@ -393,7 +393,7 @@ test('a yes/no condition without a numeric setting: the next condition with an a
   const a = sensitivityPlan(request({ sensitivity: true, conditions: [ib, ADX25] }))!, adx = sensitivityPlan(request({ sensitivity: true, conditions: [ADX25] }))!;
   assert.deepEqual([a.condition_id, a.x_param, a.x_field, a.x_label, a.xs], ['a', 'value', 'rhs.value', null, [15, 20, 25, 30, 35]]);
   assert.deepEqual((({ requests: _r, ...x }) => x)(adx), (({ requests: _r, ...x }) => x)(a));
-  // Alpha Divergence (one setting, an option), then Supertrend direction: Supertrend's ATR length
+  // EDGE Divergence (one setting, an option), then Supertrend direction: Supertrend's ATR length
   assert.deepEqual((({ condition_id, x_param, xs }) => [condition_id, x_param, xs])(sensitivityPlan(request({ sensitivity: true, conditions: [div, ind('s', 'I09', 'direction', 0)] }))!), ['s', 'setting', [6, 8, 10, 12, 14]]);
   // no later condition with an axis: one column at the condition as it is, the stop setting varies (5 backtests)
   for (const c of [ib, div]) {

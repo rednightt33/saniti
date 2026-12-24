@@ -55,9 +55,9 @@ export function placeLabel(px: number, py: number, r: number, tw: number, plot: 
 /* ============================== ranked lists ============================== */
 export interface ListRow { t: string; v: number; txt: string; tag?: string; tagCls?: string; tone: 'up' | 'down' | 'nv'; tip?: string; bar?: number }
 /** one ranked list column: its head, then rank, ticker, bar, value, tag (the bar's length is |bar| ÷ max) */
-export function listCol(head: string, sub: string, rows: ListRow[], opts: { start?: number; empty?: string; sel?: string | null; log?: boolean } = {}): string {
+export function listCol(head: string, sub: string, rows: ListRow[], opts: { start?: number; empty?: string; sel?: string | null; log?: boolean; max?: number } = {}): string {
   const mag = (r: ListRow) => { const b = Math.abs(r.bar ?? r.v); return opts.log ? Math.log10(1 + b) : b };
-  const mx = Math.max(1e-12, ...rows.map(mag));
+  const mx = Math.max(1e-12, opts.max ?? 0, ...rows.map(mag));
   return `<div class="lbc"><div class="lbh"><b>${esc(head)}</b><span>${esc(sub)}</span></div>${rows.length ? rows.map((r, i) =>
     `<div class="lbr${r.t === opts.sel ? ' on' : ''}" data-t="${esc(r.t)}" tabindex="0" role="button" aria-pressed="${r.t === opts.sel}"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}><span class="rk">${(opts.start ?? 0) + i + 1}</span><b class="tk">${esc(r.t)}</b><span class="br"><i class="${r.tone}" style="width:${Math.max(2, (mag(r) / mx) * 100).toFixed(1)}%"></i></span><span class="vl ${r.tone === 'nv' ? '' : r.tone}">${esc(r.txt)}</span>${r.tag !== undefined ? `<span class="lv"><span class="tg ${r.tagCls ?? ''}">${esc(r.tag)}</span></span>` : ''}</div>`).join('') : `<div class="lbe">${esc(opts.empty ?? W.noRows)}</div>`}</div>`;
 }

@@ -150,19 +150,19 @@ describe('preview entries', () => {
 import { collectionNames } from '../../src/app/indMenu';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
 import { readFileSync } from 'node:fs';
-describe('the Alpha collection', () => {
+describe('the EDGE collection', () => {
   const raw = (f: string) => JSON.parse(readFileSync(new URL(`../../src/data/${f}`, import.meta.url), 'utf8'));
   const ind = raw('indRegistry.json'), flow = raw('flowRegistry.json');
   const rows = menuItems(ind, flow);
   // EXEC-ALPHA-STOCHASTIC (2026-12-14): I63-I66 join the group (the plan's "collections: [\"Alpha\"]", the user's go);
-  // EXEC-ALPHA-SMI-MTF (2026-12-14): I67 Alpha SMI Multitimeframe, the same series' fifth indicator
-  it('lists the fifteen Alpha indicators, Technical and Flow, from the registry mark only', () => {
-    expect(collectionNames(rows)).toEqual(['Alpha']);
-    const alpha = visibleItems(rows, 'c:Alpha', '', new Set());
+  // EXEC-ALPHA-SMI-MTF (2026-12-14): I67 EDGE SMI Multitimeframe, the same series' fifth indicator
+  it('lists the fifteen EDGE indicators, Technical and Flow, from the registry mark only', () => {
+    expect(collectionNames(rows)).toEqual(['EDGE']);
+    const alpha = visibleItems(rows, 'c:EDGE', '', new Set());
     expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62', 'I63', 'I64', 'I65', 'I66', 'I67']);
     expect(new Set(alpha.map(i => i.kind))).toEqual(new Set(['Technical', 'Flow']));
     // the mark follows the registries: every entry marked is listed, none else
-    const marked = [...ind, ...flow.indicators].filter((r: any) => r.collections?.includes('Alpha')).map((r: any) => r.id).sort();
+    const marked = [...ind, ...flow.indicators].filter((r: any) => r.collections?.includes('EDGE')).map((r: any) => r.id).sort();
     expect(alpha.map(i => i.id).sort()).toEqual(marked);
   });
   it('keeps each in its own group too, and in a search once', () => {
@@ -172,7 +172,7 @@ describe('the Alpha collection', () => {
     expect(rows.filter(i => i.id === 'I58')).toHaveLength(1);
   });
   it('an indicator outside the collection, and a group that is not one, list nothing extra', () => {
-    expect(rows.find(i => i.id === 'I55')?.collections).toBeUndefined();     // Inside Bar Detection: not an Alpha indicator
+    expect(rows.find(i => i.id === 'I55')?.collections).toBeUndefined();     // Inside Bar Detection: not an EDGE indicator
     expect(rows.find(i => i.id === 'FL55')?.collections).toBeUndefined();
     expect(visibleItems(rows, 'c:Nope', '', new Set())).toEqual([]);
   });

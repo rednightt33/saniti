@@ -306,7 +306,7 @@ export function initChart(ctx: Ctx) {
      on after a throw, the wheel zooms at the pointer, Shift + wheel (EXEC-TERMINAL-SHIFTWHEEL) and a sideways scroll move
      the dates, Ctrl + drag zooms to a box, the price axes glide; the Flow charts follow the chart as before */
   ctx.navHome = home;
-  ctx.nav = attachSmoothNav(chart, container, { bars:() => dates.length, home, blocked:drawToolArmed });
+  ctx.nav = attachSmoothNav(chart, container, { bars:() => dates.length, home, blocked:drawToolArmed, pickBox:r => ctx.pickDrawings?.(r) });
   ctx.resetRange = () => ctx.nav ? ctx.nav.goTo(home()) : chart.timeScale().setVisibleLogicalRange(home());
 }
 

@@ -55,7 +55,7 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
-  | a signal (Alpha, candle pattern, Flow flag) | event on the output `crosses_above` 0.5, `within: 1` ("Appears") |
+  | a signal (EDGE, candle pattern, Flow flag) | event on the output `crosses_above` 0.5, `within: 1` ("Appears") |
   | a state that lasts | window `streak` N on state `gt` 0.5 ("Holds for N bars"); "Starts" = the signal case |
   | a category changes | transform `category_change` / `in_categories` (From … To …) |
 

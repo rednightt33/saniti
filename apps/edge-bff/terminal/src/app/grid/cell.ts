@@ -7,6 +7,8 @@
 import { setStoreSpace, store } from '../context';
 import { edge } from '../../../../shared/edge-session';
 import { WS_KEY, copyPairs, openTabs } from '../../../../shared/workspace-open';
+import { GRID_BASE_KEY, applyState } from '../layouts';
+import { layoutCell } from './layoutGrid';
 import { TF_LIST } from './interval';
 import { MAX_CHARTS } from './arrange';
 import { CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, seedPlan, tabOf, tabSpace } from './syncState';
@@ -31,12 +33,16 @@ export function cellFrom(tab: string | null): string | null {
 /** UD424 B: the first read of chart `k`'s space in workspace tab `tab` starts it from the shared `mc.<k>.` (syncState.ts
     seedPlan), or (UD439 B) from the space of the tab it was duplicated from (`from`); later reads, and the Terminal alone,
     change nothing. Idempotent: the main page calls it before it reads a chart's space, the chart frame again when it
-    starts. */
+    starts.
+    The check of 2026-12-23: with a saved multi-chart layout open, a new tab's chart starts from that layout's own settings,
+    not the shared ones (another layout's, or none: chart 2 opened on 1H, and the open layout was saved with it). */
 export function seedCell(tab: string | null, k: number, from: string | null = null) {
   if (!tab) return;
   try {
-    const cellKeys = Object.keys(localStorage);
-    for (const [cellKey, value] of seedPlan(cellKeys, cellKey => localStorage.getItem(cellKey), tab, k, from)) localStorage.setItem(cellKey, value);
+    const cellKeys = Object.keys(localStorage), plan = seedPlan(cellKeys, cellKey => localStorage.getItem(cellKey), tab, k, from);
+    for (const [cellKey, value] of plan) localStorage.setItem(cellKey, value);
+    const saved = plan.length && !from ? layoutCell(localStorage.getItem(GRID_BASE_KEY), k) : null, own = cellSpace(k, tab);
+    if (saved) applyState(saved, (key, v) => localStorage.setItem(own + key, v), key => localStorage.removeItem(own + key));
   } catch { /* storage off or full: the chart starts on its defaults, as a new chart does */ }
 }
 /** UD444 C: the workspace tabs open now in any EDGE window of this browser (the shell's lists in its saved value,

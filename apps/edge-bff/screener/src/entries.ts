@@ -53,7 +53,7 @@ export interface Entry {
   def: { opt: string; value: number | ''; value2: number | ''; within: number };
   available: boolean; availability: Availability; reason: string | null;
   synonyms: string[];
-  /** the groups the pickers also list it in besides `group` (the catalog's `collections`: "Alpha"; EXEC-ALPHA-GROUP, the
+  /** the groups the pickers also list it in besides `group` (the catalog's `collections`: "EDGE"; EXEC-ALPHA-GROUP, the
       user 2026-12-06, answered "Muncul di keduanya"); absent when none */
   collections?: string[];
   history: string | null;      // history_class note ("level depends on history start" for cumulative)

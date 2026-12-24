@@ -224,10 +224,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const pair = (cls: string, ...els: HTMLElement[]) => { const d = document.createElement('div'); d.className = `al-pair ${cls}`; d.append(...els); return d };
   const unitOf = (el: HTMLElement, unit: string) => { const d = document.createElement('div'); d.className = 'al-unitbox'; d.append(el, Object.assign(document.createElement('span'), { textContent: unit })); return d };
   /** a bound: a number, or a line of the chart with the same scale (ERRORS I-10: not the condition's own line) */
-  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null, self?: string) => {
+  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null, self?: string, pre?: string) => {
     const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && s.id !== self && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
     // a line by its output first (ERRORS M844: the part that tells two lines apart is not the part a narrow field cuts)
-    const which = pick([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))],
+    const which = pick([{ v: 'value', t: 'Value', ...(pre ? { pre } : {}) }, ...lines.map(s => ({ v: s.id, ...(pre ? { pre } : {}), t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))],
       id, label, x => { setId(x); paint() }, 'al-sel');
     return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
   };
@@ -331,8 +331,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       }
       return out;
     }
-    if (CHANNEL_OPS.includes(op)) out.push(pair('al-eq', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id),
-      sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
+    /* EXEC-REFINE-23DEC D14 (the user 2026-12-23: "tulisan terpotong"; KNOWN SLOP KS-01): the two bounds one under the other,
+       each named (four fields on one row left "Value" 6 px: "V") */
+    if (CHANNEL_OPS.includes(op)) out.push(sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id, 'Upper'),
+      sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id, 'Lower'));
     else if (MOVE_OPS.includes(op)) out.push(pair('al-pn', unitOf(num(c.amount, 'amount', v => { c.amount = v }, 'al-num'), op.endsWith('pct') ? '%' : 'points'),
       unitOf(bars(c.bars, 'bars', v => { c.bars = v }), 'bars')));
     else out.push(sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit, src.id));

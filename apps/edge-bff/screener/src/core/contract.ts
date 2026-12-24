@@ -614,7 +614,7 @@ export interface CatalogIndicator {
   default_offered: boolean;
   /** additive (page O5): the registry's short name (indRegistry.json `short`, e.g. 'SMA', 'Stoch'); null when it has none */
   short: string | null;
-  /** additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (indRegistry.json `collections`, e.g. ["Alpha"]);
+  /** additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (indRegistry.json `collections`, e.g. ["EDGE"]);
       absent when none */
   collections?: string[];
   /** additive (page O1): one plain-English sentence on what the indicator measures (screener-overlay.json, our own

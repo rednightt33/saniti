@@ -460,7 +460,7 @@ export function initAssets(ctx: Ctx) {
       localization:{ locale:'en-US' }
     } as any);
     /* the smooth navigation of the main chart (app/smoothNav.ts, the user 2026-12-12); its dates are the chart's */
-    const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed });
+    const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed, pickBox:r => ctx.pickDrawings?.(r) });
     if (DAY_OF) fc.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
     const axisText = (v: number, n = 10) => rupiah(v).padStart(n, ' ');
     const bars = fc.addSeries(L.HistogramSeries, { priceScaleId:'right', priceLineVisible:false, lastValueVisible:false,

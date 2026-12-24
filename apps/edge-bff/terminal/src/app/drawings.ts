@@ -19,6 +19,8 @@ import { DRAWING_NAMES, drawingOps } from './alertModel';
 import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
+import { inBox, onPane } from './pickBox';
+import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -280,7 +282,7 @@ export function initDrawings(ctx: Ctx) {
   /* ---- history: one snapshot per finished gesture / command ---- */
   /* RF36: a step is the layout's it was taken in; after Make a copy, or the open layout deleted, it does nothing */
   let scopeGen = 0;
-  const push = layoutHistory(Hist, () => scopeGen);
+  const push = layoutHistory(oneStep(Hist), () => scopeGen);   // the surfaces of one gesture are one step (ERRORS M1021)
   let base = dm.exportJSON(), pressed = false, timer: any = 0;
   const setDrawings = (json: string) => { dm.importJSON(json); base = dm.exportJSON(); repo.save(SYMBOL, base); listeners.forEach(fn => fn(base)); syncRemove() };
   const settle = () => {
@@ -316,10 +318,11 @@ export function initDrawings(ctx: Ctx) {
     if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
     return yes;
   };
-  const allIds = () => [...dm.drawings().map((d: any) => d.id), ...[...hosts].flatMap(h => h.m.drawings().map((d: any) => d.id))];
+  const managers = (): DrawManager[] => [dm, ...[...hosts].map(h => h.m)];
+  const allIds = () => managers().flatMap(m => m.drawings().map((d: any) => d.id));
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if((e.key !== 'Delete' && e.key !== 'Backspace') || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
-    const owners = [dm, ...[...hosts].map(h => h.m)].filter(m => m.selection().length);
+    const owners = managers().filter(m => m.selection().length);
     const ids = owners.flatMap(m => m.selection().filter((id: string) => !m.get(id)?.locked));
     if(!alertedBy(ids)) return;                                       // the library removes them as before
     e.preventDefault(); e.stopImmediatePropagation();
@@ -424,7 +427,22 @@ export function initDrawings(ctx: Ctx) {
       if(id && !m.selection().includes(id) && !m.get(id)?.locked) m.select([id]);
     }, true);
   }
+  // what is chosen on several surfaces is one choice (drawChoice.ts); before grabOnPress, which chooses the drawing pressed
+  choiceOnPress(container, managers, () => [dm, ...[...paneHosts.values()].map(h => h.m)]);
   grabOnPress(() => dm, container);
+  /* EXEC-REFINE-23DEC D13: a box drawn with Ctrl or Cmd held (shared/smooth-nav.ts) selects the drawings in it, on every pane
+     and Flow chart it covers; a box without any clears the selection. Hidden drawings and those of another timeframe's list
+     are the library's `shown`, the same rule its own pointer follows */
+  ctx.pickDrawings = r => [{ m:dm, el:container }, ...hosts].forEach(({ m, el }: any) => {
+    const pane = (() => { try { return m.series.getPane().getHTMLElement() } catch { return null } })(); if(!pane) return;
+    const { w, h } = m.paneSize(), at = { left:el.getBoundingClientRect().left + m.chart.priceScale('left').width(), top:pane.getBoundingClientRect().top, w, h };
+    const b = onPane(r, at), seen: string[] = [];
+    if(b) for(const d of m.drawings()) { if(!m.shown(d)) continue;
+      const pts = (d.points || []).map((q: any) => { const x = m.coords.timeToX(q.time), y = m.coords.priceToY(q.price); return x == null || y == null ? null : { x, y } });
+      const whole = pts.length > 0 && pts.every((q: any) => q);         // the library draws and hits a drawing only with all its points
+      if(whole && inBox(pts, b, p => !!LibAny.hitTestKind(d, pts, p, w, h, m.coords, false))) seen.push(d.id) }
+    if(seen.length || m.selection().length) m.select(seen);
+  });
 
   /* ---- text editor ---- */
   const input = document.createElement('input');
@@ -468,12 +486,9 @@ export function initDrawings(ctx: Ctx) {
   const magnet = button('Magnet', svg('<path d="M9 7v7a5 5 0 0 0 10 0V7"/><path d="M9 7h3.5v7a1.5 1.5 0 0 0 3 0V7H19"/>'), () => { prefs.magnet = !prefs.magnet; store.set('ml.draw.magnet', prefs.magnet ? '1' : '0'); syncMagnet() });
   separator();
   const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), async () => {
-    const fsel = [...hosts].filter(h => h.m.selection().length), sel = dm.selection();
-    const ids = fsel.length ? fsel.flatMap(h => h.m.selection()) : sel.length ? [...sel] : allIds();
-    if(!await okToRemove(ids)) return;                                  // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
-    if(fsel.length) fsel.forEach(h => h.m.selection().forEach((id: string) => h.m.remove(id)));
-    else if(sel.length) sel.forEach((id: string) => dm.remove(id));
-    else { dm.clear(); hosts.forEach(h => h.m.clear()) }
+    const c = chosenOf(managers());
+    if(!await okToRemove(c.length ? c.map(x => x.id) : allIds())) return;   // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
+    removeChosen(managers());
   });
   /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "toggle ... taruh di bawah trash ... pop-up yang kita tambahkan tadi bisa di-hide",
      "Q1 - A"): hides or shows the filters on every indicator row (names and values stay); kept, and part of a layout */
@@ -507,9 +522,9 @@ export function initDrawings(ctx: Ctx) {
     magnet.dataset.label = prefs.magnet ? 'Magnet on (snaps to candles)' : 'Magnet off';
   }
   function syncRemove() {
-    const sel = dm.selection().length > 0 || [...hosts].some(h => h.m.selection().length > 0), any = dm.drawings().length > 0 || [...hosts].some(h => h.m.drawings().length > 0);
+    const n = chosenOf(managers()).length, sel = n > 0, any = managers().some(m => m.drawings().length > 0);
     rm.disabled = !sel && !any;
-    rm.dataset.label = sel ? 'Remove selected drawing' : 'Remove all drawings'; rm.setAttribute('aria-label', rm.dataset.label);
+    rm.dataset.label = sel ? n > 1 ? `Remove ${n} selected drawings` : 'Remove selected drawing' : 'Remove all drawings'; rm.setAttribute('aria-label', rm.dataset.label);
   }
   const fitBar = () => { bar.style.bottom = chart.timeScale().height() + 'px' };
   new ResizeObserver(fitBar).observe(container); fitBar();
@@ -719,7 +734,7 @@ export function initDrawings(ctx: Ctx) {
     const onUp = () => { if(fpressed){ fpressed = false; fqueue() } };
     window.addEventListener('pointerup', onUp);
     dragFinish(fdm, fEl);
-    grabOnPress(() => fdm, fEl);
+    choiceOnPress(fEl, managers, () => [fdm]); grabOnPress(() => fdm, fEl);
     fdm.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
     fdm.on('selection', syncRemove);
     /* the Text tool's editor, as on the price chart */
@@ -815,7 +830,8 @@ export function initDrawings(ctx: Ctx) {
   function pickHovered(mgrs: any[]) {
     for(const m of mgrs) {
       const id = m.hoveredId?.(); if(!id || !m.get(id)) continue;
-      if(!(m.selection().length === 1 && m.selection()[0] === id)) { mgrs.forEach(o => { if(o !== m && o.selection().length) o.select([]) }); m.select([id]) }
+      managers().forEach(o => { if(o !== m && o.selection().length) o.select([]) });
+      if(!(m.selection().length === 1 && m.selection()[0] === id)) m.select([id]);
       return m;
     }
     return null;
@@ -888,11 +904,12 @@ export function initDrawings(ctx: Ctx) {
     /* the drawings chosen on the price chart and (ERRORS M845) on the indicators' panes, each with the set it is kept in */
     const owners = [{ m:dm, set:'chart' }, ...[...paneHosts.values()].map((h: any) => ({ m:h.m, set:`pane_${h.inst.pid}` }))];
     const chosen = owners.flatMap(o => o.m.selection().map((id: string) => ({ o, d:o.m.get(id) }))).filter(c => c.d);
-    const sel = chosen.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
+    const every = chosenOf(managers());                                  // what the box chose on the Flow Timelines too
+    const sel = every.length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
     menuEl.innerHTML = '';
     // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first; a line on an
     // indicator's pane reads that pane (ERRORS M845, ALERTS_MOCKUP box 5)
-    const one = sel === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
+    const one = sel === 1 && chosen.length === 1 ? chosen[0] : null, target = one ? targetOf(one) : null;
     if(target) {
       // UD349 A: Alt+A opens this alert while the drawing is chosen (alerts.ts), so the item shows the key (ALERTS_MOCKUP box 1)
       // ERRORS M995: a drawing that already has an alert offers that alert to edit, not a second one
@@ -903,9 +920,9 @@ export function initDrawings(ctx: Ctx) {
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);
     menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
     ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, async () => {
-      const ids = sel ? chosen.map(c => c.d.id) : dm.drawings().map((d: any) => d.id);
+      const ids = sel ? every.map(c => c.id) : dm.drawings().map((d: any) => d.id);
       if(!await okToRemove(ids)) return;
-      if(sel) chosen.forEach(c => c.o.m.remove(c.d.id)); else dm.clear();
+      if(sel) every.forEach(c => c.m.remove(c.id)); else dm.clear();
     });
     // ERRORS I2-01: the same question as the legend's Remove when a pane's lines have alerts
     ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, async () => { if(!await (Ind.okToRemoveAll?.() ?? true)) return; volCtl.setRemoved(true); Ind.removeAll() });
@@ -962,13 +979,13 @@ export function initDrawings(ctx: Ctx) {
       const el = menu();
       el.innerHTML = ''; ctxItem(iconReset, 'Reset chart view', '', true, resetFlow, el);
       if(fdm){                                                // EXEC-TERMINAL-FRESH: the Flow chart's own drawings
-        const sel = fdm.selection().length, n = sel || fdm.drawings().length;
+        const every = chosenOf(managers()), sel = every.length, n = sel || fdm.drawings().length;
         el.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
         ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0,
           async () => {
-            const ids = sel ? [...fdm.selection()] : fdm.drawings().map((d: any) => d.id);
+            const ids = sel ? every.map(c => c.id) : fdm.drawings().map((d: any) => d.id);
             if(!await okToRemove(ids)) return;                         // EXEC-TERMINAL-ALERTS A6
-            sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear();
+            if(sel) every.forEach(c => c.m.remove(c.id)); else fdm.clear();
           }, el);
       }
       el.hidden = false;
