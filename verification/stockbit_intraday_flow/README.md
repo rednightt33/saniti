@@ -91,5 +91,20 @@ The user locked the full day per date from 2023-09-01 ("ini kita lock dulu"). Fo
   `investor_type=RUNNING_TRADE_INVESTOR_TYPE_FOREIGN_BUY` (and the SELL pair) returns only trades whose later order was
   foreign. Domestic = total flow minus foreign. AADI 2026-12-21: foreign 6.25278 + domestic 11.330405 = flow buy 17.583185 B;
   8.58598 + 19.7488625 = flow sell 28.3348425 B, against every trade of the day (`investor_split.py`).
-- **Cost:** about 2,900 pages a date for the whole market (estimated from samples through one day, `investor_split_cost.py`),
-  about 7 minutes at 7 requests a second. History only from 2025-10-01 (the raw trades).
+- **Cost read that way:** more than 2,600 pages a date (foreign later orders, 2026-12-21). History only from 2025-10-01.
+
+### Faster, still exact: read the foreign PASSIVE trades and subtract (the user 2026-12-24: "Coba cari tahu lagi gimana caranya bisa dipecahin")
+
+Foreign flow buy = total foreign buying (Feature 05) minus foreign buying whose seller came later (`action_type` SELL with
+`investor_type` FOREIGN_BUY); the sell side mirrors it. No symbol is needed: one date, all stocks, cut into clock windows
+(`time_range.start`, `time_range.end`, "HH:MM") that run side by side (`investor_split_day.py`).
+
+- **Measured 2026-12-21, the whole market:** 170,679 trades, 1,954 requests (116 refused with 429 and repeated), 457 s with 3 at once.
+  The raw-trade address takes about 4-5 requests a second; other addresses are not slowed by it (the full-day pull ran beside it
+  without a 429).
+- **Proof:** CDIA, GOTO, ANTM read directly equal the subtraction, buy and sell (6 of 6), AADI too; 0 impossible results
+  in 1,114 codes (`investor_split_day_check.py`).
+- **Tried and not used:** a larger page (always 100 rows). `running-trade/group` gives a ready total for one stock and is exact by side
+  (AADI flow buy 17.583185), but its investor filter keeps whole order groups holding both kinds (9.54 B against the true
+  6.25 B), at least one symbol is required and 200 are refused. The smallest part per stock saves 26 % of the trades at best. Only trades from
+  Rp 10 million: 76 s, but the net of the foreign flow changes sign on 41 of 680 stocks; from Rp 50 million 18 s and 50 of 680.

@@ -29286,7 +29286,8 @@ Feature 05 on 857 of 857, so it is not stored again. Five years do not exist at 
 **On hold before F3 (the user 2026-12-24):** "apakah data sehari penuh bisa dipisah berdasarkan investor type? Jangan ingest
 dulu deh. Kita ekspor kira-kira data apa yang bisa diturunkan agar pemecahannya bisa dilakukan sekarang instead of creating
 another sub table"; "Maksudnya untuk trade flow. Apakah bisa dipecah per ticker dan per investor type? Per hari juga."
-Answer: exact from the raw trades, from 2025-10-01 (README, last section). Proposed for the one table: `foreign_buy_value`,
+Answer: exact from the raw trades, from 2025-10-01 (README, last section). Fastest exact way found 2026-12-24: the foreign passive
+trades subtracted from the foreign total, 457 s for the whole market of one date (1,954 requests). Proposed for the one table: `foreign_buy_value`,
 `foreign_sell_value` of the flow (and lots, frequency), NULL where not read; domestic derived.
 
 **Limits known before the load.** In September 2023 about 21-26 small stocks a date are missing or partial at the source (three
