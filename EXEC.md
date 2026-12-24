@@ -17448,8 +17448,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD544 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
   | UD545 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
   | UD546 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
-  | UD547 | (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
+  | UD547 | (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
   | UD548 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
+  | UD549 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD544 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28534,3 +28535,68 @@ dijelaskan; dibaca sebagai harga live (R7) dan ditanyakan ke user. Batas A dibac
 baris termasuk indeks; Feature 01 + 04 intraday 5m bersama 686 byte per baris. Untuk ±67 juta baris crypto: harga ±10 GB,
 Feature 01 + 04 semua timeframe ±46 GB; per tahun (±88 juta baris) ±13 GB dan ±60 GB.
 - **UD547** database sendiri (usulan: ya). **UD548** fitur crypto yang disimpan (usulan: 1D dulu).
+
+### Rencana implementasi F0-F2 (ditulis 2026-12-24, user: "Ok, buat plan dulu"; menunggu go)
+
+Menggantikan R1, R2, R5 dan R8 di atas bila berbeda. "B" (cron) dan "C" (Redis) punya konfirmasi sendiri sesudah F2. User
+juga menerima volume masuk ("also data volume juga ditarik ya"); cara tulis cron (tarik, cek, tulis langsung, satu transaksi)
+diusulkan 2026-12-24 dan ikut dikonfirmasi bersama rencana ini.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24, baca saja)**
+- Volume TradingView = jumlah koin dasar di ke-11 bursa (4 koin × 11 bursa; volume × harga sejalan dengan nilai 24 jam quote).
+- Harga PEPE 0,00000392; HTX memberi 3,911954e-06. `numeric(24,8)` milik tabel IDX memotongnya: harga dan volume di sini
+  `double precision`.
+- `scripts/onboarding/run_job.sh` hanya menunjuk Postgres lama, dan layanannya (`orc-test-runner`) dipakai bersama: job berjam-jam di sana
+  menghalangi job lain dan pembersihan memori Postgres lama. Backfill berjalan di layanannya sendiri.
+
+**P1. Database.** Layanan Railway baru `Postgres-Assets` (dev, sfo, jaringan privat, tanpa alamat publik), volume 50 GB
+dengan peringatan 80/95 %, batas memori 2 GB, cadangan harian (5m yang lebih tua dari jendela TradingView tidak bisa
+ditarik lagi). Role: pemilik migrasi, `asset_loader` (tulis), `asset_reader` (baca). Migrasi di `database/asset_migrations/`
+dengan `APPLIED.sha256` sendiri; skema di `ASSET_DATABASE_SCHEMA.md`. Postgres lama tidak disentuh.
+
+**P2. Tabel (8).**
+1. `asset_catalog`: kunci `asset_key` integer; `asset_id` teks unik huruf besar; kelas, nama, simbol, id sumber, kategori,
+   kalender, status + alasan.
+2. `asset_venue_tier`: kelas, bursa, urutan, urutan quote.
+3. `asset_venue`: `venue_key`; aset, simbol bursa, quote, peran, bar pertama per timeframe, `used_from`/`used_to`, selisih di
+   titik sambung.
+4. `crypto_cmc_snapshot`: 600 baris apa adanya.
+5. `asset_price`: kunci `(asset_key, timeframe, bar_time)`; `venue_key`, OHLC dan volume `double precision`,
+   `ingestion_time`. Partisi per timeframe; 5m per tahun. Hanya bar yang sudah tutup, jadi tanpa `is_final`. View
+   `asset_price_view` menampilkan `asset_id`, bursa dan quote sebagai teks.
+6. `asset_price_quality`: kelas, timeframe, hari.
+7. `asset_load_log`: satu baris per seri (aset, bursa, timeframe): status, rentang, jumlah bar, galat, percobaan. Dari sini
+   job melanjutkan bila berhenti.
+8. `table_catalog` dan `column_catalog`: arti, satuan, aturan NULL (volume: koin dasar, bursa sumber saja).
+
+**P3. Kode.** `apps/asset-price-loader`, satu layanan dengan mode `discover`, `backfill` dan (tahap B) `daily`; klien
+TradingView dari `price_update.py` + halaman mundur paket user, dengan `TV_AUTH_TOKEN` dari lingkungan. Kelas aset dibaca
+dari katalog, bukan ditulis di kode. Tes: identitas koin (ONE), pilihan bursa dan sambungan, batas bar tutup, harga kecil,
+1W/1M, melanjutkan sesudah berhenti, tulis ulang tidak menggandakan, token tidak pernah tercetak.
+
+**P4. Langkah.**
+1. **F0:** ambil snapshot CMC, cocokkan lewat `base_currency_id`, cari bar harian pertama di setiap bursa kasta (tanpa
+   token), tetapkan bursa utama dan awal. Keluaran: daftar koin final, daftar yang dilewati beserta alasannya.
+2. **F1:** buat `Postgres-Assets`, jalankan migrasi, baca kembali skemanya.
+3. **F2a uji coba 10 koin** semua timeframe (tua, muda, disambung, murah, tiap jenis bursa): ukur lama, byte per baris,
+   lalu semua cek P5. Gagal = berhenti dan diperbaiki sebelum lanjut.
+4. **F2b penuh:** semua koin dengan token user. Batas: bar yang tutup paling lambat 2026-12-24 05:00 UTC (12:00 WIB).
+   Token ditaruh sebagai variabel layanan lewat stdin, dihapus sesudah selesai. Token habis: job berhenti rapi dan
+   melanjutkan dengan token baru. Galat autentikasi menghentikan job, tidak menandai koin gagal.
+5. **F2c:** 1W dan 1M dari 1D; baris kualitas; laporan.
+
+Titik pindah bursa: 00:00 UTC pada hari penuh pertama bursa utama (hari listing biasanya tidak penuh), sama untuk semua
+timeframe. Selisih > 2 %: dipakai dan dilaporkan (UD544 A). Selisih > 50 %: bagian bursa awal ditahan dan didaftar (UD549).
+
+**P5. Cek kelulusan per koin.** Bar pertama = bar pertama sumber; hari hilang dan bar intraday hilang dihitung; OHLC sah;
+tanpa duplikat; harga > 0; 1D dibanding gabungan 1h pada masa bersama; harga terakhir dibanding CMC; titik sambung; volume
+tidak negatif. Hasil: lulus, lulus dengan catatan, atau gagal, di `verification/asset_door/`. Koin sepi yang tidak punya
+bar karena tidak ada transaksi dicatat sebagai sepi, tidak diisi.
+
+**P6. Ukuran dan waktu.** Paling banyak ±67 juta baris, ±8-10 GB. Lama penarikan diperkirakan 1-2 jam dengan 8 sambungan
+(dari 0,3-5 detik per seri, ada dua seri ±116 detik); angka sebenarnya dari uji coba F2a.
+
+**P7. Risiko.** Akun: izin akses otomatis TradingView belum dipastikan (UD2). Sambungan: pembatasan laju TradingView; mulai
+4 sambungan, naik ke 8 bila bersih. Mundur: hapus layanan loader dan `Postgres-Assets`; tidak ada yang lain bergantung padanya.
+
+**P8. Tidak termasuk.** Fitur (UD548, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
