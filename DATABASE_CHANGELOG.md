@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)
+
+- **Load:** Run Now by the user, 06:06-08:24 UTC, SUCCESS (2 h 18 min 40 s): 21,340 + 20,924 + 21,148 + 20,732 + 20,097 +
+  19,980 = 124,221 rows of `IDX_Broker_Summary`, 0 requests throttled. Feature 05 and 02: 118,863 rows (universe tickers),
+  Feature 03 and 06: 5,880 rows, 880 tickers; the 77 `_INDEX` entities and the Radar gate to 2026-12-23.
+- **Written by the old path** (`FEATURE_BATCH_MODE` and `INDEX_STAGE_MODE` SHADOW). The new path compared with it, EXCEPT ALL
+  both ways, every column but `calculated_at`: Feature 02 118,863 and Feature 06 5,880 rows, 0 / 0; INDEX of IHSG and all 76
+  entities, six tables, 0 / 0 (entities: Feature 02 and 05 48,024 rows each, 03 and 06 1,022 each, 01 and 04 258 each).
+- **Internal:** `index_stage.collapsed` 105,352 rows and `staged_date` 25,872 rows (77 entities x 336 dates), filled by the
+  dry run of the entities that compared equal.
+
 ## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
 
 The user 2026-12-23: "Go, bangun keduanya"; the deploy go 2026-12-24: "Sync dulu, deploy."

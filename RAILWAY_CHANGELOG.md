@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-24 — stockbit-updater `6d61ec6c`: FEATURE_BATCH_MODE=ON (Feature 02/06 written by the batch functions), INDEX_STAGE_MODE stays SHADOW
+
+- **Why:** the user 2026-12-24: "Nyalakan Feature 02 06", after two shadow rounds with 0 differing rows (`5440ef95`,
+  `fadcb7a7`; EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `FEATURE_BATCH_MODE` SHADOW -> ON, set after round `fadcb7a7` had ended; Railway redeployed the same
+  code (commit `4d61ea535`): `6d61ec6c` SUCCESS 08:26 UTC, the variables read back. A cron service: no round ran. With ON the
+  Radar's per-ticker step also runs on the pool of 4 connections (not exercised by the shadow rounds).
+- **Earlier the same day:** `111acb25` (06:05 UTC), the redeploy of the user's new `STOCKBIT_TOKEN` (name only).
+- **Way back:** `FEATURE_BATCH_MODE=SHADOW` or `OFF`; the one-ticker functions are unchanged.
+
 ## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
 
 - **The user's words:** "Go, bangun keduanya" (2026-12-23); the bot made by the user ("EDGEAlertsPublicBot / EDGE Alerts"); the

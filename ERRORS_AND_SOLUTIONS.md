@@ -9058,7 +9058,8 @@ in its staleness check.
   filter by ticker).
 - **Solution:** the check filters `hist_universe` by the entities of the call (B3 commit, see the ledger row
   `errors/M1029`). Tested by its author only, on the local fixture. Status: uploaded 2026-12-15 (stockbit-updater
-  `3473c629`, commit `4d61ea535`); no round has run the INDEX steps with it yet.
+  `3473c629`, commit `4d61ea535`); the round of 2026-12-24 (`fadcb7a7`) ran the INDEX
+  steps with it, SUCCESS (no entity needed the fallback).
 - **Lesson:** a shared staging table in a loop needs the unit's key in every check that reads it.
 
 ### M1030 — Today's INDEX path stops when a symbol-level correction of a warm-up date keeps the all-symbol totals: the IHSG totals plan (`INDEX_DUE`) does not see it, and the accepted-sample check fails (2026-12-15; open until B3 ON)
