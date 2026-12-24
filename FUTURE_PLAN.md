@@ -1754,3 +1754,15 @@ about 40 minutes for the whole history. Five years do not exist at Stockbit.
 about 2.5 minutes a date, from 2025-10-01 (README, last section).
 
 **Open:** what to pull first and where to keep it; a table needs the checks of ERRORS_AND_SOLUTIONS.md Part A first.
+
+**Indicator candidates from the daily full-day flow (the user 2026-12-24: "Propose ke saya 5 indikator yang bisa kita build
+dengan data trade flow yang sudah ada", "Nama Indikator | Rumus | Apa artinya | Dari sisi mana indikator ini bisa dipakai"):**
+proposed, not approved, nothing built. B and S are a stock's aggressive buy and sell value of a day.
+1. Trade Flow Net Ratio: sum(B - S) / sum(B + S) over N sessions; the pressure of the day, not a forecast.
+2. Trade Flow Up-Day Net: the same over the rising days of 20 sessions (its mirror on falling days beside it).
+3. Trade Flow Price Gap: the aggressive buyers' average price over the aggressive sellers', per day, 20 sessions.
+4. Trade Flow Unexplained Move: the 5-session return the stock's own flow does not explain, in its volatility.
+5. Trade Flow Ticket Size Ratio: value a trade of the aggressive buys over that of the aggressive sells, 20 sessions.
+Evidence, formulas and what was rejected: `verification/stockbit_intraday_flow/README.md`, last section, and
+`indicator_study/`. They need the flow in a table first (EXEC-STOCKBIT-FLOW F3, UD591) and follow
+`INDICATOR_BETA_TO_LIVE.md` when approved.

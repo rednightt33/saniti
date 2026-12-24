@@ -130,3 +130,32 @@ equal the full-day file's, every result lies between 0 and the stock's flow, and
 subtraction. It resumes, waits for a new token after a 401, and lets a running Stockbit round go first.
 A stock whose trades all have one aggressor side has no row for the other side in `top-stock`, so the full-day file's `foreign_value` is blank there
 although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.
+
+## Indicator candidates from the full-day flow (`indicator_study/`, asked 2026-12-24)
+
+The user: "Propose ke saya 5 indikator yang bisa kita build dengan data trade flow yang sudah ada", then "Nama Indikator | Rumus |
+Apa artinya | Dari sisi mana indikator ini bisa dipakai. Pikirkan baik2, feel free to research dulu if needed". Read from the
+full-day files (792 dates, 2023-09-01 to 2026-12-23, four-letter codes) joined with `Price_Stock_Indonesia_IDX` (Daily). The
+foreign split is not used. Nothing is in the database; nothing is built.
+
+How it was tested (`s1` to `s9`, about a minute together; `FLOW_STUDY_DIR` a work folder outside Git, `FLOW_FULL_DIR` the files):
+each value on day t uses data up to t only; the later return is bought at the next open and sold at the close 5 or 20 sessions
+on, less the same day's average of the group; rank correlation (IC) per date on dates 5 or 20 sessions apart, t = mean / standard
+error; stocks with a 20-session average traded value of Rp 5 bn or more (139,232 stock-dates, 574 stocks), then Rp 1-5 bn and
+Rp 50 bn or more. About 20 variants were tried, so a t of 2 to 3 may be luck. No costs.
+
+| Candidate | Formula | 5 sessions (>= Rp 5 bn) | 20 sessions | Other tiers |
+|---|---|---|---|---|
+| Net ratio, N sessions | sum(B - S) / sum(B + S) | same-day rank correlation with the return 0.44; later return IC +0.006, t 0.8 (N 20) | IC +0.030, t 1.6; fifths -1.27 % to +0.62 % | none |
+| Net ratio on up days, 20 | the same over the days that closed higher | IC +0.031, t 4.8; positive in 7 of 7 half-years; t 5.1 after the past returns, the plain net ratio and size are removed | IC +0.064, t 4.1; fifths -1.60 % to +1.35 % | Rp 1-5 bn: t 4.3 after controls at 5, reversed raw at 20; Rp 50 bn+: none |
+| Net ratio on down days, 20 | the same over the days that closed lower | t 0.5 | t 0.3 | none |
+| Price gap, 20 | value-weighted mean of (buy average / sell average - 1) of each day | IC -0.053, t -5.5; negative in 7 of 7 half-years; t -5.4 after tick size, volatility and size are removed | IC -0.070, t -3.5 (t -5.1 after controls) | Rp 1-5 bn t -2.7 (-3.5); Rp 50 bn+ t -3.8 (-2.1) |
+| Unexplained move, 5 | sum of (return - a - b x net ratio), a and b from the stock's previous 60 sessions, over the 60-session volatility | IC -0.019, t -2.4; t -4.3 after the past returns and volatility are removed; against its own 120 sessions t -3.5 | none (t -0.4) | Rp 1-5 bn t -2.4; Rp 50 bn+ t -1.2 |
+| Ticket size ratio, 20 | (sum B / sum buy trades) / (sum S / sum sell trades) | IC +0.022, t 2.7; by year +0.032, +0.027, +0.020, +0.024 | t 1.8 | none; against its own past none |
+| Divergence, 20 | rank of the cumulative net in 20 sessions less the rank of the close | IC +0.033, t 3.7, but the fifths are flat and its extremes fall (z >= 1.5: -0.94 %) | t 1.8 | mixed |
+| Net by trade count, value net less count net, 5-less-20 change, positive days of 10, close against the buy or sell average | | t under 2.5, signs change between tiers | | |
+
+Read: the flow explains the day's price and by itself says little about the next weeks. Two readings hold in every half-year:
+buyers who lift on rising days (later returns higher) and a wide gap between what the aggressive buyers pay and what the
+aggressive sellers get (later returns lower). A price that ran further than its flow gives some back within a week. The gap is
+taken per day (buy lots and sell lots of the same day), so a split does not move it.
