@@ -2785,7 +2785,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261223-refine-r1/A4-F2` | The picked period's day labels stay on the time axis when the period is scrolled out of view, under other dates | `ab5665f37` | beta | M1023 | 0 |
 | `agents_20261223-refine-r1/A4-F3` | Loaders box at its narrowest cuts the "Buy days" column (new) | `ab5665f37` | beta | M1023 | 0 |
 | `agents_20261223-refine-r1/A4-F4` | On a short pick the start day's label is covered by the end day's | `ab5665f37` | beta | M1023 | 0 |
-| `agents_20261223-refine-r1/A4-F5` | Alt+B does not set the period of the overlay box or its lines | `d7df6bfde` | branch | M1026 | 0 |
+| `agents_20261223-refine-r1/A4-F5` | Alt+B does not set the period of the overlay box or its lines | `d7df6bfde` | branch | M1028 | 0 |
 | `agents_20261223-refine-r1/A4-F6` | Loaders has F1's fault on W and M | `ab5665f37` | beta | M1023 | 0 |
 | `agents_20261223-refine-r1/A4-F7` | A Loaders pick wholly after the broker data shows a reversed period | `ab5665f37` | beta | M1023 | 0 |
 

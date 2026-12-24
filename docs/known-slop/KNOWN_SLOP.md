@@ -707,7 +707,10 @@ names what to measure.
   24 px wider than another), `head-off-its-figures` (more than 2 px off).
 - **Code.** Before: `<col style="width:18%">` per column, `.ar{margin-left:3px}` for the mark in the flow. After: the
   columns measured, the room left over shared by `gapSpread(widths, medians, left, room, …)`; the mark in a zero-width box
-  inside the cell's padding, so the head's text keeps the figures' edge.
+  inside the cell's padding, so the head's text keeps the figures' edge. Since UD540 A (2026-12-24) one call for a table of any
+  mix of sides: `evenTable(table, width, { sides })`. Two traps it answers: the widest text of a column and the widest text of
+  the next one stand in different rows, so the room they need together is asked per row (`roomsOf`); two tables with the same
+  columns one under the other are measured as one, or their columns do not line up.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
@@ -1068,7 +1071,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1023 | A period picked in days answered by weekly and monthly candles; boxes, labels, a window and legend rows placed by the parent's size (found by checkers) | KS-01, KS-03, KS-04, KS-08, KS-21, KS-24, KS-30, KS-36 |
 | M1024 | The Leaderboard's Foreign card cut at 1,280 and 1,366 px, uneven gaps, a sort mark that did not say the order (found by checkers) | KS-01, KS-24, KS-40 |
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
-| M1026 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
+| M1028 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
+| M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
+| M1030 | An alert on a Flow line that starts at the first candle in view was refused; the first build sent a date before the first broker day (found by the main agent) | KS-24 |
+| M1031 | Uneven gaps in four older tables; Corporate Actions' Status cut at the table's edge on 1,181 to 1,224 px pages (found by the main agent) | KS-01, KS-40 |
 
 ### Checker findings with no ERRORS entry
 
