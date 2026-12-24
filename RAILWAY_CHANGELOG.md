@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD546 A (ERRORS M1032): the beta (`edge-bff`) on `bee62d13`
+
+- **The user's words (2026-12-24):** "Perbaiki dan deploy", to the question whether to fix the drawings on the Line chart and deploy
+  to the beta.
+- **What moved:** on the Terminal's Line chart a drawing stands, and is stored, at the price the axis reads; the shared crosshair of a
+  grid and a drawing in an indicator pane whose first line is off too. The records of M1032 and M1033. No migration, no variable, no worker.
+- **Sync (06:43 UTC):** `origin/main` `3a0617d3`, contained in the session branch; the beta `/version` `3a0617d3`, the live site `6c739f7f`;
+  nothing WAITING or BUILDING. The Stockbit round started 06:06 UTC was still refreshing Feature 02; no statement timeout since 06:29.
+  Tests: Terminal vitest 2,157 and tsc, `multichart_check`, `look_check11` (whole; two steps failed on a cut copy of the test data, as
+  on the build before, and pass on the full export), `look_check12`, `look_check13`, `smooth_nav`, `countdown_box_check`, the record tests.
+- **Push:** `main` `3a0617d3` → `bee62d13` (fast-forward, 06:44 UTC): **`edge-bff` (the beta) `4a1b39bf`** SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `bee62d13`, `/ready` 200; BBRI 1D and ANTM 15M on the beta (every write blocked): a drawing's price
+  equals the axis on candles and on Line.
+- **Rollback:** redeploy edge-bff `38653ec4` (`3a0617d3`).
+
 ## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
 
 - **The user's words (2026-12-24):** "1A 2A 3A 4A 5B", then "Go, bangun dan deploy", to the question naming the three items, the deploy to

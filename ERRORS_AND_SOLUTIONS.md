@@ -10582,10 +10582,11 @@ in its staleness check.
 - **Lesson:** an approval that waits for a result ("after two shadow rounds") is asked when the result is there: two rounds had it on
   2026-12-15 and 2026-12-16.
 
-### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the branch; tested by its author only)
+### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the beta since `bee62d13` (2026-12-24, edge-bff `4a1b39bf`); tested by its author only)
 
 - **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stood where the axis
-  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right.
+  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right. On a chart with no drawing yet it was worse: a line drawn at 3,400 was
+  stored at 0.27 (the parked scale had nothing to fit).
 - **Verified cause (code, and measured):** `chartTime.ts` `parkHiddenSeries` (`f87d68167`, 2026-11-11, ERRORS M423) moves every
   hidden series to a scale of its own (`__hidden1`), so that an empty axis shows no crosshair price. That scale fits the hidden
   series alone, so a price turned into a height through it (`priceToCoordinate`, `coordinateToPrice`) stands elsewhere than on the
@@ -10615,7 +10616,9 @@ in its staleness check.
 - **Tests (each fails on the build before the fix):** `tests/data/crosshair.test.ts` (2 new); `look_check11.mjs` "UD546 A" (heights by
   pixels on candles, on Line and back; the stored price; MACD's pane with its first line off; the alert's mark on both styles and
   on Return); `multichart_check.mjs` "Sync Crosshair on the Line chart".
-- **Status:** fixed on the branch.
+- **Status:** fixed in `10f481e14`, on the beta since `bee62d13` (2026-12-24). Measured on the beta itself (every write blocked in the test
+  browser): BBRI 1D and ANTM 15M, a line drawn on candles and one on Line, the stored price equal to the axis on both styles
+  (3,257.0, 3,455.2; 2,661.6, 2,680.0). Tested by its author only.
 - **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone; a change of where a hidden thing sits
   lists who reads its position.
 
