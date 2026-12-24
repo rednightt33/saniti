@@ -46111,6 +46111,162 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1001",
+   "execution": "EXEC-ALERT-LAYOUTS",
+   "area": "Cek tampilan Terminal",
+   "run": "",
+   "finding_id": "M1001",
+   "title": "look_check11 stopped at the Indicators window for 30 s and said nothing of its missing data",
+   "finding": "ERRORS M1001 symptom: look_check11.mjs times out at its first step waiting for #indMenu:not([hidden]) (line 172), with and without the work it was run for; with made-up daily rows only it stops at line 870 waiting for [data-timeframe=\"1h\"].",
+   "errors": [
+    "M1001"
+   ],
+   "fix_commits": [
+    "712b4db0"
+   ],
+   "fix_note": "serve.mjs refuses to start without the opened stock's price rows; needFiles names what a check misses; look_check11 names its eight files",
+   "runs_on": "not_code",
+   "author_test": "By its author only: refused in 0.4 s without data and with daily rows only; line_gap_pairs and mockup_pairs pass; the full look_check11 run",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run look_check11.mjs without a data folder and with an incomplete one: it names the missing files and stops at once; run another check of the stand-in (layouts_check, rail_check) with its own data: unchanged.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1001",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1026",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1026",
+   "title": "Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings",
+   "finding": "ERRORS M1026 symptom: with an indicator as the chart draws it by default, Create alert answers a red refusal naming a setting (\"plot is not a parameter of FL14\") for 35 of the 47 Flow indicators the dialog offers, ADR and RVOL.",
+   "errors": [
+    "M1026"
+   ],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "alert-worker conditions.ts onlyDraws/withoutDrawing; terminal flowIndicators.ts alertParams, alerts.ts followPanes",
+   "runs_on": "beta",
+   "author_test": "By its author only: alert-worker 77/77, Terminal 2,092, flow_save_check 47/47 + 84/84 + 60/60 through the real dialog",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta, make an alert on every Flow indicator of the catalogue with its default settings, then with Plot, contrast colour and Total changed; scroll the chart of an FL23 alert and check the alert is not changed.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1026",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1027",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert Terminal",
+   "run": "",
+   "finding_id": "M1027",
+   "title": "The alert dialog's red refusal stayed after the field was corrected",
+   "finding": "ERRORS M1027 symptom: after \"Enter an amount, more than 0\" the amount was filled in and the red line stayed until the next Create.",
+   "errors": [
+    "M1027"
+   ],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "terminal alertDialog.ts: any change hides it",
+   "runs_on": "beta",
+   "author_test": "By its author only: ref_line_shots.mjs in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1027",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-flow-reference-line",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD545",
+   "title": "Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation)",
+   "finding": "Check on the beta: with a Flow indicator's Reference line on (FL14, Percentile 90 of 40), the alert dialog offers the value above and below the line, and outside the band for Standard deviation, with the line's numbers in the name; the alert fires on the day the value passes the line as drawn; changing the line's settings changes the alert, switching the line off does not; the message says the value and the line, not 0 and 1; the 28 indicators with a Reference line all offer it.",
+   "errors": [],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "alert-worker conditions.ts refReading; terminal indicators.ts alertSources, alertModel.ts followedRef; shared/alert-words.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: every indicator with a line on the fixture's days (74,662 bars) equal to the line as drawn, Terminal 2,092, ref_line_shots.mjs",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD545",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-either-by",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD516b",
+   "title": "Above or Below By: the price a distance from a line on either side, one alert",
+   "finding": "Check on the beta: Close Above or Below By 2 Std dev of FL17 Buy VWAP Rolling fires on both sides of the band and exactly at 2; the amount must be more than 0; the Alerts page and the message read \"Above or Below By\"; Above By and Below By are unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "98241564"
+   ],
+   "fix_note": "shared/alert-words.ts either_by; terminal alertModel.ts lineCondition",
+   "runs_on": "beta",
+   "author_test": "By its author only: dialog-contract test (equal to Above By or Below By on every bar), alerts page 14/14, ref_line_shots.mjs",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD545",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-telegram",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Alert ke Telegram",
+   "run": "",
+   "finding_id": "UD543/UD544",
+   "title": "Alerts to the account's own Telegram: link, send, test, disconnect",
+   "finding": "Check on the beta with the admin's account: Link Telegram (from an alert's Notifications and from Notification settings) shows a QR and Open Telegram, Start links the chat and the window updates by itself, a code works once and for 10 minutes; an alert with Send to Telegram on arrives on the phone with ticker, name, message, what was read, the data's date and Open chart; alerts firing at one moment arrive as one message with a list; the schedule, a held Flow firing and Once only follow the email's rules; Send test, Disconnect, /stop, a blocked bot and Turn on for all my alerts; the Log says why a message did not go; another person's Telegram can never read or receive this account's alerts; the live site shows nothing of it.",
+   "errors": [],
+   "fix_commits": [
+    "5e979bdd"
+   ],
+   "fix_note": "app/telegram_alerts.py, app/alerts.py; shared/telegram-link.ts; terminal alertDialog.ts; alerts app.ts; alert-worker conditions.ts readingLabel; migration 20261223_010",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_telegram_alerts.py 24 (a stand-in of Telegram; no message to the real Telegram yet), telegram_pairs.mjs every state and interaction",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC-ALERT-TELEGRAM, CONTRACT section 8",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

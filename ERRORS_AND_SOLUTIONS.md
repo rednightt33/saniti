@@ -9645,6 +9645,10 @@ in its staleness check.
 - **Root cause:** not found (suspected: the double-click read while the map's glide of the drag up still ran, or landing
   between two redraws). Check: run the step alone twenty times with the map's glide state logged at the double-click.
 - **General class:** a browser check that passes or fails on timing (KS-29).
+- **Seen again:** 2026-12-23, one run of `look_check11` on `b4d14693`, the same four readings (no change of the maps in it);
+  the run on `main` `c65e5bda` the same hour passed the step. The step's gestures repeated alone, 18 rounds on each of the two
+  builds at 1152 x 800 on a busy machine: the scale came back every time, so the cause lies in what the check does before it
+  (the two other panels' stretch and zoom), not in the map's double-click alone.
 - **Status:** open; owner the EXEC-TERMINAL-ALERTS session; trigger: the next change of the Terminal's right panel maps or
   of `look_check11`'s UD188 step, whichever comes first (EXEC-TERMINAL-ALERTS open parts).
 
@@ -10001,19 +10005,24 @@ in its staleness check.
 - **Status:** fixed in `4efefa6c`, on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only.
 - **Lesson:** a change of what a Terminal action opens runs the browser checks of that action, not only the unit tests.
 
-### M1001 — The Terminal look check stops at the Indicators window on `main` `fd772493`, the public build too (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; open; not caused by this work)
+### M1001 — The Terminal look check stopped at the Indicators window for 30 s and said nothing of its missing data (found 2026-12-19 by the main agent running `look_check11.mjs` for EXEC-ALERT-LAYOUTS gelombang 2; fixed 2026-12-23 in `712b4db0`, a check only; tested by its author only)
 
-- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` times out at its first step waiting for
-  `#indMenu:not([hidden])` (line 172), on the build of this work and on the build of `main` `fd772493` without it.
-- **Root cause (SUSPECTED, not verified):** a change of the Terminal's toolbar or the stand-in since the last passing run
-  (look checks of round r2, 2026-12-18); a probe with the check's settings (FL03, the right panel open) opens `#indMenu` on
-  the same build, so the difference is in the check's own stand-in data or steps. M708 (the lab build) is the older form.
-  Check that confirms it: run the check on the commits between `f0b38993` and `fd772493` and find the first that fails.
-- **General class:** a look check left red by a change it was not run with (KS-29).
-- **Solution:** none yet; owner: the session that changes the Terminal's look next (EXEC-REFINE-17DEC), trigger: its next look
-  change. Gelombang 2's own look is measured by `layouts_check.mjs` and `rail_check.mjs`.
-- **Status:** open (EXEC-ALERT-LAYOUTS, "Temuan di luar lingkup").
-- **Lesson:** a look check is run on every Terminal look change, and its red is fixed or reported then.
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` timed out at its first step waiting for
+  `#indMenu:not([hidden])` (line 172), on the build of that work and on the build of `main` `fd772493` without it. On
+  2026-12-23, with made-up daily rows only, it stopped later, waiting for `[data-timeframe="1h"]` (line 870).
+- **Root cause (verified 2026-12-23):** the check was run without its data folder. Both logs of 2026-12-19 name
+  `/tmp/look11-…/look`, a folder nobody had filled, so the page had no price and its Indicators button opened nothing. The
+  same command on this branch without data stops at the same line; with the exported rows it runs to its end on this branch
+  and passes the step on `main` `c65e5bda`. The Terminal had no defect. The suspicion written first (a toolbar change of
+  `main`) was wrong.
+- **General class:** a check that starts without what it reads and fails somewhere else (KS-29). Every look check that uses
+  the stand-in `serve.mjs` could do it.
+- **Solution:** `serve.mjs` refuses to start when the opened stock's price rows are missing, for every check that uses it;
+  `needFiles` lets a check name the other files it reads, and `look_check11` names its eight. The message says which files
+  are missing and how to give them (0.4 s in place of 30 s). It does not cover a file that is there and holds too few rows.
+- **Status:** fixed in `712b4db0` (a check, runs on no site); tested by its author only: the refusal without data and with daily rows
+  only, `line_gap_pairs` and `mockup_pairs` still pass, the full `look_check11` run.
+- **Lesson:** a check says what it needs before it starts; a red whose log names an empty folder is the check's own.
 
 ### M1002 — The Terminal's Alerts panel showed an alert made, changed or deleted on the same page only at its next minute's read (found 2026-12-19 by the main agent building EXEC-ALERT-LAYOUTS L1; fixed in `4efefa6c` (EXEC-ALERT-LAYOUTS gelombang 2), on the beta since `2649005c` (2026-12-19, edge-bff `4c990f36`); tested by its author only)
 
@@ -10066,6 +10075,8 @@ in its staleness check.
 - **Solution:** the two pointers read 1072 and 855-921; the check passes (2 of 2). For the class (proposed, not built, asked
   in the report): the check names the line where each symbol now is, and a `--write` of the pointers moves them there, so a
   red run is mended by one command and a session's targeted tests of `edge-bff/app` or the cited cores run it.
+- **Seen again before a push (2026-12-23):** EXEC-ALERT-TELEGRAM moved `app/main.py`, `app/config.py` and `terminal/src/main.ts`;
+  `onboarding_pointers.test.ts` named four pointers of SCREENER_ONBOARDING.md, corrected in the same work from the lines `main` had.
 - **Status:** fixed in `9e69bc4a` in `main`; tested by its author only.
 - **Lesson:** as M997.
 
@@ -10411,7 +10422,8 @@ in its staleness check.
 - **Found by the main agent's own test before the deploy:** when the alert's layout could not be read (no answer, not a deleted
   one), the sentence was written on a page that then loaded again on the alert's timeframe, so nobody saw it. Every reason now
   travels with the request over the reload and is said once, on the page that stays (`layouts.ts` `why`).
-- **Left:** a Flow line anchored to the first candle in view (FL18, FL19, FL20, FL44, FL45) has no date the worker can use: UD541.
+- **Left:** a Flow line anchored to the first candle in view (FL18, FL19, FL20, FL44, FL45) has no date the worker can use: UD541 (its option A is
+  what M1026 builds: the alert keeps the date in use; the user chose A on 2026-12-24).
 - **Status:** fixed in `6103358f8`, `abf44c2b9` and `ac5816d86`, on the beta since `f19fa3c4` (2026-12-23, edge-bff `5f690a18`). Tested by its author only (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** a list two services share is written from the service that refuses, never typed twice.
 
@@ -10540,6 +10552,38 @@ in its staleness check.
   the old painter: the name at x 357 of 560). Terminal 2,081 tests; `i68_hide_check` 60/60, `i68_settings_check` 69/69.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
+
+### M1026 — An alert on 35 of the 47 Flow indicators the dialog offers, on ADR and on RVOL was refused at Save with the chart's default settings (found 2026-12-23 by a probe of the real dialog while building UD545; fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`); tested by its author only)
+
+- **Symptom:** Create answered a red refusal such as "plot is not a parameter of FL14"; no alert could be made on those
+  indicators unless their settings happened to hold none of the refused ones.
+- **Verified cause (code, and every offered output saved through the real dialog against the worker's own check):** the dialog
+  sends the indicator's settings as the chart holds them. Among them are settings that only draw (Plot, contrast colours,
+  Total, FL49's kind), a start date that follows the chart's view ("view"), and `brokers_auto`, which only the page
+  understands. The worker refuses every parameter it does not compute with. The contract test between the two
+  (`dialog-contract.test.ts`, M893) sent `params: {}`, so it never saw what the page sends.
+- **General class:** a contract between two services tested with an input neither side produces (KS-29), and a choice offered
+  and then refused (KS-26). It reaches every indicator with a drawing setting, a lab one tomorrow included.
+- **Solution:** the worker leaves out a setting that only draws, derived from the registries, and still refuses by name one it
+  does not know or that changes a value (`conditions.ts` `onlyDraws`, `withoutDrawing`). The Terminal sends the start date in use
+  and the broker list drawn (`flowIndicators.ts` `alertParams`); a date that follows the view does not change the alert when
+  the chart is scrolled. The contract test now sends every indicator's own default settings, and each drawing setting moved.
+- **Status:** fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`). Alert-worker 77/77; `verification/terminal_api/alerts/flow_save_check.mjs`: 47 of 47 Flow,
+  84 of 84 with a Reference line, 60 of 60 other indicators saved through the real dialog. Ledger `errors/M1026`.
+- **With M1022 (merged 2026-12-24):** another session found the drawing settings the same day and stopped them in the page
+  (`flow_params`); this fix stops them in the worker as well, and covers what M1022 left: ADR, RVOL and the five Flow lines
+  that start at the first candle in view (UD541 option A). Both stay: the page sends less, the worker refuses less. After
+  the merge 47, 84 and 60 alerts saved again. `rail_check.mjs` followed: it moved Plot, which an alert no longer holds,
+  and looked for the name "Alpha KAMA".
+- **Lesson:** a contract test takes its input from the side that sends it, not from the shape the receiver would like.
+
+### M1027 — The alert dialog's red refusal stayed after the field was corrected (found 2026-12-23 by its author on a picture of the dialog; fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`); tested by its author only)
+
+- **Symptom:** after "Enter an amount, more than 0" the amount was filled in and the red line stayed until the next Create.
+- **Verified cause (code):** `alertDialog.ts` hid the line only at the start of a save.
+- **General class:** a message about a state that no longer holds (KS-11).
+- **Solution:** any change in the dialog (a choice, a typed character) hides it.
+- **Status:** fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`). Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1027`.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

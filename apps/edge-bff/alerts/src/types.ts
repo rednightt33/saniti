@@ -2,7 +2,7 @@
    data/alertsApi.ts holds the same). */
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
 export type Status = 'active' | 'paused' | 'triggered' | 'expired';
-export interface Notify { toast: boolean; browser: boolean; email: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
+export interface Notify { toast: boolean; browser: boolean; email: boolean; telegram?: boolean; sound: null | 'chime' | 'bell' | 'pop'; schedule?: Schedule }
 export interface Alert {
   alert_id: string; name: string; message: string; ticker: string; timeframe: string; conditions: Record<string, any>[];
   trigger: Trigger; expires_at: string | null; notify: Notify; status: Status; revision: number;

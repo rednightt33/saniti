@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
+
+- **The user's words:** "Go, bangun keduanya" (2026-12-23); the bot made by the user ("EDGEAlertsPublicBot / EDGE Alerts"); the
+  deploy, to the question naming the three tables, the alert-worker upload and the push of `main`: "Sync dulu, deploy."
+- **What moved:** the channel "Send to Telegram" (link, one message for alerts that fire together, Notification settings, Log);
+  "Above or Below By"; a Flow value against its own Reference line (28 indicators); ERRORS M1026 and M1027, UD541 A.
+- **Variable:** `TELEGRAM_ALERT_BOT_TOKEN` on edge-bff, set by the user in the dashboard (edge-bff redeployed `699fa0ff` on
+  `f19fa3c4`, 05:01 UTC); added by name to `.railway/railway.ts`. Not verified: `railway config plan` ("Failed to get data from
+  GraphQL response", twice; the session's access cannot link the project).
+- **Sync (05:28 UTC):** `origin/main` `f19fa3c4`, contained in the session branch since `a9e59155`; the beta `/version`
+  `f19fa3c4`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged result: EXEC-ALERT-TELEGRAM, 2026-12-24.
+- **Order:** the migration (DATABASE_CHANGELOG.md 2026-12-23); **alert-worker `e8eead8b`** SUCCESS (CLI upload of
+  `git archive 69a5c110` of its image's files; it now shows the EDGE names too); `main` `f19fa3c4` → `69a5c110` (fast-forward,
+  05:33 UTC): **`edge-bff` (the beta) `d0cc46de`** SUCCESS. The push touches no watched path of another service.
+- **Checks (after):** the beta `/version` `69a5c110`, `/ready` 200; its log `telegram_bot_ready` for EDGEAlertsPublicBot (the token
+  taken and the webhook set); the hook answers 401 without its secret; alert-worker took the beta's feed (1 alert, 0 unreadable).
+  The live site stays `6c739f7f` and has no such hook (404). A real message waits for the user's own link.
+- **Rollback:** redeploy edge-bff `699fa0ff` (`f19fa3c4`) and alert-worker `9cfab84c`; the three tables may stay. Telegram alone
+  off: remove the variable.
+
 ## 2026-12-23 — EXEC-REFINE-23DEC (25 items, D1-D26 without D8; ERRORS M1014-M1025): the beta (`edge-bff`), pattern-worker and screener-worker on `f19fa3c4`
 
 - **The user's words (2026-12-23):** "Jangan lupa nantikan juga slope MD, page interaction, dan lain sebagainya. Ensure hal-hal yang

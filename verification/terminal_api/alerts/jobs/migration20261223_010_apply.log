@@ -1,0 +1,11 @@
+Starting Container
+JOB_DONE MIGRATION APPLY
+JOB_DECLARED db_long_job
+JOB_EXIT 0
+MIG APPLY 20261223_010_edge_bff_alert_telegram.sql sha256=b58d8148b69b3b10c2ce4c72087e4fac4a51894deeef85c09a88ec4dc6c84ad7
+OUT {"q": "alert_owners", "ms": 1, "part": 0, "rows": [[1]]}
+OUT {"q": "alert_owners_with_an_account", "ms": 1, "part": 0, "rows": [[1]]}
+OUT {"q": "alert_owners_without_an_account", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "telegram_tables", "ms": 2, "part": 0, "rows": [["telegram_link_codes"], ["telegram_links"], ["telegram_outbox"]]}
+OUT {"q": "telegram_grants", "ms": 2, "part": 0, "rows": [["telegram_link_codes", "edge_bff_runtime", "DELETE,INSERT,SELECT,UPDATE"], ["telegram_link_codes", "postgres", "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"], ["telegram_links", "edge_bff_runtime", "DELETE,INSERT,SELECT,UPDATE"], ["telegram_links", "postgres", "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"], ["telegram_outbox", "edge_bff_runtime", "DELETE,INSERT,SELECT,UPDATE"], ["telegram_outbox", "postgres", "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"]]}
+OUT {"q": "alerts", "ms": 0, "part": 0, "rows": [[1]]}

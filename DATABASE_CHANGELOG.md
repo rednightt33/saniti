@@ -1,5 +1,23 @@
 # Database changelog
 
+## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
+
+The user 2026-12-23: "Go, bangun keduanya"; the deploy go 2026-12-24: "Sync dulu, deploy."
+
+- **`20261223_010_edge_bff_alert_telegram.sql`:** three new tables: `edge_bff.telegram_links` (one Telegram chat per account
+  and bot, one account per chat and bot; status linked or blocked), `edge_bff.telegram_link_codes` (the SHA-256 of a one-time
+  code, 10 minutes, one per account and bot) and `edge_bff.telegram_outbox` (one row per firing to send; its text is emptied
+  when the row ends). Every row goes with its account (`edge_bff.users.owner_key`, ON DELETE CASCADE). `edge_bff_runtime`
+  SELECT, INSERT, UPDATE, DELETE only, nothing for PUBLIC (the verify block refuses more); a second run refused; rollback block
+  in the file. No existing table, role or grant changes; no market data. The live site's code names none of them.
+- **Tested:** the edge-bff test database applies it (`tests/conftest.py`), `tests/test_telegram_alerts.py` (24) as the owner
+  and as `edge_bff_runtime`.
+- **Jobs (orc-test-runner, `run_job.sh migration_job.py`, 2026-12-24 05:29-05:32 UTC):** DRYRUN (body OK, rolled back), then APPLY,
+  `JOB_EXIT 0`, `VAR_REMOVED` each; sha256 `b58d8148…4ad7`. A first DRYRUN ended before it reached the database (the migration file
+  was not given to the job). Read back: the three tables; `edge_bff_runtime` with SELECT, INSERT, UPDATE, DELETE only; the one
+  account that holds alerts has its row in `edge_bff.users`; its alert is kept. Logs:
+  `verification/terminal_api/alerts/jobs/migration20261223_010_{dryrun,apply}.log`. The beta and the live site `/ready` 200 after it.
+
 ## 2026-12-19 — EXEC-REFINE-17DEC RF36: the Terminal's drawings per layout (migration 20261219_020), applied on the shared database
 
 The user 2026-12-19, register UD500: "A Gambar per layout" (each layout its own drawings per ticker; a new layout starts empty;
