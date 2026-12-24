@@ -43735,7 +43735,7 @@
     "e9e286d37"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pytest account tabs in a browser, storage registry; vitest edge_session",
    "status": "fixed",
    "open_row": "",
@@ -43770,7 +43770,7 @@
     "e9e286d37"
    ],
    "fix_note": "the open parts are rows of their own, fixed after the round",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pytest alert chart in a browser; vitest Alerts",
    "status": "waiting",
    "open_row": "",
@@ -43808,7 +43808,7 @@
     "aabde7569"
    ],
    "fix_note": "the open parts are rows of their own, fixed after the round",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured at 1440, 1152 and 390 px with the slop probe and the cut probe on each page; the look checks",
    "status": "waiting",
    "open_row": "",
@@ -43844,7 +43844,7 @@
     "533db772b"
    ],
    "fix_note": "the open parts are rows of their own, fixed after the round",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Leaderboard look check; heads against figures measured on every table at 1920 and 1440 px",
    "status": "waiting",
    "open_row": "",
@@ -43879,7 +43879,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest Alerts, one test per indicator of the group",
    "status": "fixed",
    "open_row": "",
@@ -43915,7 +43915,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured on the beta's data with the local build; look_check11; Terminal vitest",
    "status": "fixed",
    "open_row": "",
@@ -43950,7 +43950,7 @@
     "bf23293a8"
    ],
    "fix_note": "the open parts are rows of their own, fixed after the round",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Pattern Scan look check and vitest; pictures of short and long patterns in 1D and 15m",
    "status": "waiting",
    "open_row": "",
@@ -43983,7 +43983,7 @@
     "6d2fde030"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured on the local build; Terminal vitest",
    "status": "checked",
    "open_row": "",
@@ -44016,7 +44016,7 @@
     "bf23293a8"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures beside the mockup; look check",
    "status": "checked",
    "open_row": "",
@@ -44049,7 +44049,7 @@
     "bf23293a8"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: picture beside the user's request",
    "status": "checked",
    "open_row": "",
@@ -44082,7 +44082,7 @@
     "e9e286d37"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pytest and vitest of the change; not measured on a deployed site",
    "status": "checked",
    "open_row": "",
@@ -44115,7 +44115,7 @@
     "6d2fde030"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: picture beside the mockup",
    "status": "checked",
    "open_row": "",
@@ -44148,7 +44148,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: smooth_nav look check 12/12; measured with two drawings",
    "status": "checked",
    "open_row": "",
@@ -44182,7 +44182,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look check, formula document tests, picture beside the mockup",
    "status": "checked",
    "open_row": "",
@@ -44215,7 +44215,7 @@
     "e9e286d37"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pytest alert chart in a browser",
    "status": "checked",
    "open_row": "",
@@ -44248,7 +44248,7 @@
     "6d2fde030"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: picture beside the mockup; Terminal vitest",
    "status": "checked",
    "open_row": "",
@@ -44281,7 +44281,7 @@
     "6d2fde030"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured; Terminal vitest",
    "status": "checked",
    "open_row": "",
@@ -44314,7 +44314,7 @@
     "6d2fde030"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: picture beside the mockup; look_check11",
    "status": "checked",
    "open_row": "",
@@ -44347,7 +44347,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: registry tests of the four apps; vitest",
    "status": "checked",
    "open_row": "",
@@ -44380,7 +44380,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: values against the alert's formula; pictures beside the mockup; Terminal vitest",
    "status": "checked",
    "open_row": "",
@@ -44413,7 +44413,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: public bundle guard; pictures beside the mockup; Terminal vitest",
    "status": "checked",
    "open_row": "",
@@ -44446,7 +44446,7 @@
     "533db772b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: probe selftest; test_known_slop",
    "status": "to_check",
    "open_row": "",
@@ -44473,7 +44473,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44500,7 +44500,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44550,7 +44550,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44577,7 +44577,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44604,7 +44604,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44654,7 +44654,7 @@
     "b976dbfb7"
    ],
    "fix_note": "ERRORS M1024",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/refine23.test.ts; leaderboard/tests/look/check.mjs (67 steps)",
    "status": "waiting",
    "open_row": "",
@@ -44681,7 +44681,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan vitest; the checker's script",
    "status": "waiting",
    "open_row": "",
@@ -44708,7 +44708,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: corp_actions/tests/model.test.ts; the checker's script over 6,200 rows",
    "status": "waiting",
    "open_row": "",
@@ -44735,7 +44735,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44763,7 +44763,7 @@
     "68c786ecf"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44790,7 +44790,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44817,7 +44817,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44844,7 +44844,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: corp_actions/tests/model.test.ts; the checker's script over 6,200 rows",
    "status": "waiting",
    "open_row": "",
@@ -44871,7 +44871,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44921,7 +44921,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44948,7 +44948,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -44975,7 +44975,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45002,7 +45002,7 @@
     "aabde7569"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45029,7 +45029,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured at 390: every box of the dialog 36 px high",
    "status": "waiting",
    "open_row": "",
@@ -45056,7 +45056,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/inv_window.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45083,7 +45083,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/inv_window.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45110,7 +45110,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/inv_window.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45137,7 +45137,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: read",
    "status": "waiting",
    "open_row": "",
@@ -45164,7 +45164,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured: 0 cut rows at 1152x800, after a resize, All and Top 10",
    "status": "waiting",
    "open_row": "",
@@ -45192,7 +45192,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/date_zoom_auto.test.ts; the checker's script: the box 2,630-6,150 shows 2,641-6,150",
    "status": "waiting",
    "open_row": "",
@@ -45220,7 +45220,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/date_zoom_auto.test.ts; the checker's script: the box 2,630-6,150 shows 2,641-6,150",
    "status": "waiting",
    "open_row": "",
@@ -45247,7 +45247,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/panels.test.ts; on W and M the day values of the picked days",
    "status": "waiting",
    "open_row": "",
@@ -45274,7 +45274,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: type check and the box measured at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45301,7 +45301,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: type check and the box measured at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45328,7 +45328,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: type check and the box measured at 1440, 1152 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45378,7 +45378,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/panels.test.ts; on W and M the day values of the picked days",
    "status": "waiting",
    "open_row": "",
@@ -45405,7 +45405,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/panels.test.ts; on W and M the day values of the picked days",
    "status": "waiting",
    "open_row": "",
@@ -45432,7 +45432,7 @@
     "ab5665f37"
    ],
    "fix_note": "the box stays inside its own chart in a layout of several (ERRORS M1023); at 390 it still covers most of the chart",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in a two-chart layout at 1440",
    "status": "open",
    "open_row": "EXEC.md EXEC-REFINE-23DEC, \"Sisa putaran cek\"",
@@ -45459,7 +45459,7 @@
     "6103358f8"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/alert-worker/tests/flow-params.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -45486,7 +45486,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152, 390 and 360",
    "status": "waiting",
    "open_row": "",
@@ -45513,7 +45513,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152, 390 and 360",
    "status": "waiting",
    "open_row": "",
@@ -45563,7 +45563,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152, 390 and 360",
    "status": "waiting",
    "open_row": "",
@@ -45590,7 +45590,7 @@
     "b91622279"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the registries' check (scripts exit 0)",
    "status": "waiting",
    "open_row": "",
@@ -45640,7 +45640,7 @@
     "6103358f8"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/alert-worker/tests/flow-params.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -45667,7 +45667,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1023",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's scripts on the local build at 1440, 1152, 390 and 360",
    "status": "waiting",
    "open_row": "",
@@ -45694,7 +45694,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/draw_choice.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45721,7 +45721,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/draw_choice.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45748,7 +45748,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/draw_choice.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45775,7 +45775,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/draw_choice.test.ts; seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45825,7 +45825,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured against the beta: filter 55-64 ms (48-59), open 164-274 ms (126-188), 0 cut cells",
    "status": "waiting",
    "open_row": "",
@@ -45852,7 +45852,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/smooth_nav.test.ts; the checker's script on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45879,7 +45879,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/smooth_nav.test.ts; the checker's script on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45906,7 +45906,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/smooth_nav.test.ts; the checker's script on the local build",
    "status": "waiting",
    "open_row": "",
@@ -45933,7 +45933,7 @@
     "1fcdcceab"
    ],
    "fix_note": "ERRORS M1021",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured: the plot fills its card at 1440, 1920 and 390",
    "status": "waiting",
    "open_row": "",
@@ -45960,7 +45960,7 @@
     "abf44c2b9"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/multichart.test.ts, multichart_sync.test.ts; the checker's browser cases t4, t5, t10, t12, t13, t14",
    "status": "waiting",
    "open_row": "",
@@ -45988,7 +45988,7 @@
     "ac5816d86"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/multichart.test.ts, multichart_sync.test.ts; the checker's browser cases t4, t5, t10, t12, t13, t14",
    "status": "waiting",
    "open_row": "",
@@ -46015,7 +46015,7 @@
     "abf44c2b9"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/multichart.test.ts, multichart_sync.test.ts; the checker's browser cases t4, t5, t10, t12, t13, t14",
    "status": "waiting",
    "open_row": "",
@@ -46042,7 +46042,7 @@
     "abf44c2b9"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the whole name in the box's tooltip, seen on the local build",
    "status": "waiting",
    "open_row": "",
@@ -46069,7 +46069,7 @@
     "ab5665f37"
    ],
    "fix_note": "ERRORS M1025",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured at 390: every box of the dialog 36 px high",
    "status": "waiting",
    "open_row": "",
@@ -46096,7 +46096,7 @@
     "abf44c2b9"
    ],
    "fix_note": "ERRORS M1022",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/multichart.test.ts, multichart_sync.test.ts; the checker's browser cases t4, t5, t10, t12, t13, t14",
    "status": "waiting",
    "open_row": "",
@@ -46150,7 +46150,7 @@
     "98241564"
    ],
    "fix_note": "alert-worker conditions.ts onlyDraws/withoutDrawing; terminal flowIndicators.ts alertParams, alerts.ts followPanes",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: alert-worker 77/77, Terminal 2,092, flow_save_check 47/47 + 84/84 + 60/60 through the real dialog",
    "status": "waiting",
    "open_row": "",
@@ -46177,7 +46177,7 @@
     "98241564"
    ],
    "fix_note": "terminal alertDialog.ts: any change hides it",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ref_line_shots.mjs in the browser",
    "status": "waiting",
    "open_row": "",
@@ -46202,7 +46202,7 @@
     "98241564"
    ],
    "fix_note": "alert-worker conditions.ts refReading; terminal indicators.ts alertSources, alertModel.ts followedRef; shared/alert-words.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: every indicator with a line on the fixture's days (74,662 bars) equal to the line as drawn, Terminal 2,092, ref_line_shots.mjs",
    "status": "to_check",
    "open_row": "",
@@ -46227,7 +46227,7 @@
     "98241564"
    ],
    "fix_note": "shared/alert-words.ts either_by; terminal alertModel.ts lineCondition",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: dialog-contract test (equal to Above By or Below By on every bar), alerts page 14/14, ref_line_shots.mjs",
    "status": "to_check",
    "open_row": "",
@@ -46252,7 +46252,7 @@
     "5e979bdd"
    ],
    "fix_note": "app/telegram_alerts.py, app/alerts.py; shared/telegram-link.ts; terminal alertDialog.ts; alerts app.ts; alert-worker conditions.ts readingLabel; migration 20261223_010",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_telegram_alerts.py 24 (a stand-in of Telegram; no message to the real Telegram yet), telegram_pairs.mjs every state and interaction",
    "status": "to_check",
    "open_row": "",

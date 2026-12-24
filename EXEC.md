@@ -17442,7 +17442,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD538 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D11: after a sign-in the open tabs come back from the account, but the mark of which saved Terminal layout was open does not, so drawings kept in a layout show only after that layout is chosen again. A the mark comes back with the tabs (recommended); B as built (the Terminal opens without a layout chosen) | 2026-12-23 in the chat with context | D11's last part | after the user has used it |
   | UD539 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D17: an alert opened from the Alerts page opens its layout and sets the alert's timeframe; with Autosave on that timeframe is saved into the layout, as pressing the timeframe button does. A as built (recommended: the same rule as the button); B the timeframe an alert sets is not saved into the layout | 2026-12-23 in the chat with context | D17's last part | after the user has used it |
   | UD540 | (asked with the report) EXEC-REFINE-23DEC D20: the new rule of equal gaps between columns (KNOWN SLOP KS-40) holds for the tables of this order (Leaderboard, the Loaders and Broker Inventory boxes, the Broker inventory window). Older tables measured uneven: Corporate Actions (gaps 14-88 px), Pattern Scan (6-90), Watchlist (22-135), the Terminal's right-panel tables. A apply it to them too (recommended); B leave them | 2026-12-23 in the report of the beta deploy | those tables | before a page-wide audit |
-  | UD541 | (2026-12-24: option A stands built on `claude/sharp-euler-r2tjb0`, ERRORS M1026, made before this question was asked; it reaches the beta with EXEC-ALERT-TELEGRAM unless the user says B) (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
+  | UD541 | (answered 2026-12-24 in EXEC-REFINE-23DEC's session: A; built as ERRORS M1026, on the beta since `69a5c110`) (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
   | UD542 | (asked with the report) EXEC-REFINE-23DEC D19: Alt+B picks the period of the right panel's Broker summary; the period of the Broker Inventory lines on the chart is picked by "Select on chart" in their box or the legend's icon. A Alt+B sets both when the lines are on the chart (recommended: the mockup's title said "Select on chart (Alt+B)"); B as now, apart | 2026-12-23 in the report of the beta deploy | D19's last part | after the user has used it |
   | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
@@ -27962,7 +27962,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23, selesai dibangun di branch, menunggu konfirmasi deploy)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata menunggu user menautkan Telegram)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -28037,9 +28037,9 @@ UD545). Deploy tetap menunggu konfirmasi, dengan gambar mockup di samping hasil 
 - Batas yang diketahui, sama dengan Backtest: FL18, FL19, FL20, FL23, FL44 dan FL45 menolak daftar broker dengan jenis investor
   ("AK:F") atau grup; FL19 dan FL20 yang diurutkan selain menurut net buyer ditolak. Dialog menampilkan alasannya.
 
-**Telegram dibangun di branch 2026-12-23 (`5e979bdd`), belum di-deploy.** Aturan lengkap: `apps/edge-bff/alerts/CONTRACT.md`
+**Telegram dibangun 2026-12-23 (`5e979bdd`), di beta sejak 2026-12-24 (`69a5c110`).** Aturan lengkap: `apps/edge-bff/alerts/CONTRACT.md`
 bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
-- Server: `apps/edge-bff/app/telegram_alerts.py`; migrasi `20261223_010` (tiga tabel baru, belum diterapkan); kanal `telegram`
+- Server: `apps/edge-bff/app/telegram_alerts.py`; migrasi `20261223_010` (tiga tabel baru, diterapkan 2026-12-24); kanal `telegram`
   di `app/alerts.py`. Rahasianya hanya satu, `TELEGRAM_ALERT_BOT_TOKEN`; nama bot, webhook dan rahasia webhook diturunkan
   darinya. Tanpa token, tidak ada pilihan Telegram di halaman mana pun.
 - Tampilan: baris "Send to Telegram", layar Link Telegram (QR, Open Telegram), grup Telegram di Notification settings (Send
@@ -28063,7 +28063,8 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   (EXEC-REFINE-23DEC) digabung ke branch dan diuji ulang; nomor milik branch ini diganti (M1026, M1027, UD543-UD545). Hasil
   gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
   dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
-  Deploy ke beta menunggu konfirmasi user.
+  User 2026-12-24: "Sync dulu, deploy." Di beta sejak `69a5c110` (edge-bff `d0cc46de`, alert-worker `e8eead8b`); bot tersambung
+  (`telegram_bot_ready`). Sisa: tes nyata, menunggu user menautkan Telegram-nya di Notification settings.
 - Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
   itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
 
