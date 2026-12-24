@@ -1040,7 +1040,8 @@ export function initIndicators(ctx: Ctx) {
     if(Math.abs((inst.topMargin ?? 0.2) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
       for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:.06 } }) } catch(e) { /* no such scale */ } }
     if(inst.row.classList.contains('flt-open')) fltPlace();
-    if(inst.watch !== el) { if(inst.ro) inst.ro.disconnect(); inst.ro = new ResizeObserver(() => placeRow(inst)); inst.ro.observe(el); inst.watch = el }
+    // the row is watched as the pane is: its values, which come after it, may need a second line (ERRORS M1080)
+    if(inst.watch !== el) { if(inst.ro) inst.ro.disconnect(); inst.ro = new ResizeObserver(() => placeRow(inst)); inst.ro.observe(el); inst.ro.observe(inst.row); inst.watch = el }
   }
 
   /* what makes the series (data/plotKey.ts): a change rebuilds them */

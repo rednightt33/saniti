@@ -59,9 +59,11 @@ RECORD = r"""
       layout: vis(id('layoutBtn')) ? id('layoutBtn').textContent.trim() : 'hidden',
       style: document.querySelector('#styleGroup .active')?.dataset.style || '', mode: document.querySelector('#modeGroup .active')?.dataset.mode || '',
       legend: document.querySelector('.chart-legend')?.innerText || '',
-      chart: !!document.querySelector('#chart canvas'),
+      chart: !!document.querySelector('#chart canvas'), dates: dates(),
     };
   };
+  // the dates on the chart, as the first and last candle's place
+  const dates = () => { const r = document.getElementById('chart')?.__smoothNav?.chart.timeScale().getVisibleLogicalRange(); return r ? [r.from, r.to].map(v => v.toFixed(1)).join(' to ') : '' };
   // an element by its id, else its place below the nearest one with an id
   const name = el => { if (el.id) return '#' + el.id; const p = el.parentElement;
     return p ? `${name(p)}>${el.localName}${el.classList[0] ? '.' + el.classList[0] : ''}:${[...p.children].indexOf(el)}` : el.localName };
@@ -74,6 +76,13 @@ RECORD = r"""
     for (const c of document.querySelectorAll('canvas')) { if (!vis(c) || !c.width || !c.height) continue;
       const s = c.toDataURL(); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; out[name(c)] = h }
     return out };
+  // the points of a canvas as it was first shown: a redraw may round a shade by one level (4 points, 163 for 164), which nobody sees
+  const kept = {}, points = c => { try { return c.getContext('2d').getImageData(0, 0, c.width, c.height).data } catch (_) { return null } };
+  const keepPictures = () => { for (const c of document.querySelectorAll('canvas')) if (vis(c) && c.width && c.height) kept[name(c)] = [c.width, c.height, points(c)] };
+  const seenApart = k => { const was = kept[k], c = [...document.querySelectorAll('canvas')].find(x => vis(x) && name(x) === k); if (!was || !c || !was[2] || was[0] !== c.width || was[1] !== c.height) return true;
+    const now = points(c); if (!now) return true;
+    for (let i = 0; i < now.length; i++) if (Math.abs(now[i] - was[2][i]) > 8) return true;
+    return false };
   // what a person sees of a pending page: nothing outside the ring and a message
   const seen = () => { const out = [];
     for (const el of document.body.querySelectorAll('*')) {
@@ -96,9 +105,9 @@ RECORD = r"""
       return;
     }
     const now = { state: snap(), boxes: boxes() };
-    if (!W.first) { W.first = { t, ...now, pictures: pictures() }; W.at = t; return }
+    if (!W.first) { W.first = { t, ...now, pictures: pictures() }; keepPictures(); W.at = t; return }
     const d = [...diff(W.first.state, now.state, (a, b) => a === b), ...diff(W.first.boxes, now.boxes, same)];
-    if (++shown % 6 === 0) d.push(...diff(W.first.pictures, pictures(), (a, b) => a === b).map(([k]) => ['picture ' + k]));
+    if (++shown % 6 === 0) d.push(...diff(W.first.pictures, pictures(), (a, b) => a === b).filter(([k]) => seenApart(k)).map(([k]) => ['picture ' + k]));
     if (d.length && W.changes.length < 4) W.changes.push([t - W.at, d.length, d.slice(0, 12)]);
   };
   requestAnimationFrame(tick);
@@ -245,7 +254,19 @@ def recorded(page, who):
     page.wait_for_timeout(1500)
     frame = terminal_frame(page)
     frame.evaluate('() => { window.__viewStop = true }')
-    return frame.evaluate('() => window.__view')
+    view = frame.evaluate('() => window.__view')
+    # what Reset chart view (Alt + R) shows on this page at this size
+    frame.evaluate("() => document.getElementById('chart').__smoothNav?.nav.reset()")
+    page.wait_for_timeout(700)
+    view['reset'] = frame.evaluate('''() => { const n = document.getElementById('chart').__smoothNav, r = n?.chart.timeScale().getVisibleLogicalRange();
+        return r ? [r.from, r.to] : null }''')
+    # a pane's legend and the room its scale keeps for it (indicators.ts placeRow): [legend px, room px]
+    view['rooms'] = frame.evaluate('''() => { const c = document.getElementById('chart').__smoothNav?.chart; if (!c) return [];
+        return c.panes().slice(1).flatMap((p, k) => { const er = p.getHTMLElement().getBoundingClientRect();
+          const row = [...document.querySelectorAll('.ind-row')].find(r => { const t = r.getBoundingClientRect().top; return r.offsetHeight && t >= er.top - 2 && t < er.bottom });
+          if (!row) return []; let m; try { m = c.priceScale('right', k + 1).options().scaleMargins.top } catch (_) { return [] }
+          return [[row.offsetHeight, Math.round(m * er.height), Math.round(er.height)]] }) }''')
+    return view
 
 
 def judge(view, who):
@@ -257,6 +278,12 @@ def judge(view, who):
     first = view['first']['state']
     assert first['chart'] and first['sym'] not in ('', 'hidden'), f'{who}: shown before it was complete: {first}'
     assert not view['changes'], f'{who}: shown, then changed (ms after it was shown, how many, which): {view["changes"]}'
+    # the opening range was set while the chart was wider than it is shown: 225 days on the screen, 252 asked (M1080)
+    if view['reset']:
+        opened = [float(v) for v in first['dates'].split(' to ')]
+        assert all(abs(a - b) < 1 for a, b in zip(opened, view['reset'])), f'{who}: opened on the candles {opened}, Reset chart view shows {view["reset"]}'
+    for legend, room, pane in view['rooms']:                # placeRow gives at most half of the pane
+        assert room >= min(legend + 22, pane * .5) - 3, f'{who}: a pane keeps {room} px above its lines for a legend of {legend} px'
     return first
 
 
@@ -277,9 +304,9 @@ def keep(page, values):
     page.reload()
 
 
-def broker_rows(ticker):
-    """made-up broker rows of the last 60 sessions, big enough to give the broker average a price of its own"""
-    days = [r[0] for r in price_rows()[-60:]]
+def broker_rows(ticker, sessions=60):
+    """made-up broker rows of the last `sessions`, big enough to give the broker average a price of its own"""
+    days = [r[0] for r in price_rows()[-sessions:]]
     doc = {'schema_version': 1, 'dataset': 'broker', 'ticker': ticker, 'year': 2026, 'columns': ['d', 'b', 'i', 'm', 'bv', 'sv', 'bl', 'sl']}
     rows = [(d, b, 'D' if b == 'YP' else 'F', 'RG', 4_000_000_000 + k * 9_000_000, 1_000_000_000, 10_000 + k, 2_000) for k, d in enumerate(days) for b in ('YP', 'CC')]
     return {**doc, **{c: [r[i] for r in rows] for i, c in enumerate(doc['columns'])}}
@@ -370,6 +397,24 @@ def test_the_page_opens_as_it_was_left(live, chromium, state):
     assert {k: first[k] for k in expected} == expected, f'{state}: {first}'
 
 
+def test_a_timeframe_switch_opens_on_its_own_dates_at_the_final_width(live, chromium):
+    """the page built again in place: a chart maximised over open panels is built in the narrow box and widened, and opened on
+    179 weeks where 104 were asked (M1080)"""
+    page = signed_in(chromium, live, 'switch_dates', paid=True)
+    keep(page, {'ml.chart.max': 'price', 'ml.stats.collapsed': '0', 'ml.broker.collapsed': '0'})
+    recorded(page, 'the switch')
+    frame, dates = terminal_frame(page), """() => { const n = document.getElementById('chart').__smoothNav, r = n && n.chart.timeScale().getVisibleLogicalRange();
+        return r ? [r.from, r.to] : null }"""
+    for tf in ('W', 'D'):
+        frame.locator(f'button[data-timeframe="{tf}"]').first.click()
+        page.wait_for_timeout(2500)
+        opened = frame.evaluate(dates)
+        frame.evaluate("() => document.getElementById('chart').__smoothNav.nav.reset()")
+        page.wait_for_timeout(700)
+        reset = frame.evaluate(dates)
+        assert all(abs(a - b) < 1 for a, b in zip(opened, reset)), f'{tf}: opened on {opened}, Reset chart view shows {reset}'
+
+
 @pytest.mark.parametrize('panel', ['alerts', 'watchlist'])
 def test_the_last_right_panel_is_there_from_the_first_paint(live, chromium, panel):
     page = signed_in(chromium, live, f'panel_{panel}', paid=True)
@@ -426,6 +471,20 @@ def test_two_charts_are_arranged_from_the_first_paint(live, chromium):
     judge(recorded(page, 'two charts'), 'two charts')
     frame = terminal_frame(page)
     assert frame.evaluate("() => document.querySelectorAll('.mc-line').length") == 1, 'one chart: the test proves nothing'
+
+
+@pytest.mark.parametrize('late', [0, .25])
+def test_a_panes_lines_stay_below_its_legend(live, chromium, late):
+    """half a window: the legend of Concentration HHI takes a second line once its values are there, and the pane had measured
+    its room on one line, so the bars stood behind the text (M1080)"""
+    live.terminal.extra = {'broker': lambda ticker: broker_rows(ticker, 400)}      # every day on the chart, as the real files
+    live.terminal.slow = {'broker/': late} if late else {}
+    page = signed_in(chromium, live, f'legend_room{int(late * 100)}', paid=True)
+    keep(page, {'ml.ind.v1': json.dumps([{'def': 'FL14', 'params': {}, 'on': True}]),
+                'ml.grid': json.dumps({'a': '2h', 'active': 0, 'max': False, 'sync': {}, 'cells': {'1': {'s': 'TLKM'}}})})
+    view = recorded(page, 'the legend')
+    judge(view, 'the legend')
+    assert any(legend > 40 for legend, _, _ in view['rooms']), f'no legend of two lines: the test proves nothing: {view["rooms"]}'
 
 
 def test_a_part_later_than_the_wait_does_not_keep_the_chart_back(live, chromium):

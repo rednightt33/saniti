@@ -1,5 +1,5 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
-import { holdView } from './firstView';
+import { holdView, nextFrameOnce } from './firstView';
 import { periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
 import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
@@ -372,8 +372,7 @@ export function initStats(ctx: Ctx) {
         + row('Percentile', Math.round(vr.filter(x=>x<=cur).length/vr.length*100), '', 'Share of sessions with a volume ratio at or below the current one') + row('Observations', vr.length, '', 'Number of sessions counted');
     } else { $('vdChart').innerHTML = ''; $('vdAxis').innerHTML = ''; $('vdStats').innerHTML = empty('Not enough sessions in range') }
   };
-  let statsRaf = 0;
-  const scheduleStats = ctx.scheduleStats = () => { cancelAnimationFrame(statsRaf); statsRaf = requestAnimationFrame(renderStats) };
+  const scheduleStats = ctx.scheduleStats = nextFrameOnce(renderStats);
   chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleStats);
   // live: closed until the user opens it (remembered); the fixture keeps the reference's open panel
   setLeftCollapsed(foldedAtStart('stats', !!ctx.M.later));        // ERRORS M821: main.ts drawRights's rule

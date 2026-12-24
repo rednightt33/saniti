@@ -104,6 +104,17 @@ export function seenOnly(el: Element, draw: () => void): () => void {
   return run;
 }
 
+/** `draw` once in the next frame however often it is asked (a panel that follows the chart's dates). The page is not shown before a
+    drawing asked for that way is made, nor before what it asks for itself (the comparison's own data) */
+export function nextFrameOnce(draw: () => void): () => void {
+  let raf = 0, made: (() => void) | null = null;
+  return () => {
+    cancelAnimationFrame(raf);
+    if (holds && !made) holdView(new Promise<void>(done => { made = done }));
+    raf = requestAnimationFrame(() => { try { draw() } finally { made?.(); made = null } });
+  };
+}
+
 /** `fn` completes what is not seen of a picture that is right without it (the broker years behind the recent ones): drawn with the
     first picture when that is not drawn yet, else once it is on the screen, never a second round of redraws before it */
 let drawn = false;
@@ -144,7 +155,9 @@ export async function settleView(): Promise<void> {
   await nextFrame();                                       // the range those measures gave the chart is known a frame later
   rested(); await parts();
   for (const look of looks.splice(0)) { try { look() } catch (e) { console.error('Terminal: a look at the chart failed', e) } }
-  // what the last answers drew in the next frame (the events' rail, a chart's new size) is in the first picture
+  // what the last answers drew in the next frame (the events' rail, a chart's new size) is in the first picture, and what that
+  // asked for in turn (a narrower price axis: another width, the opening dates again, the figures of those dates)
   await nextFrame(); await nextFrame();
+  if (holds?.length || computing.length || once.size || placed.size || resting.size) { rested(); await parts(); await nextFrame() }
   showView();
 }

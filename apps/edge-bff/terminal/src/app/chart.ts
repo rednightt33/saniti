@@ -8,6 +8,7 @@ import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
 import { withRoom as priceRoom } from '../data/priceRoom';
 import { attributionLogo } from './attribution';
+import { afterView, viewWaits } from './firstView';
 
 export function initChart(ctx: Ctx) {
   const { L, container, SYMBOL, ohlc, lineData, volume, dates, active } = ctx;
@@ -301,7 +302,24 @@ export function initChart(ctx: Ctx) {
   if (ctx.M.intraday) chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   if (ctx.M.intraday) intradayMarks(ctx, chart, [candle, mainLine], dates, container);
   const home = () => ({ from:Math.max(0, dates.length - firstBars), to:dates.length + 3 });
-  chart.timeScale().setVisibleLogicalRange(home());
+  const ts = chart.timeScale();
+  ts.setVisibleLogicalRange(home());
+  /* ERRORS M1080: what stands beside the chart (the drawing tools, the icon rail, a side panel, the price axis' labels, a
+     maximised chart) takes its place after this line, and a chart whose box changes keeps its candles' width and so another
+     number of them (252 days asked; 225 shown, or 450 on a chart maximised over open panels). While the page is being built the
+     opening range is therefore set again at every new width, as long as it still is the opening range. The library applies a
+     range at its next drawing, so what it became (the candles' width, the distance to the right edge) is read when it says so;
+     a view something else chose (the alert the page was opened for, a rebuild in place) differs in one of them */
+  let opened: { spacing: number; end: number } | null = null;
+  const isHome = () => { const r = ts.getVisibleLogicalRange(), h = home(); return !!r && Math.abs(r.from - h.from) < .01 && Math.abs(r.to - h.to) < .01 };
+  const homeDrawn = () => { if (isHome()) opened = { spacing:ts.options().barSpacing, end:ts.scrollPosition() } };
+  const newWidth = () => {
+    if (!opened || Math.abs(ts.options().barSpacing - opened.spacing) > 1e-6 || Math.abs(ts.scrollPosition() - opened.end) > 1e-6) return;
+    opened = null; ts.setVisibleLogicalRange(home());
+  };
+  ts.subscribeVisibleLogicalRangeChange(homeDrawn); ts.subscribeSizeChange(newWidth);
+  const built = () => { try { ts.unsubscribeVisibleLogicalRangeChange(homeDrawn); ts.unsubscribeSizeChange(newWidth) } catch (_) { /* the chart is gone: a newer build took its place */ } };
+  if (viewWaits()) afterView(built); else setTimeout(built, 600);               // built again in place (another timeframe): its last measures are taken 200 ms after the build (flow.ts settle, refit)
   /* the user 2026-12-12 (smooth navigation guide, app/smoothNav.ts): the mouse moves the view frame by frame: a drag glides
      on after a throw, the wheel zooms at the pointer, Shift + wheel (EXEC-TERMINAL-SHIFTWHEEL) and a sideways scroll move
      the dates, Ctrl + drag zooms to a box, the price axes glide; the Flow charts follow the chart as before */
