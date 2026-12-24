@@ -254,6 +254,25 @@ def test_the_free_plan_gets_the_whole_ticker_list_and_its_own_rows_of_every_othe
     assert own_copy(client, FREE, 'tickers')[1] == copies['tickers'][1] and len(bucket.reads) == reads
 
 
+def test_a_bundle_answers_a_reference_file_as_its_own_route_does():
+    """UD559 step 1: the lists asked beside a ticker follow the plan as GET /reference/NAME: the plan's own copy (counted
+    when its bytes are served, never by the bundle), the published file for the reference lists in full, and one that
+    cannot be filtered is only named unavailable."""
+    from test_phase3c import ADMIN_CAPS, FREE, GATEWAY, owner
+    client, store, bucket = reference_app()
+    ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': list(REFERENCE_FILES)}
+    for headers, own in ((FREE, True), (owner(capabilities=ADMIN_CAPS), False), (GATEWAY, False)):
+        rows = len(store.access)
+        got = client.post(f'{API}/bundle', headers=headers, json=ask).json()['references']
+        assert [r['dataset'] for r in store.access[rows:] if r['ticker'] == 'REF'] == ([] if own else ['reference'])
+        assert got == {n: client.get(f'{API}/reference/{n}', headers=headers).json() for n in REFERENCE_FILES}
+        assert all(('/cut?' in a['url']) is own for a in got.values())
+    bucket.state_doc['refs']['tickers']['key'] = 'v1/ref/tickers.0000000000000000.json.gz'       # not in the bucket
+    r = client.post(f'{API}/bundle', headers=FREE, json=ask)
+    assert r.status_code == 200 and r.json()['references']['tickers'] == {'unavailable': True}
+    assert '/cut?' in r.json()['references']['brokers']['url'] and r.json()['datasets']['price']['files']
+
+
 def test_the_broker_list_follows_the_broker_dataset_and_the_full_lists_follow_reference():
     from test_phase3c import ADMIN_CAPS, GATEWAY, caps, owner
     client, store, _ = reference_app()
