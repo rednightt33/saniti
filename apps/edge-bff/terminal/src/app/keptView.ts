@@ -7,6 +7,7 @@
    view. What moved the view does not matter (a drag, the wheel, a box, another chart of the grid, an alert's line shown): the
    chart opens as it was left. */
 import { store, type Ctx } from './context';
+import { onReset } from '../../../shared/edge-session';
 import { drawingScope } from '../data/drawingsApi';
 import { axisOf, keptOf, readViews, spanOf, viewKey, withView, type Span } from '../data/viewKeep';
 import { CELL } from './grid/cell';
@@ -68,6 +69,8 @@ export function keptView(ctx: Ctx, chart: any, home: () => Span): KeptView {
     const now = () => { try { check() } catch { /* the chart is gone */ } };
     window.addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now() });
     onEnding(now); onDispose(() => clearTimeout(timer));
+    // another account in this browser: the views of the one before are gone, and this page writes none of its own back as it leaves (M473)
+    onDispose(onReset(() => { last = null; clearTimeout(timer); timer = 0 }));
     /* Save layout or Make a copy: the chart stays as it is, so the new layout has its view too */
     onDispose(drawingScope.onChange(() => { if (last && !plain) write() }));
   }
