@@ -46626,6 +46626,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1042",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1042",
+   "title": "A run of the crypto cron with a cutoff inside a day called seven exchanges down",
+   "finding": "ERRORS M1042 symptom: the first manual run (cutoff 07:00 UTC) told on Telegram that BINANCE, BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX had no data for most of their coins, and asked about no silent coin.",
+   "errors": [
+    "M1042"
+   ],
+   "fix_commits": [
+    "e88c30a5"
+   ],
+   "fix_note": "daily.py find_silent: yesterday from the day of the cutoff",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_cutoff_inside_a_day_takes_no_exchange_for_down",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1042",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/asset-door-f0-f2",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",

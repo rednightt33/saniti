@@ -10775,6 +10775,19 @@ in its staleness check.
 - **Solution:** `discover.py` `match`: else the same full name (or CoinMarketCap slug) with a price within 10 %, one candidate only. None of the 532 earlier matches changed. A coin with another name, ticker and slug on both sites is still missed.
 - **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1041`.
 
+### M1042 — A run of the crypto cron with a cutoff inside a day called seven exchanges down (found 2026-12-24 by its author on the first manual run of asset-price-cron; fixed in `e88c30a5`; tested by its author only)
+
+- **Symptom:** run `20261224T073710` (cutoff 07:00 UTC) stored its 15,909 candles without a failure, but its Telegram report named BINANCE,
+  BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX as exchanges without data, and no silent coin was asked about.
+- **Root cause (VERIFIED, `daily.py` `find_silent`):** an exchange counted as active when the newest daily candle opened within 24 hours of
+  the cutoff. At a midnight cutoff that is yesterday's candle; at 07:00 yesterday's candle opened 31 hours before. The scheduled runs
+  (cutoff 00:00 UTC) were never affected; the prices were right.
+- **General class:** a rule on whole days measured from a moment that is not the start of a day (the same slip was found in the report's
+  "yesterday" before this run). Every other day rule of `daily.py` divides by whole days.
+- **Solution:** the comparison starts at the day of the cutoff. Test `test_a_cutoff_inside_a_day_takes_no_exchange_for_down` (hours 0, 7
+  and 23; red at 7 without the fix). Ledger `errors/M1042`.
+- **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',

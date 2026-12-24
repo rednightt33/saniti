@@ -43,10 +43,10 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "NEVER" },
     env: { DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
   });
-  // EXEC-ASSET-DOOR F3: the same code, step `daily`; the schedule is set once the first run's joins are checked
+  // EXEC-ASSET-DOOR F3: the same code, step `daily`: 07:10 WIB, and 07:50 WIB for what failed
   const assetPriceCron = service("asset-price-cron", {
     replicas: { "sfo": 1 },
-    deploy: { restartPolicyType: "NEVER" },
+    deploy: { cronSchedule: "10,50 0 * * *", restartPolicyType: "NEVER" },
     env: { ASSET_DECIDER_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
   const orcTestRunner = service("orc-test-runner", {
