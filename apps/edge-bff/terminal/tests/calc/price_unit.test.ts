@@ -1,4 +1,4 @@
-/* ERRORS M1116 (EXEC-CRYPTO-PAGES T0, the user 2026-12-24): what an indicator says about an instrument does not depend
+/* ERRORS M1130 (EXEC-CRYPTO-PAGES T0, the user 2026-12-24): what an indicator says about an instrument does not depend
    on the unit its price is quoted in. The same market quoted in a unit 2^k times larger has prices 2^k times smaller and
    volumes 2^k times larger (a coin at 0.000004 against the same coin sold by the million); every output must then be
    the same number (an oscillator, a flag), or the same number in the new unit (a price level, a volume). Powers of two
@@ -37,7 +37,7 @@ function power(a: any[], b: any[], step: number): number | null {
   return null;
 }
 
-describe('the price unit (ERRORS M1116)', () => {
+describe('the price unit (ERRORS M1130)', () => {
   it('is 1 from a price of 1 upward and the price itself below', () => {
     expect([unitOf(1), unitOf(4380), unitOf(-7), unitOf(0.25), unitOf(-0.25), unitOf(0), unitOf(NaN)]).toEqual([1, 1, 1, 0.25, 0.25, 0, 1]);
   });

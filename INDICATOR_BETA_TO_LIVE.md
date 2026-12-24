@@ -158,7 +158,7 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    the bar's price unit (`calc/indicators.ts` `unitOf`: the `u` of `pineGt` and its siblings and of `isZero`), so it
    answers the same for a coin at 0.000004 as for a share at 4,000. `terminal/tests/calc/price_unit.test.ts` runs every
    registry indicator, the lab ones included, with its prices in two units and fails on one that answers differently
-   (ERRORS M1116); nothing is added there for a new indicator.
+   (ERRORS M1130); nothing is added there for a new indicator.
 8. **Not yet:** the AI formula reference (`scripts/terminal_indicator_spec.py`) stays without the row while the
    indicator is lab (the AI is shared by both sites); see Part B step 6.
 9. **The tests that cover what changed** (the whole suites run in CI on push):

@@ -17470,13 +17470,13 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD566 | (answered 2026-12-24: "ok drop keluarkan", the 23; done) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, the audit: coins thin on every exchange (41, of which 23 below 10 % of the day's candles, DAI and LEO among them): drop the 23, drop all, or keep | 2026-12-24 | the coin list | before the features |
   | UD567 | (answered 2026-12-24: "Boleh, isi riwayat lama dari arsip Binance"; done the same day, run `d2e23fc6`: 157.9 million candles of 276 coins; the other exchanges are UD568) (asked 2026-12-24 with context) EXEC-ASSET-DOOR: TradingView's own limit cuts the 5m history of 469 of the 486 coins, 15m 429, 30m 299, 1h 233 (`depth_20261224.md`); paging further gives nothing. May the older part come from the exchange's own public archive, the 277 Binance pairs first (at most 160 million candles, about 24 GB of the 50 GB disk), then KuCoin, OKX, Coinbase and Bitget? | 2026-12-24 | the older 5m-1h history | before a feature needs intraday history older than the stored one |
   | UD568 | (open; told to the user 2026-12-24, not asked for a decision) EXEC-ASSET-DOOR: after Binance, 5m is still cut on 355 coins, 15m 331, 30m 234, 1h 187 (`depth_20261224.md`): the time on the ten other exchanges. Fill it from their own public data, KuCoin, OKX, Coinbase and Bitget first (29 % of the missing 5m), then Gate and Bybit (48 %), or leave it? Proposal: leave it until a feature needs it | 2026-12-24 | the older 5m-1h history of the time outside Binance | before a feature needs that history |
-  | UD620 | (answered 2026-12-24: "hanya untuk crypto", then "UTC ok": a coin's chart shows UTC hours; a share's chart keeps WIB) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES: the hours on a coin's chart: WIB (proposal; the daily candle keeps the UTC day, which starts at 07:00 WIB) or UTC | 2026-12-24 | step T2 (the Terminal) | before T2 |
-  | UD621 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: the crypto Screener's default limits. Proposal: no minimum price, 20-day average value at least USD 1 million (137 of 274 Binance coins pass), stablecoins and tokenized assets hidden | 2026-12-24 | step S2 | with the S2 mockup |
-  | UD622 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: one main category per coin out of CoinMarketCap's many tags. Proposal: the first tag of an order kept as data | 2026-12-24 | step S1 | before S1 |
-  | UD623 | (answered 2026-12-24: "Tanpa Backtest dulu") EXEC-CRYPTO-PAGES B1, the Backtest for coins: set aside. What it needs is measured and written there (facts 7, D10): fractional quantities, the 35 % jump rule, 365 days a year | 2026-12-24 | the Backtest for coins | when the user asks for it; offered again once the crypto Terminal and Screener run on the beta |
-  | UD624 | (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T0, ERRORS M1116: the new formulas equal the old ones to the bit for every price of 1 and more; an IDX price below 1 (only in a back-adjusted history; none in the 8 test series) can differ by about one part in ten million on a flat stretch. May a read-only count of the closes below 1 in the IDX price table run before T0 is deployed (proposal: yes; if any exist, those series are compared too) | 2026-12-24 | the deploy of T0 | before T0 goes to `main` |
-  | UD625 | (bucket answered 2026-12-24: "Oke, buat bucket sendiri": a bucket of its own; the deploy itself still waits for the user's confirmation) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1 is built on the branch (asset-publisher, migration 006); nothing is deployed. Its deploy needs, each with the user's confirmation: the service and its bucket variables, an upload of the loader with `migrate,prepare` (migration 006 renames two active coins' ids to CRYPTO:CMC38590 and CRYPTO:CMC6953; the login), an upload of asset-price-cron, a trial with 3 coins, the full publication (about 35 to 40 million candles read from Postgres-Assets) and `verify`. Also: the same bucket under `assets/v1/` (the plan) or a bucket of its own (proposal: its own, so the job's key cannot write a stock file) | 2026-12-24 | T1's acceptance on the real database, then T2 | before T2 |
-  | UD626 | (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1: a failed or late crypto publication sends no message (a new Telegram source needs a push of telegram-monitor to `main`). Proposal: add it with T2 | 2026-12-24 | nobody is told when the files stop | before the Terminal shows coins (T2) |
+  | UD640 | (answered 2026-12-24: "hanya untuk crypto", then "UTC ok": a coin's chart shows UTC hours; a share's chart keeps WIB) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES: the hours on a coin's chart: WIB (proposal; the daily candle keeps the UTC day, which starts at 07:00 WIB) or UTC | 2026-12-24 | step T2 (the Terminal) | before T2 |
+  | UD641 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: the crypto Screener's default limits. Proposal: no minimum price, 20-day average value at least USD 1 million (137 of 274 Binance coins pass), stablecoins and tokenized assets hidden | 2026-12-24 | step S2 | with the S2 mockup |
+  | UD642 | (in the plan 2026-12-24; to be asked with the Screener mockup) EXEC-CRYPTO-PAGES: one main category per coin out of CoinMarketCap's many tags. Proposal: the first tag of an order kept as data | 2026-12-24 | step S1 | before S1 |
+  | UD643 | (answered 2026-12-24: "Tanpa Backtest dulu") EXEC-CRYPTO-PAGES B1, the Backtest for coins: set aside. What it needs is measured and written there (facts 7, D10): fractional quantities, the 35 % jump rule, 365 days a year | 2026-12-24 | the Backtest for coins | when the user asks for it; offered again once the crypto Terminal and Screener run on the beta |
+  | UD644 | (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T0, ERRORS M1130: the new formulas equal the old ones to the bit for every price of 1 and more; an IDX price below 1 (only in a back-adjusted history; none in the 8 test series) can differ by about one part in ten million on a flat stretch. May a read-only count of the closes below 1 in the IDX price table run before T0 is deployed (proposal: yes; if any exist, those series are compared too) | 2026-12-24 | the deploy of T0 | before T0 goes to `main` |
+  | UD645 | (bucket answered 2026-12-24: "Oke, buat bucket sendiri": a bucket of its own; the deploy itself still waits for the user's confirmation) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1 is built on the branch (asset-publisher, migration 006); nothing is deployed. Its deploy needs, each with the user's confirmation: the service and its bucket variables, an upload of the loader with `migrate,prepare` (migration 006 renames two active coins' ids to CRYPTO:CMC38590 and CRYPTO:CMC6953; the login), an upload of asset-price-cron, a trial with 3 coins, the full publication (about 35 to 40 million candles read from Postgres-Assets) and `verify`. Also: the same bucket under `assets/v1/` (the plan) or a bucket of its own (proposal: its own, so the job's key cannot write a stock file) | 2026-12-24 | T1's acceptance on the real database, then T2 | before T2 |
+  | UD646 | (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1: a failed or late crypto publication sends no message (a new Telegram source needs a push of telegram-monitor to `main`). Proposal: add it with T2 | 2026-12-24 | nobody is told when the files stop | before the Terminal shows coins (T2) |
   | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
   | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
   | UD582 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
@@ -29011,8 +29011,9 @@ Lanjutan EXEC-ASSET-DOOR (tabel, cron dan harga live 486 koin sudah jalan). Kata
 existing sudah cukup? ... apakah kita perlu membuat data tambahan lagi, seperti table fitur"; "kalau screener bagaimana, apakah data sekarang
 sudah cukup?"; lalu "Susun rencananya". Sesudah rencana ditulis: "bagaimana screener dan backtest? sudah ready juga? tapi pasti indikator flow dan
 fundamental tidak bisa and thats OK." (Flow dan fundamental tidak dibuat untuk koin: disetujui; Backtest diusulkan sebagai langkah B1.) Atas pertanyaan "dengan Backtest ikut
-sebagai langkah terakhir?" user menjawab "Tanpa Backtest dulu" (2026-12-24): B1 ditunda sampai user memintanya (UD623).
+sebagai langkah terakhir?" user menjawab "Tanpa Backtest dulu" (2026-12-24): B1 ditunda sampai user memintanya (UD643).
 Go T0 2026-12-24: "UTC ok", jawaban atas "Boleh saya mulai langkah 1, dan jam di chart koin memakai WIB atau UTC?".
+Nomor catatan bagian ini melompat (M1130, UD640-UD646) karena sesi lain memakai nomor berurutan di `main` pada hari yang sama (dua kali bertabrakan).
 Go T1 2026-12-24: "Go langkah 2", jawaban atas "Boleh saya lanjut membangun langkah 2 di branch, tanpa pemasangan?" (kode dan tes di branch; layanan baru di
 Railway, login database dan setiap pemasangan ditanyakan terpisah). Persetujuan menulis rencana bukan perintah jalan. Kode yang dibaca: `origin/main` `52da14b7`.
 
@@ -29023,7 +29024,7 @@ beberapa anggapan "semua adalah saham IDX" di kode.
 ### Batas
 
 - Masuk: Terminal (chart, 68 indikator non-Flow, harga live, pencarian, logo), lalu Screener harian. Situs beta, admin saja. Backtest (B1) ditunda.
-- Tidak masuk: situs live, Flow dan panel broker, corporate action, EDGE algo, alert, Backtest (ditunda, UD623), Pattern Scan, Watchlist, AI. Tombol yang mengarah ke
+- Tidak masuk: situs live, Flow dan panel broker, corporate action, EDGE algo, alert, Backtest (ditunda, UD643), Pattern Scan, Watchlist, AI. Tombol yang mengarah ke
   sana tidak tampil untuk koin.
 - Tidak disentuh: Postgres IDX (datanya), Redis IDX dan worker-nya, terminal-publisher, terminal-api-live, `edge-bff-live`, branch `live`.
 
@@ -29031,7 +29032,7 @@ beberapa anggapan "semua adalah saham IDX" di kode.
 
 1. 68 dari 68 indikator non-Flow memberi nilai pada BTC, PEPE dan ZIL (data Binance; 1D, 4h, 1h; BTC juga 5m). I68 Chart Patterns lambat pada
    riwayat panjang: 19,7 s pada 81 ribu candle 1h, 1,2 s pada 1D.
-2. Harga sangat kecil merusak sebagian indikator (ERRORS M1116).
+2. Harga sangat kecil merusak sebagian indikator (ERRORS M1130).
 3. Riwayat penuh BTC (JSON; gzip dalam MB): 1D 0,08; 4h 0,47; 1h 1,77; 30m 3,45; 15m 6,73; 5m 18,84 (974.501 candle). Saham IDX 5m: sekitar 7.400.
 4. 13 koin berkode sama dengan saham IDX: APEX, BABY, CHIP, DATA, EDGE, ELSA, LINK, MEGA, MINA, POWR, SAFE, STRK, XPIN. Dua kode lain,
    `币安人生` dan `FRAX.6953`, ditolak aturan kode sekarang (`^[A-Z0-9]{1,12}$`, ditulis ulang di 23 file).
@@ -29048,7 +29049,7 @@ beberapa anggapan "semua adalah saham IDX" di kode.
 ### Rancangan
 
 **D1. File tampilan sendiri.** Job baru `asset-publisher` (cron, setelah cron harga harian selesai) membaca Postgres-Assets dengan login baca saja dan
-menulis ke bucket sendiri (UD625, user 2026-12-24: "Oke, buat bucket sendiri"; rancangan awal: bucket yang sama di awalan sendiri), di awalan
+menulis ke bucket sendiri (UD645, user 2026-12-24: "Oke, buat bucket sendiri"; rancangan awal: bucket yang sama di awalan sendiri), di awalan
 `assets/v1/`, dengan bentuk file yang sama dengan saham: `ref/assets` (daftar, nama, bursa, logo, mata
 uang, kalender), `manifest`, `price`, `intraday`, `state.json`. Fungsi bentuk file dipakai dari `apps/terminal-publisher` tanpa mengubahnya. Pembersih
 file lama milik publisher saham hanya membaca awalan `v1/` (`publisher.py:1729`), jadi keduanya tidak bisa saling menghapus. Kelas aset lain
@@ -29068,7 +29069,7 @@ juga. Alamat Redis-Assets hanya diisi di beta. Daftar koin hanya diminta oleh ak
 hanya bila diminta. Semua timeframe 5m sampai 1D langsung ada, dan indikator berat tidak menghitung 81 ribu candle saat halaman dibuka.
 Angka 10.000 diuji terhadap anggaran `PAGE_PERFORMANCE.md` sebelum dikunci.
 
-**D6. Rumus tahan harga kecil (perbaikan umum, ERRORS M1116).** Ambang "sama dengan nol" di `indicators.ts` ikut mengecil bersama harga instrumen, dan tetap
+**D6. Rumus tahan harga kecil (perbaikan umum, ERRORS M1130).** Ambang "sama dengan nol" di `indicators.ts` ikut mengecil bersama harga instrumen, dan tetap
 seperti sekarang untuk harga 1 ke atas. Diperbaiki di lapisan rumus, jadi Terminal dan Screener ikut, juga Backtest dan alert nanti. Syarat: hasil semua
 saham IDX sama sampai bit terakhir, dan harga yang dikecilkan jutaan kali memberi hasil yang sama setelah dikembalikan.
 Jumlah desimal harga juga diturunkan dari harganya (sekarang paling banyak 4, PEPE tampil 0,0000).
@@ -29082,7 +29083,7 @@ sama; aturan "database menang, live menyambung" juga sama. Koin tidak masuk sumb
 **D9. Screener: worker kedua, kode yang sama.** `screener-worker-assets` hanya memuat pasar crypto dengan BTC sebagai acuan. Alasan: worker sekarang
 memegang satu pasar di memori (sekitar 1,2 GB) dan dipakai bersama situs live, jadi gangguan di crypto tidak boleh mengenainya.
 
-**D10. Backtest: aturan pasar dari data (ditunda, UD623).** Langkah jumlah beli (100 lembar untuk saham, pecahan untuk koin), hari per tahun, batas lonjakan, biaya bawaan, mata uang,
+**D10. Backtest: aturan pasar dari data (ditunda, UD643).** Langkah jumlah beli (100 lembar untuk saham, pecahan untuk koin), hari per tahun, batas lonjakan, biaya bawaan, mata uang,
 pembanding dan ada tidaknya ARA/ARB menjadi sifat pasar (D7), bukan angka di mesin. Mesin dan worker tetap satu. Rumus Backtest untuk saham dan sidik jari
 hasilnya (`hash-golden`) tidak boleh berubah. Kartu Flow tidak ditawarkan untuk koin. Satu portofolio hanya berisi satu pasar.
 
@@ -29092,16 +29093,16 @@ hasilnya (`hash-golden`) tidak boleh berubah. Kartu Flow tidak ditawarkan untuk 
 | --- | --- | --- |
 | T0 | D6: rumus dan desimal | 68 indikator di saham IDX sama sampai bit; uji skala harga lulus; pita Bollinger PEPE tidak lagi rata |
 | T1 | D1, D2: job, file dan logo 486 koin | jumlah dan harga setiap file sama dengan database; file saham tidak berubah |
-| T2 | D3, D4, D5, D7: Terminal di beta, jam chart koin UTC (UD620). Didahului gambar contoh (kelompok Crypto di pencarian, kepala chart) untuk disetujui user. Ikut di sini, sisa M1116: teks nilai indikator bersatuan harga untuk harga sangat kecil (`specFormat.ts` `smart`), desimal harga 1 ke atas dari presisi instrumen di `ref/assets` (2,3456 sekarang ditulis 2,35), teks harga di tab workspace | koin dan saham berkode sama membuka chart masing-masing; akun non-admin dan situs live tidak melihat apa pun; anggaran halaman terpenuhi; `look_check11.mjs` lulus |
+| T2 | D3, D4, D5, D7: Terminal di beta, jam chart koin UTC (UD640). Didahului gambar contoh (kelompok Crypto di pencarian, kepala chart) untuk disetujui user. Ikut di sini, sisa M1130: teks nilai indikator bersatuan harga untuk harga sangat kecil (`specFormat.ts` `smart`), desimal harga 1 ke atas dari presisi instrumen di `ref/assets` (2,3456 sekarang ditulis 2,35), teks harga di tab workspace | koin dan saham berkode sama membuka chart masing-masing; akun non-admin dan situs live tidak melihat apa pun; anggaran halaman terpenuhi; `look_check11.mjs` lulus |
 | T3 | D8: harga live | candle terakhir halaman sama dengan Redis; pergantian hari 00:00 UTC tanpa celah; aliran IDX tidak berubah |
 | S1 | Market cap harian (CMC, satu baris per koin per hari) dan satu kategori utama per koin | 486 koin terisi; hari yang gagal tercatat, tidak diisi tebakan |
 | S2 | D9: Screener harian. Didahului gambar contoh (pilihan IDX atau Crypto). Tanda sel "harga terdistorsi" (lonjakan di atas 35 %, `pricecheck.ts`) menjadi sifat pasar, seperti D10 | hasil Screener saham sama persis; hasil RSI dan sejenisnya sama dengan Terminal; stablecoin dan aset tokenisasi bisa disembunyikan |
-| B1 (ditunda, UD623) | D10: Backtest koin, harian dan intraday. Butuh T0-T2, tidak menunggu Screener | semua hasil saham sama persis; BTC dapat dibeli pecahan; hasil contoh dihitung ulang dengan tangan; gerbang look-ahead lulus |
+| B1 (ditunda, UD643) | D10: Backtest koin, harian dan intraday. Butuh T0-T2, tidak menunggu Screener | semua hasil saham sama persis; BTC dapat dibeli pecahan; hasil contoh dihitung ulang dengan tangan; gerbang look-ahead lulus |
 | T4 | Bagian lama 15m dan 5m, dibagi per tahun; ditinjau bila ada yang memerlukannya | tidak memperlambat pembukaan chart |
 
 Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riwayat market cap baru mulai terkumpul sejak hari ia dinyalakan.
 
-### T0 dibangun (2026-12-24, di branch; ERRORS M1116)
+### T0 dibangun (2026-12-24, di branch; ERRORS M1130)
 
 - **Yang berubah:** `indicators.ts` (`unitOf`: satuan harga per candle; semua ambang pada harga, selisih, rentang dan varians harga dikalikan satuan itu),
   `lab/index.ts` (SMI I64, puncak gambar pola), `priceFormat.ts` (harga di bawah 1 memakai desimalnya sendiri, paling banyak 6 angka penting).
@@ -29117,7 +29118,7 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
     lulus dua kali saat diulang. Penunjuk baris `SCREENER_ONBOARDING.md` ke `indicators.ts` bergeser 15 baris dan sudah dibetulkan.
   - Pemeriksaan daftar Screener (`build-screener-registry.mjs --check`, batas tes 25 menit): "is current" pada kode baru dalam 22 menit 49 detik; kode
     lama, dijalankan berdampingan di mesin yang sama, 21 menit 59 detik. Lamanya bukan dari perubahan ini, tetapi jaraknya ke batas tipis di mesin ini.
-- **Yang tidak dicakup** (rinci di ERRORS M1116): harga IDX di bawah 1 dalam riwayat hasil penyesuaian (belum dihitung ada atau tidak); ambang MFI untuk pasar
+- **Yang tidak dicakup** (rinci di ERRORS M1130): harga IDX di bawah 1 dalam riwayat hasil penyesuaian (belum dihitung ada atau tidak); ambang MFI untuk pasar
   yang nilainya dihitung dalam satuan bernilai besar; teks nilai indikator dan desimal harga 1 ke atas (baris T2); aturan 35 % (baris S2 dan B1).
 - **Saat dipasang nanti:** `registry_version` Backtest berubah (seperti setiap perubahan file rumus), dan screener-worker, alert-worker, pattern-worker serta
   backtest-worker ikut memuat rumus baru. Hasil saham tidak berubah; pemasangan menunggu konfirmasi user (AGENTS.md "Deploys").
@@ -29146,18 +29147,18 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
   - Uji coba data asli (`verification/asset_door/publisher_trial/`): 1.695.676 candle Binance (BTC semua timeframe, PEPE, ZIL) di database lokal. Publikasi
     78 file, 8,6 MB, 7-8 s; `verify` 435.882 candle, 0 selisih. Hari berikutnya untuk BTC: 7 file, 4.318 candle dibaca, 0,4 s. Chart BTC dibuka dengan
     sekitar 15.000-17.500 candle (308-379 KB) per timeframe.
-  - Sesudah digabung dengan `main` `0dc5ba13` (nomor M1097 dan UD614-UD619 sudah dipakai sesi lain; milik sesi ini menjadi M1116 dan UD620-UD624):
+  - Sesudah digabung dengan `main` `0dc5ba13` (nomor M1097 dan UD614-UD619 sudah dipakai sesi lain; milik sesi ini menjadi M1130 dan UD640-UD644):
     tes Terminal 2.245 lulus, worker 717 lulus, hasil beku Screener tidak berubah; tiga tes batas memori gagal seperti sebelum perubahan. Kedua
     daftar dibangun ulang (`registry_version` `6208dc3fa8df2640`).
 - **Belum terpenuhi dari "lulus bila":** "jumlah dan harga setiap file sama dengan database" baru terbukti di database lokal; di Postgres-Assets baru bisa
   dibuktikan setelah layanan dibuat dan `verify` dijalankan. "File saham tidak berubah" dijaga kode dan tes; saat dipasang, daftar `v1/` dibandingkan
   sebelum dan sesudah.
-- **Yang menunggu user (UD625):** membuat layanan `asset-publisher`, variabel bucket, upload pemuat dengan langkah `migrate,prepare` (migrasi 006 dan
+- **Yang menunggu user (UD645):** membuat layanan `asset-publisher`, variabel bucket, upload pemuat dengan langkah `migrate,prepare` (migrasi 006 dan
   login), upload `asset-price-cron` (kode pemuat baru), uji coba 3 koin, lalu publikasi penuh dan `verify`. Publikasi penuh membaca sekitar 35-40 juta
   candle dari Postgres-Assets (bacaan besar; pembersih cache pemuat berjalan sesudah cron berikutnya).
 - **Temuan untuk T4:** dengan semua bagian 5m terdaftar, manifest BTC menjadi 76 KB dan dibaca setiap chart dibuka. Bagian lama 5m dan 15m perlu
   daftarnya di luar manifest, atau bagian per tahun, sebelum dipublikasikan.
-- **Tidak dicakup:** pesan Telegram saat publikasi gagal (butuh sumber baru di `telegram-monitor`, lewat push ke `main`; UD626); file untuk Screener
+- **Tidak dicakup:** pesan Telegram saat publikasi gagal (butuh sumber baru di `telegram-monitor`, lewat push ke `main`; UD646); file untuk Screener
   (`xsection`, langkah S2); logo dipublikasikan seperti dari sumbernya, tidak dijadikan persegi.
 - **Diuji oleh pembuatnya saja**; masuk `RECHECK.md`.
 
@@ -29182,16 +29183,16 @@ sudah ada (EXEC-FI-TERMINAL). Tes memakai satu aset buatan di luar crypto untuk 
 
 ### Keputusan user
 
-- **UD620** jam di chart koin: WIB atau UTC. **Dijawab 2026-12-24: UTC** ("hanya untuk crypto", lalu "UTC ok"); chart saham tetap WIB. Hari koin berganti 00:00 UTC = 07:00 WIB. Usulan: WIB untuk jam candle, tanggal harian tetap hari UTC (seperti bursa).
-- **UD621** batas bawaan Screener crypto. Usulan: tanpa harga minimum, nilai transaksi 20 hari minimal USD 1 juta, stablecoin dan aset tokenisasi disembunyikan.
-- **UD622** kategori utama per koin, karena CMC memberi banyak tag. Usulan: satu tag menurut urutan yang disimpan sebagai data dan bisa diubah.
-- UD621 dan UD622 ditanyakan bersama gambar contoh Screener; T0 sampai T3 tidak menunggu keduanya.
-- **UD625** (ditanyakan 2026-12-24): pemasangan T1, satu per satu dengan konfirmasi. Termasuk pilihan tempat file: bucket yang sama dengan awalan
+- **UD640** jam di chart koin: WIB atau UTC. **Dijawab 2026-12-24: UTC** ("hanya untuk crypto", lalu "UTC ok"); chart saham tetap WIB. Hari koin berganti 00:00 UTC = 07:00 WIB. Usulan: WIB untuk jam candle, tanggal harian tetap hari UTC (seperti bursa).
+- **UD641** batas bawaan Screener crypto. Usulan: tanpa harga minimum, nilai transaksi 20 hari minimal USD 1 juta, stablecoin dan aset tokenisasi disembunyikan.
+- **UD642** kategori utama per koin, karena CMC memberi banyak tag. Usulan: satu tag menurut urutan yang disimpan sebagai data dan bisa diubah.
+- UD641 dan UD642 ditanyakan bersama gambar contoh Screener; T0 sampai T3 tidak menunggu keduanya.
+- **UD645** (ditanyakan 2026-12-24): pemasangan T1, satu per satu dengan konfirmasi. Termasuk pilihan tempat file: bucket yang sama dengan awalan
   `assets/v1/` (rancangan D1; kredensial tulisnya juga bisa menulis file saham, dijaga kode) atau bucket sendiri (kredensial terpisah; terminal-api
   beta membaca dua bucket di T2). Usulan: bucket sendiri. **Dijawab 2026-12-24: bucket sendiri** ("Oke, buat bucket sendiri"); pemasangannya
   sendiri belum dikonfirmasi (user bertanya dulu keputusan apa lagi yang tersisa).
-- **UD626** (ditanyakan 2026-12-24): pesan Telegram saat publikasi crypto gagal atau tertinggal. Usulan: ya, bersama T2 (butuh push `telegram-monitor` ke `main`).
-- **UD624** (ditanyakan 2026-12-24): hitung baca-saja harga penutupan IDX di bawah 1 sebelum T0 dipasang, karena jaminan "sama sampai bit" berlaku pasti untuk harga 1 ke atas. Usulan: ya.
+- **UD646** (ditanyakan 2026-12-24): pesan Telegram saat publikasi crypto gagal atau tertinggal. Usulan: ya, bersama T2 (butuh push `telegram-monitor` ke `main`).
+- **UD644** (ditanyakan 2026-12-24): hitung baca-saja harga penutupan IDX di bawah 1 sebelum T0 dipasang, karena jaminan "sama sampai bit" berlaku pasti untuk harga 1 ke atas. Usulan: ya.
 - Setiap deploy tetap ditanyakan sendiri (AGENTS.md "Deploys").
 
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)

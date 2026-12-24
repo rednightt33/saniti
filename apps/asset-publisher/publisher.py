@@ -1,7 +1,7 @@
 """EXEC-CRYPTO-PAGES T1 (D1, D2; the user 2026-12-24: "Go langkah 2"): the display files of the asset door.
 
 Reads Postgres-Assets through asset_publish_login (read-only) and writes gzip JSON files under assets/v1/ of a bucket of
-its own (UD625, the user 2026-12-24: "Oke, buat bucket sendiri"), in the form of the stock files (apps/terminal-publisher/publisher.py; test_publisher.py compares the two forms).
+its own (UD645, the user 2026-12-24: "Oke, buat bucket sendiri"), in the form of the stock files (apps/terminal-publisher/publisher.py; test_publisher.py compares the two forms).
 The stock publisher is not imported: its functions carry the stock prefix v1/ and the rupiah units, and it loads nine
 page modules. The job holds no key of the stock files' bucket, and every key it names goes through Store.key, which
 puts it under assets/v1/.
