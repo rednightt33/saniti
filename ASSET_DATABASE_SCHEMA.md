@@ -27,7 +27,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 
 View `asset_price_view` shows `asset_price` with `asset_id`, exchange and quote currency as text.
 
-`asset_price` is partitioned by timeframe, and 5m by year (the daily cron adds next year's in December; `asset_price_5m_other`
+`asset_price` is partitioned by timeframe, and 5m by year from 2016 (the daily cron adds next year's in December; `asset_price_5m_other`
 catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also the only index.
 
 ## Rules a reader must know
@@ -35,14 +35,17 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **Time:** `bar_time` is the open of the candle in UTC. A crypto day is 00:00 to 24:00 UTC. Only closed candles are stored.
 - **Timeframes:** 5m, 15m, 30m, 1h, 4h and 1D come from the source; 1W (from Monday) and 1M are built from 1D (UD551 A).
 - **Depth:** TradingView gives about 21,000 5m candles (2.5 months), 15m from 2026-05, 30m from 2025-01, 1h from 2024-01, 4h
-  and 1D for the whole life of a pair, at most 10 years. Older 5m history cannot be read again once it is lost.
+  and 1D for the whole life of a pair, at most 10 years. For the pairs on Binance the older 5m, 15m, 30m and 1h come from Binance's own archive
+  (UD567, `asset_load_log.mode` = `archive`), from the pair's first day on. Every other pair, and the time before a coin came to Binance, begins where
+  TradingView's limit ends: `verification/asset_door/depth_20261224.csv` lists them. So the timeframes of one coin may begin at different dates.
 - **Volume** is in coins, on the row's own exchange only. It jumps where the exchange changes, so do not compare it across
   the switch.
 - **Price** is in the quote currency of the pair (USDT, USD or USDC), not converted, and is `double precision`: some coins trade
   below 0.00001.
 - **Two versions:** TradingView gives a few past candles in two versions, depending on the connection (ERRORS M1044): about 1 in 30,000.
   Never test for equality with a second reading.
-- **A missing candle** means no trade in that period on that exchange. It is not filled.
+- **A missing candle** means no trade in that period on that exchange, or an outage of the exchange (Binance 2018-02-08 to 09). It is not filled.
+- **A changed unit** (SUN 1:1000 in 2021, SNDKB 8:1 in 2026): the older prices and volumes are in today's unit, as TradingView shows them.
 - **The switch between exchanges** (`asset_venue.used_to` of the prefix) is at 00:00 UTC of the primary's first full day. A coin that
   the user moved later has one more switch (`former`, `used_to`). `stitch_status`: `ok` gap up to 2 %, `flagged` above 2 % and used, `held` above 50 % and not loaded.
 - **Reused tickers:** history of another coin under the same ticker is cut off (ERRORS M1038). For coins that changed their
