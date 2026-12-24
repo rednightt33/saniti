@@ -217,6 +217,26 @@ def test_a_long_hole_is_kept_when_nobody_else_has_the_days_and_the_coin_was_know
 
 
 @needs_db
+def test_a_dropped_coin_leaves_with_its_prices_and_does_not_come_back(db):
+    """UD558: the user takes a coin out; the others keep every candle, and a later seed or backfill does not bring it back."""
+    loader.backfill(URL, db, "r1")
+    db.execute("INSERT INTO asset_silence (asset_key, venue_key, last_bar, silent_days, evidence) SELECT asset_key, venue_key, to_timestamp(0), 3, '{}' "
+               "FROM asset_venue WHERE venue_symbol = 'GATE:BBBUSDT'")
+    rest = db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view WHERE asset_id <> 'CRYPTO:BBB'").fetchone()
+    manifest = {"asset_class": "CRYPTO", "since": D0, "assets": [{"tags": [], "price": 1.0, "gap_pct": None, "overlap_days": None, "cmc_id": 2, "rank": 2,
+                                                                  "symbol": "BBB", "name": "B", "tv_id": "B", "skip": "DROPPED", "pairs": []}]}
+    db.execute("SET ROLE asset_loader")
+    loader.seed(db, manifest)
+    db.execute("RESET ROLE")
+    loader.seed(db, manifest)
+    loader.backfill(URL, db, "r2")
+    assert db.execute("SELECT status, status_reason FROM asset_catalog WHERE cmc_id = 2").fetchone() == ("skipped", "DROPPED")
+    for table in ("asset_price", "asset_venue", "asset_load_log", "asset_silence"):
+        assert db.execute(f"SELECT count(*) FROM {table} JOIN asset_catalog USING (asset_key) WHERE cmc_id = 2").fetchone()[0] == 0, table
+    assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view").fetchone() == rest
+
+
+@needs_db
 def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
     before = db.execute("SELECT asset_key, asset_id FROM asset_catalog ORDER BY 1").fetchall()
     venues = db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall()

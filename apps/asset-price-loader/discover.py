@@ -28,6 +28,9 @@ YEARS = 10
 DAY = 86400
 NAME_PRICE = 0.1
 LONG_HOLE_DAYS, REUSE_RATIO, RISE_RATIO = 90, 3.0, 20.0      # own_start; measured on 4,637 pairs 2026-12-24
+# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558), cmc id -> symbol; `seed` removes their prices
+DROPPED = {39683: "USDGO", 37006: "SPYX", 38067: "SPYon", 38094: "QQQon", 38093: "NVDAon", 2299: "ELF", 39042: "POWER",
+           38029: "TSLAon", 37028: "INTCX", 38014: "MUon", 38001: "GOOGLon", 3330: "USDP"}
 
 
 def match(coins: list[dict], tv_coins: list[dict]) -> tuple[dict, dict]:
@@ -189,8 +192,8 @@ def build(now, since, coins, found, refused, pairs, daily, errors) -> dict:
     assets = []
     for c in coins:
         base = found.get(c["id"])
-        plan = plan_asset(pairs[base], daily, added(c)) if base in pairs else None
-        skip = refused[c["id"]] if base is None else "NO_SPOT_PAIR_IN_TIERS" if base not in pairs else None if plan else "NO_DAILY_BARS"
+        plan = plan_asset(pairs[base], daily, added(c)) if base in pairs and c["id"] not in DROPPED else None
+        skip = "DROPPED" if c["id"] in DROPPED else refused[c["id"]] if base is None else "NO_SPOT_PAIR_IN_TIERS" if base not in pairs else None if plan else "NO_DAILY_BARS"
         assets.append({"cmc_id": c["id"], "rank": c["cmcRank"], "symbol": c["symbol"], "name": c["name"], "tags": c.get("tags") or [],
                        "price": c["quotes"][0]["price"], "tv_id": base, "cmc_added": c["dateAdded"][:10], "skip": skip,
                        **(plan or {"pairs": [], "gap_pct": None, "overlap_days": None})})
