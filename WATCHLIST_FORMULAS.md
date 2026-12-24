@@ -60,7 +60,8 @@ harian Watchlist terbit, edge-bff memotongnya sendiri (`apps/edge-bff/app/exampl
 
 - **Last** = harga penutupan pada tanggal harga (Feature 01 `close`). BBCA: 5.500.
 - **1D** = `return_1d_pct` Feature 01. BBCA: +0,46%.
-- **1M** = `return_20d_pct` Feature 01, yaitu 20 sesi bursa (kira-kira satu bulan). BBCA: +6,28%.
+- **1M** = `return_20d_pct` Feature 01, yaitu 20 hari terakhir saham itu sendiri bertransaksi (kira-kira satu bulan; untuk saham yang sempat disuspensi
+  mundur lebih lama, dipertahankan user 2026-12-24, UD615 B). Tooltip kolomnya menulis itu, juga untuk Return 5D dan 3M. BBCA: +6,28%.
 - **Trend** = garis 30 penutupan terakhir (tabel harga, penutupan final). Hijau bila penutupan terakhir ≥ penutupan
   pertama, merah bila lebih rendah. BBCA: dari 6.175 (5 Okt) ke 5.500 (13 Nov), jadi merah, meskipun 1M-nya positif
   (1M hanya 20 sesi, Trend 30 sesi).
