@@ -27742,6 +27742,20 @@ Ukuran sebelum dan sesudah: `PAGE_LOAD_ARCHITECTURE.md` bagian 2. Chart selesai 
 dulu (1,73 dan 1,53 detik). Diuji oleh
 pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
 
+Daftar periksa cacat yang dikenal (`docs/known-slop/CHECKLIST.md`), dijalankan agen utama 2026-12-24 pada `9530e2d82`:
+
+| Baris | Hasil | Bukti |
+|---|---|---|
+| Langkah 0 (KS-01, 02, 03, 04, 06, 08, 34, 35, 40), KS-36 | lulus, sama dengan beta | probe seluruh halaman pada 1536 sampai 360 px, terang dan gelap, tiga keadaan tersimpan: 57 baris di beta dan 57 baris yang sama di versi baru; satu cacat lama di ponsel dicatat (M1083) |
+| KS-05, KS-33 | gagal, diperbaiki di `9530e2d82` | rentang tanggal, Statistics dan ruang legenda diukur sebelum ukuran akhir (M1080); penjaga 25 kasus lulus |
+| KS-10, KS-11 | lulus | `multichart_check`, `multichart_sync_check`, `view_work_check`, `smooth_nav` (12 dari 12), `look_check11` lulus |
+| KS-12, KS-20 | lulus | `life.test.ts`, `test_storage_registry.py`, `test_opening_ahead_browser.py` (akun lain, keluar masuk) |
+| KS-13 | lulus | `PAGE_PERFORMANCE.md`: gambar lengkap 1.731 ms (dulu 2.742), 12 permintaan (dulu 20) |
+| KS-24, KS-26, KS-27 | lulus | halaman baru dengan terminal-api lama dan sebaliknya, 503 lalu satu percobaan lagi (`opening_ask.test.ts`, 221 tes terminal-api) |
+| KS-29 | lulus | penjaga merah pada kode sebelum perbaikan; dua pemeriksaan tampilan yang salah baca dibetulkan (M1082) |
+| KS-30, KS-31 | lulus | tes catatan 31 lulus; bagian yang terbuka: sebab lambatnya izin pertama (M1081, menunggu log `grant_slow`), UD547, M1083 |
+| KS-07, 09, 14 sampai 19, 21, 22, 23, 25, 28, 32, 35, 37 sampai 39, 41 | tidak berlaku | tidak ada tampilan, angka, input, formula atau layanan baru |
+
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
 **Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
