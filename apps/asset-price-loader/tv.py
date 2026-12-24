@@ -19,7 +19,7 @@ from urllib.parse import unquote, urlparse
 from websocket import WebSocketTimeoutException, create_connection
 
 ORIGIN = "https://www.tradingview.com"
-RESOLUTIONS = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "4h": "240", "1D": "1D"}
+RESOLUTIONS = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "4h": "240", "1D": "1D", "1W": "1W", "1M": "1M"}
 SECONDS = {"5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1D": 86400}
 PAGE = 5000
 

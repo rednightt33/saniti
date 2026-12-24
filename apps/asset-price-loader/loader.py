@@ -5,6 +5,7 @@
   backfill  every series not loaded yet up to LOADER_CUTOFF; LOADER_ONLY limits it to some asset ids
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
+  crosscheck  the built 1W and 1M of the 5 biggest unstitched assets against TradingView's own
   report    the acceptance checks per asset, one JSON line each
 
 Only closed candles are stored: open time + length <= the cutoff. A series is one transaction (all or nothing) and an
@@ -298,6 +299,19 @@ def derive(conn) -> None:
         say("derived", timeframe=tf, rows=n)
 
 
+def crosscheck(conn) -> None:
+    rows = conn.execute("SELECT c.asset_id, c.asset_key, v.venue_symbol, c.history_since FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
+                        "WHERE c.status = 'active' AND v.role = 'primary' AND v.used_from IS NULL ORDER BY c.asset_key LIMIT 5").fetchall()
+    for aid, key, symbol, since in rows:
+        for tf in ("1W", "1M"):
+            own = {int(r[0].timestamp()): r[1:] for r in conn.execute(
+                "SELECT bar_time, open, high, low, close, volume FROM asset_price WHERE asset_key = %s AND timeframe = %s", (key, tf))}
+            theirs = {b[0]: b[1:] for b in fetch(symbol, tf, int(since.timestamp()))[0]}
+            both = own.keys() & theirs.keys()
+            bad = [ts(t) for t in both if any(abs(a / b - 1) > 1e-6 for a, b in zip(own[t], theirs[t]) if a and b)]
+            say("crosscheck", asset=aid, timeframe=tf, own=len(own), source=len(theirs), compared=len(both), different=len(bad), first_bad=sorted(bad)[:3])
+
+
 QUALITY = """
 INSERT INTO asset_price_quality (asset_class, timeframe, day, assets_expected, assets_with_bars, bars, bars_expected, status, remark)
 WITH b AS (SELECT asset_key, (bar_time AT TIME ZONE 'UTC')::date AS day, count(*) AS n FROM asset_price WHERE timeframe = %(tf)s GROUP BY 1, 2),
@@ -426,7 +440,7 @@ def main() -> None:
                     backfill(url, conn, run_id)
                 else:
                     conn.execute("SET work_mem = '64MB'")
-                    {"derive": derive, "quality": quality, "report": report}[step](conn)
+                    {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report}[step](conn)
                 conn.execute("RESET ROLE")
             say("step_done", step=step, seconds=round(time.monotonic() - t0, 1))
     say("JOB_DONE")
