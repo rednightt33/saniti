@@ -1791,7 +1791,13 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
 - **A second example the rule does not find (the user 2026-12-24: AALI, ZP and BK, eleven months):** the causes and the
   measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD619).
-- **Open (pending-decisions register):** UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619. Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
+- **The rule by stretches, the user's drawing 2026-12-24 (not tested, not run: "jangan jalankan dulu"):** A the height of a
+  broker's net jump, B how long it stays flat, C how far it moves while flat, in % of A ("tinggi loncatat A"). The rule as tried
+  judges each day alone against the stock's daily value; this one judges a whole jump and a whole flat stretch against each
+  other. To test when the user says so: AALI (ZP, BK) and the stocks named in this conversation (MIKA, the December list),
+  and the whole market for retail brokers coming in.
+- **Open (pending-decisions register):** UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
+  UD621 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
 - **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as
