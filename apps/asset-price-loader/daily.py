@@ -253,7 +253,7 @@ def run(url: str, conn, run_id: str) -> None:
     loader.quality(conn, cutoff, loader.ts(first))
     down = find_silent(conn, items, cutoff, set(failed))
     conn.execute("DELETE FROM asset_load_log WHERE mode = 'daily' AND status <> 'HELD' AND cutoff < %s", (cutoff - timedelta(days=LOG_DAYS),))
-    yesterday = cutoff - timedelta(days=1)
+    yesterday = cutoff.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
     summary = {
         "day": f"{yesterday:%Y-%m-%d}", "assets": len(items),
         "updated": conn.execute("SELECT count(*) FROM asset_price p JOIN asset_catalog c USING (asset_key) WHERE p.timeframe = '1D' AND p.bar_time = %s "

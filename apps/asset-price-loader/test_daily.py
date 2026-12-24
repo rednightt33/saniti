@@ -87,6 +87,16 @@ def test_it_joins_the_backfill_and_an_outage_closes_itself(world):
     assert weeks == world.db.execute("SELECT count(*) FROM asset_price WHERE timeframe = '1W'").fetchone()[0]
 
 
+def test_a_cutoff_inside_a_day_stores_the_closed_candles_only(world, monkeypatch):
+    world.now = D0 + 10 * DAY + 7 * 3600 + 600
+    monkeypatch.setenv("DAILY_CUTOFF", datetime.fromtimestamp(D0 + 10 * DAY + 7 * 3600, timezone.utc).isoformat())
+    daily.run(URL, world.db, "noon")
+    assert world.sent[-1]["updated"] == 2 and spans(world.db, "CRYPTO:AAA")[-1][3] == D0 + 10 * DAY + 7 * 3600 - 300
+    assert spans(world.db, "CRYPTO:AAA", "1D")[-1][3] == D0 + 9 * DAY
+    world.day(11)
+    assert whole(world.db, D0 + 11 * DAY)
+
+
 def test_a_second_run_changes_and_reads_nothing(world):
     world.day(11)
     before, calls = world.db.execute("SELECT count(*), max(ingestion_time) FROM asset_price WHERE timeframe NOT IN ('1W', '1M')").fetchone(), world.calls
