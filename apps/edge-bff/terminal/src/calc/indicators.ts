@@ -31,7 +31,7 @@ export type IndicatorFn = (B: Bars, p?: Params) => Out;
 
 /* ---- reference helpers (same semantics and arithmetic as the reference engine) ---- */
 export const isN = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-/* The price unit of a bar (ERRORS M1097, EXEC-CRYPTO-PAGES T0; the user 2026-12-24). TA-Lib's and Pine's "equal to zero"
+/* The price unit of a bar (ERRORS M1116, EXEC-CRYPTO-PAGES T0; the user 2026-12-24). TA-Lib's and Pine's "equal to zero"
    are fixed numbers (1e-14, 1e-10): right for a price of about 1 or more, but a coin at 0.000004 has a variance below the
    first and price steps near the second, so its Bollinger bands went flat and its swings and breaks were lost. A
    tolerance on a price, or on a difference, a range or a variance of prices, is therefore that fixed number times the
@@ -49,7 +49,7 @@ export const unitOf = (price: number): number => { const a = Math.abs(price); re
    apart than PINE_EPS compare as before. */
 export const PINE_EPS = 1e-10;
 /* `u` is the bar's price unit (unitOf, above) wherever the two numbers are prices or differences of prices; left out (1)
-   for ratios, percentages and oscillators (ERRORS M1097) */
+   for ratios, percentages and oscillators (ERRORS M1116) */
 export const pineGt = (a: number, b: number, u = 1): boolean => a - b > PINE_EPS * u;
 export const pineLt = (a: number, b: number, u = 1): boolean => b - a > PINE_EPS * u;
 export const pineGe = (a: number, b: number, u = 1): boolean => !(b - a > PINE_EPS * u);
@@ -136,7 +136,7 @@ const change = (x: In, k = 1): Series => x.map((v, i) => i >= k ? sub(v, x[i - k
 /* ---- TA-Lib 0.6.8 kernels: a finite run in, TA-Lib's doubles out (same order of operations) ---- */
 const EPS = 1e-14;                                                      // TA_EPSILON of TA-Lib 0.6.x (measured: RSI, STDDEV)
 /* `u`: the bar's price unit for a number in the price's unit (a range, a sum of price changes, a price), its square for a
-   variance of prices; left out (1) for a ratio or a volume (unitOf, above; ERRORS M1097) */
+   variance of prices; left out (1) for a ratio or a volume (unitOf, above; ERRORS M1116) */
 const isZero = (v: number, u = 1) => -EPS * u < v && v < EPS * u;       // TA_IS_ZERO
 const isZeroOrNeg = (v: number, u = 1) => v < EPS * u;                  // TA_IS_ZERO_OR_NEG
 type Kernel = (x: number[]) => Series;
@@ -614,7 +614,7 @@ export const F: Record<string, IndicatorFn> = {
       let tp = (B.H[i] + B.L[i] + B.C[i]) / 3.0; const d = tp - prev; prev = tp; tp *= B.V[i];
       if(d < 0){ neg[i] = tp; ns += tp } else if(d > 0){ pos[i] = tp; ps += tp }
       // TA-Lib's own floor: a money flow below 1 over the window is none. It is a traded value (price x volume), the same
-      // in every price unit, so it takes no price unit (ERRORS M1097); it assumes a value counted in a currency's own unit
+      // in every price unit, so it takes no price unit (ERRORS M1116); it assumes a value counted in a currency's own unit
       if(i >= n){ const t = ps + ns; o[i] = t < 1.0 ? 0.0 : 100.0 * (ps / t) }
     }
     return { mfi:o };

@@ -1,4 +1,4 @@
-# The price unit of the formulas (ERRORS M1097, EXEC-CRYPTO-PAGES T0)
+# The price unit of the formulas (ERRORS M1116, EXEC-CRYPTO-PAGES T0)
 
 What was checked on 2026-12-24 for the change that makes every tolerance on a price follow the bar's price unit
 (`apps/edge-bff/terminal/src/calc/indicators.ts` `unitOf`).

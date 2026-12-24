@@ -47486,13 +47486,13 @@
    "evidence": "CHART_INTERACTIONS.md C14"
   },
   {
-   "key": "errors/M1097",
-   "finding_id": "M1097",
+   "key": "errors/M1116",
+   "finding_id": "M1116",
    "title": "Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line",
    "errors": [
-    "M1097"
+    "M1116"
    ],
-   "finding": "ERRORS M1097 symptom: PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; with the same market in two price units 22 of the 67 registry indicators answer differently (I01, I02, I05, I07, I13, I14, I23, I25 to I29, I31, I32, I54 to I60, I64); a chart writes the price as 0.00.",
+   "finding": "ERRORS M1116 symptom: PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; with the same market in two price units 22 of the 67 registry indicators answer differently (I01, I02, I05, I07, I13, I14, I23, I25 to I29, I31, I32, I54 to I60, I64); a chart writes the price as 0.00.",
    "fix_note": "indicators.ts unitOf and the u / level arguments of the tolerances; lab/index.ts smiV2 and the pattern drawing's apex; priceFormat.ts priceDecimals; both registries rebuilt",
    "author_test": "By its author only: tests/calc/price_unit.test.ts (fails on the old code for 22 indicators); old against new to the bit on 8 IDX fixtures and 5 made-up series, 8,560 runs, 0 values differ (verification/asset_door/price_unit); the Terminal's 2,229 tests, the workers' suites, the Screener's and the Backtest's page suites.",
    "recheck_action": "Run the registry indicators on candles of coins below 0.0001 and on IDX series through the formulas before and after (verification/asset_door/price_unit/old_against_new.ts); look for a fixed tolerance on a price left in any reader of indicators.ts (the Screener's transforms and metrics, the alert-worker's conditions, the Backtest's conditions, the chart-pattern engine); count the IDX closes below 1 and compare those series; read the decimals of a price below 1 and of a price below 0.000001 on a chart.",
@@ -47508,7 +47508,7 @@
    "fix_commits": [
     "e50faf15"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1097"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1116"
   }
  ]
 }

@@ -4,7 +4,7 @@
    keeps its three. Derived from the prices, so a new data source is covered without a code change. */
 import { numberFormat } from './intlCache';
 
-/* ERRORS M1097 (EXEC-CRYPTO-PAGES T0, the user 2026-12-24): a price below 1 takes the decimals it needs. `max` is the most
+/* ERRORS M1116 (EXEC-CRYPTO-PAGES T0, the user 2026-12-24): a price below 1 takes the decimals it needs. `max` is the most
    decimals of a price of 1 and more (the user's two for a share or an index; a back-adjusted price carries noise beyond
    it); the same `max` on a coin at 0.00000412 wrote 0.00, and a price below 0.000001 counted as "written exactly" with
    no decimals at all, since the rounding test read it as 0. Below 1 the most is what writes SMALL_DIGITS significant

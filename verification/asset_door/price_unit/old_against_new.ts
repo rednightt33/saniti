@@ -1,4 +1,4 @@
-/* ERRORS M1097 (EXEC-CRYPTO-PAGES T0): the formulas after the fix against the formulas before it, value by value, to the bit.
+/* ERRORS M1116 (EXEC-CRYPTO-PAGES T0): the formulas after the fix against the formulas before it, value by value, to the bit.
    Not a test of the suite: it needs the older source beside the new one. To run it (README.md):
      git archive <commit before the fix> apps/edge-bff/terminal/src | tar -x -C /tmp/old
      mv /tmp/old/apps/edge-bff/terminal/src apps/edge-bff/terminal/_old_src

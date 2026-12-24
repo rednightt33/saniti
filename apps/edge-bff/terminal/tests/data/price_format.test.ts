@@ -16,7 +16,7 @@ describe('price decimals derived from the data', () => {
     expect(priceDecimals([10 / 3], 4)).toBe(4);
     expect(priceDecimals([2.3456, 2.35], 2)).toBe(2);
   });
-  /* ERRORS M1097: the cap is for prices of 1 and more; below 1 the price's own decimals, at most 6 significant digits */
+  /* ERRORS M1116: the cap is for prices of 1 and more; below 1 the price's own decimals, at most 6 significant digits */
   it('a price below 1 takes the decimals it is written with, whatever the cap of a share', () => {
     expect(priceDecimals([0.00000412, 0.00000398], 2)).toBe(8);        // a coin at 0.000004 wrote 0.00
     expect(priceDecimals([0.12345, 0.1201], 2)).toBe(5);
