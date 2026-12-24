@@ -1653,13 +1653,18 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
 
-## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, menunggu keputusan)
+## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, isi ditentukan 2026-12-24, menunggu go)
 
 - User 2026-12-23: "kita akan bikin modul baru, yang mana modul ini saat ini ada di main. Kemudian setelah nanti review dan
   lain-lain, modul ini akan digunakan untuk live site. Bisa nggak kamu review dulu indikator-indikator baik technical, edge,
-  dan FL ... pilihan filternya ada apa saja ... indikator radar ... bisa dijadikan gabungan juga." Yang diminta baru review
-  dan rekomendasi, belum eksekusi.
-- Usulan: 20 filter dengan pilihan tetap, 6 filter Radar dan 8 resep, dihitung sekali oleh publisher dan disaring di
-  browser. Screener sekarang tidak diubah. Review, jumlah saham per pilihan dan nasib setiap indikator:
-  `verification/screener/PARAMETRIZED_REVIEW.md`.
-- Terbuka: isi versi pertama, dan apakah catatan bukti historis ditampilkan ke user.
+  dan FL ... pilihan filternya ada apa saja ... indikator radar ... bisa dijadikan gabungan juga."
+- User 2026-12-24: "semua filter yangsaat ini ada di OLD screener, harus ada di NEW screener, tapi bedanya yang new screener
+  parametrized." dan "Jadi NEW screener filter = OLD screener filter parameterized + Radar filter". Usulan 20 filter
+  (2026-12-23) batal. Ini menentukan isi, belum go untuk membangun.
+- Isi: 200 filter Screener lama (163 bisa dipakai dengan 872 pilihan tetap, 37 tampil tanpa data) dan 7 filter Radar.
+  Tabel lengkap: `verification/screener/PARAMETRIZED_REVIEW.md`; aturan persis: `verification/screener/param_catalog.json`.
+- Terbuka, ditanyakan 2026-12-24 (register "Pending decisions" di EXEC.md):
+  - UD351: go untuk mockup halaman dari katalog ini.
+  - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
+    ya: biaya hitung ulang diukur dulu (belum diukur).
+  - UD353: perbaikan M1026 di Screener lama.

@@ -10470,6 +10470,33 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1026 — Screener: "price crosses a flow line" fails while the broker data is behind the prices (found 2026-12-24 by the agent, running every fixed choice of SCREENER-PARAM through the worker; OPEN)
+
+- **Symptom:** a condition where a price or a price indicator crosses a flow level answers `INTERNAL_ERROR` ("The worker failed; the
+  error is in its log."), so the whole screen fails. Reproduced on a local screener-worker with the files published 2026-12-24
+  (prices to 2026-12-23, broker data to 2026-12-15): close crossing FL17, FL18, FL19, FL42, FL43 and FL44, up and down, with a
+  window of 1 and of 3, and SMA(20) crossing FL17. Not reproduced on the beta or the live site: that needs a signed-in account. The
+  shared worker's code there is the same (`condition.ts`, `metrics.ts` and `apps/screener-worker/src` have no difference between
+  `2d674bc5` and this branch).
+- **Verified cause (log and code):** `RangeError: condition: the tail of close on AADI starts at bar 358, but bar 352 is needed`.
+  A condition with a flow side is evaluated at the stock's last candle with broker data, six bars before the last price bar. An
+  event always reads `withinMax` (130) bars back from there, whatever its own window (`condition.ts`, `reach = ctx.withinMax`), while
+  a price series keeps only `withinMax + 1` bars from the last price bar (`metrics.ts` `tailLength`). M395 (2026-11-07) made flow
+  series keep every value; the price side of the same comparison was left. With the prices cut at 2026-12-15 (no lag) the same 12
+  conditions answer (16 to 62 stocks).
+- **General class:** two evaluation dates share one tail rule: any series cut from its own last bar and read at an earlier date.
+- **Covers:** every price field and price indicator crossing a flow level, now or added later, with any lag. **Not affected (run and
+  answered):** flow only (FL11 crossing 0; M395), price only (close crossing SMA(20)), a state today, and Ever / On K of / Streak
+  windows of 5 and 10 sessions. No shipped preset holds such a condition.
+- **Proposed fix (not built, waits for the user's go, EXEC register UD353), permanent, in the worker:** the tail of a price series is
+  as long as `withinMax + 1` plus the largest broker lag among the stocks, derived from the snapshot at each publication, never a
+  fixed number. Cost: about 5 % more tail memory at a lag of six sessions; to be measured with a cold start.
+- **Tests to add:** broker data 0, 1, 6 and 20 sessions behind, a price field and a price indicator crossing a rolling, an anchored
+  and a distance flow series, against brute force on the full series.
+- **Status:** OPEN.
+- **Lesson:** a fix of a rule that two sides share is tested with each side at its limit; a lag test runs every condition kind that
+  mixes the two dates, not only the kind that failed.
+
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
 - **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
