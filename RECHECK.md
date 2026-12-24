@@ -227,7 +227,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp177-min-blade` | A continuation's main reading is shown only while its blade (from the pole's end to the price now: bars and the last close's depth, both against the pole) is long enough; the limit is derived from the answers to the pullback galleries | `306ae3d2`, `4fa48611`, `81c0da4a`, `74b3ef6e` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp183-chance-internal` | The engine records, on a continuation inside its pause, how often such a correction went on (internal: no page shows it); the table is derived from counts kept in Git | `8774f788` | branch |
-| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp188-pole-reader` | The continuation's box reading has a pole reader of its own (the pole starts after the last long move against it); built, off in both profiles | `67537a49` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp188-pole-reader` | The continuation's box reading has a pole reader of its own (the pole starts after the last long move against it), on in both profiles; the whole move kept internally; the box limits derived again on that pole | `67537a49`, `e1c91b96` | branch |
 
 ## Menunggu uji ulang: 858 item
 
