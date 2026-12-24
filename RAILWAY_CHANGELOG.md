@@ -10,7 +10,7 @@
   SKIPPED. Rollback: redeploy `ceb7d46e` (`41eca0a9`).
 - **Checks (after, on the beta as admin, every write blocked, the user's layout):** the "Show tabs" button there after a ticker and after a timeframe, and working; a tab's menu closed by a press in the chart; Alt + W
   closed the tab; a new ticker on 1D 0.9-1.2 s (first of all 1.2), one opened before 0.4 s to the drawing, no page load, no page error.
-- **CI:** the Backend tests of `41eca0a9` were cancelled by this push (a newer commit replaces the run); the run of `52da14b7` covers both.
+- **CI:** the Backend tests of `41eca0a9` were cancelled by this push (a newer commit replaces the run); all six runs of `52da14b7` on `main` are green (read 16:15 UTC), which covers both.
 - **Not changed:** edge-bff-live, terminal-api, the workers.
 
 ## 2026-12-24 — EXEC-REFINE-23DEC UD603, UD604, UD605, UD607 (ERRORS M1084 to M1091): the beta (`edge-bff`) on `41eca0a9`

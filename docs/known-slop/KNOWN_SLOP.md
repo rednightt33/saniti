@@ -1124,6 +1124,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1092 | Eleven steps of the Screener's smoke fail on every version; it is not run in CI (found by the main agent) | KS-29 |
 | M1093 | A ticker or timeframe built in place ended what EDGE's shell listens for in the Terminal's frame: its "Show tabs" button was gone (found by the main agent on the beta) | KS-24, KS-12 |
 | M1094 | The Terminal forgets the zoom: a chart closed and opened again shows its default view (found by the user on the beta) | KS-10, KS-12 |
+| M1095 | A drag of the Terminal's chart wrote two unchanged legends and read the page's sizes after them on every frame (found by the main agent after the user's question on lag) | KS-13 |
+| M1096 | A setting changed in the last second before a tab closes was written over by the account's older copy (found by the main agent) | KS-12 |
 
 ### Checker findings with no ERRORS entry
 

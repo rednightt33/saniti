@@ -22661,7 +22661,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
 - **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
 
-### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; OPEN, no fix yet: EXEC-REFINE-23DEC D27, UD609)
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
   stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
@@ -22669,4 +22669,37 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified cause:** the view is never stored. Every build of the chart sets its own opening range (`app/chart.ts` `home()`: 252 candles on 1D) and an axis that fits itself; no stored setting and no part of a
   saved layout holds the dates or the price range (`app/layouts.ts` `LAYOUT_KEYS`, `shared/edge-session.ts` `STORAGE`). Not caused by the ticker switch of UD604: before it a ticker loaded the page again, with the same view.
 - **General class:** a state the user makes by hand that lives only in the drawn chart: lost at a reload, a closed tab, a ticker, a timeframe, a layout, and in charts 2 to 4 of a multi-chart layout alike.
-- **Proposed solution (not built):** the view kept with the layout, the ticker and the timeframe; kept as a distance from the newest candle while that is in view, by dates otherwise.
+- **Solution (permanent; UD609 A, the user 2026-12-24: "1-3 = A"):** one place keeps the view of every chart (`terminal/src/app/keptView.ts`, the rule in `data/viewKeep.ts`): by layout, chart of the grid, ticker and
+  timeframe, in the account's settings (`ml.view`, the 200 looked at last), written when the chart has rested 0.6 s and at the end of the page or of the build. With the newest candle in view it is a distance from that candle (new candles come
+  in), otherwise its last date (it stays in the past, also when older candles are added); a price axis set by hand is kept in its unit and left to the auto-fit when no candle stands in it. A view equal to the default is not kept, so
+  Alt+R forgets it; a panel opened or a window resized changes neither the candles' width nor the right edge and is no zoom.
+- **Covers and does not:** a reload, a tab closed and opened, another ticker or timeframe and back, a saved layout, charts 2 to 4, a second device. Not kept: the axes of the indicator panes and the right axis (they fit themselves),
+  and the zoom of the other pages' charts.
+- **Checked:** `tests/data/view_keep.test.ts`; `kept_view_check.mjs` 1-5 on made-up bars; `test_layout_sign_in_browser.py` `test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again` (EDGE whole, a second device);
+  `ticker_switch_check.mjs`, `tf_switch_parity.mjs`, `look_check11.mjs`.
+
+### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the Terminal feels less smooth. Measured with the user's own 1H layout (five panes) on the beta's data, without a graphics card, one version against another.
+- **Not the last deploys (measured, work per frame at a 4x slower processor, hover / wheel / drag):** 23 December `f19fa3c4` 58 / 125 / 107 ms, `2d0e8307f` 58 / 117 / 106 ms, the beta 53 / 140 / 89 ms and 53 / 113 / 109 ms: the same within the
+  spread of two runs. Six ticker switches in the page do not make it heavier. Each indicator does: without any, 36 / 45 / 37 ms; the user's five against three of them, 24.2 against 18.8 ms a frame of a drag at normal speed (a frame of a 60 Hz screen allows 16.7).
+- **Verified cause of the waste (CPU profile of a drag):** a drag sends the crosshair on every frame. The chart's legend line (`app/flow.ts` `put`) read the page's sizes after writing its text each time, and the Broker inventory
+  panel (`app/broker.ts`) wrote its whole legend each time though the session under the pointer was the same; each made the browser lay the page out again, 0.5 s of a 3.8 s drag.
+- **General class (KS-13, PAGE_PERFORMANCE rule 3):** a listener of a per-frame event that writes the same thing again, or reads a size right after a write. It can come back with any legend, badge or table that follows the crosshair or the view
+  (Statistics, the Flow Timeline's figures, a synced chart of a grid).
+- **Solution (permanent):** the legend measures again only when the browser says that the width or its height changed (`ResizeObserver`); the panel writes only for another session.
+- **Effect:** the user's 1H layout, two runs each, the beta against the fix, work per frame: at normal speed a drag 22.7 to 18.2 ms, a wheel zoom 27.5 to 20.1 ms (its middle frame 33 to 17 ms), the layout part 3.4 to 0.6 ms; at a 4x slower processor a drag 111 to 87 ms, a wheel zoom 151 to 95 ms. Hover is the same (8.4 ms).
+- **Not covered:** the rest of a drag's work is the drawing of the panes, which grows with the indicators on. Measured, not changed: the grid reads its cell's box every frame (about 1.5 % of a drag).
+- **Checked:** `kept_view_check.mjs` 9 (a drag writes no legend over itself and reads no width after a write); a new width and a taller line still give the legend its room (`look_check11.mjs`).
+- **Lesson:** "it feels slower" is measured version against version with the reader's own layout frozen: the layout had two more indicators than the day before.
+
+### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (by the code, and a browser test that fails without the fix):** a Terminal, Screener or Watchlist setting changed and the tab closed or reloaded within about a second is back at its older value.
+- **Verified cause:** `shared/edge-session.ts` `preferences()` sends a change to the account one second after the last one; a page that ends first never sends it, and the next opening writes the account's copy over the browser's newer one (`load`).
+- **General class (KS-12):** two copies of one state and no record of which is ahead. Every setting that follows the account had it (the 24 keys of `STORAGE` with `sync`): the indicators, the ticker, the Screener's last screen. Its sibling: with two tabs open, the
+  second tab's refused write (409) could put the older value over the newer one of the same browser.
+- **Solution (permanent, in the one module every page uses):** the browser remembers the account's version it was last level with (`edge-prefs-base`). The account still on that version and another value here: this browser's is the unsent change; it stays and is
+  sent. The account moved on: another device wrote, its value wins as before. After a 409 a value that moved on meanwhile is sent, not written over. Only for the same account (`uploadLocal`); a sign-out clears the record with the settings.
+- **Not covered:** a change never sent is on a second device only after this browser opens EDGE again.
+- **Checked:** `edge_session_phase1.test.ts` (unsent change, another device, unknown identity, two tabs), `test_storage_registry.py`, `test_layout_sign_in_browser.py`, `test_account_tabs_browser.py`.

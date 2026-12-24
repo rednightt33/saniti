@@ -47257,6 +47257,150 @@
     "4f9e87bf4"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1093"
+  },
+  {
+   "key": "errors/M1094",
+   "finding_id": "M1094",
+   "title": "The Terminal forgets the zoom",
+   "errors": [
+    "M1094"
+   ],
+   "finding": "The user 2026-12-24, two screenshots of BBRI: \"A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B.\" The dates and the price axis set by hand are gone after a reload, a closed tab, another ticker and back.",
+   "fix_note": "terminal/src/app/keptView.ts, data/viewKeep.ts, app/chart.ts, app/life.ts (onEnding)",
+   "author_test": "By its author only: view_keep.test.ts, kept_view_check.mjs 1-5, test_layout_sign_in_browser.py (closed at once, a second device).",
+   "recheck_action": "On 1D, 1W, 1H and 15M, Price and Return, a bond, IHSG: zoom, drag, stretch the price axis; reload, close and open the tab, another ticker and back, another timeframe and back, a saved layout, 2 to 4 charts with Sync on and off, a live chart over new candles: each opens as it was left; Alt+R and the timeframe pressed again give the default back and the next opening too.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: zoom dan kelancaran (D27-D30)",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1094"
+  },
+  {
+   "key": "errors/M1095",
+   "finding_id": "M1095",
+   "title": "A drag of the chart does a third of its work for two unchanged legends",
+   "errors": [
+    "M1095"
+   ],
+   "finding": "The user 2026-12-24: \"kayaknya rada lag ya dibanding sebelumya?\" Found by the main agent in a CPU profile: the chart legend reads the page sizes after each write and the Broker inventory legend is written again on every frame of a drag.",
+   "fix_note": "terminal/src/app/flow.ts put, app/broker.ts invOnCross",
+   "author_test": "By its author only: kept_view_check.mjs 9; frame times of the same layout before and after.",
+   "recheck_action": "The legend line keeps one height over candles with short and long texts, after a panel is opened, on a phone width and after the font loads; the Broker inventory legend follows the crosshair from the chart, the Flow Timeline, the panel itself and an asset pane, and clears when the pointer leaves.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: zoom dan kelancaran (D27-D30)",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1095"
+  },
+  {
+   "key": "errors/M1096",
+   "finding_id": "M1096",
+   "title": "A setting changed in the last second before a tab closes is lost",
+   "errors": [
+    "M1096"
+   ],
+   "finding": "Found by the main agent: shared/edge-session.ts sends a changed setting one second later; a page that ends before never sends it and the next opening writes the older copy of the account over it.",
+   "fix_note": "shared/edge-session.ts preferences (edge-prefs-base)",
+   "author_test": "By its author only: edge_session_phase1.test.ts, test_layout_sign_in_browser.py, test_account_tabs_browser.py.",
+   "recheck_action": "In the Terminal, Screener and Watchlist: change a setting and close the tab at once; open again: the change is there and reaches the account. Two tabs of one browser changing the same setting; two devices: the later one wins, nothing goes back and forth. Sign out and in as another account: nothing of the first is sent.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Semua halaman: pengaturan yang ikut akun",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1096"
+  },
+  {
+   "key": "feature/D28-badge-lock",
+   "finding_id": "D28",
+   "title": "A click keeps a band candle's distance label (UD610 A)",
+   "errors": [],
+   "finding": "Check: a click on a candle that left the band keeps its label (one; Ctrl/Cmd+click adds), it follows the candle in a drag, a zoom, a stretched axis and a resize, hides out of view, goes with the same click, Esc (not when a dialog is open), another band or the switch off; a drag, a double click and an armed drawing tool keep none; beta only.",
+   "fix_note": "terminal/src/app/bandCandles/index.ts, app/chartClick.ts",
+   "author_test": "By its author only: kept_view_check.mjs 6.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: zoom dan kelancaran (D27-D30)",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "CHART_INTERACTIONS.md section 5, band candles"
+  },
+  {
+   "key": "feature/D29-line-click",
+   "finding_id": "D29",
+   "title": "A click on a broker's line highlights it",
+   "errors": [],
+   "finding": "Check: a click within 6 px of a line of Broker Inventory, Loaders or FL23, or on its code, highlights it as a click on its row; Ctrl/Cmd+click adds; the same click or Esc clears; the nearest line where they cross; an empty place changes nothing; lines split Domestic and Foreign, dashed ones, lines in a pane, a chart of a grid.",
+   "fix_note": "terminal/src/app/indicators.ts, app/chartClick.ts, data/lineHit.ts",
+   "author_test": "By its author only: kept_view_check.mjs 7, view_keep.test.ts.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: zoom dan kelancaran (D27-D30)",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "CHART_INTERACTIONS.md section 5, FL51 and FL52"
+  },
+  {
+   "key": "feature/D30-date-pills",
+   "finding_id": "D30",
+   "title": "The picked period's first and last day as pills (UD611 A)",
+   "errors": [],
+   "finding": "Check: Alt+B and Select on chart: two blue pills with white text and the year on the time axis, side by side when the days are close, on 1H to 1M, not covering each other; the crosshair's own pill above them.",
+   "fix_note": "terminal/src/app/indicators.ts pickSpan",
+   "author_test": "By its author only: kept_view_check.mjs 8 (pixels).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: zoom dan kelancaran (D27-D30)",
+   "fix_commits": [
+    "482be09ed"
+   ],
+   "evidence": "CHART_INTERACTIONS.md C14"
   }
  ]
 }
