@@ -2,6 +2,7 @@
 
   migrate   database/asset_migrations/*.sql, each once, in one transaction (schema_migrations keeps its hash)
   seed      manifest.json.gz (discover.py) into the catalog, the exchange pairs and the CMC snapshot; once
+  move      the coins the manifest gives another exchange (`moved_from`), history and all; then run derive
   backfill  every series not loaded yet up to LOADER_CUTOFF; LOADER_ONLY limits it to some asset ids
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import contextlib
 import gzip
 import hashlib
 import json
@@ -27,6 +29,7 @@ import pathlib
 import queue
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import psycopg
@@ -104,12 +107,31 @@ def migrate(conn) -> None:
 
 
 def drop(conn, key: int) -> int:
-    """Takes a coin out: its candles, pairs, load log and questions go, its catalog row stays as skipped. Returns the candles removed."""
+    """Takes a coin out: its catalog row stays as skipped. Returns the candles removed."""
+    gone = clear(conn, key)
+    conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
+    return gone
+
+
+def clear(conn, key: int) -> int:
+    """The candles, pairs, load log and questions of a coin go. Returns the candles removed."""
     gone = conn.execute("DELETE FROM asset_price WHERE asset_key = %s", (key,)).rowcount
     for table in ("asset_load_log", "asset_silence", "asset_venue"):
         conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
-    conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
     return gone
+
+
+def insert_venues(conn, key: int, a: dict) -> None:
+    stitch = stitch_status(a["gap_pct"]) if any(p["role"] == "prefix" for p in a["pairs"]) else None
+    for p in a["pairs"]:
+        prefix = p["role"] == "prefix"
+        # a held prefix is not loaded: the primary then keeps its whole history, not only the part after the switch
+        start = p["own_from"] if p["role"] == "primary" and stitch == "held" else p["from"]
+        conn.execute(
+            "INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role, first_daily_bar, used_from, used_to, "
+            "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
+             a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
 
 
 def seed(conn, manifest: dict) -> None:
@@ -144,16 +166,7 @@ def seed(conn, manifest: dict) -> None:
                     (ids[a["cmc_id"]], cls, a["symbol"], a["name"], a["tags"], a["tv_id"], a["cmc_id"], ts(manifest["since"]),
                      "skipped" if a["skip"] else "active", a["skip"])).fetchone()[0]
             added.append(ids[a["cmc_id"]])
-            stitch = stitch_status(a["gap_pct"]) if any(p["role"] == "prefix" for p in a["pairs"]) else None
-            for p in a["pairs"]:
-                prefix = p["role"] == "prefix"
-                # a held prefix is not loaded: the primary then keeps its whole history, not only the part after the switch
-                start = p["own_from"] if p["role"] == "primary" and stitch == "held" else p["from"]
-                conn.execute(
-                    "INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role, first_daily_bar, used_from, used_to, "
-                    "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
-                     a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
+            insert_venues(conn, key, a)
     say("seeded", added=len(added), first=added[:20], dropped=dropped, **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
 
 
@@ -169,8 +182,9 @@ WHERE (t.open, t.high, t.low, t.close, t.volume, t.venue_key) IS DISTINCT FROM
 def write_series(conn, log: dict, bars: list[tuple]) -> None:
     with conn.transaction():
         if bars:
-            conn.execute("CREATE TEMP TABLE stage (bar bigint, open float8, high float8, low float8, close float8, volume float8) "
+            conn.execute("CREATE TEMP TABLE IF NOT EXISTS stage (bar bigint, open float8, high float8, low float8, close float8, volume float8) "
                          "ON COMMIT DROP")
+            conn.execute("TRUNCATE stage")
             with conn.cursor().copy("COPY stage FROM STDIN") as copy:
                 for b in bars:
                     copy.write_row(b)
@@ -210,10 +224,8 @@ def fetch(symbol: str, timeframe: str, since: int, attempts: int = 4, **options)
     return [], None, error
 
 
-def backfill(url: str, conn, run_id: str) -> None:
-    cutoff = datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
-    only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x] or None
-    workers = int(os.environ.get("LOADER_WORKERS", "4"))
+def full_history() -> tuple[bool, float | None]:
+    """(with a token, the time to stop before it expires); refuses to load without the account's longer history."""
     auth = tv.token() is not None
     if not auth and os.environ.get("LOADER_ALLOW_ANONYMOUS") != "true":
         raise SystemExit("TV_AUTH_TOKEN is missing: an anonymous backfill would store a shorter history")
@@ -224,6 +236,14 @@ def backfill(url: str, conn, run_id: str) -> None:
         depth = len(fetch("BINANCE:BTCUSDT", "5m", 0)[0])
         say("token_depth_check", bars=depth)
         assert depth > ANONYMOUS_5M_BARS, "the token gives no more history than an anonymous session"
+    return auth, stop_at
+
+
+def backfill(url: str, conn, run_id: str) -> None:
+    cutoff = datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
+    only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x] or None
+    workers = int(os.environ.get("LOADER_WORKERS", "4"))
+    auth, stop_at = full_history()
     todo = series_todo(conn, only, cutoff)
     say("backfill_start", run_id=run_id, series=len(todo), workers=workers, authenticated=auth, cutoff=cutoff)
     items: queue.Queue = queue.Queue()
@@ -299,6 +319,72 @@ def backfill(url: str, conn, run_id: str) -> None:
     say("backfill_end", run_id=run_id, left=left, minutes=round((time.monotonic() - began) / 60, 1), stopped_early=halt.is_set(), fatal=fatal, **total)
     if fatal:
         raise SystemExit("TradingView refused the token; the rest is untouched and continues with a new token")
+
+
+def move(conn, manifest: dict, run_id: str) -> None:
+    """UD565: the coins the manifest gives another exchange (`moved_from`: the pair they leave). Everything is read first; then the old
+    candles go and the new ones come in one transaction, so a coin is never half moved. A coin that already left that pair, by an
+    earlier run or by the user's button, is not touched. `derive` then builds its weeks and months again."""
+    now = dict(conn.execute("SELECT c.cmc_id, v.venue_symbol FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
+                            "WHERE c.status = 'active' AND v.role = 'primary'").fetchall())
+    todo = [a for a in manifest["assets"] if a.get("moved_from") and now.get(a["cmc_id"]) == a["moved_from"]]
+    if not todo:
+        return say("move_end", moved=0, kept={})
+    auth, stop_at = full_history()
+    cutoff, since = cutoff_env(), manifest["since"]
+    kept, moved, workers = {}, 0, int(os.environ.get("LOADER_WORKERS", "4"))
+
+    def read():                                                  # a few coins at a time: one holds about 130,000 candles
+        with ThreadPoolExecutor(workers) as pool:
+            for i in range(0, len(todo), workers):
+                part = todo[i:i + workers]
+                yield from zip(part, list(pool.map(lambda a: read_coin(a, since, int(cutoff.timestamp()), stop_at), part)))
+
+    with contextlib.closing(read()) as coins:
+        for a, (series, why) in coins:
+            key, first = conn.execute("SELECT c.asset_key, (SELECT extract(epoch FROM min(bar_time))::bigint FROM asset_price p WHERE p.asset_key = c.asset_key "
+                                      "AND timeframe = '1D') FROM asset_catalog c WHERE cmc_id = %s", (a["cmc_id"],)).fetchone()
+            if not why and first is not None and min(s["bars"][0][0] for s in series if s["timeframe"] == "1D" and s["bars"]) > first + 2 * 86400:
+                why = "shorter_history"
+            if why:
+                kept[a["symbol"]] = why
+                continue
+            with conn.transaction():
+                gone = clear(conn, key)
+                insert_venues(conn, key, a)
+                venues = dict(conn.execute("SELECT venue_symbol, venue_key FROM asset_venue WHERE asset_key = %s", (key,)).fetchall())
+                for s in series:
+                    write_series(conn, {"run_id": run_id, "mode": "backfill", "asset_key": key, "venue_key": venues[s["symbol"]], "timeframe": s["timeframe"],
+                                        "cutoff": cutoff, "status": "SUCCESS" if s["bars"] else "EMPTY", "authenticated": auth, "bars_fetched": s["fetched"],
+                                        "bars_written": len(s["bars"]), "bars_invalid": s["bad"], "first_bar": ts(s["bars"][0][0]) if s["bars"] else None,
+                                        "last_bar": ts(s["bars"][-1][0]) if s["bars"] else None, "stop_reason": s["reason"]}, s["bars"])
+            moved += 1
+            say("moved", asset=a["symbol"], old=a["moved_from"], new=next(p["symbol"] for p in a["pairs"] if p["role"] == "primary"),
+                removed=gone, written=sum(len(s["bars"]) for s in series))
+    say("move_end", moved=moved, kept=kept)
+
+
+def read_coin(a: dict, since: int, cutoff: int, stop_at: float | None) -> tuple[list[dict], str | None]:
+    """Every series of a coin's pairs in use, and why they cannot be used."""
+    out, held = [], stitch_status(a["gap_pct"]) == "held"
+    pair = {p["role"]: p for p in a["pairs"] if p["role"] != "alternate"}
+    for tf in STEPS:
+        for role in ("primary", "prefix"):
+            if role not in pair or (role == "prefix" and (held or raw[0][0] > pair["prefix"]["to"] + 2 * 86400)):
+                continue                                          # as in backfill: a primary that does not reach the switch leaves a hole
+            if stop_at and time.time() > stop_at:
+                return [], "token_expired"
+            p = pair[role]
+            start = p["own_from"] if held else p["from"]
+            try:
+                raw, reason, error = fetch(p["symbol"], tf, since)
+            except tv.SymbolError as e:
+                raw, reason, error = [], None, str(e)[:100]
+            bars, bad = keep(raw, tv.SECONDS[tf], cutoff, max(since, start or 0), p["to"])
+            if error or (role == "primary" and not bars):
+                return [], f"{tf} {error or 'empty'}"
+            out.append({"timeframe": tf, "symbol": p["symbol"], "bars": bars, "bad": bad, "reason": reason, "fetched": len(raw)})
+    return out, None
 
 
 DERIVE = """
@@ -495,6 +581,8 @@ def main() -> None:
                 conn.execute("SET ROLE asset_loader")
                 if step == "seed":
                     seed(conn, json.load(gzip.open(HERE / "manifest.json.gz")))
+                elif step == "move":
+                    move(conn, json.load(gzip.open(HERE / "manifest.json.gz")), run_id)
                 elif step == "backfill":
                     backfill(url, conn, run_id)
                 elif step == "daily":

@@ -7,6 +7,7 @@ crypto) and from then on from the table asset_venue_tier. Every rule that decide
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import json
 import sys
@@ -24,6 +25,9 @@ TIERS = ["BINANCE", "BYBIT", "KUCOIN", "OKX", "GATE", "KRAKEN", "BITGET", "MEXC"
 # quotes in order, per exchange. BINANCE:...USD is no Binance market but an index (its bars start on 2016-12-24, before
 # Binance's first own bar of 2017-08-17; 28 symbols read 2026-12-24)
 QUOTES = {v: ["USDT", "USDC"] if v == "BINANCE" else ["USDT", "USD", "USDC"] for v in TIERS}
+# their traded value is nearly the same for unrelated coins (audit 2026-12-24): never chosen because they look busy
+UNPROVEN = {"MEXC", "HTX"}
+WEEK, HALF, NEAR, TENTH = 7 * 86400, 0.5, 0.02, 0.1          # traded(): the window, the share of its 5m candles, the price, the value
 YEARS = 10
 DAY = 86400
 NAME_PRICE = 0.1
@@ -101,6 +105,28 @@ def own_start(bars: list[tuple], long_holes: bool = True) -> int | None:
 
 def _far(a: float, b: float) -> bool:
     return max(a / b, b / a) > REUSE_RATIO
+
+
+def traded(order: list[str], week: dict[str, list[tuple]], now: int, current: str | None = None) -> str | None:
+    """The first pair of `order` that really trades (UD565), None when none does. Of the week's 5m candles: half hold a trade
+    (Bitget fills empty ones with volume 0), the price stays within NEAR of the pairs' median (the median of its hourly
+    differences: one print proves nothing), and the value is a tenth of the busiest pair's or more, and no less than `current`'s."""
+    real = {s: [b for b in week.get(s) or [] if b[5] and now - WEEK <= b[0] < now] for s in order}
+    value = {s: sum(b[4] * b[5] for b in bars) for s, bars in real.items()}
+    hours = range(now - WEEK + DAY, now, 3600)
+    close = {}
+    for s, bars in real.items():
+        times = [b[0] for b in bars]
+        close[s] = [bars[i - 1][4] if (i := bisect.bisect_right(times, h)) else None for h in hours]
+    middle = [median(x) if (x := [c[i] for c in close.values() if c[i]]) else None for i in range(len(hours))]
+    trusted = [s for s in order if s.split(":")[0] not in UNPROVEN]
+    top = max((value[s] for s in trusted), default=0)
+    for s in trusted:
+        apart = [abs(c / m - 1) for c, m in zip(close[s], middle) if c and m]
+        if (len(real[s]) >= HALF * WEEK / 300 and apart and median(apart) <= NEAR and value[s] >= TENTH * top
+                and value[s] >= value.get(current, 0)):
+            return s
+    return None
 
 
 def plan_asset(pairs: list[dict], daily: dict[str, list[tuple]], added: int = 0) -> dict | None:
@@ -187,7 +213,28 @@ def main() -> None:
                 errors.append({"symbol": symbol, "error": error})
             if len(daily) % 250 == 0:
                 print(f"read {len(daily)}/{len(symbols)} errors {len(errors)}", flush=True)
+    end = int(now.timestamp())
+
+    def recent(symbol):
+        for attempt in range(4):
+            try:
+                return symbol, tv.fetch_bars(symbol, "5m", since=end - WEEK, timeout=60, max_pages=1, page=2100)[0]
+            except tv.SymbolError:
+                return symbol, []
+            except Exception:  # noqa: BLE001
+                time.sleep(2 * attempt)
+        return symbol, []
+
+    with ThreadPoolExecutor(workers) as pool:
+        week = dict(pool.map(recent, symbols))
+    for ps in pairs.values():
+        prefer(ps, traded([p["symbol"] for p in ps], week, end))
     json.dump(build(now, since, coins, found, refused, pairs, daily, errors), open(out, "w"), separators=(",", ":"))
+
+
+def prefer(pairs: list[dict], symbol: str | None) -> None:
+    """The pair that really trades comes first; the order of the exchanges decides when none does."""
+    pairs.sort(key=lambda p: p["symbol"] != symbol)
 
 
 def added(coin: dict) -> int:

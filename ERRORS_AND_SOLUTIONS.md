@@ -10989,14 +10989,17 @@ in its staleness check.
   versions in the log (`check_bar`).
 - **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
 
-### M1067 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; OPEN: UD565)
+### M1067 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; the choice is FIXED in code, 42 coins wait for a TradingView token to move, UD565)
 
 - **Symptom:** BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's.
 - **Root cause (VERIFIED, `apps/asset-price-loader/discover.py`):** `_plan` takes the first exchange of the list that has daily bars, and the exchange with the
   oldest day for the history before it. Neither asks whether the coin is traded there; one trade a day is a daily bar.
 - **General class:** a source chosen by rank or by age without a test that it is alive. It reaches the exchange of every later asset class,
   the history before a switch (MON: Crypto.com), and the exchange the button Pindah proposes.
-- **Solution (proposed, UD565):** the first exchange of the list with half of the day's candles and a price within 2 % of the median.
+- **Solution (UD565):** `discover.py` `traded`: the first exchange of the list that trades over a week (candles with a trade, price, value); the loader's
+  step `move` takes a coin over whole, in one transaction. 42 of the 57 move; 15 stay (`audit_20261224.md`). Open: the exchange before a switch is still the oldest
+  one (MON), and the button Pindah still proposes by days with a bar (`daily.py` `candidate`).
+- **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
 ### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; OPEN: the fix waits for the user's go)

@@ -41,6 +41,9 @@ to run, since an anonymous session gives a shorter history; `daily` needs none.
 Taking a coin out: add it to `DROPPED` in `discover.py`, mark it in the manifest (`skip` `DROPPED`, no pairs), commit, then run
 `seed,quality,report`. Its candles are deleted.
 
+Moving a coin to another exchange (UD565): give it its new pairs and `moved_from` (the pair it leaves) in the manifest, commit, then run
+`move,derive,quality,report` with a token. A coin whose series fail, or whose history would get shorter, keeps what it has (`kept` in `move_end`).
+
 Adding coins or another class: change the lists in `discover.py`, run it, commit the manifest, then run `seed,backfill,derive,quality,report`.
 
 ## The daily cron (`asset-price-cron`)

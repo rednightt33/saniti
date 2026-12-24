@@ -237,6 +237,71 @@ def test_a_dropped_coin_leaves_with_its_prices_and_does_not_come_back(db):
     assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view").fetchone() == rest
 
 
+def test_the_exchange_that_really_trades_is_chosen():
+    """UD565: neither the first of the order that hardly trades, nor empty candles, nor a bot's cents, nor an unproven venue."""
+    now, week = D0 + 7 * DAY, discover.WEEK // 300
+    bars = lambda every, value=100.0, price=1.0, empty=0: [(D0 + i * 300, price, price, price, price, 0.0 if i % 10 < empty else value)  # noqa: E731
+                                                           for i in range(0, week, every)]
+    w = {"KUCOIN:A": bars(20), "OKX:A": bars(1, value=0.001), "GATE:A": bars(1), "BITGET:A": bars(1, empty=6), "HTX:A": bars(1, value=1e6), "KRAKEN:A": bars(1)}
+    pick = lambda order, current=None, **more: discover.traded(order, {**w, **more}, now, current)  # noqa: E731
+    assert pick(["KUCOIN:A", "OKX:A", "GATE:A", "KRAKEN:A", "HTX:A"]) == "GATE:A"
+    assert pick(["KUCOIN:A", "BITGET:A", "HTX:A"]) is None
+    assert pick(["KUCOIN:A", "GATE:A", "KRAKEN:A", "HTX:A"], **{"GATE:A": bars(1, price=1.1)}) == "KRAKEN:A"          # its price is apart all week
+    odd = bars(1)[:-1] + [(now - 300, 1.0, 1.2, 1.0, 1.2, 100.0)]
+    assert pick(["GATE:A", "KRAKEN:A"], **{"GATE:A": odd}) == "GATE:A"                                              # one print proves nothing
+    assert pick(["KUCOIN:A", "GATE:A"], "KUCOIN:A", **{"KUCOIN:A": bars(20, value=1e4)}) is None                     # it would trade less than now
+    order = [pair("KUCOIN:A"), pair("GATE:A")]
+    discover.prefer(order, "GATE:A")
+    assert [p["symbol"] for p in order] == ["GATE:A", "KUCOIN:A"]
+
+
+def moving(symbol="GATE:AAAUSDT", old="BINANCE:AAAUSDT"):
+    return {"asset_class": "CRYPTO", "since": D0 - 100 * DAY, "assets": [
+        {"cmc_id": 1, "symbol": "AAA", "skip": None, "gap_pct": None, "overlap_days": None, "moved_from": old, "pairs": [
+            {**venue(symbol), "venue": symbol.split(":")[0], "role": "primary", "from": None, "to": None, "own_from": None},
+            {**venue("BINANCE:AAAUSDT"), "venue": "BINANCE", "role": "alternate", "from": None, "to": None, "own_from": None}]}]}
+
+
+@needs_db
+def test_a_coin_moves_whole_and_only_once(db, monkeypatch):
+    loader.backfill(URL, db, "r1")
+    loader.derive(db)
+    rest = db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view WHERE asset_id = 'CRYPTO:BBB'").fetchone()
+    db.execute("SET ROLE asset_loader")
+    loader.move(db, moving(), "m1")
+    assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view WHERE asset_id = 'CRYPTO:BBB'").fetchone() == rest
+    loader.derive(db)
+    db.execute("RESET ROLE")
+    rows = db.execute("SELECT timeframe, count(*), count(DISTINCT venue_symbol), min(venue_symbol), min(close), max(close) FROM asset_price_view "
+                      "WHERE asset_id = 'CRYPTO:AAA' GROUP BY 1").fetchall()
+    assert {r[0] for r in rows} == {*loader.STEPS, "1W"} and all(r[2:] == (1, "GATE:AAAUSDT", 1.0, 1.0) for r in rows)
+    assert dict((r[0], r[1]) for r in rows)["1D"] == 10
+    before = db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone()
+    monkeypatch.setattr(tv, "fetch_bars", lambda *a, **k: (_ for _ in ()).throw(AssertionError("read again")))
+    loader.move(db, moving(), "m2")
+    loader.move(db, moving("KRAKEN:AAAUSD", old="BYBIT:AAAUSDT"), "m3")           # the user's button moved it elsewhere since
+    assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone() == before
+
+
+@needs_db
+def test_a_coin_that_cannot_move_keeps_everything(db, monkeypatch, capsys):
+    loader.backfill(URL, db, "r1")
+    state = lambda: (db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone(), db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall())  # noqa: E731
+    before, good = state(), tv.fetch_bars
+    monkeypatch.setattr(tv, "fetch_bars", lambda s, tf, **k: (_ for _ in ()).throw(TimeoutError("x")) if tf == "4h" else good(s, tf))
+    loader.move(db, moving(), "m1")
+    monkeypatch.setattr(tv, "fetch_bars", good)
+    daily = tv.fetch_daily
+    monkeypatch.setattr(tv, "fetch_daily", lambda s, **k: (daily(s)[0][4:], "end"))
+    loader.move(db, moving(), "m2")
+    out = capsys.readouterr().out
+    assert "TimeoutError" in out and "shorter_history" in out and state() == before
+    monkeypatch.delenv("LOADER_ALLOW_ANONYMOUS")
+    with pytest.raises(SystemExit):
+        loader.move(db, moving(), "m3")
+    assert state() == before
+
+
 @needs_db
 def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
     before = db.execute("SELECT asset_key, asset_id FROM asset_catalog ORDER BY 1").fetchall()
