@@ -10557,25 +10557,67 @@ in its staleness check.
   fixed in `3a0617d3`, measured by its look check.
 - **Lesson:** a table is measured from its rows as drawn, two neighbours at a time, before its widths are chosen.
 
-### M1032 — On the Terminal's Line chart a drawing stands at a wrong price, and one drawn there is stored with a wrong price (found 2026-12-24 by the main agent on a picture of the sign-in check; open: not fixed, waits for the user's word, UD546; both sites show it)
+### M1033 — The beta answered 503 to sign-in, saving indicators and layouts, presets and alerts for 75 seconds while a Stockbit broker round read a whole table (2026-12-24 06:26:33-06:27:48 UTC; found by the main agent; open, asked as UD547)
 
-- **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stands where the axis
-  reads 3,258; a line drawn where the axis reads about 3,125 is labelled, and stored, 3,242. On candles both are right.
-- **Verified cause (code, and measured on the beta):** `chart.ts` `updateMainDisplay` hides the candles on Line
-  (`candle.applyOptions({ visible:false })`). lightweight-charts 5.2.1 moves a hidden series to a scale of its own (read on the page:
-  `priceScaleId` `__hidden1`), and the drawings' manager is tied to the candles (`drawings.ts`, `new DrawingManager(chart, candle)`). At the height
-  of 3,445 on the candles' scale the shown line's scale reads 3,257.85. The same code since `87e29b86` (2026-10-25), in the live
-  site's commit `6c739f7f` too.
-- **General class:** a price turned into a height through a series that is not the one shown (KS-24, two receivers of one switch).
-  Checked: markers, labels and overlays of indicators already choose the shown series (`indicators.ts`, `flow.ts`, `rangeSelect.ts`);
-  the drawings are hidden on Return; the band candles' label works on candles only.
-- **What it touches:** an alert on a drawing made on the Line chart reads the stored price, so it can fire at another price than the
-  one the person drew at. A drawing made on candles is stored right and only shown wrong on Line.
-- **Solution (proposed, not built):** the drawings are tied to the series the page shows, changed with the chart style in the one
-  place that changes it (`updateMainDisplay`), and a look check that compares a drawing's height with the axis on both styles.
-  Drawings made on Line keep the stored price: which price the person meant is not known.
-- **Status:** open, asked 2026-12-24 (UD546).
-- **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone.
+- **Symptom:** ten requests of the beta answered 503 (`http{service=edge-bff http_status>=500}`): sign-in 5, `PUT` of the chart's
+  indicators 2, of a layout 1, the presets 1, the alerts 1. Some came from a person's browser, others from the main agent's
+  measuring script. A change made in that minute may not have been saved. The live site answered no 5xx in that hour. `/ready` and
+  `/version` of both sites answered 200.
+- **Verified (Postgres' log, the round's log):** the edge-bff statements were cancelled at their 5 s limit from 06:26:37 to 06:28:58,
+  one of them reading no table at all (`SELECT octet_length($1::jsonb::text)`), so the server as a whole stood still, not a table or a lock. The
+  round of `stockbit-updater` (started 06:06:13) ran its full plan then: `refresh_plan` 421.5 s, 06:23:08 to 06:30:09, with
+  Postgres' memory at its 2 GB limit since 06:20.
+- **Suspected, not proven:** the full plan's read of the whole broker table fills the container's memory, and Postgres' own pages are
+  pushed out and read again. The check that confirms it: the container's disk reads and memory stall during the next round's
+  `refresh_plan`, against the same minutes with the bounded plan.
+- **General class:** a job that reads a whole table on the database the pages use, at the memory limit: every service with a short
+  statement limit answers 503 meanwhile (edge-bff, terminal-api, the workers). It can hit any full read: this plan, the schema
+  document's refresh (M350), a manual publisher run (M671).
+- **Solution (not built, UD547):** the bounded plan already exists (`apps/stockbit-updater/refresh.py`, `PLAN_MODE`) and gave the same
+  answer as the full one in every round that ran both (2026-11-09, 2026-12-15, 2026-12-16: 0.1 to 2.5 s against 364 to 396 s). It
+  waits for the user's word since 2026-11-09 ("Opsi 1 dulu lalu bayangan 2 putaran"). What it does not cover: a round more than 7 days
+  after the last full plan, or after the stock list changed, still reads all; this round was one (8 days). For those: start the
+  round outside the hours people use the site.
+- **Status:** open. Nothing was changed on the database or on the running round (another session's or the user's job).
+- **Lesson:** an approval that waits for a result ("after two shadow rounds") is asked when the result is there: two rounds had it on
+  2026-12-15 and 2026-12-16.
+
+### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the branch; tested by its author only)
+
+- **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stood where the axis
+  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right.
+- **Verified cause (code, and measured):** `chartTime.ts` `parkHiddenSeries` (`f87d68167`, 2026-11-11, ERRORS M423) moves every
+  hidden series to a scale of its own (`__hidden1`), so that an empty axis shows no crosshair price. That scale fits the hidden
+  series alone, so a price turned into a height through it (`priceToCoordinate`, `coordinateToPrice`) stands elsewhere than on the
+  axis. On Line `chart.ts` `updateMainDisplay` hides the candles, and the drawings' manager is tied to them. Corrected here: the
+  first version of this entry named the chart library as the owner of that scale and 2026-10-25 as the start; it is EDGE's own
+  code and the defect starts on 2026-11-11. The live site's commit `6c739f7f` holds it too.
+- **General class:** a price converted through a series that is not on the scale the eye reads (KS-24: M423 changed where a hidden
+  series sits, and the readers of its scale were left out).
+- **The other places with the same mechanism, fixed with it (each measured on the old and the new build):**
+  1. the grid's shared crosshair (`app/grid/coordinator.ts` `valueSeries`): chart 1 on Line sent the other charts 0.28 where its
+     axis reads 3,037;
+  2. a drawing in an indicator pane whose first line is off (`drawings.ts` `seriesOf`): the hidden line has no data, so a click
+     drew nothing;
+  3. an alert's mark on a drawing: `drawings.ts` `paintMarks` ran on a move of the dates or a change of a drawing only, so a switch
+     of chart style or to Return left the mark where the view before had it (82 px off its line after Return and back to
+     candles); it is now placed again at every such switch.
+  Checked and right: markers, labels and overlays of indicators choose the shown series themselves; the band candles' label works
+  on candles only.
+- **What it touched:** an alert on a drawing made on the Line chart reads the stored price, so it can fire at another price than the
+  one the person drew at. A drawing made on candles was stored right and only shown wrong on Line.
+- **Solution (UD546 A, the user 2026-12-24: "Perbaiki dan deploy"):** in the layer that parks the series. A parked series converts,
+  and answers for its price scale, through the first series shown on its home scale in its pane; with none shown, through its own.
+  Every present and later reader is so right without a list of cases. It stays parked, so M423 holds. On Return the drawings
+  are hidden: their alert marks are now too, and showing a drawing from the Alerts panel leaves the percent scale as it is.
+- **Not covered:** a drawing already made on the Line chart between 2026-11-11 and this fix keeps its stored price (the price the
+  person meant is not known): it is moved by hand, and an alert on it checked.
+- **Tests (each fails on the build before the fix):** `tests/data/crosshair.test.ts` (2 new); `look_check11.mjs` "UD546 A" (heights by
+  pixels on candles, on Line and back; the stored price; MACD's pane with its first line off; the alert's mark on both styles and
+  on Return); `multichart_check.mjs` "Sync Crosshair on the Line chart".
+- **Status:** fixed on the branch.
+- **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone; a change of where a hidden thing sits
+  lists who reads its position.
 
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
