@@ -43350,6 +43350,34 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp161-level",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP161",
+   "title": "Gallery R10's answers: a triple's middle top or bottom closer to its neighbours (derived); the gallery's thirds by a figure the tool computes",
+   "finding": "To check (the user 2026-12-24, gallery R10, 24 triples accepted before and judged again: 10 accepted, 10 unsure, 4 another pattern; \"hanya untuk triple top/ bottom we have to be straight ... tidak boleh 1 titik lebih tinggi/ rendah dari yang lain, ataupun kalau boleh, jarkanya harus sangat strict\"; ERRORS M1022): (1) verification/chart_patterns/labels/reversal_answers.txt holds the R10 line and reversal_labels.ts leaves out the older answer of each of the 24 pictures (labels/reversal.json: 198 items, each picture once; triples 30 accepted, 33 unsure, 24 refused). (2) apps/edge-bff/chartpatterns/src/calibration.ts is what scripts/chart_pattern_limits.py writes from those labels (--check), with extremumTol 0.162 Strict and 0.164 Loose and dtMaxBand 1; check that the side moves EXEC CP161 lists (dtMinPairBars Strict 7 to 1, dtMinLegBC Strict 1 to 2, dtMinLegRatio, necklineTol) follow from the script's rules (the unsure rule needs three unsure pictures no other Strict limit refuses) and not from a fault, and say whether the order of LIMITS decides which figure takes the cut (the author saw it does: the band placed first takes it at 0.179). (3) Run the engine on the answered pictures: the counts of EXEC CP161 (refused triples still shown by Strict 9 to 4; accepted shown 20 to 18; the user's eight screenshot cases unchanged). (4) apps/edge-bff/terminal/tests/calc/cp_instances.ts: the synthetic triple bottom is walk 41 (the engine no longer shows the one of walk 31); check it with verification/pattern_scan/find_cp_instance.ts. (5) verification/chart_patterns/indicator_gallery.ts --thirds ema20_e: the value is the close at the pattern's last top or bottom against the 20-bar EMA in ATR, seen from the breakout side, as indicator_figures.ts reads ema20_e; the three parts are equal parts of every fresh triple the engine shows; the page of gallery R11 names no figure and no part; the claims of EXEC CP162 were written before the answers.",
+   "errors": [
+    "M1022"
+   ],
+   "fix_commits": [
+    "dd91df9",
+    "68e6ea6"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py (16 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82 with the new instance) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run scripts/chart_pattern_limits.py --check, tests/reversal.test.ts and the Terminal's chart-pattern tests; rebuild the labels and compare; read EXEC CP161 and CP162 against the key of gallery R11.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP161, CP162, CP163; CHART_PATTERNS.md section 6 step 6",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
