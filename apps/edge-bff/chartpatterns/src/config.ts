@@ -3,7 +3,7 @@
    8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
    wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
 import { DAY_MINUTES } from './barlength.ts';
-import { REVERSAL_DT_LIMITS, WAVE_BOX_LIMITS, WEDGE_LIMITS } from './calibration.ts';
+import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, WAVE_BOX_LIMITS, WEDGE_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
@@ -60,7 +60,16 @@ export interface ReversalConfig {
       dtMaxBand of the height of each other, the highest against the lowest (the fingerprint's bottoms_spread). Derived
       from the answers like the limits above; 1 is no limit. */
   dtMaxBand: number;
+  /** A second way for a triple top or bottom to pass (the user 2026-12-24, after galleries R12 and R13: "cara how you
+      detect it ini saja yang ditambahkan on top of existing engine"): a second set of the derived limits above. A triple
+      is reported when it passes every limit of the profile, or every limit of this set; its checks state the limits of
+      the way it passed by. The set is derived by the same script from the answers on the triples the profile's own limits
+      refuse (calibration.ts REVERSAL_TRIPLE_SECOND): a triple smaller or closer together than those limits allow, after a
+      larger move into it. A double never reads it. null: one way only. */
+  tripleSecond: ReversalDerived | null;
 }
+/** the limits of doubles and triples the answers set: the keys of the derived file, never a list typed here */
+export type ReversalDerived = { -readonly [K in keyof typeof REVERSAL_DT_LIMITS.strict]: number };
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
 export interface WedgeConfig {
@@ -291,11 +300,11 @@ export interface FlagConfig {
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60,
   headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
-  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 2, ...REVERSAL_DT_LIMITS.strict,
+  leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 2, ...REVERSAL_DT_LIMITS.strict, tripleSecond: REVERSAL_TRIPLE_SECOND.strict,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2,
-  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, ...REVERSAL_DT_LIMITS.loose,
+  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, ...REVERSAL_DT_LIMITS.loose, tripleSecond: REVERSAL_TRIPLE_SECOND.loose,
 };
 /** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
     user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
@@ -414,6 +423,19 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [k, lo, hi, int] of REVERSAL_RULES){
     const v = c?.reversal?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  /* the triple's second way: null, or every derived limit and nothing else, each in the range of the limit it stands for */
+  const second = c?.reversal?.tripleSecond as unknown;
+  if(second !== null){
+    if(!second || typeof second !== 'object' || Array.isArray(second)) out.push('reversal.tripleSecond: null or the derived limits');
+    else {
+      const own = Object.keys(REVERSAL_DT_LIMITS.strict);
+      for(const k of Object.keys(second)) if(!own.includes(k)) out.push(`reversal.tripleSecond.${k}: not a derived limit`);
+      for(const [k, lo, hi, int] of REVERSAL_RULES) if(own.includes(k)){
+        const v = (second as Record<string, unknown>)[k];
+        if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.tripleSecond.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+      }
+    }
   }
   for(const k of ['maxRollback', 'parallelTol', 'maxWidthRatio', 'flatTol', 'maxConsolBars', 'maxDurationRatio', 'minPoleAtr', 'minBreakoutAtr', 'maxVolumeRatio'] as const){
     const v = c?.textbook?.[k] as unknown;

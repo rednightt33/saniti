@@ -5,4 +5,6 @@ import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 
 export const openedReversal = (P: typeof FLAG_V0) => ({ ...P, families: ['reversal'], reversal: { ...P.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
   dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000, extremumTol: 1,
-  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0, dtMaxBand: 1 } });
+  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0, dtMaxBand: 1,
+  /* with every limit opened the second way of a triple has nothing to add */
+  tripleSecond: null } });

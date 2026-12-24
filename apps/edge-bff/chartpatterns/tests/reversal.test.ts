@@ -22,7 +22,8 @@ function path(from: number, legs: [number, number][]): number[] {
    answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
 const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000,
   dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0, dtMaxBand: 1 };
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
+/* one way only: a triple's second way (tripleSecond) is derived too, and has its own test below */
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED, tripleSecond: null } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
 const TRIPLE = path(130, [[100, 12], [112, 5], [100.4, 5], [111.4, 5], [100.2, 5], [114, 5], [134, 8]]);
@@ -272,8 +273,53 @@ test('one pattern per set of bottoms: a triple read twice with another neckline 
   }
 });
 
+test('a triple\'s second way: one the profile\'s limits refuse passes by a second set of them, with that set\'s limits in its checks; a double has one way (galleries R12, R13)', () => {
+  /* NEAR (above): its first two bottoms 4 bars apart. The first way asks 5 between every two, so it refuses NEAR and
+     keeps TRIPLE. A second set that asks 4, and a larger move into the pattern, takes NEAR */
+  const NEAR = path(130, [[100, 12], [112, 2], [100.4, 2], [111.4, 6], [100.2, 6], [114, 5], [134, 8]]);
+  const first = { ...ONLY.reversal, dtMinPairBars: 5 }, second = { ...FIXED, dtMinPairBars: 4, dtMinPriorTrend: 2 };
+  const scan = (c: number[], tripleSecond: object | null, more: object = {}) => scanPatterns(fromCloses(c), { ...ONLY, reversal: { ...first, ...more, tripleSecond } as PatternConfig['reversal'] });
+  const triples = (r: ScanResult) => confirmed(r).filter(p => p.type === 'triple_bottom'), lim = (p: ScanResult['patterns'][number], rule: string) => p.checks.find(c => c.rule === rule)?.limit;
+  assert.equal(triples(scan(NEAR, null)).length, 0);
+  const near = triples(scan(NEAR, second));
+  assert.equal(near.length, 1); assert.ok(near[0].checks.every(c => c.pass));
+  assert.deepEqual([lim(near[0], 'every_bottoms_apart'), lim(near[0], 'prior_trend'), lim(near[0], 'height_atr')], [4, 2, 4], 'the checks state the second way\'s limits, the static ones too');
+  const prior = near[0].checks.find(c => c.rule === 'prior_trend')!.value as number, bars = near[0].times.confirmed! - near[0].anchors.find(a => a.role === 'extreme_1')!.index;
+  assert.ok(prior > 2 && prior < 3, String(prior));
+  assert.equal(triples(scan(NEAR, { ...second, dtMinPriorTrend: prior + 0.01 })).length, 0, 'the second way has every limit of its own: a smaller move into the pattern does not pass it');
+  /* what passes the first way is reported as before, with the first way's limits */
+  const even = triples(scan(TRIPLE, second)), alone = triples(scan(TRIPLE, null));
+  assert.deepEqual(even, alone); assert.deepEqual([lim(even[0], 'every_bottoms_apart'), lim(even[0], 'prior_trend')], [5, 1.5]);
+  /* a way that ends sooner than the candidate lives states its own limit (the candidate lives by the loosest of its
+     ways): NEAR passes both ways' static checks, so it lives by the first way's 150 bars and the second way's shorter
+     limit is a check of its own. With the second way alone (the first refuses the move into it), that limit ends the
+     candidate and is no check */
+  assert.equal(lim(near[0], 'formation_bars'), undefined, 'a limit no tighter than the life\'s is no check');
+  const tight = triples(scan(NEAR, { ...second, dtMaxFormationBars: bars }));
+  assert.equal(lim(tight[0], 'formation_bars'), bars); assert.equal(triples(scan(NEAR, { ...second, dtMaxFormationBars: bars - 1 })).length, 0);
+  const lone = triples(scan(NEAR, { ...second, dtMaxFormationBars: bars }, { dtMinPriorTrend: prior + 0.01 }));
+  assert.equal(lone.length, 1); assert.equal(lim(lone[0], 'formation_bars'), undefined);
+  assert.equal(triples(scan(NEAR, { ...second, dtMaxFormationBars: bars - 1 }, { dtMinPriorTrend: prior + 0.01 })).length, 0);
+  /* a double never reads the second set: its two bottoms 10 bars apart stay refused at 11 */
+  const doubles = (tripleSecond: object | null) => confirmed(scan(DOUBLE, tripleSecond, { minSeparation: 11 })).filter(p => p.type === 'double_bottom').length;
+  assert.equal(confirmed(scan(DOUBLE, null)).filter(p => p.type === 'double_bottom').length, 1); assert.deepEqual([doubles(null), doubles({ ...second, minSeparation: 4 })], [0, 0]);
+  /* the profile: null, or every derived limit and nothing else, each in its limit's range */
+  const problems = (tripleSecond: unknown) => configProblems({ ...ONLY, reversal: { ...ONLY.reversal, tripleSecond } as PatternConfig['reversal'] });
+  assert.deepEqual(problems(null), []); assert.deepEqual(problems(second), []);
+  const { dtMaxBand: _band, ...short } = second;
+  assert.deepEqual(problems(short), ['reversal.tripleSecond.dtMaxBand: a number from 0 to 1']);
+  assert.deepEqual(problems({ ...second, minHeightAtr: 3 }), ['reversal.tripleSecond.minHeightAtr: not a derived limit']);
+  assert.deepEqual(problems({ ...second, minSeparation: 0.5 }), ['reversal.tripleSecond.minSeparation: a whole number from 1 to 500']);
+  assert.deepEqual(problems(7), ['reversal.tripleSecond: null or the derived limits']);
+});
+
 test('the profiles take the limits of doubles and triples from the derived file (CP102)', async () => {
-  const { REVERSAL_DT_LIMITS } = await import('../src/calibration.ts');
+  const { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND } = await import('../src/calibration.ts');
+  /* the second way: the derived set, the same keys as the limits (or none) */
+  for(const [cfg, d] of [[FLAG_V0, REVERSAL_TRIPLE_SECOND.strict], [FLAG_V0_LOOSE, REVERSAL_TRIPLE_SECOND.loose]] as const){
+    assert.deepEqual(cfg.reversal.tripleSecond, d);
+    if(d) assert.deepEqual(Object.keys(d), Object.keys(REVERSAL_DT_LIMITS.strict));
+  }
   for(const [cfg, d] of [[FLAG_V0, REVERSAL_DT_LIMITS.strict], [FLAG_V0_LOOSE, REVERSAL_DT_LIMITS.loose]] as const)
     for(const [k, v] of Object.entries(d)) assert.equal((cfg.reversal as unknown as Record<string, number>)[k], v, k);
   assert.deepEqual(configProblems(FLAG_V0), []); assert.deepEqual(configProblems(FLAG_V0_LOOSE), []);

@@ -24,6 +24,24 @@ export const REVERSAL_DT_LIMITS = {
   strict: { minSeparation: 12, maxLastPast: 0.215, maxLastShort: 0.225, necklineTol: 0.308, extremumTol: 0.179, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.032, dtMaxFormationBars: 172, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 2, dtMinLegRatio: 0.105, dtMaxLastLegAtr: 14.567, dtMinPairBars: 11, dtMinPairRatio: 0.222, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.179 },
   loose: { minSeparation: 11, maxLastPast: 0.222, maxLastShort: 0.25, necklineTol: 0.4, extremumTol: 0.25, dtMinPriorTrend: 0.625, dtMinHeightAtr: 3.0, dtMaxFormationBars: 250, dtMaxWaitBars: 83, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.098, dtMaxLastLegAtr: 15.404, dtMinPairBars: 1, dtMinPairRatio: 0.212, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.181 },
 } as const;
+/* A triple's second way to pass (the script's header; the user 2026-12-24: "cara how you detect it ini saja yang
+   ditambahkan on top of existing engine"): the same derivation on the answered triples the Strict limits above refuse,
+   each limit starting from its value above. Those triples: L 1, N 10, O 13, P 2, R 34, Y 38; of them chosen another way than by the limits
+   above: eye 24, rule 8, second 0. The set shows: Y 26. One set for both profiles (the header).
+   minSeparation: 4 (above 12); Y 31, kept 31; refusals 2, refused here 0.
+   maxLastShort: 0.194 (above 0.225); Y 31, kept 31; refusals 4, refused here 2.
+   necklineTol: 0.273 (above 0.308); Y 32, kept 31; refusals 9, refused here 7.
+   extremumTol: 0.25 (above 0.179); Y 31, kept 31; refusals 2, refused here 0.
+   dtMinPriorTrend: 2.155 (above 0.625); Y 31, kept 31; refusals 3, refused here 1; moved in by the majority: 10 unsure or refused pictures beyond it, 4 accepted.
+   dtMinHeightAtr: 1.645 (above 3.032); Y 31, kept 31; refusals 2, refused here 0.
+   dtMaxFormationBars: 68 (above 172); Y 31, kept 31; refusals 3, refused here 1.
+   dtMinLegBC: 1 (above 2); Y 31, kept 31; refusals 2, refused here 0.
+   dtMinPairBars: 4 (above 11); Y 31, kept 31; refusals 2, refused here 0.
+   dtMaxBand: 0.25 (above 0.179); Y 31, kept 31; refusals 2, refused here 0. */
+export const REVERSAL_TRIPLE_SECOND = {
+  strict: { minSeparation: 4, maxLastPast: 0.215, maxLastShort: 0.194, necklineTol: 0.273, extremumTol: 0.25, dtMinPriorTrend: 2.155, dtMinHeightAtr: 1.645, dtMaxFormationBars: 68, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.105, dtMaxLastLegAtr: 14.567, dtMinPairBars: 4, dtMinPairRatio: 0.222, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.25 },
+  loose: { minSeparation: 4, maxLastPast: 0.215, maxLastShort: 0.194, necklineTol: 0.273, extremumTol: 0.25, dtMinPriorTrend: 2.155, dtMinHeightAtr: 1.645, dtMaxFormationBars: 68, dtMaxWaitBars: 79, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0.105, dtMaxLastLegAtr: 14.567, dtMinPairBars: 4, dtMinPairRatio: 0.222, dtMinHumpBars: 0, dtMinHumpRatio: 0.0, dtMaxBand: 0.25 },
+} as const;
 /* The limits of falling and rising wedges, the same way, from verification/chart_patterns/labels/wedge.json (CP109, gallery K1). Answers read: E 2, G 1, N 14, O 9, Y 274; Y kept by Loose: 267.
    minHeightAtr (the width (ATR)): Strict 2.552, Loose 2.535; Y 271, kept 271; refusals 10, refused here 1.
    minBars (bars from the first point to the last high): Strict 12, Loose 12; Y 271, kept 271; refusals 9, refused here 0.

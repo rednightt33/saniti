@@ -22,11 +22,15 @@ def test_every_screenshot_case_passes_and_every_rejected_reading_is_refused():
     import json
     import chart_pattern_limits as L
     items = json.loads(L.LABELS.read_text())['items']
-    strict, loose, _, _ = L.derive(items)
+    strict, loose, _, _ = L.derive([i for i in items if not i.get('via')])
+    second = L.triple_second(items, strict, loose)[0]
     for prof in (strict, loose):
         for c in (i for i in items if i['kind'] == 'case'):
             ok = all(L.passes(c, lim, prof[lim[0]]) for lim in L.LIMITS)
             assert ok == (c['answer'] == 'Y'), (c['source'], c['answer'], prof)
+            # a reading the user rejected on their own screenshot passes by no way
+            if second and c['answer'] != 'Y' and c['type'] in L.TRIPLES:
+                assert not all(L.passes(c, lim, second[lim[0]]) for lim in L.LIMITS), (c['source'], second)
 
 
 def test_every_wedge_case_passes_and_every_rejected_one_is_refused():
@@ -136,3 +140,35 @@ def test_an_answer_letter_no_set_holds_stops_the_derivation():
     L.known([item(a) for a in ['Y', *buttons]], 'double and triple')
     with pytest.raises(SystemExit, match='answer Z'):
         L.known([item('Y'), item('Z')], 'double and triple')
+
+
+def test_a_picture_chosen_another_way_sets_the_triples_second_way_only():
+    """ERRORS M1024 (galleries R12 and R13; the user 2026-12-24: "cara how you detect it ini saja yang ditambahkan on top of
+    existing engine"): accepted pictures another judge chose, closer together than the limits allow, move none of the
+    limits all four types share; the same derivation on the triples those limits refuse gives the second way, which opens
+    the distance and asks the larger move the answers of that region show; a double is no part of it"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    limits = [('minSeparation', 'apart', 'min', True, None, ''), ('dtMinPriorTrend', 'prior', 'min', False, None, '')]
+    base = {p: {'minSeparation': 10, 'dtMinPriorTrend': 1} for p in ('strict', 'loose')}
+    saved = (L.LIMITS, L.REFUSE, L.BASE, L.UNSURE)
+    try:
+        L.family(limits, {'N'}, base, {'R'})
+        item = lambda answer, apart, prior, via=None, type='triple_top': {'answer': answer, 'kind': 'gallery', 'type': type, 'source': '', 'apart': apart, 'prior': prior, **({'via': via} if via else {})}
+        shown = [item('Y', 20, 1.5) for _ in range(12)] + [item('Y', 20, 1.5, type='double_top') for _ in range(12)] + [item('N', 6, 1.2) for _ in range(4)]
+        picked = [item('Y', 5, 3.0, 'eye') for _ in range(6)] + [item('Y', 6, 2.6, 'rule') for _ in range(4)]
+        old = [item('R', 7, 1.4) for _ in range(5)] + [item('Y', 7, 1.4)]      # the region's older answers: mostly unsure after a small move
+        every = shown + picked + old
+        strict, loose, _, _ = L.derive([i for i in every if not i.get('via')])
+        # the first way keeps its starting value (one accepted picture beyond it is no support); M1024: with the picked ones in, it opens for all
+        assert strict['minSeparation'] == 10 and L.derive(every)[0]['minSeparation'] == 5
+        second, _, region, seen = L.triple_second(every, strict, loose)
+        assert region == {'N': 4, 'R': 5, 'Y': 11} and seen == {'Y': 10}
+        assert second == {'minSeparation': 5, 'dtMinPriorTrend': 2.6}
+        # no accepted picture in the region: no second way; and a double sets none
+        assert L.triple_second(shown + old[:5], strict, loose)[0] is None
+        assert L.triple_second(shown + [{**i, 'type': 'double_top'} for i in picked], strict, loose)[0] is None
+    finally:
+        L.family(*saved)
+    with pytest.raises(SystemExit, match='via guess'):
+        L.render([{'answer': 'Y', 'kind': 'gallery', 'type': 'triple_top', 'source': '', 'via': 'guess'}])

@@ -112,7 +112,11 @@ for(const line of text.split('\n').filter(l => /^[RF]\d+ /.test(l))){
     if(final){ finalLeftOut++; row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, 'test'); continue }
     /* an unsure answer (R) is kept with its figures: it counts for neither side in Loose and against the picture in
        Strict (CP159, the user 2026-12-24: "Strict tolak ragu"; scripts/chart_pattern_limits.py) */
-    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
+    /* how the picture came to be shown when the engine's first way did not show it (scripts/chart_pattern_limits.py, the
+       header): the gallery's key says who chose its pictures (`chosen_by`: eye, rule), a picture's own `way` that the
+       engine showed it by its second way. Such a picture sets the second way's limits only */
+    const via = (key.chosen_by as string | undefined) ?? ((it as { way?: number }).way === 2 ? 'second' : undefined);
+    items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...(via ? { via } : {}), ...figures(p, st) });
     row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, key.set ?? 'train');
   }
 }
