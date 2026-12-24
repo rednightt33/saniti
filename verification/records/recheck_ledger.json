@@ -49564,6 +49564,127 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/TF1-terminal",
+   "finding_id": "TF1",
+   "title": "The five Trade Flow indicators in the lab Terminal",
+   "finding": "Check on the beta, after the data is loaded and published: Indicators menu, family Trade Flow: FL58 Net Ratio, FL59 Up-Day Net, FL60 Price Gap, FL61 Unexplained Move, FL62 Ticket Size Ratio. Each draws in its own pane on D, W, M and on 1H (read daily); its Settings show its own numbers and the Reference line (Off, Average, Percentile, Standard deviation, Contrast colour above the line); the legend says why there is no value (loading, no file, before 2023-09-01, not enough history). Recompute one value of each by hand from IDX_Stock_Flow_Daily for one stock and date. No value may read a later day. An index (IHSG) and a bond are not offered them.",
+   "fix_note": "terminal/src/lab/index.ts; app/flowIndicators.ts wantTrade, note; data/live.ts loadTradeFlow; scripts/build_flow_registry.py trade_flow_indicators",
+   "author_test": "By its author only: tests/calc/trade_flow.test.ts (11, by hand and a second implementation of FL61); the study parity on 8 real stocks (outside Git); a browser on real BBRI rows served locally (D, W, 1H, the dialog).",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "verification/terminal_api/flow_indicators/FORMULAS.md section 4",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF2-screener",
+   "finding_id": "TF2",
+   "title": "The Trade Flow indicators in the Screener",
+   "finding": "Check: without the tradeflow file the five are REQUIRES_DATA with the reason and a condition on one is refused; with it a value condition and the Reference line tests (above, below, out) give each stock the Terminal's value at its last candle; Unexplained Move's baseline is lowered to fit 60 sessions; a stock without a row has no value; a file refused by its check leaves the snapshot usable and is named.",
+   "fix_note": "screener/src/core/flowmetrics.ts tradeOnCandles, validate.ts, catalog.ts; screener-worker/src/snapshot.ts tradeStore",
+   "author_test": "By its author only: screener-worker tests/flow.test.ts and snapshot.test.ts (the two EXEC-TRADE-FLOW-IND tests), the Screener page suite.",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "SCREENER_ONBOARDING.md (the tradeflow file)",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF3-backtest",
+   "finding_id": "TF3",
+   "title": "The Trade Flow indicators in the Backtest",
+   "finding": "Check: a condition on FL58-FL62 is refused with FLOW_UNAVAILABLE naming the trade flow while the publication has none, and nothing is downloaded; with it the run reads the dataset and the condition is on exactly the days the formula gives; the look-ahead gate holds for every output and option (data cut at t); a stock without a file runs without a value; the catalog marks the five by the publication; a card of each runs its shown numbers.",
+   "fix_note": "backtest/src/core/datafile.ts tradeFlowDays; backtest-worker/src/terminal.ts, validate.ts, run.ts, catalog.ts, grammar.ts",
+   "author_test": "By its author only: backtest-worker tests (lookahead, flow-grammar, flow-defaults, catalog-copy, datafile, run): 329 of 330, the other one (M463, a heap limit) fails on unchanged main in the same container.",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "apps/edge-bff/backtest/CONTRACT.md (Trade flow)",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF4-data-path",
+   "finding_id": "TF4",
+   "title": "The trade flow from the table to the files: migration, loader, publisher, terminal-api",
+   "finding": "Check after the apply and the first publication on dev: IDX_Stock_Flow_Daily holds the pulled rows (count, dates, sum per date against the pulled files; Table_Catalog and Column_Catalog rows; grants to the publisher's and pgweb's roles only); the loader run twice changes nothing; the publisher's yearly files and the tradeflow file equal the table (verify mode), state.json trade_flow_through is the newest date; terminal-api answers the dataset, cuts it for an owner with a history cap and locks it for one without the right; the dataset is lab (beta only).",
+   "fix_note": "database/migrations/20261224_100_idx_stock_flow_daily.sql; verification/stockbit_intraday_flow/load_full_day.py; terminal-publisher/trade_flow.py, publisher.py; terminal-api app/main.py, bucket.py; edge-bff app/terminal_access.py, catalog/releases.json",
+   "author_test": "By its author only, on a local test PostgreSQL (not dev): the migration, a load of 884,658 rows and a second load of 0; the publisher's statements as a reader-only login; publisher tests (406), terminal-api tests (223).",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "EXEC.md EXEC-TRADE-FLOW-IND",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "errors/M1116",
+   "finding_id": "",
+   "title": "The Backtest worker called tradeFlowDays without importing it",
+   "errors": [
+    "M1116"
+   ],
+   "finding": "A Backtest run with a trade flow condition (FL58-FL62) ended with \"tradeFlowDays is not defined\" when a stock's trade flow file was read (apps/backtest-worker/src/terminal.ts loadTicker). Check: the run completes; and no other worker source names something it does not import or define.",
+   "fix_note": "backtest-worker/src/terminal.ts import; tests/run.test.ts the whole-run test",
+   "author_test": "By its author only: tests/run.test.ts \"EXEC-TRADE-FLOW-IND: a trade flow condition through the worker\"; one type-checker scan of the three workers' sources for names not defined.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "fe8a2c07e"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1116"
   }
  ]
 }
