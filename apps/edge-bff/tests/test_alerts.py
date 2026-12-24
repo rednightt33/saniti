@@ -16,7 +16,7 @@ LINE = {'id': 'd1', 'type': 'trend-line', 'points': [{'time': '2026-10-01', 'pri
 RSI_CROSS = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'indicator', 'indicator': 'I13', 'output': 'rsi'},
                                                                               'op': 'crosses', 'rhs': {'value': 70}}}}
 ON_LINE = {'kind': 'drawing', 'subject': {'kind': 'price', 'field': 'close'}, 'op': 'crosses', 'drawing': {'set_id': 'chart', 'drawing_id': 'd1'}}
-NOTIFY = {'toast': True, 'browser': True, 'email': True, 'sound': 'chime'}
+NOTIFY = {'toast': True, 'browser': True, 'email': True, 'telegram': False, 'sound': 'chime'}
 
 
 def alert(**o):
@@ -781,3 +781,17 @@ def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
     assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')
+
+
+def test_the_ways_an_alert_reaches_the_person_are_the_pages_own_list():
+    # KNOWN_SLOP KS-24: one list of channels (shared/alert-words.ts), and every reason a message did not go has its words in the Log
+    import re
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1]
+    names = re.search(r'export const CHANNELS = \[([^\]]*)\] as const', (here / 'shared/alert-words.ts').read_text())[1]
+    assert tuple(re.findall(r"'(\w+)'", names)) == A.CHANNELS
+    words = (here / 'alerts/src/model.ts').read_text()
+    migration = (here.parents[1] / 'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text()
+    ends = re.search(r"status IN \('pending', 'sending', 'sent', ([^)]*)\)", migration)[1]
+    for status in re.findall(r"'(\w+)'", ends):
+        assert f"telegram_{status}: '" in words, status

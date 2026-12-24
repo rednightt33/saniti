@@ -16,6 +16,7 @@ from .throttle import purge as purge_throttle
 from .notices import purge_notices
 from .alerts import purge_alert_events
 from .support import purge_support_images
+from .telegram_alerts import purge_telegram
 
 TERMINAL = {'FINISHED', 'FAILED', 'INTERRUPTED'}
 logger = logging.getLogger('edge_bff.lifecycle')
@@ -466,5 +467,7 @@ PURGES = {'sessions': purge_sessions, 'throttle': purge_throttle, 'pending': pur
           'notices': purge_notices,
           # EXEC-TERMINAL-ALERTS (UD335 8A): an alert's log row 90 days after it fired (alerts.purge_alert_events)
           'alert_events': purge_alert_events,
+          # EXEC-ALERT-TELEGRAM: a message to Telegram 30 days after it was made, and the link codes nobody used
+          'telegram': purge_telegram,
           # EXEC-CHART-PATTERNS CP57: a Pattern Scan port event 90 days after it was written (purge_pattern_scan_events)
           'pattern_scan_events': purge_pattern_scan_events}

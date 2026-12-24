@@ -33,7 +33,7 @@ D-1 A), and a private HTTP API that edge-bff calls with a key (`ALERT_WORKER_URL
   "conditions": [ … ],               // 1-5, all on the same bar (AND); section 2.1
   "trigger": "bar",                  // once | bar | bar_close | minute (3B; default bar)
   "expires_at": null,                // ISO time or null (open-ended); End of day = 23:59 WIB of the day
-  "notify": { "toast": true, "browser": true, "email": false, "sound": "chime" }, // sound null = off
+  "notify": { "toast": true, "browser": true, "email": false, "telegram": false, "sound": "chime" }, // sound null = off; telegram may be left out (false; section 8)
   "status": "active",                // active | paused | triggered (once only, fired) | expired
   "created_at": "…", "updated_at": "…", "last_fired_at": null, "revision": 1
 }
@@ -45,13 +45,15 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event
-  operator `crosses` (either way) and the test kind `channel`). The fifteen conditions of the dialog map onto it:
+  operator `crosses` (either way) and the test kind `channel`). The sixteen conditions of the dialog map onto it:
 
   | Dialog | Grammar |
   |---|---|
   | Crossing / Crossing Up / Crossing Down | event `crosses` / `crosses_above` / `crosses_below`, `within: 1` |
   | Greater Than / Less Than | state `gt` / `lt` |
   | Above By / Below By (EXEC-ALERT-LINE-GAP) | value `ge` X / `le` −X on transform `gap` of the line, `args` `{unit: price \| pct \| sd, base: close \| high \| low \| open, length: N}` (N for `sd` only, 5-250, 20); offered only on a price field against a line on the price scale |
+  | Above or Below By (UD545) | value `outside` −X′ and X′ on the same transform `gap`, X above 0; `outside` is past its bounds, so X′ is the last number below X (alertModel.ts `justBelow`) and exactly X fires, as for Above By |
+  | a Flow value against its own Reference line (UD545) | event on the output `<series>_above`, `<series>_below` or, for a Standard deviation band, `<series>_out` (terminal calc/flow.ts `withRefTests`) `crosses_above` 0.5 ("Starts"), or the streak window ("Holds for"); `params` with `ref` and the numbers of that line. `value` and `target` of the firing are the series and the line it is past, not 0 and 1 |
   | Entering / Exiting / Inside / Outside Channel | `channel` with `op` `enters` / `exits` / `inside` / `outside`, `upper` and `lower` each a series or a value |
   | Moving Up / Moving Down (units) | value `ge` X / `le` −X on transform `change` with `bars` N |
   | Moving Up % / Moving Down % | value `ge` X / `le` −X on transform `change_pct` with `bars` N; offered only on a series whose unit stays above zero (6A, from the registry `unit`) |
@@ -71,7 +73,13 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
   the alert anew. A copy of the layout, or another tab, never sends its own settings back on an unrelated save (only an
   indicator whose settings changed on that page is followed). Removing the indicator asks first and deletes its alerts;
   deleting the layout counts and deletes them with its drawings' (LAYOUT_ALERTS). An alert made before L1 (no `src`) keeps
-  the parameters it was made with.
+  the parameters it was made with. A test against a Reference line (UD545) follows the line too: another kind of line comes
+  with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
+
+  The parameters are the page's own settings of that indicator (ERRORS M1026). A setting that only draws it (Plot, the
+  line's contrast colour, Total) is left out by the worker, derived from the registries (conditions.ts `onlyDraws`); one that
+  changes a value and is not taken, or an unknown one, is refused by name. A start date that follows the chart's view is sent
+  as the date in use, and stays (flowIndicators.ts `alertParams`): scrolling the chart changes no alert.
 
   The worker checks a test with the grammar's binding (every reference resolved, its parameters completed and capped, the
   sides' units comparable, the channel's and the cross's own rules), not with the Screener's catalog of offered forms, and
@@ -209,6 +217,7 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   which the toast, the browser notification, the email and the page's Log show as given.
 - `edge_bff.alert_settings`: per owner: default notify, the schedule (`24/7`, `market_hours`, or custom days and hours),
   the last right panel opened.
+- `edge_bff.telegram_links`, `telegram_link_codes`, `telegram_outbox` (`20261223_010`): the Telegram channel, section 8.
 - Plan rights (`20261217_011`): `terminal.alerts` (make alerts), `terminal.alerts_max` (Paid 25, every alert counted,
   UD336 1A) and `terminal.alert_emails_day` (Paid 20; a number of the plan, so it changes without code). The admin's `*`
   holds the flag without a number, so the beta has no cap (user 2026-12-17). The Alerts page's tab rights (`20261217_013`,
@@ -231,7 +240,8 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET /api/v1/alerts?ticker=&status=` | the account's alerts and its limits |
 | `POST /api/v1/alerts` | create (403 LIMIT_REACHED at the plan's number, naming it) |
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
-| `POST /api/v1/alerts/bulk` | pause, resume, delete many |
+| `POST /api/v1/alerts/bulk` | pause, resume, delete many; `telegram_on` turns the Telegram channel on for them (409 TELEGRAM_NOT_LINKED without a chat) |
+| `GET/DELETE /api/v1/alerts/telegram`, `POST /api/v1/alerts/telegram/link`, `POST /api/v1/alerts/telegram/test` | the account's Telegram chat (section 8) |
 | `GET /api/v1/alerts/log?days=&ticker=`, `POST /api/v1/alerts/log/read`, `GET /api/v1/alerts/log.csv` | the log |
 | `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, and for `sent.browser` = sent on the tab being looked at (UD468 A), a browser notification for `sent.browser` = sent whether EDGE is seen or not (UD468 B), the sound with either; only rows with `show`, check round r2 D-01) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
@@ -262,12 +272,12 @@ older guard (a state is not saved onto an alert edited after the exchange began)
 - No shared cap (UD347 C, the user 2026-12-18): only each person's limit above; the Resend quota that sign-in codes and MFA
   also use is weighed with EDGE's Resend plan (UD337).
 - A "once only" alert stops when a notice reached the person (UD346 B): a toast or a browser notification sent while one of
-  their EDGE pages had the stream open, or an email queued; one muted by the schedule, over the day's email limit or with no
+  their EDGE pages had the stream open, or an email or a Telegram message queued; one muted by the schedule, over the day's email limit or with no
   page open reads on; one none of whose channels can ever send (no channel on, an email with no address, a plan that ended)
   stops on its firing.
 - Emails go through the existing outbox (`app/mailer.py` `enqueue`, purpose `alert`), so the suppression list, retries
   and the Resend webhook apply as to every EDGE email.
-- Browser notifications only while an EDGE tab is open (UD332 5A); Web Push, Telegram and webhooks come later.
+- Browser notifications only while an EDGE tab is open (UD332 5A); Web Push and webhooks come later.
 
 ## 7. The pages (A6, A8)
 
@@ -276,3 +286,42 @@ older guard (a state is not saved onto an alert edited after the exchange began)
   open the Terminal's one dialog through the session key `edge-alert-open` (`shared/edge-session.ts` STORAGE).
 - Every page of the shell: the toast, the browser notification, the sound and the red dot of the Alerts tab.
 - The plain-language rules for people: `ALERTS_RULES.md` (repository root).
+
+## 8. Telegram (EXEC-ALERT-TELEGRAM, the user 2026-12-23: UD543 A, UD544 A)
+
+The channel `telegram` beside toast, browser and email. The channels have one list: `CHANNELS` in `app/alerts.py` and in
+`shared/alert-words.ts` (`tests/test_alerts.py` compares them). Code: `app/telegram_alerts.py`; the pages' part
+`shared/telegram-link.ts` and `.css`; migration `20261223_010`.
+
+- **The bot.** A bot of its own, never the operations bot. A site has the channel only with `TELEGRAM_ALERT_BOT_TOKEN` in its
+  variables: without it `available` is false, the pages show nothing of Telegram and the sender does not start. A chat may be
+  written to only by the bot it pressed Start in, so the beta and the live site have a bot each, and every row names its bot
+  (the number before the token's colon). At its start edge-bff asks the bot's name (getMe) and sets its webhook to
+  `<origin>/api/v1/hooks/telegram/alerts` (setWebhook, `message` and `my_chat_member` only).
+- **The webhook** is in `hooks.HOOK_ROUTES`: it takes a call only with the header `X-Telegram-Bot-Api-Secret-Token` that
+  setWebhook was given, an HMAC of the token (no second secret to keep). Private chats only; the reply goes in the webhook's
+  answer.
+- **Linking.** `POST …/telegram/link` answers `{url, expires_at}`: `https://t.me/<bot>?start=<code>`, a random code of 43
+  characters kept as its SHA-256, one per account, 10 minutes, once. The page shows it as a QR and a button and reads
+  `GET …/telegram` every 2.5 s until the chat is linked. Start with the code binds the chat to the account that asked: one
+  chat per account and bot, one account per chat (the newer link wins), and the bot answers with the account's name so a
+  wrong account is seen. A link turns `telegram` on in the saved defaults of new alerts; alerts made before keep theirs
+  (`telegram_on`). `/stop` or Disconnect removes the link; the account's removal removes it with its codes and messages.
+- `GET …/telegram`: `{available, link: null | {name, username, status: linked | blocked, linked_at}}`, never the chat's id.
+  `POST …/telegram/test` sends one line at once (409 TELEGRAM_NOT_LINKED, TELEGRAM_BLOCKED; 502 TELEGRAM_NOT_SENT; one in 10 s).
+- **Sending.** A firing whose alert has `telegram` on follows the schedule, the lateness, the plan's end and the held firings
+  as the email does (sections 4 and 6), then becomes a row of `telegram_outbox` in the firing's own transaction (key:
+  account and firing id, so a firing handed twice is one message). The sender takes every waiting row of one account 3
+  seconds after the first, so the alerts of one round go as one message (UD544 A; at most 100, 20 named, the rest counted):
+  one alert: ticker and name, the message, what was read, the data's date, "Open chart"; several: a list with each reading,
+  "Open Alerts". What was read is `values.label` with `values.value` when the subject has a name (the worker's
+  `readingLabel`: "RSI 28.6"), else the close.
+- **Failing.** 429 waits what Telegram asks, without counting a try; 403 (the person blocked the bot) marks the link
+  `blocked` until they unblock it or link again; any other failure is tried again after 5, 30 and 120 s; an hour old is not
+  sent. The log's `sent.telegram` is `sent` when queued and is corrected to `telegram_failed`, `telegram_expired`,
+  `telegram_blocked` or `telegram_not_linked` when the row ends unsent (the email's way, D-06).
+- **Kept.** A row's text is emptied when it ends; the hourly housekeeping (the live instance) removes ended rows after 30
+  days and dead codes. No limit of messages per person yet: the pilot is the admin's (the plan's right and number are asked
+  before the live site).
+- Checks: `tests/test_telegram_alerts.py` (a stand-in of Telegram), `terminal/tests/telegramLink.test.ts`,
+  `verification/terminal_api/alerts/telegram_pairs.mjs` (the agreed mockup beside the build, every state and interaction).

@@ -1043,7 +1043,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M998 | Terminal: the top price label cut by or touching the toolbar's border (no whole-label rule on its charts) | KS-07, KS-04 |
 | M999 | The dark theme's cards barely stood out from their page on every page (the surfaces never measured) | KS-06, KS-23 |
 | M1000 | A browser check of the alerts left red by a behaviour change it was not run with (Alt+A now edits a line's alert) | KS-29, KS-24 |
-| M1001 | The Terminal look check stops at the Indicators window on main (left red by an earlier change) | KS-29 |
+| M1001 | The Terminal look check, run without its data folder, waited 30 s for a window that could not open and blamed the page | KS-29 |
 | M1002 | The Terminal's Alerts panel not told of the page's own alert changes (up to a minute stale) | KS-24 |
 | M1003 | A drawing's alarm mark left at the old height after the price scale settled | KS-05 |
 | M1004 | The Alerts page's Mark all read drawn as text beside a bordered Export CSV (found by the user) | KS-07 |
@@ -1068,6 +1068,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1023 | A period picked in days answered by weekly and monthly candles; boxes, labels, a window and legend rows placed by the parent's size (found by checkers) | KS-01, KS-03, KS-04, KS-08, KS-21, KS-24, KS-30, KS-36 |
 | M1024 | The Leaderboard's Foreign card cut at 1,280 and 1,366 px, uneven gaps, a sort mark that did not say the order (found by checkers) | KS-01, KS-24, KS-40 |
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
+| M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
+| M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 
 ### Checker findings with no ERRORS entry
 

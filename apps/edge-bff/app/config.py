@@ -209,6 +209,9 @@ class Settings:
     alert_worker_url: str = ''
     alert_worker_key: str = field(default='', repr=False)
     alert_exchange_seconds: float = 10.0
+    # EXEC-ALERT-TELEGRAM (app/telegram_alerts.py): the token of this site's own alert bot, the channel's one secret (its id,
+    # name, webhook and the webhook's secret are derived); empty = no Telegram choice on the pages
+    telegram_alert_bot_token: str = field(default='', repr=False)
     # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
     # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the scheduled scans
     # at 11:00 and 15:00 WIB (PS-R13, app/pattern_scan.py SCHEDULE_WIB; EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; they run
@@ -361,6 +364,7 @@ class Settings:
                 alert_worker_url=os.environ.get('ALERT_WORKER_URL', '').strip().rstrip('/'),
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
+                telegram_alert_bot_token=os.environ.get('TELEGRAM_ALERT_BOT_TOKEN', '').strip(),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -517,6 +521,9 @@ class Settings:
             raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
         if not 1 <= self.alert_exchange_seconds <= 300:
             raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
+        if self.telegram_alert_bot_token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', self.telegram_alert_bot_token):
+            raise ValueError('TELEGRAM_ALERT_BOT_TOKEN is the token @BotFather gives the alert bot: digits, a colon, then letters '
+                             'and digits (nothing before or after it)')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:

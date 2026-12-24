@@ -2,6 +2,7 @@
    and canonical layer first (as Corporate Actions), then this page's own rules (unlayered, so they win). */
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
+@import '../../../shared/telegram-link.css';
 
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font, Inter, system-ui, sans-serif)}
 .page{max-width:1360px;margin:0 auto;padding:var(--s-8, 24px) var(--s-8, 24px) 48px;box-sizing:border-box}
@@ -32,7 +33,7 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font
 .dialog{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
 .fs{border:0;padding:0;margin:0 0 16px}
 .fs legend{font-weight:600;margin-bottom:8px}
-.ck{display:flex;align-items:center;gap:8px;min-height:28px}
+.ck{display:flex;align-items:center;gap:8px;min-height:28px;font-size:13px;font-weight:400;color:var(--text)}
 .days{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
 .custom .field{display:inline-flex;flex-direction:column;margin-right:12px}
 .perm{margin:8px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -101,3 +102,13 @@ tr.read td .nm{font-weight:500;color:var(--text-2)}
 .pop .menu-item .ic{color:var(--text)}
 .dialog .dialog-body.dmsg{font-size:12.5px;line-height:1.5;color:var(--text-2)}
 .card.empty .row .btn.sm{flex:none;width:auto;height:28px;padding:0 9px;font-size:12px}
+/* EXEC-ALERT-TELEGRAM (ALERT_TELEGRAM_MOCKUP v1, box 3): the account's Telegram in Notification settings */
+.tgrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px}
+.tgrow .who{flex:1 1 180px;min-width:0}
+.tgrow .who strong{display:block;font-weight:600;overflow-wrap:anywhere}
+.tgrow .who span{color:var(--text-3);font-size:12px}
+.tgrow .who span.neg{color:var(--red-tag,var(--red))}
+.tgrow .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tgall{margin-top:8px}
+.tgerr{margin:8px 0 0;color:var(--red-tag,var(--red))}
+.tgrow .who span,.ck span{text-wrap:pretty}

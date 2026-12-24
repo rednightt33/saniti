@@ -63,6 +63,14 @@ describe('the conditions in words', () => {
     expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 20 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev \S/);
     expect(conditionWords(gap({ unit: 'sd', base: 'close', length: 50 }, 'ge', 2))).toMatch(/^Close Above By 2 std dev over 50 bars \S/);
     expect(conditionWords(gap({ unit: 'price', base: 'high', length: 20 }, 'ge', 150))).toMatch(/^High Above By 150 \S/);
+    // UD545: either side of the line; the bounds sent are the last numbers inside (alertModel.ts justBelow), read back whole
+    const either = c({ kind: 'value', op: 'outside', value: -99.99999999999999, value2: 99.99999999999999, metric: { kind: 'transform', fn: 'gap', of: { kind: 'indicator', indicator: 'I01', output: 'sma' }, args: { unit: 'price', base: 'close' } } });
+    expect(conditionWords(either)).toMatch(/^Close Above or Below By 100 \S/);
+    // UD545: a Flow value against its own Reference line, in the dialog's words; the value named where there are two
+    const ref = (metric: string, output: string, params: object) => c({ kind: 'event', within: 1, signal: { lhs: { kind: 'flow', metric, output, params }, op: 'crosses_above', rhs: { value: 0.5 } } });
+    expect(conditionWords(ref('FL14', 'asym_above', { ref: 'pctl', ref_pct: 90, ref_window: 40 }))).toMatch(/ · Above Percentile 90 \(40\) starts$/i);
+    expect(conditionWords(ref('FL14', 'asym_out', { ref: 'sd', ref_sd: 1, ref_sd_len: 120 }))).toMatch(/ · Outside ±1 SD \(120\) starts$/i);
+    expect(conditionWords(ref('FL01', 'sell_below', { ref: 'avg', ref_avg: 20 }))).toMatch(/ · Sell below Average 20 starts$/i);
     expect(conditionWords(c({ kind: 'window', mode: 'streak', length: 3, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } } })))
       .toMatch(/^EDGE KAMA · .+ holds 3 bars$/);
     expect(conditionWords(drawing, { 's/d': 'trend-line' })).toBe('Close Crossing trend line');

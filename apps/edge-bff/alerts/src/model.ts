@@ -4,7 +4,7 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { OP_LABEL, DRAWING_NAMES } from '../../shared/alert-words.ts';
+import { CHANNELS, OP_LABEL, DRAWING_NAMES, channelsOf, outputKind, refTestOf, refTestWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing';
@@ -56,8 +56,16 @@ const OUTS = new Map<string, { label: string; categories?: { key: string; label:
   .map((o: any) => [`${r.id}.${o.k}`, { label: String(o.label || o.k), categories: o.categories }])));
 const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?.[0]?.k]));
 const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
-const outKind = (s: Record<string, any>): string => s?.kind === 'indicator' ? (OUT_KINDS as any).indicators?.[s.indicator]?.[s.output]
-  : s?.kind === 'flow' ? (OUT_KINDS as any).flows?.[s.metric]?.[s.output] : 'value';
+const outKind = (s: Record<string, any>): string | undefined => s?.kind === 'indicator' ? outputKind((OUT_KINDS as any).indicators?.[s.indicator], s.output)
+  : s?.kind === 'flow' ? outputKind((OUT_KINDS as any).flows?.[s.metric], s.output) : 'value';
+/** UD545: a Flow value against its own Reference line, in the dialog's words ("Above Percentile 90 (40)"), the value named where
+    the indicator has more than one of its own ("Buy above Average 20") */
+const flowTest = (o: Record<string, any>): string | null => {
+  const kinds = (OUT_KINDS as any).flows?.[o.metric] as Record<string, string> | undefined, t = refTestOf(o.output);
+  if (!t || kinds?.[o.output] !== undefined || kinds?.[t.of] !== 'value') return null;
+  const many = Object.entries(kinds).filter(([k, v]) => v === 'value' && k !== 'change').length > 1;
+  return refTestWords(o.output, o.params, many ? t.of.replace(/^./, c => c.toUpperCase()) : '');
+};
 /** a series or a value in words: "Close", "RSI", "EDGE KAMA · ENTER LONG", "Institutional vs Retail Net · change", "70" */
 export function seriesWords(s: unknown): string {
   if (!s || typeof s !== 'object') return '';
@@ -68,13 +76,13 @@ export function seriesWords(s: unknown): string {
     const n = IND.get(String(o.indicator))?.short || String(o.indicator), out = OUTS.get(`${o.indicator}.${o.output}`)?.label || String(o.output || '');
     return o.output && o.output !== FIRST_OUT.get(String(o.indicator)) && out !== n ? `${n} · ${out}` : n;
   }
-  if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric); return o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
+  if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric), t = flowTest(o); return t ? `${n} · ${t}` : o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
   if (o.kind === 'transform') return seriesWords(o.of);
   return '';
 }
 const opWords = (op: unknown) => OP_LABEL[String(op)] || String(op ?? '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 /** a signal output read the dialog's way (a 0/1 series past 0.5): "appears" (an event), "starts" (a state) */
-const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(outKind(lhs));
+const isSignal = (lhs: any, rhs: any) => !!rhs && rhs.value === 0.5 && ['event', 'state'].includes(String(outKind(lhs)));
 function testWords(t: Record<string, any>): string {
   if (t.kind === 'event' && t.signal) {
     const g = t.signal;
@@ -96,10 +104,10 @@ function testWords(t: Record<string, any>): string {
     // EXEC-ALERT-LINE-GAP (ALERT_LINE_GAP_MOCKUP box 2): "Low Below By 3% SMA", "Close Above By 2 std dev VWAP Rolling"; the bars
     // of a Std dev unit only when not the default 20 (the Terminal's name, alertModel.ts lineName)
     if (m.fn === 'gap') {
-      const n = NUM.format(Math.abs(Number(t.value))), u = String(m.args?.unit ?? 'pct'), bars = Number(m.args?.length ?? 20);
+      const n = NUM.format(Math.abs(Number(t.value))), op = t.op === 'outside' ? 'either_by' : t.op === 'ge' ? 'above_by' : 'below_by', u = String(m.args?.unit ?? 'pct'), bars = Number(m.args?.length ?? 20);
       const by = u === 'pct' ? `${n}%` : u === 'sd' ? `${n} std dev${bars !== 20 ? ` over ${bars} bars` : ''}` : n;
       const base = String(m.args?.base ?? 'close');
-      return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(t.op === 'ge' ? 'above_by' : 'below_by')} ${by} ${of}`;
+      return `${base[0].toUpperCase()}${base.slice(1)} ${opWords(op)} ${by} ${of}`;
     }
     if (m.fn === 'change' || m.fn === 'change_pct')
       return `${of} ${opWords(`moving_${t.op === 'ge' ? 'up' : 'down'}${m.fn === 'change_pct' ? '_pct' : ''}`)} ${NUM.format(Math.abs(Number(t.value)))}${m.fn === 'change_pct' ? '%' : ''} in ${m.args?.bars} bars`;
@@ -154,8 +162,13 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
 const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
+  telegram_not_linked: 'Telegram not sent: not linked', telegram_blocked: 'Telegram not sent: the bot is blocked', telegram_failed: 'Telegram failed', telegram_expired: 'Telegram not sent: expired',
   // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first
   deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+/** the ways of an alert in this page's order (ALERTS_PAGE_MOCKUP: the sound beside the notices it plays with), from the one
+    list (shared/alert-words.ts CHANNELS) */
+export const WAYS = CHANNELS.flatMap(k => k === 'browser' ? [k, 'sound' as const] : [k]);
+export const waysOf = (n: Alert['notify']) => { const on = channelsOf(n); return WAYS.filter(k => on.includes(k)) };
 /** a log row's channels: "Toast, Browser, Email" for what went, the reasons for what did not */
 export function sentWords(sent: Record<string, string>): string {
   const went = Object.entries(sent).filter(([, v]) => v === 'sent').map(([k]) => k[0].toUpperCase() + k.slice(1));
@@ -165,7 +178,7 @@ export function sentWords(sent: Record<string, string>): string {
 /** UD343 (ALERTS_PAGE_MOCKUP, Log): a log row's channels as the page draws them: those that went (icons, in the alert's
     order) and the reasons of those that did not (pills: "Muted", "Email failed") */
 export function sentParts(sent: Record<string, string>): { went: string[]; not: string[] } {
-  const went = ['toast', 'browser', 'sound', 'email'].filter(k => sent[k] === 'sent');
+  const went = WAYS.filter(k => sent[k] === 'sent');
   return { went, not: [...new Set(Object.values(sent).filter(v => v !== 'sent' && v !== 'queued').map(v => SENT_WORDS[v] || v))] };
 }
 /** ERRORS R2-03, R2-04: an alert past its expiry cannot be turned on again without a later one, whatever its status (the
