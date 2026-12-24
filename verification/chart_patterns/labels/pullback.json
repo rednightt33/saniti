@@ -1836,7 +1836,7 @@
      "id": "p03",
      "answer": "Y",
      "pole": "ok",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1D",
      "dir": -1,
@@ -1878,7 +1878,7 @@
      "id": "p05",
      "answer": "Y",
      "pole": "ok",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1h",
      "dir": 1,
@@ -1899,7 +1899,7 @@
      "id": "p06",
      "answer": "Y",
      "pole": "ok",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "4h",
      "dir": 1,
@@ -1958,7 +1958,7 @@
      "id": "p09",
      "answer": "Y",
      "pole": "no_remark",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "4h",
      "dir": -1,
@@ -2127,7 +2127,7 @@
      "id": "p18",
      "answer": "Y",
      "pole": "ok",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "30m",
      "dir": 1,
@@ -2253,7 +2253,7 @@
      "id": "p24",
      "answer": "Y",
      "pole": "no_remark",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1h",
      "dir": 1,
@@ -2266,7 +2266,8 @@
      "corr_bars": 9,
      "corr_pole": 1.125
     }
-   ]
+   ],
+   "reader_corrected": "2026-12-24: the page's tool named a main reading with a nearer start (an id ending :ltf:near) 'box'; pole_reader is now read from the id (CP188)"
   },
   {
    "tag": "T1",
@@ -2337,7 +2338,7 @@
     {
      "id": "p04",
      "answer": "V",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1h",
      "dir": 1,
@@ -2354,7 +2355,7 @@
     {
      "id": "p05",
      "answer": "Y",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "15m",
      "dir": -1,
@@ -2456,7 +2457,7 @@
     {
      "id": "p11",
      "answer": "S",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1h",
      "dir": 1,
@@ -2507,7 +2508,7 @@
     {
      "id": "p14",
      "answer": "Y",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "1h",
      "dir": -1,
@@ -2541,7 +2542,7 @@
     {
      "id": "p16",
      "answer": "R",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "30m",
      "dir": -1,
@@ -2558,7 +2559,7 @@
     {
      "id": "p17",
      "answer": "Y",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "4h",
      "dir": -1,
@@ -2691,7 +2692,8 @@
      "pole_r2": 0.5881,
      "pole_atr": 15.2
     }
-   ]
+   ],
+   "reader_corrected": "2026-12-24: the page's tool named a main reading with a nearer start (an id ending :ltf:near) 'box'; pole_reader is now read from the id (CP188)"
   },
   {
    "tag": "T2",
@@ -2712,7 +2714,7 @@
     {
      "id": "p01",
      "answer": "Y",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "15m",
      "dir": -1,
@@ -2760,7 +2762,7 @@
     {
      "id": "p04",
      "answer": "S",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "crypto",
      "timeframe": "1h",
      "dir": -1,
@@ -2872,7 +2874,7 @@
     {
      "id": "p11",
      "answer": "V",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1h",
      "dir": 1,
@@ -3010,7 +3012,7 @@
     {
      "id": "p20",
      "answer": "R",
-     "pole_reader": "listed:box",
+     "pole_reader": "listed:main",
      "class": "stock",
      "timeframe": "1D",
      "dir": 1,
@@ -3081,7 +3083,8 @@
      "pole_di_crosses": 6,
      "pole_min_band": -0.1847
     }
-   ]
+   ],
+   "reader_corrected": "2026-12-24: the page's tool named a main reading with a nearer start (an id ending :ltf:near) 'box'; pole_reader is now read from the id (CP188)"
   }
  ],
  "cases": [

@@ -97,3 +97,10 @@ export const WAVE_CHANCE = {
   crypto: [0.8, 0.69, 0.58, 0.48, 0.39, 0.3, 0.21, 0.15, 0.08, 0.03],
   stock: [0.77, 0.64, 0.53, 0.43, 0.35, 0.27, 0.18, 0.12, 0.08, 0.04],
 } as const;
+/* The continuation's own pole reader (wave.ts poleCuts; CP185 to CP188): the form of the rule that starts the pole after the last long move against it,
+   from verification/chart_patterns/labels/pole_cut.json: the 35 poles of the box reader the user judged in the galleries P5, T1 and T2 (26 accepted, 9 refused as the whole move)
+   and the answers to gallery T3 (the cut pole right or fine on 15 of 19 pictures). Of 80 forms, read by the engine's own boxPole
+   (a cut is taken only while what is left passes the pole's checks), this one is right on 33, wrong on 1, not judged on 1;
+   the whole move alone: right on 26, wrong on 9. 6 forms score the same: the one gallery T3 showed is kept.
+   The 27 judged poles of main's reading (pole.ts, 3 refused) are not cut. */
+export const WAVE_POLE_CUT = { cutShare: 0.2, cutBars: 8, cutSize: 0.25 } as const;

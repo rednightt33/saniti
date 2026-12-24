@@ -11,18 +11,28 @@
    at least `size` of the pole's height against the pole. The pole then starts at the extreme of the LAST such episode
    (its lowest low in a pole up), and the rule is read again on the shorter pole until no episode counts.
 
-   node ... verification/chart_patterns/pole_cut_gallery.ts --out verification/chart_patterns/out/gallery_T3.html */
+   node ... verification/chart_patterns/pole_cut_gallery.ts --out verification/chart_patterns/out/gallery_T3.html
+
+   --table <answers of T3 as pasted> [--notes '{"p06":"..."}'] writes verification/chart_patterns/labels/pole_cut.json and draws nothing: for
+   every judged pole its bars under each form of the rule (FORMS: the search space, no limit), and T3's answers with
+   the old and the new pole's bars. Figures and answers only: no stock, date or price. scripts/chart_pattern_limits.py
+   derives the engine's form and floor from it (calibration.ts WAVE_POLE_CUT). */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { boxPole } from '../../apps/edge-bff/chartpatterns/src/wave.ts';
+import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { rng } from './items.ts';
 import { loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const TAG = opt('--tag', 'T3'), target = opt('--out'), SHARE = Number(opt('--share', '0.2')), BARS = Number(opt('--bars', '8')), SIZE = Number(opt('--size', '0.25')), seed = Number(opt('--seed', '3'));
-if(!target) throw new Error('pole_cut_gallery: --out <file.html>');
+const TABLE = opt('--table');
+if(!target && !TABLE) throw new Error('pole_cut_gallery: --out <file.html> or --table "<answers>"');
+const FORMS = [0.1, 0.14, 0.2, 0.25, 0.3].flatMap(sh => [5, 8, 12, 15].flatMap(b => [0, 0.15, 0.25, 0.35].map(z => [sh, b, z] as const)));
 
 export function episodes(s: Stock, d: number, a0: number, i1: number) {
   const cl = (x: number) => d * s.C[x], lo = (x: number) => d === 1 ? s.L[x] : -s.H[x], out: { a: number; end: number; size: number; lowAt: number }[] = [];
@@ -46,15 +56,42 @@ export function recut(s: Stock, d: number, i0: number, i1: number, share: number
 
 const labels = JSON.parse(fs.readFileSync(path.join(HERE, 'labels/pullback.json'), 'utf8'));
 const said = (g: string, id: string): string => { const it = labels.galleries.find((x: { tag: string }) => x.tag === g)?.items.find((x: { id: string }) => x.id === id); return g === 'P5' ? ({ ok: 'Y', very_ok: 'V', zigzag: 'Z' } as Record<string, string>)[it?.pole] ?? '' : it?.answer ?? '' };
-interface Item { g: string; id: string; set: string; tf: string; ticker: string; cls: string; dir: 1 | -1; l0: number; h1: number; t: number; start: number; said: string; s: Stock }
+interface Item { rd: string; g: string; id: string; set: string; tf: string; ticker: string; cls: string; dir: 1 | -1; l0: number; h1: number; t: number; start: number; said: string; s: Stock }
 const all: Item[] = [], stocks = new Map<string, Stock>();
 for(const g of ['P5', 'T1', 'T2']) for(const it of JSON.parse(fs.readFileSync(path.join(OUT, 'pullback_gallery', `key-${g}.json`), 'utf8')).items){
   const k = it.set + '|' + it.ticker, s = stocks.get(k) ?? stocks.set(k, loadFrom(path.join(HERE, 'datasets', it.set), it.ticker)).get(k)!;
-  all.push({ g, id: it.id, set: it.set, tf: it.timeframe, ticker: it.ticker, cls: it.class, dir: it.dir, l0: it.pole_start, h1: it.pole_end, t: it.cut, start: recut(s, it.dir, it.pole_start, it.pole_end, SHARE, BARS, SIZE), said: said(g, it.id), s });
+  all.push({ rd: String(it.engine_id).includes(':ltf') ? 'main' : 'box', g, id: it.id, set: it.set, tf: it.timeframe, ticker: it.ticker, cls: it.class, dir: it.dir, l0: it.pole_start, h1: it.pole_end, t: it.cut, start: recut(s, it.dir, it.pole_start, it.pole_end, SHARE, BARS, SIZE), said: said(g, it.id), s });
 }
 const moved = all.filter(q => q.start !== q.l0 && q.said && q.said !== 'R'), r = rng(seed);
 for(let k = moved.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [moved[k], moved[j]] = [moved[j], moved[k]] }
 
+if(TABLE){
+  /* the pole the ENGINE reads on each judged top, per form: wave.ts boxPole itself (its checks decide whether a cut
+     pole still is a pole), on the engine's own average range */
+  const ans = Object.fromEntries(TABLE.trim().split(/\s+/).slice(1).map(x => x.split('=')));
+  const neg = (a: number[]) => Float64Array.from(a, x => -x), envs = new Map<Stock, { atr: (number | null)[]; up: unknown; down: unknown }>();
+  const envOf = (s: Stock) => envs.get(s) ?? envs.set(s, { atr: F.atr({ T: s.T, O: s.O, H: s.H, L: s.L, C: s.C, V: s.V }, { length: FLAG_V0.atrLength }).atr as (number | null)[],
+    up: { d: 1, hi: Float64Array.from(s.H), lo: Float64Array.from(s.L), cl: Float64Array.from(s.C), op: Float64Array.from(s.O) }, down: { d: -1, hi: neg(s.L), lo: neg(s.H), cl: neg(s.C), op: neg(s.O) } }).get(s)!;
+  const engineBars = (q: Item, f: readonly [number, number, number]) => {
+    const e = envOf(q.s), v = (q.dir === 1 ? e.up : e.down) as { hi: Float64Array }, box = { ...FLAG_V0.wave.box, cut: f[0] > 0 ? 1 : 0, cutShare: f[0], cutBars: f[1], cutSize: f[2] };
+    const p = boxPole({ n: q.s.C.length, config: { ...FLAG_V0, wave: { ...FLAG_V0.wave, box } }, atr: e.atr, key: () => null } as never, v as never, { index: q.h1, price: v.hi[q.h1] });
+    return 'refused' in p ? null : q.h1 - p.l0.index;
+  };
+  const judged = all.filter(q => q.said && q.said !== 'R'), OFF = [0, 1, 0] as const;
+  const doc = {
+    about: "The continuation's own pole reader (EXEC-CHART-PATTERNS CP185 to CP188): the poles the user judged in the galleries P5, T1 and T2 (answer: Y fine, V very fine, Z zigzag, S start or end misplaced, N no pole; reader: box, the whole move since the price was last above the pole's top, or main, the flags' pole of pole.ts, which the cut does not touch). For each form of the rule cutShare|cutBars|cutSize (wave.ts poleCuts: an episode against the pole counts when it lasts at least cutShare of the pole's bars and at least cutBars bars and its closes fall at least cutSize of the pole's height; the pole starts at the lowest low of the last such episode, read again on the shorter pole), engine_bars holds the bars of the pole the engine's own boxPole reads on that top (the cut taken only while what is left passes the pole's checks); engine_whole_bars the same with the cut off. box_checks: the pole's checks of the Strict profile the table was read with (the limits script refuses the table when the answers give others). t3: the answers to gallery T3, which showed the whole move (grey) and the pole of the form t3_form cut to the end without the pole's checks (red, new_bars): B the new pole is right, L the old one, K both fine, S both wrong, R unsure. Figures and answers only: no stock, date or price. Written by verification/chart_patterns/pole_cut_gallery.ts --table; scripts/chart_pattern_limits.py derives calibration.ts WAVE_POLE_CUT from it.",
+    box_checks: { minPoleAtr: FLAG_V0.wave.box.minPoleAtr, maxPriorMove: FLAG_V0.wave.box.maxPriorMove, maxPoleBars: FLAG_V0.wave.box.maxPoleBars },
+    forms: FORMS.map(f => f.join('|')), t3_form: [SHARE, BARS, SIZE].join('|'), t3_notes: JSON.parse(opt('--notes', '{}')), t3_as_pasted: TABLE.trim(),
+    poles: judged.map(q => ({ from: q.g, id: q.id, reader: q.rd, answer: q.said, pole_bars: q.h1 - q.l0, ...(q.rd === 'box' ? { engine_whole_bars: engineBars(q, OFF), engine_bars: FORMS.map(f => engineBars(q, f)) } : {}) })),
+    t3: moved.map((q, i) => ({ id: 'p' + String(i + 1).padStart(2, '0'), from: q.g, from_id: q.id, reader: q.rd, earlier_answer: q.said, answer: ans['p' + String(i + 1).padStart(2, '0')], pole_bars: q.h1 - q.l0, new_bars: q.h1 - q.start })),
+  };
+  if(doc.t3.some(x => !x.answer)) throw new Error('pole_cut_gallery: an answer of T3 is missing');
+  const off = doc.poles.filter(p => p.reader === 'box' && p.engine_whole_bars !== p.pole_bars);
+  if(off.length) throw new Error('pole_cut_gallery: with the cut off the engine reads another pole than the gallery showed on ' + off.map(p => p.from + ' ' + p.id).join(', '));
+  fs.writeFileSync(path.join(HERE, 'labels/pole_cut.json'), JSON.stringify(doc).replace(/\{"from"/g, '\n {"from"').replace(/\{"id"/g, '\n {"id"') + '\n');
+  console.log(JSON.stringify({ table: 'labels/pole_cut.json', poles: doc.poles.length, box: doc.poles.filter(p => p.reader === 'box').length, forms: FORMS.length, t3: doc.t3.length }));
+  process.exit(0);
+}
 function draw(q: Item): string {
   const s = q.s, W = 680, H = 400, padL = 8, padR = 30, padT = 30, padB = 10, last = q.t, i0 = Math.max(0, q.l0 - Math.max(12, Math.round((q.t - q.l0) * 0.12))), slots = last - i0 + 1;
   let lo = Infinity, hi = -Infinity; for(let i = i0; i <= last; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) }

@@ -64,7 +64,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 /* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
-const BOXA = { on: 1, closeTop: 1, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35 };
+const BOXA = { on: 1, closeTop: 1, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35, cut: 0, cutShare: 0.2, cutBars: 8, cutSize: 0.25 };
 const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
 const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
 test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {
@@ -226,4 +226,31 @@ test('inside the pause the fingerprint states how far the close is below the pol
   assert.ok(seen >= 5);
   /* once it has broken out there is no chance left to state */
   assert.equal(p0.fingerprint.chance_goes_on, null); assert.equal(p0.fingerprint.price_below_pole_end, null);
+});
+
+test('type A: the pole starts after the last long move against it inside the whole move, while what is left still is a pole (wave.box.cut, CP188)', () => {
+  /* a rise from 100 to 120, a fall of 10 bars back to 108, then a rise of 12 bars to 140: the whole move is 100 to 140
+     with a long move against it inside; then a box between 133 and 139 for 32 bars and a close above it */
+  const closes = path(100, [[120, 10], [108, 10], [140, 12], ...zig(133, 139, 8, 4), [150, 6]]), B = fromCloses(closes);
+  const poleOf = (cfg: PatternConfig, bars = B) => { const r = scanPatterns(bars, cfg), f = confirmed(r).filter(p => p.type === (bars === B ? 'continuation_up' : 'continuation_down') && !p.id.includes(':ltf'));
+    assert.equal(f.length, 1, show(r)); return { start: f[0].anchors.find(a => a.role === 'pole_start')!.index, end: f[0].anchors.find(a => a.role === 'pole_end')!.index, fp: f[0].fingerprint as Record<string, number> } };
+  const cut = (k: Partial<typeof BOXA>): PatternConfig => ({ ...A_ON, wave: { ...A_ON.wave, box: { ...BOXA, cut: 1, ...k } } });
+  const whole = poleOf(A_ON), short = poleOf(cut({}));
+  assert.ok(whole.start <= 30, `off, the pole is the whole move: it starts at ${whole.start}`);
+  assert.equal(short.end, whole.end);
+  assert.equal(short.start, 49, 'on, the pole starts at the low the fall ends at (bars 0 to 29 flat, 10 up, 10 down)');
+  assert.equal(short.fp.pole_bars, 12); assert.equal(short.fp.pole_whole_bars, whole.fp.pole_bars);
+  /* a move against too short (15 bars from the close at 120 to the close back above it, against cutBars 16), or too small (12 of a pole of 40 against cutSize 0.5), is no cut */
+  assert.equal(poleOf(cut({ cutBars: 16 })).start, whole.start);
+  assert.equal(poleOf(cut({ cutSize: 0.5 })).start, whole.start);
+  /* what is left has to be a pole by the pole's own checks: with the floor between the two poles' sizes in average ranges, the cut pole is too small */
+  const left = short.fp.pole_atr, tall = cut({ minPoleAtr: (left + whole.fp.pole_atr) / 2 });
+  assert.ok(left < whole.fp.pole_atr, `${left} ${whole.fp.pole_atr}`);
+  assert.equal(poleOf(tall).start, whole.start, 'a cut pole under box.minPoleAtr stays whole');
+  /* the profiles hold it off (CP188) and carry the form the answers give */
+  for(const P of [FLAG_V0, FLAG_V0_LOOSE]){ assert.equal(P.wave.box.cut, 0); assert.ok(P.wave.box.cutShare > 0 && P.wave.box.cutBars >= 1 && P.wave.box.cutSize > 0) }
+  /* the same on a fall (the mirror) and at every cut of the bars (only bars up to the pole's top are read) */
+  assert.equal(poleOf(cut({}), mirror(B, 300)).start, 49);
+  const full = scanPatterns(B, cut({}));
+  for(let t = 60; t < B.C.length; t += 3) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), cut({})), t), knownBy(full, t), `cut ${t}`);
 });

@@ -407,6 +407,50 @@ def chance_block(doc, strict_min_reach):
     return lines + ['} as const;']
 
 
+POLE_CUT_P = ROOT / 'verification/chart_patterns/labels/pole_cut.json'
+POLE_FINE, POLE_REFUSED, CUT_FINE, CUT_REFUSED = {'Y', 'V'}, {'Z', 'S', 'N'}, {'B', 'K'}, {'L', 'S'}
+
+
+def pole_cut_block(doc, strict_box):
+    """the form of the continuation's own pole reader (wave.ts poleCuts; CP185 to CP188). Every form of the table is
+    scored on the poles of the box reader the user judged: a pole the form leaves whole is right when the user accepted
+    the whole move and wrong when they refused it; a pole it cuts to the one gallery T3 showed is right when the user
+    called that pole right or fine there and wrong otherwise; a pole cut elsewhere is unknown. The form with the most
+    right minus wrong wins; among equals the fewest unknown, then the form T3 showed (its poles are the ones judged)."""
+    if doc['box_checks'] != strict_box:
+        raise SystemExit(f"chart_pattern_limits: the table of {POLE_CUT_P.relative_to(ROOT)} was read with the pole's checks {doc['box_checks']}, the answers now give {strict_box}: "
+                         'write it again (verification/chart_patterns/pole_cut_gallery.ts --table "<the answers of T3>"; CHART_PATTERNS.md section 6)')
+    odd = sorted({p['answer'] for p in doc['poles']} - POLE_FINE - POLE_REFUSED) + sorted({t['answer'] for t in doc['t3']} - CUT_FINE - CUT_REFUSED - {'R'})
+    if odd:
+        raise SystemExit(f'chart_pattern_limits: {POLE_CUT_P.relative_to(ROOT)} holds answer {", ".join(odd)}, which no set of the pole reader holds')
+    shown = {(t['from'], t['from_id']): t for t in doc['t3']}
+    box = [p for p in doc['poles'] if p['reader'] == 'box']
+
+    def score(k):
+        right = wrong = unknown = 0
+        for p in box:
+            bars, t = p['engine_bars'][k], shown.get((p['from'], p['id']))
+            if bars == p['pole_bars']:
+                right, wrong = right + (p['answer'] in POLE_FINE), wrong + (p['answer'] in POLE_REFUSED)
+            elif t and bars == t['new_bars'] and t['answer'] != 'R':
+                right, wrong = right + (t['answer'] in CUT_FINE), wrong + (t['answer'] in CUT_REFUSED)
+            else:
+                unknown += 1
+        return right, wrong, unknown
+    scores = [score(k) for k in range(len(doc['forms']))]
+    best = max(range(len(scores)), key=lambda k: (scores[k][0] - scores[k][1], -scores[k][2], doc['forms'][k] == doc['t3_form'], -k))
+    share, bars, size = doc['forms'][best].split('|')
+    whole = (sum(p['answer'] in POLE_FINE for p in box), sum(p['answer'] in POLE_REFUSED for p in box))
+    main = [p for p in doc['poles'] if p['reader'] == 'main']
+    return ["/* The continuation's own pole reader (wave.ts poleCuts; CP185 to CP188): the form of the rule that starts the pole after the last long move against it,",
+            f"   from {POLE_CUT_P.relative_to(ROOT)}: the {len(box)} poles of the box reader the user judged in the galleries P5, T1 and T2 ({whole[0]} accepted, {whole[1]} refused as the whole move)",
+            f"   and the answers to gallery T3 (the cut pole right or fine on {sum(t['answer'] in CUT_FINE for t in doc['t3'])} of {len(doc['t3'])} pictures). Of {len(doc['forms'])} forms, read by the engine's own boxPole",
+            f"   (a cut is taken only while what is left passes the pole's checks), this one is right on {scores[best][0]}, wrong on {scores[best][1]}, not judged on {scores[best][2]};",
+            f"   the whole move alone: right on {whole[0]}, wrong on {whole[1]}. {sum(1 for k in scores if k[0] - k[1] == scores[best][0] - scores[best][1] and k[2] == scores[best][2])} forms score the same: the one gallery T3 showed is kept.",
+            f"   The {len(main)} judged poles of main's reading (pole.ts, {sum(p['answer'] in POLE_REFUSED for p in main)} refused) are not cut. */",
+            f'export const WAVE_POLE_CUT = {{ cutShare: {float(share)}, cutBars: {int(bars)}, cutSize: {float(size)} }} as const;']
+
+
 def pullback_items(doc):
     """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases. A
     gallery marked `held` (with the reason and the register row that releases it) sets no limit yet"""
@@ -499,7 +543,7 @@ def tidy_max(items):
     return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
 
 
-def render(items, witems=None, aitems=None, pitems=None, outcomes=None):
+def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut=None):
     known(items, 'double and triple')
     odd = sorted({i['via'] for i in items if i.get('via')} - VIA)
     if odd:
@@ -555,6 +599,9 @@ def render(items, witems=None, aitems=None, pitems=None, outcomes=None):
                        pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
         if outcomes is not None:
             lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]))
+    if pole_cut is not None and aitems is not None:
+        strict = next(x for x in lines if x.startswith('  strict: { minBoxBars'))
+        lines += pole_cut_block(pole_cut, {k: (int if k == 'maxPoleBars' else float)(re.search(k + r': ([0-9.]+)', strict).group(1)) for k in ('minPoleAtr', 'maxPriorMove', 'maxPoleBars')})
     return '\n'.join(lines) + '\n'
 
 
@@ -563,7 +610,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()))
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()), json.loads(POLE_CUT_P.read_text()))
     if a.write:
         OUT.write_text(text)
         print(text)
