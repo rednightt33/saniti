@@ -47401,6 +47401,2169 @@
     "482be09ed"
    ],
    "evidence": "CHART_INTERACTIONS.md C14"
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F1",
+   "title": "Terminal: with drawings on the chart, every pointer move copies the whole candle series many times",
+   "finding": "agents_20261224-all-r1 A1-F1 [major] [none] Terminal: with drawings on the chart, every pointer move copies the whole candle series many times Terminal, ANTM (13 drawings in the user's layout), 5M/15M; hover or drag. 30 pointer moves: candle.data() called 435 times on 15M (6,103 candles), 745 on 5M (7,493). One 40-step drag on the 15m chart of a 4-chart grid: 10,710 calls. 4x, 40 hover moves on 5M: long tasks 2.3-5.4 s, longest 578-806 ms. Drag on 15M: 1.5-2.6 s, longest 460-537 ms. Full speed: hover block 112-140 ms; 4-grid drag of the 15m chart: 36 long tasks, 2.4 s. Cause proven by keeping one copy in the page (no file change): hover 0.36-0.62 s (longest about 100 ms), drag 82-232 ms, grid drag 0 long tasks, full-speed hover 0. ASII (no drawings) 5M at 4x: 0 data() calls, 0.3 s, longest 64-82 ms. Should be: PAGE_PERFORMANCE section 1 Terminal row (no frame over 33.4 ms; recorded 15M drag longest 66.6 ms, measured without this case). Cause: apps/edge-bff/terminal/src/app/drawings.ts:252 (also 705, 1013) builds DrawingManager without the library's `bars` option (lightweight-charts-drawing 0.6.2 index.d.ts:375); its default copies series.data() and maps every candle on each call. Evidence: a1/cnt.py, memo.py, dragm.py, grid3.py, nodraw.py, hov.py.",
+   "errors": [
+    "M1109"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1109",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1109, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F2",
+   "title": "Entering or leaving a Terminal tab re-lays out every kept page, hidden ones too",
+   "finding": "agents_20261224-all-r1 A1-F2 [minor] [none] Entering or leaving a Terminal tab re-lays out every kept page, hidden ones too Shell with tabs Alerts, ANTM, Screener, Corporate Actions, Pattern Scan, all loaded; click a tab. The Terminal hides the left menu, so all kept frames change 1384 <-> 1440 px and each hidden page refits its table (trace: Corporate Actions about 100 ms of forced layout, then Pattern Scan, Screener). To the Terminal 115-131 ms (5 of 5), Terminal to Screener 101-106 ms (5 of 5); other switches 18-39 ms. 4x: 521-616 and 475-577 ms (3 of 3). Should be: <=100 ms (budget row \"switch to a page kept in a workspace tab\", recorded 18-32 ms). Where: shell .ws-frame 100% width (static/index.html:11374, 11440-11457); corp_actions/src/app.ts:594-596, pattern_scan/src/table.ts:298 refit while hidden. Evidence: a1/tabs2.py, w.py, tabs4.py, tabs5.py.",
+   "errors": [
+    "M1109"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1109",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1109, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F3",
+   "title": "Corporate Actions: sort and first drawing hold the page",
+   "finding": "agents_20261224-all-r1 A1-F3 [minor] [none] Corporate Actions: sort and first drawing hold the page 3M (126 rows) sort by Value, Ticker, Key date: 119-225 ms (long task 94-189), 9 of 9 over 100 ms. All (200 rows shown): 203-325 ms. Period to All: 419 ms, 349 ms task (budget 250). Opening: longest task 140-158 ms (3 of 3), 4x 836-980 ms (3 of 3); PAGE_PERFORMANCE section 5 expects 51-74 ms. Cause: corp_actions/src/app.ts renderTable (:282) and even()/fitRows (:192-230): forced layouts that read every row. Evidence: a1/ca3.py, ca4.py, t.py.",
+   "errors": [
+    "M1109"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1109",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1109, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F4",
+   "title": "Terminal timeframe switch holds the page about 0.4 s",
+   "finding": "agents_20261224-all-r1 A1-F4 [minor] [none; partly known] Terminal timeframe switch holds the page about 0.4 s Longest block, full speed: to 5M 390-447 ms (ANTM and ASII), to 1H 211-386, to 15M 201-345. Recorded after ERRORS M1012: 116-172 ms (on AALI). Open item \"Flow indicators computed on the page\" names about 50 ms. A profile shows the flow computation (156 ms self) and garbage collection (444 ms); I did not split the rest. Evidence: a1/tf.py, tfp.py, tfm2.py, tfa.py.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "PAGE_PERFORMANCE.md section 5, \"The Terminal's Flow indicators are computed on the page\"",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F5",
+   "title": "Alerts: the \"Broker data to <date>\" pill never shows; a 404 on every opening",
+   "finding": "agents_20261224-all-r1 A1-F5 [minor] [none] Alerts: the \"Broker data to <date>\" pill never shows; a 404 on every opening /alerts: GET /api/terminal/v1/state answers 404 (every opening, 3+ times). alerts/src/api.ts:63 asks it, app.ts:91-92 swallows the failure, :113 then draws no pill. edge-bff's GET allow-list TERMINAL_ROUTES (app/main.py:94-97) has no `state`, though terminal-api serves it (terminal-api/app/main.py:976). Should be: the pill with the broker data date that Flow alerts read. Evidence: a1/h2.py.",
+   "errors": [
+    "M1106"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1106",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1106, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A1-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Kecepatan semua halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A1-F6",
+   "title": "Pattern Scan: scrolling the list drops frames",
+   "finding": "agents_20261224-all-r1 A1-F6 [minor] [none] Pattern Scan: scrolling the list drops frames 8,291 rows, windowed; median frame while scrolling 31-42 ms (4 runs), long tasks 50-109 ms. Broker P&L's table in the same browser: 17 ms median. Likely cause: every scroll frame rewrites the whole tbody (pattern_scan/src/table.ts; minified w: A.innerHTML=...). Evidence: a1/ps2.py.",
+   "errors": [
+    "M1109"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1109",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1109, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F1",
+   "title": "Ticker search: a full ticker plus Enter opens another stock",
+   "finding": "agents_20261224-all-r1 A2-F1 [major] [none] Ticker search: a full ticker plus Enter opens another stock 1440, search dialog (same one as +). Type BUMI, Enter: BBSS opens. BANK: AGRO. MEGA: DKFT. RANS: ABDA. Each reproduced; counted 95 of 975 instruments whose exact ticker is not the first row. Exact ticker should be first. Evidence s13, s15_BUMI.png, s15_BANK.png, s14a.py. Cause app/search.ts:44 matches ticker+name+... with no ranking; Enter takes the first row.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F2",
+   "title": "Phone: price legend covers the whole chart and cannot be folded",
+   "finding": "agents_20261224-all-r1 A2-F2 [major] [KS-08] Phone: price legend covers the whole chart and cannot be folded 390x844 touch, stored layout. Seven legend rows run from y=96 to 735 although the price pane ends at y=400: over price, both indicator panes and date axis. \"Hide indicator names\" sits at y=743-765 under the Flow Timeline (top 743); tap hits \"flow-title\" and times out. Legend must stay in its pane and the button be reachable. s33_390.png, s35.py. app/indicators.ts:866 appends the button at the legend's end.",
+   "errors": [
+    "M1103"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1103",
+   "runs_on": "branch",
+   "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1103, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F3",
+   "title": "Return mode: hand-set price axis is saved but not restored",
+   "finding": "agents_20261224-all-r1 A2-F3 [minor] [none] Return mode: hand-set price axis is saved but not restored 1440, BBCA 1D (also ANTM). Return, zoom, drag the price axis: range 6.19..50.43 (stored p, m:\"r\"). Reload: auto-fit, -3.08..59.7. Dates come back; Price mode restores the axis. M1094 says the axis is kept in its unit. s49.py, s8.py. Cause app/keptView.ts passes raw prices (ctx.ohlc) to axisOf, and data/viewKeep.ts:48 drops a percent range no price overlaps.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F4",
+   "title": "Broker Inventory legend shows a reversed period",
+   "finding": "agents_20261224-all-r1 A2-F4 [minor] [KS-21] Broker Inventory legend shows a reversed period XKGS: \"from 22 Sep 2026, to 09 Jun 2026\". RANS: \"from 10 Jul 2026, to 09 Jun 2026\" (picked period ends before the first broker day). Should say the picked period, or only that it ends before the data. s46_rans.png, s9_xkgs.png. app/flowIndicators.ts:1081 clamps start even when end is earlier (the Loaders box already guards this).",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F5",
+   "title": "Vertical lines outside the view leave their date pills on the date axis",
+   "finding": "agents_20261224-all-r1 A2-F5 [minor] [KS-04] Vertical lines outside the view leave their date pills on the date axis 1440 and 390, ANTM default view: black \"16 Jan '19\" sits over Jan 2026; other positions show \"25 Sep '26\" or \"15 Oct '26\" at an edge where that date is not, two overlapping. On 390 the axis shows only these wrong pills. A line out of view should have no pill (as D30's pills). s1.png, s22_all.png, s37_zoom.png. Cause: the library's vertical line has showTime on; app/drawings.ts does not gate it by view.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F6",
+   "title": "Chart pattern \"Target\" pill cut by the price axis",
+   "finding": "agents_20261224-all-r1 A2-F6 [minor] [KS-04] Chart pattern \"Target\" pill cut by the price axis BBCA 1D default view 1440 (and BBRI 1152): the pill's right side is cut at the plot edge. Names are kept whole (M960); Target should be too. s51_bbca.png, s37_switch.png, ../cut_terminal_1152.png. app/cpDraw.ts:188 has no horizontal limit on tx.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F7",
+   "title": "Two-chart grid: an indicator pane loses its name, values run into the axis",
+   "finding": "agents_20261224-all-r1 A2-F7 [minor] [KS-01] Two-chart grid: an indicator pane loses its name, values run into the axis 1440, 2 charts, EDGE Extract pane: name width 0; values 619 px in a 492 px row (plot 502), \"BULL 0\" clipped under the axis labels. s27_grid.png, s27_leg.png, s28.py. styles/terminal.css:1189 lets .ind-k shrink to nothing.",
+   "errors": [
+    "M1103"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1103",
+   "runs_on": "branch",
+   "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1103, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F8",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F8",
+   "title": "Kept view is a candle count, so it reopens differently after a panel is opened",
+   "finding": "agents_20261224-all-r1 A2-F8 [minor] [none] Kept view is a candle count, so it reopens differently after a panel is opened 1440, zoom, then open Statistics: 52 candles (from 2 Jul). Reload: 68 candles (from 9 Jun), narrower. Reproduced twice (s6.py, s50.py). app/keptView.ts look() watches candle width, edge and axis, not the plot width, so the stored count stays stale.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F9",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F9",
+   "title": "Phone: \"Delayed 10 min · updated HH:MM WIB\" drawn over the date axis labels",
+   "finding": "agents_20261224-all-r1 A2-F9 [minor] [KS-08] Phone: \"Delayed 10 min · updated HH:MM WIB\" drawn over the date axis labels 390. s34_note.png, s34_reload.png. app/liveBar.ts places it from the bottom.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A2-F10",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A2-F10",
+   "title": "Search shows \"Undefined\" as the sector of indices (IHSG, IDXSMCCOM). s31_ihsg.png",
+   "finding": "agents_20261224-all-r1 A2-F10 [nit] [none] Search shows \"Undefined\" as the sector of indices (IHSG, IDXSMCCOM). s31_ihsg.png.",
+   "errors": [
+    "M1108"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1108",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1108, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F1",
+   "title": "known M450 (open): Broker inventory window shows wrong Avg buy, vs close and net lots across a split or rights issue",
+   "finding": "agents_20261224-all-r1 A3-F1 [major] [KS-19] known M450 (open): Broker inventory window shows wrong Avg buy, vs close and net lots across a split or rights issue. State/steps: ?s=RDTX (split 1:20), open the Broker inventory window, default All history, Regular. Opened twice. What happens: close 555; IF Avg buy 9,275, vs close -94.0%, Net -35.4K lots; XL 2,105, -73.6%. Stored broker rows before 2026-11-10 are pre-split (VWAP 12,000-12,750 against adjusted close 601-640). Should be: on one basis (lots x20 before 11-10) IF is -712K lots, Avg buy 486, vs close about +14% (opposite sign). COCO (rights) also shows it: raw VWAP 381 against close 77.9 on 2025-09-25. The window gives no warning. M450 is open; the Backtest corrects this basis (EXEC P9), the Terminal does not. Evidence: a3/win.py secs=inv; a3/win_inv_RDTX.png, a3/win_inv_COCO.png.",
+   "errors": [
+    "M450"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "ERRORS_AND_SOLUTIONS.md M450; EXEC.md register UD619",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F2",
+   "title": "A future dividend is drawn on the last candle",
+   "finding": "agents_20261224-all-r1 A3-F2 [major] [KS-21] A future dividend is drawn on the last candle. Steps: ?s=BBRI, D, hover the rightmost \"D\". Reproduced twice. What happens: the dividend with ex date 04 January 2027 (Rp 140) sits under the 23 Dec 2026 candle (marker x 1295, candle x 1293); the guide line goes to that candle. It reads as an event of 23 Dec. Should be: not on a past candle (place it in the future space, or mark it upcoming). Cause: data/timeframe.ts:80 (candleOf returns the last candle for later dates); data/live.ts:559, 642-646 (no future filter). Evidence: a3/ev.py; a3/ev_BBRI.png, a3/ev_BBRI2.png.",
+   "errors": [
+    "M1098"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1098",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1098, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F3",
+   "title": "Statistics, Seasonality \"Monthly\" on a weekly chart is not calendar-month return",
+   "finding": "agents_20261224-all-r1 A3-F3 [major] [KS-21] Statistics, Seasonality \"Monthly\" on a weekly chart is not calendar-month return. Steps: ?s=BBRI, open Statistics on D, then on W. Reproduced twice. What happens (D vs W): SEP -3.54% vs -9.02%; OCT -4.39% vs -0.62%; JUL +5.28% vs +7.04%; AUG +8.04% vs +9.90%; MAR -14.83% vs -15.09% (period 23 Jun 2025 to 23 Dec 2026). The raw prices reproduce both. Should be: the same calendar-month returns (or say it is by week start). Cause: app/stats.ts:178 and 268 (a weekly candle's month is its first day's month). Evidence: a3/seasD.py, a3/seas.py; a3/seas_D.png, a3/seas_W.png.",
+   "errors": [
+    "M1098"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1098",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1098, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F4",
+   "title": "known D22 / M668: PRDA split 1:5 (ex 18 Dec 2026) is not applied to price history. The chart shows 3,060 (17 Dec) then 710/590 (18 Dec), about -81%, with no warning; brok",
+   "finding": "agents_20261224-all-r1 A3-F4 [major] [KS-19] known D22 / M668: PRDA split 1:5 (ex 18 Dec 2026) is not applied to price history. The chart shows 3,060 (17 Dec) then 710/590 (18 Dec), about -81%, with no warning; broker prices on 16-17 Dec are already post-split (about 615). The database is still unadjusted. Evidence: a3/full.py, a3/s_PRDA_D.png.",
+   "errors": [
+    "M668"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD614",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F5",
+   "title": "Seasonality shows \"+0.0%\" for months with no data",
+   "finding": "agents_20261224-all-r1 A3-F5 [minor] [KS-14] Seasonality shows \"+0.0%\" for months with no data. ?s=BBRI, D, Statistics, view 05 Mar to 23 Dec 2026: JAN +0.0% and FEB +0.0%, tooltip \"no data in range\". Should show a dash. Cause app/stats.ts:284 (also \"0.0 bp\" for bonds). Evidence a3/stats.py tag=BBRI_D; a3/stats_BBRI_D.png.",
+   "errors": [
+    "M1098"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1098",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1098, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F6",
+   "title": "\"Delayed 10 min · updated HH:MM WIB\" shows the page's load time, not the data's time",
+   "finding": "agents_20261224-all-r1 A3-F6 [minor] [KS-21] \"Delayed 10 min · updated HH:MM WIB\" shows the page's load time, not the data's time. On 24 Dec (no session, last candle 23 Dec) every opening showed the minute it was opened (23:39 ... 23:56, 00:03), while the stream snapshot's BBRI bar is closed and dated 23 Dec. A reader takes the data as current. Cause data/liveFeed.ts:369-371 (changedAt is set on the first snapshot too), data/liveCandles.ts:108-121. EXEC SY14 decided the wording, not this time source. Evidence a3/live.py.",
+   "errors": [
+    "M1098"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1098",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1098, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A3-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: angka, peristiwa dan statistik",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A3-F7",
+   "title": "On a weekly chart the Statistics tooltips still say \"20-session annualized\" and \"20-day average\" (also \"sessions\" for median, mean, count), while the headings say week. E",
+   "finding": "agents_20261224-all-r1 A3-F7 [nit] [KS-21] On a weekly chart the Statistics tooltips still say \"20-session annualized\" and \"20-day average\" (also \"sessions\" for median, mean, count), while the headings say week. Evidence a3/stats.py tag=BBRI_W; a3/stats_BBRI_W.png. Cause app/stats.ts.",
+   "errors": [
+    "M1098"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1098",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1098, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F1",
+   "title": "\"Net buy (cumulative)\" flattens every Broker Inventory FL52 line",
+   "finding": "agents_20261224-all-r1 A4-F1 [major] [none] \"Net buy (cumulative)\" flattens every Broker Inventory FL52 line BBRI and TLKM, 1D, 1440. Add FL52 and Net buy (either order). Both use the price pane's right axis, one in lots, one in rupiah. FL52's five lines alone span 128, 37, 166, 321, 180 px; with Net buy added all five span 0 px. The box still shows +10.7M to -20.6M, but the lines look as if no broker moved. Each unit needs its own scale. Cause app/indicators.ts:1661 and :1072 (flowIndicators.ts:622). a4/flat2.py, two.png, two2.png.",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F2",
+   "title": "FL52 box \"5D\" on intraday charts is one session",
+   "finding": "agents_20261224-all-r1 A4-F2 [major] [KS-21] FL52 box \"5D\" on intraday charts is one session BBRI, start 2026-09-01. Column \"5D\", tip \"Change over the last 5 days\". 1D: YU -2.4M, AZ +16.5K. 1h: YU -452.6K, AZ -39.9K (sign flips). The 1h figures are exactly the one-day net of 23 Dec in the raw rows (YU -452,605; AZ -39,863); five sessions 17-23 Dec give YU -2,424,387. 1h counts 5 candles back. Cause flowIndicators.ts:564-567 (counts candles), label :286 and :584. 4h/15m/5m not run. a4/fd5.py, fd5_1h.png, nb.py.",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F3",
+   "title": "Loaders FL51 on IHSG compares an all-stock share price with index points",
+   "finding": "agents_20261224-all-r1 A4-F3 [major] [KS-21] Loaders FL51 on IHSG compares an all-stock share price with index points Add FL51 on IHSG (IHSG 5,189.21). Box: XL +909.8M, avg buy 294.55, vs price +1,661.8%; KI 257.71 +1,913.6%; PP 81.54 +6,264.1%; cost lines at those levels. DB: 294.545 is XL's value/lots over all stocks, meaningless against the index. Hide on the index, or drop those columns and lines. Cause: FL51 is missing from SINGLE_SECURITY, flowIndicators.ts:79-82. Two clean openings. a4/ih.py, ih_ihsg.png, ih2.py.",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F4",
+   "title": "Phone 390: pane legends lose the indicator name",
+   "finding": "agents_20261224-all-r1 A4-F4 [major] [KS-01] Phone 390: pane legends lose the indicator name Name visible width 0 px for MACD, RSI, ATR, OBV, Stochastic, FL28, EDGE Extract, FL46, SMI MTF (FL14 74 of 437, FL55 74 of 142). Values run past the screen (right edge: MACD 387, SMI 517, Extract 745) and over axis labels; buttons sit on the axis. Panes show bare numbers. Cause styles/terminal.css:1824 (max-width:none) plus :1634 (name min-width:0); the narrow shortening rules :1612-1626 apply only to rows with a Filters button. Twice. a4/ph.py, ph2.py, ph_long.png, ph2.png.",
+   "errors": [
+    "M1103"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1103",
+   "runs_on": "branch",
+   "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1103, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F5",
+   "title": "Phone 390: the saved 9-indicator layout buries the chart under legends",
+   "finding": "agents_20261224-all-r1 A4-F5 [major] [KS-08] Phone 390: the saved 9-indicator layout buries the chart under legends BBRI. Price-pane rows run from y=96 to y=735; the price pane ends at y=400. They cover the price chart and both sub panes, text over text; taps at y=200/300/450/600 land on legend rows, so the chart cannot be panned there. Fold button: y=743-765, over the Flow Timeline. Twice. a4/ph.py, ph2.py, ph_owner.png.",
+   "errors": [
+    "M1103"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1103",
+   "runs_on": "branch",
+   "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1103, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F6",
+   "title": "\"Net buy (cumulative)\" changes with the timeframe and does not say from when",
+   "finding": "agents_20261224-all-r1 A4-F6 [major] [KS-21] \"Net buy (cumulative)\" changes with the timeframe and does not say from when BBRI: 1D (chart from 2018-01-02) DX Rp 5.4T, AK -12.8T, YU -1T; 1h (from 2023-01-02) DX Rp 1.7T, AK -12.2T, YU -1.5T; same title. Raw sums match each start (DX 5,400.5bn vs 1,686.2bn), so only the label is missing. a4/drive.py, nb.py.",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F7",
+   "title": "A start date before the chart's first candle is shown but not used",
+   "finding": "agents_20261224-all-r1 A4-F7 [minor] [KS-21] A start date before the chart's first candle is shown but not used Type 1990 (or 2017) as start: title says \"from 04 Jan 2016\" (or \"02 Jan 2017\"), values start 2018-01-02; the FL52 box head says \"from 02 Jan 2018\" under that legend. BBRI CS net from 2016 is 5,003,463 lots; shown is the 2018 figure, 2.1M. Same path for FL18/19/20/44/45/51/52. Cause flowIndicators.ts:1079-1082 clamps to the first broker day, not the first candle. a4/d2.py, d3.py, fl52_2017.png.",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F8",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F8",
+   "title": "known M328 (see M256): RVOL \"Include Current Bar\" (off) and \"Reference Method\" change nothing",
+   "finding": "agents_20261224-all-r1 A4-F8 [minor] [none] known M328 (see M256): RVOL \"Include Current Bar\" (off) and \"Reference Method\" change nothing The current bar is included (BBRI 0.7441; prior bars only would be 0.7372). calc/indicators.ts:553.",
+   "errors": [
+    "M328"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "ERRORS_AND_SOLUTIONS.md M328",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A4-F9",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: indikator",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A4-F9",
+   "title": "Start after the last day gives a reversed range: \"from 28 Dec 2026, to 23 Dec 2026\"",
+   "finding": "agents_20261224-all-r1 A4-F9 [nit] [KS-21] Start after the last day gives a reversed range: \"from 28 Dec 2026, to 23 Dec 2026\".",
+   "errors": [
+    "M1102"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1102",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1102, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F1",
+   "title": "Default two-column orders are rank sums, not the order the words promise",
+   "finding": "agents_20261224-all-r1 A5-F1 [major] [KS-21] Default two-column orders are rank sums, not the order the words promise Participants \"Most consistent buying\" (card and window), \"Net buy days\" window table, Nego \"Non-regular rows\" (card and window). 1440. Seen: the window says \"Sort: most buy days, then net buy 20D\", yet DRMA (19/20) is row 19, behind INKP 13/20 (row 15). PWON 19/20 sits below ASII 16/20. In the \"Net buy days\" window the left grid reads INDF, PWON, DRMA, ICBP, the right table INDF, ICBP, ASII, PWON. With \"Sell days\", the grid starts BUKA 20/20, the table puts it 8th. Non-regular rows, marked Date then Value, 5D: dates run 23, 22, 23, 22, 21. Should be: first column, then second. The M707 rank sum (UD250, asked about clicked sorts) also reaches the default order. If the owner wants rank sums there, the wording and marks are wrong instead. Cause: leaderboard/src/table.ts:175,182 passes `base` to multiSort (shared/table-sort.ts orderRows); bases at cards.ts:223, :256 and windows.ts:260. Evidence: win.py, ord.py, w_spcons.png, w_p6.png.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F2",
+   "title": "A buy/sell ratio of 0 breaks the \"Sell > buy\" bars",
+   "finding": "agents_20261224-all-r1 A5-F2 [major] [KS-14] A buy/sell ratio of 0 breaks the \"Sell > buy\" bars Flow, \"Foreign buy ÷ sell\" 1D, card and window, 1440 and 390, light and dark. Seen: WMPP has foreign buy 0, sell Rp 2.88B. All other bars in the column collapse to 2% (VICI 0.02x to PADI 0.15x, 2px of 76px). WMPP's style is \"width:NaN%\" and draws a full bar. The window's distribution chart and its count line also omit WMPP (142, one short). Cause: log10(0) = -Infinity becomes the column maximum (panels.ts:266, leaderboard/src/charts.ts:59-62); the distribution drops non-finite values. Evidence: f2.py, f2.png, f2win.png.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F3",
+   "title": "One stock that did not trade blanks a sector's \"÷ value\"",
+   "finding": "agents_20261224-all-r1 A5-F3 [minor] [KS-14] One stock that did not trade blanks a sector's \"÷ value\" Participants, \"Net flow by sector\", default 5D (also 1D), all widths. Seen: Industrials +Rp 95.0B shows \"—\". VOKS (last Regular trade 10 Dec) and WIDI (11 Dec) have null value_1d/value_5d. Should be: they add 0, giving about +5.1% (5D: 95.0B / 1,860B) and +7.6% (1D: 26.6B / 348.7B). Cause: leaderboard/src/panels.ts:308-309 `vals.every(fin) ? sum : null`.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F4",
+   "title": "\"Net buy days\" date labels overprint at 390px",
+   "finding": "agents_20261224-all-r1 A5-F4 [minor] [KS-08] \"Net buy days\" date labels overprint at 390px Measured x: \"26 Nov\" 84-119, \"3 Dec\" 107-135, \"10 Dec\" 129-164, \"17 Dec\" 152-187, \"Buy days\" from 179. Reads \"26 NovDec10 Dec17 DecBUY DAYS\". Evidence: hd.py, p6card_390.png.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F5",
+   "title": "Two sectors read the same at 390px",
+   "finding": "agents_20261224-all-r1 A5-F5 [minor] [KS-01] Two sectors read the same at 390px \"Net flow by sector\" shows \"Consume...\" twice (Consumer Cyclicals and Non-Cyclicals). Evidence: p3card_390.png.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F6",
+   "title": "\"Consistency vs strength\": the BNGA dot label prints over \"Steady selling\" (1440 and 390). p5card.png",
+   "finding": "agents_20261224-all-r1 A5-F6 [nit] [KS-08] \"Consistency vs strength\": the BNGA dot label prints over \"Steady selling\" (1440 and 390). p5card.png.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F7",
+   "title": "Nego value axes carry \"+\" on unsigned values (\"+60T\" per session, \"+150B\" in stock detail), as if a net flow. n_b1.png, n_b5.png. Format: leaderboard/src/fmt.ts:20 rpAxis",
+   "finding": "agents_20261224-all-r1 A5-F7 [nit] [KS-21] Nego value axes carry \"+\" on unsigned values (\"+60T\" per session, \"+150B\" in stock detail), as if a net flow. n_b1.png, n_b5.png. Format: leaderboard/src/fmt.ts:20 rpAxis.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F8",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F8",
+   "title": "Nego + Cash: a broker filter counts other brokers' trades as the chosen brokers'",
+   "finding": "agents_20261224-all-r1 A5-F8 [major] [KS-21] Nego + Cash: a broker filter counts other brokers' trades as the chosen brokers' Nego tab, Chosen or a class, 1440. Seen: choosing BB shows 1D \"Rp 78.7B, 1.2% of value\". BB bought Rp 590,940 and sold Rp 590,940 that day; Rp 78.7B is all of BBCA's row, where BB traded Rp 294,000 a side. Retail-heavy 1D shows Rp 622.2B; those brokers bought 421.9B and sold 432.9B, and BBCA counts 78.7B for Rp 833,984 of theirs. The same whole-row sum feeds largest value and the other per-stock cards. Should be: the rows' broker values summed, as the ⓘ (\"The chosen brokers' value\") and LEADERBOARD_FORMULAS 5.7 say. If whole rows are intended (CONTRACT 3 \"sums that filter's rows\"), the wording and share are wrong. Cause: model.ts:155-160 nrKeep keeps the row; nrPerStock/nrPerSession add r.v. Evidence: ng.py, bb.py.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F9",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F9",
+   "title": "Universe \"IHSG\" drops large stocks",
+   "finding": "agents_20261224-all-r1 A5-F9 [major, source data to confirm] [KS-19] Universe \"IHSG\" drops large stocks Seen: \"287 of 376 stocks match\". BREN, the largest foreign net sell (-Rp 159.9B), vanishes; BRIS, BNGA, BDMN, DSSA, BYAN are also absent. The list is defined as all listed stocks. Stock_List_Member INDEX:467 holds 560 names and none of those six. I could not settle whether the Stockbit source or IDX itself leaves them out. Evidence: ix.py.",
+   "errors": [
+    "M1113"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD617",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F10",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F10",
+   "title": "Sector rotation on Custom names the wrong dates for the earlier window",
+   "finding": "agents_20261224-all-r1 A5-F10 [minor] [KS-21] Sector rotation on Custom names the wrong dates for the earlier window Seen: \"last 10 Dec – 23 Dec vs the 10 Dec – 23 Dec before\"; the legend says \"previous 10 Dec – 23 Dec\". The grey dots are the 10 sessions before. Cause: words.ts:170 repeats one label. Evidence: ng.py, w2.py.",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A5-F11",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Leaderboard",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A5-F11",
+   "title": "Ranked windows head the measure \"Value\"",
+   "finding": "agents_20261224-all-r1 A5-F11 [minor] [KS-21] Ranked windows head the measure \"Value\" In f1-f6 windows \"Value▼\" is net, ratio or score, beside \"Value 5D\" in rupiah (x_f6.png). Cause: panels.ts:46 colV. Note: A5-F3 also occurs on Custom (Consumer Cyclicals \"—\", 1-10 Dec, IDEA; would be -2.7%).",
+   "errors": [
+    "M1097"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1097",
+   "runs_on": "branch",
+   "author_test": "By its author only: leaderboard/tests/check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1097, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F1",
+   "title": "PRDA's unadjusted split shows as a real loss",
+   "finding": "agents_20261224-all-r1 A6-F1 [major, known D22] [KS-19] PRDA's unadjusted split shows as a real loss Broker P&L, 1440, 3M default. PRDA split 1:5 (ex 18 Dec) is \"pending\" (factor 1) and the price history is not re-pulled. The page shows Price 3M -80.9%, 1W -82.6% (close 3,110 to 540), YTD -76.5%, avg cost 3,127, Depth -82.7%, unrealized -Rp 72.6B, 39 of 40 underwater; it is the far-left labelled dot on Depth vs size and stretches the axis. Only marks: a small \"Basis\" chip and the data notes; the figures carry no warning. Should be withheld or marked on the figures. Evidence: S/c2.py, S/prda3.py, S/prda_row.png; ERRORS_AND_SOLUTIONS.md:198 (D22, OPEN).",
+   "errors": [
+    "M668"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD614",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F2",
+   "title": "Scatter draws small figures at Rp 100M",
+   "finding": "agents_20261224-all-r1 A6-F2 [minor] [KS-21] Scatter draws small figures at Rp 100M Broker P&L, 1440, card and In profit view. The y axis keeps at most four decades and pins anything lower to the bottom line (A/cards.ts:127 y0, :151 Math.max(v, V.y0)). 3M: 490 of 648 stocks in In profit and 234 of 835 in the losses are below Rp 100M (smallest Rp 50 and Rp 500), all drawn at \"Rp 100M\". Hovering DAYA on that line: tooltip +Rp 31.0M, y chip \"Rp 105M\"; LABA is +Rp 78,560 on the same line. Should show true positions, or say \"Rp 100M or less\". Evidence: S/fl.py, S/fl_hover.png.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F3",
+   "title": "Scatter x axis is Depth but is named like the table's \"Close vs cost\"",
+   "finding": "agents_20261224-all-r1 A6-F3 [minor] [KS-21] Scatter x axis is Depth but is named like the table's \"Close vs cost\" Depth vs size, any width. Axis \"Close vs avg cost <- deeper underwater\" (A/words.ts:113) plots Depth (A/cards.ts:121). PTRO x = -24.3% while the table's Close vs cost is -17.5% (Depth -24.3%); TPIA -6.7 vs -1.4; SINI -12.3 vs -6.4. The tooltip calls it \"Avg depth\". Name the axis Depth. Evidence: S/sc.py, S/sc2.py, S/sc_ptro.png.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F4",
+   "title": "Stock window table cuts its last column",
+   "finding": "agents_20261224-all-r1 A6-F4 [minor] [KS-04] Stock window table cuts its last column Broker P&L, stock window (DSSA), 1440 and 1280. \"Broker P&L in DSSA\" is 14 px wider than its box (677 vs 663) with no visible scrollbar: \"Potential realized\" header and values are cut (\"-Rp 119.1\" loses its B). Evidence: S/win.py, S/win3.py, S/win_dssa.png.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F5",
+   "title": "\"brokers\" counts broker-sides",
+   "finding": "agents_20261224-all-r1 A6-F5 [nit] [KS-21] \"brokers\" counts broker-sides Stock window, \"Brokers x last 10 sessions\": the subtitle says 118 brokers for DSSA, which has 87 broker codes and 124 broker-sides (A/windows.ts:505, A/words.ts:193). Say broker-sides.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F6",
+   "title": "\"Who holds the inventory\" leaves out brokers that sold out before the period end",
+   "finding": "agents_20261224-all-r1 A6-F6 [major] [KS-18] \"Who holds the inventory\" leaves out brokers that sold out before the period end Broker P&L, card and window, 1440. Only broker-sides still holding at the end are stacked (A/model.ts:425, A/cards.ts:433), yet the window says \"The height of the stack is the lots still held at each session.\" MMIX, YTD, hover 13 Oct: layers add to 1,018K lots; broker-sides then held 1,340K (CC-F 239K, ZP-F 56K, BR-D 26K missing), 24% absent. From raw rows: GOTO 3M 2 Oct shows 338M of 434M (MG-D 90M), DSSA YTD 2 Apr lacks 26%. A past day's height depends on who still holds later, so it looks more like steady accumulation. Count the exited brokers in \"Other\", or say the chart covers today's holders only. Evidence: S/mm.py, S/c15.py.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A6-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Broker P&L",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A6-F7",
+   "title": "A Custom period shows no year",
+   "finding": "agents_20261224-all-r1 A6-F7 [minor] [KS-21] A Custom period shows no year Custom 1 Oct 2025 to 28 Nov 2025 reads \"1 Oct – 28 Nov\", \"Close 28 Nov\", \"Price 1 Oct – 28 Nov\"; no year in the page text (only the Custom button tooltip and the hover chip), with data as of Dec 2026, so it reads as this year. Show the year when it is not the data's year (A/model.ts:56 fD). Evidence: S/cu3.py, S/cu_2025.png.",
+   "errors": [
+    "M1100"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1100",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1100, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F1",
+   "title": "Overview \"1M\" and \"5D\" returns of suspended stocks cover months, and head Top Movers",
+   "finding": "agents_20261224-all-r1 A7-F1 [major] [KS-21] Overview \"1M\" and \"5D\" returns of suspended stocks cover months, and head Top Movers Page: Overview, Top Movers and market map, 1440, 23 Dec, All stocks. Steps: Top Movers > 1M. Happens: top gainers TRUK +333.10%, BIKE +168.80%, IDEA +145.87%. TRUK's base is 18 Sep (1,420; no rows 28 Sep-15 Oct, 22 Oct-8 Dec), BIKE's 8 Oct (1,715), IDEA's 13 Nov (242). Sector Analysis shows IDEA 1M +37.1% (20 market sessions, base 434) and \"-\" for TRUK and BIKE. 5D has it too (AKKU -26.47% in the top fallers with no close 5 sessions back; BALI shown -6.30% against -3.46% over market sessions). 20 stocks' 1M differ from a market-session return and 4 have no close 20 sessions back. Should: a figure labelled 1M spans 20 market sessions, or is blank, or names its base date; Custom already uses market sessions (OVERVIEW_FORMULAS.md:345). Cause: apps/terminal-publisher/overview.py:84-85 takes Feature 01 return_20d_pct / return_5d_pct (the stock's own observations; documented at OVERVIEW_FORMULAS.md:155; I found no owner decision for suspended stocks). Evidence: E/rerun_overview.py, E/tmv_1m.png.",
+   "errors": [
+    "M1110"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD615",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F2",
+   "title": "known D22: PRDA's 1:5 split (ex 18 Dec) is not adjusted",
+   "finding": "agents_20261224-all-r1 A7-F2 [major] [KS-19] known D22: PRDA's 1:5 split (ex 18 Dec) is not adjusted Both pages. Overview 23 Dec: top faller 5D -82.64%, 1M -84.12%; 18 Dec: -80.72% and a dark red tile. The Sector day file carries the same returns. New here: the industry index \"Healthcare Providers\" fell 1.35% on 18 Dec; without PRDA 0.26%. No mark on either page. DB close 3,060 > 590.",
+   "errors": [
+    "M668"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD614",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F3",
+   "title": "Rank change window gives a rank and a change to stocks with no return",
+   "finding": "agents_20261224-all-r1 A7-F3 [minor] [KS-14] Rank change window gives a rank and a change to stocks with no return Page: Sector > Relative strength > Rank change, enlarge, Energy stocks, scroll to the bottom, 1440. Happens: SURE (last price 18 Dec) 5D return 23 Dec \"-\", rank 36 > 78, \"▼42\"; FIRE no return on either date, rank 78 > 77, \"▲1\". The same window family lists SURE as dashes and counts \"78 stocks\" while the sector rows say 77. Should: no rank and no change without a return. Cause: model.ts rankOf puts a missing value last; xv-rs.ts:118-119 reads that as a rank. Evidence: E/rerun_windows.py, E/rsB_bottom.png.",
+   "errors": [
+    "M1099"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1099",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Sector's and the Overview's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1099, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F4",
+   "title": "PRDA market cap on 18 Dec is 25 times too small",
+   "finding": "agents_20261224-all-r1 A7-F4 [minor] [KS-19] PRDA market cap on 18 Dec is 25 times too small Page: Overview date 18 Dec (map tile size); Sector weights of that day (and the next day's industry weighting). Happens: Rp 110.6B; 17 Dec 2.87T, 21 Dec 2.65T. IDX_Shares_History holds 187,500,002.8 shares on 18 Dec (937.5M before, 4,687.5M after): divided by 5 instead of multiplied (source TradingView). I found no ERRORS entry.",
+   "errors": [
+    "M1111"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD614",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F5",
+   "title": "\"Foreign net\" card says \"Net buy · Regular\" over -Rp 153.4B (a net sale)",
+   "finding": "agents_20261224-all-r1 A7-F5 [nit] [KS-21] \"Foreign net\" card says \"Net buy · Regular\" over -Rp 153.4B (a net sale) Overview, any width. overview/src/app.ts:195.",
+   "errors": [
+    "M1099"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1099",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Sector's and the Overview's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1099, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A7-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A7-F6",
+   "title": "Rotation map footer starts a line with a stray separator: \"· names not shown: point at a dot\"",
+   "finding": "agents_20261224-all-r1 A7-F6 [nit] [KS-01] Rotation map footer starts a line with a stray separator: \"· names not shown: point at a dot\" Sector > Rotation, 1440 and 1280. sector/src/words.ts:248. Not settled: the Overview universe \"IHSG\" (Stock_List INDEX:467, \"every stock listed on the IDX\", status INFERRED) has 560 members against 834 stocks, without BREN, DSSA, BYAN, PANI, DCII. It may be the source's list; please check.",
+   "errors": [
+    "M1099"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1099",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Sector's and the Overview's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1099, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F1",
+   "title": "A failed multi-add says \"No new stock added\"",
+   "finding": "agents_20261224-all-r1 A8-F1 [major] [KS-21] A failed multi-add says \"No new stock added\" Watchlist, 1440, Add ticker, \"BBCA,BBRI\", Add 2 (write fails). The real error toast is at once replaced by \"No new stock added\" (toast order recorded: could not reach EDGE, then No new stock added). The server's 50-per-list refusal would be hidden the same way. Single add, remove, rename, new list and indicator save show their errors and keep the old state. Cause: watchlist/src/app.ts:410 overwrites the toast of :391. Evidence S/w2.py, w3.py.",
+   "errors": [
+    "M1104"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1104",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F2",
+   "title": "Funds/ETFs set the Radar's Broad and Liquid cuts",
+   "finding": "agents_20261224-all-r1 A8-F2 [major, needs a decision] [KS-19] Funds/ETFs set the Radar's Broad and Liquid cuts Radar_Measure on 23 Dec: 852 g2_eligible = 831 stocks + 21 funds (no fund passes a gate). Broad cut Rp 918.9M, 426 pass; stocks only it is Rp 993.2M, 416 pass. Liquid 12.06B/171 against 12.30B/167. Standard/Broad hits GOLD (S1), PEGE (S2, S7) exist only because of this. RADAR_FORMULAS 4.1 says \"saham ada di IDX_Stock_Universe\", SCREENER_LIBRARY G2 says \"Saham\". No decision found to count funds. Cause: database/migrations/20261114_005:83 (no Security Type filter).",
+   "errors": [
+    "M1112"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD616",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F3",
+   "title": "\"Seen forming\" shows the breakout date, after \"Structure complete\"",
+   "finding": "agents_20261224-all-r1 A8-F3 [minor] [KS-21] \"Seen forming\" shows the breakout date, after \"Structure complete\" Pattern Scan, sideways boxes. ADRO 1D Resistance Breakout: \"Seen forming Tue 1 Dec -> Structure complete Thu 12 Nov -> Breakout Tue 1 Dec\"; ADMR Support Breakdown: 19 Nov -> 16 Nov -> 19 Nov. Boxes are never announced before the break (sideways.ts:17), so it was never seen forming. 940 of 15,294 stored patterns (all support/resistance). Cause: pattern_scan/src/chart.ts:526. Evidence S/p4.py, p10.py, ps_seen.png.",
+   "errors": [
+    "M1104"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1104",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F4",
+   "title": "Tight flag \"Fails at\" on the wrong side of \"Breakout\"",
+   "finding": "agents_20261224-all-r1 A8-F4 [minor] [none] Tight flag \"Fails at\" on the wrong side of \"Breakout\" NCKL 1D Bearish Tight Flag, In play: Breakout 808, Invalidation 805, close 660. Confirmed 26 Oct at close 775, although 23 Oct closed 790 and the pullback high was 805: the fitted lower edge, extrapolated, rose past the pullback high. 35 stored tight flags have invalidation beyond breakout (5 in play: CBRE, NCKL, NFCX 1D; SRAJ, TBIG 4h). Cause: chartpatterns/src/tightflag.ts edge()/line(). This follows the written rule, so it is a detection decision.",
+   "errors": [
+    "M1114"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD618",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F5",
+   "title": "Radar universe does not narrow \"Stocks found per day\" or card sparklines",
+   "finding": "agents_20261224-all-r1 A8-F5 [minor] [KS-24] Radar universe does not narrow \"Stocks found per day\" or card sparklines LQ45, S1: Candidates \"0 stocks meet all 4\", Today card \"0 stocks\", but the 23 Dec bar says \"Stocks found 7\". The menu says \"Narrows the results shown\". radar/src/app.ts:453 and :260 use counts() from radar-days. S/r3.py (1440 and 1280), r_lq45_hover.png.",
+   "errors": [
+    "M1105"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1105",
+   "runs_on": "branch",
+   "author_test": "By its author only: radar/tests/model.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1105, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F6",
+   "title": "\"To target\" does nothing with a closed Stage",
+   "finding": "agents_20261224-all-r1 A8-F6 [minor] [none] \"To target\" does nothing with a closed Stage Stage Reached, To target >= 20%: stays 651 patterns (Failed: stays 1,625). pattern_scan/src/model.ts:127 applies it to active rows only. S/p3.py, p10.py.",
+   "errors": [
+    "M1104"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1104",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F7",
+   "title": "With a past result date, later bars cannot be selected",
+   "finding": "agents_20261224-all-r1 A8-F7 [minor] [KS-21] With a past result date, later bars cannot be selected Result date 26 Nov: all 250 bars drawn, \"select a bar to see that day\"; clicking 10 Dec or 23 Dec leaves the card on 26 Nov. radar/src/app.ts:471. S/r5.py, r_bar_future.png.",
+   "errors": [
+    "M1105"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1105",
+   "runs_on": "branch",
+   "author_test": "By its author only: radar/tests/model.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1105, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F8",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F8",
+   "title": "\"Alt+A\" is invisible on Add ticker in dark theme",
+   "finding": "agents_20261224-all-r1 A8-F8 [minor] [none] \"Alt+A\" is invisible on Add ticker in dark theme Watchlist, 1440 and 1152 dark: the hint is white (rgb 255) on an 18% white chip over a light button (rgb 240). watchlist.css:433 fixes color:#fff; the primary button turns light in dark theme. S/d2.py, kbd.png, wl_1440_dark.png.",
+   "errors": [
+    "M1104"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1104",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A8-F9",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Radar, Watchlist dan Pattern Scan",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A8-F9",
+   "title": "\"stayed · avg 0.0 days\" when nothing stayed (LQ45, S1). radar/src/app.ts:524",
+   "finding": "agents_20261224-all-r1 A8-F9 [nit] [KS-14] \"stayed · avg 0.0 days\" when nothing stayed (LQ45, S1). radar/src/app.ts:524.",
+   "errors": [
+    "M1105"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1105",
+   "runs_on": "branch",
+   "author_test": "By its author only: radar/tests/model.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1105, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F1",
+   "title": "Daily-returns histogram silently drops flat days",
+   "finding": "agents_20261224-all-r1 A9-F1 [major] [KS-21] Daily-returns histogram silently drops flat days Backtest, Returns & distribution, 1440. BBRI run 2023-01-02..2026-11-09. Seen: 915 daily returns, only 55 non-zero are drawn. Tooltip \"-0.5% to -0.4%: Days 6, Share 10.9%, At or below 49%\"; 6/915 is 0.7%. The normal curve uses the mean/sd of the 55 (mean 0.060% vs 0.0036%), though captioned \"same mean and volatility\"; VaR/Skew/Kurtosis below use all days. Should: all days, or say flat days are excluded and use matching shares. Evidence: b15.py, bt_Returns.png; backtest/src/results/returns.ts (st.r.filter(x=>x!==0)).",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F2",
+   "title": "Deflated Sharpe shows the lenient figure",
+   "finding": "agents_20261224-all-r1 A9-F2 [major, known M457, part not built] [KS-31] Deflated Sharpe shows the lenient figure Robustness: \"Variants tried 1, Deflated Sharpe 42.0%\". The same result holds deflated_owner {trials 1213, dsr 0.00001}. Should: the stricter of the two (user K6 a, EXEC.md:14824). CONTRACT.md:925-927 says the page does not read it yet; M457 reads as built. Evidence: res_bt_b14716ebb.json; backtest/src/api/adapt.ts:122.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F3",
+   "title": "No out-of-sample trades shown as zero results",
+   "finding": "agents_20261224-all-r1 A9-F3 [major] [KS-14] No out-of-sample trades shown as zero results Trade analysis, Out-of-sample: Trades 0, then Win rate 0.0%, Profit factor 0.00, Expectancy 0.00 R, Kelly 0%, hold 0.0. Robustness: \"Win rate in-sample → out-of-sample 67% → 0%\". Should: \"—\" when n = 0. Evidence: b6.py, b6.log; backtest/src/api/adapt.ts:58 (EMPTY_TS), results/trades.ts:16, results/robust.ts:51.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F4",
+   "title": "Two-indicator conditions omit the second length",
+   "finding": "agents_20261224-all-r1 A9-F4 [major] [KS-21] Two-indicator conditions omit the second length Screener presets. Golden Cross: \"SMA (50, close): Golden cross\" (200 never shown). Minervini: \"SMA (150, close): Fast above slow\" (200 omitted); two \"SMA 150\" and two \"SMA 50\" column heads; preview legend five identical \"SMA\". Should: both lengths. Evidence: golden.png, golden_prev.png, min_dark_1280.png, u16.py; screener/src/forms.ts about 500-550.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F5",
+   "title": "Dark theme: strategy line nearly invisible",
+   "finding": "agents_20261224-all-r1 A9-F5 [minor] Dark theme: strategy line nearly invisible Backtest charts: line and swatch are rgb(23,52,140) on #212121 (about 1.5:1); --navy is #7d9bff but --navy-c stays #17348c. Cause: unlayered backtest/src/styles/backtest.css:731 beats design.css:705 (inside @layer). Evidence: bt_cmp.png, b12.py, b13.py.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F6",
+   "title": "Shipped Minervini preset shows internal \"state\"",
+   "finding": "agents_20261224-all-r1 A9-F6 [minor] [KS-35] Shipped Minervini preset shows internal \"state\" Card: \"Simple Moving Average: state (kept as saved; not editable here)\"; the column is \"Simple Moving Average\". It means SMA200 above its value 21 sessions ago. Evidence: u16.log, pre_Minervini.png; screener/src/forms.ts raw().",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F7",
+   "title": "Flow cards name unused or omit used settings",
+   "finding": "agents_20261224-all-r1 A9-F7 [minor] [KS-21] Flow cards name unused or omit used settings Foreign Accumulation Streak: \"Net Flow Streak (Top N 3, Limit (days) 60) > 4 sessions\". Scope is all, so Top N is unused, and \"Foreign\" is never said (the values are the foreign streak). Broker Follow: \"Selected brokers, YP, Top K 3 ... Value > 1000000000\" (unused Top K, no Rp). Evidence: u4.log.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F8",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F8",
+   "title": "Removed column stays as a ghost sort key",
+   "finding": "agents_20261224-all-r1 A9-F8 [minor] [KS-11] Removed column stays as a ghost sort key Oversold preset: Screen, click \"Last\", remove the RSI condition, screen again. Line \"Ranked by Column ↑ + Last ↓\"; Last shows \"▼2\" though it is the only real key. Evidence: u7.py, sortghost.png; screener/src/results.ts:81-86.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F9",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F9",
+   "title": "Screener footer clipped",
+   "finding": "agents_20261224-all-r1 A9-F9 [minor] [KS-01] Screener footer clipped 1152 with preview open: \"Near misses\" switch cut in half, its label hidden, \"Rows per page\" select cut. Also truncated at 1440 in the out-of-date state. Evidence: foot.png, cut_screener_1152.png, golden.png.",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A9-F10",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Backtest dan Screener",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A9-F10",
+   "title": "\"Return per trade\" y axis reads 0,1,1,2,2 (results/svg.ts:44). Run note says \"1 variants\"",
+   "finding": "agents_20261224-all-r1 A9-F10 [nit] \"Return per trade\" y axis reads 0,1,1,2,2 (results/svg.ts:44). Run note says \"1 variants\".",
+   "errors": [
+    "M1107"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1107",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1107, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A10-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Alerts, tab dan alamat halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A10-F1",
+   "title": "An indicator added in one Terminal tab is erased by the next change in another Terminal tab",
+   "finding": "agents_20261224-all-r1 A10-F1 [major] [KS-11/KS-12] An indicator added in one Terminal tab is erased by the next change in another Terminal tab. Page: shell, two Terminal tabs (MIKA, ANTM), 1440, both loaded. Steps: add FL34 in the MIKA tab (stored ml.ind.v1 ends FL51, FL34). Switch to ANTM, add FL31. Stored list ends FL51, FL31: FL34 is gone. Repeated: ANTM adds FL32, then MIKA adds FL33; stored ends FL51, FL33, and the last layout PUT body holds only FL33. Indicators were added through window.__mcChart.ctx.Ind.add. Should: chart 1 has one shared set (UD438 A), so the other tab's addition stays (the stale tab re-reads before writing, or listens for the change). Evidence: two4.py, two5.py; apps/edge-bff/terminal/src/app/indicators.ts:622 (list held in memory, no storage listener); layouts.ts:343 reacts only to another layout being opened. Not found in ERRORS/EXEC.",
+   "errors": [
+    "M1101"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1101",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/saved_list.test.ts; two tabs on the beta's data",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1101, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A10-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Alerts, tab dan alamat halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A10-F2",
+   "title": "The Alerts page never shows \"Broker data to <date>\"; its request is refused with 404",
+   "finding": "agents_20261224-all-r1 A10-F2 [minor] [none] The Alerts page never shows \"Broker data to <date>\"; its request is refused with 404. Page: /alerts, admin, all widths. Happens: GET /api/terminal/v1/state answers 404 NOT_FOUND on every opening (console error); only the \"Prices live\" pill shows. Should: both pills (ALERTS_PAGE_MOCKUP, UD343). The ledger row for P-12 says the pill was verified, so that check did not go through edge-bff (my inference). Cause: apps/edge-bff/app/main.py:94-98 TERMINAL_ROUTES has no 'state' (check at :961); alerts/src/api.ts:63, app.ts:92. Evidence: al.py, st.py, alerts1440.png.",
+   "errors": [
+    "M1106"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1106",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1106, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A10-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Alerts, tab dan alamat halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A10-F3",
+   "title": "Alert message and email print figures of 10 billion or more in scientific notation",
+   "finding": "agents_20261224-all-r1 A10-F3 [minor] [none] Alert message and email print figures of 10 billion or more in scientific notation. Where: a message using {{value}}, {{target}} or {{close}} (\"Source value\"/\"Target value\" chips), and the email table (always). Happens: the server format f'{x:,.10g}' gives 125000000000.0 -> 1.25e+11, 12345678901 -> 1.23456789e+10. Rupiah Flow values and large volumes are that size. Telegram's own reading line writes the same value as 125B. Targets print as 2,555.661413. Should: a readable figure, one format on every channel. Cause: apps/edge-bff/app/alerts.py:427 (message_of) and :495 (email). Verified by running the format in Python; no such alert was created.",
+   "errors": [
+    "M1106"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1106",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1106, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A10-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Alerts, tab dan alamat halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A10-F4",
+   "title": "A direct address with an unknown or lowercase ticker opens a different stock without saying so",
+   "finding": "agents_20261224-all-r1 A10-F4 [minor] [none] A direct address with an unknown or lowercase ticker opens a different stock without saying so. Steps: /terminal?s=ZZZZ, ?s=QQQQ: the chart, tab and address become MAPI. ?s=bbri: the chart is MAPI while the address still says bbri. Twice each. Should: accept lowercase, and say an unknown ticker was not found. Cause: terminal/src/app/tab.ts:10-12 (uppercase only); terminal/src/data/live.ts:409 and :509 (falls back to MAPI). Evidence: addr2.py, addr3.py, zzzz.png.",
+   "errors": [
+    "M1106"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1106",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1106, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261224-all-r1/A10-F5",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Alerts, tab dan alamat halaman",
+   "run": "agents_20261224-all-r1",
+   "finding_id": "A10-F5",
+   "title": "An unknown address (/nothing_here, /terminal/extra) shows the raw JSON {\"error\":{\"code\":\"NOT_FOUND\",...}} instead of a page with a way back. addr.py",
+   "finding": "agents_20261224-all-r1 A10-F5 [nit] [none] An unknown address (/nothing_here, /terminal/extra) shows the raw JSON {\"error\":{\"code\":\"NOT_FOUND\",...}} instead of a page with a way back. addr.py.",
+   "errors": [
+    "M1106"
+   ],
+   "fix_commits": [
+    "19deaaa68"
+   ],
+   "fix_note": "ERRORS M1106",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1106, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1115",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "",
+   "finding_id": "",
+   "title": "A Terminal that leaves after a sign-out could write the last account's zoom back",
+   "finding": "The Backend tests of aaef6f9e were red: test_c2_pagehide_reset (terminal/src/app/keptView.ts writes a user key on pagehide and has no onReset) and test_rights_first_paint_browser (ml.view in no state).",
+   "errors": [
+    "M1115"
+   ],
+   "fix_commits": [
+    "743875565"
+   ],
+   "fix_note": "ERRORS M1115",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_c2_pagehide_reset.py, tests/test_rights_first_paint_browser.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Zoom a chart, sign out in another tab, sign in as another account: no ml.view of the first account in the browser (ERRORS M1115, General class).",
+   "tested_out_by": "none",
+   "evidence": "CI run 51625664686",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
