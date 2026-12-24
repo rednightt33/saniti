@@ -9,7 +9,7 @@ def allp(d,v,**k):
     for p in range(1,14):
         c,x,j=page(d,v,p,**k); n+=1; got=0
         for s in o:
-            for r in x.get(s) or []: 
+            for r in x.get(s) or []:
                 if r['code'] not in o[s]: got+=1
                 o[s][r['code']]=(float(r['value']['raw']),float(r['lot']['raw']),float(r['frequency']['raw']))
         if not got: break
