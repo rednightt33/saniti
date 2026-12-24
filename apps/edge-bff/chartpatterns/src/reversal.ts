@@ -45,6 +45,24 @@ const height = (c: Cand) => {
   if(s === 'hs') return N(c.pts[2].x) - c.pts[2].p;
   return N(0) - Math.min(...lows(c).map(l => l.p));
 };
+/** The lengths of the user's sketch (gallery R8, 2026-12-24: "panjang A B, Y dan X1 X2 juga diperhatikan, on equal
+    footing with other fingerprint"). `pairs`: the bars between each two neighbouring bottoms (A, B). `humps`: the width
+    of the rise between them (X1, X2), from the first to the last bar between the two bottoms whose high reaches the
+    upper half of the hump (halfway from the higher of its two bottoms to the neckline high between them). The outer
+    legs (Y) are the first and the last leg (first_leg_bars, last_leg_bars). Read from bars up to the running last
+    bottom only */
+function spans(c: Cand, v: View) {
+  const ls = lows(c), hs = c.pts.filter(p => p.kind === 'H'), pairs: number[] = [], humps: number[] = [];
+  for(let i = 0; i + 1 < ls.length && i < hs.length; i++){
+    const a = ls[i], b = ls[i + 1], mid = (hs[i].p + Math.max(a.p, b.p)) / 2;
+    let first = -1, last = -1;
+    for(let x = a.x + 1; x < b.x; x++) if(v.hi[x] >= mid){ if(first < 0) first = x; last = x }
+    pairs.push(b.x - a.x); humps.push(first < 0 ? 0 : last - first + 1);
+  }
+  return { pairs, humps };
+}
+/** the smaller of a set of lengths against the larger; 1 when there is one */
+const proportion = (xs: number[]) => xs.length < 2 ? 1 : Math.min(...xs) / Math.max(...xs, 1);
 
 /* the decline into the first bottom. A head and shoulders reads the trendLookback bars before it. A double or triple
    (CP102: the user's ANTM 1H double top of 30 Sep and 6 Oct 2026, refused because a high of 21 Sep, before the decline of
@@ -177,6 +195,7 @@ export const reversal: Detector = {
          triple's middle bottom is alike to the first and to the last (extremumTol): one that stands apart from either is
          a smaller swing the eye passes over (R2 r15, R3 r12: the user took the double drawn over it) */
       const before = Math.min(...ls.slice(0, -1).map(l => l.p)), ab = c.pts[1].x - c.pts[0].x, bc = last.x - c.pts[c.pts.length - 1].x;
+      const sp = spans(c, v);
       out.push(
         check('last_bottom_not_short', (last.p - before) / M, '<=', r.maxLastShort),
         ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', r.extremumTol)] : []),
@@ -187,6 +206,15 @@ export const reversal: Detector = {
            far longer than the pattern is tall */
         check('leg_ratio', Math.min(ab, bc) / Math.max(ab, bc, 1), '>=', r.dtMinLegRatio),
         check('last_leg_to_height', c.data.atrRef > 0 && M > 0 ? bc / (M / c.data.atrRef) : 0, '<=', r.dtMaxLastLegAtr),
+        /* the lengths of the sketch of gallery R8 (spans above): every two neighbouring bottoms apart (bottoms_apart
+           reads the last two only: a triple's first two had no limit, R7 r23 at 5 bars), the two distances and the two
+           humps in proportion, and no hump a sliver. Their limits are derived from the answers like the others */
+        ...(s === 'triple' ? [
+          check('every_bottoms_apart', Math.min(...sp.pairs), '>=', r.dtMinPairBars),
+          check('bottoms_apart_ratio', proportion(sp.pairs), '>=', r.dtMinPairRatio),
+          check('hump_ratio', proportion(sp.humps), '>=', r.dtMinHumpRatio),
+        ] : []),
+        check('hump_bars', Math.min(...sp.humps), '>=', r.dtMinHumpBars),
       );
     }
     return out;
@@ -213,6 +241,7 @@ export const reversal: Detector = {
     const atrAtRef = num(f.atr[ref]), rng = v.hi[ref] - v.lo[ref], around = (x: number) => mean(Math.max(0, x - 1), x + 1 <= ref ? x + 1 : x, f.V);
     const e50 = num(f.ema50[first.x]), e50b = first.x >= 10 ? num(f.ema50[first.x - 10]) : null;
     const rsi1 = viewRsi(f, d, first.x), rsiN = viewRsi(f, d, last.x), half = Math.floor((ref - first.x) / 2);
+    const sp = spans(c, v), some = (xs: number[]) => xs.length ? Math.min(...xs) : null;
     return {
       skipped_points: 2 * (c.data.skip ?? 0), height_atr: M / c.data.atrRef, height_pct: M / Math.abs(first.p), width_bars: last.x - first.x, bars_since_last_bottom: ref - last.x,
       prior_trend: (c.data.priorHigh - first.p) / M,
@@ -222,6 +251,10 @@ export const reversal: Detector = {
       last_two_bottoms_apart: ls.length >= 2 ? ls[ls.length - 1].x - ls[ls.length - 2].x : null,
       last_vs_first_bottom: (last.p - first.p) / M,
       time_symmetry: ls.length >= 3 ? Math.min(ls[1].x - first.x, last.x - ls[1].x) / Math.max(ls[1].x - first.x, last.x - ls[1].x) : null,
+      /* the sketch of gallery R8: the closest two neighbouring bottoms (time_symmetry is the two distances against each
+         other), the narrower hump and the two humps against each other, the outer legs */
+      bottoms_apart_min: some(sp.pairs), hump_bars_min: some(sp.humps), hump_bars_ratio: sp.humps.length >= 2 ? proportion(sp.humps) : null,
+      first_leg_bars: c.pts[1].x - first.x, last_leg_bars: ls.length >= 2 ? last.x - c.pts[c.pts.length - 1].x : null,
       neckline_slope: shapeOf(c) === 'hs' ? (c.pts[3].p - c.pts[1].p) / M : 0,
       /* seen from the breakout side: a higher RSI at the last bottom than at the first is the classic divergence */
       rsi_first_bottom: rsi1, rsi_last_bottom: rsiN, rsi_divergence: rsi1 !== null && rsiN !== null ? rsiN - rsi1 : null,

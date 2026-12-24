@@ -57,6 +57,12 @@ LIMITS = [
     # gallery R6, two screenshots: a first leg of 3 bars against a last one of 33 (r15); "terlalujauh titik A ke titik B" (r17)
     ('dtMinLegRatio', 'leg_ratio', 'min', False, None, 'the shorter of the first and the last leg against the longer'),
     ('dtMaxLastLegAtr', 'leg_bc_atr', 'max', False, None, 'bars of the last leg for each ATR of height'),
+    # the user's sketch on gallery R8 (A and B: the bars between neighbouring bottoms; X1 and X2: the humps between them; Y
+    # is the two legs above): "panjang A B, Y dan X1 X2 juga diperhatikan, on equal footing with other fingerprint"
+    ('dtMinPairBars', 'pair_min', 'min', True, TRIPLES, "a triple's closest two neighbouring tops or bottoms (bars)"),
+    ('dtMinPairRatio', 'pair_ratio', 'min', False, TRIPLES, "a triple's shorter distance between neighbouring tops or bottoms against the longer"),
+    ('dtMinHumpBars', 'hump', 'min', True, None, 'the narrowest hump between two tops or bottoms (bars across its upper half)'),
+    ('dtMinHumpRatio', 'hump_ratio', 'min', False, TRIPLES, "a triple's narrower hump against the wider"),
 ]
 
 
@@ -64,9 +70,11 @@ LIMITS = [
 # the accepted pictures, never tighter than this (a gallery shows only what the old limits let through, so an absence of
 # pictures past a value is no answer against it)
 BASE = {'strict': {'minSeparation': 10, 'maxLastPast': 0.15, 'maxLastShort': 0.15, 'necklineTol': 0.25, 'extremumTol': 0.15, 'dtMinPriorTrend': 1.5,
-                   'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000},
+                   'dtMinHeightAtr': 4, 'dtMaxFormationBars': 150, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000,
+                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0},
         'loose': {'minSeparation': 7, 'maxLastPast': 0.25, 'maxLastShort': 0.25, 'necklineTol': 0.4, 'extremumTol': 0.25, 'dtMinPriorTrend': 1.2,
-                  'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000}}
+                  'dtMinHeightAtr': 3, 'dtMaxFormationBars': 250, 'dtMaxWaitBars': 5000, 'dtMinLegAB': 1, 'dtMinLegBC': 1, 'dtMinLegRatio': 0, 'dtMaxLastLegAtr': 5000,
+                   'dtMinPairBars': 1, 'dtMinPairRatio': 0, 'dtMinHumpBars': 0, 'dtMinHumpRatio': 0}}
 
 
 def looser(lim, a, b):

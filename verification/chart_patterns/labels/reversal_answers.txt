@@ -31,3 +31,11 @@ R7 r01=Y r02=Y r03=Y r04=Y r05=Y r06=Y r07=Y r08=Y r09=N r10=Y r11=Y r12=Y r13=R
 # Derived again with R7: no limit moves. The note on r23, measured on every answered double and triple (CP154): its first two
 # bottoms are 5 bars apart (the limit on bars apart reads the last two only), but accepted triples have their closer pair 7
 # to 10 bars apart; the bars at the bottoms' level are as many in accepted triples. No figure parts the answers; no change.
+R8 r01=R r02=R r03=R r04=Y r05=Y r06=R r07=R r08=Y r09=R r10=Y r11=Y r12=Y r13=R r14=R r15=Y r16=R r17=R r18=Y r19=Y r20=R r21=R r22=R r23=Y r24=R
+# R8 (CP156, 24 triples of the Strict engine of the checkpoint by their closer pair of tops or bottoms): r04 "ya sangat". With
+# a hand sketch of a triple bottom (A and B the distances between neighbouring bottoms, y the two outer legs, x1 and x2 the
+# width of each hump): "panjang A B, Y dan X1 X2 juga diperhatikan, on equal footing with other fingerprint". 10 accepted, 14
+# unsure, none refused. By the key's classes: closer pair at most 8 bars, 2 accepted and 8 unsure of 10; 10 or 11 bars, 3
+# and 3; 13 or more, 5 and 3 of 8. The claim fixed before the answers lands in between (at least 6 of the 10 close ones not
+# accepted: 8, holds; at least 6 of the 8 apart ones accepted: 5, does not): no limit is built from it. The sketch's lengths
+# are figures of the engine and of the limits from here on (CP159).

@@ -20,7 +20,8 @@ function path(from: number, legs: [number, number][]): number[] {
 }
 /* the mechanics are tested on fixed limits: the profiles' limits of doubles and triples are derived from the user's
    answers (calibration.ts, CP102) and move with each answer set; these are the values the fixtures were drawn for */
-const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000 };
+const FIXED = { minSeparation: 10, maxLastPast: 0.15, maxLastShort: 0.15, necklineTol: 0.25, extremumTol: 0.15, dtMinPriorTrend: 1.5, dtMinHeightAtr: 4, dtMaxFormationBars: 150, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000,
+  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['reversal'], reversal: { ...FLAG_V0.reversal, ...FIXED } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const DOUBLE = path(130, [[100, 12], [114, 5], [100.5, 5], [116, 5], [136, 8]]);
@@ -185,6 +186,33 @@ test('a double or triple breaks out within dtMaxWaitBars of its last bottom (CP1
   assert.equal(confirmed(scanPatterns(fromCloses(slow), ONLY)).filter(p => p.type === 'double_bottom').length, 1);
   const r = scanPatterns(fromCloses(slow), { ...ONLY, reversal: { ...ONLY.reversal, dtMaxWaitBars: 10 } });
   assert.equal(confirmed(r).filter(p => p.type === 'double_bottom').length, 0, JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.flags])));
+});
+
+test('the lengths of the user\'s sketch: every two bottoms of a triple apart, the two distances and the two humps in proportion, no hump a sliver (gallery R8)', () => {
+  /* the sketch: A and B the bars between neighbouring bottoms, X1 and X2 the humps between them, Y the outer legs. TRIPLE
+     is even (10 and 10 bars apart, each hump 6 bars across its upper half). In NEAR the first two bottoms stand 4 bars
+     apart and the last two 12, with humps of 3 and 8 bars: the limit on bars apart reads the last two only (12), so it
+     is a triple until a limit on these lengths is set; each one set refuses NEAR and keeps TRIPLE */
+  const NEAR = path(130, [[100, 12], [112, 2], [100.4, 2], [111.4, 6], [100.2, 6], [114, 5], [134, 8]]);
+  const at = (c: number[], rule: object) => confirmed(scanPatterns(fromCloses(c), { ...ONLY, reversal: { ...ONLY.reversal, ...rule } })).filter(p => p.type === 'triple_bottom');
+  const fig = (p: ScanResult['patterns'][number], rule: string) => p.checks.find(c => c.rule === rule)!.value;
+  const even = at(TRIPLE, {})[0], near = at(NEAR, {})[0];
+  assert.deepEqual(['every_bottoms_apart', 'bottoms_apart_ratio', 'hump_bars', 'hump_ratio'].map(r => fig(even, r)), [10, 1, 6, 1]);
+  assert.deepEqual([fig(near, 'every_bottoms_apart'), fig(near, 'bottoms_apart'), fig(near, 'hump_bars')], [4, 12, 3]);
+  assert.ok(Math.abs(fig(near, 'bottoms_apart_ratio') - 4 / 12) < 1e-9); assert.ok(Math.abs(fig(near, 'hump_ratio') - 3 / 8) < 1e-9);
+  for(const rule of [{ dtMinPairBars: 5 }, { dtMinPairRatio: 0.34 }, { dtMinHumpBars: 4 }, { dtMinHumpRatio: 0.38 }]){
+    assert.equal(at(NEAR, rule).length, 0, JSON.stringify(rule)); assert.equal(at(TRIPLE, rule).length, 1, JSON.stringify(rule));
+  }
+  for(const rule of [{ dtMinPairBars: 4 }, { dtMinPairRatio: 0.33 }, { dtMinHumpBars: 3 }, { dtMinHumpRatio: 0.37 }]) assert.equal(at(NEAR, rule).length, 1, JSON.stringify(rule));
+  /* the fingerprint carries them, the outer legs (Y) with them */
+  const f = near.fingerprint;
+  assert.deepEqual([f.bottoms_apart_min, f.hump_bars_min, f.hump_bars_ratio, f.first_leg_bars, f.last_leg_bars], [4, 3, 3 / 8, 2, 6]);
+  /* a double has one distance and one hump: nothing to compare, and its distance is bottoms_apart */
+  const d = confirmed(scanPatterns(fromCloses(DOUBLE), ONLY)).find(p => p.type === 'double_bottom')!;
+  assert.equal(d.checks.some(c => ['every_bottoms_apart', 'bottoms_apart_ratio', 'hump_ratio'].includes(c.rule)), false);
+  assert.equal(fig(d, 'hump_bars'), d.fingerprint.hump_bars_min); assert.equal(d.fingerprint.hump_bars_ratio, null);
+  assert.equal(d.fingerprint.bottoms_apart_min, d.fingerprint.last_two_bottoms_apart);
+  assert.equal(confirmed(scanPatterns(fromCloses(DOUBLE), { ...ONLY, reversal: { ...ONLY.reversal, dtMinHumpBars: (fig(d, 'hump_bars') as number) + 1 } })).filter(p => p.type === 'double_bottom').length, 0);
 });
 
 test('a double\'s two legs keep a proportion: no sliver of a first leg, no last leg far longer than the pattern is tall (CP132)', () => {

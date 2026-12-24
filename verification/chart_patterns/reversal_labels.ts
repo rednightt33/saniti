@@ -28,7 +28,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), LABELS = path.join(HE
    opened, and legs passing over swings: the profiles' other rules (swings, containment) differ, so a pattern is looked
    up where it was seen */
 const opened = (P: typeof FLAG_V0) => ({ ...P, families: ['reversal'], reversal: { ...P.reversal, maxSkip: 2, minSeparation: 1, maxLastPast: 1, maxLastShort: 1, necklineTol: 1,
-  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000, extremumTol: 1 } });
+  dtMinPriorTrend: 0, dtMinHeightAtr: 0, dtMaxFormationBars: 5000, dtMaxWaitBars: 5000, dtMinLegAB: 1, dtMinLegBC: 1, dtMinLegRatio: 0, dtMaxLastLegAtr: 5000, extremumTol: 1,
+  dtMinPairBars: 1, dtMinPairRatio: 0, dtMinHumpBars: 0, dtMinHumpRatio: 0 } });
 const OPEN = { loose: opened(FLAG_V0_LOOSE), strict: opened(FLAG_V0) };
 const datasetOf = new Map<string, string>();               // snapshot id -> dataset folder
 for(const d of fs.readdirSync(DATASETS)){ const m = path.join(DATASETS, d, 'manifest.json'); if(fs.existsSync(m)) datasetOf.set(JSON.parse(fs.readFileSync(m, 'utf8')).snapshot_id, d) }
@@ -67,6 +68,10 @@ function figures(p: Pattern, st: Stock, seenAt?: string) {
     /* the user on R4: "seberapa banyak candle dari titik A ke B dan ... dari titik B ke C": the first leg (first bottom to
        the first neckline high) and the last (the last neckline high to the last bottom), and the shorter against the longer */
     ...legs(p),
+    /* the user's sketch on R8 ("panjang A B, Y dan X1 X2 juga diperhatikan, on equal footing with other fingerprint"): the
+       closest two neighbouring bottoms and the two distances against each other (A, B; a triple), the narrowest hump and
+       the two humps against each other (X1, X2); Y is the two legs above */
+    pair_min: val(p, 'every_bottoms_apart'), pair_ratio: r3(val(p, 'bottoms_apart_ratio')), hump: val(p, 'hump_bars'), hump_ratio: r3(val(p, 'hump_ratio')),
     skip: (p.fingerprint as Record<string, number>).skipped_points ?? 0, confirmed: p.times.confirmed !== null };
 }
 const items: unknown[] = [], missing: string[] = [], rows: Row[] = [], IND = process.argv.includes('--indicators');

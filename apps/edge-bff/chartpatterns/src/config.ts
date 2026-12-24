@@ -49,6 +49,12 @@ export interface ReversalConfig {
       mark: a first leg of 3 bars against a last one of 33), and the last leg lasts at most this many bars for each ATR of
       the pattern's height (r17: "terlalujauh titik A ke titik B"); derived from the answers (CP132) */
   dtMinLegRatio: number; dtMaxLastLegAtr: number;
+  /** double and triple, the lengths of the user's sketch on gallery R8 ("panjang A B, Y dan X1 X2 juga diperhatikan, on
+      equal footing with other fingerprint"; Y is the two legs above). A triple: every two neighbouring bottoms at least
+      dtMinPairBars apart (minSeparation reads the last two only), the shorter of the two distances at least dtMinPairRatio
+      of the longer, the narrower hump at least dtMinHumpRatio of the wider. Both: every hump at least dtMinHumpBars wide
+      (reversal.ts `spans`). Derived from the answers */
+  dtMinPairBars: number; dtMinPairRatio: number; dtMinHumpBars: number; dtMinHumpRatio: number;
 }
 /** The wedge's own rules (consolidation.ts; the user 2026-12-19, CP93, from galleries W1 to W5 and V1 of the training
     set: 131 falling and 24 rising wedges judged by eye). They hold for Falling Wedge and its mirror, Rising Wedge, only. */
@@ -377,7 +383,7 @@ const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
   ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false], ['maxLastShort', 0, 1, false],
-  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true], ['dtMinLegRatio', 0, 1, false], ['dtMaxLastLegAtr', 0, 5000, false],
+  ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true], ['dtMinLegRatio', 0, 1, false], ['dtMaxLastLegAtr', 0, 5000, false], ['dtMinPairBars', 1, 500, true], ['dtMinPairRatio', 0, 1, false], ['dtMinHumpBars', 0, 500, true], ['dtMinHumpRatio', 0, 1, false],
 ];
 /** The pattern types a mark can stand on: those its detector sets it for (flag.ts marks, base.ts marks). */
 export const MARK_TYPES = {
