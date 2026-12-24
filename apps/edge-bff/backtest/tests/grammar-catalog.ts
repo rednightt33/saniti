@@ -15,11 +15,13 @@ const POINT_IN_TIME = new Set(['FL18', 'FL19', 'FL20', 'FL23', 'FL44', 'FL45', '
 const adminOnly = (id: string) => id === 'FL52' || POINT_IN_TIME.has(id);
 
 type Nums = Record<string, number | string | boolean | string[]>;
-export function grammarCatalog(flowOn: boolean): Pick<Catalog, 'flow_indicators' | 'grammar_refusals'> {
+/* EXEC-TRADE-FLOW-IND: `tradeFlow`, whether the publication carries the trade flow (the worker reads terminal-api /state) */
+export function grammarCatalog(flowOn: boolean, tradeFlow = false): Pick<Catalog, 'flow_indicators' | 'grammar_refusals'> {
   return {
     flow_indicators: (FLOW_REGISTRY as { indicators: { id: string; name: string }[] }).indicators.filter(r => !adminOnly(r.id)).map(r => {
       const e = FLOW_BY_ID[r.id], clean = !!e && e.compute === 'terminal' && !e.requires;
-      const reason = !flowOn ? OFF : clean ? null
+      const noTrade = clean && e.needs === 'trade_flow' && !tradeFlow;
+      const reason = !flowOn ? OFF : noTrade ? 'It needs the trade flow (the aggressive buys and sells of each stock), which is not published yet.' : clean ? null
         : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
         : 'It is drawn on the Terminal only (its value is not a number per day).';
       const out: NonNullable<Catalog['flow_indicators']>[number] = { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null };

@@ -77,7 +77,10 @@ test('the catalog: the Terminal\'s flow indicators with their Terminal setup and
   assert.ok(generated.length >= 50, `${generated.length} generated flow entries`);
   assert.deepEqual(flows.map(m => m.id).sort(), [...generated].sort());
   assert.equal((cat.metrics as any[]).filter(m => m.kind === 'flow').length, generated.length, 'every flow entry is a generated one');
-  assert.deepEqual(flows.filter(m => m.availability !== 'AVAILABLE').map(m => m.id), ['FL31', 'ksei_net']);
+  // EXEC-TRADE-FLOW-IND: and the entries that read the trade flow (the registry's `needs`), this publication having no
+  // `tradeflow` file
+  const needy = (SCREENER_REGISTRY as { flows: { id: string; needs?: string }[] }).flows.filter(f => f.needs).map(f => f.id);
+  assert.deepEqual(flows.filter(m => m.availability !== 'AVAILABLE').map(m => m.id).sort(), ['FL31', 'ksei_net', ...needy].sort());
   assert.deepEqual(flows.filter(m => m.flow.version === 'screener').map(m => m.id), ['FL18', 'FL19', 'FL20', 'FL23', 'FL44', 'FL45', 'fnet', 'ksei_net']);
   const fl23 = flows.find(m => m.id === 'FL23'), fl18 = flows.find(m => m.id === 'FL18');
   assert.deepEqual([fl23.flow.outputs.map((o: any) => o.key), fl23.flow.depth, fl18.flow.depth, fl18.flow.params.find((p: any) => p.key === 'anchor_sessions')],
@@ -126,7 +129,7 @@ test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: 
   // test rows (not published values): every stock on every broker day, T005 without any (a stock the file does not hold)
   const flows = DAYS.flatMap((d: string, k: number) => STOCKS.slice(0, 5).map((t, j) => {
     const up = (k + j) % 5 < 3, big = 4e9 + 1e7 * ((k * 7 + j * 13) % 31), small = 2e9 + 1e7 * ((k * 3 + j * 5) % 17);
-    return [t, d, up ? big : small, up ? small : big, 5e4 + 100 * k, 4e4 + 90 * j, (k + j) % 9 === 0 ? null : 300 + k, 250 + j];
+    return [t, d, up ? big : small, up ? small : big, 5e4 + 100 * k, 4e4 + 90 * j, j === 4 && k % 9 === 0 ? null : 300 + k, 250 + j];      // T004: a count the source lacks every ninth day
   }));
   const IDS = (SCREENER_REGISTRY.flows as { id: string; needs?: string }[]).filter(f => f.needs === 'trade_flow').map(f => f.id);
   assert.ok(IDS.length >= 5, `the registry's trade flow entries: ${IDS.join(',')}`);
@@ -136,7 +139,7 @@ test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: 
   for (const id of IDS) {
     const m = (catBare.metrics as any[]).find(x => x.id === id);
     assert.deepEqual([id, m.availability], [id, 'REQUIRES_DATA']);
-    assert.match(m.unavailable_reason, /trade flow/i, id);
+    assert.match(m.reason, /trade flow/i, id);
   }
   const refused = await run(bare.port, { kind: 'value', metric: { kind: 'flow', metric: IDS[0] }, op: 'gt', value: -1e9 });
   assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 300));
@@ -145,6 +148,11 @@ test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: 
   assert.deepEqual(app.state().current!.desc.trade!.dates, DAYS);
   const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
   for (const id of IDS) assert.deepEqual([id, (cat.metrics as any[]).find(x => x.id === id).availability], [id, 'AVAILABLE']);
+  // the settings the Screener computes at: the Terminal's defaults with the catalog's own (a baseline lowered to fit the
+  // loaded window, K1: FL61's 60 sessions of baseline and 5 of sum do not fit 60 sessions)
+  const settings = (id: string) => ({ ...flowDefaults(id), ...Object.fromEntries(((cat.metrics as any[]).find(x => x.id === id).flow.params as { key: string; default: unknown }[]).map(q => [q.key, q.default])) });
+  const fl61 = (cat.metrics as any[]).find(x => x.id === 'FL61');
+  if (fl61) assert.ok(fl61.flow.params.find((q: any) => q.key === 'baseline').default + 5 <= 60 && fl61.flow.depth <= 60, 'FL61 fits the window');
   const terminalTrade = (t: string, id: string) => {
     const prices = (u.prices[t] as unknown[][]).filter(r => (r[0] as string) >= FIRST && (r[0] as string) <= LAST);
     const candles = prices.map(r => r[0] as string), at = new Map(candles.map((d, k) => [d, k]));
@@ -152,7 +160,7 @@ test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: 
     const base = terminal(t, 'FL24', flowDefaults('FL24'));
     const ctx = { rows: flowRows([], candles.length, () => -1), dates: candles, close: prices.map(r => r[4] as number), volume: prices.map(r => r[5] as number), insider: [], classification: {},
       trade: tradeFlow(mine as never, candles.length, d => at.get(d) ?? -1) };
-    return { out: computeFlow(id, ctx, flowDefaults(id)), candles, has: base.has };
+    return { out: computeFlow(id, ctx, settings(id)), candles, has: base.has };
   };
   for (const id of IDS) {
     const r = await run(port, { kind: 'value', metric: { kind: 'flow', metric: id }, op: 'gt', value: -1e9 });

@@ -805,7 +805,8 @@ test('EXEC-TRADE-FLOW-IND: a trade flow condition through the worker: refused wh
     assert.ok(no instanceof ValidationError && no.code === 'FLOW_UNAVAILABLE' && no.field === 'entry.conditions[0].test.metric', String(no));
     assert.match(no.message, /needs the trade flow/);
     assert.equal(fake2.requests.length, b0, 'a refused condition reads nothing');
-    assert.deepEqual(await refusal(runSignals({ schema_version: 1, tickers: ['UNVR'], period: q.period, entry: q.entry }, refs, e2())), ['FLOW_UNAVAILABLE', 'entry.conditions[0].test.metric']);
+    const period = { from: q.period.from, to: q.period.to };
+    assert.deepEqual(await refusal(runSignals({ schema_version: 1, tickers: ['UNVR'], period, entry: q.entry }, refs, e2())), ['FLOW_UNAVAILABLE', 'entry.conditions[0].test.metric']);
     // published: the run asks the dataset, and the condition is on exactly where the 5-session net ratio is above 0
     const withTrade = { ...refs, trade_flow_through: THROUGH };
     const r = await runJob(q, { prior_trials: [] }, withTrade, e2());
@@ -818,10 +819,10 @@ test('EXEC-TRADE-FLOW-IND: a trade flow condition through the worker: refused wh
     assert.deepEqual([...got].sort(), [...want].sort());
     assert.ok(r.trades.length > 0, 'the condition trades');
     // the files of the run are in its data version: another trade flow is another version
-    const p = await runSignals({ schema_version: 1, tickers: ['UNVR'], period: q.period, entry: q.entry }, withTrade, e2());
+    const p = await runSignals({ schema_version: 1, tickers: ['UNVR'], period, entry: q.entry }, withTrade, e2());
     assert.ok(p.rows[0].entry_signals > 0);
     // a stock without a trade flow file runs, with no value and so no signal (never an error)
-    const bb = await runSignals({ schema_version: 1, tickers: ['UNVR', 'BBCA'], period: q.period, entry: q.entry }, withTrade, e2()).catch(x => x);
+    const bb = await runSignals({ schema_version: 1, tickers: ['UNVR', 'BBCA'], period, entry: q.entry }, withTrade, e2()).catch(x => x);
     assert.ok(!(bb instanceof Error) || bb instanceof ValidationError, String(bb));
   } finally { await fake2.close() }
 });

@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "2da5d93db6e1d967e46feeccee9e23cd07825494",
-  "recorded_on": "2e746a815769c94554975f866253430ced36f0a9",
-  "recorded_at": "2026-12-20",
-  "engine_version": "f3d591ec79c5d404",
-  "base_engine_version": "229e1d6e95982875",
-  "registry_version": "0e67f32a37c230e6",
-  "base_registry_version": "cfac082009bea381",
-  "screener_tree": "1ea5ccf4fcdd1c0ae92b9922b207f6e993c82797e865c1d6a6e796b9ad029fc6",
+  "base_commit": "0dc5ba13736091607290c581c3c8226cfe26eb9b",
+  "recorded_on": "8e6c82e24db66e52f5313def1ff3a61c253dcb6c",
+  "recorded_at": "2026-12-24",
+  "engine_version": "e26176ffabbae9bb",
+  "base_engine_version": "0877e45f84aada05",
+  "registry_version": "446bde919c9ff12f",
+  "base_registry_version": "446bde919c9ff12f",
+  "screener_tree": "7f3fdd1b7bbbcf33fb3697f9638901e85a1d727bb402944a54b60865b381a54c",
   "screener_files": 25,
   "exec": {
-    "section": "EXEC-ALERT-LAYOUTS",
-    "decision": "\"Go gelombang 1\" with the plan L7 answered \"Ok\" (A-01, 2026-12-19)",
-    "date": "2026-12-19"
+    "section": "EXEC-TRADE-FLOW-IND",
+    "decision": "Setelah itu, I think kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya. which is ini yang saya remark. Bisa ensure that ini ready di terminal, screener Dan backtest.",
+    "date": "2026-12-24"
   },
-  "note": "registry.ts ParamOptions.oneStock: a reading of one stock (an alert, BindContext.oneStock) takes every enum option the indicator computes; the Screener and the Backtest never set it, so P17 a stays for them Re-recorded for CP95 (the user 2026-12-20: \"Bagian terminal fully remove di bagian settingsnya\": I68's Textbook only setting removed from the registry, so the Backtest and Screener registries lose that parameter; no formula of the Backtest changes)."
+  "note": "The Screener core reads a stock's trade flow: the registry's needs field, REQUIRES_DATA without the tradeflow file, the trade flow in the window's Flow context, the probe's synthetic trade flow, the output kinds of FL58-FL62, the generated registry"
 }

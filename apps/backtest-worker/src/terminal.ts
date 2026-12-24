@@ -51,7 +51,7 @@ import { mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile } fro
 import path from 'node:path';
 import {
   DataError, brokerBasis, brokerColumns, brokerGaps, brokerRows, corporateActions, dataVersion, decodeColumnar, inflateVerified, onPriceBasis,
-  intradaySeries, priceSeries,
+  intradaySeries, priceSeries, tradeFlowDays,
 } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { BasisAction, BrokerColumns, BrokerGap, BrokerRow, Columnar, CorporateAction, FileEntry, PriceSeries, TradeDays } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { flowData } from '../../edge-bff/backtest/src/core/flow.ts';
