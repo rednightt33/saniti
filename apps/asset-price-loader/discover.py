@@ -26,24 +26,37 @@ TIERS = ["BINANCE", "BYBIT", "KUCOIN", "OKX", "GATE", "KRAKEN", "BITGET", "MEXC"
 QUOTES = {v: ["USDT", "USDC"] if v == "BINANCE" else ["USDT", "USD", "USDC"] for v in TIERS}
 YEARS = 10
 DAY = 86400
+NAME_PRICE = 0.1
 LONG_HOLE_DAYS, REUSE_RATIO, RISE_RATIO = 90, 3.0, 20.0      # own_start; measured on 4,637 pairs 2026-12-24
 
 
 def match(coins: list[dict], tv_coins: list[dict]) -> tuple[dict, dict]:
-    """CMC id -> TradingView base_currency_id: the same ticker and a market cap within 0.5-2x, one candidate only."""
-    by_symbol = collections.defaultdict(list)
+    """CMC id -> TradingView base_currency_id: the same ticker and a market cap within 0.5-2x, one candidate only. Else the same
+    full name (or CMC slug) and a price within NAME_PRICE: a renamed coin keeps its old ticker on TradingView (Sanctum: CLOUD),
+    and the two sites may count the supply differently."""
+    by_symbol, by_name = collections.defaultdict(list), collections.defaultdict(list)
     for row in tv_coins:
         by_symbol[(row["d"][0] or "").upper()].append(row["d"])
+        by_name[_plain(row["d"][2])].append(row["d"])
     found, refused = {}, {}
     for c in coins:
-        cap = c["quotes"][0]["marketCap"] or 0
+        quote = c["quotes"][0]
+        cap = quote["marketCap"] or 0
         same = by_symbol.get(c["symbol"].upper(), [])
         close = [d for d in same if d[3] and cap and 0.5 <= d[3] / cap <= 2]
+        named = {d[1] for name in {_plain(c["name"]), _plain(c.get("slug"))} - {""} for d in by_name.get(name, [])
+                 if d[4] and quote.get("price") and abs(d[4] / quote["price"] - 1) <= NAME_PRICE}
         if len(close) == 1:
             found[c["id"]] = close[0][1]
+        elif len(named) == 1:
+            found[c["id"]] = named.pop()
         else:
             refused[c["id"]] = "NOT_ON_TRADINGVIEW" if not same else ("AMBIGUOUS" if close else "MARKET_CAP_DIFFERS")
     return found, refused
+
+
+def _plain(name: str | None) -> str:
+    return "".join(ch for ch in (name or "").lower() if ch.isalnum())
 
 
 def spot_pairs(rows: list[dict], tiers: list[str], quotes: dict[str, list[str]]) -> dict[str, list[dict]]:
@@ -134,7 +147,7 @@ def main() -> None:
     since = int((now - timedelta(days=365.25 * YEARS)).timestamp())
     coins = tv.get_json(CMC)["data"]["cryptoCurrencyList"]
     assert len(coins) == 600 and sorted(c["cmcRank"] for c in coins) == list(range(1, 601)), len(coins)
-    tv_coins = tv.scan("coin", {"columns": ["base_currency", "base_currency_id", "description", "market_cap_calc"], "range": [0, 5000]})
+    tv_coins = tv.scan("coin", {"columns": ["base_currency", "base_currency_id", "description", "market_cap_calc", "close"], "range": [0, 5000]})
     found, refused = match(coins, tv_coins)
     ids, rows = sorted(set(found.values())), []
     for i in range(0, len(ids), 50):

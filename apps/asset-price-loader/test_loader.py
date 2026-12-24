@@ -19,9 +19,18 @@ def day(i, close=1.0, volume=10.0, at=0):
 
 
 def test_one_ticker_two_coins_is_decided_by_market_cap():
-    coins = [{"id": 1, "symbol": "ONE", "quotes": [{"marketCap": 100.0}]}, {"id": 2, "symbol": "ABC", "quotes": [{"marketCap": 100.0}]}]
-    tv_coins = [{"d": ["ONE", "XTVCONE", "Harmony", 5.0]}, {"d": ["ABC", "XTVCABC", "", 130.0]}, {"d": ["ABC", "XTVCABC2", "", 9.0]}]
+    coins = [{"id": 1, "symbol": "ONE", "name": "ONEchain", "quotes": [{"marketCap": 100.0}]}, {"id": 2, "symbol": "ABC", "name": "Abc", "quotes": [{"marketCap": 100.0}]}]
+    tv_coins = [{"d": ["ONE", "XTVCONE", "Harmony", 5.0, 1.0]}, {"d": ["ABC", "XTVCABC", "", 130.0, 1.0]}, {"d": ["ABC", "XTVCABC2", "", 9.0, 1.0]}]
     assert discover.match(coins, tv_coins) == ({2: "XTVCABC"}, {1: "MARKET_CAP_DIFFERS"})
+
+
+def test_a_renamed_coin_is_found_by_its_full_name_and_price():
+    coins = [{"id": 1, "symbol": "SANC", "name": "Sanctum", "slug": "sanctum-cloud", "quotes": [{"marketCap": 17.0, "price": 0.0437}]},
+             {"id": 2, "symbol": "BLAST", "name": "Blast", "slug": "blast", "quotes": [{"marketCap": 217.0, "price": 0.003}]},
+             {"id": 3, "symbol": "币安人生", "name": "币安人生", "slug": "bianrensheng", "quotes": [{"marketCap": 533.0, "price": 0.53}]}]
+    tv_coins = [{"d": ["CLOUD", "XTVCCLOUDS", "Sanctum", 17.5, 0.0436]}, {"d": ["BLAST", "XTVCBLAST2", "Blast", 0.0, 1.8e-07]},
+                {"d": ["BIANRENSHENG", "XTVCB", "Bi An Ren Sheng", 532.0, 0.533]}, {"d": ["", "XTVCX", "", 1.0, 0.53]}]
+    assert discover.match(coins, tv_coins) == ({1: "XTVCCLOUDS", 3: "XTVCB"}, {2: "MARKET_CAP_DIFFERS"})
 
 
 def test_only_plain_spot_pairs_count():
@@ -205,3 +214,18 @@ def test_a_long_hole_is_kept_when_nobody_else_has_the_days_and_the_coin_was_know
     bars = [day(i, 7.0) for i in range(0, 200)] + [day(i, 7.0) for i in range(400, 420)]
     first = lambda added: discover.plan_asset([pair("HTX:TUSDT")], {"HTX:TUSDT": bars}, added)["pairs"][0]["first"]  # noqa: E731
     assert first(D0 - 5 * DAY) == D0 and first(D0 + 390 * DAY) == D0 + 400 * DAY
+
+
+@needs_db
+def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
+    before = db.execute("SELECT asset_key, asset_id FROM asset_catalog ORDER BY 1").fetchall()
+    venues = db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall()
+    base = {"tags": [], "price": 1.0, "gap_pct": None, "overlap_days": None}
+    loader.seed(db, {"asset_class": "CRYPTO", "since": D0, "assets": [
+        {**base, "cmc_id": 2, "rank": 2, "symbol": "BBB", "name": "B", "tv_id": None, "skip": "AMBIGUOUS", "pairs": []},
+        {**base, "cmc_id": 3, "rank": 3, "symbol": "CCC", "name": "C", "tv_id": "OLDC", "skip": None, "pairs": [
+            {**venue("GATE:OLDCUSDT"), "venue": "GATE", "role": "primary", "from": None, "to": None, "own_from": None}]}]})
+    assert db.execute("SELECT asset_key, asset_id FROM asset_catalog ORDER BY 1").fetchall() == before
+    assert db.execute("SELECT DISTINCT status, status_reason FROM asset_catalog").fetchall() == [("active", None)]
+    after = db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall()
+    assert after[:-1] == venues and after[-1][3] == "GATE:OLDCUSDT"

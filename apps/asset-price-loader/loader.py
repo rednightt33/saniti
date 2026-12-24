@@ -102,25 +102,34 @@ def migrate(conn) -> None:
 
 
 def seed(conn, manifest: dict) -> None:
+    """The first time everything; later only the coins the manifest found a price for that were skipped before. An active coin is
+    never changed here."""
     cls = manifest["asset_class"]
     with conn.transaction():
-        if conn.execute("SELECT count(*) FROM asset_catalog WHERE asset_class = %s", (cls,)).fetchone()[0]:
-            say("seed_kept")
-            return
-        with conn.cursor() as cur:
-            cur.executemany("INSERT INTO asset_venue_tier VALUES (%s, %s, %s, %s)",
-                            [(cls, v, i + 1, manifest["quotes"][v]) for i, v in enumerate(manifest["tiers"])])
-            cur.executemany("INSERT INTO crypto_cmc_snapshot VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                            [(manifest["taken_at"], c["id"], c["cmcRank"], c["symbol"], c["name"], c.get("slug"), c.get("tags") or [],
-                              c["quotes"][0]["price"], c["quotes"][0]["marketCap"], c.get("circulatingSupply"),
-                              "coinmarketcap data-api v3 listing") for c in manifest["cmc"]])
+        before = {r[0]: r[1:] for r in conn.execute("SELECT cmc_id, asset_key, status FROM asset_catalog WHERE asset_class = %s", (cls,))}
+        if not before:
+            with conn.cursor() as cur:
+                cur.executemany("INSERT INTO asset_venue_tier VALUES (%s, %s, %s, %s)",
+                                [(cls, v, i + 1, manifest["quotes"][v]) for i, v in enumerate(manifest["tiers"])])
+                cur.executemany("INSERT INTO crypto_cmc_snapshot VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                                [(manifest["taken_at"], c["id"], c["cmcRank"], c["symbol"], c["name"], c.get("slug"), c.get("tags") or [],
+                                  c["quotes"][0]["price"], c["quotes"][0]["marketCap"], c.get("circulatingSupply"),
+                                  "coinmarketcap data-api v3 listing") for c in manifest["cmc"]])
         ids = asset_ids(manifest["assets"], cls)
+        added = []
         for a in manifest["assets"]:
-            key = conn.execute(
-                "INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, categories, calendar, tv_id, cmc_id, history_since, "
-                "status, status_reason) VALUES (%s,%s,%s,%s,%s,'24/7 UTC',%s,%s,%s,%s,%s) RETURNING asset_key",
-                (ids[a["cmc_id"]], cls, a["symbol"], a["name"], a["tags"], a["tv_id"], a["cmc_id"], ts(manifest["since"]),
-                 "skipped" if a["skip"] else "active", a["skip"])).fetchone()[0]
+            if a["cmc_id"] in before:
+                key, status = before[a["cmc_id"]]
+                if status == "active" or a["skip"]:
+                    continue
+                conn.execute("UPDATE asset_catalog SET status = 'active', status_reason = NULL, tv_id = %s WHERE asset_key = %s", (a["tv_id"], key))
+            else:
+                key = conn.execute(
+                    "INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, categories, calendar, tv_id, cmc_id, history_since, "
+                    "status, status_reason) VALUES (%s,%s,%s,%s,%s,'24/7 UTC',%s,%s,%s,%s,%s) RETURNING asset_key",
+                    (ids[a["cmc_id"]], cls, a["symbol"], a["name"], a["tags"], a["tv_id"], a["cmc_id"], ts(manifest["since"]),
+                     "skipped" if a["skip"] else "active", a["skip"])).fetchone()[0]
+            added.append(ids[a["cmc_id"]])
             stitch = stitch_status(a["gap_pct"]) if any(p["role"] == "prefix" for p in a["pairs"]) else None
             for p in a["pairs"]:
                 prefix = p["role"] == "prefix"
@@ -131,7 +140,7 @@ def seed(conn, manifest: dict) -> None:
                     "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
                      a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
-    say("seeded", **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
+    say("seeded", added=len(added), first=added[:20], **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
 
 
 UPSERT = """

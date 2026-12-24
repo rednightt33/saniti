@@ -32,6 +32,17 @@ export default defineRailway(() => {
   const marketAiConversationOutputs = bucket("market-ai-conversation-outputs", { region: "sjc" });
   const terminalDisplay = bucket("terminal-display", { region: "sin" });
   const marketAiAuditArtifacts = bucket("market-ai-audit-artifacts", { region: "sjc" });
+  // EXEC-ASSET-DOOR (user 2026-12-24: "Go F0 sampai F2"): the prices of every asset class but IDX stocks, apart from Postgres;
+  // private network only. The loader is a one-shot CLI upload (apps/asset-price-loader/deploy.sh), never started again by itself;
+  // TV_AUTH_TOKEN is on it only while a backfill runs.
+  const PostgresAssets = postgres("Postgres-Assets", { region: "sfo" });
+  PostgresAssets.networking = { privateNetworkEndpoint: "postgres-assets" };
+  PostgresAssets.deploy = { limitOverride: { containers: { cpu: 4, memoryBytes: 2000000000 } } };
+  const assetPriceLoader = service("asset-price-loader", {
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "NEVER" },
+    env: { DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
+  });
   const orcTestRunner = service("orc-test-runner", {
     replicas: { "sfo": 1 },
     // ERRORS M322 / FUTURE_PLAN RUNNER-RETRY (user 2026-11-01: "OK"): a failed one-shot job is not started again
@@ -470,6 +481,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [PostgresAssets, assetPriceLoader, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });
