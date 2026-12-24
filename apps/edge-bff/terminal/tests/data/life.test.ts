@@ -76,6 +76,20 @@ describe('a build of the page is a life', () => {
 
   /* ERRORS M1090: the grid (app/grid) outlives chart 1's builds; its watch on a chart frame's pop-ups ended with the first
      timeframe or ticker built in place, so a pop-up opened there afterwards was not seen */
+  /* ERRORS M1093: EDGE's shell listens on the Terminal's frame; the first switch in place ended all of it: the tabs' button of the
+     right rail was gone, the edges no longer showed the menu, the tabs' shortcuts were dead */
+  it('leaves what another window listens for on this page (EDGE\'s shell on its frame)', async () => {
+    const life = await import('../../src/app/life'); life.trackLives();
+    // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+    const { runInNewContext } = await import('node:vm');
+    const seen: string[] = [], shell = runInNewContext('say => () => say()') as (say: () => void) => () => void;
+    document.addEventListener('edge-room-pins', shell(() => seen.push('shell'))); window.addEventListener('keydown', shell(() => seen.push('shell key')), true);
+    document.addEventListener('edge-room-pins', () => seen.push('page'));
+    const fire = () => { document.dispatchEvent(new Event('edge-room-pins')); window.dispatchEvent(new Event('keydown')) };
+    fire(); expect(seen).toEqual(['shell', 'page', 'shell key']);
+    life.disposeLife(); seen.length = 0; fire(); expect(seen).toEqual(['shell', 'shell key']);
+  });
+
   it('leaves an observer of the page\'s own on (pageLong), and the grid makes no other kind', async () => {
     const life = await import('../../src/app/life');
     const own = life.pageLong(new window.MutationObserver(() => {})) as any, lifes = new window.MutationObserver(() => {}) as any;

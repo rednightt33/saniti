@@ -12,7 +12,9 @@
    The listeners need no change in the sections: while a life runs, a listener added to window, document, <body> or
    <html> without a signal of its own gets the life's signal, so dispose (abort) removes it. A listener meant for the
    whole page (one registered once behind a module flag, as shared/edge-session.ts's) passes a signal of its own (one
-   that never aborts, `forPage`). Module state that holds page elements registers a reset with onEveryDispose. */
+   that never aborts, `forPage`). A listener another window put on this page (EDGE's shell on the Terminal's frame: the
+   tabs' button of the rail, the edges that show the menu and the tabs, Alt + T and Alt + W, a menu closed by a click
+   here) is that window's: it is left as it is (ERRORS M1093). Module state that holds page elements registers a reset with onEveryDispose. */
 
 let ctrl = new AbortController();
 let gen = 0;
@@ -40,6 +42,8 @@ export function ownChart<T extends { remove(): void }>(chart: T): T { charts.add
     (ERRORS M1091) */
 export function ownTool<T extends { destroy(): void }>(tool: T): T { tools.add(tool); return tool }
 
+/** made by this page's own scripts: a function of another window (a same-origin parent) comes from that window's own Object */
+const ours = (fn: unknown) => fn instanceof Object;
 const pageTarget = (t: unknown) => t === window || t === document || t === document.body || t === document.documentElement;
 
 /** install the bookkeeping once, before the first life starts (main.ts boot) */
@@ -49,7 +53,7 @@ export function trackLives() {
   const add = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, fn: any, opts?: boolean | AddEventListenerOptions) {
     const self = this ?? window;                            // a bare addEventListener(...) in a module runs with no `this`
-    if (fn && pageTarget(self) && !(opts && typeof opts === 'object' && opts.signal)) {
+    if (fn && ours(fn) && pageTarget(self) && !(opts && typeof opts === 'object' && opts.signal)) {
       opts = typeof opts === 'object' ? { ...opts, signal:ctrl.signal } : { capture:!!opts, signal:ctrl.signal };
     }
     return add.call(self, type, fn, opts);
