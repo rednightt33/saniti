@@ -1,0 +1,69 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261215_010_round_functions_jit_off.sql",
+  "20261215_020_feature_02_06_batch.sql"
+ ],
+ "probes": [
+  [
+   "functions",
+   null,
+   "SELECT p.oid::regprocedure::text, p.proconfig FROM pg_proc p WHERE p.proname IN ('refresh_feature_02','refresh_feature_06','refresh_feature_03_stock_broker_daily','feature_02_insert','feature_06_insert','refresh_feature_02_batch','refresh_feature_06_batch','feature_batch_check') ORDER BY 1"
+  ],
+  [
+   "shadow_tables",
+   null,
+   "SELECT c.oid::regclass::text, c.relpersistence FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='shadow' AND c.relkind='r' ORDER BY 1"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT table_name, related_functions FROM public.\"Table_Catalog\" WHERE table_name IN ('Feature_02_Broker_Rolling','Feature_06_Foreign_Domestic') ORDER BY 1"
+  ],
+  [
+   "insert02_shadow",
+   null,
+   "SELECT public.feature_02_insert(ARRAY['BBRI','SKLT','XKGS'], ARRAY['2026-11-10','2026-11-10','2026-11-10']::date[], 'public.\"Feature_05_Foreign_Domestic_Broker_Detail\"'::regclass, 'shadow.\"Feature_02_Broker_Rolling\"'::regclass)"
+  ],
+  [
+   "insert06_shadow",
+   null,
+   "SELECT public.feature_06_insert(ARRAY['BBRI','SKLT','XKGS'], ARRAY['2026-11-10','2026-11-10','2026-11-10']::date[], 'public.\"Feature_05_Foreign_Domestic_Broker_Detail\"'::regclass, 'shadow.\"Feature_06_Foreign_Domestic\"'::regclass, 'public.\"Feature_06_Foreign_Domestic\"'::regclass)"
+  ],
+  [
+   "eq02_insert_vs_stored",
+   null,
+   "WITH a AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM public.\"Feature_02_Broker_Rolling\" r WHERE ticker = ANY(ARRAY['BBRI','SKLT','XKGS']) AND date >= DATE '2026-11-10'), b AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM shadow.\"Feature_02_Broker_Rolling\" r) SELECT (SELECT count(*) FROM (SELECT j FROM a EXCEPT ALL SELECT j FROM b) x) AS only_public, (SELECT count(*) FROM (SELECT j FROM b EXCEPT ALL SELECT j FROM a) y) AS only_shadow, (SELECT count(*) FROM a) AS n_public, (SELECT count(*) FROM b) AS n_shadow"
+  ],
+  [
+   "eq06_insert_vs_stored",
+   null,
+   "WITH a AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM public.\"Feature_06_Foreign_Domestic\" r WHERE ticker = ANY(ARRAY['BBRI','SKLT','XKGS']) AND trade_date >= DATE '2026-11-10'), b AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM shadow.\"Feature_06_Foreign_Domestic\" r) SELECT (SELECT count(*) FROM (SELECT j FROM a EXCEPT ALL SELECT j FROM b) x) AS only_public, (SELECT count(*) FROM (SELECT j FROM b EXCEPT ALL SELECT j FROM a) y) AS only_shadow, (SELECT count(*) FROM a) AS n_public, (SELECT count(*) FROM b) AS n_shadow"
+  ],
+  [
+   "batch02_rewrite_public",
+   null,
+   "SELECT public.refresh_feature_02_batch(ARRAY['BBRI','SKLT','XKGS'], ARRAY['2026-11-10','2026-11-10','2026-11-10']::date[])"
+  ],
+  [
+   "batch06_rewrite_public",
+   null,
+   "SELECT public.refresh_feature_06_batch(ARRAY['BBRI','SKLT','XKGS'], ARRAY['2026-11-10','2026-11-10','2026-11-10']::date[])"
+  ],
+  [
+   "eq02_batch_vs_stored",
+   null,
+   "WITH a AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM public.\"Feature_02_Broker_Rolling\" r WHERE ticker = ANY(ARRAY['BBRI','SKLT','XKGS']) AND date >= DATE '2026-11-10'), b AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM shadow.\"Feature_02_Broker_Rolling\" r) SELECT (SELECT count(*) FROM (SELECT j FROM a EXCEPT ALL SELECT j FROM b) x) AS only_public, (SELECT count(*) FROM (SELECT j FROM b EXCEPT ALL SELECT j FROM a) y) AS only_shadow, (SELECT count(*) FROM a) AS n_public, (SELECT count(*) FROM b) AS n_shadow"
+  ],
+  [
+   "eq06_batch_vs_stored",
+   null,
+   "WITH a AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM public.\"Feature_06_Foreign_Domestic\" r WHERE ticker = ANY(ARRAY['BBRI','SKLT','XKGS']) AND trade_date >= DATE '2026-11-10'), b AS (SELECT to_jsonb(r) - 'calculated_at' AS j FROM shadow.\"Feature_06_Foreign_Domestic\" r) SELECT (SELECT count(*) FROM (SELECT j FROM a EXCEPT ALL SELECT j FROM b) x) AS only_public, (SELECT count(*) FROM (SELECT j FROM b EXCEPT ALL SELECT j FROM a) y) AS only_shadow, (SELECT count(*) FROM a) AS n_public, (SELECT count(*) FROM b) AS n_shadow"
+  ],
+  [
+   "guard_repeat",
+   null,
+   "SELECT public.refresh_feature_02_batch(ARRAY['BBRI','BBRI'], ARRAY[NULL,NULL]::date[])"
+  ]
+ ]
+}

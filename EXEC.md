@@ -17465,6 +17465,18 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD561 | (answered 2026-12-24 A: "Lanjut dengan keduanya") (asked 2026-12-24 with context) EXEC-ASSET-DOOR C3, how a live candle is kept: A (proposal) one hash per coin and timeframe with short rows, 97 bytes a candle, 69 MB for 512 coins x 3 days; B the IDX form, one hash per candle, 507 bytes, 360 MB | 2026-12-24 | F4 | before F4 is built |
   | UD562 | (answered 2026-12-24 A: "Lanjut dengan keduanya"; the same message asks how the IDX one works and whether it fits: EXEC-ASSET-DOOR "Pembersih cache") (asked 2026-12-24 with context) Postgres-Assets stands at 1.89 GB of memory after the load of 2026-12-24 (metrics, limit 2 GB; most likely the page cache, as M443 and M660 on the IDX Postgres; not proven here) and no cleanup reaches it: A (proposal) the same cache drop after the daily cron; B leave it | 2026-12-24 | up to USD 19 a month | with F4 |
   | UD563 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR C7, ERRORS M1044: TradingView itself gives a few candles in two versions (2 to 7 of 193,339 in a day's check). When does the daily check send a Telegram message: A (proposal) above 0.05 % of the day's candles (about 100) or when one coin has 10 or more; below that only the log; B at every difference, as C7 says now. The same limit decides "three clean days" (C8) | 2026-12-24 | F4 accepted | the first daily check, 2026-12-25 01:20 UTC |
+  | UD564 | (answered 2026-12-24: "drop this coin, lakukan audit koin2 yang bermasalah") EXEC-ASSET-DOOR: INIT, USDY and MX leave; the audit of the other coins: `verification/asset_door/audit_20261224.md` | 2026-12-24 | the coin list | done |
+  | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
+  | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
+  | UD582 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
+  | UD583 | ERRORS M1063 (2026-12-16): the cache drop of postgres-memory-cron is held from about 05:20 to 09:15 WIB every morning by the restart guards it shares (another cron within 45 minutes, B6), while the price crons and the publisher fill the cache to 2 GB. Asked: may the cache drop alone use a narrow cron margin (about 5 minutes) and keep the running-work guards, the restart keeping its 45 minutes and B6; then an upload of postgres-memory-cron | 2026-12-16 in chat; the user: "nanti" | the morning cache drop | when the user takes it up |
+  | UD584 | terminal-publisher (2026-12-16 read-only study): every signal runs the full daily mode; a run with nothing new still takes 8.5-13 min (the intraday watermark re-reads all 3,444 series, ERRORS M1064; the price xsection always rebuilt; the 19:00 WIB run wrote 0 files); the run after a Stockbit round took 92 min (events stamps all changed, 18.8 min). Asked: which of options A-H (study in the session report) to plan | 2026-12-16 in chat | publisher speed | when the user answers |
+  | UD585 | (answered 2026-12-24: "B. Semua tetap bayangan. Paling hati-hati": both modes stay SHADOW for the next round) (after that round, 2026-12-24: "Nyalakan Feature 02 06": Feature 02/06 ON, the INDEX steps stay SHADOW) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: the round that loads the 6 missing broker dates needs a new `STOCKBIT_TOKEN`. Asked: run it with `FEATURE_BATCH_MODE=ON` (Feature 02/06 written by the new path: one shadow round and 519,621 stored rows with 0 differences) and `INDEX_STAGE_MODE=SHADOW` (its first real shadow round), or keep both in SHADOW for one more round | 2026-12-24 in chat | the switch of Feature 02/06 to the new path | before the next round |
+  | UD586 | (answered 2026-12-15: option A, the user changed the CPU in the dashboard, "Sudah saya ubah, coba cek.", then "Biarkan 4 vCPU"; M1065 itself stays open: the next limit change still has no path from an agent session) ERRORS M1065: the user asked for a temporary 2 vCPU test of Postgres (2026-12-14: "Oke, jalankan uji 2 vCPU sementara sekarang"; STOCKBIT-DAILY-SPEED step 5). The only limit script (`set_postgres_memory.py`) refuses from an agent session: the 30-minute eviction cron is always in its 45-minute margin, and pgweb cannot see other sessions (M443 guard). Asked: (a) the user changes the CPU in the Railway dashboard after the agent reads what it can see, then back to 1 after the test; or (b) first build a limit change that runs in postgres-memory-cron (it waits for jobs, as the Restart button) and skips its own cron | 2026-12-14 in the report | the 2 vCPU measurement (STOCKBIT-DAILY-SPEED step 5) and any later Postgres limit change | before the next Postgres limit change |
+  | UD587 | ERRORS M1060: Railway redeployed the market Postgres by itself ("vuln-remediation", 2026-12-13 13:44 UTC) and cut every connection; the Stockbit round then running stopped after 4 of 24 dates and resumed when run again. Asked: (a) find out whether Railway announces such a redeploy or lets it be scheduled (a project setting), and (b) whether the long jobs (the updater, the publisher) reconnect and retry the unit once on `AdminShutdown` instead of failing the round | 2026-12-15 in the report (written 2026-12-13 as "to ask", entered now) | a decision on M1060 | before the next round planned at a fixed hour |
+  | UD588 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) STOCKBIT-DAILY-SPEED design study (`verification/stockbit_daily_speed/REPORT.md`): Feature 02 takes about 33 of the round's 58 feature minutes because each of 894 calls recomputes 312 sessions for every broker pair and keeps only the newest date. Asked: go or no-go to build the Feature 02 and 06 batch functions (same formulas; equal to the stored rows for every ticker on 1 and 24 dates) and the runner change (4 reused connections, batches of about 10 tickers); about 36 of the 58 minutes, the measured part | 2026-12-15 in the report | the batch functions and the runner change | before the next build of STOCKBIT-DAILY-SPEED |
+  | UD589 | (answered 2026-12-24: "Nyalakan indeks"; ON in `52272a02`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: may the INDEX steps write with the new path (`INDEX_STAGE_MODE=ON`, a redeploy of stockbit-updater)? Proof: shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored route), all 77 entities, 0 differing rows; 6 dates in 4 minutes against about 47 | 2026-12-24 in chat | the INDEX part of the faster round | before the next trading day's round |
+  | UD590 | (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: push this branch (the round's new path, migrations 20261215_010/_020/_030 already applied, records) to `main` as a fast-forward; no service's watch paths are touched. Until then an upload of stockbit-updater from `main` brings the old path back | 2026-12-24 in chat | the new path on `main` | before anyone uploads stockbit-updater |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28919,3 +28931,350 @@ kedua `postgres-memory-cron`.
 **Dibangun 2026-12-24, beda dari rencana di atas.** Kunci `asset:bars:{tf}:{asset_id}` (satu hash per koin dan timeframe, UD561 A), bukan bentuk IDX.
 Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-5, bukan sekali sehari. Login baca dibuat langkah `prepare` pemuat
 (`asset_live_login`, peran `asset_reader`), tanpa migrasi. `apps/asset-redis-worker/README.md`.
+
+
+
+## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
+
+**The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.
+Setelah kamu fix atau sure dengan jawabannya, baru kita exercise. Termasuk juga event. dan corporate action yang saat ini
+juga ditarik."; after the verified root cause and the proposal: "Oke, buat implementation plan dan lakukan tes dulu 1-3
+sebelum kita rubah script stock bit runner." Reading: the plan and tests 1-3 now, from this session's container, without
+writing to the database and without changing `apps/stockbit-updater/broker_import.py`; the change of the updater, its
+upload and the round each wait for the user's go.
+
+**Why (ERRORS M1066, verified):** Stockbit answers `GET /marketdetectors/{symbol}` (the importer's per-symbol broker
+summary, 6 asks per symbol and date: 5,454 a date, about 131,000 for the 24-session gap) about 2 times per 30 seconds per
+account and every other ask "200" with no data. `GET /order-trade/broker/activity` (per broker, date, investor type and
+board, every symbol: value, lot, average price, frequency) answered all 672 filters of 2026-11-09 in 108 s at 2 at a time
+and matched the 22,733 stored rows (value and frequency on every row; 5 RDTX rows on today's post-split basis, as the
+per-symbol endpoint answers today too). Events, corporate actions, insider and stock lists use other endpoints, which
+answered in full.
+
+**Plan (the updater's fetch layer only; the upload, the checks of `upload_day`, VERIFY, Features, INDEX unchanged):**
+1. A per-date fetch by broker: the broker directory (`/findata-view/marketdetectors/brokers`, paged until short), then
+   every broker x {DOMESTIC, FOREIGN} x {REGULER, NEGO, TUNAI}, paged by 1,000, at most `BROKER_ACTIVITY_WORKERS` (2) at a
+   time. An answer whose `from`/`to` is not the date is "not answered" (throttled), asked again after 5, 10, 20, 40, 60 s;
+   still not answered = the date stops with the filter named (never stored as no trades). An answer naming the date with
+   empty lists is a filter with no trades.
+2. The same row checks as the per-symbol fetch: broker code `[A-Z0-9]{2}`, identity (symbol, broker, date) of every row,
+   no conflicting duplicate per filter and side, no negative value, lot, frequency or average, whole frequencies, the
+   missing average on a positive trade as an issue, the per-symbol buy/sell imbalance as an issue.
+3. Rows kept to the round's symbols (`symbols()`, M753's window) plus, with `BROKER_LONG_CODES`, every non-four-letter code
+   traded that date (as today); a payload per symbol in the shape `upload_day` reads (`rows`, `issues`, `filters`,
+   `checked_at`), so `upload_day`, `compare_day` and the cache stay as they are; `discover_long` and `cross_check` (the
+   long codes' second source) become the same source and are dropped.
+4. M753 (`edecb9e4`): the price-date window starts at the newest broker date.
+5. Tests: the fake-Stockbit tests below move into `apps/stockbit-updater/test_broker_import.py`; VERIFY on Railway reads
+   one stored date.
+
+**Tests before the updater is changed (this container, read-only, prototype `verification/stockbit_activity/`):**
+1. Automated tests with a fake Stockbit: throttled-then-answered, never answered, paging, a filter with no trades,
+   conflicting duplicates, identity mismatch, negatives, fractional frequency, symbols outside the round, long codes, the
+   payload shape `upload_day` reads.
+2. VERIFY 2026-11-09 against `IDX_Broker_Summary`, all 15 columns, both ways, with `compare_day`'s exact comparison.
+3. Two dates not yet stored (2026-11-10 and 2026-12-11) fetched without writing: rows, brokers and symbols against the
+   median of the 20 stored dates before them (`broker_summary_date_quality`'s rule: 5 x MAD, at least 10%), the buy and
+   sell totals per symbol, and each symbol's Regular buy lots x 100 against its price-table volume.
+
+**Results 2026-12-13 (this container, read-only; prototype `verification/stockbit_activity/activity_fetch.py`):**
+1. Test 1, fake Stockbit (`test_activity_fetch.py`): 14 passed (throttled then answered, never answered named, no-trade
+   filter, paging, outside the round dropped, long codes kept, identity, negatives, fractional frequency, non-number,
+   duplicates, issues, broker directory pages).
+2. Test 2, VERIFY 2026-11-09 (`live_check.py verify`): 674 asks in 139 s at 2 at a time, 0 throttled; 22,733 fetched =
+   22,733 stored, 0 missing, 0 new; 191 rows differ only in an average's last digits (at most 1e-12 relative: two float
+   computations of the same quotient, e.g. 32.00000000000001 against 32); 5 rows differ for real, all RDTX, lots x20 and
+   averages /20: the split 1:20 ex 2026-11-24, which the per-symbol endpoint answers today too. So `compare_day`'s exact
+   rule needs an average tolerance (1e-12 relative) once the fetch changes, or VERIFY of a stored date reports them.
+3. Test 3, dates not stored (`live_check.py new`): 2026-11-10: 23,005 rows (median of the 20 stored dates before 24,939.5,
+   allowed 4,245), 88 brokers (89), 867 four-letter symbols (866), 362 long codes, 0 buy/sell imbalance, Regular buy lots x
+   100 equal to the price-table volume for 818 of 860 symbols, the other 42 within float noise (e.g. BRPT 364,401,599.99999998
+   against 364,401,600) except BMAS (54,200 against a volume of 55,588.09 in the price table); 0 throttled, 122 s.
+   2026-12-11: 21,003 rows, 89 brokers, 861 symbols, 261 long codes, 0 imbalance, volume equal for 817 of 859, the rest
+   float noise; 0 throttled, 117 s. Both within the date-quality rule. Symbols outside the round dropped: MKNT, BUAT (no
+   price rows).
+Waiting: the user's go to change `apps/stockbit-updater/broker_import.py` (plan items 1-5), its upload and the round.
+
+**Go 2026-12-13, the user: "Oke, proceed. Lakukan monitor. Terus to ensure data yang aneh terhighlight, karena ini akan
+hubungan langsung dengan front end."** Covers: the updater change (plan items 1-5), its upload, one Run Now round for the
+gap, monitoring, and a per-date anomaly report (date quality, counts against history, buy/sell balance, lots against the
+price volume, basis after splits) before the publisher's files reach the pages.
+
+**2026-12-13, after the round (EXEC-STOCKBIT-ACTIVITY):** the user: "Sudah oke, jalankan sesuai business as usual.
+Deployment terakhir sudah commit. Dan cek publisher apakah membawa perubahan di front end yang terbaru." The publisher run
+the round started carried `f662cf50` (upload `72a6fa0c`), without `424146d3` (sector-stocks weight history, the Sector
+windows page, contract 3.4) that `main` holds; asked with context, the user: "ok" to upload terminal-publisher from
+`main` once that run ends, and one Run Now to republish the sector files.
+The user, then: "monitor terus, ensure data yang di storage yang dibawa oleh publisher sudah sesuai dengan backend. That's
+the end goal." and "ok" to the publisher's verify mode (`TERMINAL_PUBLISH_MODE=verify`, Run Now, back to `daily`) after
+the new publisher's run.
+
+## EXEC-STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat: JIT dimatikan untuk panggilan berulang, event dan daftar saham bersamaan (rencana 2026-12-15; belum "go")
+
+**Nomor (2026-12-24, saat menggabungkan `main` `f19fa3c42`, `3d09a4efc` dan `379058003`, yang memakai nomor yang sama untuk hal lain):** di chat dan di
+migration yang sudah diterapkan (20261215_010, _020, _030, tidak boleh diubah) UD267 = UD586, UD268 = UD587, UD269 = UD588,
+UD270 = UD580, UD271 = UD581, UD272 = UD582, UD274 = UD583,
+UD275 = UD584; UD551 dan UD555 di chat 2026-12-24 = UD585 dan UD589; ERRORS M751 = M1065, M754 = M1066, M755 = M1060, M769 = M1061, M770 = M1062, M771 = M1063, M772 = M1064.
+
+**Kata user:** 2026-12-14 "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu."; 2026-12-15 "Biarkan 4 vCPU",
+"Buat rencana eksekusi", lalu (2026-12-15, mempersempit): "UD234 itu asalnya dari nomor4 which pindah ke bounded. Ini kita
+cancel saja AKA tidak usah di masukan. Which tetap as is. Update lagi exec plan." (UD234 di sini nomor sementara di
+branch ini untuk pertanyaan BOUNDED, ditarik sebelum masuk `main`; bukan UD234 `main`.) " Jaid yang kita jalankan: 2. Matikan JIT
+untuk panggilan kecil yang berulang. - Bentuknya: pengaturan fungsi SET jit = off. Rumusnya tidak berubah sama sekali. [...]
+3. Langkah event dan daftar saham jalan bersamaan dengan langkah hitung." Tafsiran: lingkup hanya langkah 2 dan 3;
+pencarian tanggal tetap SHADOW (langkah 4 batal); langkah 5 selesai sebagai 4 vCPU (RAILWAY_CHANGELOG 2026-12-15),
+langkah hitung paralel tidak dibangun; langkah 1 tetap di-drop. Membangun menunggu "go"; setiap deploy (migration di dev,
+upload stockbit-updater) menunggu konfirmasi tersendiri. Dipindah dari `PLAN.md` STOCKBIT-DAILY-SPEED. Angka ukur:
+`FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED.
+
+**Fakta yang dipakai (terverifikasi 2026-12-14/15):**
+- Round berjalan satu langkah sesudah langkah lain (`apps/stockbit-updater/updater.py:306-340`); publisher dipicu sekali
+  di akhir (`:353`). Postgres 4 vCPU sejak 2026-12-15.
+- JIT (kompilasi kueri) menyala bawaan server; Feature 02 rata-rata 2,14 → 1,85 detik per saham tanpa JIT (30 saham,
+  sekitar 14%). Langkah lain belum diukur. JIT bisa menolong kueri besar, jadi tidak dimatikan di semua tempat.
+- Langkah event 787 detik, 694 di antaranya menunggu Stockbit; daftar saham 42 detik. Keduanya tidak membaca data
+  broker. Radar membaca event round itu (`updater.py:329-336`); indeks membaca anggota daftar yang berlaku mulai esok
+  hari (`scripts/backfill_index_entities.py:11-13`), jadi daftar yang ditulis di tengah round tidak mengubah hitungan hari
+  itu.
+
+**P0. Ukur dulu (hanya membaca, sebelum membangun).**
+- JIT nyala dan mati untuk fungsi yang dipanggil berulang oleh runner: `refresh_feature_02` (sudah: 14%),
+  `refresh_feature_03_stock_broker_daily`, `refresh_feature_05`, `refresh_feature_06`, `refresh_feature_07`,
+  `refresh_feature_07_day` (isi kuerinya dengan EXPLAIN ANALYZE, seperti untuk Feature 02). Fungsi yang lebih cepat tanpa
+  JIT masuk P1; yang tidak, tetap.
+- Batas Stockbit saat event dan tarik broker berjalan bersamaan dengan token yang sama: tarik broker satu tanggal (mode
+  VERIFY, tidak menulis) bersamaan dengan event mode DRYRUN, dari kontainer sesi, dengan token yang user berikan. Lulus
+  bila tidak ada jawaban kosong atau penolakan yang tidak muncul saat berjalan sendiri.
+
+**P1. JIT (langkah 2).**
+- Akar masalah (terverifikasi untuk Feature 02): setiap panggilan kecil membayar kompilasi JIT ulang, 894 kali per round.
+- Pola umum: fungsi yang dipanggil berulang per saham atau per tanggal; fungsi baru seperti itu (makro, lintas aset)
+  ikut aturan yang sama.
+- Perbaikan dan lapisannya (bentuk yang disetujui user): migration baru `ALTER FUNCTION ... SET jit = off` untuk fungsi
+  yang P0 buktikan lebih cepat. Berlaku untuk setiap pemanggil fungsi itu (runner, publisher, backfill); kueri di luar
+  fungsi itu tetap memakai JIT. Rumus dan hasil tidak berubah. Permanen. Catatan katalog: `Table_Catalog.related_functions`
+  tidak berubah; `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md` diperbarui.
+- Tidak tercakup: langkah indeks (IHSG dan entitas) bukan fungsi tetapi skrip dengan tabel sementara; bila P0 menunjukkan
+  JIT juga mahal di sana, ditanyakan dulu.
+- Verifikasi: hasil fungsi sama sebelum dan sesudah (pengaturan JIT tidak mengubah hasil, dicek dengan EXPLAIN dan jumlah
+  baris); waktu langkah dari log round harian sebelum dan sesudah; rekonsiliasi tiap langkah tetap lulus.
+
+**P2. Event dan daftar saham bersamaan (langkah 3).**
+- Akar masalah (terverifikasi): event dan daftar saham menunggu semua langkah hitung padahal tidak membaca data broker.
+- Perbaikan dan lapisannya (runner, `apps/stockbit-updater/updater.py`): di awal round, event (subproses yang sudah ada)
+  dan daftar saham (dengan koneksinya sendiri, bukan koneksi `pg` round) jalan di samping tarik broker dan langkah hitung;
+  Radar menunggu keduanya selesai. Catatan `Monitoring_Stockbit_Update` tetap ditulis oleh thread utama. Gagalnya event
+  tetap membuat round FAILED; gagalnya daftar saham tetap peringatan (keputusan D2). SIGTERM menghentikan subproses dan
+  thread sebelum akhir round ditulis. Permanen.
+- Tidak tercakup: menaikkan jumlah permintaan Stockbit sekaligus dan memecah langkah di dalam event (di luar persetujuan).
+- Risiko: batas Stockbit gabungan (diuji di P0); event berjalan lebih lama karena berebut koneksi jaringan.
+- Verifikasi: tes runner dengan Stockbit palsu (urutan, event gagal, daftar saham gagal, SIGTERM); round harian
+  sungguhan: event selesai sebelum Radar, jumlah corporate action dan insider sama dengan round sebelumnya.
+
+**Urutan dan deploy:** P0 → bangun P1 dan P2 di branch, tes → migration P1 di dev (konfirmasi) dan upload stockbit-updater
+(konfirmasi) → round harian, ukur dan catat. Setiap perbaikan masuk ledger re-check saat dibangun; temuan ke
+`ERRORS_AND_SOLUTIONS.md`, upload ke `RAILWAY_CHANGELOG.md`, ukuran ke `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED.
+
+**Perkiraan (belum diukur sebagai round utuh):** P1 sekitar 4-5 menit dari Feature 02 saja (lainnya menunggu P0); P2
+hingga sekitar 13 menit. Angka sungguhannya dari round harian sesudah upload.
+
+**Di luar lingkup (kata user):** langkah 1 (Feature 02 hanya menghitung baris yang disimpan), langkah 4 (BOUNDED; tetap
+SHADOW), langkah hitung paralel (4 vCPU sudah terpasang, tetap dipakai pengguna dan publisher).
+
+
+**Go P0, user 2026-12-15:** "Go, mulai P0 untuk langkah 2 dan 3". P0 hanya membaca; P1 dan P2 dibangun sesudah hasil P0
+dilaporkan.
+
+**Hasil P0 bagian JIT (2026-12-15, hanya membaca lewat pgweb, isi kueri fungsi dengan EXPLAIN ANALYZE, JIT nyala lalu
+mati, waktu terbaik dari dua kali, tanggal 2026-12-11, 12 saham contoh yang sama untuk F02, F06 dan Radar):**
+
+| Fungsi (dipanggil) | JIT nyala | JIT mati | Waktu kompilasi JIT | Keputusan P1 |
+|---|---|---|---|---|
+| `refresh_feature_02` (per saham, 894) | 28,7 s / 12 saham | 21,1 s | 70-95 ms; 1,5-1,8 s pada saham besar | matikan JIT |
+| `refresh_feature_06` (per saham) | 2,87 s / 12 saham | 1,44 s | 0 pada saham kecil; 260-365 ms pada saham besar | matikan JIT |
+| `refresh_feature_03_stock_broker_daily` (per tanggal) | 165 ms | 126 ms | 28 ms | matikan JIT (kecil, sekali per tanggal) |
+| `refresh_feature_05` (per tanggal) | 65 ms | 65 ms | tidak terpicu | biarkan |
+| `refresh_feature_07` Radar (per saham) | 33-56 ms | 31-53 ms | tidak terpicu | biarkan |
+| `refresh_feature_07_day` (per tanggal) | tidak diukur: banyak pernyataan dan perulangan | | | biarkan (sekali per tanggal) |
+
+Kompilasi JIT yang mahal (1,5-1,8 s di F02, 0,3 s di F06) terjadi pada saham besar, saat perkiraan biaya kueri melewati
+ambang optimasi JIT. Perkiraan hemat round harian: Feature 02 sekitar 14-26% (5-8 menit dari sekitar 33), Feature 06
+sekitar separuh (sekitar 1 menit). P1 menjadi: `ALTER FUNCTION ... SET jit = off` untuk F02, F06 dan F03.
+
+**Hasil P0 bagian Stockbit (2026-12-15 09:33-09:58 UTC, token baru dari user, dari kontainer sesi, hanya membaca dari
+Stockbit, tidak ada yang ditulis):** `STOCKBIT_TOKEN` di stockbit-updater kedaluwarsa 2026-12-14 10:38 UTC; round
+berikutnya juga butuh token baru.
+
+| Uji | Tarik broker satu tanggal (672 filter, 2 sekaligus) | Event: corporate action + daftar ticker insider (3 sekaligus) |
+|---|---|---|
+| Sendiri | 2026-12-11: 250,7 detik, 674 permintaan, 0 jawaban kosong, 21.003 baris | 492,6 detik, 2.514 permintaan, corporate action 21.045 baris, 969 ticker insider, 0 gagal |
+| Bersamaan | 2026-12-10: 214,7 detik, 674 permintaan, 0 jawaban kosong, 21.175 baris | 472,6 detik, 2.514 permintaan, hasil sama, 0 gagal |
+
+Lulus: berjalan bersamaan dengan token yang sama tidak menimbulkan jawaban kosong, penolakan atau perlambatan. P2 boleh
+dibangun seperti rencananya. Token disimpan sementara di folder sesi (mode 600) dan dihapus sesudah uji.
+
+**Go bangun, user 2026-12-15:** "Jalankan dulu langkah 2 dan 3."
+
+**Status 2026-12-15 (dibangun di branch; menerapkan dan meng-upload menunggu konfirmasi):**
+1. P2 `96c93a2b5`: `SideSteps` di `apps/stockbit-updater/updater.py` menjalankan event dan daftar saham di samping tarik
+   broker sejak awal round; Radar menunggu `side.join()`; daftar saham memakai koneksinya sendiri; round yang gagal atau
+   dihentikan menghentikan subproses event (transaksinya batal). `test_side_steps.py` (6 tes) dan seluruh tes updater
+   lulus (41, tes database dilewati).
+2. P1 `9ccdd69e9`: migration `20261215_010_round_functions_jit_off.sql` (`ALTER FUNCTION ... SET jit = off` untuk
+   `refresh_feature_02`, `_06`, `_03_stock_broker_daily`). Diuji dua kali di PostgreSQL 16 lokal: JIT mati di dalam
+   fungsi, menyala lagi sesudahnya. Pengisian ulang seluruh riwayat diukur: Feature 06 25% lebih cepat tanpa JIT, Feature
+   02 sekitar 7% lebih lambat (SKLT 19,8 → 21,2 detik); diterima karena jarang.
+3. Keduanya diuji oleh pembuatnya saja (ledger `feature/stockbit-side-steps`, `feature/round-functions-jit-off`,
+   `to_check`).
+4. Menunggu: migration diterapkan di dev; stockbit-updater di-upload (`deploy.sh`); `STOCKBIT_TOKEN` diganti token baru
+   (yang tersimpan kedaluwarsa 2026-12-14); satu round harian diukur dan dicatat.
+**Gerbang kesamaan 1:1 (user 2026-12-15: "Boleh dikonfirmasi dulu apabila kita menjalankan proses yang sudah dipropose,
+apakah hasilnya akan 1:1 in terms of kesamaan data dengan proses existing ... kita tidak mau mengorbankan kualitas data
+karena kecepatan."; atas usulan gerbang: "Oke, coba."):** cara baru (desain `verification/stockbit_daily_speed/`) hanya
+dipakai bila lulus 0 beda pada setiap langkah:
+1. kode final (bukan prototipe) dibandingkan dengan baris tersimpan untuk semua saham, termasuk saham muda, pada 1, 5 dan
+   24 tanggal serta seluruh riwayat saham muda;
+2. setiap tabel yang tersentuh, baris per baris (`EXCEPT ALL` dua arah, semua kolom kecuali `calculated_at`), termasuk
+   versi indeks Feature 01-06 untuk 77 entitas; tidak memakai sidik jari;
+3. proses menulis diuji ke tabel bayangan, lalu dibandingkan dengan tabel asli;
+4. round bayangan: cara lama menulis tabel asli, cara baru menulis tabel bayangan untuk tanggal yang sama; ganti hanya
+   sesudah satu atau beberapa round 0 beda;
+5. pengecekan jumlah baris dan rekonsiliasi yang ada tetap dipakai.
+Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD588 dan UD580-UD582
+serta konfirmasi. Catatan: batas 30 detik pgweb bisa dinaikkan per kueri (`SET statement_timeout`, diuji 40 detik).
+
+Hasil langkah 1 dan 2 (2026-12-15 13:26-14:50 UTC, hanya membaca, `verification/stockbit_daily_speed/gate/GATE.md`):
+LULUS, 0 baris beda di setiap perbandingan yang dijalankan (lebih dari 2,5 juta baris; F02 dan F06 final vs tersimpan
+pada 1/5/24 tanggal untuk 861/884/894 saham dan seluruh riwayat 21 saham muda + 12 saham matang; 62 kasus per fitur vs
+kueri fungsi yang berjalan; F03 dari baris F02 baru; F05, F03, ukuran Radar; satu batch vs satu per satu; INDEX F02, F03,
+F05, F06 untuk 77 entitas pada 1 dan 24 tanggal; nilai desimal sama sampai bit terakhir). Diperiksa ulang oleh agen utama
+dari `gate1.jsonl` (394 pernyataan) dan `gate2.jsonl` (setiap entitas punya perbandingan berhasil di kedua rentang).
+Belum tercakup (bagian 4 GATE.md): INDEX Feature 01 dan 04 (jalur harga, tidak diubah usulan; padahal langkah 2 di atas
+menyebutnya, jadi masuk round bayangan langkah 4); Radar Gate/Result (butuh tabel sementara, langkah 3); ukuran Radar
+hanya 72 kasus; tabel internal baris INDEX ringkas belum ada (aturan agregasi ulang bila data mentah berubah belum
+dibangun); pemanasan dari baris INDEX tersimpan yang basi (penjaga untuk 76 entitas belum ada); proses menulis, kunci dan
+urutan tunggu runner belum diuji (langkah 3 dan 4); pemeriksaan Python skrip INDEX belum dijalankan pada jalur baru.
+
+**Go bangun UD588 dan UD580-UD582, user 2026-12-15:** "Setuju UD269 sampai 272". Tafsiran: UD588 membangun fungsi batch Feature 02
+dan 06 serta perubahan runner (4 koneksi dipakai ulang, batch sekitar 10 saham); UD580 tabel internal kecil berisi baris
+INDEX ringkas, dan perubahan riwayat anggota yang mundur (retroaktif) WAJIB memicu staging ulang penuh (jawaban "setuju" atas
+"must a retroactive change ... force a full re-stage"); UD581 pemeriksaan INDEX pada run inkremental hanya tanggal yang
+ditulis, entitas lewat 2-3 koneksi; UD582 pencarian tanggal penuh dijalankan sesudah langkah fitur. Gerbang kesamaan
+tetap syarat: cara baru masuk tabel bayangan dulu (langkah 3-4) dan menggantikan cara lama hanya sesudah 0 beda dan
+konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menunggu konfirmasi tersendiri.
+
+**Rencana bangun (urutan):**
+- B1 (UD588): migration fungsi `feature_02_insert`/`feature_06_insert` (rumus final yang lulus gerbang, tabel sumber dan
+  tujuan sebagai parameter, `jit = off`, `enable_mergejoin = off`) dan `refresh_feature_02_batch`/`refresh_feature_06_batch`
+  (kunci per saham sama dengan fungsi lama, urut ticker); skema `shadow` berisi tabel bayangan UNLOGGED; fungsi lama tidak
+  diubah (expand-only, gerbang langkah 4 butuh keduanya). Tes penjaga: rumus fungsi batch sama dengan fungsi lama.
+- B2 (UD588): runner `refresh.py` dengan `FEATURE_BATCH_MODE` OFF (bawaan, cara lama) / SHADOW (cara lama menulis tabel
+  asli, cara baru menulis tabel bayangan, dibandingkan `EXCEPT ALL` dua arah, hasilnya di catatan round) / ON (cara baru
+  menulis tabel asli); 4 koneksi dipakai ulang, batch 10 saham, urutan tunggu antar langkah tetap.
+- B3 (UD580, UD581): skrip INDEX memakai pemanasan dari baris INDEX tersimpan dan tabel internal baris ringkas; staging
+  ulang penuh bila riwayat anggota berubah mundur atau data mentah tanggal lama berubah; pemeriksaan hanya tanggal yang
+  ditulis; entitas lewat 2-3 koneksi.
+- B4 (UD582): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
+
+**Status bangun 2026-12-15 (branch; belum diterapkan, belum di-upload):**
+- B1 `fcb333865`: migration `20261215_020_feature_02_06_batch.sql` dan `scripts/tests/test_feature_batch_formula.py`
+  (gagal bila rumus satu jalur berubah sendiri). Diuji di PostgreSQL 16 lokal dengan baris Feature 05 asli AADI, CDIA, SKLT,
+  XKGS: seluruh riwayat dan inkremental (1 dan 24 tanggal terakhir) sama dengan fungsi lama, 0 baris beda; penolakan
+  ticker ganda/kosong/tidak berpasangan. Diterapkan kedua kali ditolak oleh pemeriksaan awal (sengaja).
+- B2 `86c924169`: `FEATURE_BATCH_MODE` di `refresh.py` (bawaan OFF), `test_feature_batch.py` 12 tes; terhadap PostgreSQL
+  lokal mode SHADOW dan ON 0 baris beda.
+- B3 (UD580-UD581): sedang dibangun.
+- B4 (UD582), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
+  ke sesudah langkah fitur tidak mempercepat data terbit (total round sama). Ditanyakan ke user sebelum dibangun.
+  **Keputusan user 2026-12-15: "UD272 pilih a, tidak usah dibangun".** B4 tidak dibangun; urutan round tetap (pencarian
+  tanggal penuh SHADOW sebelum langkah fitur). Varian (b) (pencarian penuh sebagai pengecek sesudah publisher dipicu) tidak
+  dibangun.
+- Ledger: `feature/feature-02-06-batch-functions`, `feature/feature-batch-runner` (`to_check`).
+
+**Round bayangan, user 2026-12-15: "Jalankan round bayangan".** Dikerjakan 15:00-15:20 UTC:
+1. Migration `20261215_010` dan `20261215_020` di dev: DRYRUN (job `a80116c2`, di dalam transaksi yang dibatalkan: BBRI, SKLT,
+   XKGS 24 tanggal, fungsi baru ke tabel bayangan dan fungsi batch yang menulis ulang tabel asli sama dengan baris tersimpan,
+   0 beda), lalu APPLY (job `b26de078`), dibaca balik lewat pgweb (DATABASE_CHANGELOG 2026-12-15).
+2. `FEATURE_BATCH_MODE=SHADOW` di stockbit-updater, upload dari `git archive` `8fa6c84b6` (deployment `8b123793` SUCCESS;
+   RAILWAY_CHANGELOG 2026-12-15).
+3. Menunggu user: `STOCKBIT_TOKEN` baru (yang tersimpan kedaluwarsa 2026-12-14), lalu Run Now di luar B6. Hasil dibaca dari
+   `Monitoring_Stockbit_Update.features.batch_shadow` dan waktu langkah.
+
+**Hasil round bayangan pertama (2026-12-15, execution `5440ef95`, deployment `e5c24034`, 15:27-17:03 UTC, SUCCESS, 1 jam 36 menit;
+round sebelumnya `cea87231` gagal di pemeriksaan token karena Run Now ditekan 7 detik sebelum deployment dengan token baru
+siap; tidak ada yang ditulis):** tanggal 14 dan 15 Desember, 875 saham.
+- Gerbang langkah 4: `features.batch_shadow.equal = true`. Feature 02 42.235 baris, Feature 06 1.937 baris, 0 / 0 beda (semua
+  kolom kecuali `calculated_at`, dua arah, jumlah baris sama).
+- Waktu: Feature 02 cara lama 1.321,6 detik, cara baru 70 detik; Feature 06 cara lama 211,3 detik (dengan rekonsiliasi), cara
+  baru 46,5 detik; pencocokan bayangan 202 detik (hanya di mode SHADOW). Cara baru jalan sesudah cara lama membaca halaman yang
+  sama (memori hangat), jadi di mode ON perkiraannya 1-2 menit untuk Feature 02.
+- Langkah lain: tarik broker 2 tanggal sekitar 6,5 menit (0 throttled); pencarian tanggal 398,9 detik; event (887 detik) dan
+  daftar saham selesai di samping, sebelum Feature 02 selesai (P2 bekerja); indeks IHSG 441,4 detik; entitas 2.466,5 detik;
+  Radar 137,2 detik.
+- Menunggu: round bayangan berikutnya (gerbang: satu atau beberapa round 0 beda) lalu keputusan user untuk mode ON; B3.
+
+**B3, keputusan user 2026-12-15 atas `apply_chunks(replace=True)`:** "Ok hapus otomatis", lalu "dan arsip" (pilihan A
+dengan arsip: entitas yang dihitung ulang penuh karena riwayat anggotanya berubah mundur menghapus baris tersimpan yang tidak
+lagi dihasilkan; sebelum dihapus baris itu disalin ke `migration_archive.index_feature_rows`, jumlahnya dicatat di laporan
+round). Di mode SHADOW hanya dilaporkan ("akan menghapus N baris"). B3 juga mendapat saklar `INDEX_STAGE_MODE`
+OFF/SHADOW/ON (celah review: kode B3 semula aktif sendiri begitu migration 030 diterapkan, melewati gerbang).
+
+**Status B3 (2026-12-15, `7c66ee4ed`, branch; migration 030 belum diterapkan, belum di-upload):** dibuktikan hanya membaca di dev
+(77 entitas, 1 dan 26 tanggal, 0 beda; pemanasan tersimpan sama dengan mentah, 3.068.820 baris) dan di PostgreSQL 16 lokal
+(OFF sama dengan jalur lama dan tidak menyentuh `index_stage`; SHADOW 0 beda dua round, beda yang disuntikkan dilaporkan;
+ON 0 beda; 124 baris diarsipkan, dihapus, bisa dikembalikan). Uji oleh pembuatnya saja (ledger `feature/index-stage`).
+Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round kedua memakai baris tersimpan.
+
+**Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
+dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD584): user "Publisher nanti saja". Hasil: SUCCESS dalam 14 menit 54 detik, bukan uji bayangan: data broker hanya EOD (user: "data broker hanya di update EOD dari
+stockbit"), `broker_plan dates=[]`, tidak ada tanggal berubah, Feature dan indeks dilewati ("no changed broker date and no
+newer IHSG price"); event dan daftar saham disegarkan, Radar menghitung ulang 17.171 baris tanggal event. Round bayangan
+yang sesungguhnya menunggu data broker 16 Desember (token berlaku sampai 2026-12-16 22:23 WIB).
+
+**Keadaan 2026-12-24 12:30 WIB (user: "sync to latest main. data blm terupdate cukup lama. proses efisiensi belum
+berjalan. terakhir sudah sampai mana"):** `main` `f19fa3c42` digabung ke branch. Tidak ada round sejak `f6e06e78`
+(2026-12-16); data broker sampai 2026-12-15, harga sampai 2026-12-23, jadi 6 tanggal tertinggal (16, 17, 18, 21, 22, 23
+Desember); `STOCKBIT_TOKEN` tersimpan kedaluwarsa 2026-12-16 15:23 UTC. stockbit-updater `3473c629` masih dengan
+`FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`; `index_stage` 0 baris (jalur indeks baru belum pernah jalan di
+round). Cara baru belum menulis tabel publik apa pun. Ditanyakan: UD585. **Dijawab 2026-12-24: "B. Semua tetap
+bayangan."**: round berikutnya dengan `FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`, tanpa perubahan di
+Railway; menunggu `STOCKBIT_TOKEN` baru dan Run Now dari user.
+
+**Hasil round bayangan ketiga (2026-12-24, execution `fadcb7a7`, deployment `111acb25`, 06:06-08:24 UTC, SUCCESS, 2 jam 18
+menit 40 detik; 16-23 Desember, 6 tanggal, 880 saham):**
+
+| Bagian | Baris dicocokkan | Beda | Cara lama | Cara baru |
+|---|---|---|---|---|
+| Feature 02 | 118.863 | 0 / 0 | 1.173,7 detik | 57,9 detik |
+| Feature 06 | 5.880 | 0 / 0 | 194,7 detik (dengan rekonsiliasi) | 81,4 detik |
+| Indeks IHSG, 6 tabel | semua | 0 / 0 | 411 detik | 388,5 detik, jalur mentah |
+| Indeks 76 entitas, 6 tabel | 98.608 | 0 / 0 | sekitar 2.417 detik | 1.737 detik, jalur mentah |
+
+Waktu cara lama indeks = waktu langkah (IHSG 799,5, entitas 4.153,9 detik) dikurangi bagian bayangan. Jalur tersimpan
+belum pernah jalan di round: `index_stage` baru terisi di round ini (77 entitas x 336 tanggal). Radar 124,3 detik.
+
+**Keputusan user 2026-12-24: "Nyalakan Feature 02 06".** Sesudah round selesai: `FEATURE_BATCH_MODE=ON`, deployment `6d61ec6c`
+SUCCESS 08:26 UTC, `INDEX_STAGE_MODE=SHADOW` tetap. Bursa tutup 24 Desember (user: "hari ini bursa tutup"), jadi round
+berikutnya menunggu hari bursa berikutnya dan token baru; ia menguji: tulisan cara baru Feature
+02/06 di tabel asli, langkah Radar per saham lewat 4 koneksi, dan jalur tersimpan indeks (hasil dan waktu). Sesudah itu
+ditanyakan: `INDEX_STAGE_MODE=ON`.
+
+**Uji jalur tersimpan indeks, user 2026-12-24: "Uji indeks sekarang": LULUS** (job `cbcb7602` di orc-test-runner, 08:51-08:59
+UTC, sesudah publisher selesai; `verification/stockbit_daily_speed/stored_route_20261224/`; dry run dengan fungsi yang
+dipakai round, tidak menulis apa pun: jumlah baris dan xmin terbaru setiap tabel sama sebelum dan sesudah):
+
+| Dari tanggal | Entitas di jalur tersimpan | Baris (F02 dan F05 / F03 dan F06) | Beda | Waktu | Cara lama |
+|---|---|---|---|---|---|
+| 2026-12-23 (1 tanggal), IHSG | 1 dari 1 | 190 / 3 | 0 / 0 | 9,4 detik | - |
+| 2026-12-23, entitas | 76 dari 76 | 7.730 / 158 | 0 / 0 | 198,6 detik | - |
+| 2026-12-16 (6 tanggal), IHSG | 1 dari 1 | 1.123 / 18 | 0 / 0 | 15,3 detik | 411 detik (round `fadcb7a7`) |
+| 2026-12-16, entitas | 76 dari 76 | 48.024 / 1.022 | 0 / 0 | 225,3 detik | sekitar 2.417 detik (round `fadcb7a7`) |
+
+Feature 01 dan 04 juga 0 beda. Waktu uji belum memuat penulisan ke tabel publik; waktu cara lama memuatnya. Dua koneksi.
+Belum teruji di round: penulisan indeks oleh jalur baru (di lokal 0 beda) dan langkah Radar lewat 4 koneksi. Ditanyakan: UD589.
+
+**Keputusan user 2026-12-24: "Nyalakan indeks".** `INDEX_STAGE_MODE=ON`, deployment `52272a02` SUCCESS 09:08 UTC, dibaca
+ulang; `FEATURE_BATCH_MODE=ON` tetap. Belum selesai sampai round hari bursa berikutnya (token baru dari user) diperiksa:
+status, rekonsiliasi, tulisan indeks cara baru (dibandingkan dengan hitungan cara lama dari data mentah), Radar, dan waktu
+tiap langkah.

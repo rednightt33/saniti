@@ -25,6 +25,17 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
+## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)
+
+- **Load:** Run Now by the user, 06:06-08:24 UTC, SUCCESS (2 h 18 min 40 s): 21,340 + 20,924 + 21,148 + 20,732 + 20,097 +
+  19,980 = 124,221 rows of `IDX_Broker_Summary`, 0 requests throttled. Feature 05 and 02: 118,863 rows (universe tickers),
+  Feature 03 and 06: 5,880 rows, 880 tickers; the 77 `_INDEX` entities and the Radar gate to 2026-12-23.
+- **Written by the old path** (`FEATURE_BATCH_MODE` and `INDEX_STAGE_MODE` SHADOW). The new path compared with it, EXCEPT ALL
+  both ways, every column but `calculated_at`: Feature 02 118,863 and Feature 06 5,880 rows, 0 / 0; INDEX of IHSG and all 76
+  entities, six tables, 0 / 0 (entities: Feature 02 and 05 48,024 rows each, 03 and 06 1,022 each, 01 and 04 258 each).
+- **Internal:** `index_stage.collapsed` 105,352 rows and `staged_date` 25,872 rows (77 entities x 336 dates), filled by the
+  dry run of the entities that compared equal.
+
 ## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
 
 The user 2026-12-23: "Go, bangun keduanya"; the deploy go 2026-12-24: "Sync dulu, deploy."
@@ -530,6 +541,35 @@ alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
   does not change with this migration.)
 - **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
 
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED B3: migration 20261215_030 (schema `index_stage`) applied on dev
+
+The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=SHADOW, a second shadow round).
+- DRYRUN job `5a13381c` (`params030_dryrun.json`, `dryrun030.log`): body OK; `index_stage.collapsed` (21 columns) and
+  `index_stage.staged_date` (5 columns), permanent, one index each, 0 rows; `pgweb_reader` may read both.
+- APPLY (`apply030.log`) (sha256 `6fb938b1…`, in `APPLIED.sha256`); read back through pgweb:
+  both tables exist, 0 rows. No public row changed; the tables fill in a SHADOW or ON round (internal, not exposed to the AI
+  or the pages).
+
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
+
+The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
+in SHADOW mode; earlier "Setuju UD269 sampai 272" and "Jalankan dulu langkah 2 dan 3").
+
+- **DRYRUN** (orc-test-runner job `a80116c2`, `scripts/onboarding/migration_job.py`,
+  `verification/stockbit_daily_speed/apply_20261215/params_dryrun.json`, `dryrun.log`; one transaction, rolled back):
+  both bodies OK; inside it, for BBRI, SKLT and XKGS from 2026-11-10 (24 dates): `feature_02_insert`/`feature_06_insert`
+  into the shadow tables equal the stored rows (2,501 and 100 rows, 0 / 0 differing, every column but `calculated_at`,
+  `to_jsonb` both ways); `refresh_feature_02_batch`/`_06_batch` rewriting the public rows give the same rows again (0 / 0);
+  a repeated ticker refused.
+- **APPLY** (job `b26de078`, `params_apply.json`, `apply.log`): sha256 `13f2e1e4…` and `2e0320d6…` added to
+  `APPLIED.sha256`. Read back through pgweb: `proconfig` `{jit=off}` on `refresh_feature_02`, `_06`,
+  `_03_stock_broker_daily`; `{jit=off,enable_mergejoin=off,max_parallel_workers_per_gather=0}` on the four new functions;
+  `feature_batch_check` without settings; `shadow."Feature_02_Broker_Rolling"`/`"Feature_06_Foreign_Domestic"` UNLOGGED
+  (pgweb's role may not read schema `shadow`, as intended); `Table_Catalog.related_functions` of Feature 02 and 06 list the
+  new routines.
+- **Data:** no public row changed (expand-only; the new functions are called only by the round in `FEATURE_BATCH_MODE`
+  SHADOW or ON). `DATABASE_SCHEMA.md` follows from the daily schema workflow.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the
@@ -747,6 +787,27 @@ The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, s
   3 relations. Read back with pgweb.
 - **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
   reads the large tables; not run before the open).
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M1066, M1060), Features, INDEX, events, stock lists and Radar refreshed
+
+- **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
+  the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
+  `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
+  Postgres redeploy, M1060) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+- **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
+  261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
+- **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06
+  per ticker from 2026-11-10 (894 tickers), Feature 03 from 2026-11-10, all counts and the Feature 06 reconcile passed;
+  INDEX IHSG from 2026-11-10 (0 chunk mismatches), the 76 indexes, sectors and groups continued from 2026-11-10 (independent
+  checks of Features 2, 3 and 6 passed).
+- **Events:** corporate actions pulled 19,618 (240 new, 5,819 changed, mostly Stockbit's payload fields, 4 removed);
+  insider pulled 107,541 (2,663 new, 777 changed, 120 removed); `idx_event_annotation` 127,159 rows. New basis actions
+  since 2026-11-10: RDTX stock split 1:20 ex 2026-11-24, BMAS rights issue ex 2026-11-24.
+- **Anomaly report** (`verification/stockbit_activity/anomaly_report.py`, read-only, every new date): buy and sell values
+  equal per symbol on every date; Regular lots x 100 equal to the price volume except the known PSSI and BMAS gaps; no
+  average outside the day's low-high beyond the known PSSI/RDTX/BMAS; codes with broker rows and no price row are
+  Nego-only trades (YULE, AKKU, FIRE, IDEA, SMMA, MORA) or suspended stocks; 2026-12-11 rows below the 20-date band with
+  normal broker and symbol counts (a quieter Friday). Basis: the lots of RDTX and BMAS on 2026-11-10 … 11-21 were fetched on
+  the post-action basis, those up to 2026-11-09 on the old one; the publisher marks the step (`basis_step`).
 
 ## 2026-12-13 — EXEC-PG-EVICT: `public.evict_file_cache()` (migration 20261212_050), applied on dev
 

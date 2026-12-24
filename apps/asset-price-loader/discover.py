@@ -28,10 +28,11 @@ YEARS = 10
 DAY = 86400
 NAME_PRICE = 0.1
 LONG_HOLE_DAYS, REUSE_RATIO, RISE_RATIO = 90, 3.0, 20.0      # own_start; measured on 4,637 pairs 2026-12-24
-# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559), cmc id -> symbol; `seed` removes their prices
+# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559; "drop this coin", UD564), cmc id -> symbol; `seed` removes their prices
 DROPPED = {39683: "USDGO", 37006: "SPYX", 38067: "SPYon", 38094: "QQQon", 38093: "NVDAon", 2299: "ELF", 39042: "POWER",
            38029: "TSLAon", 37028: "INTCX", 38014: "MUon", 38001: "GOOGLon", 3330: "USDP",
-           37057: "QQQX", 42398: "POD", 40175: "MUx", 28735: "UNP", 8049: "TORN", 1320: "ARDR"}
+           37057: "QQQX", 42398: "POD", 40175: "MUx", 28735: "UNP", 8049: "TORN", 1320: "ARDR",
+           33120: "INIT", 29256: "USDY", 4041: "MX"}
 
 
 def match(coins: list[dict], tv_coins: list[dict]) -> tuple[dict, dict]:
