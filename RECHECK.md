@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 201 item
+## Fitur baru menunggu cek pertama: 202 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -226,6 +226,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp167-second-way` | A triple top or bottom passes by a second set of derived limits (small or tight after a large move); answers on pictures another judge chose set that second way only | `3e5d8677` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp170-lower-tf` | A triple read only by its second way carries the mark Lower TF; the Pattern Scan tag says why from the row | `2cb06ec6` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp177-min-blade` | A continuation's main reading is shown only while its blade (from the pole's end to the price now: bars and the last close's depth, both against the pole) is long enough; the limit is derived from the answers to the pullback galleries | `306ae3d2`, `4fa48611`, `81c0da4a`, `74b3ef6e` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp183-chance-internal` | The engine records, on a continuation inside its pause, how often such a correction went on (internal: no page shows it); the table is derived from counts kept in Git | `8774f788` | branch |
 
 ## Menunggu uji ulang: 857 item
 
@@ -2699,9 +2700,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 116 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 201 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 202 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 56 |
-| **Total** | | **1619** |
+| **Total** | | **1620** |
 
 Dari 116 baris `open`, 49 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

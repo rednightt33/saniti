@@ -43594,6 +43594,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp183-chance-internal",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "",
+   "finding_id": "CP183",
+   "title": "The engine records, on a continuation inside its pause, how often such a correction went on (internal: no page shows it); the table is derived from counts kept in Git",
+   "finding": "To check (the user 2026-12-24, CP180: \"Ketika dia terdetek juga ada high probability chance that dia akan continue\"; CP183: \"itu d catat saja internally di mesin agar ketika peluang butuh dikeluarin, then its ready\"): (1) wave.ts: the fingerprint of main's reading states price_below_pole_end (the last close's depth under the pole's end over the pole's height, never below 0) and chance_goes_on (config.wave.chance at that band) while the pattern is inside its pause, and null once it has broken out or ended; the figures read only bars up to the bar judged (look-ahead). (2) scripts/chart_pattern_limits.py: WAVE_CHANCE equals the share that went on per band of verification/chart_patterns/labels/pullback_outcomes.json (training counts; a band under CHANCE_MIN_SHOWN read with the band before); the script refuses when the counts were taken at another wave.minReach than the answers give. (3) pullback_outcome_counts.py: one count per pole and band, only at bars whose reach is at least the Strict limit; the file holds counts only (no stock, date or price). (4) The measurement: count the outcomes again from the datasets (pullback_gallery.ts --engine --around --outcomes-out, and --part test) and compare; the test period's poles start at or after test_from. (5) Internal: no page, worker column, alert or AI tool shows the two figures (the pattern-worker and the pages read named fingerprint fields).",
+   "errors": [],
+   "fix_commits": [
+    "8774f788"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 10 of 10 (the new test: the two figures at every cut the pattern is listed, the table's shape, null after the breakout), outcome and review tests (19 of 19 together); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/pattern_scan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py; pullback_cases.ts. Not run: the look-ahead gate and the whole suites (after the fine-tune, CP171).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Check the five points; run the look-ahead gate.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP180, CP183; apps/edge-bff/chartpatterns/src/wave.ts (fingerprint), src/config.ts wave.chance, src/calibration.ts WAVE_CHANCE; scripts/chart_pattern_limits.py chance_block; verification/chart_patterns/pullback_outcome_counts.py, labels/pullback_outcomes.json",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
