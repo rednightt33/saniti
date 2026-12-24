@@ -61,6 +61,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
    sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
    chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
+   A change of what the page is about, such as another ticker or timeframe, is a drawing too, not a new load of the page
+   (KS-24, ERRORS M1086): the data is read while the old picture stays, then the parts it feeds are built again; only a failure
+   loads the page. What a person sees empty in between is a defect (the Screener's chart, M1087).
+   One drawing reads the page's measures first and writes after them (ERRORS M1089): a width or a height read between two writes
+   makes the browser lay the whole table out again (Corporate Actions: 32 layouts for one period press, now 7). Check: the
+   layouts of a press counted in the browser (`corp_actions/tests/look/check.mjs` M1089).
    A glide or a drag of a chart is such a view change on every frame: only the picture moves; an overlay, a hover layer,
    a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
    `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
@@ -95,7 +101,11 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    joins them only by the user's decision (the catalogs: UD200, "Ok 1").
 7. **Prefetch within the quota.** A read that counts against a plan's Terminal quota (tickers and files per hour) is
    not prefetched speculatively; prefetch only what the user is about to open (a pressed row) or what a service account
-   reads.
+   reads. A read no plan counts is made before the press (KS-13; ERRORS M1087, M1088, the user 2026-12-24: "Bangun
+   keempatnya"): the pointer or the focus resting 40 ms on a row or a tab starts what its press will ask (a pointer that only
+   crosses starts nothing), the press takes that same request, and an error of a read made ahead is never shown (the press asks by
+   itself). Where one worker or one lane answers, the press comes first: a read made ahead waits, or stops, while a press is
+   being answered (`screener/src/preview-ahead.ts`; `leaderboard/src/data.ts` `ahead`).
 8. **Numbers in one formatter.** A long table formats its numbers through one shared formatter, not one per cell
    (M599: 36 ms per sort).
 9. **Work that grows with the data does not hold the page.** A computation over a page's whole history (an indicator over
@@ -227,9 +237,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   1.9 s in the same container (five reloads), 12 to 14 requests.
   PAGE_LOAD_ARCHITECTURE.md section 2 has the table. A new part of the page's first picture passes `holdView` (an answer it
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
-- **Another ticker in the Terminal, another row in the Screener (ERRORS M1086, M1087; the user 2026-12-24).** Measured on the beta,
-  open until UD604 and UD605: the Terminal's new candles after 1.8-2.2 s on 1D (0.9-1.5 s before `2d0e8307f`), the Screener's new chart
-  after 0.24-0.30 s, empty meanwhile. Work beside the page (rule 9) was looked at for the other pages the same day (longest block at opening):
+- **The Screener's browser smoke does not follow its page (ERRORS M1092, 2026-12-24):** eleven steps fail on every version. Owner: the
+  main agent; trigger: the next change of the Screener page, or the user's go. Then it runs in CI, as the Backtest's.
+- **Another ticker in the Terminal, another row in the Screener, a Leaderboard tab, a period of Corporate Actions (ERRORS M1086 to
+  M1089; the user 2026-12-24: "Bangun keempatnya"): built, UD604, UD605, UD607.** Before | after, on the beta's data with the page's
+  files from the build: the Terminal's new candles on 1D 1.8-2.2 s | 1.2-1.3 s for a ticker not opened before (one of four 2.0, the first)
+  and 0.6-0.9 s for one opened before, on 15M 2.0-3.0 s | 1.3-1.5 and 0.7-0.8 s; the Screener's chart 0.23-0.25 s, empty meanwhile |
+  0.015 s when the pointer rested on the row or the row is next, 0.11-0.15 s when not, never empty; a Leaderboard tab opened first
+  0.36-0.48 s | 0.13-0.18 s; Corporate Actions 3M to 1Y 0.35-0.60 s | 0.12-0.25 s. The Terminal's memory over twelve timeframes
+  71 to 564 MB | 71 to 68 MB (M1091). Work beside the page (rule 9) was looked at for the other pages the same day (longest block at opening):
   Overview 14 ms, Leaderboard 56, Radar 70, Broker P&L 105, Pattern Scan 224, Sector, Watchlist, Screener, Backtest and Alerts none. The two
   largest are drawing, not a computation (a CPU profile: no function over 33 ms), so a worker would not shorten them.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of

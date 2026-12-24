@@ -22501,7 +22501,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
   `apps/screener-worker/tests/onboarding_pointers.test.ts`; a change of how a page loads also runs `tests/test_3f_lab_pages.py`.
 
-### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; open, UD604)
+### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; fixed in `29c58b299`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** a pick in the symbol search until the new candles are on the screen (the beta's data, the user's layout, a container without
   a graphics card, a screen recording). 1D: a ticker not opened before 2.0-2.2 s, one opened before 1.8 s, where `9f1244f9` (the beta until
@@ -22520,11 +22520,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   ticker and 0.6-0.7 s for one opened before, 15M 1.4-2.0 and 0.8-1.0 s; 6 requests instead of 73 for one opened before; the old chart stays with the
   ring meanwhile. The broker lines join 0.3-1 s later, as after a timeframe switch. What is left for a new ticker is its files' answer: about
   0.13 s for the links and 0.5 s for the store.
-- **Proposed (UD604):** the pick built in place for every way to choose a ticker, a failure loads the page as today; what an opening waits for stays
-  M1080's. Not proposed: taking M1080 back for a pick, which gives the old times and the flash of parts again.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD604):** `terminal/src/main.ts` `switchTo(timeframe, ticker)` is the one
+  way both changes take. The new ticker's data is asked for while the old chart stays with the ring over it; then the parts are built again
+  in the same page, as after a timeframe switch. Every way to choose a ticker goes through it: the search, the Watchlist and Alerts panels, an
+  alert opened from EDGE, a cell of the grid (`app/pick.ts`), and a bond's Yield | Price. The newest pick wins; an older answer is dropped. A drawing not yet
+  sent is written first. The side panel's list keeps its rows, its prices and its place. Anything that fails stores the ticker and loads the page as before.
+  What an opening waits for stays M1080's. Not chosen: taking M1080 back for a pick, which gives the old times and the flash of parts again.
+- **Checked:** `tests/data/pick.test.ts` (one test of the class: `location.reload(` stands only in the three files that need it), `life.test.ts`,
+  `multichart_sync.test.ts`; in the browser `verification/terminal_api/terminal_look/ticker_switch_check.mjs` (seven paths: the page after a
+  switch equals a fresh load on the same ticker, node for node and listener for listener; the newest pick; full screen; a failure; a drawing;
+  chart 2). With three of its parts taken out the check fails on exactly those paths. Limit: a saved layout opened from the Layout menu still loads the page (it replaces every setting).
 - **Lesson:** a rule on how the page opens is measured at everything that loads the page, a ticker first; M1080 was measured at a reload only.
 
-### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; open, UD605, UD606)
+### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; the chart fixed in `553fa730e`, on the branch, not deployed, tested by its author only; the worker's start left, UD606)
 
 - **Symptom (measured on the beta, the user's 1h screen, 12 picks):** the chart goes at once and the new one comes 0.24-0.30 s later, for a stock
   already seen too. The first chart after the worker started took 2.2 and 3.0 s (the user's own, 09:33 and 08:23 UTC).
@@ -22540,9 +22548,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Measured in a scratch copy, not in the repository:** no wait for a click, answers kept, the row under the pointer and the next two asked for ahead:
   the new chart after 11-18 ms when it was prepared (9 of 12 picks), 138-154 ms when not. To solve in the build: a request made
   ahead must not push out the click's own (one 409 `PREVIEW_REPLACED` seen), so it needs an order of its own.
-- **Proposed:** UD605 (the page; no Railway cost), UD606 (the start; a cost decision).
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD605):** `screener/src/preview-ahead.ts`: the row under the pointer or the
+  focus, and after a pick the next two rows and the one before, are asked for ahead, one at a time and never while a click is being answered; a
+  click on the row being read takes that answer, on another it stops the reading. An answer is kept (40, about 50 KB each) by ticker, screen and
+  publication, and is checked against them again before it is drawn. The 120 ms wait stays for a typed change only. The old chart stays whole for up to
+  0.3 s and then under the ring, so a chart is never seen under another stock's name.
+- **Checked:** `tests/page/preview-ahead.test.ts` 5, the page's 1,564 tests, the smoke's new step. One step of that smoke ("Flow (P5c)") failed before
+  this change as well: it looked for a hint on the page that `8224f7703` moved to a tooltip (KS-29); the step reads the tooltip now. The smoke is not
+  in CI, which is why nobody saw it (PAGE_PERFORMANCE.md section 5).
 
-### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; open, UD607, UD141)
+### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; the tabs fixed in `a707475fb`, on the branch, not deployed, tested by its author only; the stocks left, UD141)
 
 - **How it was compared (the user: "dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga"):** the beta's data and pages
   with the shell of `9f1244f9` and of `2d0e8307f` side by side, 2-3 rounds each, from the press to the last change drawn. Between
@@ -22557,14 +22572,71 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-13, as M1087):** what the person opens next is known and nothing is prepared. The Leaderboard's files are no Terminal ticker and may be
   read when the pointer reaches the tab. Not the same: a stock of Broker P&L or Pattern Scan, whose bundle counts as a ticker of the
   viewer's plan (PAGE_PERFORMANCE.md rule 7); a service account reading for everyone (UD141 C) is the way there, a decision.
-- **Proposed:** UD607 (the tabs), UD141 (the stocks).
+- **Solution, the tabs (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** the pointer resting 40 ms on a tab, the focus on it or a
+  finger down starts the file the tab reads (`leaderboard/src/data.ts` `ahead`, `app.ts` `readTab`); the press takes the same request, so a file is
+  read once. A pointer crossing the tabs reads nothing, and an error is not shown: the tab asks by itself.
+- **Checked:** `tests/data.test.ts`, the look check's M1088 step (crossing, resting, the press with no "Loading" in the first frame).
+- **Left:** a stock on Broker P&L and Pattern Scan (UD141: a decision on who reads ahead for everyone).
 
-### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; open, UD607)
+### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; fixed in `2f9ee837c`, on the branch, not deployed; tested by its author only)
 
 - **Symptom (measured on the beta):** 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s: one task that holds the page, no request.
 - **Verified cause (a processor profile of one press, 359 ms):** 261 ms are `getClientRects` and `getBoundingClientRect` in
   `corp_actions/src/app.ts` (the row heights fitted to the panel, line 221) and what they force: the browser lays the 200 rows out again
-  for a figure read between two writes. **Suspected:** how much of it one reading keeps; the check is the same profile after the change.
+  for a figure read between two writes. A second profile (six presses, a readable build) corrected where: the row heights were the
+  smallest part (0.12 s of 1.7). The whole table of 200 rows was laid out for the new head over the old rows, for the texts of the columns
+  measured with every row still in the table (0.8 s), for the box's width, for the borders' handles (0.3 s: each handle written between two
+  readings) and for the rows' heights: 32 layouts a press in the look check's fixture.
 - **General class:** a measurement read between two writes, so the page is laid out more than once per drawing. Same mechanism to look for: every page that fits its rows
   with `listMetrics`. Not the same: Sector's tabs, whose 0.11-0.14 s is drawing.
-- **Proposed:** UD607: read first, write after, once per drawing; about 0.2 s, an estimate not yet measured.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** `corp_actions/src/app.ts` `renderTable`: the box is read before the
+  first write, the columns are measured and written while the table's body is empty, and the rows are laid out once at those widths and once
+  more when they grow to whole rows; the texts measured for the last eight results are kept for the same file. `shared/col-borders.ts` reads
+  every column before it places a handle. 7 layouts a press.
+- **Measured on the beta's data, before | after, ms (the page's files from a local build, two rounds in turns):** 3M to 1Y the first time 349 | 244-249,
+  pressed again 299-519 | 115-129; 1Y to 3M 205-251 | 84-148; All 305-332 | 214-250.
+- **Checked:** every width, height, border and scroll place of the table equal before and after on the beta's data: 28 states at 1600, 1152 and 390
+  px (periods, a sort, a sort after a scroll, a search, no result, more rows); look check 85 steps with the new M1089 (the page
+  before fails it: 32 layouts).
+
+### M1090 — In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 (found 2026-12-24 by the main agent while UD604 was built; fixed in `29c58b299`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (in the browser, made-up bars; not reported by a reader):** two charts; chart 1's timeframe changed; the Events menu opened in chart 2: the grid
+  does not see it, so it neither lifts the frames over the side panels nor keeps the pointer in that frame until the menu closes. A reload brings it back.
+- **Verified cause:** the grid outlives chart 1's builds, but the observer it notices a frame's menus and windows with was made while chart 1's page
+  life collects what it must end (`app/life.ts`), so the first build in place ended it (`app/grid/coordinator.ts`).
+- **General class (KS-24, KS-12):** something that belongs to the whole page, made inside a life that ends earlier. The same mechanism: every observer, timer and
+  listener of `src/app/grid`. Not the same: chart 1's own parts, which must end.
+- **Solution (permanent):** `pageLong(...)` takes such an observer out of the life; `tests/data/life.test.ts` fails for an observer of the grid
+  without it. With a ticker switched in place (M1086) it would have shown at every pick.
+- **Checked:** `ticker_switch_check.mjs` path 7 (fails without the fix).
+- **Lesson:** a part kept over a build in place names itself so where it is made.
+
+### M1091 — The Terminal's memory grew at every timeframe switch and was never given back: 71 to 564 MB after twelve (found 2026-12-24 by the main agent while the ticker switch of M1086 was measured; fixed in `b92721740`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout, after a garbage collection):** twelve timeframe switches: 71 to 564 MB, 5,638 to 70,613 elements,
+  923 to 8,401 listeners, and one "Object is disposed" error. On the look checks' small page 4.6 MB a switch. A long session on one tab therefore gets slower and
+  can stop. Every live rebuild of an intraday chart (`main.ts` `liveRebuild`) took the same path. A ticker did not: until M1086 it loaded the page again, which gave all back.
+- **Since when:** `cb6882502` (2026-11-24, a timeframe built in place). The live site's commit has it too, until it is promoted.
+- **Verified cause (memory pictures, the path from the browser's roots to each dead chart, one holder cut after another):** an ended build stays in memory when anything of it is in
+  a list that lives as long as the page. Three were: 1. the drawing library's own list of every drawing tool (`DrawingManager`: joined when made, left only at `destroy()`), which
+  `disposeLife` never called; 2. `data/drawingsApi.ts`: one "account ended" listener of `edge-session` per build; 3. `drawingScope`: the first build's reader kept after its one answer. A build
+  is one closure tree, so one entry keeps its charts, panes, rows, candles and broker rows.
+- **General class (KS-12):** a part that a rebuild makes again joins a list that outlives the build and never leaves it. Other places with the same mechanism, read the same day and
+  right already: `liveFeed.onBars`/`onState` (left at the end), `storeWatch`, `onLogos`, `invSpot` (emptied at every end), the grid's hooks. Not reached: the other EDGE pages, which never
+  build themselves again, and EDGE's tabs, whose frame goes whole.
+- **Solution (permanent), where the end of a build is owned:** `app/life.ts` `ownTool`: a drawing tool is ended with its build, before its chart. `drawingsApi.ts`: one listener for the module over the changes not yet sent of any
+  build; the reader is let go once it answered.
+- **Measured after, the same layout and data:** twelve timeframes 71 to 68 MB, elements 6,586; twelve tickers in place 107 MB after the 4th, the 8th and the 12th alike. The small page after 24 tickers: 13.9 MB (122 before).
+- **Checked:** `ticker_switch_check.mjs` path 8 (twelve builds hold no more than four, after a garbage collection); `tests/data/life.test.ts`: tools end before charts, and no part joins a page's list
+  without keeping the way out; vitest 2,209.
+- **Lesson:** "equal to a fresh load" was checked by what the page shows and by its window's listeners, never by what is still in memory. A page that builds itself again is also counted after a garbage collection.
+
+### M1092 — Eleven steps of the Screener's browser smoke fail on every version: it is not run in CI and has not followed the page (found 2026-12-24 by the main agent while M1087 was tested; OPEN, no fix yet)
+
+- **Symptom:** `node tests/smoke/smoke.mjs` in `apps/edge-bff/screener`: the same eleven steps fail with the change of M1087 and without it (`70ac4c0b7`), among them "boot", "preset run",
+  "CSV export", "P4"; one more is a long task whose place changes with the machine's load.
+- **What is verified:** the lists are equal on both versions, so M1087 did not cause them. The first ones look for words the page no longer shows ("IDX equities (94 listings) · close",
+  "90 instruments", a file name from the preset). **Not verified:** that all eleven are old expectations and none a defect of the page; each is to be read against the page.
+- **General class (KS-29):** a check nobody runs stops holding what it claims (as M1087's "Flow (P5c)"). The Backtest's smoke runs in CI (`backtest-page-smoke.yml`) and does not have this.
+- **Proposal:** read the eleven steps, repair the steps or the page, then run the smoke in CI as the Backtest's. Open item in PAGE_PERFORMANCE.md section 5; owner: the main agent; trigger: the next change of the Screener page, or the user's go.

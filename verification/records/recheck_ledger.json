@@ -47082,6 +47082,156 @@
     "c64cd592f"
    ],
    "evidence": "EXEC.md EXEC-REFINE-23DEC UD601"
+  },
+  {
+   "key": "errors/M1086",
+   "finding_id": "M1086",
+   "title": "Another ticker in the Terminal shows its candles later than before the deploy of 2026-12-24",
+   "errors": [
+    "M1086"
+   ],
+   "finding": "The user, 2026-12-24: \"switching tickers di terminal lambat, lebih lambat dari sebelumnya\". Measured on the beta, a pick until the new candles are drawn, 1D: 2.0-2.2 s for a ticker not opened before and 1.8 s for one opened before (1.4-1.5 and 0.9-1.1 s on the version before); the whole page is loaded again.",
+   "fix_note": "apps/edge-bff/terminal/src/main.ts (switchTo), src/app/pick.ts, src/app/life.ts, src/data/live.ts, src/app/rail.ts, src/app/grid",
+   "author_test": "By its author only: vitest 2,207, ticker_switch_check.mjs (seven paths), multichart_sync_check.mjs, multichart_check.mjs, tf_switch_parity.mjs, look_check11.mjs, rail_check.mjs, layouts_check.mjs, the shell's browser suites.",
+   "recheck_action": "Pick ten tickers in a row by the search, the Watchlist panel, an alert, a cell of a 2 and a 4 chart layout and an alert opened from EDGE; two picks at once; a pick while a timeframe loads; a bond and back; full screen; with drawings, alerts and compared lines on the chart. After each: the chart, the panes, the panels, the legend, the drawings and the address are the new ticker's and equal to a reload; nothing of the old ticker is left; memory does not grow over 30 picks; a stock the plan may not open.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: ganti ticker (UD604)",
+   "fix_commits": [
+    "29c58b299"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1086"
+  },
+  {
+   "key": "errors/M1087",
+   "finding_id": "M1087",
+   "title": "The Screener's chart is empty for a quarter of a second at every row picked",
+   "errors": [
+    "M1087"
+   ],
+   "finding": "The user, 2026-12-24: \"page screener saat ini ada jeda load di chart ketika kita klik another ticker di table\". Measured on the beta: the chart goes at once and the new one comes 0.24-0.30 s later, for a stock already seen too.",
+   "fix_note": "apps/edge-bff/screener/src/preview-ahead.ts, src/preview.ts",
+   "author_test": "By its author only: tests/page/preview-ahead.test.ts 5, the page's 1,564 tests, the smoke's step on the preview read before the click.",
+   "recheck_action": "Pick rows quickly with the mouse and the arrow keys, on 1D, 1h and 5M screens; change a condition's value between two picks; run the screen again between two picks; the worker asleep. The chart is always the row's own (its name, its last price), never another stock's or another screen's; no error for a request made ahead; the worker's log shows one request at a time.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Screener: pratinjau (UD605)",
+   "fix_commits": [
+    "553fa730e"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1087"
+  },
+  {
+   "key": "errors/M1088",
+   "finding_id": "M1088",
+   "title": "The Leaderboard's tabs wait 0.4 s for their file at the first press",
+   "errors": [
+    "M1088"
+   ],
+   "finding": "Found while every module was compared (the user, 2026-12-24: \"dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga\"): a tab opened for the first time takes 0.36-0.48 s, its file asked for at the press.",
+   "fix_note": "apps/edge-bff/leaderboard/src/data.ts (ahead), src/app.ts (readTab)",
+   "author_test": "By its author only: tests/data.test.ts, the look check's M1088 step.",
+   "recheck_action": "First visit: rest on a tab and press it, press it without resting, cross the tabs, use the arrow keys, a phone's tap: the figures come, one request per file, none for a crossed tab. With the file refused (503): the tab says so and tries again when pressed.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Leaderboard: tab (UD607)",
+   "fix_commits": [
+    "a707475fb"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1088"
+  },
+  {
+   "key": "errors/M1089",
+   "finding_id": "M1089",
+   "title": "Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget",
+   "errors": [
+    "M1089"
+   ],
+   "finding": "Found in the same comparison: on the beta 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s, one task that holds the page.",
+   "fix_note": "apps/edge-bff/corp_actions/src/app.ts (renderTable, renderHead), shared/col-borders.ts",
+   "author_test": "By its author only: vitest 69, the look check's 85 steps, every width, height and border equal before and after in 28 states on the beta's data.",
+   "recheck_action": "Periods, the calendar, every filter, a sort, a column stretched by its border and reset, the window made narrower and wider, 1440, 1152 and 390 px: columns even, whole rows, the borders' handles on their lines, the scroll place kept; 3M to 1Y within 250 ms.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Corporate Actions: tabel (UD607)",
+   "fix_commits": [
+    "2f9ee837c"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1089"
+  },
+  {
+   "key": "errors/M1090",
+   "finding_id": "M1090",
+   "title": "In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2",
+   "errors": [
+    "M1090"
+   ],
+   "finding": "Found by the main agent while UD604 was built: two charts, chart 1's timeframe changed, the Events menu opened in chart 2: the grid does not see it (the frames are not lifted over the side panels, the pointer is not kept in that frame).",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/coordinator.ts, src/app/life.ts (pageLong)",
+   "author_test": "By its author only: ticker_switch_check.mjs path 7 (fails without the fix), tests/data/life.test.ts.",
+   "recheck_action": "In 2, 3 and 4 chart layouts, after a timeframe and a ticker switch of chart 1 and of another chart: every menu, dialog and settings window of each chart opens whole, takes the pointer and closes; sync of crosshair, ticker and range still works.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: multi-chart (UD604)",
+   "fix_commits": [
+    "29c58b299"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1090"
+  },
+  {
+   "key": "errors/M1091",
+   "finding_id": "M1091",
+   "title": "The Terminal's memory grew at every timeframe switch and was never given back",
+   "errors": [
+    "M1091"
+   ],
+   "finding": "Found by the main agent while the ticker switch was measured: on the beta with the user's layout, twelve timeframe switches take the page from 71 to 564 MB, 5,638 to 70,613 elements and 923 to 8,401 listeners after a garbage collection, with one \"Object is disposed\" error.",
+   "fix_note": "apps/edge-bff/terminal/src/app/life.ts (ownTool), src/app/drawings.ts, src/data/drawingsApi.ts",
+   "author_test": "By its author only: ticker_switch_check.mjs path 8, tests/data/life.test.ts, vitest 2,209; twelve timeframes and twelve tickers on the beta's data with the user's layout (68 and 107 MB, flat).",
+   "recheck_action": "Memory after a garbage collection over 30 switches of timeframe and ticker in turns, with drawings on the price chart, a Flow Timeline and a pane, with 2 and 4 charts, on an intraday chart left open over several live candles: flat. A drawing made, moved or removed just before a switch is on the account; the account ended with a change waiting: nothing is sent.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: ganti ticker (UD604)",
+   "fix_commits": [
+    "b92721740"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1091"
   }
  ]
 }

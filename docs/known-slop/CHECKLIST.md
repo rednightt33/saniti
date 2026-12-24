@@ -85,8 +85,11 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-12]** A part that is built again (a timeframe, a ticker, a live rebuild, a page of a list) leaves every list that
+  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091).
 - [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
-  nodes that show it; no file read that the loading rule does not list; a drag (column border, splitter, edge) applied once
+  nodes that show it; no file read that the loading rule does not list; the layouts of a press counted (M1089: a handful, not one
+  per reading); what a press will surely ask, and no plan counts, asked when the pointer rests on it (M1087, M1088); a drag (column border, splitter, edge) applied once
   per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
   rule 3).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:

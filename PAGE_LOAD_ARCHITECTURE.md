@@ -214,6 +214,20 @@ built on the open layout and loaded a second time. Measured locally: the alert's
 1,217 ms, and the other layout, shown for about half a second before, is never drawn. With unsaved work or a multi-chart
 layout the page is built first and the layout opens as from the Layout menu. Guard: `tests/test_alert_chart_browser.py`.
 
+**Another ticker is not a load (UD604, ERRORS M1086, the user 2026-12-24: "Bangun keempatnya").** Until then every pick loaded
+the Terminal's page again: 73 requests to `/api/` and all the steps above, the first view's rule included. Now a ticker is
+changed as a timeframe is (`main.ts` `switchTo`; the one door is `app/pick.ts`): the ticker and the tab's address are stored first, the
+data is asked for with the session, the lists and the data worker the page already has (one `/bundle` and the ticker's files), the
+chart in view stays whole under the ring, and then the parts are built again in the page. What the page keeps over such a build names
+itself (`app/life.ts` `PAGE_ATTRS`, `pageLong`; the Watchlist panel's rows and place, `app/rail.ts`). Any failure loads the page on
+the stored ticker, as before. Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
+`terminal/tests/data/pick.test.ts`, `verification/terminal_api/terminal_look/ticker_switch_check.mjs`.
+
+**What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088).** Two pages know what the next press asks and no plan
+counts it: the Screener's preview of the row under the pointer and of the rows beside the one shown (`screener/src/preview-ahead.ts`),
+and the file of a Leaderboard tab the pointer rests on (`leaderboard/src/data.ts` `ahead`). The press takes the same request
+(PAGE_PERFORMANCE.md rule 7).
+
 ## 3. Hints: how a read starts with its document
 
 A read whose address the server knows while it writes a document is named in that document as
