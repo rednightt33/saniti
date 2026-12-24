@@ -43378,6 +43378,35 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp162-r11",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP162",
+   "title": "Gallery R11's answers: a triple's band limit derived (0.179); every \"Bukan\" answer of a double or triple is a refusal and an unknown answer letter stops the derivation",
+   "finding": "To check (the user 2026-12-24, gallery R11: 14 of 24 fresh triples accepted; notes on r05 and r17, screenshots of pictures 3, 4 and 13 and three textbook drawings asking that a triple's two neckline points be near each other; ERRORS M1022, M1023): (1) verification/chart_patterns/labels/reversal_answers.txt holds the R11 line, labels/reversal.json 222 items (triples 44 accepted, 37 unsure, 30 refused, one of them L). (2) scripts/chart_pattern_limits.py: REFUSE holds L; known() raises on an answer letter that is neither Y, in REFUSE nor in UNSURE and is called before the derivation of doubles and triples; check that the wedge and continuation blocks cannot drop an answer the same way (wedge_refuse takes every answer but Y and R) and that the test reads the page's own button list. (3) apps/edge-bff/chartpatterns/src/calibration.ts is what the script writes (--check): dtMaxBand 0.179 Strict and 0.181 Loose, extremumTol 0.179 and 0.25; check that the move of the cut from the middle bottom to the band follows from the script's rules with the new answers, and say again whether the order of LIMITS decides it. (4) Run the engine on the answered pictures: the counts of EXEC CP162 (R11: 19 of 24 still shown, 13 accepted; r05, r13, r17, r20 refused by the band, r11 lost; refused triples still shown 8; the user's eight screenshot cases unchanged). (5) The claims of CP162 were read as fixed: claim 1 not met (4 of 8 against 10 of 16) and no limit built from the figure; claim 2 holds (14 of 24). (6) EXEC CP164: the figures of the majority rule are a measurement on the labels; nothing of it is built.",
+   "errors": [
+    "M1013",
+    "M1022",
+    "M1023"
+   ],
+   "fix_commits": [
+    "c162cd2"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (with the new test), test_generated_files.py, test_chart_patterns_doc.py (17 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82) and tsc; the engine run on every answered picture. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run scripts/chart_pattern_limits.py --check and scripts/tests/test_chart_pattern_limits.py; rebuild the labels and compare; run tests/reversal.test.ts and the Terminal's chart-pattern tests; read EXEC CP162 and CP164 against the labels.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP162, CP164; ERRORS M1022, M1023; CHART_PATTERNS.md section 6 step 6",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
