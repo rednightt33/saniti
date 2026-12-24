@@ -8,7 +8,7 @@
    FLOW_UNAVAILABLE in its details and the catalog's words. */
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { computeFlow, flowDefaults, flowRows } from '../../edge-bff/terminal/src/calc/flow.ts';
+import { computeFlow, flowDefaults, flowRows, tradeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
@@ -119,6 +119,55 @@ test('a run reads each stock at its last candle with broker data, with the Termi
     assert.ok(checked >= 3, `${id}: ${checked} stocks compared`);
     assert.ok(r.body.rows.every((x: any) => x.cells[0].eval_date === LAST || x.cells[0].eval_date < LAST), 'never after the last broker day');
     assert.ok(r.body.rows.some((x: any) => x.cells[0].eval_date === LAST && x.last_bar_date > LAST), 'the price runs ahead');
+  }
+});
+
+test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: REQUIRES_DATA without it, and with it each stock\'s value is the Terminal\'s on the same sessions', async () => {
+  // test rows (not published values): every stock on every broker day, T005 without any (a stock the file does not hold)
+  const flows = DAYS.flatMap((d: string, k: number) => STOCKS.slice(0, 5).map((t, j) => {
+    const up = (k + j) % 5 < 3, big = 4e9 + 1e7 * ((k * 7 + j * 13) % 31), small = 2e9 + 1e7 * ((k * 3 + j * 5) % 17);
+    return [t, d, up ? big : small, up ? small : big, 5e4 + 100 * k, 4e4 + 90 * j, (k + j) % 9 === 0 ? null : 300 + k, 250 + j];
+  }));
+  const IDS = (SCREENER_REGISTRY.flows as { id: string; needs?: string }[]).filter(f => f.needs === 'trade_flow').map(f => f.id);
+  assert.ok(IDS.length >= 5, `the registry's trade flow entries: ${IDS.join(',')}`);
+  // without the file: in the catalog with the reason, and a condition on one is refused, never run on empty values
+  const bare = await start(pubOf('2026-10-27T14:30:00Z'));
+  const catBare = (await call(bare.port, 'GET', '/v1/catalog', undefined, auth())).body;
+  for (const id of IDS) {
+    const m = (catBare.metrics as any[]).find(x => x.id === id);
+    assert.deepEqual([id, m.availability], [id, 'REQUIRES_DATA']);
+    assert.match(m.unavailable_reason, /trade flow/i, id);
+  }
+  const refused = await run(bare.port, { kind: 'value', metric: { kind: 'flow', metric: IDS[0] }, op: 'gt', value: -1e9 });
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 300));
+  // with the file
+  const { port, app } = await start(pubOf('2026-10-27T14:40:00Z', { tradeflow: flows }));
+  assert.deepEqual(app.state().current!.desc.trade!.dates, DAYS);
+  const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
+  for (const id of IDS) assert.deepEqual([id, (cat.metrics as any[]).find(x => x.id === id).availability], [id, 'AVAILABLE']);
+  const terminalTrade = (t: string, id: string) => {
+    const prices = (u.prices[t] as unknown[][]).filter(r => (r[0] as string) >= FIRST && (r[0] as string) <= LAST);
+    const candles = prices.map(r => r[0] as string), at = new Map(candles.map((d, k) => [d, k]));
+    const mine = flows.filter(r => r[0] === t).map(r => ({ d: r[1] as string, bv: r[2] as number, sv: r[3] as number, bl: r[4] as number, sl: r[5] as number, bf: r[6] as number | null, sf: r[7] as number | null }));
+    const base = terminal(t, 'FL24', flowDefaults('FL24'));
+    const ctx = { rows: flowRows([], candles.length, () => -1), dates: candles, close: prices.map(r => r[4] as number), volume: prices.map(r => r[5] as number), insider: [], classification: {},
+      trade: tradeFlow(mine as never, candles.length, d => at.get(d) ?? -1) };
+    return { out: computeFlow(id, ctx, flowDefaults(id)), candles, has: base.has };
+  };
+  for (const id of IDS) {
+    const r = await run(port, { kind: 'value', metric: { kind: 'flow', metric: id }, op: 'gt', value: -1e9 });
+    assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 400)}`);
+    let checked = 0;
+    for (const t of STOCKS) {
+      const T = terminalTrade(t, id), k = T.candles.length - 1 - [...T.has].reverse().indexOf(1), want = T.out.value[k];
+      const cell = r.body.rows.find((x: any) => x.ticker === t)?.cells[0];
+      if (want === null || want === undefined || Number.isNaN(want)) { assert.ok(!cell || cell.status !== 'pass', `${id} ${t}: no value, so no pass`); continue }
+      assert.deepEqual([id, t, cell.status, cell.eval_date, cell.value], [id, t, 'pass', T.candles[k], round12(want)]);
+      checked++;
+    }
+    assert.ok(checked >= 3, `${id}: ${checked} stocks compared`);
+    // the stock the file does not hold has no value
+    assert.ok(r.body.rows.every((x: any) => x.ticker !== 'T005' || x.cells[0].status !== 'pass'), `${id}: T005 has no trade flow`);
   }
 });
 

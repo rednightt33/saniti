@@ -1757,15 +1757,17 @@ about 2.5 minutes a date, from 2025-10-01 (README, last section).
 
 **Indicator candidates from the daily full-day flow (the user 2026-12-24: "Propose ke saya 5 indikator yang bisa kita build
 dengan data trade flow yang sudah ada", "Nama Indikator | Rumus | Apa artinya | Dari sisi mana indikator ini bisa dipakai"):**
-proposed, not approved, nothing built. B and S are a stock's aggressive buy and sell value of a day.
+approved to build on 2026-12-24 ("mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya") and built on the
+session branch as the lab Flow indicators FL58-FL62: `EXEC.md` EXEC-TRADE-FLOW-IND holds the work, its settings and what waits
+for the user. B and S are a stock's aggressive buy and sell value of a day.
 1. Trade Flow Net Ratio: sum(B - S) / sum(B + S) over N sessions; the pressure of the day, not a forecast.
 2. Trade Flow Up-Day Net: the same over the rising days of 20 sessions (its mirror on falling days beside it).
 3. Trade Flow Price Gap: the aggressive buyers' average price over the aggressive sellers', per day, 20 sessions.
 4. Trade Flow Unexplained Move: the 5-session return the stock's own flow does not explain, in its volatility.
 5. Trade Flow Ticket Size Ratio: value a trade of the aggressive buys over that of the aggressive sells, 20 sessions.
 Evidence, formulas and what was rejected: `verification/stockbit_intraday_flow/README.md`, last section, and
-`indicator_study/`. They need the flow in a table first (EXEC-STOCKBIT-FLOW F3, UD591) and follow
-`INDICATOR_BETA_TO_LIVE.md` when approved.
+`indicator_study/`. They need the flow in a table first (EXEC-STOCKBIT-FLOW F3, UD591: its migration and loader are
+written and tried on a test database, not applied on dev).
 
 ## BLOCK-MONEY — a filter for brokers that buy or sell in steps (the user's idea 2026-12-24; not defined, nothing computed)
 
@@ -1786,26 +1788,26 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   Kemudian assume rumus kamu sudah di-apply, kasih tickernya biar saya cek di terminal, bener nggak? Kalau bisa sama periodenya
   sekalian, dan nama broker yang tangga tersebut during that period."
 - **Done 2026-12-24 (a study, nothing built):** the rule as tried, its evidence on the user's example and on every stock, and
-  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD617).
+  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD623).
 - **The definition is confirmed (the user 2026-12-24, after the check in the Terminal: "Benar, hitung beruntun"):** the rule of
   `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
 - **A second example the rule does not find (the user 2026-12-24: AALI, ZP and BK, eleven months):** the causes and the
-  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD619).
+  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD625).
 - **The rule by stretches, the user's drawing 2026-12-24 (not tested, not run: "jangan jalankan dulu"):** A the height of a
   broker's net jump, B how long it stays flat, C how far it moves while flat, in % of A ("tinggi loncatat A"). The rule as tried
   judges each day alone against the stock's daily value; this one judges a whole jump and a whole flat stretch against each
   other. To test when the user says so: AALI (ZP, BK) and the stocks named in this conversation (MIKA, the December list),
   and the whole market for retail brokers coming in.
 - **Two kinds, the user's second drawing 2026-12-24:** a very tall A with a short B, and a small A with a long B; B is not a
-  fixed number but taken from the distribution of proven cases (the user's words in UD621, UD622). Proposed, not run: one rule,
+  fixed number but taken from the distribution of proven cases (the user's words in UD627, UD628). Proposed, not run: one rule,
   the proof coming from the height of the jump or from how long the line stays within C % of A, the B needed falling as A
   rises, the curve derived per size of A from marked cases.
 - **Proven cases (the user 2026-12-24: "Tandai daftar netral"):** the user marks a sample of a neutral list of jumps; the
-  list is prepared only on the user's go (UD623).
+  list is prepared only on the user's go (UD629).
 - **The neutral list is prepared (2026-12-24, "Siapkan daftarnya"):** 48 jumps and six reference jumps on a marking page given
   to the user; how it was made is in `verification/block_money/README.md`.
-- **Open (pending-decisions register):** UD624 (the user's marks), UD616 a mark in the Terminal, UD618 the Screener's parameters and columns, UD619,
-  UD621 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD614, UD615, UD617 and the net in rupiah of UD616.
+- **Open (pending-decisions register):** UD630 (the user's marks), UD622 a mark in the Terminal, UD624 the Screener's parameters and columns, UD625,
+  UD627 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD620, UD621, UD623 and the net in rupiah of UD622.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
 - **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as

@@ -314,6 +314,14 @@ recent part, the full build, a new year), not with every new session of 861 stoc
 five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
 count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
 
+A per-ticker dataset asked only when it is needed (EXEC-TRADE-FLOW-IND, 2026-12-24): the stock's trade flow, the dataset
+`trade_flow` (yearly files named in the stock's manifest, `apps/terminal-publisher/trade_flow.py`), is not part of the
+chart's first `/bundle`. The Terminal asks it in a `/bundle` of its own the first time an indicator whose registry entry
+says `needs: trade_flow` is computed for the ticker (`terminal/src/data/live.ts` `loadTradeFlow`,
+`app/flowIndicators.ts` `wantTrade`), keeps the answer for the ticker while it is open, and draws those indicators when it
+arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
+when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:

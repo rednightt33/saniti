@@ -54,6 +54,9 @@ export interface LateBroker { combos: Combo[]; flowFrom: number; flowTo: number;
 
 /** an insider transaction of the events file: its date and signed value (BUY +, SELL −; IDR) */
 export interface InsiderTx { d: string; value: number }
+/** EXEC-TRADE-FLOW-IND: one session of a stock's trade flow (the dataset `trade_flow`): the aggressive buys' and the
+    aggressive sells' Rupiah, lots and trades (null: the source has no count) */
+export interface TradeFlowDay { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }
 
 /** FUTURE_PLAN EDGE-ALGO-FLOW (lab): the ticker's EDGE algo parts as /bundle {"algo": true} answers them (terminal-api
     datasets.algo): the parts to read and the newest pick's state, or a lock (not the admin) */
@@ -92,6 +95,10 @@ export interface MarketData {
   /** EXEC-TERMINAL-FLOW-IND, live: the insider transactions of the events file, and each broker's classification
       (ref/brokers `classification`: Institutional-heavy, Retail-heavy, Mixed, Niche) */
   loadInsider?: () => Promise<InsiderTx[]>;
+  /** EXEC-TRADE-FLOW-IND, live: the ticker's trade flow by session, asked the first time an indicator reads it (a second
+      request beside the opening's: no visitor without such an indicator pays for it). Rejects with LockedData when the
+      principal does not hold the dataset, with an error when none is published. */
+  loadTradeFlow?: () => Promise<TradeFlowDay[]>;
   brokerClass?: Promise<Record<string, string>>;
   /** UD166 (the user 2026-12-09, option 1 "Kode + nama"): each broker's name and class (ref/brokers `name`,
       `classification`), for the broker code lists; absent: the lists show codes only */

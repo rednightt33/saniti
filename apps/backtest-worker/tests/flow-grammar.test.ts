@@ -14,7 +14,7 @@ import { onPriceBasis, unknownBasis } from '../../edge-bff/backtest/src/core/dat
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { FLOWS } from './lookahead/flow-helpers.ts';
 import { FLOW_BY_ID, indicatorDepth } from '../../edge-bff/screener/src/core/flowmetrics.ts';
-import { head, market } from './lookahead/fixture.ts';
+import { head, market, tradeRows } from './lookahead/fixture.ts';
 import { cutsOf } from '../../edge-bff/screener/tests/core/cuts.ts';
 import type { Row, Ticker } from './lookahead/fixture.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
@@ -23,6 +23,13 @@ import { gap } from '../../edge-bff/screener/src/core/transforms.ts';
 installBacktestGrammar();
 const M = market(), A = M.stocks[0];
 const CLS = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' };
+/* EXEC-TRADE-FLOW-IND: stock A's trade flow by session (the dataset trade_flow), given to the grammar as the run gives it
+   (CalcMeta.broker.trade) and to the Terminal's formula as its context field, so FL58-FL62 are in every test below */
+const TRADE = tradeRows(A, 41);
+const tradeDays = (rows: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number }[]) => {
+  const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]);
+  return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') };
+};
 
 /** Fixture rows as the published columns (brokerColumns' shape; the fixture's Cash board is the files' Tunai). */
 function columns(rows: readonly Row[]): BrokerColumns {
@@ -41,14 +48,14 @@ function columns(rows: readonly Row[]): BrokerColumns {
 const calcAt = (t: Ticker, rows: readonly Row[], n: number) => {
   const h = head(t, n), last = h.dates[h.dates.length - 1];
   return new Calc(h.bars as never, undefined, { ticker: t.ticker, dates: h.dates, index: { dates: M.ihsg.dates, bars: M.ihsg.bars as never },
-    broker: { columns: columns(rows.filter(r => r.d <= last)), classification: CLS } });
+    broker: { columns: columns(rows.filter(r => r.d <= last)), classification: CLS, ...(t === A ? { trade: tradeDays(TRADE.filter(r => r.d <= last)) } : {}) } });
 };
 /** computeFlow on the same rows and bars, every bar (the grammar's window is the bars from the first to the last broker
     date; outside it the grammar is empty). */
 const terminal = (t: Ticker, rows: readonly Row[], id: string, params: Record<string, unknown>) => {
   const at = new Map(t.dates.map((d, k) => [d, k]));
   return TF.computeFlow(id, { rows: TF.flowRows(rows as never, t.dates.length, d => at.get(d) ?? -1), dates: t.dates, close: t.bars.C as number[], volume: t.bars.V as number[],
-    insider: [], classification: CLS }, params);
+    insider: [], classification: CLS, ...(t === A ? { trade: TF.tradeFlow(TRADE, t.dates.length, d => at.get(d) ?? -1) } : {}) }, params);
 };
 const same = (a: ArrayLike<unknown>, b: ArrayLike<unknown>, what: string) => {
   assert.equal(a.length, b.length, what);

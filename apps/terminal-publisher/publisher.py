@@ -60,6 +60,11 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 as a declared job, the cache drop after). daily refreshes the new sessions (and a stock whose price history
                 or corporate actions changed from the changed date), broker-range the range's stocks from TERMINAL_FROM,
                 backfill writes every built stock's file again; nothing before migration 20261215_100 is applied.
+  trade_flow    EXEC-TRADE-FLOW-IND (trade_flow.py): every stock's trade flow files (dataset `trade_flow`, one a year, from
+                public."IDX_Stock_Flow_Daily") and the Screener's `tradeflow` file, whatever their stamp (the first fill,
+                a repair: about 0.9 M rows, 7,000 files); daily writes the ticker-years whose stamp changed, backfill
+                every one. Nothing is published before migration 20261224_100 is applied and the publisher's role can
+                read the table (state.json `trade_flow_through` stays null: the indicators that read it say so).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -214,6 +219,7 @@ import sector
 import corp_actions
 import broker_pnl
 import leaderboard
+import trade_flow
 
 SCHEMA_VERSION = 1
 PREFIX = 'v1'
@@ -706,7 +712,9 @@ PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
 # which modes rebuild which file (report 6.5); every other index entry is carried forward as it is (the broker day files
 # have their own rule: BROKER_DAYS_MAINTAINED_BY; the intraday files theirs: INTRADAY_XSECTION_REBUILT_BY)
 XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events'),
-                       'mcap': ('daily', 'backfill', 'packs')}
+                       'mcap': ('daily', 'backfill', 'packs'),
+                       # EXEC-TRADE-FLOW-IND: every stock's trade flow of the Screener's window (trade_flow.py)
+                       trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow')}
 # EXEC-MCAP M5-4 (the user 2026-12-14: MC1 "1A", MC7 "pakai batas prototipe", "Bangun sektor dan screener dulu"): the
 # `mcap` xsection file, each stock's market cap at the newest final market date (public.stock_market_cap, migration
 # 20261214_004: the newest row of the 20 market sessions that holds one) and its newest free float. The Screener screens
@@ -900,7 +908,7 @@ CHECK_AFTER_MINUTES = 30
 RUN_ALERT_MINUTES = 30
 HEALTH_SOURCE = 'Terminal_Publisher_Health'
 # the step a failed put belongs to, by its key's first part (a failed run's alert names it)
-PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
+PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'trade_flow': 'trade_flow', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
              'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl',
              'leaderboard': 'leaderboard', 'algo': 'edge_algo'}
@@ -1892,6 +1900,8 @@ class Publisher:
         # files, served on terminal-api /state) and the publisher-private `intraday_xsection_stamps` ({tf: stamp})
         self.intraday_state, self.intraday_stamps = {}, {}
         self.edge_algo_failed = []                          # FUTURE_PLAN EDGE-ALGO-FLOW: ['edge_algo'] when its step failed
+        self.trade_flow_failed = []                         # EXEC-TRADE-FLOW-IND: ['trade_flow'] when its step failed
+        self.trade_first_year = None                        # the first year of the trade flow table, once read
 
     def step(self, name):
         """Enter step `name`; the time since the previous step is booked on that one (the done line's phases)."""
@@ -1968,8 +1978,8 @@ class Publisher:
             basis = self.basis_of(ticker)
         else:
             lo, hi = f'{year}-01-01', f'{year}-12-31'
-            rows = self.conn.execute(PRICE_SQL if dataset == 'price' else broker_sql(self.kind_of(ticker)),
-                                     (ticker, lo, hi)).fetchall()
+            rows = self.conn.execute(PRICE_SQL if dataset == 'price' else trade_flow.ROWS_SQL if dataset == trade_flow.DATASET
+                                     else broker_sql(self.kind_of(ticker)), (ticker, lo, hi)).fetchall()
         datasets = self.manifest(ticker)['datasets']
         files = datasets.setdefault(dataset, {'files': {}})['files']
         if not rows:
@@ -1979,7 +1989,8 @@ class Publisher:
                 del datasets[dataset]             # EXEC-IHSG-FLOW: no empty dataset for a ticker without rows (an index)
             return None
         doc = (price_doc(ticker, year, rows) if dataset == 'price' else broker_doc(ticker, year, rows)
-               if dataset == 'broker' else events_doc(ticker, rows, basis))
+               if dataset == 'broker' else trade_flow.doc(SCHEMA_VERSION, ticker, year, rows) if dataset == trade_flow.DATASET
+               else events_doc(ticker, rows, basis))
         body, sha = encode(doc)
         key, uploaded = self.store(files.get(str(year), {}), dataset, ticker, year, body, sha)
         if uploaded:
@@ -2145,6 +2156,19 @@ class Publisher:
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
+    def xsection_tradeflow(self, kind):
+        """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc): the newest BROKER_DAY_SESSIONS dates of the
+        trade flow table, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
+        20261224_100 or while the table is empty."""
+        if not trade_flow.available(self.conn):
+            raise XsectionSkipped(trade_flow.UNAVAILABLE)
+        dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (BROKER_DAY_SESSIONS,)).fetchall()]
+        if not dates:
+            raise XsectionSkipped('the trade flow table has no row')
+        rows = [r for r in self.conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if kind.get(r[0]) == 'stock']
+        doc = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat(), len(dates))
+        return doc, len(rows), dates[0].isoformat(), {'sessions': len(dates), 'tickers': len({r[0] for r in rows})}
+
     def xsection_mcap(self, kind):
         """EXEC-MCAP M5-4: the `mcap` file (xsection_mcap_doc) of the stocks the publication holds; as_of the newest final
         market date. XsectionSkipped before migration 20261214_004 (no stock_market_cap)."""
@@ -2204,6 +2228,8 @@ class Publisher:
             doc, rows, as_of, info = self.xsection_price(kind, touched)
         elif name == 'mcap':
             doc, rows, as_of, info = self.xsection_mcap(kind)
+        elif name == trade_flow.XSECTION:
+            doc, rows, as_of, info = self.xsection_tradeflow(kind)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
         body, sha = encode(doc)
@@ -2700,7 +2726,8 @@ class Publisher:
             tradingview_logoids=len(logoids), without=[t for t, hit in found if not hit][:40])
 
     def dataset_first_year(self, dataset):
-        return {'price': self.price_first_year, 'broker': self.broker_first_year}.get(dataset) or self.first_year
+        return {'price': self.price_first_year, 'broker': self.broker_first_year,
+                trade_flow.DATASET: self.trade_first_year}.get(dataset) or self.first_year
 
     def resolve_price_first_year(self):
         """Price and broker are published from their first stored year (price: user 2026-10-25; broker: T8, user
@@ -2720,7 +2747,11 @@ class Publisher:
         events = self.conn.execute('SELECT max(ingestion_time)::text FROM public.idx_event_annotation').fetchone()[0]
         broker_index = self.conn.execute('SELECT max(trade_date)::text FROM '
                                          f'public."{BROKER_TABLES["index"]}"').fetchone()[0]
-        return {'price': price, 'broker': broker, 'events': events, 'broker_index': broker_index}
+        # EXEC-TRADE-FLOW-IND: the trade flow table's newest date (None before its migration); its first year is the first
+        # year its files are kept from (dataset_first_year)
+        trade, trade_first = self.trade_flow_through()
+        self.trade_first_year = int(trade_first[:4]) if trade_first else None
+        return {'price': price, 'broker': broker, 'events': events, 'broker_index': broker_index, 'trade_flow': trade}
 
     def kind_of(self, ticker):
         """stock or index (the run's universe); a ticker outside it reads as a stock, as before EXEC-IHSG-FLOW."""
@@ -2803,7 +2834,7 @@ class Publisher:
                 todo += [('broker', t, y, None) for t, y in new if kind.get(t) == 'index' and y >= self.broker_first_year]
         elif mode == 'events':
             todo = self.changed_events(kind)
-        elif mode in ('logos', 'packs', 'intraday', 'fixed_income', 'broker-days', 'edge_algo', *PAGES):
+        elif mode in ('logos', 'packs', 'intraday', 'fixed_income', 'broker-days', 'edge_algo', 'trade_flow', *PAGES):
             todo = []
         elif mode == 'broker-range':
             tickers = only or [t for t, typ in kind.items() if typ in BROKER_TABLES]
@@ -2861,6 +2892,9 @@ class Publisher:
         # FUTURE_PLAN EDGE-ALGO-FLOW: after the broker files (the broker data is in), before the manifests that name them
         self.step('edge_algo')
         touched |= self.publish_edge_algo(mode, kind, todo, through, start_from, only)
+        # EXEC-TRADE-FLOW-IND: the stocks' trade flow years, before the manifests that name them
+        self.step('trade_flow')
+        touched |= self.publish_trade_flow(mode, kind, through, only)
         # EXEC-SCREENER: the xsection files after the files and packs (a pack the price file finds stale is republished
         # here, so its manifest is saved below) and before state.json, which indexes them. A file whose rebuild fails
         # keeps its previous entry; the Terminal's and the Backtest's publication goes on.
@@ -2902,6 +2936,8 @@ class Publisher:
                 datasets['broker'] = through['broker_index']        # EXEC-IHSG-FLOW: the INDEX table's own date
             if self.manifest(ticker)['datasets'].get('events', {}).get('files'):
                 datasets['events'] = through['events']
+            if self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files'):
+                datasets[trade_flow.DATASET] = through.get('trade_flow')       # EXEC-TRADE-FLOW-IND: the table's newest date
             self.save_manifest(ticker, datasets)
         meta = {row[0]: row for row in fi}
         for ticker in sorted(fi_touched):
@@ -2928,6 +2964,9 @@ class Publisher:
         self.bucket.put('state.json', json.dumps({
             'schema_version': SCHEMA_VERSION, 'price_through': through['price'], 'broker_through': broker_through,
             'broker_index_through': broker_index_through,
+            # EXEC-TRADE-FLOW-IND: the trade flow table's newest date as this run read it (None before the table exists);
+            # a mode that does not maintain the files keeps the date of the run that last did
+            'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY else state.get('trade_flow_through')),
             'broker_behind_sessions': self.broker_behind,
             'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
             'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
@@ -2963,6 +3002,55 @@ class Publisher:
                 self.bounded(SWEEP_SECONDS, 'sweep', lambda: self.sweep(indexes, before))
             else:
                 log('gc_skipped', reason='no listing of the bucket before this run')
+
+    # ---- trade flow (EXEC-TRADE-FLOW-IND, trade_flow.py) -----------------------------------------------------------------
+    def trade_flow_through(self):
+        """-> (newest date, first date) of the trade flow table as text, or (None, None) before the migration is applied,
+        while the login may not read it, or while it is empty. Never raises: the publication goes on without it."""
+        try:
+            if not trade_flow.available(self.conn):
+                return None, None
+            return tuple(self.conn.execute(trade_flow.THROUGH_SQL).fetchone())
+        except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
+            log('trade_flow_unreadable', error=type(e).__name__)
+            return None, None
+
+    def publish_trade_flow(self, mode, kind, through, only=None):
+        """The trade flow years of every stock whose source stamp differs from its manifest (every year in the modes
+        backfill and trade_flow), and the removal of a year the table no longer holds. -> the tickers whose manifest
+        changed. A failure is logged and the run goes on (trade_flow_failed: a partial publication, exit 3)."""
+        if mode not in trade_flow.MAINTAINED_BY:
+            return set()
+        try:
+            if not through.get('trade_flow'):
+                log('trade_flow_unavailable', reason=trade_flow.UNAVAILABLE)
+                return set()
+            started, force = time.monotonic(), mode in ('backfill', 'trade_flow')
+            stocks = {t for t, typ in kind.items() if typ == 'stock' and (not only or t in only)}
+            stamps = {}
+            for ticker, year, n, last, ingested, total in self.conn.execute(trade_flow.STAMPS_SQL).fetchall():
+                if ticker in stocks and year >= self.dataset_first_year(trade_flow.DATASET):
+                    stamps[(ticker, year)] = trade_flow.stamp(n, last, ingested, total)
+            touched, written = set(), 0
+            for (ticker, year), stamp in sorted(stamps.items()):
+                current = self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files', {}).get(str(year), {})
+                if force or current.get('stamp') != stamp:
+                    self.publish(trade_flow.DATASET, ticker, year, stamp)
+                    touched.add(ticker)
+                    written += 1
+            # a year the manifest names and the table no longer holds (rows deleted) is taken out, as an empty price year is
+            for ticker in sorted(stocks):
+                for year in list(self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files', {})):
+                    if (ticker, int(year)) not in stamps:
+                        self.publish(trade_flow.DATASET, ticker, int(year))
+                        touched.add(ticker)
+            log('trade_flow', mode=mode, ticker_years=len(stamps), published=written, tickers=len(touched),
+                through=through['trade_flow'], seconds=round(time.monotonic() - started, 1))
+            return touched
+        except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
+            self.trade_flow_failed = ['trade_flow']
+            log('trade_flow_failed', error=type(e).__name__)
+            return set()
 
     # ---- EDGE algo (FUTURE_PLAN EDGE-ALGO-FLOW, edge_algo.py) ----------------------------------------------------------
     def publish_edge_algo(self, mode, kind, todo, through, start_from=None, only=None):
@@ -3503,6 +3591,11 @@ def verify(conn, bucket, only=None):
                         'coalesce(sum(value_idr), 0)::float8 FROM public.idx_event_annotation WHERE ticker=%s',
                         (ticker,)).fetchone()
                     got = (len(doc['d']), doc['d'][0], doc['d'][-1], sum(v or 0 for v in doc['value']))
+                elif dataset == trade_flow.DATASET:
+                    # EXEC-TRADE-FLOW-IND: rows, first and last date, the sum of both values, and of both counts
+                    sql_row = conn.execute(trade_flow.VERIFY_SQL, (ticker, lo, hi)).fetchone()
+                    got = (len(doc['d']), doc['d'][0], doc['d'][-1], sum(doc['bv']) + sum(doc['sv']),
+                           sum(v or 0 for v in doc['bf']) + sum(v or 0 for v in doc['sf']))
                 elif dataset == 'price':
                     sql_row = conn.execute(
                         'SELECT count(*), min(date)::text, max(date)::text, sum(close)::float8 FROM '
@@ -3690,6 +3783,13 @@ def verify_xsection(conn, bucket, kind, pack_sha):
             if columnar(rows, ACTION_COLUMNS) != {c: doc[c] for c in ACTION_COLUMNS}:
                 problems.append('the rows differ from SQL')
             problems += action_basis_problems(doc, lambda t: events_basis_rows(bucket, t))   # EXEC-PRICE-DISTORTION D-5
+        elif name == trade_flow.XSECTION:
+            # EXEC-TRADE-FLOW-IND: the file's rows are the rows SQL gives now for its sessions and the published stocks
+            dates = [r[0] for r in conn.execute(trade_flow.XSECTION_DATES_SQL, (doc.get('sessions') or BROKER_DAY_SESSIONS,)).fetchall()]
+            rows = [r for r in conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if r[0] in stocks] if dates else []
+            want = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat() if dates else None, len(dates))
+            if {c: doc.get(c) for c in trade_flow.XSECTION_COLUMNS} != {c: want[c] for c in trade_flow.XSECTION_COLUMNS}:
+                problems.append('the rows differ from SQL')
         elif BROKER_DAY_NAME.fullmatch(name):
             problems += broker_day_problems(conn, name, doc, stocks)
         elif INTRADAY_XSECTION_NAME.fullmatch(name):
@@ -4000,7 +4100,7 @@ def partial_files(pub):
     """The files a partial publication names: failed xsection and content-keyed reference files, and each page family
     (radar, overview) whose build or put failed (its previous index was kept)."""
     return sorted(pub.xsection_failed + pub.refs_failed + [f for f, p in pub.pages.items() if p['failed']]
-                  + getattr(pub, 'edge_algo_failed', []))
+                  + getattr(pub, 'edge_algo_failed', []) + getattr(pub, 'trade_flow_failed', []))
 
 
 def main(argv):

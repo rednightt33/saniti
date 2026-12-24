@@ -61,6 +61,12 @@ export function xsectionMcapDoc(rows, asOf = null) {
   return { schema_version: 1, dataset: 'xsection', name: 'mcap', as_of: asOf, units: { market_cap: 'IDR', free_float_pct: 'percent' },
     columns, ...Object.fromEntries(columns.map((c, i) => [c, rows.map(r => r[i] ?? null)])) };
 }
+/** EXEC-TRADE-FLOW-IND: the `tradeflow` xsection document (apps/terminal-publisher/trade_flow.py xsection_doc):
+    rows = [[t, d, bv, sv, bl, sl, bf, sf], ...], the stocks' trade flow of the newest sessions. */
+export function xsectionTradeflowDoc(rows, asOf = null) {
+  const columns = ['t', 'd', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'];
+  return { schema_version: 1, dataset: 'xsection', name: 'tradeflow', as_of: asOf, columns, ...Object.fromEntries(columns.map((c, i) => [c, rows.map(r => r[i] ?? null)])) };
+}
 /** The `actions` xsection document (publisher.py xsection_actions_doc): rows = [[t, d, type, ratio_old, ratio_new, amount, currency], ...]. */
 export function xsectionActionsDoc(rows) {
   // EXEC-PRICE-DISTORTION D-5 (publisher.py action_basis_column): rows of eight values carry the additive column basis;
@@ -173,6 +179,7 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
     put('price', xsectionPriceDoc(p.prices));
     put('actions', xsectionActionsDoc(p.actions ?? []));
     if (p.mcap) put('mcap', p.files?.mcap?.doc ?? xsectionMcapDoc(p.mcap));     // EXEC-MCAP M5-4: optional
+    if (p.tradeflow) put('tradeflow', p.files?.tradeflow?.doc ?? xsectionTradeflowDoc(p.tradeflow));     // EXEC-TRADE-FLOW-IND: optional
     // P4: one broker day file per date, under content keys as the publisher writes them
     for (const [date, rows] of Object.entries(p.broker ?? {})) {
       const name = `broker-${date}`, o = p.files?.[name] ?? {}, doc = o.doc ?? xsectionBrokerDoc(date, rows), real = encodeBrokerDay(doc);

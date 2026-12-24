@@ -45,7 +45,7 @@ CUT = gzip.compress(json.dumps({'ticker': 'BBCA', 'd': ['2025-01-02'], 'c': [970
 PAGE = gzip.compress(json.dumps({'schema': 1, 'dates': ['2026-11-09']}).encode(), mtime=0)
 PAGE_SHA = hashlib.sha256(PAGE).hexdigest()
 QUOTA = {'tickers_per_hour': 60, 'tickers_per_day': 200, 'files_per_hour': 300, 'megabytes_per_day': 500}
-ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'intraday', 'reference']
+ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'trade_flow', 'intraday', 'reference']
 
 
 class FakeApi:

@@ -174,6 +174,14 @@ not in the path.
   (`UNKNOWN_BROKER`, field `….params.broker`). A request reads the broker files when an enabled flow condition (entry
   or exit signals) or `rank_by = 'fnet'` needs them; it is then held to `FLOW_DATA_THROUGH` (section 2), at validation
   too.
+- Trade flow (EXEC-TRADE-FLOW-IND, 2026-12-24): a Flow indicator whose registry entry says `"needs": "trade_flow"`
+  (FL58-FL62) reads the stock's dataset `trade_flow` (`d,bv,sv,bl,sl,bf,sf`: per session the Rupiah, lots and trades of
+  the aggressive buys and sells; yearly files, `datafile.ts tradeFlowDays`). An enabled condition on one is refused with
+  `FLOW_UNAVAILABLE` on its `metric` field while the publication has no trade flow (`GET /state` `trade_flow_through`
+  null), before any file is read; otherwise the run asks the dataset beside the broker files for every stock it reads
+  (the Flow grammar's window is the stock's broker dates, so the broker files are read too). A stock without a trade
+  flow file runs with no value of these indicators, as a stock without an events file runs. The files are part of
+  `data_version`.
 - Flow indicator broker lists (EXEC-FL-UPDATE, the user 2026-12-15): a registry parameter marked `typed`
   (`flowRegistry.json`; the Selected brokers of 30 indicators, FL23's and FL52's brokers, FL57's list) takes entries
   `AK` (legacy, the Investor type row's type), `AK:F`, `AK:D`, `AK:FD` or a group `@inst:F|D|FD`, `@retail:F|D|FD`

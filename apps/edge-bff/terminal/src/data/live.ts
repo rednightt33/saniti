@@ -3,7 +3,7 @@
    Everything is mapped into the reference page's own shapes (types.ts). */
 import { openingTicker } from '../../../shared/opening-ticker';
 import { fromShell, keepAsk } from '../../../shared/opening-ask';
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, TradeFlowDay, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
@@ -144,7 +144,7 @@ function sessionFailure(e: unknown): unknown {
 }
 
 /* EXEC-TERMINAL-UI-1026 U6: one call gives every file of the displayed ticker (terminal-api /bundle) */
-type Dataset = 'price' | 'broker' | 'events' | 'yield';
+type Dataset = 'price' | 'broker' | 'events' | 'yield' | 'trade_flow';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
 /* UD601 step 1: `lists`, the reference lists the page still needs, answered in the same transaction as the ticker's files: an
@@ -176,6 +176,7 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
            yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
+           tradeFlow:refs('trade_flow'),       // EXEC-TRADE-FLOW-IND: only when asked (loadTradeFlow)
            algo:answer.datasets?.algo as AlgoRef | undefined,
            // each list's announcement, as GET /reference/<name> answers it ({unavailable:true}: that route says why)
            lists:(answer.references || {}) as Record<string, any> };
@@ -658,6 +659,20 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      available", not a flat "Rp 0" (the indicator says so) */
   const loadInsider = async (): Promise<InsiderTx[]> => { if (!files.events?.length) throw new Error('no events file'); return (await job.events).flatMap((r: any) =>
     r.family === 'INSIDER' && (r.action === 'BUY' || r.action === 'SELL') && Number.isFinite(r.value) ? [{ d:r.d, value:r.action === 'BUY' ? r.value : -r.value }] : []) };
+  /* EXEC-TRADE-FLOW-IND: the ticker's trade flow, asked once, the first time an indicator reads it (never with the
+     opening: PAGE_PERFORMANCE.md rule 7, no read that counts in the quota for a visitor who draws no such indicator).
+     A locked dataset rejects as the other locked reads do; a ticker without a file (an index, a bond, a stock listed
+     before the source's first date and not traded since) or a data service that does not know the dataset yet has none */
+  let tradeFlowP: Promise<TradeFlowDay[]> | null = null;
+  const loadTradeFlow = (): Promise<TradeFlowDay[]> => tradeFlowP ||= (async () => {
+    const f = await bundle(SYMBOL, ['trade_flow'], csrf);
+    if (f.locked.includes('trade_flow')) throw new LockedData({ kind:'feature', id:'terminal.dataset:trade_flow', name:'Trade flow data' });
+    if (!f.tradeFlow.length) throw new Error('no trade flow file');
+    const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0, cnt = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null;
+    return (await Promise.all(f.tradeFlow.map(download))).flatMap(rowsOf).filter((r: any) => typeof r.d === 'string')
+      .map((r: any) => ({ d:r.d.slice(0, 10), bv:num(r.bv), sv:num(r.sv), bl:num(r.bl), sl:num(r.sl), bf:cnt(r.bf), sf:cnt(r.sf) }))
+      .sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+  })();
   const brokerInfo = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.code === 'string').map(r => [r.code,
     { name: typeof r.name === 'string' ? r.name : '', cls: typeof r.classification === 'string' ? r.classification : null }])), () => ({}));
   const brokerClass = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.classification === 'string').map(r => [r.code, r.classification])), () => ({}));
@@ -667,6 +682,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     mode:'live', symbol:SYMBOL, instruments, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], loadIhsg, logosLater:logosP,
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,
+    ...(bond || isIndex ? {} : { loadTradeFlow }),
     loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
     ...(files.algo && !bond ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)

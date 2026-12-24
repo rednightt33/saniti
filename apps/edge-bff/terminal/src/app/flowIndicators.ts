@@ -7,7 +7,7 @@
 import { entryLabel, isTyped, listOfParams } from '../../../shared/broker-entries';
 import { A_MARK } from './autoMark';
 import { addRefLines, refOutputs } from '../data/refLine';
-import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
+import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, tradeFlow, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow, type TradeFlow } from '../calc/flow';
 import { fdShown } from '../calc/fd';
 import { deviationBands } from '../calc/deviation';
 import { FLOW_TEXTS, meaningParas } from '../data/flowMeaning';
@@ -27,6 +27,7 @@ import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
+import { LockedData } from './locked';
 import { rowsOfDays, type DayRows } from '../data/worker';
 
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
@@ -263,15 +264,17 @@ export function withoutLot(params: FlowRegParam[], p: any, onIndex: boolean) {
 }
 
 /** the number shown in the legend and on the axis, from the indicator's unit */
-export function flowFormat(unit: string): { fmt: (v: number) => string; minMove: number } {
+export function flowFormat(unit: string, decimals?: number): { fmt: (v: number) => string; minMove: number } {
   /* EDGE Design Spec v1.2 section 6 (user 2026-11-01): data/specFormat.ts; a flag still reads Yes/No */
   switch (unit) {
     case 'IDR/tx': case 'IDR': return { fmt:spec.idr, minMove:1 };
     case 'lot|IDR': case 'lot': return { fmt:spec.compact, minMove:1 };   // lot: FL57's net lots (UD185)
-    case '%': return { fmt:spec.pctLevel, minMove:.01 };
+    /* EXEC-TRADE-FLOW-IND: a registry entry's `decimals` (a percentage that lives below 1 %: two digits) */
+    case '%': return decimals ? { fmt:v => spec.smart(v, decimals) + '%', minMove:10 ** -decimals } : { fmt:spec.pctLevel, minMove:.01 };
     case 'x': return { fmt:spec.ratio, minMove:.001 };
     case '0-1': case '-1..1': case 'diff': return { fmt:v => spec.smart(v, 2), minMove:.0001 };   // diff: HHI buy - sell (Reviewer B, B5)
     case 'days': return { fmt:v => spec.num(Math.round(v), 0), minMove:1 };
+    case 'sd': return { fmt:v => spec.smart(v, 2), minMove:.01 };          // EXEC-TRADE-FLOW-IND: a figure in standard deviations
     case 'flag': return { fmt:v => v ? 'Yes' : 'No', minMove:1 };
     default: return { fmt:spec.indicator, minMove:.01 };      // lot/tx, 0-100, price
   }
@@ -296,6 +299,29 @@ export function initFlowIndicators(ctx: Ctx) {
   let classState: 'loading' | 'ready' | 'missing' = M.brokerClass ? 'loading' : 'missing';
   M.brokerClass?.then(c => { classification = c; classState = Object.keys(c).length ? 'ready' : 'missing'; ctx.refreshFlowIndicators?.() },
     () => { classState = 'missing'; ctx.refreshFlowIndicators?.() });
+  /* EXEC-TRADE-FLOW-IND: the stock's trade flow on the candles (calc/flow.ts TradeFlow), for the indicators whose registry
+     entry needs it (`needs: 'trade_flow'`). Asked the first time one of them is computed (M.loadTradeFlow), never with the
+     opening. A session's row goes to the candle that holds that session, and only a session of the chart counts (no row
+     is moved to a neighbouring day). While it is not there the indicator is empty and its legend says why, never 0. */
+  let trade: TradeFlow | null = null, tradeFirst = '';
+  let tradeState: 'idle' | 'loading' | 'ready' | 'missing' | 'locked' = M.loadTradeFlow ? 'idle' : 'missing';
+  const wantTrade = () => {
+    if (tradeState !== 'idle') return;
+    tradeState = 'loading';
+    const sessions = new Set(DAY ? DAY.days.map(d => d.slice(0, 10)) : M.dailyClose?.d || ctx.dates.map(d => String(d).slice(0, 10)));
+    const candleOfDay = (d: string): number => {
+      if (!sessions.has(d)) return -1;
+      if (DAY) { const k = firstOn(d); return k === undefined ? -1 : k }
+      const time = M.barOf ? M.barOf(d) : d, k = time == null ? undefined : idxByTime.get(time);
+      return k === undefined ? -1 : k;
+    };
+    M.loadTradeFlow!().then(rows => {
+      const kept = rows.filter(r => candleOfDay(r.d) >= 0);
+      trade = tradeFlow(kept, dates.length, candleOfDay); tradeFirst = kept[0]?.d || '';
+      tradeState = kept.length ? 'ready' : 'missing'; ctx.refreshFlowIndicators?.();
+    }, e => { tradeState = e instanceof LockedData ? 'locked' : 'missing'; ctx.refreshFlowIndicators?.() });
+  };
+  const firstTrade = () => { const T = trade; if (!T) return -1; for (let k = 0; k < T.has.length; k++) if (T.has[k]) return k; return -1 };
   // a candle without volume in the source is null here, never the histogram's 0 (an index: FL28 read "Rp 0", audit 2026-10-30)
   const volume = DAY ? DAY.daily.map(r => r.v ?? null) : M.volume.map(v => v.none ? null : v.value ?? null), noVolume = volume.every(v => v === null);
   /* an indicator that does not read broker rows (prices, insider events): derived once by computing it with no broker rows
@@ -350,11 +376,11 @@ export function initFlowIndicators(ctx: Ctx) {
       if (rowsMemo.size > 50) rowsMemo.clear(); rowsMemo.set(key, pre) }
     return pre;
   };
-  let cached: { rows: FlowRows; ins: InsiderRow[]; cls: Record<string, string>; c: FlowContext } | null = null;
+  let cached: { rows: FlowRows; ins: InsiderRow[]; cls: Record<string, string>; trd: TradeFlow | null; c: FlowContext } | null = null;
   const context = (): FlowContext => {
     const rows = ctx.flowRows || EMPTY(dates.length);
-    if (!cached || cached.rows !== rows || cached.ins !== insider || cached.cls !== classification)
-      cached = { rows, ins:insider, cls:classification, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index } };
+    if (!cached || cached.rows !== rows || cached.ins !== insider || cached.cls !== classification || cached.trd !== trade)
+      cached = { rows, ins:insider, cls:classification, trd:trade, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index, trade } };
     return cached.c;
   };
   /* The check of 2026-12-23 (D19): a picked period counts its own days on every timeframe. A weekly or monthly candle holds
@@ -592,8 +618,13 @@ export function initFlowIndicators(ctx: Ctx) {
     return raw?._side?.[j] === 'D' ? splitShade(c) : c };
 
   return FLOW_REG.indicators.map(r => {
-    const F = flowFormat(r.unit), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
+    const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
     const levels = String(byKey.levels?.default ?? '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite);
+    /* EXEC-TRADE-FLOW-IND, from the registry entry (no id here): `needs: 'trade_flow'` the indicator reads the stock's trade
+       flow, not the broker rows; `guides` its fixed guide levels; `guides_param` a parameter whose value and its negative
+       are guide levels (the lines its bars are coloured beyond) */
+    const needsTrade = (r as any).needs === 'trade_flow';
+    const fixedGuides: number[] | null = Array.isArray((r as any).guides) ? (r as any).guides : null, guidesParam: string | null = (r as any).guides_param || null;
     /* EXEC-RP-LOOK-2 C: a plot may be a one-row heat strip (FL26), from the registry's plot choice */
     /* EXEC-RP-LOOK-2 C (user 2026-11-08 "Empat opsi"): or columns of cells, one per unit of the value (FL26) */
     const plotOf = (v: any) => v === 'hist' ? 'histogram' : v === 'strip' ? 'strip' : v === 'cells' ? 'cells' : 'line';
@@ -679,7 +710,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
-      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:devBands ? 'upper ↔ lower' : null, ...(devBands ? { fillOpacity:6 } : {}), fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
+      guides:levels.length ? levels : fixedGuides ?? (!r.outputs.some(k => PART_COLORS[k]) ? levels : [0]), levelsParam:!!byKey.levels, ...(guidesParam ? { guideParams:[guidesParam] } : {}), fill:devBands ? 'upper ↔ lower' : null, ...(devBands ? { fillOpacity:6 } : {}), fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
        numerator and denominator each have their own scope (num_scope, den_scope) */
     const scopeKey = (key: string) => { const pre = key.replace(/(brokers|top|rank|ranking)$/, ''); return r.params.some(q => q.key === pre + 'scope') ? pre + 'scope' : null };
@@ -780,7 +811,7 @@ export function initFlowIndicators(ctx: Ctx) {
     /* D25: the bands beside the line, on the sessions the line is computed on (the days, also on an intraday chart) */
     const withBands = (o: any, p: any) => devBands && bandsOn(p) ? { ...o, ...deviationBands(o.value, context().close, Number(p.band_length) || 20, Number(p.band_sd) || 2) } : o;
     return {
-      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
+      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id) || needsTrade, viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
       /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
@@ -850,6 +881,7 @@ export function initFlowIndicators(ctx: Ctx) {
       outsOf:(p: any) => withRef(outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p), p),
       compute:(p: any) => {
         if (emptyChoice(p)) return {};                 // nothing chosen: no line (the row says what to choose)
+        if (needsTrade) { wantTrade(); if (tradeState !== 'ready') return {} }   // no value while the trade flow is not there (the row says why)
         const q = { ...p }, u = { start:null as string | null, end:null as string | null };
         if (p && typeof p === 'object') used.set(p, u);
         if (q.anchor === 'view' || q.anchor == null) { q.anchor = firstVisible(); u.start = q.anchor }
@@ -926,6 +958,18 @@ export function initFlowIndicators(ctx: Ctx) {
       note:(i: number, raw: any, p: any) => {
         const R = ctx.flowRows, empty = emptyChoice(p);
         if (empty) return empty;
+        /* EXEC-TRADE-FLOW-IND: an indicator of the trade flow explains itself by that data, never by the broker rows */
+        if (needsTrade) {
+          if (tradeState !== 'ready') return tradeState === 'locked' ? 'Trade flow data is not part of this plan' : tradeState === 'missing' ? 'No trade flow data for this ticker' : 'Loading trade flow data';
+          const T = trade!, di = DAY ? DAY.dayOf[i] : i, f0 = firstTrade();
+          if (f0 < 0) return 'No trade flow data for this ticker';
+          if (di >= 0 && di < f0) return `Before trade flow data (from ${longDay(tradeFirst)})`;
+          if (di < 0 || !T.has[di]) return `No trade flow data on this ${one}`;
+          const count = (to: number) => { let n = 0; for (let k = 0; k <= to && k < T.has.length; k++) if (T.has[k]) n++; return n };
+          const f = firstValueAt(raw), fd = f < 0 ? -1 : DAY ? DAY.dayOf[f] : f;
+          if (fd >= 0 && di < fd) return `Needs ${count(fd)} ${one}s of trade flow history (${count(di)} so far)`;
+          return 'No value: nothing to measure here';
+        }
         /* FL51's and FL52's legend is their title alone (their box lists the brokers, the user 2026-12-07; FL51 since
            EXEC-FEATURE-ADD-17DEC FA2): on a candle where their lines have values there is nothing to explain (FL52's read
            "No value: nothing to measure here" there) */
@@ -1016,7 +1060,7 @@ export function initFlowIndicators(ctx: Ctx) {
         let i = noPos ? lastB : lastOf(series(main));
         if (i < 0 && p.side === 'both') i = lastOf(series('sell'));          // Side Both: the Sell line when the Buy line has none
         if (i < 0 && how === 'loaders' && raw?._box?.rows?.length) i = lastB;      // Loaders: the box, whatever its cost lines
-        const head0 = isBrokerFree(r) || usesInsider(r) ? 'data sampai' : 'data broker sampai';
+        const head0 = needsTrade ? 'data trade flow sampai' : isBrokerFree(r) || usesInsider(r) ? 'data sampai' : 'data broker sampai';
         if (i < 0 || (how === 'loaders' && !raw?._box?.rows?.length)) {
           const why = (this as any).note(lastB, raw, p0) as string;
           return { head:'', paras:[], empty:`Belum ada nilai untuk pilihan ini${why ? `: ${why}` : ''}.` };
@@ -1043,7 +1087,8 @@ export function initFlowIndicators(ctx: Ctx) {
         return { head:`${ctx.SYMBOL} · ${head0} ${longDay(iso(i))}`, paras, empty:paras.length ? '' : 'Belum ada nilai untuk pilihan ini.' };
       },
       /* a ratio's neutral line is 1, an imbalance's 0 (FL48 "Show as"; verification 2026-11-05): the default guide follows */
-      guidesFor:(p: any, lv: number[]) => p && p.form === 'ratio' && lv.length === 1 && lv[0] === 0 ? [1] : lv,
+      guidesFor:(p: any, lv: number[]) => { const base = p && p.form === 'ratio' && lv.length === 1 && lv[0] === 0 ? [1] : lv, g = guidesParam ? Number(p?.[guidesParam]) : NaN;
+        return Number.isFinite(g) && g !== 0 ? [...base, -g] : base },                        // a guides_param's level is drawn by the engine (guideParams); its negative here
       /* Design Spec v1.2: the parameters in parentheses, "Bandar Balance · % (Top 3, 10D)" */
       title:(p0: any, shown?: (k: string) => boolean) => {
         const p = noLot({ ...p0 });            // the parameters the calculation uses (on an index a saved Lot reads Rupiah)

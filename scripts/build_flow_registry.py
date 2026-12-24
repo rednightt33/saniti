@@ -32,7 +32,7 @@ OUT_TEXTS = ROOT / 'apps/edge-bff/terminal/src/data/flowTexts.json'
 # the menu subgroups (user 2026-10-30: "3. OK"), in menu order; an indicator's family is the part of its name before
 # " · ", the rest go to "Other"
 FAMILIES = ['Share', 'Transaction Size', 'Transactions', 'Concentration', 'Top Brokers', 'Buy VWAP & Implied Cost',
-            'Net Flow', 'Ratio', 'Other']
+            'Net Flow', 'Trade Flow', 'Ratio', 'Other']
 FAMILY_OF = {'Share': 'Share', 'Transaction Size': 'Transaction Size', 'Transactions': 'Transactions', 'Activity Spike': 'Transactions',
              'Concentration HHI': 'Concentration', 'Concentration Top-N': 'Concentration', 'Top Brokers': 'Top Brokers',
              'Buy VWAP': 'Buy VWAP & Implied Cost', 'Sell VWAP': 'Buy VWAP & Implied Cost', 'Implied Cost': 'Buy VWAP & Implied Cost',
@@ -1021,6 +1021,65 @@ TEXTS = {
             'hidden': 'Tanpa gelembung pada {date} artinya net lot {group} hari itu belum memenuhi aturan Show when.',
         },
     },
+    # EXEC-TRADE-FLOW-IND: "beli agresif" is a trade whose buy order came last (the buyer took the offer), "jual agresif"
+    # one whose sell order came last; Regular board, the whole day (the opening and closing auctions included)
+    'FL58': {
+        'list': 'Selisih beli agresif dan jual agresif dibanding seluruh transaksi agresif, dalam persen.',
+        'tip': ('Selisih beli agresif dan jual agresif dibanding seluruh transaksi agresif, dalam persen. Beli agresif adalah '
+                'transaksi yang order belinya datang belakangan (pembeli mengambil harga offer), jual agresif sebaliknya; '
+                'dihitung dari nilai Rupiah di pasar reguler selama periode bergulir. Di atas 0 berarti pembeli lebih agresif, '
+                'di bawah 0 penjual lebih agresif; angka ini menjelaskan tekanan hari itu, bukan ramalan harga.'),
+        'meaning': {
+            'all': ('{v} artinya {period} nilai beli agresif {more_less} nilai jual agresif sebesar {v_abs} dari seluruh '
+                    'transaksi agresif saham ini. Makin jauh dari 0, makin berat sebelah tekanannya.'),
+        },
+    },
+    'FL59': {
+        'list': 'Selisih beli dan jual agresif yang dihitung hanya pada hari harga naik (atau hari turun).',
+        'tip': ('Selisih beli dan jual agresif yang dihitung hanya pada hari harga naik (atau hari turun). Garis Up days '
+                'memakai hari-hari yang ditutup lebih tinggi dari hari sebelumnya dalam periode, garis Down days hari-hari yang '
+                'ditutup lebih rendah; keduanya dalam persen dari transaksi agresif di hari-hari itu. Up days yang tinggi berarti '
+                'saat harga naik pembeli benar-benar mengejar harga, bukan hanya penjual yang menipis.'),
+        'meaning': {
+            'all': ('{v} artinya pada hari-hari harga naik dalam {W} hari terakhir sampai {date}, nilai beli agresif {more_less} '
+                    'nilai jual agresif sebesar {v_abs} dari transaksi agresif hari-hari itu. Bandingkan dengan garis Down days '
+                    'untuk melihat siapa yang lebih agresif saat harga turun.'),
+        },
+    },
+    'FL60': {
+        'list': 'Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen.',
+        'tip': ('Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen. Tiap hari harga rata-rata beli '
+                'agresif dibagi harga rata-rata jual agresif, lalu dirata-ratakan selama periode dengan bobot nilai transaksi '
+                'hari itu. Angka yang jauh di atas biasanya saham ini sendiri berarti pembeli membayar jauh lebih mahal dari '
+                'yang diterima penjual; pakai Reference line (misalnya Percentile 50 atas 120 sesi) untuk melihat nilai biasanya.'),
+        'meaning': {
+            'all': ('{v} artinya {period} pembeli agresif membayar rata-rata {v_abs} {above_below} harga yang diterima penjual '
+                    'agresif. Bandingkan dengan nilai biasanya saham ini, bukan dengan saham lain.'),
+        },
+    },
+    'FL61': {
+        'list': 'Seberapa jauh harga bergerak melebihi yang bisa dijelaskan oleh trade flow-nya sendiri.',
+        'tip': ('Seberapa jauh harga bergerak melebihi yang bisa dijelaskan oleh trade flow-nya sendiri. Hubungan antara '
+                'perubahan harga harian dan selisih beli-jual agresif diukur dari sesi-sesi sebelumnya (Baseline sessions), lalu '
+                'selisih antara perubahan harga yang terjadi dan yang diperkirakan dijumlahkan dan dinyatakan dalam simpangan '
+                'baku (SD). Di atas garis atas berarti harga naik lebih jauh dari flow-nya, di bawah garis bawah turun lebih '
+                'jauh; pergerakan seperti itu sering sebagian berbalik dalam beberapa hari.'),
+        'meaning': {
+            'all': ('{v} artinya {period} harga saham ini bergerak {v_abs} simpangan baku {above_below} yang dijelaskan oleh '
+                    'trade flow-nya, diukur dari {baseline} sesi sebelumnya. Makin jauh dari 0, makin besar bagian pergerakan '
+                    'harga yang tidak didukung flow.'),
+        },
+    },
+    'FL62': {
+        'list': 'Ukuran rata-rata satu transaksi beli agresif dibanding satu transaksi jual agresif.',
+        'tip': ('Ukuran rata-rata satu transaksi beli agresif dibanding satu transaksi jual agresif. Nilai Rupiah beli agresif '
+                'dibagi jumlah transaksinya, lalu dibagi angka yang sama di sisi jual, selama periode bergulir. Di atas 1 '
+                'berarti pembeli agresif bertransaksi dalam ukuran lebih besar daripada penjual agresif, di bawah 1 sebaliknya.'),
+        'meaning': {
+            'all': ('{v} artinya {period} satu transaksi beli agresif rata-rata {v_num} kali ukuran satu transaksi jual agresif. '
+                    'Di atas 1 pembeli yang bertransaksi lebih besar, di bawah 1 penjual.'),
+        },
+    },
 }
 
 
@@ -1162,7 +1221,7 @@ def extra_indicators(by_id):
          'params': [take('FL23', 'brokers', default='panel', max=10), take('FL23', 'unit'), boards, investors,
                     {'key': 'start', 'label': 'From', 'status': 'DECIDED', 'kind': 'date', 'default': 'view'},
                     {'key': 'box', 'label': 'Show box', 'status': 'DECIDED', 'kind': 'bool', 'default': True}]},
-    ] + alpha_indicators(take) + bubble_indicators(take)
+    ] + alpha_indicators(take) + bubble_indicators(take) + trade_flow_indicators()
 
 
 def alpha_indicators(take):
@@ -1259,6 +1318,50 @@ def bubble_indicators(take):
                     {'key': 'style', 'label': 'Style', 'status': 'DECIDED', 'kind': 'select',
                      'options': [['bubble', 'Bubble'], ['column', 'Column']], 'default': 'bubble', 'terminal_only': True}],
          'draw': {'net': {'r': 'bubble', 'label': 'Net lots', 'colors': ['#089981', '#f23645']}, 'shown': {'r': 'state', 'label': 'Shown'}}},
+    ]
+
+
+def trade_flow_indicators():
+    """EXEC-TRADE-FLOW-IND (the user 2026-12-24: "kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat
+    mockupnya ... ready di terminal, screener Dan backtest"; "untuk setiap indikator, kalau kita klik setting, metric
+    parameter yang mau di set apa saja? yang penting yang saya SS juga include ya", the screenshot: Reference line,
+    Percentile, Percentile over the last (sessions), Contrast colour above the line): FL58-FL62, at the lab stage. They
+    read a stock's trade flow (`needs: 'trade_flow'`: the dataset of that name, the Regular board's trades of the whole day
+    by the side whose order came last), not the broker rows, so they have no broker, market board or investor type
+    choice. Every one has the Reference line with all its choices (ref_params; `ref_outputs` names the series it is drawn
+    for, where the indicator draws more than its own); `draw` as alpha_indicators; `guides_param` a parameter whose value,
+    and its negative, are guide levels; `guides` fixed guide levels; `decimals` the digits the Terminal writes a small percentage with. The settings are proposed defaults (status PROPOSED)
+    until the user confirms them."""
+    def window(default, lo=1, label='Sessions'):
+        return {'key': 'window', 'label': label, 'status': 'PROPOSED', 'kind': 'int', 'default': default, 'min': lo, 'max': 250}
+    hist = lambda label, **kw: {'r': 'histogram', 'label': label, **kw}
+    line = lambda label, color, **kw: {'r': 'line', 'label': label, 'colors': [color], **kw}
+    plot = lambda default: {'key': 'plot', 'label': 'Plot', 'status': 'PROPOSED', 'kind': 'select', 'options': [['hist', 'Histogram'], ['line', 'Line']],
+                            'default': default, 'terminal_only': True}
+    UP, DOWN, INK, GREY = '#089981', '#f23645', '#171717', '#b0b8b4'
+    def entry(fid, name, unit, outs, params, **more):
+        ps = params + ref_params(fid, params)
+        return {'id': fid, 'name': 'Trade Flow · ' + name, 'family': 'Trade Flow', 'place': 'pane', 'unit': unit, 'needs_frequency': False,
+                'needs': 'trade_flow', 'outputs': outs, 'ref_outputs': ['value'], 'tip': tip(fid), 'params': ps, **more}
+    return [
+        entry('FL58', 'Net Ratio', '%', ['value', 'slow'],
+              [window(5), plot('hist'),
+               {'key': 'slow', 'label': 'Slow line', 'status': 'PROPOSED', 'kind': 'bool', 'default': True, 'line': True},
+               {'key': 'slow_window', 'label': 'Slow line over (sessions)', 'status': 'PROPOSED', 'kind': 'int', 'default': 20, 'min': 2, 'max': 250,
+                'when': {'slow': ['true']}}],
+              guides=[0]),
+        entry('FL59', 'Up-Day Net', '%', ['value', 'down'], [window(20, 2)],
+              draw={'value': line('Up days', UP), 'down': line('Down days', DOWN)}, guides=[0]),
+        entry('FL60', 'Price Gap', '%', ['value'], [window(20), plot('line')], decimals=2),
+        entry('FL61', 'Unexplained Move', 'sd', ['value', 'zone'],
+              [window(5, 1, 'Sum over (sessions)') | {'max': 60},
+               {'key': 'baseline', 'label': 'Baseline sessions', 'status': 'PROPOSED', 'kind': 'int', 'default': 60, 'min': 20, 'max': 250},
+               {'key': 'level', 'label': 'Highlight beyond (SD)', 'status': 'PROPOSED', 'kind': 'num', 'default': 1.5, 'min': 0.5, 'max': 5,
+                'terminal_only': True}],
+              terminal_only_outputs=['zone'], guides_param='level',
+              draw={'value': hist('Unexplained move', colors=[GREY, DOWN, UP], palette=[GREY, DOWN, UP], paletteFrom='zone',
+                                  paletteLabels=['Inside', 'Above', 'Below']), 'zone': {'r': 'state', 'label': 'Zone'}}),
+        entry('FL62', 'Ticket Size Ratio', 'x', ['value'], [window(20), plot('line')], guides=[1]),
     ]
 
 
@@ -1367,6 +1470,7 @@ READING = {
     **{f: {'how': 'broker_lines', 'main': 'lines', 'facts': 'none'} for f in ('FL23', 'FL52')},
     'FL53': {'how': 'fa_lines', 'main': 'fa', 'facts': 'none'}, 'FL54': {'how': 'fa_spike', 'main': 'fa', 'facts': 'none'},
     'FL56': {'how': 'strength_group', 'facts': 'none'}, 'FL57': {'how': 'bubbles', 'main': 'net', 'facts': 'none'},
+    **{f: {'facts': 'none'} for f in ('FL58', 'FL59', 'FL60', 'FL61', 'FL62')},     # EXEC-TRADE-FLOW-IND: no broker is read
 }
 
 
