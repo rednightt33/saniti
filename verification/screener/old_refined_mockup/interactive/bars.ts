@@ -19,12 +19,15 @@ const tick = (m: M, on: boolean, t: string, n: number, k: string, title: string)
 const ticks = (m: M) => tick(m, m.stale.on, 'Hide stale', m.stale.n, 'traded_on_eval_date', 'Stocks that did not trade on the last session') + tick(m, m.brk.on, 'Hide price breaks', m.brk.n, 'exclude_price_breaks', 'Stocks with a price break (a split or a rights issue the prices do not carry yet)');
 const naB = (m: M) => `<button type="button" class="bx-a" data-a="menu:na" aria-haspopup="dialog" aria-expanded="false" title="Filters, indicators and presets that wait for data">Not available yet <i>${m.na}</i></button>`;
 const reset = (m: M) => m.changed ? `<button type="button" class="bx-a" data-a="ureset" title="Back to the default filters">Reset filters</button>` : '';
-const foot = (m: M) => ticks(m) + reset(m) + naB(m);
-const pill = (m: M, p: Pre) => `<button type="button" class="btn pc pcx${p.cur ? ' on' : ''}" aria-pressed="${p.cur}"${p.ok ? ` data-a="${p.act}:${p.id}"` : ' disabled'} title="${m.esc(p.ok ? p.why : p.why + '\nNot available yet: its data is not loaded.')}">${m.esc(p.name)}${p.n == null ? '' : `<i>${p.n}</i>`}</button>`;
+// a preset's chip: the chip itself, and on its right end the circled "!" that says what the preset screens (the user
+// 2026-12-24: the sentence under the bar becomes a hover box on the preset's name). Two buttons in one grid cell, not one
+// button inside the other
+const pill = (m: M, p: Pre) => `<span class="pcw"><button type="button" class="btn pc pcx${p.cur ? ' on' : ''}" aria-pressed="${p.cur}"${p.ok ? ` data-a="${p.act}:${p.id}"` : ' disabled'}>${m.esc(p.name)}${p.n == null ? '' : `<i>${p.n}</i>`}</button><button type="button" class="why" data-why="${m.esc(p.ok ? p.why : p.why + ' Not available yet: its data is not loaded.')}" data-whyt="${m.esc(p.name)}" aria-label="What ${m.esc(p.name)} screens"><svg class="ic" aria-hidden="true"><use href="#i-why"/></svg></button></span>`;
 const pills = (m: M, xs: Pre[]) => `<div class="bx-p" id="pfl">${xs.map(p => pill(m, p)).join('') || '<span class="bx-q">No saved screens yet. Build a screen, then press Save screen.</span>'}</div>`;
 const allB = (m: M, t = 'All presets', c = '') => menuB(m, 'menu:preset', `${t}${m.ic('chev')}`, c);
-const why = (m: M) => m.cur ? `<p class="bx-w">${m.esc(m.cur.why)}</p>` : '<p class="bx-w">No preset in use. The conditions are your own.</p>';
 const L = (t: string) => `<span class="bx-l">${t}</span>`;
 
-export const barHtml = (m: M) => `<div class="bx-r">${L('Filters')}<div class="bx-f">${m.f.map(f => fB(m, f)).join('')}${extraB(m)}${moreB(m, 'More')}</div>${count(m)}${fold(m)}</div>
-<div class="bx-r">${L('Presets')}${pills(m, m.all.filter(p => p.ok))}${allB(m)}</div><div class="bx-r bx-top">${L('')}${why(m)}<div class="bx-e">${foot(m)}</div></div>`;
+// two rows. The checkboxes and "Not available yet" stand on the filters' line; where that line has no room for them,
+// app.ts gives them a line of their own, so the presets keep the whole of theirs
+export const barHtml = (m: M) => `<div class="bx-r">${L('Filters')}<div class="bx-f">${m.f.map(f => fB(m, f)).join('')}${extraB(m)}${moreB(m, 'More')}</div><div class="bx-e">${ticks(m)}${reset(m)}${naB(m)}</div>${count(m)}${fold(m)}</div>
+<div class="bx-r">${L('Presets')}${pills(m, m.all.filter(p => p.ok))}${allB(m)}</div>`;

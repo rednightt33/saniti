@@ -99,3 +99,23 @@ dengan yang ada di OLD screener saat ini". Built in `interactive/` (ERRORS M1067
 - The results table shares its free width into equal gaps (`columns.ts`, `UI_TABLES_LAYOUT.md` T1); a long company name
   ends in "…" (whole in its title) where it alone would widen the gap after "Stock".
 - Open: the user's review; the page itself is unchanged.
+
+## Option B: preset tooltip and one band height (2026-12-24)
+
+The user, with a screenshot: "kotak merah itu bisa dijadikan tooltip definisi indikator preset .. maybe di nama indikator
+preset dibuatkan saja tanda seru dalam lingkaran ketika mouse hover kesana maka ada tooltip show that message kotak
+merah?" and "liat A ini adalah tinggi kolom ideal... bisa kita apply ke garis vertical biru dan lain2 yang applicable?
+tapi tetap pakai design skill ensure that it visually decent" (A: the table's head row).
+
+- Each preset chip carries a circled "!" (`i-why`); hover, keyboard focus or a tap shows the design system's `.ttip` with
+  the preset's name and its sentence; Escape closes it. The chip itself still picks the preset. The sentence line under
+  the bar is gone.
+- The filter bar, the table's toolbar and foot, the stale note, the builder's head, match row and foot, and the detail's
+  search and action rows are 36 px (37 with their line), their controls 28 px (32 on a phone). The builder's tabs stay
+  40 px, the design system's tab height; the page title's row is unchanged. The builder foot's hint is now the button's
+  title (an error still shows under it).
+- "Hide stale", "Hide price breaks" and "Not available yet" stand on the filters' line, and take a line of their own only
+  where the filters would wrap (narrower than about 1600 px), so the presets keep their whole line.
+- Checked by the author: hover, focus, Escape and pick at 1920, 1384, 1152, 390, 360 and 1384 dark; the 22-step
+  interaction walk; equal column gaps at six widths; no page error, no sideways scroll. At 1920 px 7 presets fit the line
+  (8 before: each chip is 10 px wider with its mark).

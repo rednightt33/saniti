@@ -145,7 +145,7 @@ ${p ? `<button type="button" class="btn primary sn${why ? '' : ' ready'}" data-a
 const catOf = (k: string) => k === 'Bandarmology' ? 'Bandar' : k;
 const kindPill = () => { const s = S.source, p = s?.kind === 'preset' ? St.presetOf(s.id) : null; return `<span class="pill cat c-${p ? p.category : 'My'}">${p ? 'Preset · ' + p.category : s?.kind === 'saved' ? 'My screen' : 'Custom screen'}${S.dirty && s ? ' · edited' : ''}</span>` };
 /** Screen now again at the foot of the builder */
-const runH = () => { const p = pending(), why = blocked(); return `<button type="button" class="btn primary${p && !why ? ' ready' : ''}" data-a="screen"${p ? '' : ' disabled'}>${ic(p ? 'a-play' : 'a-check')}${p ? 'Screen now' : 'Up to date'}</button><small class="${why ? 'bad' : ''}">${esc(p ? why || 'Runs the screen and updates the table · Alt+S' : 'Change a condition, preset or filter, then screen')}</small>` };
+const runH = () => { const p = pending(), why = blocked(), hint = p ? why || 'Runs the screen and updates the table · Alt+S' : 'Change a condition, preset or filter, then screen'; return `<button type="button" class="btn primary${p && !why ? ' ready' : ''}" data-a="screen" title="${esc(hint)}"${p ? '' : ' disabled'}>${ic(p ? 'a-play' : 'a-check')}${p ? 'Screen now' : 'Up to date'}</button>${p && why ? `<small class="bad">${esc(why)}</small>` : ''}` };
 
 /* ---- filters and presets ---- */
 const LISTS = { sector: ['sectors_in', 'sectors_out'], industry: ['industries_in', 'industries_out'], index: ['indices_in', 'indices_out'], group: ['groups_in', 'groups_out'] } as Record<string, [any, any]>;
@@ -185,15 +185,35 @@ function barModel(): BarModel {
     cats: CATS.map(k => { const xs = k === 'My screens' ? mine : k === 'All' ? all_ : all_.filter(p => p.cat === k); return { k, t: catOf(k), ok: xs.filter(p => p.ok).length, all: xs.length } }), cat: V.pcat, all: all_, list, mine, cur: P, title: P?.name ?? S.name, changed: !uDefault(), esc, ic };
 }
 function bar() {
+  hideTip();
   const host = $('bar'), m = barModel(); host.classList.toggle('folded', V.fold);
   if (V.fold) return draw(host, `<div class="r"><button type="button" class="sumr" data-a="fold" title="Show the filters and presets"><span class="lb">Filters</span>${m.f.map(f => `<span class="${f.on ? 'on' : ''}">${f.l} <b>${esc(f.v)}</b></span>`).join('')}${m.cur ? `<span class="on">${ic('a-star')}<b>${esc(m.cur.name)}</b></span>` : ''}</button><span class="n" id="cnt">${count()}</span><button type="button" class="iconbtn fd" data-a="fold" aria-expanded="false" aria-label="Show the filters and presets" title="Show the filters and presets">${ic('chev')}</button></div>`);
   draw(host, `<div class="bx">${barHtml(m)}</div>`);
+  // the filters wrapped onto a second line beside the checkboxes: the checkboxes take a line of their own
+  const bx = host.querySelector<HTMLElement>('.bx')!, r1 = bx.querySelector<HTMLElement>('.bx-r')!;
+  if (r1.querySelector<HTMLElement>('.bx-f')!.offsetHeight > 44) { const r3 = document.createElement('div'); r3.className = 'bx-r'; r3.innerHTML = '<span class="bx-l"></span>'; r3.append(r1.querySelector('.bx-e')!); bx.append(r3) }
   // a preset in use that the one-line list would cut off stands first
   const h = $('pfl'), on = h?.querySelector<HTMLElement>('.pcx.on'); if (h && on && m.cur && on.offsetTop - h.offsetTop >= h.clientHeight - 4 && pfirst !== m.cur.id) { pfirst = m.cur.id; bar() }
   const cd = host.querySelector<HTMLElement>('.bx-cards'), co = cd?.querySelector<HTMLElement>('.on'); if (cd && co && lastCur !== m.cur?.id) cd.scrollLeft = Math.max(0, co.offsetLeft - cd.offsetLeft - 40);
   lastCur = m.cur?.id ?? '';
 }
 let lastCur = '';
+/* ---- what a preset screens: the box of the circled "!" on its chip, on hover, focus or a tap ---- */
+const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ttip', id: 'whytip', hidden: true })); tip.setAttribute('role', 'tooltip');
+let tipFor: HTMLElement | null = null;
+function hideTip() { tipFor?.removeAttribute('aria-describedby'); tipFor = null; tip.hidden = true }
+function showTip(el: HTMLElement) {
+  hideTip(); tipFor = el; tip.innerHTML = `<span class="t">${esc(el.dataset.whyt!)}</span>${esc(el.dataset.why!)}`; tip.hidden = false; el.setAttribute('aria-describedby', 'whytip');
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.round(Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
+  tip.style.top = Math.round(r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+}
+const whyOf = (t: EventTarget | null) => t instanceof Element ? t.closest<HTMLElement>('.why') : null;
+document.addEventListener('pointerover', ev => { const w = whyOf(ev.target); if (w) { if (w !== tipFor) showTip(w) } else if (tipFor) hideTip() });
+document.addEventListener('focusin', ev => { const w = whyOf(ev.target); if (w) showTip(w); else hideTip() });
+document.addEventListener('click', ev => { const w = whyOf(ev.target); if (w) showTip(w) });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && tipFor) { ev.preventDefault(); hideTip() } }, true);
+document.addEventListener('scroll', () => { if (tipFor) hideTip() }, true);
 const cntOf = new Map<string, number | null>();
 /** how many stocks a saved screen matches now */
 const countOf = (s: any) => { const k = St.canonical(s.definition); if (!cntOf.has(k)) { let n: number | null = null; try { n = eng.run(s.definition).match_count } catch { /* no count */ } cntOf.set(k, n) } return cntOf.get(k)! };
@@ -355,7 +375,7 @@ const RH = 36, HH = 37;   // a row and the head, px (page.css)
 function fitRows() {
   const w = $('tw'); if (!w) return; const phone = $('app').clientWidth <= 760; if (phone) { equalColumns(w.querySelector('table')); w.style.height = ''; $('det').style.maxHeight = ''; return }
   equalColumns(w.querySelector('table'));
-  const top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 48 - 24 - HH) / RH)); V.fit = n;
+  const top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 37 - 24 - HH) / RH)); V.fit = n;
   const x = w.offsetHeight - w.clientHeight; w.style.height = `${n * RH + HH + x}px`; const d = $('det'), b = $('res'); d.style.maxHeight = $('app').clientWidth > 1220 ? b.offsetHeight + 'px' : '';
 }
 
@@ -543,7 +563,7 @@ document.addEventListener('pointerdown', ev => {
 const theme = () => { document.documentElement.classList.toggle('dark', document.documentElement.dataset.theme === 'dark'); $('thm').outerHTML = themeH() };
 theme(); bindOld(); bar();
 // the columns are evened again when the results box changes its width (a panel dragged, a side closed)
-let wide = 0; new ResizeObserver(() => { const x = $('res').clientWidth; if (x !== wide) { wide = x; requestAnimationFrame(fitRows) } }).observe($('res')); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+let wide = 0; new ResizeObserver(() => { const x = $('res').clientWidth; if (x !== wide) { const first_ = !wide; wide = x; requestAnimationFrame(() => { if (!first_) bar(); fitRows() }) } }).observe($('res')); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 (window as any).__m = { openAddCondition, openFilters, S, ctx, V, eng, load, screenNow, pending, all, byKey: ctx.byKey, addCard, colorOf, ACT };
 const first = St.presetOf('bavg')!; load(first.definition, first.name, { kind: 'preset', id: 'bavg' }); V.open.add(S.cards[S.cards.length - 1].id); screenNow(true); requestAnimationFrame(() => { fitRows(); $('app').dataset.ready = '1' });
 // a new version of the page keeps the screen that is open (claude.ai viewer)
