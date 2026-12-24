@@ -29,3 +29,21 @@ Read-only probe, about 230 requests, nothing stored. Addresses read from the pub
 - **2025-01-02 to 2026-06-30:** a range is refused ("data is only available since 2026-07-01"); only a single date at 1m, whose last
   point is the day's total. AADI, BBRI, GOTO, BREN, CDIA, ABDA, ZATA, BUMI equal the broker table where they traded.
 - **Speed:** 3 at once 5.2 requests a second, none refused; 6 at once already gave 429.
+
+## The whole market for one date (the user 2026-12-24: "apakah harus per saham di tariknya? coa cari tahu apakah bisa per date saja")
+
+**Yes:** `GET /order-trade/top-stock` with `start` = `end` = the date, `value_type=VALUE_TYPE_GROSS`, `investor_type=INVESTOR_TYPE_ALL`,
+`market_type=MARKET_TYPE_REGULER`, `page` 1, 2, ... (100 rows a page). `top_buy` holds each stock's buy and `top_sell` its sell (value,
+lots, average price, frequency, foreign value). `market_day.py` reads one date and compares it with Feature 05.
+
+- **The same figures as Trade Flow:** BBCA, ANTM, BBRI, GOTO, ZATA on 2025-06-04, buy and sell each equal.
+- **History: from 2023-09-01** (792 dates), longer than the Trade Flow widget (2025-01-02). Before it 400 "data is only available
+  since 2023-09-01". Five years do not exist here either.
+- **Every stock against Feature 05 (Regular, buy + sell = traded value):** 2024-06-05 857 of 857, 2025-03-12 866 of 866,
+  2026-04-15 894 of 894, 2026-12-23 857 of 857. In September 2023 about 21-26 small stocks a date are missing or partial
+  (2023-09-01, 09-04, 09-20), 0.001-0.008 % of the value; from which date it is whole is not known yet.
+- **Trap:** 12 pages are not always enough (2026-04-15 needs more): read until both lists are empty.
+- **Speed:** 12-15 requests, about 3 s a date at 3 at once; the whole history is about 9,500 requests, about 40 minutes.
+- **Not usable per date:** Trade Flow takes one symbol a request; `/order-trade/market-mover` ignores a date (newest day, 100 stocks),
+  and its `net_buy`/`net_sell` hold the two sides the other way round.
+- `start` to `end` over several dates gives one total for the range (at most 360 days), not a row a date.

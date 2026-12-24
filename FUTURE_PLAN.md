@@ -1745,4 +1745,8 @@ identifikasi apakah kamu bisa menarik data, mungkin kita mulai BBCA dulu, histor
 request) about 7,000 requests and 15 million minute rows. For about 870 stocks: Trade Flow about 410,000 requests, Broker Flow
 about 6 million, so Broker Flow needs a chosen list of stocks or brokers.
 
+**Daily flow (the user 2026-12-24: "kalau tradeflow daily saja gimana, per saham, 5 tahun kebelakang", "apakah bisa per date
+saja"):** one read of about 12 pages gives every stock's buy and sell of one date, from 2023-09-01 (README, last section);
+about 40 minutes for the whole history. Five years do not exist at Stockbit.
+
 **Open:** what to pull first and where to keep it; a table needs the checks of ERRORS_AND_SOLUTIONS.md Part A first.
