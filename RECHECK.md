@@ -247,7 +247,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | branch |
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | branch |
 
-## Menunggu uji ulang: 957 item
+## Menunggu uji ulang: 958 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -537,7 +537,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR | 8 | 0 | 6 | 2 | 0 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 9 | 0 | 6 | 3 | 0 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -2902,7 +2902,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
-### Pintu aset (crypto) (8)
+### Pintu aset (crypto) (9)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2914,6 +2914,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1043` | The crypto loader's tests ran in no CI workflow | `3e2c5c75` | beta | M1043 | 0 |
 | `errors/M1067` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | branch | M1067 | 0 |
 | `errors/M1068` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | branch | M1068 | 0 |
+| `errors/M1097` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15` | branch | M1097 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -2997,7 +2998,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 957 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 958 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3007,7 +3008,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 221 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1762** |
+| **Total** | | **1763** |
 
 Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

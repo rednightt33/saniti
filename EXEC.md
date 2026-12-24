@@ -28996,7 +28996,7 @@ Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-
 
 
 
-## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; langkah lain belum go)
+## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; T0 dibangun di branch `e50faf15`, belum dipasang; langkah lain belum go)
 
 Lanjutan EXEC-ASSET-DOOR (tabel, cron dan harga live 486 koin sudah jalan). Kata user 2026-12-24: "Sekarang saya mau tanya ... apakah kondisi
 existing sudah cukup? ... apakah kita perlu membuat data tambahan lagi, seperti table fitur"; "kalau screener bagaimana, apakah data sekarang
@@ -29080,14 +29080,30 @@ hasilnya (`hash-golden`) tidak boleh berubah. Kartu Flow tidak ditawarkan untuk 
 | --- | --- | --- |
 | T0 | D6: rumus dan desimal | 68 indikator di saham IDX sama sampai bit; uji skala harga lulus; pita Bollinger PEPE tidak lagi rata |
 | T1 | D1, D2: job, file dan logo 486 koin | jumlah dan harga setiap file sama dengan database; file saham tidak berubah |
-| T2 | D3, D4, D5, D7: Terminal di beta. Didahului gambar contoh (kelompok Crypto di pencarian, kepala chart) untuk disetujui user | koin dan saham berkode sama membuka chart masing-masing; akun non-admin dan situs live tidak melihat apa pun; anggaran halaman terpenuhi; `look_check11.mjs` lulus |
+| T2 | D3, D4, D5, D7: Terminal di beta, jam chart koin UTC (UD614). Didahului gambar contoh (kelompok Crypto di pencarian, kepala chart) untuk disetujui user. Ikut di sini, sisa M1097: teks nilai indikator bersatuan harga untuk harga sangat kecil (`specFormat.ts` `smart`), desimal harga 1 ke atas dari presisi instrumen di `ref/assets` (2,3456 sekarang ditulis 2,35), teks harga di tab workspace | koin dan saham berkode sama membuka chart masing-masing; akun non-admin dan situs live tidak melihat apa pun; anggaran halaman terpenuhi; `look_check11.mjs` lulus |
 | T3 | D8: harga live | candle terakhir halaman sama dengan Redis; pergantian hari 00:00 UTC tanpa celah; aliran IDX tidak berubah |
 | S1 | Market cap harian (CMC, satu baris per koin per hari) dan satu kategori utama per koin | 486 koin terisi; hari yang gagal tercatat, tidak diisi tebakan |
-| S2 | D9: Screener harian. Didahului gambar contoh (pilihan IDX atau Crypto) | hasil Screener saham sama persis; hasil RSI dan sejenisnya sama dengan Terminal; stablecoin dan aset tokenisasi bisa disembunyikan |
+| S2 | D9: Screener harian. Didahului gambar contoh (pilihan IDX atau Crypto). Tanda sel "harga terdistorsi" (lonjakan di atas 35 %, `pricecheck.ts`) menjadi sifat pasar, seperti D10 | hasil Screener saham sama persis; hasil RSI dan sejenisnya sama dengan Terminal; stablecoin dan aset tokenisasi bisa disembunyikan |
 | B1 (ditunda, UD617) | D10: Backtest koin, harian dan intraday. Butuh T0-T2, tidak menunggu Screener | semua hasil saham sama persis; BTC dapat dibeli pecahan; hasil contoh dihitung ulang dengan tangan; gerbang look-ahead lulus |
 | T4 | Bagian lama 15m dan 5m, dibagi per tahun; ditinjau bila ada yang memerlukannya | tidak memperlambat pembukaan chart |
 
 Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riwayat market cap baru mulai terkumpul sejak hari ia dinyalakan.
+
+### T0 dibangun (2026-12-24, di branch; ERRORS M1097)
+
+- **Yang berubah:** `indicators.ts` (`unitOf`: satuan harga per candle; semua ambang pada harga, selisih, rentang dan varians harga dikalikan satuan itu),
+  `lab/index.ts` (SMI I64, puncak gambar pola), `priceFormat.ts` (harga di bawah 1 memakai desimalnya sendiri, paling banyak 6 angka penting).
+- **Lulus bila, dan hasilnya:**
+  - Saham IDX sama sampai bit: 8 seri asli (termasuk IHSG) dan 5 seri buatan, 67 dari 68 indikator dengan setiap pilihan pengaturan, 8.560 kali hitung,
+    0 angka berbeda antara kode lama dan baru. Yang ke-68, I67, membaca timeframe lain lewat pemuatnya sendiri; rumus SMI-nya ikut diuji lewat I64.
+  - Uji skala harga: setiap indikator memberi jawaban yang sama untuk pasar yang sama dalam dua satuan harga (selisih 2^40). Kode lama gagal di 22 dari 67.
+  - Pita Bollinger PEPE tidak lagi rata; BTC dan ZIL tidak berubah.
+  - Tes Terminal 2.229 lulus; tes worker Backtest, Screener, alert dan pattern lulus; kedua daftar dibangun ulang.
+- **Yang tidak dicakup** (rinci di ERRORS M1097): harga IDX di bawah 1 dalam riwayat hasil penyesuaian (belum dihitung ada atau tidak); ambang MFI untuk pasar
+  yang nilainya dihitung dalam satuan bernilai besar; teks nilai indikator dan desimal harga 1 ke atas (baris T2); aturan 35 % (baris S2 dan B1).
+- **Saat dipasang nanti:** `registry_version` Backtest berubah (seperti setiap perubahan file rumus), dan screener-worker, alert-worker, pattern-worker serta
+  backtest-worker ikut memuat rumus baru. Hasil saham tidak berubah; pemasangan menunggu konfirmasi user (AGENTS.md "Deploys").
+- **Diuji oleh pembuatnya saja**; masuk `RECHECK.md`.
 
 ### Risiko dan biaya
 

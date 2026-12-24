@@ -97,6 +97,11 @@ A new table (any asset class, any frequency) is ready for the AI only when every
     - Store raw units, not display scales ("miliar").
     - A table that mixes currencies has a currency column.
     - An empty unit disables the sandbox's unit preflight. (D07)
+    - A price may be of any size (a coin at 0.000004, a share at 4,000): the pages' formulas read a tolerance in the bar's
+      own price unit (ERRORS M1097), and a price below 1 is written with its own decimals. Before a new asset class
+      reaches a page, run `apps/edge-bff/terminal/tests/calc/price_unit.test.ts` and its smallest price through the
+      formulas; a class whose traded value is counted in a unit worth far more than one unit of a currency (a pair
+      quoted in BTC) needs MFI's floor of 1 looked at first.
 12. **Percent or decimal is declared.** A return of 5% is either `5` or `0.05`, and the catalog says which.
     - The declaration travels with every value computed from it: a research finding, an event-study table and any released table or JSON carry their unit (`FRACTION`, `PERCENT` or `P_VALUE`), declared by the code that produced them (`emit_table(..., units=...)`). The answer formats a figure by that unit, never by the words typed next to it. (P23)
     - A threshold compared with those values (a smallest effect, a success rule; for macro data basis points or index points) carries its own unit and is converted to the data's declared unit before the comparison; the code reads the data's unit from the approved declaration, never from a default. (P26)
@@ -11007,20 +11012,46 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
-### M1097 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; open, planned as EXEC-CRYPTO-PAGES T0; no page shows such a price yet)
+### M1097 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
-  would also write PEPE's price as 0.0000.
+  writes PEPE's price as 0.00. Measured before the fix with every registry indicator on the same market in two price units: 22 of the 67 answer differently
+  (74 outputs): I01 and I02 (smoothing bands), I05, I07, I13, I14, I23, I25, I26, I27, I28, I29, I31, I32, I54 to I60, I64.
 - **Root cause (VERIFIED by running the formulas on Binance candles and in `apps/edge-bff/terminal/src/calc/indicators.ts`):** "equal to zero" is a fixed size:
-  `EPS = 1e-14` (TA-Lib's, applied to a variance), `PINE_EPS = 1e-10` and a floor of `1e-10` in EDGE Extract. A price of 0.000004 has a variance below it.
-  `data/priceFormat.ts` stops at four decimals.
-- **General class:** an absolute tolerance on a value that carries the price's unit. Affected at today's coin prices: I01 and I02 (smoothing bands), I27, I28, I29, I32,
-  I54, I55-I58; at smaller prices also I59, I60, I64. The Screener, the Backtest and the alerts share the formulas. 18 of the 470 coins matched to a
-  CoinMarketCap price are below USD 0.0001. IDX shares (whole Rupiah) are not affected.
-- **Solution (planned, not built):** the tolerance shrinks with the instrument's price level and stays as it is from 1 upward, in the formula layer; decimals from the
-  price itself. Accepted when every IDX result is equal to the bit and a price scaled down gives the same result scaled back.
-- **Status:** OPEN.
-- **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price.
+  `EPS = 1e-14` (TA-Lib's: a variance, a range, a sum of price changes), `PINE_EPS = 1e-10` (Pine's comparison of two prices) and a floor of `1e-10` in
+  EDGE Extract. A price of 0.000004 has a variance below the first and price steps near the second. `data/priceFormat.ts` caps the decimals at the two of a
+  share, and its rounding test reads a price below 0.000001 as 0, "written exactly" with no decimals.
+- **General class:** an absolute tolerance on a value that carries the price's unit; every formula, in every reader of `indicators.ts` (the Terminal, the
+  Screener, the Backtest, the alerts, Pattern Scan) and for every instrument quoted below about 1 (coins now, FX pairs and fractions later). 18 of the 470
+  coins matched to a CoinMarketCap price are below USD 0.0001.
+- **Solution (permanent, in the formula layer):** `unitOf(price)`, the bar's price unit: 1 from a price of 1 upward, the price itself below. Every tolerance
+  on a price, a difference, a range or a variance of prices is the fixed number times that unit (its square for a variance): `isZero`, `isZeroOrNeg`, the
+  five `pine*` comparisons (argument `u`), `kStd` and `kPo` (`level`), EDGE Extract's floor, I64's SMI (`lab/index.ts` `smiV2`) and the apex of a chart
+  pattern's drawing. Ratios, percentages, oscillators and volumes keep the fixed number. The unit is the bar's own price, never the compared number and
+  never a figure of the whole series (a value on day t reads data up to t). `priceFormat.ts`: a price below 1 takes the decimals it is written with, at
+  most six significant digits; a price of 1 and more keeps the caller's cap.
+- **Verified (2026-12-24, by its author):**
+  - `tests/calc/price_unit.test.ts`: every registry indicator, lab ones included (read from the registry file, so a new one is covered), on 7 IDX fixtures
+    with the highest price just below 1 and again 2^40 times smaller, the volume the other way: every output the same to the bit, or the same in the
+    new unit. 22 indicators fail it on the old code.
+  - Old code against new code, bit by bit: 8 IDX fixtures (IHSG among them) and 5 made-up series of 1 and more (flat stretches, a price of 1, adjusted
+    decimals), 67 indicators with each option and a shorter length, 8,560 runs: 0 values differ. BTC and ZIL: 0. PEPE: the bands, I54 and I58 change.
+  - The same market in rupiah and quoted just below 1: every output equal on the 7 fixtures and BTC, except GOTO's I58 line on 24 candles and I64 on 10
+    around its flat stretch of August 2026 (the fixed tolerance of a price of 1 and more is itself looser at 5,000 than at 50: left as it is, on purpose).
+  - The Terminal's suite (2,229 tests: parity with Feature 04, TA-Lib and TradingView), the workers' suites and both registries rebuilt
+    (`backtest-registry.json` `registry_version` `446bde919c9ff12f` to `acdc939ca0657704`). Timing on 81,297 hourly candles, 60 indicators: 1.84 s before, 1.81 s after.
+- **Does not cover:**
+  - An IDX price below 1 (possible only in a back-adjusted history; none in the 8 fixtures): its tolerance is now smaller than TA-Lib's, so a value there
+    can differ from Feature 04 by about one part in ten million on a flat stretch. The check that counts them: closes below 1 in
+    `Price_Stock_Indonesia_IDX` (a read, not run here).
+  - I47 (MFI): TA-Lib's floor "a money flow below 1 is none" is a traded value, the same in every price unit; wrong only for a market whose value is
+    counted in a unit worth far more than a currency unit (a pair quoted in BTC; none of the 486 coins: 474 USDT, 12 USD).
+  - Text: an indicator value in the price's unit below 0.000001 is written in exponent form, and 0 below 1e-9 (`data/specFormat.ts` `smart`); a price of
+    1 and more with finer steps than two decimals (2.3456) keeps two; the workspace tab's quote writes two. All three are rows of EXEC-CRYPTO-PAGES T2.
+  - The Screener's and the Backtest's "price distortion" rule (a day beyond 35 %, `screener/src/core/pricecheck.ts`): EXEC-CRYPTO-PAGES S2 and B1.
+- **Status:** FIXED on the branch; no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
+- **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price, and state a tolerance in the unit of what it compares
+  (Part A item 11).
 
 ### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
 
