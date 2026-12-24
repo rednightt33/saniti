@@ -166,3 +166,12 @@ panes of the real Terminal, BBRI and BBCA, Daily, real rows to 2026-12-23 (`indi
 5-session bars with the 20-session line; Up-Day Net with its Down-Day mirror; Price Gap with the stock's own 120-session median;
 Unexplained Move grey inside +-1.5 and coloured beyond; Ticket Size Ratio around 1x. The pane titles and the legend are the
 Terminal's own row, cloned; the settings, alerts and filters of a built indicator are not there.
+
+**The mockup as HTML (the user 2026-12-24: "mockup in HTML"):** `indicator_study/mock_html.mjs` writes one file a stock
+(about 1 MB, no network): the Terminal's own markup, stylesheet and fonts, the chart library, every value the real Terminal's
+charts drew, and `mock_html_runtime.js`, which draws them again with the five panes. The charts follow the pointer (one line
+through every pane and the Flow Timeline, the legends with that day's values), zoom with the wheel, move with a drag, stretch on
+an axis; the Flow Timeline folds; the toolbar's buttons do not work. `mock_html_check.mjs` (offline, 1440x1530, 1440x900,
+1152x800, 1920x1080): no error, no request, five equal panes of 88 px or more with each legend row at its pane's top, no
+sideways scroll, the top legend and 440 formatted values equal to the Terminal's own, every scale's range within 0.4 % of the
+Terminal's, the chart library's logo in the price pane; BBRI and BBCA pass. The files stay outside Git (market data).

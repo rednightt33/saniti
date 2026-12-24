@@ -1767,6 +1767,28 @@ Evidence, formulas and what was rejected: `verification/stockbit_intraday_flow/R
 `indicator_study/`. They need the flow in a table first (EXEC-STOCKBIT-FLOW F3, UD591) and follow
 `INDICATOR_BETA_TO_LIVE.md` when approved.
 
+## BLOCK-MONEY — a filter for brokers that buy or sell in steps (the user's idea 2026-12-24; not defined, nothing computed)
+
+The user, 2026-12-24, with a picture of one broker's inventory line in MIKA and two drawings: "kita juga akan menyiapkan satu
+indikator ... ini bisa mengcater block money ... A adalah bagaimana biasanya broker biasa trade, sedangkan B adalah tipikal
+smart money atau block money yang dipakai institusi karena they have a system to purchase or to acquire shares in regular
+market. Saya tidak tahu gimana caranya agar kita bisa mendetek broker inventory seperti B. Jadi mungkin ini lebih ke sifatnya
+filter saja ... user melakukan filter 60 hari ke belakang, saham-saham yang terindikasi ada block money masuk ataupun block
+money keluar, dan kemudian di net. Nah, cara mendeteksi block money-nya itu yang sebenarnya saya butuh dibantu untuk
+di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang saya maksud."
+
+- **Read as (to be confirmed by the user):** A is a line that drifts a little every day, both ways. B is a staircase: one
+  broker's cumulative net in one stock stands still for many days, jumps by a large net in one direction within a few days,
+  stands still again. Block money in is a step up, block money out a step down; a stock's figure is the steps in minus the
+  steps out of all its brokers over the user's window.
+- **Not done:** no formula, no measurement, no query (the user's instruction). The definition is written after the answers.
+- **Open (pending-decisions register):** UD614 the shape (a flat part without any trade or with a net near zero; a long steep
+  rise without flat parts), UD615 the data (daily, Regular board only), UD616 the output (rupiah net or broker count; a mark in
+  the Terminal).
+- **Trigger and owner:** the user's answers to UD614-UD616; the main agent then proposes the definition with its evidence, as
+  the user's rules for a proposal ask (root cause is not the case here: the general class, what it covers and does not, how it is
+  verified).
+
 ## TERMINAL-LATE-INDICATOR — garis Chart Patterns menyusul di komputer yang sibuk (ERRORS M1080, 2026-12-24)
 
 Halaman menunggu hitungan berat paling lama 150 milidetik sesudah bagian lain siap. Di komputer yang sibuk garisnya bisa datang
