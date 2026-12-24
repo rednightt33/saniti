@@ -453,7 +453,7 @@ def test_a_purge_another_instance_runs_is_skipped_and_every_purge_is_bounded(sto
     # EXEC-TERMINAL-ALERTS (decision 8A, 2026-12-17): the alert log 90 days after a firing (app/alerts.py)
     # EXEC-CHART-PATTERNS CP57: a Pattern Scan port event 90 days after it was written (app/store.py)
     assert set(PURGES) == {'sessions', 'throttle', 'pending', 'outbox', 'codes', 'hook_events', 'support_images', 'notices',
-                           'alert_events', 'pattern_scan_events'}
+                           'alert_events', 'telegram', 'pattern_scan_events'}
     db(store, "INSERT INTO edge_bff.email_outbox(idempotency_key, purpose, to_email, status, sent_at, created_at) "
               "SELECT 'k' || g, 'register', 'gone' || g || '@example.com', 'sent', now() - interval '2 days', "
               "now() - interval '2 days' FROM generate_series(1, 7) g")

@@ -12,6 +12,9 @@ import { floatDialog } from '../ui/floatDialog';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
 import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
+import { CHANNEL_NAMES, channelsOf } from '../../../shared/alert-words';
+import { PLANE, TELEGRAM_WORDS, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho } from '../../../shared/telegram-link';
+import type { LinkScreen, TelegramState } from '../../../shared/telegram-link';
 import { dateFormat, numberFormat, timeFormat } from '../data/intlCache';
 
 export interface AlertSourceOption {
@@ -39,6 +42,8 @@ export interface AlertDialogOpen {
   schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
   /** L1: the layout the chart's indicators are in (null: none open); a condition's source names its indicator there */
   layoutId?: string | null;
+  /** EXEC-ALERT-TELEGRAM: the account's Telegram as last read (null: not read, or no bot on this site) and where a newer reading goes */
+  telegram?: TelegramState | null; onTelegram?: (s: TelegramState) => void;
 }
 
 /** RF36: a drawing condition's reference names the layout its drawing is in (apps/edge-bff/app/alerts.py checked_condition) */
@@ -144,7 +149,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const expiresAt = () => o.edit?.expires_at && expiry === 'date' && expDate === storedDate ? o.edit.expires_at : expiryOf(expiry, expDate);
   let name = o.edit?.name ?? '', nameTouched = !!o.edit, message = o.edit?.message ?? '', messageTouched = !!o.edit;
   // the account's schedule is shown until the alert is given its own (only a change on the Notifications screen stores one)
-  const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}) };
+  let tg: TelegramState | null = o.telegram ?? null;
+  const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}),
+    telegram: o.edit ? o.edit.notify.telegram === true : telegramDefault(tg, o.notify?.telegram) };   // UD543: an alert made before keeps its own
   if (!o.edit?.notify?.schedule) delete notify.schedule;
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
@@ -186,7 +193,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
-      if (c.amount === '' || !(Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line` };
+      // UD545: 0 on either side is every bar, so Above or Below By takes an amount above 0
+      if (c.amount === '' || !(op === 'either_by' ? Number(c.amount) > 0 : Number(c.amount) >= 0)) return { missing: `condition ${k + 1}: give how far above or below the line${op === 'either_by' && c.amount !== '' ? ', more than 0' : ''}` };
       return { cond: lineCondition(choice) as Condition, name: lineName(choice, gapLabel) };
     }
     if (CHANNEL_OPS.includes(op) && (!choice.upper || !choice.lower)) return { missing: `condition ${k + 1}: give the channel's upper and lower bound` };
@@ -303,9 +311,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // where the unit can be below 0, with the reason beside them
     const offered = lineOps(src.source, src.unit, gapLines.length > 0), opts: PickOpt[] = [];
     for (const g of LINE_GROUPS) { if (g !== LINE_GROUPS[0]) opts.push({ v: `#${g.label}`, t: g.label, head: true }); for (const x of g.ops) { const m = offered.find(y => y.op === x.op)!; opts.push({ v: x.op, t: x.label, icon: OP_ICONS[x.op], off: m.off }) } }
-    // ALERT_LINE_GAP_MOCKUP box 1: where Above By and Below By are off, the line under them says why
+    // ALERT_LINE_GAP_MOCKUP box 1: where Above By, Below By and Above or Below By are off, the line under them says why
     const gapOff = offered.find(y => GAP_OPS.includes(y.op))?.off;
-    if (gapOff) opts.splice(opts.findIndex(x => x.v === 'below_by') + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
+    if (gapOff) opts.splice(opts.findIndex(x => x.v === GAP_OPS[GAP_OPS.length - 1]) + 1, 0, { v: '#gapwhy', t: gapOff, foot: true });
     out.push(pick(opts, c.op, 'Operator', v => {
       c.op = v;
       // Above By / Below By measure from a line: the one chosen when it is one, else the first on the price chart
@@ -347,7 +355,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      shown in words, each placeholder filled with an example of this alert (its ticker, interval, the close now, the line's
      value, the time); "Edit message" opens its editor, where each placeholder is a chip named by its placeholder ("ticker", box 7). What is stored and
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
-  let view: 'main' | 'message' | 'notify' = 'main';
+  let view: 'main' | 'message' | 'notify' | 'link' = 'main';
   const examples = (): Partial<Record<Placeholder, string>> => {
     const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
     const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
@@ -391,9 +399,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     err.hidden = true; view = 'main'; editor = null; paint(); msgBtn.focus();
   }
   function paintMessage() {
-    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Edit message</span>`;
-    head.classList.add('al-subhead');
-    (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeMessage(false);
+    subHead('Edit message', () => closeMessage(false), 'Back to the alert');
     ok.textContent = 'Apply'; body.innerHTML = '';
     const ed = editor = document.createElement('div'); ed.className = 'idlg-in al-msged'; ed.contentEditable = 'true';
     ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', 'Message');
@@ -434,9 +440,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      the alert's own schedule (the account's is the default, app/alerts.py in_schedule); Apply keeps it, Cancel or Esc goes back */
   let draft: Notify | null = null;
   const words = (t: AlertTimeframe) => TIMEFRAMES.find(x => x.v === t)?.t ?? t;
-  const notifyWords = (n: Notify) => [n.toast && 'Toast', n.browser && 'Browser', n.email && 'Email', n.sound && 'Sound'].filter(Boolean).join(', ') || 'None';
+  // an alert whose Telegram is on while no chat is linked sends nothing there: not named
+  const notifyWords = (n: Notify) => channelsOf({ ...n, telegram: n.telegram && telegramOn(tg) }).map(k => CHANNEL_NAMES[k]).join(', ') || 'None';
   const notifyBtn = document.createElement('button'); notifyBtn.type = 'button'; notifyBtn.className = 'al-msgbtn al-setv'; notifyBtn.dataset.fk = 'notifications';
-  notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint() };
+  notifyBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; notifyBtn.onclick = () => { draft = { ...notify, ...(notify.schedule ? { schedule: { ...notify.schedule } } : {}) }; view = 'notify'; paint(); void readTelegram() };
   function closeNotify(apply: boolean) {
     if (apply && draft) {
       const sc = draft.schedule;
@@ -446,24 +453,62 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     err.hidden = true; draft = null; view = 'main'; paint(); notifyBtn.focus();
   }
+  /* EXEC-ALERT-TELEGRAM (ALERT_TELEGRAM_MOCKUP v1): "Send to Telegram", and the screen that links the account's chat. The
+     alert being made waits behind it; a chat linked there turns Telegram on for this alert. */
+  let linking: LinkScreen | null = null;
+  const took = (s: TelegramState) => { tg = s; o.onTelegram?.(s) };
+  async function readTelegram() {                            // as it is now (the bot may be blocked or stopped in Telegram meanwhile)
+    try { const s = await alertsApi.telegram(), was = JSON.stringify(tg); took(s); if (view === 'notify' && JSON.stringify(s) !== was) { const d = dirty; paint(); dirty = d } } catch { /* the last reading stays */ }
+  }
+  function closeLink() { linking?.stop(); linking = null; ok.disabled = false; err.hidden = true; view = 'notify'; paint() }
+  function openLink() {
+    view = 'link';
+    linking = linkScreen({ code: alertsApi.telegramLink, state: alertsApi.telegram,
+      onPhase: p => { ok.textContent = phaseButton(p); ok.disabled = p === 'asking' },
+      linked: s => { took(s); if (draft) draft.telegram = true; closeLink(); (back.querySelector('[data-fk="telegram"]') as HTMLElement | null)?.focus() },
+      failed: e => { closeLink(); err.textContent = (e as Error)?.message || 'Telegram cannot be linked right now. Try again in a minute.'; err.hidden = false } });
+    paint(); ok.focus();
+  }
+  function paintLink() {
+    subHead('Link Telegram', closeLink, 'Back to the notifications');
+    body.innerHTML = ''; body.appendChild(linking!.box);
+  }
+  /** the head of a screen inside the dialog: a back button and its name */
+  function subHead(title: string, to: () => void, label: string) {
+    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="${label}">${BACK}</button><span>${title}</span>`;
+    head.classList.add('al-subhead'); (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = to;
+  }
   /** a sound tried: the shell plays it (static/edge-app.js, the one player of the alerts' sounds, as for a firing); the
       Terminal asks the EDGE page it is in. Outside EDGE nothing plays, as no firing would sound there either. */
   const hear = (sound: Notify['sound']) => { if (sound && parent !== window) { try { parent.postMessage({ type: 'edge-alert-sound', sound }, location.origin) } catch { /* no page around it */ } } };
   function paintNotify() {
     const n = draft!;
-    head.innerHTML = `<button class="idlg-x al-backbtn" type="button" aria-label="Back to the alert">${BACK}</button><span>Notifications</span>`;
-    head.classList.add('al-subhead'); (head.querySelector('.al-backbtn') as HTMLButtonElement).onclick = () => closeNotify(false);
+    subHead('Notifications', () => closeNotify(false), 'Back to the alert');
     ok.textContent = 'Apply'; body.innerHTML = '';
-    const item = (on: boolean, title: string, hint: string, set: (v: boolean) => void, extra?: HTMLElement) => {
+    const item = (on: boolean, title: string, hint: string, set: (v: boolean) => void, extra?: HTMLElement, mode: { off?: boolean; warn?: boolean; fk?: string } = {}) => {
       const w = document.createElement('div'); w.className = 'al-ntf';
       const l = document.createElement('label'); l.className = 'al-ntf-l';
       const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.onchange = () => { set(c.checked); paint() };
+      if (mode.fk) c.dataset.fk = mode.fk;
+      if (mode.off) { c.disabled = true; l.classList.add('off') }
       const t = document.createElement('span'); t.innerHTML = '<b></b><span></span>'; (t.firstChild as HTMLElement).textContent = title; (t.lastChild as HTMLElement).textContent = hint;
+      if (mode.warn) (t.lastChild as HTMLElement).className = 'tg-warn';
       l.append(c, t); w.append(l); if (extra) w.append(extra); body.appendChild(w);
     };
     item(n.toast, 'Show toast notification', 'A notice in the corner of any EDGE page you have open.', v => { n.toast = v });
     item(n.browser, 'Browser notification', 'Shows even when EDGE is in another tab or minimised. Your browser asks once for permission.', v => { n.browser = v });
     item(n.email, 'Send email', 'To the address of your EDGE account.', v => { n.email = v });
+    if (tg?.available) {                                     // a site without a bot offers nothing about Telegram
+      const on = telegramOn(tg), blocked = tg.link?.status === 'blocked';
+      let x: HTMLElement | undefined;
+      if (!on) {
+        x = document.createElement('div'); x.className = 'al-ntf-x';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-btn tg-btn'; b.dataset.fk = 'link-telegram';
+        b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PLANE}</svg>${blocked ? 'Link again' : 'Link Telegram'}`;
+        b.onclick = openLink; x.append(b);
+      }
+      item(on && !!n.telegram, 'Send to Telegram', on ? `To ${telegramWho(tg.link!)}.` : blocked ? TELEGRAM_WORDS.blocked : TELEGRAM_WORDS.off, v => { n.telegram = v }, x, { off: !on, warn: blocked, fk: 'telegram' });
+    }
     let soundRow: HTMLElement | undefined;
     if (n.sound) {
       soundRow = document.createElement('div'); soundRow.className = 'al-ntf-x';
@@ -498,8 +543,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   let paints = 0, dirty = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
+  // ERRORS M1027: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
+  dlg.addEventListener('input', () => { err.hidden = true });
   function paint() {
-    if (paints++ > 0) dirty = true;                           // ERRORS I-11: something was changed (a choice, a screen)
+    if (paints++ > 0) { dirty = true; err.hidden = true }     // ERRORS I-11: something was changed (a choice, a screen); M1027
     // ERRORS I2-06: the control that had the focus gets it back after the screen is drawn again (not the page's body)
     const fk = (document.activeElement as HTMLElement | null)?.closest?.('[data-fk]')?.getAttribute('data-fk') ?? null;
     paintScreen();
@@ -507,9 +554,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   }
   function paintScreen() {
     closePicks();
-    dlg.classList.toggle('al-sm', view !== 'main');           // boxes 7 and 8: the small dialog
+    dlg.classList.toggle('al-sm', view === 'message');        // box 7: the small dialog (Notifications and Link Telegram: 452 px, ALERT_TELEGRAM_MOCKUP v1)
     if (view === 'message') { paintMessage(); return }
     if (view === 'notify') { paintNotify(); return }
+    if (view === 'link') { paintLink(); return }
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
     // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
@@ -561,6 +609,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
     }
+    /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
+       words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
+    for (const p of grid.querySelectorAll<HTMLElement>('.al-pr')) { const v = p.lastElementChild?.querySelector<HTMLElement>('.al-pick-t'); if (v && v.scrollWidth > v.clientWidth) p.classList.add('al-stacked') }
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
@@ -584,7 +635,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     refreshName(); showMessage();
   }
 
-  const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); unfloat(); back.remove(); if (opener?.isConnected) opener.focus() };
+  const close = () => { linking?.stop(); closePicks(); document.removeEventListener('keydown', onKey, true); unfloat(); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.cs-pop:not([hidden])') || pickOpen()) return;   // an open dropdown or list handles Esc itself
     // ERRORS I-05: Tab and Shift+Tab stay in the dialog (RF26: no longer modal for the pointer; the page's keys wait while it is open)
@@ -600,10 +651,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // Enter in a field takes the screen's button (Create or Save; Apply on the Notifications screen); not in the message editor
     const tg = e.target as HTMLElement;
     if (e.key === 'Enter' && !e.shiftKey && tg.matches?.('.al-dlg input:not([type="checkbox"])') && view !== 'message') {
-      e.preventDefault(); if (view === 'notify') closeNotify(true); else void save();
+      e.preventDefault(); if (view === 'notify') closeNotify(true); else if (view === 'main') void save();
       return;
     }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'link') closeLink(); else if (view === 'notify') closeNotify(false); else close() }
   };
   /** ERRORS I2-08: a refusal in words that say what to do (a past expiry: choose a later one), else the server's own */
   const refusalWords = (e: any) => e?.field === 'expires_at' ? 'This expiry has passed. Choose a later date, or Open-ended.'
@@ -649,8 +700,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // ERRORS I-11: a click outside a dialog that holds changes keeps it (Cancel, Esc or × close it); an untouched one closes
     // (floatDialog's `outside` above, RF26)
     if (t.closest('.idlg-x:not(.al-del)')) close();
-    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
-    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'notify') closeNotify(true); else save() }
+    else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'link') closeLink(); else if (view === 'notify') closeNotify(false); else close() }
+    else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'link') linking?.main(); else if (view === 'notify') closeNotify(true); else save() }
   });
   document.addEventListener('keydown', onKey, true);
   if (o.edit) { name = o.edit.name; message = o.edit.message; nameTouched = messageTouched = true }

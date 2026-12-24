@@ -23,6 +23,7 @@ import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the a
 import '../../shared/focus-modality.ts';
 import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import './styles/terminal.css';
+import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
 import IND_REG from './data/indRegistry.json';

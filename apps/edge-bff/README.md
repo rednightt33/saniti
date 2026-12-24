@@ -1097,6 +1097,8 @@ secrets never appear in `repr(Settings)`):
 `EDGE_MULTIUSER` (true/false only), `EDGE_SESSION_IDLE_SECONDS` (at least 60), `EDGE_CODE_SECRET` and `EDGE_MFA_KEY`
 (at least 32 characters; required with the switch on), `EDGE_EMAIL_MODE` (log/resend), `EDGE_EMAIL_ENABLED` (true/false
 only, like every loop switch), `EDGE_EMAIL_FROM`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EDGE_SITE` (beta/live).
+`TELEGRAM_ALERT_BOT_TOKEN` (EXEC-ALERT-TELEGRAM, `alerts/CONTRACT.md` section 8): this site's own alert bot; empty = no Telegram
+channel. Each site has its own bot; never the operations bot's token (its webhook would be taken over).
 
 Preferences (`app/preferences.py`, contract 4b, user 2026-11-16): an account's preferences and saved items that the
 pages kept only in the browser come back on any device. `GET /api/v1/preferences` gives every key of the principal's
