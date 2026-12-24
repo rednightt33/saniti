@@ -47,6 +47,12 @@ gambar) dan membandingkannya dengan **angka** atau **garis lain**.
   dicek tidak ikut dihitung, supaya lonjakannya tidak melebarkan sebarannya sendiri). Contoh: Close Above By
   2 Std dev VWAP berbunyi bila Close − VWAP ≥ 2 × sebaran. Mirip Bollinger Band, tetapi pusatnya garis yang dipilih
   (SMA, VWAP, garis harga Flow…), bukan selalu SMA.
+**Deviation bands** (UD546, user 24 Des): bila indikator Flow di chart menyalakan Deviation bands, angkanya terisi sendiri dari
+pita itu (Std dev dan jumlah bar), dengan catatan asalnya, dan alert ikut bila pitanya diubah. Bila Anda menulis angka sendiri,
+alert memakai angka Anda dan tidak ikut. Pita itu juga bisa dipilih sebagai garis: **Upper band** dan **Lower band** (contoh:
+Close Crossing Buy VWAP · Rolling Upper band berbunyi saat harga menembus pita atas), dan untuk Channel keduanya terisi
+langsung (Close Outside Channel … bands). Alert mengukur sebaran 5 sampai 250 sesi; pita di luar itu tidak bisa dipilih, dengan
+alasannya.
 Ketiganya hanya ditawarkan bila yang dibaca adalah **harga** dan ada **garis di skala harga** grafik (indikator overlay
 atau garis harga Flow seperti FL43). Untuk RSI, volume, garis di panel bawah, atau grafik tanpa garis harga, dialog
 menampilkannya **n/a** dengan alasannya. Rumusnya sama dengan Screener dan Backtest (transform `gap`).
@@ -90,6 +96,16 @@ alasannya, karena persen dari angka negatif atau nol tidak bermakna.
 (`flow_params` di `alert-output-kinds.json`, ditulis dari pemeriksaan worker sendiri). Setelan yang hanya menggambar (Plot, warna
 garis acuan, Deviation bands) tidak ikut. Garis Flow yang dimulai dari candle pertama di layar (FL18, FL19, FL20, FL44, FL45) belum
 bisa diberi alert sebelum tanggal mulainya dipilih (UD541).
+
+**Kotak alert yang dibuka dari sebuah indikator** (menu ⋯ indikator itu di legend, "Add alert on …"; UD546, user 24 Des
+"Go, bangun sesuai gambar"):
+- indikator yang garisnya di chart harga (SMA, Bollinger, VWAP, SuperTrend, garis harga Flow…) membuka sebagai **Price (Close) →
+  Crossing → garis itu**; rata-rata volume sebagai **Volume → Crossing → garisnya**; indikator di panel sendiri (RSI, MACD, net
+  Flow) dan sinyal tetap membuka pada nilainya sendiri;
+- daftar pilihannya hanya memuat harga dan **indikator itu**. Untuk membandingkan dua indikator, buka dari tombol **Alert** di
+  toolbar, **Alt+A**, atau **+** di panel Alerts: di sana semua indikator di chart tersedia;
+- Bollinger, Keltner, Donchian dan VWAP: Channel langsung terisi garis atas dan bawahnya;
+- **Donchian**: garisnya dibentuk High dan Low bar yang sama, jadi Upper hanya bisa Crossing Up dan Lower hanya Crossing Down.
 
 Sampai **5 kondisi** dalam satu alert; semuanya harus terpenuhi pada bar yang sama (AND).
 

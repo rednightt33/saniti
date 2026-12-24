@@ -46348,6 +46348,145 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1032",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1032",
+   "title": "The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice",
+   "finding": "ERRORS M1032 symptom (the user's screenshot of the beta, 2026-12-24): in the alert box a long name and its settings end in \"…\", an open list is wider than its panel and moves sideways, and the output repeats the indicator's last word.",
+   "errors": [
+    "M1032"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertPick.ts fitNames; alertDialog.ts nameOf; terminal.css .al-two, .al-pop",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; KNOWN SLOP probe, 80 states, no FAIL",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the alert box from every indicator with its longest settings at 1440, 1152, 390 and 360 px and read each box and each open list.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1032",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1033",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1033",
+   "title": "An alert opened from an indicator forgot the indicator",
+   "finding": "ERRORS M1033 symptom (the user on the beta, 2026-12-24): Add alert on Buy VWAP · Rolling opens as \"Buy VWAP Crossing [number]\" instead of the price; its lists hold every other indicator on the chart; an alert on its Deviation bands needs the Std dev and the length typed again.",
+   "errors": [
+    "M1033"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertModel.ts openingOn, channelPair, followed; alertDialog.ts scope, fillGap, fillChannel; alerts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the alert box from each indicator drawn on the price chart, a volume average, a pane indicator and a signal; read the first choice and every list; then from the toolbar, Alt+A and the panel's +.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1033",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1034",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1034",
+   "title": "Comparisons that mean nothing or are refused at Save; an edited alert said \"once a day\"",
+   "finding": "ERRORS M1034 symptom: a price could be compared with a direction code, a colour index or a percentage; Close Crossing Donchian's Upper was offered and refused at Save; an alert of a price against a Flow line, opened with Edit, said it is checked once a day.",
+   "errors": [
+    "M1034"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "shared/alert-output-kinds.json price_levels, one_way; alertModel.ts crossOff; alertDialog.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; test_alert_output_kinds.py 5",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the compare list from SuperTrend, Parabolic SAR, EDGE KAMA and EDGE SMA Band; save a Donchian alert with every operator offered; edit an alert of a price against a Flow line and read its sentence.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1034",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1035",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Catatan data pribadi",
+   "run": "",
+   "finding_id": "M1035",
+   "title": "The personal-data records did not name the Telegram alerts",
+   "finding": "ERRORS M1035 symptom: test_contract_records.py red in CI (run 51519076383): the access CONTRACT's section 10 \"Account deletion\" does not name edge_bff.telegram_links, telegram_link_codes and telegram_outbox, and its section 18 does not name t.me as a recipient.",
+   "errors": [
+    "M1035"
+   ],
+   "fix_commits": [],
+   "fix_note": "verification/edge_multiuser/access_tiers/CONTRACT.md sections 10 and 18 (records only)",
+   "runs_on": "not_code",
+   "author_test": "By its author only: test_contract_records.py 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read migration 20261223_010 and app/telegram_alerts.py and compare what is stored, deleted and sent with the two rows.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1035",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-from-indicator",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD546",
+   "title": "The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed",
+   "finding": "Check on the beta: with FL17 Buy VWAP · Rolling and its Deviation bands on, Add alert opens Price (Close) Crossing the line; the list holds Value, the line, Upper band and Lower band with their numbers; Above or Below By and Outside Channel come filled from the bands; the alert fires on the bar the price passes the band as drawn; changing the bands on the chart changes the alert's numbers and name, the person's own numbers stay; Bollinger, Keltner, Donchian and VWAP fill a channel with their upper and lower line; the toolbar's lists hold every indicator.",
+   "errors": [],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertModel.ts, alertDialog.ts, alerts.ts; shared/alert-words.ts bandWords, bandTestOf; app/alerts.py checked_src",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; the band equal to the drawn one on every bar (dialog-contract.test.ts)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD546",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

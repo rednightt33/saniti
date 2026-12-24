@@ -17447,6 +17447,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
   | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
+  | UD546 | (answered 2026-12-24 after the picture of the proposal: "Go, bangun sesuai gambar"; built on the branch in `91652bb0`, `aedfff80`, `cbbecbf8`, ERRORS M1032, M1033, M1034; its deploy asked in the report) (the user's points 2026-12-24 with five pictures, in the section EXEC-ALERT-TELEGRAM) an alert opened from an indicator: opens as the price against its line, lists that indicator only, takes its Deviation bands without typing them, names never cut | 2026-12-24 in the chat with the picture | the alert dialog | before the build |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27962,7 +27963,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata menunggu user menautkan Telegram)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata user berhasil 2026-12-24; kotak alert dari indikator, UD546, dibangun di branch, menunggu konfirmasi deploy)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -28064,9 +28065,32 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
   dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
   User 2026-12-24: "Sync dulu, deploy." Di beta sejak `69a5c110` (edge-bff `d0cc46de`, alert-worker `e8eead8b`); bot tersambung
-  (`telegram_bot_ready`). Sisa: tes nyata, menunggu user menautkan Telegram-nya di Notification settings.
+  (`telegram_bot_ready`). **Tes nyata selesai 2026-12-24:** user menautkan Telegram-nya dan menulis "sudah works"; log beta
+  mencatat `telegram_linked` (05:41 UTC) dan dua pesan alert terkirim (`telegram_alert`, `result="sent"`).
 - Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
   itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
+
+**Kotak alert yang dibuka dari indikator (UD546), dibangun di branch 2026-12-24 (`91652bb0`, `aedfff80`, `cbbecbf8`), belum di-deploy.**
+Kata user 2026-12-24 sesudah mencoba di beta: "sudah works, hanya ada masalah liat ss terlampir ada yang terpotong"; "ideally
+kondisi awalnya adalah price"; "kalau saya activate deviation bands untuk buy vwap tersebut, cara set alert kalau price outside
+that bands gimana ya?"; "Seharunya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling right?"; "ini
+mabok, karena artinya user mesti inget spek bands indikator". Gambar usulan disetujui: "Go, bangun sesuai gambar".
+- Pembuka: indikator yang garisnya di chart harga membuka alert sebagai Price (Close) → Crossing → garis itu; rata-rata volume
+  sebagai Volume → Crossing → garisnya; indikator di panel sendiri dan yang berupa sinyal seperti sebelumnya. Diturunkan dari
+  registry, jadi indikator baru ikut tanpa kode baru.
+- Daftar pilihan dari sebuah indikator hanya memuat harga dan indikator itu. Dari tombol Alert, Alt+A, atau + di panel Alerts
+  daftarnya tetap lengkap: di situ dua indikator dibandingkan.
+- Deviation bands: "Upper band" dan "Lower band" bisa dipilih sebagai garis; Above By, Below By, Above or Below By dan keempat
+  Channel terisi dari pita itu, dengan catatan asalnya; bila pitanya diubah di chart, alert ikut. Angka yang ditulis sendiri tidak diubah.
+- Bollinger, Keltner, Donchian, VWAP: Channel terisi garis atas dan bawahnya.
+- Nama panjang dua baris (nama, lalu pengaturan), daftar tidak bergeser ke samping (ERRORS M1032).
+- Donchian: "Crossing" ke dua arah tidak bisa dihitung untuk garis yang dibentuk High dan Low bar itu sendiri, jadi Upper membuka
+  Crossing Up dan Lower Crossing Down; Crossing tampil nonaktif dengan alasannya (ERRORS M1034).
+- Batas: alert mengukur sebaran 5 sampai 250 sesi. Bila Band length di luar itu, pilihan pitanya nonaktif dengan alasannya.
+- Alert-worker tidak berubah: pita dikirim sebagai jarak dalam std dev yang sudah dikenalnya. Yang berubah halaman Terminal,
+  kata-kata di halaman Alerts, dan satu pemeriksaan di edge-bff (`src[].bands`); jadi hanya edge-bff yang di-deploy.
+- Diuji pembuatnya saja: 2.169 tes Terminal, alert-worker 82, `test_alerts.py` 35, `from_indicator_check.mjs` (29 indikator, 28 alert),
+  `flow_save_check.mjs` (47, 84, 60 alert tersimpan), KNOWN SLOP 80 keadaan tanpa FAIL, mockup di samping hasil build sama.
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 
