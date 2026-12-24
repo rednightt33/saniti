@@ -845,7 +845,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M636 | UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble… | KS-15, KS-16, KS-21, KS-24 |
 | M637 | UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and s… | KS-11, KS-24 |
 | M638 | Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on… | KS-13, KS-30, KS-31 |
-| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18; open) | KS-19 |
+| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18, pulled again 2026-12-24; the intraday guard open) | KS-19 |
 | M684 | Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted | KS-01, KS-03, KS-08, KS-10, KS-11, KS-21 |
 | M685 | Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject | KS-11 |
 | M686 | Sector Analysis (K2): a click on a window scatter did nothing after a zoom | KS-11 |
@@ -1146,12 +1146,14 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1108 | Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, a kept view that came back different (found by a checker, 2026-12-24) | KS-04, KS-10, KS-08, KS-21 |
 | M1109 | The candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found by a checker, 2026-12-24) | KS-13 |
 | M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (kept by the user, the words added) (found by a checker, 2026-12-24) | KS-21, KS-19 |
-| M1111 | PRDA's share count divided by its split ratio instead of multiplied (open) (found by a checker, 2026-12-24) | KS-19 |
-| M1112 | 21 funds count in the Radar's Broad and Liquid cuts (open) (found by a checker, 2026-12-24) | KS-19 |
-| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24; open) | KS-19 |
+| M1111 | PRDA's share count divided by its split ratio instead of multiplied (the row corrected, the loader's guard open) (found by a checker, 2026-12-24) | KS-19 |
+| M1112 | 21 funds counted in the Radar's Broad and Liquid cuts (found by a checker, 2026-12-24) | KS-19 |
+| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24) | KS-19 |
 | M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
 | M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
 | M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
+| M1117 | A history pulled again after a split did not reach the sector figures: a fall of an industry that did not happen (2026-12-24) | KS-19 |
+| M1118 | A published history carried forward and never compared with its source: five stocks on their old price scale after a split (2026-12-24) | KS-20, KS-31 |
 
 ### Checker findings with no ERRORS entry
 

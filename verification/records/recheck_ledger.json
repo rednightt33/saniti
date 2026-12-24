@@ -47920,14 +47920,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48483,14 +48485,16 @@
    "errors": [
     "M1113"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD617",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "migration 20261225_020 on the shared database: four descriptions (ERRORS M1113)",
+   "runs_on": "branch",
+   "author_test": "By its author only: the four rows read back, 66 lists as before",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "The Screener tooltip of IHSG, ISSI, MBX and DBX after a publication; the HSC counts of the entry (ERRORS M1113)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48562,14 +48566,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48749,14 +48755,16 @@
    "errors": [
     "M1110"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD615 (B: words only; the counting stays)",
+   "fix_commits": [
+    "3978a9560"
+   ],
+   "fix_note": "the counting stays (UD615 B); the words beside 5D, 1M and 3M (ERRORS M1110)",
+   "runs_on": "beta",
+   "author_test": "By its author only: overview/tests/own-days.test.ts and the three pages on the beta",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "The words on the Overview, the Leaderboard and the Watchlist at 1M and 5D, on a phone too (ERRORS M1110)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48774,14 +48782,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48826,14 +48836,16 @@
    "errors": [
     "M1111"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "shares_row_job.py, job 8bf348ff on the shared database; the loader guard is open: EXEC.md register UD621 (ERRORS M1111)",
+   "runs_on": "branch",
+   "author_test": "By its author only: a dry run and the row read back (4,687,500,000 shares, Rp 2.766T)",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA market value on 18 December near Rp 2.77T on the Overview and in the sector weights (ERRORS M1111)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48932,14 +48944,16 @@
    "errors": [
     "M1112"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD616",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "migration 20261225_010 on the shared database and every Radar day worked out again (ERRORS M1112)",
+   "runs_on": "branch",
+   "author_test": "By its author only: DRYRUN of the migration with 23 December (831 stocks, Broad Rp 993.2M, Liquid Rp 12.30B), then redo_days_job.py over 282 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "Radar_Measure g2_eligible holds no fund on any date; the cuts of a few dates counted again over stocks only (ERRORS M1112)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -49566,6 +49580,60 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1117",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "",
+   "finding_id": "",
+   "title": "A history pulled again after a split did not reach the sector figures",
+   "finding": "After PRDA's prices, Feature 01 and Feature 04 were right, Feature_08_Group_Daily still held 18 December as counted on 23 December: Healthcare Providers -1.35 %, its index level lower on every later day.",
+   "errors": [
+    "M1117"
+   ],
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "job e9b49673 on the shared database and the step in UPDATE_TABLE.md part C2; an automatic recount is asked: EXEC.md register UD621 (ERRORS M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: validate_feature_08.py, 5 dates, 0 differences",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The sector figures of 17 to 23 December counted again from Feature 01 and 04 (validate_feature_08.py); other splits since November (ERRORS M1117)",
+   "tested_out_by": "none",
+   "evidence": "found by the main agent while PRDA was pulled again, 2026-12-24",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1118",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "",
+   "finding_id": "",
+   "title": "The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again",
+   "finding": "The published overview-stocks and sector-stocks files hold the old price scale before the ex-date for BMAS, PPGL, PRDA, PSSI and RDTX (RDTX 12,800 on 23 November, 640 in the table); the Custom period of the Overview and every sector-page return that starts before the ex-date count a fall that did not happen.",
+   "errors": [
+    "M1118"
+   ],
+   "fix_commits": [
+    "5d9f85a75"
+   ],
+   "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the publisher runs it: every published close of the two pages equal to the price table (compare overview-stocks and sector-stocks-* close by close); a stock without a split read as before (ERRORS M1118)",
+   "tested_out_by": "none",
+   "evidence": "every published close compared with the price table, 2026-12-24",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/UD615-own-days",
    "finding_id": "UD615",
    "title": "5D, 1M and 3M returns say they count the stock's own trading days",
@@ -49582,7 +49650,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Cek 24 Des: Market Overview dan Sector Analysis",
    "fix_commits": [

@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
+
+- **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".
+- **What moved:** the words beside "5D", "1M" and "3M" on the Overview, the Leaderboard and the Watchlist (`3978a9560`, `shared/own-days.ts`), two tests and the records. No figure, migration, variable, worker or terminal-api.
+- **Sync (20:19 UTC):** `origin/main` `0dc5ba13`, contained in the session branch; the beta `/version` `0dc5ba13`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `0dc5ba13` → `6ff7ab535`** (fast-forward, 20:19 UTC): **`edge-bff` (the beta) `5b11288b-5ca1-4210-9865-4119ce10223d`** SUCCESS (`/version` 20:20 UTC); screener-worker and market-ai-orc SKIPPED. Rollback: redeploy `4242efcd` (`0dc5ba13`).
+- **Checks before:** the unit tests of the three pages (32, 32, 133) and their formula documents' tests. **After, on the beta** (as admin, every write blocked): "By return · own last 20 trading days" on the Top Movers at 1M, the whole sentence on hover on
+  the Watchlist's 1M, 5D and 3M and on the Leaderboard; no page error.
+- **Runner jobs of the same night (orc-test-runner):** PRDA's prices, indicators, share count and sector figures, and two migrations: `DATABASE_CHANGELOG.md` 2026-12-24.
+- **CI:** five of the six runs green (read 20:44 UTC); the edge-bff job of Backend tests still running then: read with the check of the 07:00 WIB publication.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD613 (the check by ten agents; ERRORS M1097 to M1109, M1115): the beta (`edge-bff`) on `0dc5ba13`
 
 - **The user's words (2026-12-24):** "jalakan 10 subagets sonnet 5.6 high to check keseluruhan.. kamu verified dan fix it then re-deploy."
