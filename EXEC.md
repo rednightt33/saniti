@@ -17448,6 +17448,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD544 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
   | UD545 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
   | UD546 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
+  | UD547 | (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
+  | UD548 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -28518,3 +28520,17 @@ Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
   untuk koin muda; diukur di F0 sebelum tabel diisi.
 
 **Status:** pertanyaan rancangan sudah terjawab; pelaksanaan F0-F2 menunggu go user.
+
+### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
+
+Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
+B = dimulai dengan cron/ whatever that is untuk menyambung data live, melihat crypto price feed tidak break." C tidak
+dijelaskan; dibaca sebagai harga live (R7) dan ditanyakan ke user. Batas A dibaca 24 Des 2026 12:00 WIB (05:00 UTC).
+- Batas A berlaku untuk bar yang sudah tutup pada saat itu; bar yang masih berjalan (1D 24 Des, 4h 04:00 UTC) milik B.
+- B menarik ulang dengan tumpang tindih dan upsert, jadi mulai B tidak harus tepat pada batas A selama jeda < kedalaman
+  anonim 5m (±24 hari).
+
+**Ukuran terukur di Postgres sekarang (Railway get-database-stats, 2026-12-24):** database 68,0 GB; harga 5m IDX 151 byte per
+baris termasuk indeks; Feature 01 + 04 intraday 5m bersama 686 byte per baris. Untuk ±67 juta baris crypto: harga ±10 GB,
+Feature 01 + 04 semua timeframe ±46 GB; per tahun (±88 juta baris) ±13 GB dan ±60 GB.
+- **UD547** database sendiri (usulan: ya). **UD548** fitur crypto yang disimpan (usulan: 1D dulu).
