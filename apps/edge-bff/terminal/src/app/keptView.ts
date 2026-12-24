@@ -7,6 +7,7 @@
    view. What moved the view does not matter (a drag, the wheel, a box, another chart of the grid, an alert's line shown): the
    chart opens as it was left. */
 import { store, type Ctx } from './context';
+import { onReset } from '../../../shared/edge-session';
 import { drawingScope } from '../data/drawingsApi';
 import { axisOf, keptOf, readViews, spanOf, viewKey, withView, type Span } from '../data/viewKeep';
 import { CELL } from './grid/cell';
@@ -17,7 +18,7 @@ import { onDispose, onEnding } from './life';
 const VIEW_KEY = 'ml.view';
 /** the view is written once it has rested this long */
 const REST_MS = 600;
-interface Look { width: number; edge: number; axis: string }
+interface Look { width: number; edge: number; axis: string; plot: number }
 
 export interface KeptView {
   /** the dates the chart opens on: as it was left, else the default */
@@ -36,7 +37,7 @@ export function keptView(ctx: Ctx, chart: any, home: () => Span): KeptView {
   const kept = live ? readViews(store.get(VIEW_KEY))[key()] : null, held = spanOf(kept, dates);
   const scale = chart.priceScale('left');
   const byHand = (): Span | null => { if (scale.options().autoScale !== false) return null; try { const v = scale.getVisibleRange(); return v ? { from:v.from, to:v.to } : null } catch { return null } };
-  const look = (): Look => { const a = byHand(); return { width:ts.options().barSpacing, edge:ts.scrollPosition(), axis:a ? `${a.from.toPrecision(7)} ${a.to.toPrecision(7)}` : '' } };
+  const look = (): Look => { const a = byHand(); return { width:ts.options().barSpacing, edge:ts.scrollPosition(), axis:a ? `${a.from.toPrecision(7)} ${a.to.toPrecision(7)}` : '', plot:ts.width() } };
   const same = (a: Look, b: Look) => Math.abs(a.width - b.width) < 1e-6 && Math.abs(a.edge - b.edge) < 1e-4 && a.axis === b.axis;
 
   let last: Look | null = null, plain = !held, timer = 0, due = 0;    // plain: the chart is on its default view
@@ -47,7 +48,13 @@ export function keptView(ctx: Ctx, chart: any, home: () => Span): KeptView {
   };
   const check = () => {
     if (!last) return;
-    const now = look(); if (same(now, last)) return;
+    const now = look();
+    if (same(now, last)) {
+      // the chart alone grew or shrank (a panel opened): the kept view holds as many candles as show now, so that it opens at the
+      // candles' present width (ERRORS M1108: 52 candles shown, 68 after a reload, each narrower)
+      if (!plain && Math.abs(now.plot - last.plot) > 1) { last = now; write() }
+      return;
+    }
     const r = ts.getVisibleLogicalRange(); if (!r) return;
     last = now; const h = home(); plain = !now.axis && Math.abs(r.from - h.from) < .05 && Math.abs(r.to - h.to) < .05;
     write();
@@ -62,12 +69,18 @@ export function keptView(ctx: Ctx, chart: any, home: () => Span): KeptView {
     const now = () => { try { check() } catch { /* the chart is gone */ } };
     window.addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now() });
     onEnding(now); onDispose(() => clearTimeout(timer));
+    // another account in this browser: the views of the one before are gone, and this page writes none of its own back as it leaves (M473)
+    onDispose(onReset(() => { last = null; clearTimeout(timer); timer = 0 }));
     /* Save layout or Make a copy: the chart stays as it is, so the new layout has its view too */
     onDispose(drawingScope.onChange(() => { if (last && !plain) write() }));
   }
   return {
     start:() => spanOf(kept, dates) ?? home(),
-    axis:() => { const a = axisOf(kept, held ?? home(), ctx.ohlc, unit()); if (a) scale.setVisibleRange(a) },
+    axis:() => {
+      // on Return the axis is in %, so the candles it must meet are read in % too (ERRORS M1108: it never came back)
+      const base = ctx.closes[0], pc = (v: number) => (v / base - 1) * 100;
+      const bars = ctx.displayMode === 'return' ? ctx.ohlc.map(b => ({ low:pc(b.low), high:pc(b.high) })) : ctx.ohlc;
+      const a = axisOf(kept, held ?? home(), bars, unit()); if (a) scale.setVisibleRange(a) },
     opened:at => { last = look(); if (at) { last.width = at.spacing; last.edge = at.end } check() },
   };
 }

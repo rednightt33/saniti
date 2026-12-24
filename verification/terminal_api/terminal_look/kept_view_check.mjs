@@ -85,7 +85,11 @@ const views = async () => {
   /* 2 */
   await zoom(p); await p.waitForTimeout(900); const z = await view(p);
   check('2 the zoom is kept, dates and axis', z.n < 180 && !z.auto && z.kept.length === 1 && z.kept[0] === '|0|BBRI|d', z);
-  const entry = () => p.evaluate(() => localStorage.getItem('ml.view')), en = await entry(), mv2 = await panel(p), en2 = await entry(); check('2 nor does it change a zoom that is kept', mv2 && en === en2, { mv2, en, en2 }); await panel(p);
+  const entry = () => p.evaluate(() => localStorage.getItem('ml.view')), en = await entry(), mv2 = await panel(p);
+  await p.waitForTimeout(900); const en2 = await entry(), [k1, k2] = [en, en2].map(x => JSON.parse(x)['|0|BBRI|d']), candle = () => p.evaluate(() => window.__mcChart.ctx.chart.timeScale().options().barSpacing), w1 = await candle();
+  // ERRORS M1108: the kept view is a count of candles, so it follows the chart's width; the rest of it stays
+  check('2 a panel opened beside a kept zoom changes only how many candles it holds', mv2 && k2.n < k1.n && JSON.stringify({ ...k1, n:0 }) === JSON.stringify({ ...k2, n:0 }), { mv2, en, en2 });
+  await p.reload(); await settled(p, 'BBRI'); const w2 = await candle(); check('2 and after a reload the candles are as wide as before it', Math.abs(w2 - w1) < .15, { w1, w2 }); if ((await panel(p))) await p.waitForTimeout(900);
   await p.reload(); await settled(p, 'BBRI'); const z1 = await view(p); check('2 after a reload', like(z1, z), { z, z1 });
   if (process.argv[2]) await p.screenshot({ path:join(OUT, 'kept.png') });
   await pick(p, 'IHSG'); const i0 = await view(p); check('2 another ticker opens on its own default', i0.n === 255 && i0.end === 3 && i0.auto, i0);

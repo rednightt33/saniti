@@ -290,8 +290,9 @@ def check(p, method, path, query, body):
     if method == 'GET':
         if head in ('manifest', 'logo'):
             _ticker(p, caps, rest)
-        elif head == 'reference':
-            pass                                    # R2-32: terminal-api answers the plan's own copy (refcut.py)
+        elif head in ('reference', 'state'):
+            pass                                    # R2-32: terminal-api answers the plan's own copy (refcut.py; state: its
+                                                    # dates, the plan's own view of the rest, terminal-api `publication`)
         elif head == 'history':
             _dataset(p, caps, rest)
             tickers = query.getlist('ticker')

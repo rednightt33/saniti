@@ -88,6 +88,14 @@ export function counts(days: Days, f: FilterMeta, lv: number, gate: Gate, upto: 
   return a.slice(Math.max(0, upto - len + 1), upto + 1);
 }
 
+/** The same per day within a universe (`keep`), from the filter's own file: the days file counts every stock (ERRORS M1105: LQ45
+    showed 0 stocks beside a bar of 7). */
+export function countsIn(file: FilterFile, f: FilterMeta, lv: number, gate: Gate, dates: string[], keep: (t: string) => boolean): number[] {
+  const at = new Map(dates.map((d, i) => [d, i])), out = dates.map(() => 0), level = levelOf(f, lv), h = file.hits, ok = file.stocks.ticker.map(keep);
+  for (let i = 0; i < h.date.length; i++) if (h.level[i] === level && h.gate[i] === gate && ok[h.stock[i]]) { const k = at.get(file.dates[h.date[i]]); if (k !== undefined) out[k]++ }
+  return out;
+}
+
 /** The members of a filter on one date of its file, at a setting: {ticker: run_day}. */
 export function membersOn(file: FilterFile, f: FilterMeta, lv: number, gate: Gate, dateIndex: number): Map<string, number> {
   const out = new Map<string, number>(), level = levelOf(f, lv), h = file.hits;

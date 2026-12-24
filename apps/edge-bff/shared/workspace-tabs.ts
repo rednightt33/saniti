@@ -569,6 +569,12 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     strip.querySelector('.ws-tab.on')?.scrollIntoView({ block:'nearest', inline:'nearest' });
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitQuotes(strip)).observe(strip);
+  /* ERRORS M1109 (A1-F2): the Terminal hides the left menu, so a click on its tab, or on another from it, changed the width of every
+     kept page, and each hidden one laid its table out again before the click showed (0.5 s on a slow laptop). A page keeps the width
+     it was last shown at while it is hidden; shown again it takes the room there is. */
+  const wide = new WeakMap<HTMLElement, number>();
+  const widths = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const e of es) { const f = e.target as HTMLElement; if (f.classList.contains('on') && e.contentRect.width > 0) wide.set(f, e.contentRect.width) } }) : null;
+  const holdWidth = (f: HTMLElement, on: boolean) => { const w = on ? '' : wide.has(f) ? `${wide.get(f)}px` : ''; if (f.style.width !== w) f.style.width = w };
 
   /* ---------------- the pages: one frame per loaded tab; a new tab's page ---------------- */
   let ntp: HTMLElement | null = null;
@@ -613,13 +619,14 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
         if (changed) persist() };
       f.addEventListener('load', loaded);
       if (!started) stage.appendChild(f);
+      widths?.observe(f);
       frames.set(cur.id, f); frameUrl.set(cur.id, src);
       if (started) { letGo(f); if (settled(f)) loaded() }     // its load event may have come before the tabs did
     }
     if (shown) dropEarly();                                  // another tab, or the shell's own page, shows
     for (const [id, f] of frames) {
       const on = shown && id === model.active;
-      f.classList.toggle('on', on);
+      holdWidth(f, on); f.classList.toggle('on', on);
       if (on) { f.removeAttribute('inert'); f.removeAttribute('aria-hidden') } else { f.setAttribute('inert', ''); f.setAttribute('aria-hidden', 'true') }
     }
     host.classList.toggle('ws-under', !!cur && cur.page !== NEW && !link.framed(cur.page));   // the shell's own page shows

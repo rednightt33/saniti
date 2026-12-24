@@ -62,6 +62,8 @@ export interface NRRow {
   /** foreign-client gross buy and sell on this board (Rp) */
   fb: Num; fs: Num;
   buyers: Side[]; sellers: Side[];
+  /** under a broker pick or a class: the picked brokers' part of the row (model.ts nrOwn); absent: the row is every broker's */
+  own?: { v: number; fb: number; fs: number };
   /** one buy and one sell transaction: the row is exactly one crossing (null: no transaction counts) */
   single: boolean | null;
 }

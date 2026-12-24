@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=968f0cb1e696f33a324b171c60769de96f89ee636bb6d0502a8e6aeb9f252f53 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=2675d0828ebbcfd40fcae141449235d99c1a7e448781dd8dd95623f4a6b49152 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -966,6 +966,17 @@ var EdgeWorkspace = (() => {
       strip.querySelector(".ws-tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
     if (typeof ResizeObserver === "function") new ResizeObserver(() => fitQuotes(strip)).observe(strip);
+    const wide = /* @__PURE__ */ new WeakMap();
+    const widths = typeof ResizeObserver === "function" ? new ResizeObserver((es) => {
+      for (const e of es) {
+        const f = e.target;
+        if (f.classList.contains("on") && e.contentRect.width > 0) wide.set(f, e.contentRect.width);
+      }
+    }) : null;
+    const holdWidth = (f, on) => {
+      const w = on ? "" : wide.has(f) ? `${wide.get(f)}px` : "";
+      if (f.style.width !== w) f.style.width = w;
+    };
     let ntp = null;
     const srcOf = (t) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
     function syncFrames() {
@@ -1009,6 +1020,7 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        widths?.observe(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
         if (started) {
@@ -1019,6 +1031,7 @@ var EdgeWorkspace = (() => {
       if (shown) dropEarly();
       for (const [id, f] of frames) {
         const on = shown && id === model.active;
+        holdWidth(f, on);
         f.classList.toggle("on", on);
         if (on) {
           f.removeAttribute("inert");

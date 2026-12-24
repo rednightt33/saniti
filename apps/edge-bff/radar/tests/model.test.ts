@@ -1,6 +1,6 @@
 /* EXEC-RADAR R7: the page picks Feature 07's rows; it decides nothing about a stock (src/model.ts). */
 import { describe, expect, it } from 'vitest';
-import { columns, conditions, counts, levelOf, lists, membersOn, metBits, runs, stockFacts } from '../src/model.ts';
+import { columns, conditions, counts, countsIn, levelOf, lists, membersOn, metBits, runs, stockFacts } from '../src/model.ts';
 import type { Board, Days, FilterFile, Meta } from '../src/types.ts';
 
 const F = (id: string, position: number, column: string, extra: object = {}) => ({ id, position, column, column_label: column === 'S6D' ? 'S6Δ' : column,
@@ -78,5 +78,20 @@ describe('company names (UD71, shared/company-name.ts)', () => {
   it('shows a name the source writes "Pt …" as "PT …", and the code when the meta holds no name', () => {
     const f = stockFacts({ ...meta, names: { AADI: 'Pt Adaro Andalan Indonesia Tbk', BBCA: 'Bank Central Asia' } }, board);
     expect([f.name('AADI'), f.name('BBCA'), f.name('TLKM')]).toEqual(['PT Adaro Andalan Indonesia Tbk', 'Bank Central Asia', 'TLKM']);
+  });
+});
+
+describe('a filter\'s days within a stock list (ERRORS M1105: the days counted every stock while the list showed one index)', () => {
+  const file: FilterFile = { dates: ['2026-11-06', '2026-11-09'], stocks: { ticker: ['BBCA', 'TLKM'] },
+    hits: { date: [0, 0, 1, 1, 1], stock: [0, 1, 0, 1, 0], level: ['standard', 'standard', 'standard', 'standard', 'strict'], gate: ['broad', 'broad', 'broad', 'liquid', 'broad'], run_day: [1, 1, 2, 1, 1] } } as any;
+  const f = meta.filters[0], days = ['2026-11-05', '2026-11-06', '2026-11-09'];
+  it('counts, per day of the page, the members of the list at the setting and the gate', () => {
+    expect(countsIn(file, f, 1, 'broad', days, () => true)).toEqual([0, 2, 1]);
+    expect(countsIn(file, f, 1, 'broad', days, t => t === 'BBCA')).toEqual([0, 1, 1]);
+    expect(countsIn(file, f, 1, 'liquid', days, t => t === 'TLKM')).toEqual([0, 0, 1]);
+    expect(countsIn(file, f, 2, 'broad', days, t => t === 'BBCA')).toEqual([0, 0, 1]);
+  });
+  it('equals the members listed on each day', () => {
+    file.dates.forEach((d, i) => expect(countsIn(file, f, 1, 'broad', [d], () => true)[0]).toBe(membersOn(file, f, 1, 'broad', i).size));
   });
 });

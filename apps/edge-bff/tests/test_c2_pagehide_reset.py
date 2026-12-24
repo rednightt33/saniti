@@ -20,6 +20,7 @@ APPS = tuple(sorted(name.removesuffix('_APP').lower() for name in vars(_main)
 WRITES_ON_PAGEHIDE = {
     'screener/src/app.ts': "remember(true) -> saveLast -> scr.last",
     'terminal/src/data/drawingsApi.ts': "keepCopy -> ml.drawings.*",
+    'terminal/src/app/keptView.ts': 'check() -> ml.view',
 }
 # files with a pagehide handler and storage writes elsewhere whose handler itself writes no storage (read 2026-11-16)
 PAGEHIDE_WITHOUT_STORAGE = {

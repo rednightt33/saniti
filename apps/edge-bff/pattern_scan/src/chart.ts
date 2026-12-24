@@ -523,7 +523,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     else if (r.box_bars != null) mk.push(`<span>Box <b>${r.box_bars} bars</b></span>`);
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);
     E.mk.innerHTML = mk.join('');
-    const st: string[] = [`<span class="s"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`];
+    // a box is known only once it breaks (chartpatterns sideways.ts): it was never seen forming (ERRORS M1104)
+    const st: string[] = r.t_seen && (!r.t_confirmed || r.t_seen < r.t_confirmed) ? [`<span class="s"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`] : [];
     st.push(r.t_complete ? `<span class="s"><b>Structure complete</b> ${esc(keyLab(r.t_complete))}</span>` : `<span class="s w">Structure complete · waiting for the last ${r.dir === -1 ? 'peak' : 'low'}</span>`);
     /* CP83: a closed pattern's last step says how it ended, when, and why in plain words (the worker's `end_reason`) */
     const e = endOf(r), why = r.end_reason ? ` · ${esc(r.end_reason)}` : '', when = esc(keyLab(r.t_outcome));

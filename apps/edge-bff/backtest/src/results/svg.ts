@@ -39,9 +39,10 @@ export const histogram = (vals: number[], {bins=24, W=svgW, H=220, fmt=(v: numbe
   if(!vals.length) return '<div class="empty">No data</div>';
   const lo = quant(vals,.01), hi = quant(vals,.99), span = (hi-lo)||1e-6, bw = span/bins, cnt = new Array(bins).fill(0), tot = vals.length;
   vals.forEach(v => cnt[Math.max(0,Math.min(bins-1,Math.floor((v-lo)/bw)))]++);
-  const pad = {l:36,r:10,t:10,b:24}, mx = Math.max(...cnt), x = (v: number) => pad.l+(v-lo)/span*(W-pad.l-pad.r), y = (c: number) => pad.t+(1-c/mx)*(H-pad.t-pad.b);
+  // a count's axis: whole steps, at most four (a tallest bin of 2 read 0, 1, 1, 2, 2: ERRORS M1107)
+  const step = Math.max(1, Math.ceil(Math.max(...cnt)/4)), pad = {l:36,r:10,t:10,b:24}, mx = step*Math.max(1, Math.ceil(Math.max(...cnt)/step)), x = (v: number) => pad.l+(v-lo)/span*(W-pad.l-pad.r), y = (c: number) => pad.t+(1-c/mx)*(H-pad.t-pad.b);
   const m = mean(vals), s = sd(vals), pdf = (v: number) => Math.exp(-(((v-m)/s)**2)/2)/(s*Math.sqrt(2*Math.PI));
-  let g = axisY(0,mx,H,pad,v=>Math.round(v),4,W), cum = 0;
+  let g = axisY(0,mx,H,pad,v=>Math.round(v),mx/step,W), cum = 0;
   cnt.forEach((c,k) => { const a = lo+k*bw, b = a+bw, x0 = x(a), x1 = x(b), mid = a+bw/2; cum += c;
     const range = k===0 ? `≤ ${fmt(b)}` : k===bins-1 ? `≥ ${fmt(a)}` : `${fmt(a)} to ${fmt(b)}`, exp = normal ? pdf(mid)*tot*bw : null;
     const html = tip ? tip(a,b,c,{tot,cum,range}) : ttH(range, [[unit, num(c,0)], ['Share', pctfu(c/tot,1)], ['At or below this bin', pctfu(cum/tot,0)],

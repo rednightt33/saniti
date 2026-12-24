@@ -364,6 +364,7 @@ svg{flex:none}
 .fw-tb tbody tr:focus-visible td{box-shadow:inset 0 2px 0 var(--focus-ring),inset 0 -2px 0 var(--focus-ring)}
 .fw-tb tbody tr.on td{background:var(--pick)}.fw-tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .fw-tb tbody tr.fw-hv td{background:var(--surface-2)}
+.fw-tb.tight th,.fw-tb.tight td{padding-left:4px;padding-right:4px}
 .fw-tb .zero{color:var(--text-3)}
 .ctip .d .bk{display:inline;margin:0}
 .fw-tb td.fw-pick{cursor:pointer}.fw-tb td.fw-selc{background:color-mix(in srgb,var(--text) 5%,transparent)}.fw-tb th.fw-selc{color:var(--text)}

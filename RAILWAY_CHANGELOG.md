@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD612 (D27 to D30; ERRORS M1094, M1095, M1096): the beta (`edge-bff`) on `aaef6f9e`
+
+- **The user's words (2026-12-24):** "once done feel free langsung deploy.", while the build was being finished.
+- **What moved (`482be09ed`):** a chart opens as it was left (per layout, ticker and timeframe, on the account; Alt+R forgets it); a click keeps a band candle's distance label; a click on a broker's line highlights it; the picked period's
+  days as blue pills with the year; a drag no longer rewrites two unchanged legends; a setting changed as the tab closes is kept. No migration, no variable, no worker, no terminal-api.
+- **Sync (16:31 UTC):** `origin/main` `52da14b7`, contained in the session branch; the beta `/version` `52da14b7`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `52da14b7` → `aaef6f9e`** (fast-forward, 16:33 UTC): **`edge-bff` (the beta) `05a26f02-5950-4c3a-9aff-00d6614705f0`** SUCCESS (`/version` 16:34 UTC). Rollback: redeploy `de792247` (`52da14b7`).
+- **Checks before:** `look_check11`, `kept_view_check` (33), `ticker_switch_check`, `tf_switch_parity`, `multichart_check`, `multichart_sync_check` (24), the browser tests of the sign-in, the account tabs, the alert charts and the lab
+  pages; the Terminal's unit tests. **After, on the beta** (as admin, every write blocked, the user's layout): the zoom and the price axis back after a reload, a click on a line highlights its broker, no page error.
+- **CI:** read at the end of the check round (UD613).
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD608 (ERRORS M1093): the beta (`edge-bff`) on `52da14b7`
 
 - **The user's words (2026-12-24):** "Pasang ke beta", to "Boleh saya pasang perbaikan tombol "Show tabs" ke beta?".

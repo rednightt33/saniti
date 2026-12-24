@@ -592,7 +592,12 @@ def test_every_forwarded_get_route_is_known_to_the_check():
     free = principal(limits={'terminal.tickers': ['BBCA']}, grants={'terminal.dataset': {'all': True}},
                      kinds={'terminal.dataset': 'items'})
     with pytest.raises(terminal_access.Refusal):
-        terminal_access.check(free, 'GET', 'state', httpx.QueryParams(), None)
+        terminal_access.check(free, 'GET', 'publications', httpx.QueryParams(), None)
+    # the publication's dates (ERRORS M1106: the Alerts page's "Broker data to" pill): terminal-api answers the caller's own view
+    # (its ROUTE_ACCESS says `filtered`: no file, no quota), and only at that exact address
+    assert 'state' in alternatives and terminal_access.check(free, 'GET', 'state', httpx.QueryParams(), None) is None
+    with pytest.raises(terminal_access.Refusal):
+        terminal_access.check(free, 'GET', 'states', httpx.QueryParams(), None)
     with pytest.raises(terminal_access.Refusal):
         terminal_access.check(free, 'POST', 'xsection', httpx.QueryParams(), b'{"ticker": "BBCA"}')
 

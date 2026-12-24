@@ -97,10 +97,11 @@ class FakeRedis:
         self.down = self.reads_fail = False
         self.pubsubs = 0
 
-    def bar(self, tf, ticker, b, close, seq, status='live', volume='100', delay='600'):
+    def bar(self, tf, ticker, b, close, seq, status='live', volume='100', delay='600', at=None):
         self.hashes[bar_key(tf, ticker, b)] = {
             'open': str(close - 1), 'high': str(close + 1), 'low': str(close - 2), 'close': str(close),
-            'volume': volume, 'seq': str(seq), 'status': status, 'feed_delay_s': delay}
+            'volume': volume, 'seq': str(seq), 'status': status, 'feed_delay_s': delay,
+            **({'received_at_ms': str(at)} if at else {})}
         self.zsets.setdefault(index_key(tf, ticker), {})[str(b)] = b
 
     async def hgetall(self, key):
@@ -250,8 +251,8 @@ def test_the_setting_names_the_read_only_user_never_the_default_one():
 def test_a_stream_opens_with_the_keys_and_then_gets_only_its_own_bars(quick):
     async def scenario():
         redis = FakeRedis()
-        redis.bar('15m', 'BBCA', 1000, close=10, seq=5, status='closed')
-        redis.bar('15m', 'BBCA', 1900, close=11, seq=6)
+        redis.bar('15m', 'BBCA', 1000, close=10, seq=5, status='closed', at=1_000_700)
+        redis.bar('15m', 'BBCA', 1900, close=11, seq=6, at=1_900_500)
         redis.bar('15m', 'IHSG', 1900, close=7000, seq=4, volume='null')
         redis.bar('15m', 'BBRI', 1900, close=4000, seq=3)
         redis.hashes[HEARTBEAT_KEY] = {'ts_ms': '123', 'last_frame_ms': '120', 'sockets_open': '56',
@@ -266,6 +267,7 @@ def test_a_stream_opens_with_the_keys_and_then_gets_only_its_own_bars(quick):
         assert [(b['t'], b['b'], b['c'], b['v']) for b in snap['bars']] == [('BBCA', 1900, 11.0, 100.0),
                                                                           ('IHSG', 1900, 7000.0, None)]
         assert snap['delay_s'] == {'BBCA': 600, 'IHSG': 600}
+        assert snap['at_ms'] == {'BBCA': 1_900_500, 'IHSG': None}              # the newest bar's time (ERRORS M1098)
         assert snap['worker'] == {'ts_ms': 123, 'last_frame_ms': 120, 'sockets_open': 56, 'sockets_planned': 56}
         redis.publish([message('15m', 'BBCA', 1900, 12, seq=7), message('15m', 'BBRI', 1900, 4100, seq=8),
                        message('5m', 'BBCA', 1900, 12, seq=9), message('15m', 'BBCA', 1900, 13, seq=10),

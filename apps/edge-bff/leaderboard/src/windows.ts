@@ -135,7 +135,7 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
   if (p.id === 'f1' && (S.view.f1 ?? 'tm') === 'tm') { l.innerHTML = '<div class="fwm"></div>'; mapBody(p, items, $('.fwm', l) as HTMLElement, 20) }
   else l.innerHTML = P.rankLists(p, items, 20);
   const [a, b] = P.splitItems(p, items, 20), listed = new Set([...a, ...b].map(x => x.s.t));
-  const all = items.map(x => ({ t: x.s.t, v: p.rank!.dist(x) })).filter(x => fin(x.v)).sort((x, y) => y.v - x.v);
+  const all = items.map(x => ({ t: x.s.t, v: p.rank!.dist(x) })).filter(x => !Number.isNaN(x.v)).sort((x, y) => y.v - x.v);
   const pos = all.filter(x => x.v > (p.rank!.split === 'ratio' ? 0 : 0)).length, neg = all.filter(x => x.v < 0).length;
   /* EXEC-TERMINAL-REFINE R17 (the user 2026-12-15: "tambahkan fitur enlarge table seperti yang ada di sector analysis"): the
      table takes the whole right panel and the button reads "Show chart" (the Sector windows' "Enlarge table", sector/src/xv.ts);

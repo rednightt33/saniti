@@ -39,7 +39,7 @@ export interface PageResult {
   days: string[]; eq: [number, number][]; vals: number[]; bench: number[]; expo: number[]; cap0: number; first: number;
   st: PageStats; bst: PageStats; ins: PageStats | null; oos: PageStats | null; cut: number; cutDay: number | null;
   ts: PageTradeStats; tsIn: PageTradeStats; tsOut: PageTradeStats;
-  trades: PageTrade[]; grid: PageGrid | null; mc: PageMC | null; ds: { sr0: number; dsr: number };   // NaN where the server sends null (the reference's NaN)
+  trades: PageTrade[]; grid: PageGrid | null; mc: PageMC | null; ds: { sr0: number; dsr: number; trials: number; owner: number | null };   // NaN where the server sends null (the reference's NaN)
   ms: number; trials: number;
   /** the run's events: the entry track of every ticker, the condition tracks per ticker as they are read */
   ev: { entries: Record<string, SignalTrack>; cond: Map<string, Map<string, SignalTrack>> };
@@ -54,6 +54,13 @@ export function seriesStats(s: SeriesStats, r: number[] = [], dd: number[] = [])
     corr:s.correlation, best:s.best_day, worst:s.worst_day, pos:s.positive_days, n:s.n_returns,
     // the renderers read the probabilistic Sharpe against 0 only (Risk & ratios, Robustness)
     psr: (sr0: number) => sr0 === 0 ? s.psr_0 : null, r, dd };
+}
+/** the deflated Sharpe the page shows: over this strategy's variants or over all of the owner's of the last days, whichever is
+    stricter (the user's K6 a, 2026-11-15; the page read the first alone until ERRORS M1107). `owner`: those days, when it is theirs */
+export function strictest(res: Pick<BacktestResultCore, 'robustness' | 'meta'>): PageResult['ds'] {
+  const line = res.robustness.deflated, own = res.robustness.deflated_owner, days = res.meta.trials.owner?.days ?? null;
+  const mine = !!own && own.dsr !== null && days !== null && !(line.dsr !== null && line.dsr <= own.dsr), d = mine ? own! : line;
+  return { sr0:d.sr0 ?? NaN, dsr:d.dsr ?? NaN, trials:mine ? own!.trials : res.meta.trials.total, owner:mine ? days : null };
 }
 const EMPTY_TS: TradeStats = { n:0, wins:0, losses:0, win_rate:0, avg_win:0, avg_loss:0, payoff:0, profit_factor:0, gross_profit_idr:0, gross_loss_idr:0, net_idr:0,
   expectancy:0, expectancy_idr:0, sqn:0, expectancy_r:0, max_consecutive_wins:0, max_consecutive_losses:0, best:0, worst:0, avg_hold_bars:0,
@@ -119,7 +126,7 @@ export function adaptResult(id: string, res: BacktestResultCore, request: Backte
     ins:res.stats.in_sample ? seriesStats(res.stats.in_sample) : null, oos:res.stats.out_of_sample ? seriesStats(res.stats.out_of_sample) : null,
     cut, cutDay:cut > 0 && cut <= days.length ? cut - 1 : null,
     ts:tradeStats(res.trade_stats.all), tsIn:tradeStats(res.trade_stats.in_sample), tsOut:tradeStats(res.trade_stats.out_of_sample),
-    trades, grid, mc, ds:{ sr0:res.robustness.deflated.sr0 ?? NaN, dsr:res.robustness.deflated.dsr ?? NaN },
+    trades, grid, mc, ds:strictest(res),
     ms:res.meta.duration_ms, trials:res.meta.trials.total,
     ev:{ entries:res.events.entries || {}, cond },
     cmp:new Map(),

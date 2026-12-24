@@ -127,6 +127,9 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   const sx = xs.slice().sort((a, b) => a - b), sy = ys.slice().sort((a, b) => a - b), medX = sx[Math.floor(sx.length / 2)], medY = sy[Math.floor(sy.length / 2)];
   const qa = mode === 'uw' ? W.scatter.quadUw : W.scatter.quadPf, dmin = Math.min(...pts.map(p => p.dpt));
   const fAb = (v: number) => 'Rp ' + M.fyv(Math.abs(v));
+  /* the full view spans four decades at most; a smaller amount stands on the bottom line, which then reads "≤" its amount, on
+     the axis and in the pointer's chip (ERRORS M1100: DAYA's +Rp 31.0M stood at a line named "Rp 100M") */
+  const floor = Math.min(...ys) < F.y0 - 1e-9, onFloor = (e: number, full: boolean) => floor && full && e <= F.y0 + 1e-6;
   const xChip = (vx: number) => pct(Math.abs(vx) < 0.05 ? 0 : vx, 1);
   type Box = { x: number; y: number; w: number; h: number };
   let P2: { p: M.Row; x: number; y: number }[] = [], ax: AxLayer | null = null, boxes: Box[] = [], dots: (Box & { o: typeof P2[0] })[] = [];
@@ -159,7 +162,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     let yt: number[] = []; for (let e = Math.ceil(V.y0 - 1e-9); e <= V.y1 + 1e-9; e++) yt.push(e);
     if (yt.length < 2) { yt = []; for (let e = Math.floor(V.y0); e <= Math.ceil(V.y1); e++) [1, 2, 5].forEach(m => { const v = e + Math.log10(m); if (v >= V.y0 - 1e-9 && v <= V.y1 + 1e-9) yt.push(v) }) }
     if (yt.length < 2) { const st = (V.y1 - V.y0) / 3; yt = [0, 1, 2, 3].map(q => V.y0 + q * st) }
-    k.axis('y', { ticks: yt, fmt: e => `Rp ${M.fyv(Math.pow(10, e))}`, at: L - 6, grid: 'var(--chart-grid)' });
+    k.axis('y', { ticks: yt, fmt: e => `${onFloor(e, full) ? '≤' : ''}Rp ${M.fyv(Math.pow(10, e))}`, at: L - 6, grid: 'var(--chart-grid)' });
     const wt = winTicks(V.x0, V.x1, 4), dp = stepDecimals(wt.st);
     k.axis('x', { ticks: wt.out, fmt: v => (Math.abs(v) < 1e-9 ? '0%' : pct(v, dp)), at: T + ih + 15, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
     P2 = pts.map(p => ({ p, vx: p.dpt * 100, vy: Math.log10(Math.abs(p.val)) })).filter(o => full || (o.vx >= V.x0 && o.vx <= V.x1 && o.vy >= V.y0 && o.vy <= V.y1)).map(o => ({ p: o.p, x: X(o.vx), y: Y(o.vy) }));
@@ -258,7 +261,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     box: true,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - L) / iw) * (z.x1 - z.x0), vy = z.y0 + ((T + ih - my) / ih) * (z.y1 - z.y0);
-      ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, w - Rr, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: fAb(Math.pow(10, vy)) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: xChip(vx) }] });
+      ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, w - Rr, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: vy <= F.y0 + ((F.y1 - F.y0) / ih) * 4 && onFloor(F.y0, isFullWin(z, F)) ? '≤' + fAb(Math.pow(10, F.y0)) : fAb(Math.pow(10, vy)) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: xChip(vx) }] });
       const o = near(mx, my); if (!o || !tip) { hideTip(); return false }
       tip.innerHTML = `<span class="d">${esc(o.p.name)}</span><div class="r"><span><b style="margin:0">${esc(o.p.t)}</b></span></div><div class="r"><span>${mode === 'uw' ? W.scatter.loss : W.scatter.gain}</span><b class="${M.cls(o.p.val)}">${M.fRp(o.p.val)}</b></div><div class="r"><span>${mode === 'uw' ? W.scatter.depth : W.scatter.gainPct}</span><b class="${M.cls(o.p.dpt)}">${M.fPct(o.p.dpt, 1)}</b></div><div class="r"><span>${W.scatter.sides}</span><b>${o.p.n}</b></div>`;
       tip.style.left = '0px'; tip.style.top = '0px'; tip.style.display = 'block';
@@ -416,6 +419,7 @@ export function invHome(ps: ArrayLike<number>, tot: ArrayLike<number>, min = INV
 export const INV_L = 60;
 /** the inventory chart's legend (EXEC-UI-CONSISTENCY decision 10, shared/legend.ts): above the chart, its layers, Other and
     the close; a click hides or shows one (UI.INVHIDE, the card's and its window's) */
+/** `rest`: the holders the chart does not name and those that sold out before the period's end (model.ts invGone) */
 export function invLegend(top: readonly M.Pos[], rest: readonly M.Pos[], hide: ReadonlySet<string>): string {
   const items: LegendItem[] = [...top.map((p, k) => ({ key: p.key, label: p.key, color: `color-mix(in srgb,${serOf(k)} 70%,transparent)`, on: !hide.has(p.key) })),
     ...(rest.length ? [{ key: 'OTHER', label: W.inv.other(rest.length), color: 'var(--bp-dim)', on: !hide.has('OTHER') }] : []),
@@ -427,8 +431,8 @@ export function invLegend(top: readonly M.Pos[], rest: readonly M.Pos[], hide: R
 export function wireInvLegend(root: ParentNode, redraw: () => void) {
   wireLegend(root, (k, on) => { if (on) UI.INVHIDE.delete(k); else UI.INVHIDE.add(k); redraw() });
 }
-export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.StockPrep; w: number; h: number; id: string; hide: Set<string>; split?: { top: M.Pos[]; rest: M.Pos[] } }): InvChart {
-  const { r, prep, w, h, id, hide } = o, n = r.W, PS = Array.from(prep.close.subarray(r.s0, r.s0 + n)), { top, rest } = o.split ?? invSplit(r.positions);
+export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.StockPrep; w: number; h: number; id: string; hide: Set<string>; split?: { top: M.Pos[]; rest: M.Pos[]; gone: M.Pos[] } }): InvChart {
+  const { r, prep, w, h, id, hide } = o, n = r.W, PS = Array.from(prep.close.subarray(r.s0, r.s0 + n)), { top, rest: held } = o.split ?? invSplit(r.positions), rest = [...held, ...(o.split?.gone ?? M.invGone(r.positions))];
   const lkeys = [...top.map(p => p.key), 'OTHER'], off = (k: number) => hide.has(lkeys[k]), showClose = !hide.has('CLOSE');
   const layers = [...top.map(p => Array.from(p.invS as Float64Array, v => Math.max(0, v))), Array.from({ length: n }, (_, i) => rest.reduce((s, p) => s + Math.max(0, (p.invS as Float64Array)[i]), 0))].map((l, k) => (off(k) ? l.map(() => 0) : l));
   const L = INV_L, R = w - 60, T = 8, Bt = h - 38, ih = Bt - T, tot = Array.from({ length: n }, (_, i) => layers.reduce((s, l) => s + l[i], 0));
@@ -512,7 +516,7 @@ export function renderInv(el: HTMLElement, r: M.Row | null, d: Detail | null) {
   if (!hold.length) { el.innerHTML = head + `<div class="tc-empty">${W.trap.empty}</div>`; return }
   const tot = hold.reduce((s, p) => s + p.inv, 0), room = Wd - 32;
   // the legend above the chart (decision 10), its first item at the plot's left edge (UD142: it crowded the axis title)
-  const lgd = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(top, rest, UI.INVHIDE)}</div>`;
+  const lgd = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(top, [...rest, ...M.invGone(R.positions)], UI.INVHIDE)}</div>`;
   const ks = keysOf(UI.ISORT, IBASE), rowsS = orderBy(hold, ks, (p, k) => IK[k](p, corr));
   const colOf = (p: M.Pos) => { const k = top.indexOf(p); return k < 0 ? 'var(--bp-dim)' : serOf(k) };
   /* the list's columns. D-18: Share is the lots' share, so it is not a sort of its own (Lots held sorts both); UD142

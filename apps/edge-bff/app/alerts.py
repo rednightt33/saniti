@@ -417,6 +417,18 @@ def checked_settings(body):
     return out
 
 
+def figure(x):
+    """A number as a person reads it in a message or an email, None as it is: grouped digits, two decimals from 1,000 up
+    and four below, no zeros at the end, never a power of ten (ERRORS M1106: 125,000,000,000 read 1.25e+11)."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool) or x != x or x in (float('inf'), float('-inf')):
+        return None if x is None else str(x)
+    s = f'{x:,.{2 if abs(x) >= 1000 else 4}f}'
+    s = s.rstrip('0').rstrip('.') if '.' in s else s
+    if s in ('0', '-0') and x:                      # smaller than four decimals show: as many as it takes, up to ten
+        s = f'{x:.10f}'.rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '') else s
+
+
 def message_of(alert, values):
     """The alert's message with its placeholders filled (CONTRACT.md 2.5); one without a value reads as a dash."""
     v = values or {}
@@ -424,7 +436,7 @@ def message_of(alert, values):
             'close': v.get('close'), 'value': v.get('value'), 'target': v.get('target'), 'time': v.get('time')}
     def one(m):
         x = fill.get(m.group(1))
-        return '—' if x is None else (f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x))
+        return '—' if x is None else figure(x)
     return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
 
 
@@ -492,7 +504,7 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     of what it read (the condition, the close, the value compared, the line, the data's date, the trigger) and a button
     that opens the Terminal on the ticker; the text part says the same in lines."""
     v = values or {}
-    num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
+    num = lambda x: None if x in (None, '') else figure(x)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
     data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
     # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the
