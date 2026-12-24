@@ -1,4 +1,4 @@
-"""EXEC-STOCKBIT-DAILY-SPEED B2 (UD269): Feature 02 and 06 in batches over a few reused connections, and the shadow
+"""EXEC-STOCKBIT-DAILY-SPEED B2 (UD545): Feature 02 and 06 in batches over a few reused connections, and the shadow
 comparison of the equality gate. No database needed: connections are fakes that record what they ran; the SQL of the
 batch functions is rehearsed on PostgreSQL 16 (migration 20261215_020, EXEC.md EXEC-STOCKBIT-DAILY-SPEED)."""
 from __future__ import annotations

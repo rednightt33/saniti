@@ -1,4 +1,4 @@
-"""The broker import's fetch by broker (EXEC-STOCKBIT-ACTIVITY, ERRORS M754; the user 2026-12-13: "buat
+"""The broker import's fetch by broker (EXEC-STOCKBIT-ACTIVITY, ERRORS M1027; the user 2026-12-13: "buat
 implementation plan dan lakukan tes dulu 1-3 sebelum kita rubah script stock bit runner").
 
 Stockbit answers the per-symbol broker summary (`/marketdetectors/{symbol}`) about 2 times per 30 seconds per account and

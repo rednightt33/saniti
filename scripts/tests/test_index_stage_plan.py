@@ -1,4 +1,4 @@
-"""EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271): where an INDEX entity takes its warmup from. The rules are checked
+"""EXEC-STOCKBIT-DAILY-SPEED B3 (UD546, UD547): where an INDEX entity takes its warmup from. The rules are checked
 without a database: resolve_warm is pure, plan_warm and plan_warmups run on a fake connection that answers the few
 statements they send. The rows themselves were compared on a local PostgreSQL 16 (old path against new path, 0 differing
 rows in every *_INDEX table) and read-only on dev (verification/stockbit_daily_speed)."""

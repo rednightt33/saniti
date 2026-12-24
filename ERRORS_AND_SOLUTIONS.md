@@ -8996,7 +8996,7 @@ in its staleness check.
   left to that execution. `set_postgres_memory.py` was safe meanwhile: it applies only a plan of exactly its one change.
 - **Lesson for new data:** none (operations).
 
-### M751 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD267)
+### M1026 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD543)
 
 - **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").
   The guards of the documented path (AGENTS.md "Postgres memory after large updates": `set_postgres_memory.py`, the
@@ -9012,7 +9012,7 @@ in its staleness check.
 - **General class:** a guard written for a once-a-day restart (cron margin) meets a frequent cron, and a check that
   needs a privileged view runs from a place without it; every path that restarts Postgres (memory, CPU, any later
   limit) shares both.
-- **Solution:** open. Options asked as UD267: run limit changes where the jobs can be read (postgres-memory-cron, like
+- **Solution:** open. Options asked as UD543: run limit changes where the jobs can be read (postgres-memory-cron, like
   the "Restart Postgres" button, which waits for running jobs) and skip its own eviction cron in the margin; or the user
   changes the limit in the Railway dashboard after the agent's read of what it can see.
 - **Lesson for new data:** none (operations).
@@ -10902,7 +10902,7 @@ in its staleness check.
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 
-### M771 — The morning cache drop never runs: postgres-memory-cron's restart guards hold the eviction from about 05:20 to 09:15 WIB while the price crons and the publisher fill the cache to 2 GB (2026-12-16; open, UD274)
+### M1031 — The morning cache drop never runs: postgres-memory-cron's restart guards hold the eviction from about 05:20 to 09:15 WIB while the price crons and the publisher fill the cache to 2 GB (2026-12-16; open, UD549)
 
 - **Symptom:** Postgres memory 1.97 GB of 2 GB at 08:56 WIB on 2026-12-16.
 - **Root cause (VERIFIED, postgres-memory-cron logs of deployment `c97b0bc7`):** the eviction ran at 01:50-04:50 WIB (down to
@@ -10911,13 +10911,13 @@ in its staleness check.
   restart (M443), which cuts connections; a cache drop takes about 3 s and cuts none.
 - **General class:** a guard written for one action reused for a much milder one blocks it exactly when it is needed; the
   gap grows with every new cron.
-- **Proposed solution (not built, UD274):** the cache drop keeps the running-work guards and uses a narrow cron margin; the
+- **Proposed solution (not built, UD549):** the cache drop keeps the running-work guards and uses a narrow cron margin; the
   restart keeps its 45 minutes and B6.
 - **Also open:** since 2026-12-15 20:21 UTC a drop ends at 0.52 GB (0.28-0.29 GB before); cause not verified (suspected:
   shared buffers fully touched after the restart of 14:54 UTC, long-lived sessions' memory); the long-lived pgweb session
   was recycled 2026-12-16 02:09 UTC to test it.
 
-### M772 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD275)
+### M1032 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD550)
 
 - **Symptom:** runs at 12:06, 23:07 and 00:33 UTC (2026-12-15/16) each planned `series 3444` with the same `seen_before`
   2026-12-15T10:40:06 and wrote 0 intraday files; 4-7 minutes each, plus about 3 minutes rebuilding the four intraday
@@ -10926,9 +10926,9 @@ in its staleness check.
   `previous - INTRADAY_CHANGE_OVERLAP` (6 h) and `seen` is `max(previous, changed_at of the rows)`, so with no newer change the
   watermark stays and the same rows are read again on every run.
 - **General class:** an overlap window applied to a watermark that only moves on new data re-reads the overlap forever.
-- **Solution:** not built; options in UD275 (track the newest processed change id or its read time).
+- **Solution:** not built; options in UD550 (track the newest processed change id or its read time).
 
-### M769 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed on the branch, B3; not uploaded)
+### M1029 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed on the branch, B3; not uploaded)
 
 - **Symptom:** found by the B3 rehearsal on a local PostgreSQL 16 (EXEC-STOCKBIT-DAILY-SPEED B3, report
   `verification/stockbit_daily_speed/b3/`): the second entity of a run that re-reads history (`feature6_full_history`,
@@ -10940,10 +10940,10 @@ in its staleness check.
   it checks; the same shape exists wherever a staging table is shared across a loop (the INDEX scripts' other checks
   filter by ticker).
 - **Solution:** the check filters `hist_universe` by the entities of the call (B3 commit, see the ledger row
-  `errors/M769`). Tested by its author only, on the local fixture. Status: fixed on the branch, not uploaded.
+  `errors/M1029`). Tested by its author only, on the local fixture. Status: fixed on the branch, not uploaded.
 - **Lesson:** a shared staging table in a loop needs the unit's key in every check that reads it.
 
-### M770 — Today's INDEX path stops when a symbol-level correction of a warm-up date keeps the all-symbol totals: the IHSG totals plan (`INDEX_DUE`) does not see it, and the accepted-sample check fails (2026-12-15; open until B3 ON)
+### M1030 — Today's INDEX path stops when a symbol-level correction of a warm-up date keeps the all-symbol totals: the IHSG totals plan (`INDEX_DUE`) does not see it, and the accepted-sample check fails (2026-12-15; open until B3 ON)
 
 - **Symptom (local PostgreSQL 16, B3 rehearsal):** a raw correction on a warm-up date that moves value between symbols
   but keeps the all-symbol totals, then a round without `--since`: the entity script fails with `Accepted sample drift
@@ -10953,14 +10953,14 @@ in its staleness check.
   re-staged warm-up already holds it and differs from the stored sample.
 - **General class:** a change detector on an aggregate misses changes that cancel inside the aggregate; every derived
   table of a subset (entities, sectors, future baskets) needs a per-date change stamp, not a totals comparison.
-- **Solution (B3, UD270):** the new path keys staleness on `broker_summary_date_quality.checked_at` per date (stamped by
+- **Solution (B3, UD546):** the new path keys staleness on `broker_summary_date_quality.checked_at` per date (stamped by
   every write statement on `IDX_Broker_Summary`): a warm-up date whose stamp changed is re-staged from raw. Not covered by
   that stamp: TRUNCATE, an UPDATE that moves a row's date (only the new date is stamped), sessions with triggers off;
   proposed guard: the round's weekly full plan runs the INDEX with `INDEX_FULL=1`. Status: open on the live path until
   B3 runs in ON; recorded in EXEC.md EXEC-STOCKBIT-DAILY-SPEED.
 - **Lesson:** detect change per unit and date from a write stamp, not from totals.
 
-### M755 — Railway redeploys the market Postgres by itself ("vuln-remediation") and cuts every connection; the Stockbit round of 2026-12-13 20:27 WIB stopped after 4 of 24 dates (2026-12-13; open; numbered M665 until the merge of `main` `00516bf2` on 2026-12-15)
+### M1028 — Railway redeploys the market Postgres by itself ("vuln-remediation") and cuts every connection; the Stockbit round of 2026-12-13 20:27 WIB stopped after 4 of 24 dates (2026-12-13; open; numbered M665 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `e604ce5d` (EXEC-STOCKBIT-ACTIVITY) committed 2026-11-10 … 11-13, fetched 11-16, then failed at
   13:44:56 UTC: `AdminShutdown: terminating connection due to administrator command`, then `OperationalError: the
@@ -10979,7 +10979,7 @@ in its staleness check.
   the long jobs should reconnect and retry the unit once on `AdminShutdown` instead of failing the round. To ask.
 - **Status:** OPEN.
 
-### M754 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written; numbered M664 until the merge of `main` `00516bf2` on 2026-12-15)
+### M1027 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written; numbered M664 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
   FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
@@ -11019,7 +11019,7 @@ in its staleness check.
   and price volume) and after it (79 updater tests with the database tests on a local PostgreSQL 16; the real fetch of
   2026-12-11: 21,003 rows).
 - **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
-  with 0 throttled asks. Tested by its author only (ledger `errors/M754`).
+  with 0 throttled asks. Tested by its author only (ledger `errors/M1027`).
 
 ### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
 
@@ -11034,7 +11034,7 @@ in its staleness check.
   every price date after the newest broker date is planned whatever its age; the window still bounds the search for
   holes before it. Test `test_a_gap_older_than_the_lookback_window_is_planned_whole` (fails on the old code: 2 of 7 dates);
   the updater's database tests 22 passed on a local PostgreSQL 16.
-- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M754's fix): round `ba6fb701` planned all 24 dates of the gap
+- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M1027's fix): round `ba6fb701` planned all 24 dates of the gap
   (2026-11-10 … 12-11) and loaded them (DATABASE_CHANGELOG 2026-12-13).
 - **Lesson:** a catch-up starts from what was loaded, not from today.
 

@@ -12,7 +12,7 @@ The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=S
 ## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
 
 The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
-in SHADOW mode; earlier "Setuju UD269 sampai 272" and "Jalankan dulu langkah 2 dan 3").
+in SHADOW mode; earlier "Setuju UD545 sampai 272" and "Jalankan dulu langkah 2 dan 3").
 
 - **DRYRUN** (orc-test-runner job `a80116c2`, `scripts/onboarding/migration_job.py`,
   `verification/stockbit_daily_speed/apply_20261215/params_dryrun.json`, `dryrun.log`; one transaction, rolled back):
@@ -246,12 +246,12 @@ The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, s
   3 relations. Read back with pgweb.
 - **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
   reads the large tables; not run before the open).
-## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M754, M755), Features, INDEX, events, stock lists and Radar refreshed
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M1027, M1028), Features, INDEX, events, stock lists and Radar refreshed
 
 - **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
   the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
   `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
-  Postgres redeploy, M755) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+  Postgres redeploy, M1028) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
 - **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
   261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
 - **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06

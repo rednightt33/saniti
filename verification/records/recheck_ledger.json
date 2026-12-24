@@ -27741,15 +27741,15 @@
    "from": "fix"
   },
   {
-   "key": "errors/M754",
+   "key": "errors/M1027",
    "execution": "EXEC-STOCKBIT-ACTIVITY",
    "area": "Update broker Stockbit",
    "run": "",
-   "finding_id": "M754",
+   "finding_id": "M1027",
    "title": "The Stockbit round stopped on its first date: Stockbit limits the per-symbol broker summary and answers the rest \"200\" with no data",
-   "finding": "ERRORS M754 symptom: round 5950b830 (2026-12-13) FAILED at 11:06 UTC with \"Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER\"; /marketdetectors/{symbol} fills about 2 asks per 30 s per account and answers the rest 200 without data. Check: the import reads broker-first through /order-trade/broker/activity, an answer without the date is treated as throttled and asked again after waits, and a day is compared with what is stored.",
+   "finding": "ERRORS M1027 symptom: round 5950b830 (2026-12-13) FAILED at 11:06 UTC with \"Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER\"; /marketdetectors/{symbol} fills about 2 asks per 30 s per account and answers the rest 200 without data. Check: the import reads broker-first through /order-trade/broker/activity, an answer without the date is treated as throttled and asked again after waits, and a day is compared with what is stored.",
    "errors": [
-    "M754"
+    "M1027"
    ],
    "fix_commits": [
     "04613df97"
@@ -27761,7 +27761,7 @@
    "open_row": "",
    "recheck": [],
    "recheck_action": "Reproduce: a fake Stockbit that answers some asks 200 without the date; look for other loaders that cannot tell a throttled empty answer from no data.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M754",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1027",
    "tested_out_by": "",
    "from": "fix"
   },
@@ -27825,7 +27825,7 @@
    "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
    "key": "feature/feature-02-06-batch-functions",
    "finding_id": "FEATURE-02-06-BATCH-FUNCTIONS",
-   "title": "Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD269)",
+   "title": "Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD545)",
    "finding": "Check after the migration is applied on dev: feature_02_insert/feature_06_insert and refresh_feature_02_batch/_06_batch write the same rows as refresh_feature_02/_06 (every column but calculated_at, floats bit for bit) for a 1-date round, a multi-date catch-up and a full history (p_from NULL), young tickers included; they take the same advisory locks as the one-ticker functions (a batch and a one-ticker call of a ticker exclude each other); they refuse a repeated, NULL or unmatched ticker; proconfig holds jit=off, enable_mergejoin=off; the shadow schema holds only the two UNLOGGED tables; Table_Catalog rows of Feature 02 and 06 list the new routines; test_feature_batch_formula fails when one formula changes alone.",
    "fix_note": "database/migrations/20261215_020_feature_02_06_batch.sql; scripts/tests/test_feature_batch_formula.py",
    "author_test": "By its author only: equality gate steps 1-2 read-only on dev for the insert statements (GATE.md, 0 differing rows); the migration rehearsed on a local PostgreSQL 16 with the real Feature 05 rows of AADI, CDIA, SKLT and XKGS: full history and incremental (last date, last 24 dates) equal to the one-ticker functions, guards refuse. Applied on dev 2026-12-15 (jobs a80116c2 DRYRUN, b26de078 APPLY): inside the rolled-back DRYRUN, BBRI, SKLT, XKGS over 24 dates equal to the stored rows both through the shadow tables and through the batch rewrite of the public rows (0 differing). First SHADOW round 5440ef95 (2026-12-15, 2 dates, 875 tickers): batch_shadow equal, Feature 02 42,235 rows and Feature 06 1,937 rows 0/0 differing; new path 70 s and 46.5 s against 1,321.6 s and 211.3 s.",
@@ -27848,7 +27848,7 @@
    "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED; verification/stockbit_daily_speed/gate/GATE.md",
    "key": "feature/feature-batch-runner",
    "finding_id": "FEATURE-BATCH-RUNNER",
-   "title": "The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD269)",
+   "title": "The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD545)",
    "finding": "Check: OFF is the old path; SHADOW keeps the old calls, writes the new path into the shadow tables and records an honest comparison in Monitoring_Stockbit_Update.features.batch_shadow without ever failing the round; ON writes the public tables with the batch functions over at most FEATURE_BATCH_CONNECTIONS connections, each batch its own transaction, a failed batch stopping the later ones and failing the step; every batch of a step ends before its count check and the next step; the Radar ticker step uses the pool only in ON; the Feature 02/06 step times are recorded.",
    "fix_note": "apps/stockbit-updater/refresh.py; apps/stockbit-updater/test_feature_batch.py",
    "author_test": "By its author only: 12 tests without a database; run_pool and shadow_run against a local PostgreSQL 16 with the batch functions and the real rows of 4 tickers (SHADOW and ON 0 differing rows). Uploaded 2026-12-15 (stockbit-updater 8b123793, FEATURE_BATCH_MODE=SHADOW). First SHADOW round 5440ef95 (2026-12-15, 2 dates, 875 tickers): batch_shadow equal, Feature 02 42,235 rows and Feature 06 1,937 rows 0/0 differing; new path 70 s and 46.5 s against 1,321.6 s and 211.3 s.",
@@ -27858,13 +27858,13 @@
    ]
   },
   {
-   "key": "errors/M769",
-   "finding_id": "M769",
+   "key": "errors/M1029",
+   "finding_id": "M1029",
    "title": "Entity INDEX CHECK_COLLAPSED compares every entity's rows (two full-history fallbacks in one run fail)",
    "errors": [
-    "M769"
+    "M1029"
    ],
-   "finding": "ERRORS M769 symptom: the second entity of a run that needs the full-history Feature 06 fallback stops with 'members raw/Feature 05 mismatch' because CHECK_COLLAPSED reads hist_universe without the entity filter. Check that two such entities in one run pass and that the check still fails on a real mismatch.",
+   "finding": "ERRORS M1029 symptom: the second entity of a run that needs the full-history Feature 06 fallback stops with 'members raw/Feature 05 mismatch' because CHECK_COLLAPSED reads hist_universe without the entity filter. Check that two such entities in one run pass and that the check still fails on a real mismatch.",
    "fix_note": "scripts/backfill_index_entities.py CHECK_COLLAPSED filtered by the call's entities",
    "author_test": "By its author only: the B3 local PostgreSQL 16 fixture (verification/stockbit_daily_speed/b3/REPORT_B3.md). Not uploaded.",
    "recheck_action": "Run the entity script on a fixture with two entities needing the fallback; inject a mismatch.",
@@ -27880,15 +27880,15 @@
    "fix_commits": [
     "c289102d2"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1029"
   },
   {
    "key": "feature/index-stage",
    "finding_id": "INDEX-STAGE",
-   "title": "INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD270-UD271)",
+   "title": "INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD546-UD547)",
    "errors": [
-    "M769",
-    "M770"
+    "M1029",
+    "M1030"
    ],
    "finding": "Check: OFF equals the INDEX path before B3 and never touches index_stage; SHADOW leaves the public rows as OFF writes them and reports an honest comparison (index_result.shadow) without failing the round; ON writes rows equal to the old path for IHSG and every entity, re-stages from raw any warm-up date whose broker_summary_date_quality stamp changed, does a full re-stage on a past member-history change and archives (migration_archive.index_feature_rows, hash read back) before removing rows it no longer produces; entities over INDEX_ENTITY_CONNECTIONS connections without lock races; index_stage fills itself on the first run.",
    "fix_note": "scripts/backfill_index_features.py; scripts/backfill_index_entities.py; apps/stockbit-updater/refresh.py; database/migrations/20261215_030_index_stage.sql; scripts/tests/test_index_stage_plan.py",

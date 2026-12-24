@@ -2,7 +2,7 @@
 
 The fetch, validation and per-date upload are the user's importer (import_full_broker_summary.py, the loader that
 filled 2026-09-01..10-23, FULL_BROKER_IMPORT.md), unchanged in what they check:
-- EXEC-STOCKBIT-ACTIVITY (the user's go 2026-12-13, ERRORS M754): read broker-first, /order-trade/broker/activity, every
+- EXEC-STOCKBIT-ACTIVITY (the user's go 2026-12-13, ERRORS M1027): read broker-first, /order-trade/broker/activity, every
   broker x Domestic/Foreign x Regular/Nego/Tunai per date (activity_fetch.py), because Stockbit now answers the
   ticker-first /marketdetectors/{symbol} about 2 times per 30 seconds per account and the rest "200" with no data; the
   same rows (2026-11-09: 22,733 of 22,733 equal, VERIFY), the same row checks, an unanswered filter stops the date;
