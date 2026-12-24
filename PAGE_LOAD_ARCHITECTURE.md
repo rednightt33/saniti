@@ -316,6 +316,10 @@ read the session again and downloaded its broker files beside its price. Now:
   its rights (`/api/v1/catalog/indicator`, `flow_indicator`, `dataset`) answer a visitor too (`auth.visitor`), so
   `shell_files.needs_of` finds no capability and names no hint (fail closed), and a visitor gets no hint at all
   (`auth.holder` is None, UD199). With the shell's session taken (above) they start as soon as the page's script runs.
+- **One opening makes five grants under one lock** (measured 2026-12-24, ERRORS M1043): the bundle and the four reference lists
+  each take the account's lock in terminal-api, so on a busy database they wait for one another and fail after 2 s; the page
+  does not ask again. `/api/v1/alerts` is read five times and `/alerts/settings` twice per opening. Asked as UD559, with the
+  early start of the first reads.
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.
