@@ -529,6 +529,11 @@ const room = (() => {
     const clampW = w => Math.max(MENU_W.min, Math.min(MENU_W.max, Math.round(w)));
     const readW = () => { try { const v = Number(localStorage.getItem(MENU_W_KEY)); return Number.isFinite(v) && v > 0 ? clampW(v) : MENU_W.min; } catch { return MENU_W.min; } };
     let on = false, guest = false, pins = read(), changed = () => {};
+    /* ERRORS M1042 (the user 2026-12-24: a reload showed "sekelibat" what was not on the screen before it; KNOWN SLOP KS-33):
+       a page that opens on the Terminal never drew its menu and its tabs, so they are hidden from its first frame, not slid
+       away. Later (from another page to the Terminal) they slide, as a pin does */
+    let opened = false;
+    function still() { opened = true; root.classList.add("room-still"); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("room-still"))); }
     let width = MENU_W.min, roomW = MENU_W.min, namesAt = MENU_W.max, drag = null;
     const holds = { menu: new Set(), tabs: new Set() };          // what keeps a part shown: "pointer", "focus", "drag"
     const reveal = { menu: 0, tabs: 0 }, hide = { menu: 0, tabs: 0 };
@@ -731,6 +736,7 @@ const room = (() => {
         set(next, onChange, visitor = false) {
             if (onChange) changed = onChange;
             next = !!next;
+            if (next && !opened) still(); else if (document.querySelector(".side-nav")) opened = true;
             if (next && (!on || visitor !== guest)) { guest = visitor; pins = visitor ? visitorPins() : read(); width = roomW = readW(); }
             if (next !== on) { on = next; for (const part of PARTS) { holds[part].clear(); clear(reveal, part); clear(hide, part); } }
             // the frames shown now (the Terminal's page, a tab's new frame) are read from here; a frame made later is found

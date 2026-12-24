@@ -10,7 +10,7 @@ export function initSearch(ctx: Ctx) {
   const { SYMBOL, INSTRUMENTS } = ctx;
   $('symText').textContent = SYMBOL;
   /* EXEC-TERMINAL-LOGO; ERRORS M333: drawn again when the logo list arrives after the chart */
-  /* RF45: the slot drawn with the first paint (main.ts paintRights, context.ts logoSlot) stays until the list arrives, and the
+  /* RF45: the slot drawn with the ticker (main.ts tickerKnown and drawRights, context.ts logoSlot) stays until the list arrives, and the
      same logo is not drawn again */
   onLogos(() => {
     if(!hasLogos() || !logoFinal(SYMBOL)) return;            // a stock's monogram is not drawn before the list says it has no logo

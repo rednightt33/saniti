@@ -19,6 +19,7 @@ import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
+import { holdView } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { DashLine } from './dashLine';
@@ -142,8 +143,8 @@ export function initIndicators(ctx: Ctx) {
     const life = lifeId();
     // a failed ask is asked again with the next indicator computation that reads other timeframes (checker rc1215b B4:
     // it was asked once per page life, so a failure kept the stock's own calendar); nothing to recompute then
-    frameRows('IHSG', TF).then(rows => { if(rows && rows.T.length){ MTF_ENDS = sessionEnds(TF, rows.T, BARS.T); MTF_CLOSE = mtfClose() } return true }, () => { mtfMarketAsked = false; return false })
-      .then(ok => { if(ok && life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+    holdView(frameRows('IHSG', TF).then(rows => { if(rows && rows.T.length){ MTF_ENDS = sessionEnds(TF, rows.T, BARS.T); MTF_CLOSE = mtfClose() } return true }, () => { mtfMarketAsked = false; return false })
+      .then(ok => { if(ok && life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) }));
   };
   const mtfFrames: Record<string, FrameBars | null> = {}, mtfAsked = new Set<string>();
   if(DAY) mtfFrames.daily = { T:DAY.days, O:DAY.daily.map(r => r.o), H:DAY.daily.map(r => r.h), L:DAY.daily.map(r => r.l), C:DAY.daily.map(r => r.c) };
@@ -158,8 +159,8 @@ export function initIndicators(ctx: Ctx) {
       else if(f === undefined && !mtfAsked.has(tf) && ctx.M.mode === 'live'){
         mtfAsked.add(tf);
         const life = lifeId();
-        frameRows(ctx.SYMBOL, tf).then(rows => { mtfFrames[tf] = rows }, () => { mtfFrames[tf] = null })
-          .then(() => { if(life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+        holdView(frameRows(ctx.SYMBOL, tf).then(rows => { mtfFrames[tf] = rows }, () => { mtfFrames[tf] = null })
+          .then(() => { if(life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) }));
       }
     }
     return { base:MTF_BASE, close:MTF_CLOSE, ends:MTF_ENDS, frames };
@@ -1787,7 +1788,7 @@ export function initIndicators(ctx: Ctx) {
     let job; try { job = def.job(inst.params) } catch(e) { refuse(def.id); recompute(inst); return }
     inst.offBusy = true; inst.offAgain = false;
     const done = () => { const t = inst.offThen || []; inst.offThen = null; t.forEach(f => f()) };
-    runOff(job, life).then(a => {
+    holdView(runOff(job, life).then(a => {                 // the first view waits for its first answer (ERRORS M1042)
       inst.offBusy = false;
       if(life !== lifeId() || !list.includes(inst)) return;  // the chart was built again, or the indicator removed
       if(typeof a.ms === 'number') measured(def.id, N, a.ms);
@@ -1800,7 +1801,7 @@ export function initIndicators(ctx: Ctx) {
       if(err?.dropped || life !== lifeId() || !list.includes(inst)) return;
       console.warn('Terminal: an indicator is computed on the page again, the worker could not', def.id, err);
       refuse(def.id); recompute(inst); done();             // the main thread, as before RF49
-    });
+    }));
   };
   /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): a live change of the candles from `from` on
      (app/liveBar.ts, ohlc and volume changed in place) reaches the price indicators: their bars take the new values and
@@ -1824,7 +1825,10 @@ export function initIndicators(ctx: Ctx) {
     next();
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
-  ctx.refreshFlowIndicators =() => list.forEach(inst => { if(inst.def === flowDef || inst.def === flowLineDef || inst.def.flow) recompute(inst) });
+  const readsFlow = inst => inst.def === flowDef || inst.def === flowLineDef || !!inst.def.flow;
+  ctx.refreshFlowIndicators =() => list.forEach(inst => { if(readsFlow(inst)) recompute(inst) });
+  /* whether the chart shows an indicator over broker data: its line moves the price scale or fills a pane (main.ts later) */
+  Ind.waitsForBroker = () => list.some(inst => inst.on && readsFlow(inst));
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
      period it was chosen for changed */
   ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);

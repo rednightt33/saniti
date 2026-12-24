@@ -165,6 +165,10 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
     } catch (err) { return fail(err) }
     post({ id, type:'price', rows, ...(bars ? { bars } : {}) });
     if (priceFirst) startRest();
+    /* ERRORS M1042: the events (a few KB) are answered as they come, not behind the broker rows: the chart gives them a rail
+       of its own height. Their failure is still said after the broker rows (a failure ends the stages still waiting) */
+    let eventsFailed: { err: unknown } | null = null;
+    const eventsSaid = eventDocs.then(d => post({ id, type:'events', rows:d.flatMap(rowsOf) })).catch(err => { eventsFailed = { err } });
     // the broker data goes on the daily sessions; weekly and monthly candles group them (an intraday chart maps the daily
     // figures onto its candles on the page, timeframe.ts dayOfCandles)
     const dates = onto || rows.map(r => r.d), groups = tf === 'W' || tf === 'M' ? buckets(dates, tf) : null;
@@ -174,7 +178,8 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
       const b = brokerData(latest, dates, groups);
       post({ id, type:'broker', ...b }, [...b.combos.map(c => c.net.buffer), ...flowBuffers(b.flow)]);
     } catch (err) { return fail(err) }
-    try { post({ id, type:'events', rows:(await eventDocs).flatMap(rowsOf) }) } catch (err) { fail(err) }
+    await eventsSaid;
+    if (eventsFailed) fail((eventsFailed as { err: unknown }).err);
     try {
       const all = brokerData([...await Promise.all(older.map(download)), ...latest], dates, groups);
       post({ id, type:'brokerAll', ...all }, [...all.combos.map(c => c.net.buffer), ...flowBuffers(all.flow)]);

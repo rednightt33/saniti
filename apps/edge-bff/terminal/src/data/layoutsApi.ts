@@ -57,23 +57,42 @@ function sentence(status: number, e: any, what = 'layout', info?: EdgeError): st
   return e.message || `Saved ${what}s answered ${status}. ${LATER}`;
 }
 
-/** EXEC-IND-PRESETS: one client for the EDGE account's saved objects (layouts, presets): session, CSRF, plain messages */
+/** EXEC-IND-PRESETS: one client for the EDGE account's saved objects (layouts, presets): session, CSRF, plain messages.
+    ERRORS M1043, UD559: the same read asked for by several parts at once is one request (each part gets its own copy of the
+    answer), and a read the opening page will need may be asked before the part that takes it exists (`prime`: its answer
+    waits for that part, once). A write through the client forgets both: what is asked after it is read after it. */
+interface Answer { status: number; ok: boolean; text: string; retry: string | null }
+const PRIMED_MS = 15_000;                                    // an answer nobody took by then is old: the part asks for itself
 export const savedClient = (BASE: string, what: string) => {
-  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-  const headers: Record<string, string> = {};
-  if (method !== 'GET') { await token(); headers['content-type'] = 'application/json' }
-  let res: Response;
-  try { res = await edge.send(BASE + path, { method, headers, body:body === undefined ? undefined : JSON.stringify(body) }) }
-  catch (e) { if (e instanceof LayoutApiError) throw e; throw new LayoutApiError(0, 'NETWORK', `Saved ${what}s could not be reached: check the connection. ${LATER}`) }
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const info = readError(res.status, data, res.headers.get('Retry-After')), e = data?.error || {};
-    throw new LayoutApiError(res.status, e.code || (info.legacy ? info.code : String(res.status)), sentence(res.status, e, what, info), e.details,
-      locks(info), typeof e.field === 'string' ? e.field : undefined);
-  }
-  return data as T;
+  const flying = new Map<string, Promise<Answer>>(), primed = new Map<string, { answer: Promise<Answer>; at: number }>();
+  const ask = async (method: string, path: string, body?: unknown): Promise<Answer> => {
+    const headers: Record<string, string> = {};
+    if (method !== 'GET') { flying.clear(); primed.clear(); await token(); headers['content-type'] = 'application/json' }
+    try {
+      const res = await edge.send(BASE + path, { method, headers, body:body === undefined ? undefined : JSON.stringify(body) });
+      return { status:res.status, ok:res.ok, text:res.status === 204 ? '' : await res.text().catch(() => ''), retry:res.headers.get('Retry-After') };
+    } catch (e) { if (e instanceof LayoutApiError) throw e; throw new LayoutApiError(0, 'NETWORK', `Saved ${what}s could not be reached: check the connection. ${LATER}`) }
+    finally { if (method !== 'GET') { flying.clear(); primed.clear() } }
   };
+  const read = (path: string): Promise<Answer> => {
+    const early = primed.get(path);
+    if (early) { primed.delete(path); if (Date.now() - early.at < PRIMED_MS) return early.answer }
+    let p = flying.get(path);
+    if (!p) { p = ask('GET', path); flying.set(path, p); const gone = () => { if (flying.get(path) === p) flying.delete(path) }; p.then(gone, gone) }
+    return p;
+  };
+  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const res = method === 'GET' ? await read(path) : await ask(method, path, body);
+    if (res.status === 204) return undefined as T;
+    let data: any = {}; try { data = JSON.parse(res.text) } catch { /* no JSON: the status speaks */ }
+    if (!res.ok) {
+      const info = readError(res.status, data, res.retry), e = data?.error || {};
+      throw new LayoutApiError(res.status, e.code || (info.legacy ? info.code : String(res.status)), sentence(res.status, e, what, info), e.details,
+        locks(info), typeof e.field === 'string' ? e.field : undefined);
+    }
+    return data as T;
+  };
+  call.prime = (path: string) => { const answer = read(path); answer.catch(() => {}); primed.set(path, { answer, at:Date.now() }) };
   return call;
 };
 const BASE = '/api/v1/terminal/layouts';

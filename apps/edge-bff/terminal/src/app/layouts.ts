@@ -77,6 +77,8 @@ export function activeLayoutId(mark: string | null): string | null {
   try { const a = JSON.parse(mark || 'null'); return a && typeof a.id === 'string' && /^lay_[0-9a-f]{32}$/.test(a.id) ? a.id : null }
   catch { return null }
 }
+/** the layout this browser has open, by its mark */
+export const openLayoutId = () => activeLayoutId(store.get(ACTIVE_KEY));
 export const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;
 const TF_LABEL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
@@ -158,7 +160,7 @@ export function layoutAgainFirst(): Promise<void> | null {
   const id = activeLayoutId(store.get(ACTIVE_KEY)), left = store.get(WITH_KEY)?.replace(UNSAVED, '');
   if (!id || !left || store.get(AUTO_KEY) === '0' || left === fingerprint(snapshotOf(k => store.get(k)))) return null;
   let done = false;
-  const none = () => { if (done) return; done = true; for (const k of [ACTIVE_KEY, WITH_KEY, BASE_KEY, GRID_BASE_KEY, REBASE_KEY]) store.remove(k); const n = document.querySelector('#layoutBtn .lay-name'); if (n) n.textContent = 'Layout' };
+  const none = () => { if (done) return; done = true; for (const k of [ACTIVE_KEY, WITH_KEY, BASE_KEY, GRID_BASE_KEY, REBASE_KEY]) store.remove(k) };
   const read = layoutsApi.get(id).then(l => {
     if (done) return;
     done = true;
@@ -168,16 +170,14 @@ export function layoutAgainFirst(): Promise<void> | null {
   return Promise.race([read, new Promise<void>(end => setTimeout(() => { none(); end() }, FIRST_WAIT_MS))]);
 }
 /** the page starts for an alert that is in another layout: that layout, before anything is loaded, so the chart it would
-    leave a moment later is never drawn nor read (KS-33: its name is not shown meanwhile either). Only with nothing to ask
+    leave a moment later is never drawn nor read. Only with nothing to ask
     or save (the open layout as it was saved, or none and no chart worth keeping) and one chart before and after; null, or a
-    promise that changed nothing: takeAlert's, once the page is built. `tf`: the timeframe the page opens on */
-export function alertLayoutFirst(ticker: string | null): { tf: string | null; ready: Promise<void> } | null {
+    promise that changed nothing: takeAlert's, once the page is built */
+export function alertLayoutFirst(ticker: string | null): Promise<void> | null {
   const f = frame(), ask = f?.[HAND], open = activeLayoutId(store.get(ACTIVE_KEY)), now = snapshotOf(k => store.get(k));
   if (!f || !ask?.layout || ask.ticker !== ticker || open === ask.layout || store.get(REBASE_KEY) === '1') return null;
   if (gridHooks.layoutGrid?.get() || store.get(GRID_BASE_KEY)) return null;
   if (open ? canonical(now) !== store.get(BASE_KEY) : worthKeeping(now)) return null;
-  const name = document.querySelector<HTMLElement>('#layoutBtn .lay-name');
-  if (name) name.style.visibility = 'hidden';
   let late = false;                                          // no answer in time: the page is built without it
   const read = layoutsApi.get(ask.layout).then(l => {
     if (late || l.grid || f[HAND] !== ask) return;
@@ -185,16 +185,12 @@ export function alertLayoutFirst(ticker: string | null): { tf: string | null; re
     layoutsApi.mark(l.layout_id, { opened:true }).catch(() => {});
     gridHooks.layoutGrid?.apply(null);
     storeLayout(l.state, { id:l.layout_id, name:l.name, revision:l.revision }, ask);
-    if (name) name.textContent = l.name;
   }).catch(() => { /* gone, refused or no answer: said once the page is built */ });
-  const ready = Promise.race([read, new Promise<void>(done => setTimeout(() => { late = true; done() }, FIRST_WAIT_MS))]).then(() => { if (name) name.style.visibility = '' });
-  return { tf:ask.tf, ready };
+  return Promise.race([read, new Promise<void>(done => setTimeout(() => { late = true; done() }, FIRST_WAIT_MS))]);
 }
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the toolbar's Layout button, after Price / Return, drawn with the
-    first paint (main.ts chromeFirst) under the name of the layout this browser has open (ACTIVE_KEY), as initLayouts paints
-    it; initLayouts takes it over when the page is built (its menu, its unsaved mark) */
-export function layoutButtonFirst(): void {
+/** the toolbar's Layout button, after Price / Return, under the name of the layout this browser has open (ACTIVE_KEY) */
+function layoutButton(): void {
   const anchor = $('modeGroup') as HTMLElement | null;
   if (!anchor || $('layoutBtn')) return;
   let name = 'Layout';
@@ -260,8 +256,7 @@ export function initLayouts(ctx: Ctx) {
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   /* ---- the toolbar button, after Price / Return (the user's red box) ---- */
-  // RF45: the one drawn with the first paint (layoutButtonFirst), else a new one
-  if (!pre) layoutButtonFirst();
+  layoutButton();
   const btn = $('layoutBtn') as HTMLButtonElement;
   btn.dataset.live = '1';
   /* QA round 3 (M6, L6): a message wraps and sits at the bottom (never over the menu); a failure stays until it is closed */

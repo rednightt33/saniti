@@ -1,18 +1,29 @@
-"""ERRORS M821, KNOWN SLOP KS-33 (the user 2026-12-17, two screenshots of the live site: "MAPI" with the Flow Timeline and
-the Broker activity panel loading, then BBCA with broker data locked; the go for the fix: "jalankan ini"). In a real
-browser, EDGE's shell holding the built Terminal page (harness: tests/e2e_people.py):
+"""ERRORS M821, M1007, M1042, KNOWN SLOP KS-33: the Terminal is shown once, as the person left it.
 
-- nothing that depends on who is looking changes once it is drawn: the ticker, the locks (broker data, events, a bond),
-  the side panels shown, folded or open, the Flow Timeline shown or locked, the timeframe buttons and the Events button,
-  recorded in the Terminal's frame at every animation frame and DOM change from its first script to after the chart;
-- for a principal whose ticker is published, what it holds is drawn before the chart (main.ts paintRights, at the
-  ticker's /bundle answer), not with it;
-- the Terminal's frame reads neither /api/v1/auth/session nor /api/v1/auth/guest: it takes the answer the shell holds
-  (shared/edge-session.ts fromShell, item B).
+- M821 (the user 2026-12-17, two screenshots of the live site: "MAPI" with the Flow Timeline and the Broker activity panel
+  loading, then BBCA with broker data locked): what depends on who is looking.
+- M1007 (2026-12-19: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x miliseconds"): what the
+  browser keeps, the parts listed one by one.
+- M1042 (2026-12-24: a reload of a maximised chart showed "sekilas atau sekelibat" the Flow Timeline and the panels; the go
+  "Bangun semuanya"): whatever was kept. <html class="view-pending"> keeps the page unseen until it is built and settled
+  (terminal/src/app/firstView.ts).
 
-For a visitor (with and without another account's panel folds kept in the browser), a Free account and a Paid account
-(fresh, and with a kept ticker). Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built
-Terminal page."""
+In a real browser, EDGE's shell holding the built Terminal page (harness: tests/e2e_people.py), every animation frame of the
+Terminal's document from its first script to 1.5 s after the page is shown:
+
+- while it is pending nothing is seen but the loading ring (and a message);
+- in the first frame it is shown, the page is complete, and from then on nothing it holds moves, appears, goes or changes:
+  the box of every element with an id, every button and every canvas, the words that depend on the person, and the picture
+  on every canvas (a price scale that jumps is a changed picture);
+- in the shell, the menu and the tabs a person keeps hidden are never seen, and the Terminal's frame keeps its box.
+
+Which states: `STATES` gives a value to every setting the Terminal keeps, taken from the storage registry
+(shared/edge-session.ts STORAGE), so a new setting fails test_every_kept_setting_of_the_terminal_is_opened until it is in a
+state here or has a reason. Also the account's last right panel, late answers (drawings, events, broker rows) and a failed
+load. The Terminal's frame reads neither /api/v1/auth/session nor /api/v1/auth/guest: it takes the answer the shell holds
+(shared/edge-session.ts fromShell).
+
+Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Terminal page."""
 import dataclasses
 import json
 import re
@@ -21,59 +32,132 @@ import pytest
 
 playwright = pytest.importorskip('playwright.sync_api')
 
-from e2e_people import CHROMIUM, ROOT, Live, browser_context, sign_in, signed_in_workspace, terminal_drawn  # noqa: E402
+from e2e_people import CHROMIUM, ROOT, Live, browser_context, price_rows, sign_in, signed_in_workspace, terminal_drawn  # noqa: E402
+from test_layout_drawings import line  # noqa: E402
 from test_phase3a_gates import paid_user  # noqa: E402
 from test_principal import make_user  # noqa: E402
 
-# every element whose value depends on the principal (KS-33), read in the Terminal's frame; a hidden part reads 'hidden'
+# the Terminal's document at every animation frame (what a person can see: a frame's end), a hidden part reads 'hidden'
 RECORD = r"""
 (() => {
   const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const id = n => document.getElementById(n);
   const snap = () => {
-    const b = document.body, ws = id('workspace');
-    if (!b || !ws) return null;
-    const tg = id('timeframeGroup');
+    const b = document.body, ws = id('workspace'), tg = id('timeframeGroup'), col = document.querySelector('.main-col');
     return {
-      pending: b.classList.contains('rights-pending'),
       sym: vis(id('symbolPill')) ? (id('symText')?.textContent || '') : 'hidden',
       lockedBroker: b.classList.contains('locked-broker'), lockedEvents: b.classList.contains('locked-events'),
       bond: b.classList.contains('fi-mode'),
       stats: vis(id('statsPanel')) ? (ws.classList.contains('left-collapsed') ? 'folded' : 'open') : 'hidden',
       broker: vis(id('brokerPanel')) ? (ws.classList.contains('right-collapsed') ? 'folded' : 'open') : 'hidden',
+      view: id('brokerPanel')?.dataset.view || '',
       flow: vis(id('flowPanel')) ? (id('flowLock') ? 'locked' : 'open') : 'hidden',
+      flowFold: col?.classList.contains('flow-collapsed') || false,
       tfs: vis(tg) ? [...tg.querySelectorAll('button')].map(x => x.dataset.timeframe + (x.disabled ? '-' : '')).join(' ') : 'hidden',
-      events: vis(id('evBtn')) ? (document.querySelector('#evBtn .ev-lock') ? 'locked' : 'open') : 'hidden',
+      events: vis(id('evBtn')) ? (document.querySelector('#evBtn .ev-lock') ? 'locked' : 'open') + id('evBtn').getAttribute('aria-pressed') : 'hidden',
+      full: document.documentElement.classList.contains('ml-full'),
+      layout: vis(id('layoutBtn')) ? id('layoutBtn').textContent.trim() : 'hidden',
+      style: document.querySelector('#styleGroup .active')?.dataset.style || '', mode: document.querySelector('#modeGroup .active')?.dataset.mode || '',
+      legend: document.querySelector('.chart-legend')?.innerText || '',
       chart: !!document.querySelector('#chart canvas'),
-      // EXEC-REFINE-17DEC RF45 (ERRORS M1007): the page's frame drawn from this browser's settings, not from the data
-      exch: vis(document.querySelector('#symbolPill .exchange')),
-      logoSlot: !!document.querySelector('#symbolPill .tk-pill'),
-      rail: vis(id('rpRail')) || (vis(id('brokerPanel')) ? 'folded-label:' + vis(document.querySelector('#brokerPanel .rail-label')) : 'no panel'),
-      drawCol: vis(document.querySelector('.chart-wrap > .dr-bar')),
-      alert: vis(id('alertBtn')), layout: vis(id('layoutBtn')) ? (id('layoutBtn').querySelector('.lay-name')?.textContent || '') : 'hidden',
-      full: vis(id('fullBtn')), grid: !!id('mcGridBtn'),
-      flowFold: document.querySelector('.main-col')?.classList.contains('flow-collapsed') || false,
     };
   };
-  const seen = window.__rights = [];
-  let last = '', painted = false;
-  // nothing is painted before the first animation frame (the page's style sheets block rendering until loaded), so the
-  // DOM's unstyled state before it is no paint
-  const take = () => {
-    if (!painted) return;
-    const s = snap(); if (!s) return;
-    const key = JSON.stringify(s);
-    if (key !== last) { last = key; seen.push({ t: Math.round(performance.now()), ...s }) }
+  // an element by its id, else its place below the nearest one with an id
+  const name = el => { if (el.id) return '#' + el.id; const p = el.parentElement;
+    return p ? `${name(p)}>${el.localName}${el.classList[0] ? '.' + el.classList[0] : ''}:${[...p.children].indexOf(el)}` : el.localName };
+  const boxes = () => { const out = {};
+    for (const el of document.querySelectorAll('[id],button,canvas')) { if (!vis(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+      out[name(el)] = [r.left, r.top, r.width, r.height].map(Math.round) }
+    return out };
+  const pictures = () => { const out = {};
+    for (const c of document.querySelectorAll('canvas')) { if (!vis(c) || !c.width || !c.height) continue;
+      const s = c.toDataURL(); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; out[name(c)] = h }
+    return out };
+  // what a person sees of a pending page: nothing outside the ring and a message
+  const seen = () => { const out = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el.closest('.ml-boot, .st-tip[role="alert"], script, style') || getComputedStyle(el).visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect(); if (r.width >= 1 && r.height >= 1) { out.push(name(el)); if (out.length > 4) break } }
+    return out };
+  const W = window.__view = { frames: 0, early: [], ring: [], first: null, changes: [], at: null };
+  const same = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= 1);
+  let shown = 0;
+  const diff = (was, now, is) => [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(k => !is(was[k], now[k])).map(k => [k, was[k] ?? null, now[k] ?? null]);
+  const tick = () => {
+    if (window.__viewStop) return;
+    requestAnimationFrame(tick);
+    if (!document.body || !document.getElementById('workspace')) return;
+    const t = Math.round(performance.now());
+    if (document.documentElement.classList.contains('view-pending')) {
+      W.frames++;
+      const s = seen(); if (s.length && W.early.length < 3) W.early.push([t, s]);
+      const ring = document.querySelector('.ml-boot')?.textContent.trim() || ''; if (ring && W.ring[W.ring.length - 1] !== ring) W.ring.push(ring);
+      return;
+    }
+    const now = { state: snap(), boxes: boxes() };
+    if (!W.first) { W.first = { t, ...now, pictures: pictures() }; W.at = t; return }
+    const d = [...diff(W.first.state, now.state, (a, b) => a === b), ...diff(W.first.boxes, now.boxes, same)];
+    if (++shown % 6 === 0) d.push(...diff(W.first.pictures, pictures(), (a, b) => a === b).map(([k]) => ['picture ' + k]));
+    if (d.length && W.changes.length < 4) W.changes.push([t - W.at, d.length, d.slice(0, 12)]);
   };
-  new MutationObserver(take).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  const tick = () => { painted = true; take(); if (!window.__rightsStop) requestAnimationFrame(tick) };
   requestAnimationFrame(tick);
 })();
 """
-KEYS = ('sym', 'lockedBroker', 'lockedEvents', 'bond', 'stats', 'broker', 'flow', 'tfs', 'events')
-# RF45 (ERRORS M1007, the user 2026-12-19: "A adalah pertama kali terminal dibuka / abis refresh, B setelahnya after x
-# miliseconds"): the parts drawn from the browser's settings are drawn with the first paint too and never change after it
-CHROME = ('exch', 'logoSlot', 'rail', 'drawCol', 'alert', 'layout', 'full', 'grid', 'flowFold')
+
+# the shell at every animation frame: the parts seen inside the window, and the box of the Terminal's frame
+SHELL = r"""
+(() => {
+  if (window !== window.top) return;
+  const on = s => { const el = document.querySelector(s); if (!el) return false; const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && getComputedStyle(el).visibility !== 'hidden' };
+  const S = window.__shell = { seen: [], frame: [] };
+  const tick = () => { requestAnimationFrame(tick);
+    for (const s of ['.side-nav', '.ws-strip']) if (on(s) && !S.seen.some(x => x[0] === s)) S.seen.push([s, Math.round(performance.now())]);
+    const f = document.querySelector('iframe.terminal-frame'); if (!f) return;
+    const r = f.getBoundingClientRect(), b = [r.left, r.top, r.width, r.height].map(Math.round).join(' ');
+    if (S.frame[S.frame.length - 1] !== b) S.frame.push(b) };
+  requestAnimationFrame(tick);
+})();
+"""
+
+IND = [{'def': 'sma', 'params': {}, 'on': True}, {'def': 'rsi', 'params': {}, 'on': True}]
+FLOW_LINE = [{'def': 'netbuyline', 'params': {'brokers': ['YP', 'CC']}, 'on': True}]
+# every setting the Terminal keeps, in the states a person can leave it: name -> its keys and what the page must show
+STATES = {
+    'a maximised chart': ({'ml.chart.max': 'price', 'ml.stats.collapsed': '0', 'ml.broker.collapsed': '0'}, {'flow': 'hidden', 'broker': 'folded'}),
+    'a maximised chart with the right panel': ({'ml.chart.max': 'price|r', 'ml.broker.collapsed': '0'}, {'flow': 'hidden', 'broker': 'open'}),
+    'full screen': ({'ml.full': '1', 'ml.stats.collapsed': '0', 'ml.broker.collapsed': '0'}, {'full': True}),
+    'full screen with both panels': ({'ml.full': '1rs', 'ml.stats.collapsed': '0', 'ml.broker.collapsed': '0'}, {'full': True}),
+    'panels and the Flow Timeline sized': ({
+        'ml.stats.collapsed': '0', 'ml.stats.w': '360', 'ml.stats.order': '[]', 'ml.broker.collapsed': '0', 'ml.broker.w': '464',
+        'ml.broker.sections': '{}', 'ml.flow.ratio': '0.45', 'ml.flow.h': '260', 'ml.flow.pin': '1', 'ml.flow.collapsed': '0',
+        'ml.flow.filters': '{"boards":["RG"],"investors":["Foreign"],"brokers":["YP"]}', 'ml.flow.cum': '0', 'ml.acc.top': '10',
+        'ml.fd.top': '5', 'ml.ir.w': '60', 'ml.ir.view': 'std'}, {'stats': 'open', 'broker': 'open', 'flow': 'open'}),
+    'a line of returns and nothing else': ({
+        'ml.chart.style': 'line', 'ml.chart.mode': 'return', 'ml.vol.removed': '1', 'ml.vol.on': '0', 'ml.legend.hidden': '1',
+        'ml.events.v1': '{"on":false}', 'ml.flow.collapsed': '1', 'ml.session.lines': '0', 'ml.tf': 'W', 'ml.fi.metric': 'price'},
+        {'style': 'line', 'mode': 'return', 'flowFold': True}),
+    'indicators, a series and a drawing tool': ({
+        'ml.ind.v1': json.dumps(IND), 'ml.ind.filters': '0', 'ml.assets.v1': '[{"ticker":"TLKM","opts":{"flow":true}}]',
+        'ml.assets.flow.h.TLKM': '140', 'ml.assets.defaults': '{}', 'ml.draw.magnet': '1'}, {}),
+    'an indicator maximised': ({'ml.ind.v1': json.dumps(IND), 'ml.chart.max': '1'}, {}),
+}
+# the settings that decide nothing of the first view, with the reason
+NO_VIEW = {
+    'ml.symbol': 'every signed-in test here opens on it (test_a_paid_account_from_its_first_paint)',
+    'ml.tfs': 'the timeframes offered last time: the answer of this load decides (tests above seed it)',
+    'ml.logo.seen': 'the logo version, drawn in the ticker\'s fixed slot',
+    'ml.calc.cost': 'where an indicator is computed, not what is drawn',
+    'ml.ind.favs': 'inside the Indicators window, closed at the start', 'ml.ind.box': 'as ml.ind.favs', 'ml.ind.navw': 'as ml.ind.favs',
+    'ml.wl.list': 'which list the Watchlist panel shows (test_the_last_right_panel_is_there_from_the_first_paint opens it)',
+    'ml.grid': 'the chart arrangement: test_two_charts_are_arranged_from_the_first_paint',
+    'mc.': 'the settings of charts 2-4: each chart is this same page in a frame of its own',
+    'ml.layout.': 'the name on the Layout button and which layout the drawings belong to: '
+        'test_a_saved_layout_opens_with_its_name_and_drawings',
+    'ml.drawings.': 'drawings kept while the account cannot be reached; the account\'s own as ml.layout.',
+    'ml.win.': 'the places of floating windows, which open on a click', 'ml.winst.': 'as ml.win.',
+}
 
 
 @pytest.fixture
@@ -87,27 +171,48 @@ def live(settings, store, monkeypatch):
 
 
 @pytest.fixture
-def chromium(live):
+def live_tabs(settings, store, monkeypatch):
+    on = Live(dataclasses.replace(settings, guests_enabled=True), store, monkeypatch, workspace_tabs=True)
+    on.terminal.apply_header = True
+    try:
+        yield on
+    finally:
+        on.close()
+
+
+def launched(terminal):
     if not (ROOT / 'static' / 'terminal-app' / 'index.html').is_file():
         pytest.skip('the Terminal page is not built (cd apps/edge-bff/terminal && npm run build)')
-    with playwright.sync_playwright() as pw:
-        # Chromium from 1.5x refuses a page's fetch of the fake bucket (a public name mapped to 127.0.0.1) as a local
-        # network access; the flag keeps the harness's mapping working there (CI's Chromium needs none)
-        args = live.terminal.browser_args() + ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']
-        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=args)
-        try:
-            yield browser
-        finally:
-            browser.close()
+    pw = playwright.sync_playwright().start()
+    # Chromium from 1.5x refuses a page's fetch of the fake bucket (a public name mapped to 127.0.0.1) as a local
+    # network access; the flag keeps the harness's mapping working there (CI's Chromium needs none)
+    args = terminal.browser_args() + ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']
+    browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=args)
+    try:
+        yield browser
+    finally:
+        browser.close()
+        pw.stop()
+
+
+@pytest.fixture
+def chromium(live):
+    yield from launched(live.terminal)
+
+
+@pytest.fixture
+def chromium_tabs(live_tabs):
+    yield from launched(live_tabs.terminal)
 
 
 def watched(chromium, seed=None):
-    """A page whose Terminal frame records its rights-dependent state (RECORD) and whose frame's session reads are
+    """A page whose shell and Terminal frame record what they show (SHELL, RECORD) and whose frame's session reads are
     counted. `seed`: localStorage keys written before the first script of the origin runs (once)."""
     ctx = browser_context(chromium)
     if seed:
         ctx.add_init_script("(() => { try { if (sessionStorage.getItem('m821_seeded')) return; sessionStorage.setItem('m821_seeded', '1');"
                             f" for (const [k, v] of Object.entries({json.dumps(seed)})) localStorage.setItem(k, v) }} catch (e) {{}} }})();")
+    ctx.add_init_script(SHELL)
     page = ctx.new_page()
 
     def inject(route):
@@ -127,33 +232,64 @@ def watched(chromium, seed=None):
     return page
 
 
+def terminal_frame(page):
+    return next(f for f in page.frames if '/terminal-app/' in f.url)
+
+
 def recorded(page, who):
-    """The Terminal drawn, then 1.5 s more recorded; the frame's snapshots (each a change of state)."""
+    """The Terminal drawn, then 1.5 s more recorded: the frame's record."""
     drawn, text = terminal_drawn(page)
     assert drawn, f'{who}: the Terminal did not draw: {text[:300]}'
     page.wait_for_timeout(1500)
-    frame = next(f for f in page.frames if '/terminal-app/' in f.url)
-    frame.evaluate('() => { window.__rightsStop = true }')
-    return frame.evaluate('() => window.__rights')
+    frame = terminal_frame(page)
+    frame.evaluate('() => { window.__viewStop = true }')
+    return frame.evaluate('() => window.__view')
 
 
-def judge(snaps, who, before_chart=True):
-    """KS-33: from the first snapshot the page shows (rights-pending off), no rights-dependent value changes; with
-    `before_chart`, that first one comes before the chart is drawn. Returns the values shown."""
-    shown = [s for s in snaps if not s['pending']]
-    assert shown, f'{who}: the page never left rights-pending: {snaps[-3:]}'
-    first = shown[0]
-    for s in shown[1:]:
-        changed = {k: (first[k], s[k]) for k in KEYS + CHROME if s[k] != first[k]}
-        assert not changed, f'{who}: drawn, then changed at {s["t"]} ms (first shown at {first["t"]} ms): {changed}'
-    assert first['sym'] not in ('', 'hidden'), f'{who}: shown without its ticker: {first}'
-    if before_chart:
-        assert not first['chart'], f'{who}: what the principal holds was drawn only with the chart: {first}'
-    pending = [s for s in snaps if s['pending']]
-    assert all(s['sym'] == 'hidden' and s['stats'] == s['broker'] == s['flow'] == 'hidden' for s in pending), \
-        f'{who}: a rights-dependent part drawn while pending: {[s for s in pending if s["stats"] != "hidden"][:2]}'
+def judge(view, who):
+    """KS-33: nothing but the ring before the page is shown; shown complete; nothing changes after. Returns the state."""
+    assert view['first'], f'{who}: the page was never shown (html.view-pending stayed)'
+    assert view['frames'], f'{who}: the page was never pending: it was drawn from its first frame'
+    assert not view['early'], f'{who}: seen before the page was ready: {view["early"]}'
+    assert view['ring'], f'{who}: no loading ring while the page was pending'
+    first = view['first']['state']
+    assert first['chart'] and first['sym'] not in ('', 'hidden'), f'{who}: shown before it was complete: {first}'
+    assert not view['changes'], f'{who}: shown, then changed (ms after it was shown, how many, which): {view["changes"]}'
     return first
 
+
+def signed_in(chromium, live, name, paid=False):
+    """A page signed in as a new account of the default plan (Free) or Paid, made in the database (no registration
+    limit) and signed in through the page."""
+    (paid_user(live.store, name) if paid else make_user(live.store, name, name + '-password'))
+    page = watched(chromium)
+    sign_in(page, live, name, name + '-password')
+    signed_in_workspace(page)
+    return page
+
+
+def keep(page, values):
+    """settings kept as the Terminal writes them, then the page opened again on them"""
+    page.evaluate("v => Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x))", {'ml.symbol': 'BBRI', **values})
+    page.reads.clear()
+    page.reload()
+
+
+def broker_rows(ticker):
+    """made-up broker rows of the last 60 sessions, big enough to give the broker average a price of its own"""
+    days = [r[0] for r in price_rows()[-60:]]
+    doc = {'schema_version': 1, 'dataset': 'broker', 'ticker': ticker, 'year': 2026, 'columns': ['d', 'b', 'i', 'm', 'bv', 'sv', 'bl', 'sl']}
+    rows = [(d, b, 'D' if b == 'YP' else 'F', 'RG', 4_000_000_000 + k * 9_000_000, 1_000_000_000, 10_000 + k, 2_000) for k, d in enumerate(days) for b in ('YP', 'CC')]
+    return {**doc, **{c: [r[i] for r in rows] for i, c in enumerate(doc['columns'])}}
+
+
+def event_rows(ticker):
+    days = [r[0] for r in price_rows()[-40::13]]
+    return {'schema_version': 1, 'dataset': 'events', 'ticker': ticker, 'columns': ['d', 'family', 'type', 'title'], 'd': days,
+            'family': ['CORPORATE_ACTION'] * len(days), 'type': ['DIVIDEND'] * len(days), 'title': ['Dividend'] * len(days)}
+
+
+# ---- who is looking (M821) -------------------------------------------------------------------------------------------
 
 def test_a_visitor_sees_bbca_with_broker_data_locked_from_the_first_paint(live, chromium):
     page = watched(chromium)
@@ -163,8 +299,7 @@ def test_a_visitor_sees_bbca_with_broker_data_locked_from_the_first_paint(live, 
     assert page.reads == [], f'the frame read the session itself: {page.reads}'
     # ERRORS M829: every note of the chart (here the history window of the visitor's plan) is a line of the one stack,
     # so a second note (the hourly or the 10-minute badge, an intraday note) is drawn under it, never over it
-    frame = next(f for f in page.frames if '/terminal-app/' in f.url)
-    notes = frame.evaluate('''() => {
+    notes = terminal_frame(page).evaluate('''() => {
       const box = el => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width && b.height) };
       const all = [...document.querySelectorAll('.tf-note')];
       const over = [];
@@ -183,16 +318,6 @@ def test_a_visitor_with_another_accounts_panels_kept_open_never_sees_the_broker_
     assert page.reads == [], page.reads
 
 
-def signed_in(chromium, live, name, paid=False):
-    """A page signed in as a new account of the default plan (Free) or Paid, made in the database (no registration
-    limit) and signed in through the page."""
-    (paid_user(live.store, name) if paid else make_user(live.store, name, name + '-password'))
-    page = watched(chromium)
-    sign_in(page, live, name, name + '-password')
-    signed_in_workspace(page)
-    return page
-
-
 def test_a_free_account_from_its_first_paint(live, chromium):
     page = signed_in(chromium, live, 'free_m821')
     page.reads.clear()
@@ -208,10 +333,136 @@ def test_a_paid_account_from_its_first_paint(live, chromium, kept):
         page.evaluate("t => localStorage.setItem('ml.symbol', t)", kept)
     page.reads.clear()
     page.reload()
-    # fresh: the page's default ticker (MAPI) is not published by the fake, so nothing is drawn before the chart (no
-    # /bundle answer to draw from) and the chart draws the first published ticker: drawn once, never changed
-    first = judge(recorded(page, f'paid {kept}'), f'paid {kept}', before_chart=bool(kept))
+    first = judge(recorded(page, f'paid {kept}'), f'paid {kept}')
     assert not first['lockedBroker'] and first['flow'] == 'open' and first['broker'] in ('folded', 'open'), first
     if kept:
         assert first['sym'] == kept, first
     assert page.reads == [], f'the frame read the session itself: {page.reads}'
+
+
+# ---- what is kept (M1007, M1042) -------------------------------------------------------------------------------------
+
+def kept_settings():
+    """the settings the Terminal keeps in localStorage, from the storage registry's own lines"""
+    rows = re.findall(r"^\s*\{ key:'([^']+)', match:'(exact|prefix)', area:'local', .*?where:'(Terminal[^']*)'", (ROOT / 'shared' / 'edge-session.ts').read_text(), re.M)
+    return [(key, match) for key, match, _ in rows if key.startswith(('ml.', 'mc.'))]
+
+
+def test_every_kept_setting_of_the_terminal_is_opened():
+    kept = kept_settings()
+    assert len(kept) > 30, 'the registry was not read: its lines changed'
+    seeded = {k for keys, _ in STATES.values() for k in keys}
+    lost = [key for key, match in kept if key not in NO_VIEW and not any(s == key if match == 'exact' else s.startswith(key) for s in seeded)]
+    assert not lost, ('a setting the Terminal keeps (shared/edge-session.ts STORAGE) is in no state of STATES: add it with a value that '
+                      f'changes the page, or to NO_VIEW with the reason it decides nothing of the first view: {lost}')
+    known = {key for key, _ in kept}
+    assert not [k for k in NO_VIEW if k not in known], 'NO_VIEW names a setting the registry does not hold'
+
+
+@pytest.mark.parametrize('state', list(STATES))
+def test_the_page_opens_as_it_was_left(live, chromium, state):
+    keys, expected = STATES[state]
+    page = signed_in(chromium, live, 'kept_' + re.sub(r'\W+', '_', state.lower())[:16].strip('_'), paid=True)
+    keep(page, keys)
+    first = judge(recorded(page, state), state)
+    assert {k: first[k] for k in expected} == expected, f'{state}: {first}'
+
+
+@pytest.mark.parametrize('panel', ['alerts', 'watchlist'])
+def test_the_last_right_panel_is_there_from_the_first_paint(live, chromium, panel):
+    page = signed_in(chromium, live, f'panel_{panel}', paid=True)
+    status = page.evaluate('''async panel => (await fetch('/api/v1/alerts/settings', { method: 'PUT', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'X-CSRF-Token': Edge.auth.csrf_token }, body: JSON.stringify({ panel }) })).status''', panel)
+    assert status == 200, status
+    keep(page, {'ml.broker.collapsed': '0'})
+    first = judge(recorded(page, panel), panel)
+    assert first['view'] == panel and first['broker'] == 'open', first
+
+
+def test_what_arrives_late_is_in_the_first_picture(live, chromium):
+    """the events' rail and a broker line on the chart, their files 0.25 s behind the price: the page waits for them (within
+    firstView.ts HOLD_MS), so the picture shown is the one that stays"""
+    live.terminal.extra = {'broker': broker_rows, 'events': event_rows}
+    page = signed_in(chromium, live, 'late_parts', paid=True)
+    live.terminal.slow = {'broker/': 0.25, 'events/': 0.25}
+    keep(page, {'ml.ind.v1': json.dumps(FLOW_LINE), 'ml.flow.collapsed': '0', 'ml.broker.collapsed': '1'})
+    first = judge(recorded(page, 'late parts'), 'late parts')
+    assert 'Net Buy' in first['legend'] or 'YP' in first['legend'], first['legend']
+    assert terminal_frame(page).evaluate("() => document.querySelectorAll('.ev-layer > *').length") > 0, 'no event is drawn: the test proves nothing'
+
+
+LAYOUT = 'lay_' + 'f1' * 16
+
+
+def test_a_saved_layout_opens_with_its_name_and_drawings(live, chromium):
+    """the open layout is the account's: its name on the Layout button and its drawings, each an answer that comes after the
+    price; the page as it is first seen holds both"""
+    page = signed_in(chromium, live, 'saved_layout', paid=True)
+    drawn = line('d1', 9000)
+    page.evaluate('''async ([id, line]) => {
+        const put = (path, body) => fetch('/api/v1/terminal/' + path, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json',
+            'X-CSRF-Token': Edge.auth.csrf_token }, body: JSON.stringify(body) }).then(async r => { if (!r.ok) throw new Error(path + ' ' + r.status + ' ' + await r.text()); return r.json() });
+        const state = { 'ml.tf': 'D', 'ml.chart.max': 'price' }, l = await put('layouts/' + id, { name: 'Swing plan', state, summary: 'D' });
+        await put(`drawings/BBRI/chart?layout=${id}`, { drawings: [line] });
+        localStorage.setItem('ml.layout.active', JSON.stringify({ id: l.layout_id, name: l.name, revision: l.revision }));
+        localStorage.setItem('ml.layout.base', JSON.stringify(Object.entries(state)));
+        localStorage.setItem('ml.layout.rebase', '1');
+    }''', [LAYOUT, drawn])
+    # opened as the Layout menu opens it: once it has settled nothing is an unsaved change; then a reload, as a person's
+    keep(page, {'ml.tf': 'D', 'ml.chart.max': 'price'})
+    page.wait_for_function("() => localStorage.getItem('ml.layout.rebase') === null", timeout=20000)
+    keep(page, {})
+    first = judge(recorded(page, 'saved layout'), 'saved layout')
+    assert first['layout'] == 'Swing plan', first
+    assert '"d1"' in terminal_frame(page).evaluate('() => window.marketLabDrawings.exportJSON()'), 'no drawing is there: the test proves nothing'
+
+
+def test_two_charts_are_arranged_from_the_first_paint(live, chromium):
+    """two charts beside each other: the page is seen with chart 1 in its half, its label and the line between them"""
+    page = signed_in(chromium, live, 'two_charts', paid=True)
+    keep(page, {'ml.grid': json.dumps({'a': '2h', 'active': 0, 'max': False, 'sync': {}, 'cells': {'1': {'s': 'TLKM'}}})})
+    judge(recorded(page, 'two charts'), 'two charts')
+    frame = terminal_frame(page)
+    assert frame.evaluate("() => document.querySelectorAll('.mc-line').length") == 1, 'one chart: the test proves nothing'
+
+
+def test_a_part_later_than_the_wait_does_not_keep_the_chart_back(live, chromium):
+    live.terminal.extra = {'broker': broker_rows, 'events': event_rows}
+    page = signed_in(chromium, live, 'too_late', paid=True)
+    live.terminal.slow = {'broker/': 4}
+    keep(page, {'ml.ind.v1': json.dumps(FLOW_LINE)})
+    page.wait_for_function("() => document.querySelector('iframe.terminal-frame')?.contentWindow?.__view?.first", timeout=15000)
+    frame = terminal_frame(page)
+    waited = frame.evaluate("() => { const m = n => performance.getEntriesByName(n).pop()?.startTime; return [m('terminal:chart drawn') ?? m('chart drawn'), m('terminal:view shown') ?? m('view shown')] }")
+    assert waited[0] and waited[1] and waited[1] - waited[0] < 1500, f'the chart waited for a slow answer: {waited}'
+
+
+def test_a_failed_load_says_so_and_offers_the_way_on(live, chromium):
+    page = signed_in(chromium, live, 'fails', paid=True)
+    live.terminal.gone = {'price/'}
+    keep(page, {'ml.chart.max': 'price'})
+    page.wait_for_timeout(200)
+    frame = None
+    for _ in range(100):
+        frame = next((f for f in page.frames if '/terminal-app/' in f.url), None)
+        if frame and frame.evaluate("() => !!document.querySelector('.st-tip[role=\"alert\"]')"):
+            break
+        page.wait_for_timeout(100)
+    seen = frame.evaluate('''() => { const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      return { message: [...document.querySelectorAll('.st-tip[role="alert"]')].filter(vis).map(e => e.textContent.trim()).join(' '), ring: vis(document.querySelector('.ml-boot')),
+        sym: vis(document.getElementById('symbolPill')) && document.getElementById('symText').textContent, tfs: vis(document.getElementById('timeframeGroup')),
+        flow: vis(document.getElementById('flowPanel')), broker: vis(document.getElementById('brokerPanel')) } }''')
+    assert seen['message'] and not seen['ring'], seen
+    assert seen['sym'] == 'BBRI' and seen['tfs'] and not seen['flow'] and not seen['broker'], seen
+
+
+# ---- the shell around it (M1042) -------------------------------------------------------------------------------------
+
+def test_the_shells_menu_and_tabs_kept_hidden_are_never_seen(live_tabs, chromium_tabs):
+    page = signed_in(chromium_tabs, live_tabs, 'shell_room', paid=True)
+    keep(page, {'ml.chart.max': 'price'})
+    judge(recorded(page, 'in tabs'), 'in tabs')
+    shell = page.evaluate('() => window.__shell')
+    assert page.evaluate("() => !!document.querySelector('.ws-strip') && document.documentElement.dataset.roomTabs === 'hidden'"), 'no tabs: the test proves nothing'
+    assert shell['seen'] == [], f'seen at a start on the Terminal, then hidden (ms): {shell["seen"]}'
+    assert len(shell['frame']) == 1, f'the Terminal\'s frame changed its box while it loaded: {shell["frame"]}'

@@ -12,6 +12,7 @@ import { fdCross, fdPct, mapLimit, mapPlot, mapReadout, quadrantTag, type MapGeo
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
+import { restTimers } from './firstView';
 import { lifeId, onEveryDispose } from './life';
 import { BROKER_COLORS, INV_PALETTE, brokerColor } from '../data/brokerColors';
 import { applySpot, bindLockEsc, lockByClick, lockKeys, lockOnly, lockSet, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
@@ -276,7 +277,7 @@ export function initBroker(ctx: Ctx) {
   if(live){
     /* EXEC-TERMINAL-LAG (user 2026-10-29: "slide cross hair di main chart ... sangat laggy"): redrawn once the chart stops
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
-    ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { clearTimeout(invTimer); invTimer = setTimeout(() => invFollow?.(), 120); if(ready) invAuto.moved() });
+    ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { restTimers.clear(invTimer); invTimer = restTimers.set(() => invFollow?.(), 120); if(ready) invAuto.moved() });
     followPointer(invAuto);                                         // EXEC-INV-AUTO: chosen again once the view has settled
     ctx.onCross(i => invOnCross?.(i === null ? null : String(ctx.dates[i])));
   }
@@ -329,7 +330,7 @@ export function initBroker(ctx: Ctx) {
     // the hidden Bandar section gets no ring: nothing would ever replace it
     ['bsBody','accBody','invBody', ...(M.hide.bandar ? [] : ['bdBody'])].forEach(id => { $(id).innerHTML = `<div class="rp-empty">${spin('Loading')}</div>` });
   }
-  setRightCollapsed(foldedAtStart('broker', !!M.later));          // ERRORS M821: main.ts paintRights's rule
+  setRightCollapsed(foldedAtStart('broker', !!M.later));          // ERRORS M821: main.ts drawRights's rule
   {
     const rz = $('rpResize');
     const setW = w => { rightW = clampR(w); applyRightW() };

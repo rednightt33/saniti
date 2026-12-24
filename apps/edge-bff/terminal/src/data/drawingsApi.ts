@@ -111,8 +111,11 @@ export const drawingScope = (() => {
 })();
 
 interface ServerSet { ticker: string; set_id: string; drawings: unknown[]; revision: number; layout_id?: string | null; inherited?: boolean }
+const listPath = (ticker: string, layout: string | null) => `?ticker=${encodeURIComponent(ticker)}${scoped(layout, '&')}`;
 export const drawingsApi = {
-  list: (ticker: string, layout: string | null = null) => call<{ sets: ServerSet[] }>('GET', `?ticker=${encodeURIComponent(ticker)}${scoped(layout, '&')}`),
+  /** the opening ticker's sets, asked before the chart is there (main.ts askEarly) */
+  prime: (ticker: string, layout: string | null) => { if (TICKER.test(ticker)) call.prime(listPath(ticker, layout)) },
+  list: (ticker: string, layout: string | null = null) => call<{ sets: ServerSet[] }>('GET', listPath(ticker, layout)),
   put: (ticker: string, setId: string, drawings: unknown[], revision?: number | null, layout: string | null = null) =>
     call<ServerSet>('PUT', `/${ticker}/${setId}${scoped(layout, '?')}`, { drawings, ...(revision ? { revision } : {}) }),
   remove: (ticker: string, setId: string, layout: string | null = null) => call<void>('DELETE', `/${ticker}/${setId}${scoped(layout, '?')}`)

@@ -11,7 +11,7 @@
    - Alerts: the account's alerts (this ticker or all) with their status, Edit, Pause / Resume, Delete; the Log of the last
      30 days with Mark all read; a red dot on the rail's icon while a firing is unread (decision: a dot, not a count). */
 import { alertsApi, expiredNow } from '../data/alertsApi';
-import type { Alert, AlertEvent } from '../data/alertsApi';
+import type { Alert, AlertEvent, AlertList } from '../data/alertsApi';
 import { watchlistApi, figuresOf } from '../data/watchlistApi';
 import type { StocksFile, WList } from '../data/watchlistApi';
 import { askName, confirmBox, say } from '../ui/dialogs';
@@ -21,6 +21,7 @@ import { cls, int, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
 import { followTab } from './tab';
+import { holdView } from './firstView';
 import { gridHooks } from './gridHooks';
 import { chartWith } from '../../../shared/alert-open';
 import { floatAt } from '../ui/floatPlace';
@@ -89,31 +90,21 @@ function railNav(): HTMLElement {
   }
   return rail;
 }
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
-    the folded "Broker activity" label, the Flow Timeline open and no Alert or Layout button, then the icon rail, the folded
-    Flow Timeline and the buttons once the chart was drawn): the rail is the same for every principal and ticker of the live
-    page, so it is drawn with the first paint (main.ts chromeFirst) and initRail takes it over when the page is built */
-export function railFirst(): void {
-  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace');
-  if (!aside || !ws || document.getElementById('rpRail')) return;
-  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = 'broker';
-  aside.appendChild(railNav());
-  document.dispatchEvent(new Event('edge-room-pins'));      // RF43: EDGE paints its pin
-}
+/** the panel shown last (the account's alert settings, `panel`, UD335 8A), once this page read or chose it: a page built again
+    in place opens on it at once and does not ask again */
+let last: View | null = null;
+const viewOf = (v: unknown): View | null => v === 'broker' || v === 'watchlist' || v === 'alerts' ? v : null;
 
 export function initRail(ctx: Ctx): void {
   const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
-  const pre = document.getElementById('rpRail');
-  if (!aside || !ws || !inner || pre?.dataset.live) return;   // this build's rail is there already
+  if (!aside || !ws || !inner || document.getElementById('rpRail')) return;   // this build's rail is there already
   const ticker = ctx.SYMBOL;
-  let view: View = 'broker';
+  let view: View = last ?? 'broker';
   aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
 
-  // the rail: the one drawn with the first paint (railFirst), else a new one
-  const rail = pre ?? railNav();
-  rail.dataset.live = '1';
+  const rail = railNav();
   rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
-  if (!pre) { aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins')) }   // RF43: EDGE paints its pin
+  aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins'));   // RF43: EDGE paints its pin
 
   // the two panels, each with its own head (Broker activity keeps its own)
   const panel = (v: 'watchlist' | 'alerts', body: string) => {
@@ -135,16 +126,15 @@ export function initRail(ctx: Ctx): void {
   });
   function choose(v: View, byUser: boolean) {
     if (byUser && v === view && !collapsed()) { (document.getElementById('rpCollapse') as HTMLElement | null)?.click(); paintRail(); return }
-    view = v; aside!.dataset.view = v;
+    view = last = v; aside!.dataset.view = v;
     if (collapsed()) (document.getElementById('rpExpand') as HTMLElement | null)?.click();
     paintRail();
     if (v !== 'watchlist') stopQuotes();
-    if (v === 'watchlist') loadWatchlist();
-    if (v === 'alerts') loadAlerts();
+    if (v === 'watchlist') holdView(loadWatchlist());     // the panel the page opens on is filled when it is first seen
+    if (v === 'alerts') holdView(loadAlerts());
     if (byUser) alertsApi.putSettings({ panel: v }).catch(() => {});      // remembered (8A); a plan without alerts keeps no memory
   }
   new MutationObserver(() => { paintRail(); if (collapsed()) stopQuotes() }).observe(ws, { attributes: true, attributeFilter: ['class'] });
-  alertsApi.settings().then(s => { const p = (s.settings as { panel?: View }).panel; if (p && p !== 'broker' && ['watchlist', 'alerts'].includes(p)) { view = p; aside.dataset.view = p; if (!collapsed()) choose(p, false) } paintRail() }, () => paintRail());
 
   /* ---- the panels' parts (TERMINAL_RIGHT_PANELS_MOCKUP.html sections 2 and 3, ERRORS M918): a head of +, ⋯ and », a
      control row of small fields ("List Mining ▾", "Show All ▾", a search), menus placed by the Terminal's one rule
@@ -338,9 +328,9 @@ export function initRail(ctx: Ctx): void {
     tip.textContent = unread ? `Alerts · ${unread} new in Log` : 'Alerts';
     (al.querySelector('.al-unread') as HTMLElement).textContent = unread ? String(unread) : '';
   };
-  async function loadAlerts() {
+  async function loadAlerts(read?: AlertList | null) {        // `read`: the list app/alerts.ts has just read, no second request
     try {
-      const r = await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
+      const r = read ?? await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
       if (view === 'alerts' && tab === 'log') { const g = await alertsApi.log(30); events = g.events; logTotal = g.total ?? g.events.length }
       else if (unread !== was) events = [];       // ERRORS R-01: the Log is read again when it opens (the count changed)
     } catch (e: any) {
@@ -458,7 +448,11 @@ export function initRail(ctx: Ctx): void {
   /* EXEC-ALERT-LAYOUTS L1: the Terminal's own changes of the alerts (one made or edited in the dialog, one following its
      indicator's new settings, those deleted with an indicator) read again here at once, not at the next minute's look */
   let changed = 0;
-  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts() }, 300) });
-  loadAlerts();
+  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts(ctx.alerts?.answer()) }, 300) });
+  holdView(loadAlerts());
   paintRail();
+  /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1042: it opened on Broker activity and turned) */
+  const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail() };
+  if (last) open(last);
+  else holdView(alertsApi.settings().then(s => { if (!last) open(viewOf((s.settings as { panel?: unknown }).panel) ?? 'broker') }, () => {}));
 }

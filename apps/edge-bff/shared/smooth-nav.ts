@@ -79,6 +79,9 @@ export interface NavOptions {
   /** a chart with drawings (EXEC-REFINE-23DEC D13, UD537): Ctrl or Cmd + drag hands its box (client px) to the page, which
       selects the drawings in it, and Shift + drag is the box zoom. Without it Ctrl or Cmd + drag is the box zoom */
   pickBox?: (r: { left: number; top: number; right: number; bottom: number }) => void;
+  /** true while nobody sees the chart (a page still loading, ERRORS M1042): an auto-fitted price axis takes its new range at
+      once, so a fit made just before the page is shown does not glide on the screen */
+  still?: () => boolean;
 }
 
 export interface Nav { goTo(r: Range): void; reset(): void; fitPrices(): void; destroy(): void }
@@ -220,7 +223,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
       if (!r || !r.priceRange) { s.tgt = null; s.sm = null; return r }
       const t = { min: r.priceRange.minValue, max: r.priceRange.maxValue };
       s.tgt = t;
-      if (!s.sm || !Number.isFinite(s.sm.min) || !Number.isFinite(s.sm.max)) s.sm = { ...t };
+      if (!s.sm || !Number.isFinite(s.sm.min) || !Number.isFinite(s.sm.max) || opt.still?.()) s.sm = { ...t };
       if (s.sm.min !== t.min || s.sm.max !== t.max) kick();
       return { ...r, priceRange: { minValue: s.sm.min, maxValue: s.sm.max } };
     };

@@ -1968,13 +1968,17 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 @media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-/* ERRORS M821: until the page knows what this person holds (main.ts paintRights, at the ticker's /bundle answer), nothing
-   that depends on it is drawn: no side column, Flow Timeline or ticker, and the controls a plan decides keep their place
-   unseen; the chart's column holds the loading ring alone (the same columns as chart-max) */
-body.rights-pending .workspace{grid-template-columns:minmax(0,1fr) !important}
-body.rights-pending .workspace > .side,body.rights-pending .workspace > .side-resize,body.rights-pending #statsPanel,body.rights-pending #brokerPanel,body.rights-pending #flowPanel,body.rights-pending .flow-grip{display:none !important}
-body.rights-pending .main-col,html.fit body.rights-pending .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-body.rights-pending #symbolPill,body.rights-pending #toggleAddPanel,body.rights-pending #timeframeGroup,body.rights-pending #styleGroup,body.rights-pending #indBtn,body.rights-pending #evBtn,body.rights-pending #rpDrawerBtn,body.rights-pending #modeGroup,body.rights-pending #seriesTabs{visibility:hidden}
+/* ERRORS M1042 (after M821 and M1007; app/firstView.ts): until the page is complete as the person left it, only the loading ring
+   and a failure's message show. Everything else is there, at its real size, unseen (never display:none: the parts are built on
+   their real sizes), and takes its final state without a transition that would still run when the page is shown. The other
+   charts of a multi-chart Terminal stand on <html> (app/grid) and show with the main one. */
+html.view-pending body > *,html.view-pending .mc-frames,html.view-pending .mc-ov{visibility:hidden}
+html.view-pending *,html.view-pending *::before,html.view-pending *::after{transition:none !important}
+html.view-pending .ml-boot,html.view-pending .st-tip[role="alert"]{visibility:visible}
+/* the first load failed (main.ts failed): its message, the ticker and the timeframes, which may still load; the other charts */
+html.view-failed #symbolPill,html.view-failed #timeframeGroup,html.view-failed .mc-frames,html.view-failed .mc-ov{visibility:visible}
+/* the ring stands where EDGE's own ring stood while the page itself was loading (static/index.html .frame-boot) */
+.ml-first{position:fixed}
 /* user 2026-11-08: a box over the whole Terminal page (placeBox keeps it in the window). EXEC-TERMINAL-REFINE R6: under the
    floating windows (z 50-59) and their dim (49), so an open window is never covered by a box (FL51's and FL52's z 60 drew them
    over the Broker inventory window and its chart) and the box is dimmed with the page behind it; above the page's own layers */

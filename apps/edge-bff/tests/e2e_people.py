@@ -123,6 +123,9 @@ class FakeTerminalApi:
                       'sector': {}, 'corp_actions': {}, 'broker_pnl': {}, 'leaderboard': {}}
         self.refuse, self.locked, self.tickers = {}, set(), None
         self.apply_header, self.cuts = False, {}
+        # ERRORS M1042 (tests/test_rights_first_paint_browser.py): `extra`, a dataset's document of a ticker (broker rows,
+        # events), served as a file; `slow`, seconds by the start of an object's key; `gone`, starts of keys answered 404
+        self.extra, self.slow, self.gone = {}, {}, set()
         fake = self
 
         def capabilities(headers):
@@ -234,6 +237,13 @@ class FakeTerminalApi:
                                 # and the window, as terminal-api answers it (main.py bundle: out[name]['cut'])
                                 window = terminal_api('entitlements').window_after(rows[-1][0], caps.history_days)
                                 out[d]['cut'] = {'history_days': caps.history_days, 'after': window.isoformat()}
+                        elif d in fake.extra:
+                            doc = fake.extra[d](ticker)
+                            b = gz(doc)
+                            fake.objects[f'{d}/{ticker}'] = b
+                            out[d] = {'data_through': max(doc['d']), 'first_year': 2026,
+                                      'files': [{'year': 2026, 'url': f'{BUCKET}/{d}/{ticker}', 'sha256': sha(b), 'bytes': len(b),
+                                                 'rows': len(doc['d'])}]}
                         else:
                             out[d] = {'files': [], 'data_through': None}
                     tf = body.get('timeframe')
@@ -279,7 +289,8 @@ class FakeTerminalApi:
 
             def do_GET(self):
                 key = self.path.split('?')[0].lstrip('/')
-                body = fake.objects.get(key)
+                body = None if any(key.startswith(g) for g in fake.gone) else fake.objects.get(key)
+                time.sleep(next((v for k, v in fake.slow.items() if key.startswith(k)), 0))
                 with fake.lock:
                     fake.downloads.append(key)
                 self.send_response(200 if body is not None else 404)

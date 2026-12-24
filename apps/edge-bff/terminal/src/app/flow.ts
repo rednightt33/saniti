@@ -16,6 +16,7 @@ import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
+import { beforeView, nextFrame, restTimers } from './firstView';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
 const candleChange = (ohlc: { close: number }[], i: number, decimals: number) => {
   const c = i > 0 && i < ohlc.length ? changeText(ohlc[i - 1]?.close, ohlc[i]?.close, decimals) : null;
@@ -373,10 +374,10 @@ export function initFlow(ctx: Ctx) {
   ctx.drawFlowCum = drawCum;                                 // the Flow Timeline opened (finishFlow setCollapsed)
   if(cumFrom === 'view') document.querySelector('.pill-toggle')?.setAttribute('title', 'Cumulative from the first candle visible on the chart (show or hide)');
   const life = lifeId();
-  let cumRest = 0;
+  let cumRest: unknown = 0;
   if(LIVE) chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
-    clearTimeout(cumRest);
-    cumRest = window.setTimeout(() => { if(life !== lifeId()) return; if(cumFrom === 'view') { computeCum(); showTip(ctx.lastTipIdx) } flowSummary() }, VIEW_REST_MS);
+    restTimers.clear(cumRest);
+    cumRest = restTimers.set(() => { if(life !== lifeId()) return; if(cumFrom === 'view') { computeCum(); showTip(ctx.lastTipIdx) } flowSummary() }, VIEW_REST_MS);
   });
 
   /* ---- hover read-out ---- */
@@ -809,12 +810,17 @@ export function finishFlow(ctx: Ctx, flow: ReturnType<typeof initFlow>) {
 
   recomputeFlow();
   pushRange(chart, flowChart);
-  setTimeout(() => { pushRange(chart, flowChart); syncAxisWidths(); syncAxisWidths() }, 60);
+  const settle = () => { pushRange(chart, flowChart); syncAxisWidths(); syncAxisWidths() };
   // The shared axis width only ever grew, so a one-off wide label left a big empty gutter on the right.
   // Re-measure the right axis from its real labels once, so the gutter fits the text.
-  setTimeout(() => {
+  const built = lifeId(), gone = () => built !== lifeId();       // the page built again meanwhile: these charts are gone
+  const refit = async () => {
+    if(gone()) return;
     axisW.right = 0; const o = { rightPriceScale:{ minimumWidth:0 } };
     [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])].forEach(c => c.applyOptions(o));
-    requestAnimationFrame(() => { syncAxisWidths(); requestAnimationFrame(syncAxisWidths) });
-  }, 200);
+    await nextFrame(); if(!gone()) syncAxisWidths(); await nextFrame(); if(!gone()) syncAxisWidths();
+  };
+  /* ERRORS M1042: before the page is shown (app/firstView.ts), so the time axis is not a few pixels narrower a moment after;
+     a build in place, on the screen already, does both at the times it always did */
+  if(!beforeView(() => { settle(); return refit() })) { setTimeout(settle, 60); setTimeout(refit, 200) }
 }

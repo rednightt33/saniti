@@ -23,10 +23,8 @@ export const fullValue = (v: string | null) => v && v[0] === '1' ? { mine:mineFr
 const ICON_IN = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg>';
 const ICON_OUT = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/></svg>';
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the button drawn with the page's first paint (main.ts chromeFirst),
-    as Full screen kept in this browser (FULL_KEY) will show it, so the toolbar does not grow it once the chart is drawn;
-    initFullscreen takes it over */
-export function fullButtonFirst(): void {
+/** the toolbar's button, as Full screen kept in this browser (FULL_KEY) will show it */
+function fullButton(): void {
   const search = $('symSearch') as HTMLElement | null;
   if (!search || document.getElementById('fullBtn')) return;
   const btn = document.createElement('button');
@@ -37,7 +35,7 @@ export function fullButtonFirst(): void {
 }
 
 export function initFullscreen() {
-  fullButtonFirst();
+  fullButton();
   const btn = document.getElementById('fullBtn') as HTMLButtonElement | null;
   if (!btn || btn.getAttribute('data-live')) return;        // this build's button is there already
   btn.setAttribute('data-live', '1');

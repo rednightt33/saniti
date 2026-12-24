@@ -22,7 +22,6 @@ gridHooks.boot = () => {
   grid = startGrid();
   gridHooks.layoutGrid = grid.layout;                         // step 1.5: a saved layout holds the grid (app/layouts.ts)
 };
-gridHooks.chrome = () => { if (!CELL) grid?.chrome() };
 gridHooks.life = (ctx: Ctx) => {
   (window as any).__mcChart = { ctx };                      // the grid's bridge to this chart (sync, the toolbar's state)
   if (CELL) {                                               // a chart frame names its ticker and timeframe in its legend

@@ -10,9 +10,10 @@ import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
 import { onDispose } from './life';
+import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { ACTIVE_KEY, activeLayoutId } from './layouts';
+import { openLayoutId } from './layouts';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
@@ -151,16 +152,6 @@ export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): v
   };
 }
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the drawing tools' column at the chart's left, drawn empty with the
-    page's first paint (main.ts chromeFirst) so it does not appear once the chart is drawn; initDrawings puts its tools in its
-    place. The same class, so the same rules (its width, its line, hidden where the tools are hidden) */
-export function drawBarFirst(): void {
-  const wrap = document.getElementById('chart')?.parentElement;
-  if (!wrap || wrap.querySelector('.dr-bar')) return;
-  const b = document.createElement('div'); b.className = 'dr-bar dr-first'; b.setAttribute('aria-hidden', 'true');
-  wrap.appendChild(b);
-}
-
 export function initDrawings(ctx: Ctx) {
   const { chart, candle, container, SYMBOL, dates, Hist, volCtl, Ind } = ctx;
   const LibAny = Lib as any;
@@ -188,7 +179,7 @@ export function initDrawings(ctx: Ctx) {
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
   const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
   drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : activeLayoutId(store.get(ACTIVE_KEY)));
+    : openLayoutId());
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
      the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
@@ -204,7 +195,9 @@ export function initDrawings(ctx: Ctx) {
     : key.startsWith('pane.') ? [key.split('.')[1], 'pane_' + key.split('.')[2]] : [key, 'chart'];
   const repo = {
     key: (symbol: string) => localKey(drawingScope.layout(), symbol),
-    load: async (symbol: string) => {
+    /** a set as the chart shows it; the first view waits for the sets it opens with (ERRORS M1042) */
+    load: (symbol: string) => { const p = repo.read(symbol); holdView(p); return p },
+    read: async (symbol: string) => {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
       const json = acct ? await acct.load(...where(symbol), repo.key(symbol)) : keep.get(repo.key(symbol)) || '[]';
@@ -378,12 +371,12 @@ export function initDrawings(ctx: Ctx) {
   const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
   /* EXEC-ALERT-LAYOUTS L4: the price scale settles after the view moved (its autoscale, a glide of smoothNav), and no event says
      so: the marks are placed once more after the moves end, so a mark stays on its line */
-  let settleT: ReturnType<typeof setTimeout> | undefined;
-  const marksOnRange = () => { queueMarks(); clearTimeout(settleT); settleT = setTimeout(queueMarks, 350) };
+  let settleT: unknown;
+  const marksOnRange = () => { queueMarks(); restTimers.clear(settleT); settleT = restTimers.set(queueMarks, 350) };
   if(ctx.alerts) {
     ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
     chart.timeScale().subscribeVisibleLogicalRangeChange(marksOnRange);
-    onDispose(() => { cancelAnimationFrame(marksFrame); clearTimeout(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
+    onDispose(() => { cancelAnimationFrame(marksFrame); restTimers.clear(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
   }
   /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
   const valueNow = (d: any, level?: number): number | null => {
@@ -503,7 +496,6 @@ export function initDrawings(ctx: Ctx) {
     };
     setFilters(store.get(FKEY) !== '0', false);
   }
-  wrap.querySelector('.dr-bar.dr-first')?.remove();          // RF45: the column drawn with the first paint (drawBarFirst)
   wrap.appendChild(bar);
 
   function syncTool(kind: string | null) {

@@ -31,11 +31,15 @@ export interface AlertEvent {
   event_id: number; alert_id: string; alert_name: string; ticker: string; timeframe: string; fired_at: string;
   bar_time: string | null; data_date: string | null; late: boolean; message: string; sent: Record<string, string>; read_at: string | null;
 }
+/** the account's alerts, as its one list answers them */
+export interface AlertList { alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }
 export interface Limits { alerts: number; line_alerts?: number; emails_day: number | null; conditions: number; plan_limited?: boolean }
 
 const call = savedClient('/api/v1/alerts', 'alert');
 export const alertsApi = {
-  list: (ticker?: string) => call<{ alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
+  /** the opening page's reads, asked before the chart is there (main.ts askEarly) */
+  prime: () => { call.prime(''); call.prime('/settings') },
+  list: (ticker?: string) => call<AlertList>('GET', ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''),
   create: (body: AlertBody) => call<Alert>('POST', '', body),
   get: (id: string) => call<Alert>('GET', `/${id}`),
   patch: (id: string, change: Partial<AlertBody> & { status?: 'active' | 'paused' }, revision: number) => call<Alert>('PATCH', `/${id}`, { ...change, revision }),

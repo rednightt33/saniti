@@ -588,9 +588,6 @@ export function startGrid() {
   };
 
   return {
-    /** RF45 (ERRORS M1007): with the page's first paint, the arrangement button beside the Layout button drawn then (main.ts
-        chromeFirst), so the toolbar does not grow it once the chart is drawn */
-    chrome() { ensureButton() },
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();
       /* RF19: chart 1 as built is the lead (a ticker or timeframe it was asked for and has not taken yet stays the lead) */

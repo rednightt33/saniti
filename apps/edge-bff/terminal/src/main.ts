@@ -30,7 +30,7 @@ import * as L from 'lightweight-charts';
 import IND_REG from './data/indRegistry.json';
 import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
-import type { MarketData, Point, Rights } from './data/types';
+import type { Known, MarketData, Point } from './data/types';
 import type { Ctx } from './app/context';
 import { $, brokerEnd, chartNote, foldedAtStart, logoSlot, setCountries, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
@@ -41,29 +41,32 @@ import { initAxis } from './app/axis';
 import { initPicker } from './app/picker';
 import { finishFlow, initFlow } from './app/flow';
 import { initEvents } from './app/events';
-import { drawBarFirst, initDrawings } from './app/drawings';
-import { alertButtonFirst, initAlerts } from './app/alerts';
-import { initRail, railFirst } from './app/rail';
+import { initDrawings } from './app/drawings';
+import { initAlerts } from './app/alerts';
+import { initRail } from './app/rail';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
 import { initSelect } from './ui/select';
 import { initBroker } from './app/broker';
 import { initRangeSelect } from './app/rangeSelect';
 import { initReorder } from './ui/reorder';
-import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
+import { initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { alertLayoutFirst, initLayouts, layoutAgainFirst, layoutButtonFirst } from './app/layouts';
+import { alertLayoutFirst, initLayouts, layoutAgainFirst, openLayoutId } from './app/layouts';
+import { alertsApi } from './data/alertsApi';
+import { drawingsApi } from './data/drawingsApi';
+import { edge } from '../../shared/edge-session';
+import { holdView, settleView, showView } from './app/firstView';
 import { fitToolbar } from './app/toolbarFit';
-import { quoteOf, symbolNow, tellTab } from './app/tab';
+import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
 import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
-import { PIN_KEY, startsFolded } from './data/flowFold';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
 import { densePriceAxes } from './ui/priceAxis';
@@ -81,6 +84,7 @@ let liveCtx: Ctx | null = null;
 /* what <html> says about where the page is opened, carried over a switch (life.ts restorePage): a reload learns it again
    at its load, from ?in=edge (boot) or from EDGE's hello sent at the frame's load event (stats.ts); a switch has no load */
 const EMBEDDING = ['edge-rail','ml-cell'];   // ml-cell: a chart frame of a multi-chart Terminal (app/gridHooks.ts)
+let known = false;                                         // the ticker the person holds is on the page (tickerKnown)
 let switching = 0;                                         // the newest timeframe click (an older one's data is dropped)
 let pendingTf: string | null = null;                       // the timeframe whose data is loading
 /* EXEC-INTRADAY-FEATURES C3 (user 2026-11-01): the intraday timeframes before D, W and M, those the ticker's /bundle
@@ -96,7 +100,7 @@ function paintTimeframes(tf: Timeframe, offered: string[], have?: string[]) {
 }
 /* the buttons: every intraday timeframe seen so far (remembered for the next load), the ticker's own enabled and the
    others off with their tooltip (ERRORS M326 F4: the same list was passed twice, so none was ever off); one rule for the
-   first paint (paintRights) and the built page (finish) */
+   buttons before the data (tickerKnown) and the built page (finish) */
 function offeredWith(have: string[]): string[] {
   let seen: string[] = [];
   try { seen = JSON.parse(store.get('ml.tfs') || '[]') } catch (_) {}
@@ -166,13 +170,8 @@ export const LOCKED_DATA: Record<string, LockedItem> = {
   events:{ kind:'feature', id:'terminal.dataset:events', name:'Corporate actions' },
   intraday:{ kind:'feature', id:'terminal.dataset:intraday', name:'Intraday charts' }
 };
-/* ERRORS M821: drawn once a life (paintRights may draw it before the chart, start draws it again): what is drawn is noted
-   on <body> (data-locks-drawn), which a rebuild in place puts back as shipped (life.ts restorePage), so a new life draws
-   it again on its new nodes */
 function lockedPage(lockedData: readonly string[]) {
-  const drawn = new Set((document.body.dataset.locksDrawn || '').split(' ').filter(Boolean));
-  const locked = new Set(lockedData.filter(n => !drawn.has(n)));
-  document.body.dataset.locksDrawn = [...drawn, ...locked].join(' ');
+  const locked = new Set(lockedData);
   if (locked.has('broker')) {
     document.body.classList.add('locked-broker'); $('workspace').classList.remove('has-right');
     const title = $('flowHead')?.querySelector('.flow-title');
@@ -230,7 +229,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)
   M.logosLater?.then(setLogos, () => { document.querySelector('#symbolPill .tk-wait')?.remove() });
   if (M.fixedIncome) bondPage(M);
-  paintRights(rightsOf(M));                                 // ERRORS M821: what the first paint drew, again (idempotent)
+  drawRights(M);                                            // ERRORS M821
   initChart(ctx);
   historyNote(M);
   initStats(ctx);
@@ -270,6 +269,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (M.mode === 'live' && M.live) initLive(ctx, liveRebuild);
   gridHooks.life?.(ctx);                                     // EXEC-TERMINAL-MULTICHART: before the bar is fitted (its button is on it)
   fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
+  if (M.mode !== 'live') showView();                         // the fixture has everything already (app/firstView.ts)
   /* EXEC-INTRADAY-FEATURES C4 put a "Daily" badge after the panel's title on an intraday chart; EXEC-REFINE-17DEC RF23 (the
      user 2026-12-17: "hilangkan tulisan tersebut. Tapi tetap ensure alignment") removed it: it fell to a line of its own
      and pushed the head off the toolbar's band. The panel's figures still say they are daily in their own notes. */
@@ -291,7 +291,7 @@ function later(ctx: Ctx, M: MarketData) {
     try { run() } catch (e) { console.error(`Broker data: ${name} could not be drawn`, e); onFail?.() }
   };
   /* F5: the recent years first (Flow and Broker activity), then the whole history replaces them in the Flow Timeline */
-  M.later.broker.then(b => {
+  const recent = M.later.broker.then(b => {
     if (gone()) return;
     ctx.flowRows = b.flow;                                 // EXEC-TERMINAL-FLOW-IND: read by the Flow indicators on setFlowData
     step('Flow Timeline', () => ctx.setFlowData(b.combos, b.flowFrom, true, b.flowTo));
@@ -306,6 +306,7 @@ function later(ctx: Ctx, M: MarketData) {
         step('Broker activity', () => ctx.setBrokerPanelData(all.broker), () => ctx.brokerPanelFailed?.());
     }, () => { if (!gone()) failed() });
   }, () => { if (gone()) return; step('Flow Timeline', () => ctx.setFlowData([], ctx.N)); failed() });
+  if (ctx.Ind.waitsForBroker?.()) holdView(recent);            // ERRORS M1042: the broker average that rescales the prices
 }
 
 /* a message on the chart, in the reference's own panel style: the loading notice, or a load failure (role alert) */
@@ -343,88 +344,70 @@ function boot() {
     start(M, M.rawSeries);
     return;
   }
-  const loading = prepare(stored);
-  chromeFirst();
+  prepare();
   mark('page script');
   const open = () => {
     const tf = timeframeButtons();
-    liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
-      e => { loading.remove();
-        fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
+    liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, { asked:askEarly, known:tickerKnown }).then(finish,
+      e => failed(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.'));
   };
-  // UD538 A: the open layout read again when another device changed its chart's settings since (app/layouts.ts)
-  const again = inCell() ? null : layoutAgainFirst();
-  // EXEC-REFINE-23DEC D17: opened for an alert in another layout, the page starts on that layout (app/layouts.ts)
-  const first = again || inCell() ? null : alertLayoutFirst(stored);
-  if (again) again.then(open);
-  else if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
+  /* before anything is loaded: the open layout read again when another device changed its chart's settings since (UD538 A),
+     or the layout of the alert the page was opened for (EXEC-REFINE-23DEC D17); app/layouts.ts */
+  const first = inCell() ? null : layoutAgainFirst() ?? alertLayoutFirst(stored);
+  if (first) first.then(open); else open();
 }
 
-/* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is
-   loading, instead of the reference's empty page with its sample texts. ERRORS M821 (the user 2026-12-17, two
-   screenshots: "MAPI" with the Flow Timeline and Broker activity, then BBCA with broker data locked): nothing that
-   depends on who is looking is drawn before the page knows it. <body class="rights-pending"> (index.html) hides the
-   side panels, the Flow Timeline, the ticker and the controls a plan decides (terminal.css), the ring names no ticker,
-   and paintRights draws them once the ticker's /bundle answered (the rights, the ticker and its timeframes). */
-function prepare(_stored: string | null): HTMLElement {
-  $('rpSub').textContent = '';
+/* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the page says it is loading.
+   ERRORS M1042 (the user 2026-12-24: "sekilas atau sekelibat akan terlihat page membuka seperti screenshot B"; after M821
+   and M1007): nothing else of the page shows until it is complete (app/firstView.ts, <html class="view-pending">). The ring
+   stands where EDGE's own ring stood and with its words (shared/workspace-tabs.ts drawLoad): an EDGE tab's address names its
+   ticker; opened alone, it names no ticker before the page knows the one the person holds (M821). */
+function prepare() {
   const loading = document.createElement('div');            // EXEC-TERMINAL-SPIN: a spinning ring, no box
-  loading.className = 'ml-boot ml-first'; loading.innerHTML = spin('Loading');
-  ($('chart')?.parentElement || document.body).appendChild(loading);
-  return loading;
+  const own = tabSymbol();
+  loading.className = 'ml-boot ml-first'; loading.innerHTML = spin(own ? `Loading ${own}` : 'Loading');
+  document.body.appendChild(loading);
 }
-
-/* ERRORS M821: what the person holds, drawn as soon as it is known and before the data (liveData calls it when the
-   ticker's /bundle answered: the ticker the rights chose, the data sets the server answered as locked, a bond, the
-   ticker's timeframes), and again by start from the built page's own data, so the two draw the same (idempotent):
-   the ticker, the locks (lockedPage), the side panels' folds (foldedAtStart, the panels' own rule) and the timeframe
-   buttons; then the page shows them (rights-pending off). */
-function rightsOf(M: MarketData): Rights {
-  return { symbol:M.symbol, bond:!!M.fixedIncome, locked:M.lockedData || [], brokerLater:!!M.later };
+/* ERRORS M1042: the account's parts of the first view (the ticker's drawings, the alerts and their settings), asked beside the
+   ticker's data instead of after the chart is built; the parts take the answers when they are made (data/layoutsApi.ts
+   prime). A visitor has none. Charts 2-4 learn their layout from the main page, so they ask when they are built */
+function askEarly(ticker: string) {
+  if (inCell()) return;
+  edge.session().then(() => {
+    if (edge.guest) return;
+    alertsApi.prime();
+    if (edge.can('terminal.drawings')) drawingsApi.prime(ticker, edge.can('terminal.layouts') ? openLayoutId() : null);
+  }, () => {});
 }
-function paintRights(r: Rights) {
-  const ws = $('workspace');
+/* the ticker's /bundle answered (data/live.ts, before any file is read): the ticker the person holds and its timeframes. The
+   ring names it, and the toolbar has both, so a load that fails afterwards still offers another timeframe (failed) */
+function tickerKnown(r: Known) {
+  known = true;
   $('symText').textContent = r.symbol;
-  if (liveChrome) { logoFirst(r.symbol); flowFoldFirst() }   // RF45
-  const ring = document.querySelector<HTMLElement>('.ml-first');
-  if (ring) ring.innerHTML = spin(`Loading ${r.symbol}`);
-  if (r.bond) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
-  lockedPage(r.locked);
-  ws.classList.toggle('left-collapsed', foldedAtStart('stats', r.brokerLater));
-  ws.classList.toggle('right-collapsed', foldedAtStart('broker', r.brokerLater));
-  if (r.timeframes) paintTimeframes(r.tf || 'D', offeredWith(r.timeframes), r.timeframes);
-  if (document.body.classList.contains('rights-pending')) {
-    // an open side panel shows the ring until its data is drawn (EXEC-TERMINAL-SPIN 1A)
-    if (!ws.classList.contains('left-collapsed')) $('distStats').innerHTML = `<div class="st-row">${spin('Loading')}</div>`;
-    if (!ws.classList.contains('right-collapsed') && ws.classList.contains('has-right')) $('bsBody').innerHTML = `<div class="rp-empty">${spin('Loading')}</div>`;
-    document.body.classList.remove('rights-pending');
-  }
+  if (r.bond) document.body.classList.add('fi-mode');        // no intraday buttons
+  paintTimeframes(r.tf, offeredWith(r.timeframes), r.timeframes);
+  const ring = document.querySelector<HTMLElement>('.ml-first'), words = spin(`Loading ${r.symbol}`);
+  if (ring && ring.innerHTML !== words) ring.innerHTML = words;
+}
+/* the first load failed: its message, and the ticker and the timeframes once they are known (terminal.css .view-failed) */
+function failed(message: string) {
+  document.querySelector('.ml-first')?.remove();
+  if (known) document.documentElement.classList.add('view-failed');
+  fail(message);
 }
 
-/* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: "A adalah pertama kali
-   terminal dibuka / abis refresh, B setelahnya after x miliseconds"): the parts of the live page that depend on this browser's
-   settings and not on the ticker's data are drawn with the first paint, as the built page draws them, instead of the shipped
-   markup's defaults until the chart is drawn (on a 15M or 5M ticker, seconds): the exchange label goes, the right edge is the
-   icon rail, the drawing tools' column is there, the toolbar holds the Alert, arrangement, Layout and Full screen buttons
-   and is fitted with them. paintRights adds the Flow Timeline's fold and the
-   ticker's logo once the ticker is known. Each part's own module draws it (one markup), and its init takes it over. */
-let liveChrome = false;
-function chromeFirst() {
-  liveChrome = true;
-  document.querySelector('#symbolPill .exchange')?.remove();
-  railFirst();
-  drawBarFirst();
-  alertButtonFirst();
-  fullButtonFirst();
-  if (!inCell()) { layoutButtonFirst(); gridHooks.chrome?.() }
-  fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // the labels the bar can hold with every button on it
+/* ERRORS M821: what the person holds, drawn from the built page's data: the ticker, the locks (lockedPage), a bond's page
+   and the side panels' folds (foldedAtStart, the panels' own rule) */
+function drawRights(M: MarketData) {
+  const ws = $('workspace');
+  $('symText').textContent = M.symbol;
+  if (M.mode === 'live') logoFirst(M.symbol);
+  if (M.fixedIncome) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
+  lockedPage(M.lockedData || []);
+  ws.classList.toggle('left-collapsed', foldedAtStart('stats', !!M.later));
+  ws.classList.toggle('right-collapsed', foldedAtStart('broker', !!M.later));
 }
-/** RF45: the Flow Timeline's fold at the first paint, by the panel's own rule (data/flowFold.ts, as flow.ts finishFlow) */
-function flowFoldFirst() {
-  const col = document.querySelector('.main-col');
-  if (col && startsFolded(store.get('ml.flow.collapsed'), store.get(PIN_KEY) === '1', document.documentElement.classList.contains('fit'), innerHeight)) col.classList.add('flow-collapsed');
-}
-/** RF45: the ticker pill's logo, or its empty frame, at the first paint (context.ts logoSlot) */
+/** RF45: the ticker pill's logo, or its empty frame, until the logo list arrives (context.ts logoSlot) */
 function logoFirst(symbol: string) {
   const have = document.querySelector<HTMLElement>('#symbolPill .tk-pill');
   if (have?.dataset.t === symbol) return;
@@ -438,6 +421,7 @@ function finish(M: MarketData) {
     tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
+    settleView();                                             // ERRORS M1042: the page is shown once it is complete
 }
 
 /* EXEC-TERMINAL-SESSION-TOGGLE item 2: another timeframe in place. The pressed button shows at once and the chart in view
@@ -462,7 +446,6 @@ async function switchTimeframe(tf: string) {
     store.set('ml.tf', tf);
     disposeLife(); liveCtx = null;
     restorePage(EMBEDDING);                                  // <body> and <html> as a reload leaves them (ERRORS M563 re-check)
-    prepare(stored).remove();                                // the panels' state; the data is here already
     timeframeButtons();
     finish(M);
     mark('timeframe drawn');
@@ -497,7 +480,6 @@ async function liveRebuild(): Promise<boolean> {
     mark('live build');
     disposeLife(); liveCtx = null;
     restorePage(EMBEDDING);
-    prepare(shown).remove();
     timeframeButtons();
     finish(M);
     const next = liveCtx as Ctx | null;

@@ -31,7 +31,7 @@ export const store = {
 };
 /** ERRORS M821: a side panel's fold when a page starts: the person's own choice (kept), else folded while broker data
     comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
-    fixture). One rule for the first paint (main.ts paintRights) and the panels (stats.ts, broker.ts). */
+    fixture). One rule for main.ts drawRights and the panels (stats.ts, broker.ts). */
 /** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
     "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
     the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
@@ -149,6 +149,8 @@ export interface IndSurface {
   /** EXEC-IND-CARDS: an indicator as the chart has it, for its card */
   /** EXEC-INV-SYNC: a broker picked in the right panel (Broker Inventory indicators take it) */
   brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line?: boolean) => void;
+  /** whether the chart shows an indicator over broker data, which arrive after the candles (main.ts later) */
+  waitsForBroker?: () => boolean;
   /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
   periodPicked?: (from: string, to: string) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
