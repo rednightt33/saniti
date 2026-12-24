@@ -29278,8 +29278,8 @@ Feature 05 on 857 of 857, so it is not stored again. Five years do not exist at 
 
 | Step | What | State |
 |---|---|---|
-| F1 | Pull 792 dates to files (`pull_full_day.py`: only whole dates, newest first, stops after 5 failures in a row) | started 2026-12-24 10:24 UTC |
-| F2 | Compare every stock and date with Feature 05 (`reconcile_full_day.py`); list the differences | after F1 |
+| F1 | Pull 792 dates to files (`pull_full_day.py`: only whole dates, newest first, stops after 5 failures in a row) | done 2026-12-24: 792 of 792 dates, 0 failed, 10,327 requests without a 429, 1,383 s for the last 789; files only (26 MB, session scratchpad, not in Git) |
+| F2 | Compare every stock and date with Feature 05 (`reconcile_full_day.py`); list the differences | done 2026-12-24: 855,468 stock-dates. Value equal on every one after 2024-02-06 except 1 (2025-11-14, a warrant). From 2023-09-01 to 2024-02-06 411 are missing and 2,567 differ in value, at most 0.018 % of a date's value. Open before F3: the basis of the lots (README) |
 | F3 | Migration: `IDX_Stock_Flow_Daily` (`trade_date`, `ticker`, `buy_value`, `sell_value`, `buy_lots`, `sell_lots`, `buy_freq`, `sell_freq`, `loaded_at`; key `ticker`, `trade_date`; about 0.9 million rows), its catalogs (ERRORS Part A), then the load and a read-back | UD591 |
 | F4 | A step of the Stockbit round after the broker load: the broker table's Regular dates since 2023-09-01 the flow table lacks are read (about 3 s a date), checked against that date's broker data and stored whole. A failure is a warning of the round; the next round fills the date | UD591, then the upload's own confirmation |
 
@@ -29287,8 +29287,8 @@ Feature 05 on 857 of 857, so it is not stored again. Five years do not exist at 
 dulu deh. Kita ekspor kira-kira data apa yang bisa diturunkan agar pemecahannya bisa dilakukan sekarang instead of creating
 another sub table"; "Maksudnya untuk trade flow. Apakah bisa dipecah per ticker dan per investor type? Per hari juga."
 Answer: exact from the raw trades, from 2025-10-01 (README, last section). Fastest exact way found 2026-12-24: the foreign passive
-trades subtracted from the foreign total, 457 s for the whole market of one date (1,954 requests). Proposed for the one table: `foreign_buy_value`,
+trades subtracted from the foreign total, 457 s for the whole market of one date (1,954 requests); the 299 dates from 2025-10-01 would take about 38 hours. Proposed for the one table: `foreign_buy_value`,
 `foreign_sell_value` of the flow (and lots, frequency), NULL where not read; domestic derived.
 
-**Limits known before the load.** In September 2023 about 21-26 small stocks a date are missing or partial at the source (three
-dates read); F2 says until when. `net` is not stored (buy minus sell).
+**Limits known before the load.** From 2023-09-01 to 2024-02-06 a few dozen codes a date are missing or partial at the
+source (F2). `net` is not stored (buy minus sell).

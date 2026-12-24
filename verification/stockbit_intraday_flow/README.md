@@ -108,3 +108,16 @@ Foreign flow buy = total foreign buying (Feature 05) minus foreign buying whose 
   (AADI flow buy 17.583185), but its investor filter keeps whole order groups holding both kinds (9.54 B against the true
   6.25 B), at least one symbol is required and 200 are refused. The smallest part per stock saves 26 % of the trades at best. Only trades from
   Rp 10 million: 76 s, but the net of the foreign flow changes sign on 41 of 680 stocks; from Rp 50 million 18 s and 50 of 680.
+
+## The full-day pull against Feature 05 (`reconcile_full_day.py`, 2026-12-24)
+
+792 dates, 855,468 stock-dates (Regular board, 2023-09-01 to 2026-12-23), buy + sell of the flow against the broker table:
+
+- **Value:** equal on every stock-date after 2024-02-06 except one (AMRTDRCZ5A, 2025-11-14, Rp 200,000). From 2023-09-01 to
+  2024-02-06, 411 are missing and 2,567 differ; the worst date's gap is 0.018 % of its value (2023-11-14).
+- **Lots:** 2024-06-05, 2025-06-10 and others: 1 to 39 four-letter stocks a date have the same value and frequency but other lots.
+  The table's lots are mostly whole multiples of Stockbit's (RAJA 5, CUAN 10, DSSA 25, CYBR 2, PBSA 2; SGER 3.57), the pattern of
+  a split or bonus share: the broker table holds adjusted lots, `top-stock` the lots as traded. Suspected, not yet matched with the
+  corporate actions. A flow table must state its lot basis; value is not affected.
+- **Frequency:** in the samples read (2024-06-05, 2026-02-10) it differs because the broker table has none (NULL) for warrants
+  and other codes over four letters.
