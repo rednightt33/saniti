@@ -1,5 +1,21 @@
 # Database changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
+
+The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
+
+- **`database/asset_migrations/20261224_001_asset_door.sql`** (05:45 UTC) and **`20261224_002_asset_daily.sql`** (07:37 UTC, the cron's step
+  `migrate`; sha256 in `APPLIED.sha256`, both printed by the job). The second adds `asset_silence`, `asset_run`, the role `former`, the
+  load status `HELD` and the role `asset_decider` (the Telegram buttons: it may only answer a question). Tables: `ASSET_DATABASE_SCHEMA.md`.
+- **Source:** TradingView candles of the CoinMarketCap top 600 (read 2026-12-24), cutoff 05:00 UTC. **Loaded:** 530 coins, 50,360,996
+  candles in six timeframes, 0 failed series; 101,824 weeks and 23,317 months built from days, equal to the source's own on five coins.
+  6.7 GB. 70 coins skipped. Verdicts per coin, joins and the skipped list: `verification/asset_door/`.
+- **12 coins taken out the same day** (the user, UD558: "drop saja coin2 itu, tidak perlu ada"): USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP. Run
+  `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
+  (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
+  (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+- **Rollback:** nothing reads this database; the service and its volume can be removed.
+
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)
 
 - **Load:** Run Now by the user, 06:06-08:24 UTC, SUCCESS (2 h 18 min 40 s): 21,340 + 20,924 + 21,148 + 20,732 + 20,097 +

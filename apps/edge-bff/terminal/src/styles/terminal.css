@@ -2447,15 +2447,18 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-pick > svg{flex:none;color:var(--text-2)}
 .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .al-pick[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow)}
-.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:hidden auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
 .al-pop-head{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.al-pop-head.al-pop-name{text-transform:none;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere}   /* UD548: an indicator's name as it is written, whole */
 .al-pop-head:not(:first-child){margin-top:4px;border-top:1px solid var(--border);padding-top:8px}
 .al-pop-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
 .al-pop-opt > svg{flex:none;color:var(--text-2)}
 .al-pop-opt:has(.al-pop-h){align-items:flex-start;padding:8px}
 .al-pop-opt:has(.al-pop-h) > svg{margin-top:1px}
 .al-pop-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
-.al-pop-t{white-space:nowrap}
+.al-pop-t{white-space:normal;overflow-wrap:anywhere}
+.al-pop-n{font-weight:400;color:var(--text-3)}
+.al-pop-opt.on .al-pop-n{color:#cfcfcf}
 .al-pop-h{font-size:12px;font-weight:400;line-height:1.4;color:var(--text-3);white-space:normal}
 .al-pop-side{margin-left:auto;padding-left:12px;font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
 .al-pop-opt:hover:not([disabled]),.al-pop-opt:focus-visible{background:var(--hover);outline:none}
@@ -2600,7 +2603,7 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-dlg .idlg-head h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;min-width:0}
 .al-dlg .al-onsym{display:inline-flex;align-items:center;gap:7px;min-width:0;height:30px;padding:0 8px 0 5px;border-radius:999px;font-size:13px;font-weight:600}
 .al-dlg .al-onsym .al-sym{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px}
+.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px;padding-bottom:5px;margin-bottom:-5px}   /* 5 px under the last row for the keyboard's ring, which the scrolling box cut (found 2026-12-24, ERRORS M1034) */
 .al-grid{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
 .al-l{padding-top:8px;font-size:13px;line-height:1.5;font-weight:400;color:var(--text-3)}
 .al-l.mid{padding-top:0;align-self:center}
@@ -2612,6 +2615,12 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-sel .al-v,.al-sel .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .al-sel .al-k,.al-sel .al-pick-k{color:var(--text-3);font-weight:400;white-space:nowrap}
 .al-sel .al-pick-pre{flex:none}
+/* UD548 (ERRORS M1034; the user's mockup of 2026-12-24): a name its box cannot hold on one line stands whole on two: the
+   indicator, its settings in grey under it; the box grows. A fixed box (an edited alert's condition, a pane's name) wraps */
+.idlg button.idlg-in.al-pick.al-sel.al-two,.idlg .al-sel.al-fixedbox{height:auto;min-height:36px;padding-top:7px;padding-bottom:7px}
+.al-sel.al-two .al-pick-t,.al-sel.al-fixedbox .al-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+.idlg.al-dlg .al-stack > button.idlg-in.al-pick,.idlg.al-dlg .al-stacked > button.idlg-in.al-pick{flex:none}   /* one above the other each is as high as its words (a phone's rule shares a row's width, which cut the second line) */
+.al-pick-s{display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--text-3)}
 .al-sel > .al-pick-chev{width:14px;height:14px;flex:none;color:var(--text-2)}
 .idlg .al-sel.al-fixedbox{background:var(--sel);border-color:transparent;cursor:default}
 .al-sel.al-fixedbox > svg{flex:none;color:var(--text-2)}
@@ -2640,6 +2649,10 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-hr{grid-column:1/-1;height:1px;margin:6px 0 4px;background:var(--border)}
 .al-note{display:flex;gap:8px;padding:8px 10px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12px;line-height:1.45}
 .al-note svg{flex:none;margin-top:1px;color:var(--text-3)}
+.al-note[hidden]{display:none}
+/* EXEC-REFINE-23DEC UD541 A: the date an alert keeps for a line that starts at the first candle in view (the agreed picture's
+   green box) */
+.al-note.al-starts{background:color-mix(in srgb,var(--up) 10%,transparent);color:var(--text)}.al-note.al-starts svg{width:16px;height:16px;color:var(--up)}.al-note.al-starts b{font-weight:600}
 /* the delivery rows: their value as text with a chevron (.setv) */
 .idlg button.idlg-in.al-pick.al-setv,.idlg .al-msgbtn.al-setv{display:inline-flex;align-items:center;gap:4px;width:auto;max-width:100%;min-width:0;height:auto;min-height:28px;
   padding:0 6px;margin-left:-6px;border:0;border-radius:6px;background:none;box-shadow:none;font:500 13px var(--sans);color:var(--text);text-align:left;justify-self:start}

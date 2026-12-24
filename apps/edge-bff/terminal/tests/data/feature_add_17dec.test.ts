@@ -124,6 +124,8 @@ describe('FA1: the legend\'s pick icon sets the indicator from a period picked o
     expect(def('FL51').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27', side:'load', top:'5', investors:['Foreign', 'Domestic'], lines:true });
     expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27' });
     expect(DEFS.filter(d => d.pickPeriod).map(d => d.id).sort()).toEqual(['FL51', 'FL52']);
+    // EXEC-REFINE-23DEC D19: Alt+B gives its period to the ones that shade it (Ind.periodPicked), Loaders keeps its own
+    expect(DEFS.filter(d => d.pickPeriod && d.pickSpan).map(d => d.id)).toEqual(['FL52']);
     expect(DEFS.filter(d => d.pickPeriod).every(d => typeof d.pickLabel === 'string' && d.pickLabel.length <= 40)).toBe(true);
     // the settings it writes are the registry's own options
     const fl51 = (REG as any).indicators.find((r: any) => r.id === 'FL51');

@@ -27,6 +27,27 @@ export const GAP_UNITS: readonly { v: GapUnit; t: string; side: string }[] = [
 /** The bars of the Std dev unit: 20 unless chosen, 5 to 250 (EXEC-ALERT-LINE-GAP decision 2: "ya"). */
 export const GAP_N = { default: 20, min: 5, max: 250 } as const;
 
+/* ---- a Flow line's Deviation bands as lines of an alert (UD548; the user 2026-12-24: "Go, bangun sesuai gambar") --------
+   A band drawn k Std dev from its line is the level where the price's distance from the line is k of its spreads (the
+   shared grammar's `gap` in Std dev; terminal/src/calc/deviation.ts, one rule for both), so "Close Crossing the Upper band"
+   is that distance crossing +k, and a channel between the bands is the distance against +k and -k. Its words here, for the
+   Terminal's names and the Alerts page alike. */
+export type BandSide = 'upper' | 'lower';
+const stdNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+/** an amount of the Std dev unit: "2 std dev", its bars only when not the default 20 ("2 std dev over 60 bars") */
+export const sdWords = (sd: number, bars: unknown) => `${stdNum.format(Math.abs(Number(sd)))} std dev${Number(bars ?? GAP_N.default) !== GAP_N.default ? ` over ${Number(bars)} bars` : ''}`;
+/** a band after its line's name: "Upper band (2 std dev)", both of a channel "bands (2 std dev)" */
+export const bandWords = (side: BandSide | 'both', sd: number, bars: unknown) => `${side === 'both' ? 'bands' : side === 'upper' ? 'Upper band' : 'Lower band'} (${sdWords(sd, bars)})`;
+/** a test that reads a price against a line's bands: the price field, the condition, the line and the band; null for any other */
+export function bandTestOf(t: any): { base: string; op: string; line: any; side: BandSide | 'both'; sd: number; bars: number } | null {
+  const g = t?.kind === 'event' ? t.signal : t, m = t?.kind === 'channel' ? t.of : g?.lhs;
+  if (m?.kind !== 'transform' || m.fn !== 'gap' || m.args?.unit !== 'sd') return null;
+  const at = { base: String(m.args.base ?? 'close'), op: String(g.op), line: m.of, bars: Number(m.args.length ?? GAP_N.default) };
+  if (t.kind === 'channel') return typeof t.upper?.value === 'number' && t.upper.value > 0 && t.lower?.value === -t.upper.value ? { ...at, side: 'both', sd: t.upper.value } : null;
+  const v = g?.rhs?.value;
+  return (t.kind === 'event' || t.kind === 'state') && typeof v === 'number' && v !== 0 ? { ...at, side: v > 0 ? 'upper' : 'lower', sd: Math.abs(v) } : null;
+}
+
 /** The ways an alert reaches the person, the one list of the dialog, the Alerts page and edge-bff (app/alerts.py CHANNELS;
     tests/test_alerts.py compares them): a firing's `sent` says per way whether it went. The sound plays with a toast or a
     browser notice in the page, so it is a choice of the alert and no way of its own. */

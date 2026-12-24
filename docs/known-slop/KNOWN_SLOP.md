@@ -434,7 +434,8 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
+- **Examples.** M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
+  pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
 
 ## E. Access, accounts and services
@@ -707,11 +708,27 @@ names what to measure.
   24 px wider than another), `head-off-its-figures` (more than 2 px off).
 - **Code.** Before: `<col style="width:18%">` per column, `.ar{margin-left:3px}` for the mark in the flow. After: the
   columns measured, the room left over shared by `gapSpread(widths, medians, left, room, …)`; the mark in a zero-width box
-  inside the cell's padding, so the head's text keeps the figures' edge.
+  inside the cell's padding, so the head's text keeps the figures' edge. Since UD540 A (2026-12-24) one call for a table of any
+  mix of sides: `evenTable(table, width, { sides })`. Two traps it answers: the widest text of a column and the widest text of
+  the next one stand in different rows, so the room they need together is asked per row (`roomsOf`); two tables with the same
+  columns one under the other are measured as one, or their columns do not line up.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
   tables before the fix, and the Pattern Scan's heads 3 px beside their figures).
+
+### KS-41 A window opened from an object that forgets the object
+
+- **Looks like.** "Add alert on Buy VWAP · Rolling" opens a box whose lists hold every other indicator on the chart, whose
+  first condition is not the one a person wants from that line, and which asks for the band numbers that are already set on
+  the chart ("ini mabok, karena artinya user mesti inget spek bands indikator").
+- **Why.** The opener passes one id and the window falls back to its general defaults: the lists are built from the whole
+  page, the first choice is one for every object, and a setting known only to the drawing never reaches the window.
+- **Detect (measured).** For each kind of object the window can be opened from: open it there and read its first choices, its
+  lists and its numbers. The lists hold that object and what it is compared with; the first choice makes sense for it (a
+  price against a price line); every number the object already has is filled in, says where it comes from, and follows it.
+  Opened from a neutral place (a toolbar button) the lists are complete. `verification/terminal_api/alerts/from_indicator_check.mjs` does it for 29 indicators.
+- **Examples.** M1035 (the Terminal's alert box, found by the user 2026-12-24).
 
 ## Index
 
@@ -1070,6 +1087,16 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
 | M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
+| M1028 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
+| M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
+| M1030 | An alert on a Flow line kept a start date before the first broker day, unlike its title, and the dialog did not say the date is fixed (found by the main agent) | KS-24 |
+| M1031 | Uneven gaps in four older tables; Corporate Actions' Status cut at the table's edge on 1,181 to 1,224 px pages (found by the main agent) | KS-01, KS-40 |
+| M1032 | On the Line chart a drawing stood, and was stored, at a wrong price: it read the scale a hidden series is parked on; the shared crosshair and a pane's drawings too (found by the main agent; fixed) | KS-24 |
+| M1033 | The beta answered 503 to sign-in and saving for 75 seconds while a broker round read a whole table (found by the main agent; open) | KS-27 |
+| M1034 | The alert box cut an indicator's name and settings, its lists scrolled sideways, a word stood twice (found by the user) | KS-01 |
+| M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
+| M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
+| M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
 
 ### Checker findings with no ERRORS entry
 

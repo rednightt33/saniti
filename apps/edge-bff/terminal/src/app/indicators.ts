@@ -1755,6 +1755,9 @@ export function initIndicators(ctx: Ctx) {
      Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day), one step of the undo timeline */
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
+  /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
+     period (def.pickSpan: Broker Inventory). Not Loaders, whose pick changes its side and its lines too. One undo step */
+  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, inst.def.pickPeriod(f, t)) };
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
@@ -2663,7 +2666,8 @@ export function initIndicators(ctx: Ctx) {
     return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves }));
+      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves,
+      bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */
   Ind.keepIds = () => save();

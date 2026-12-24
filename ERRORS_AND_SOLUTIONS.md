@@ -10659,6 +10659,143 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
+
+- **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
+  lines and their box went on counting from the first candle in view. Only the box's "Select on chart" and the legend's icon worked.
+- **Verified cause (code):** `broker.ts` gave the picked days to the right panel alone; each other road to a pick (the box, the legend)
+  named its own indicator. The user's words of D19 name Alt+B, and the agreed mockup's title says "Select on chart (Alt+B)".
+- **General class:** KS-24, one gesture with two receivers and only one of them told; the other gestures with several receivers are a
+  broker picked in the right panel (`Ind.brokerPicked`) and a crosshair of linked charts, both told by one call.
+- **Solution:** `Ind.periodPicked`: the period goes to every indicator on the chart that shades its picked period (`def.pickSpan`,
+  Broker Inventory), one undo step. Loaders keeps its own pick (it also changes its side and its lines). The right panel as before.
+- **Status:** fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only (ledger `agents_20261223-refine-r1/A4-F5`).
+- **Lesson:** a gesture the user names in a request is tried as they name it, not only by the other road to the same result.
+
+### M1029 — After a sign-in the Terminal opened without its layout, and another device's chart could have been saved into one (found 2026-12-24 by the main agent while building UD538 A; fixed in `74b9daad7`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
+
+- **Symptom:** after signing out and in, the tabs came back (D11) but the Terminal's layout button said "Layouts": the drawings
+  kept in the layout showed only after choosing it again.
+- **Verified cause (code):** the mark of the open layout (`ml.layout.active`) is a `cache` key, cleared at a sign-out and never
+  copied to the account. Copying it alone would have been wrong: the mark stays in one browser while chart 1's settings follow the
+  account, so settings changed on a second device could stand under the first device's layout name, and Autosave would have
+  written them into that layout. This could already happen without a sign-out, on two devices used in turn.
+- **General class:** KS-24/KS-33, a name and the thing it names kept in two places with different lifetimes. The same mechanism:
+  the grid's base (`ml.layout.gridbase`) and the alert's layout (`alertLayoutFirst`), both read again from the account.
+- **Solution:** the account's copy of the tabs names the open layout (`shared/workspace-account.ts` `layoutOpen`/`layoutBack`), and
+  a fingerprint of chart 1's settings as that chart left them (`ml.layout.with`). When the Terminal starts with Autosave on and other
+  settings than those, it reads the layout from the account before the page is built (`layouts.ts` `layoutAgainFirst`).
+- **Left:** two devices changing the same chart setting while both pages stay open: the last one saved wins, as before. With
+  Autosave off nothing is replaced, the unsaved mark shows. A phone keeps no copy of the tabs.
+- **Status:** fixed in `74b9daad7`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `tests/test_layout_sign_in_browser.py`,
+  `workspace-account.test.ts`, `layouts.test.ts`.
+- **Seen as drawn (2026-12-24, test account):** a horizontal line drawn by hand, signed out and in: the line and the layout's name show at
+  once. The committed test compares the layout read, not the painted line.
+- **Lesson:** before a mark follows the account, list what it names and whether that follows too.
+
+### M1030 — An alert on a Flow line that starts at the first candle in view kept a date before the first broker day, and the dialog did not say which date it keeps (UD541 A; found 2026-12-24 by the main agent with its own look check; fixed in `54167fcfb`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
+
+- **Before:** M1022 left these alerts refused (FL18, FL19, FL20, FL44, FL45, and FL23's start). Another session fixed the refusal the
+  same day (M1026): the date in use is sent. This entry is what that left, found when the two were merged; one mechanism stays,
+  M1026's (`alertParams`, `moves`).
+- **Symptom:** the legend read "from 02 Jun 2026" (the first broker day) while the alert took 02 Dec 2025, the first candle in view,
+  before the broker data begins. Nothing in the dialog said that the date is fixed. An alert on a drawing in such an indicator's
+  pane took a new start date when the chart was scrolled.
+- **Verified cause (code):** `startOf` gives the first candle in view; the title and the computation clamp it to the first broker day,
+  each by itself, and the alert's copy did not. `followPanes` compared every setting, `followIndicators` left out the ones that move.
+- **General class:** KS-24, one date resolved in three places. Same mechanism checked: a date the person chose is sent as chosen,
+  and is followed when it changes; the Screener and the Backtest take their own date.
+- **Solution:** `flowIndicators.ts` `alertParams` clamps a start that follows the view; the dialog says "Line starts 02 Jun 2026,
+  fixed for this alert" for either side of a condition (`alertModel.ts` `keptStart`); `staying` leaves out what moves with the
+  view, for both follow paths.
+- **Status:** fixed in `54167fcfb`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `alertFollow.test.ts` "UD541 A", `look_check11.mjs` "UD541 A".
+- **Lesson:** a date shown on the chart and the date sent are read from one place, and a check compares the two.
+
+### M1031 — Uneven gaps between columns in four older tables, and Corporate Actions' Status cut at the table's edge (UD540; found 2026-12-23 and 2026-12-24 by the main agent with the KNOWN SLOP probe; fixed in `9f99459c8`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
+
+- **Symptom (measured on the beta's data, a typical row, 1440 px):** Corporate Actions 14 to 100 px, Watchlist 22 to 135, Pattern
+  Scan 6 to 84, the Terminal's Broker summary 40 to 76. On pages of 1,181 to 1,224 px Corporate Actions' Status was cut at the
+  table's edge, on the beta since the wider columns of 2026-12-23.
+- **Verified cause (code):** widths written by hand (Corporate Actions, Watchlist), automatic table layout (the Terminal), and, in
+  the Pattern Scan, a room between two columns taken from the widest texts of two different rows, with the sort mark's room kept
+  inside every head. The look check of Corporate Actions also compared texts holding a no-break space, so D11 failed there.
+- **General class:** KS-40. Not touched, measured even or without a table of this kind: Leaderboard, Sector, the Loaders and Broker
+  Inventory boxes. Overview, Screener, Backtest and the panel's other tables are not measured (UI_TABLES_LAYOUT compliance table).
+- **Solution:** one arithmetic, `shared/table-fit.ts` `evenGaps` (with `evenCols`, `roomsOf`, `evenTable`) and
+  `shared/even-gaps.css`: the free width goes to the narrowest gaps first. Now Corporate Actions 46 px between every two columns,
+  Watchlist 41, the Terminal 49 to 55, Pattern Scan 36 between ten of its fourteen columns. In a narrow Corporate Actions the
+  gaps close together before anything is cut. The probe measures a name cut with "…" as shown, counts an outline tag's frame and
+  leaves out a column of buttons.
+- **Left:** the Pattern Scan's Pattern column keeps a wider gap (84 px): its longest name stands whole (D14) and most are shorter;
+  its heads stay on one line (CP77), so a head can still set a gap.
+- **Status:** fixed in `9f99459c8`, on the beta since `3a0617d3` (2026-12-24). Tested by its author only: `table_fit.test.ts`, the look checks of the three pages
+  and `look_check11.mjs` "UD540 A".
+- **Found before the deploy:** the Watchlist's two heads without a sort (Trend, Events · Radar) stood 1 px higher than the others;
+  fixed in `3a0617d3`, measured by its look check.
+- **Lesson:** a table is measured from its rows as drawn, two neighbours at a time, before its widths are chosen.
+
+### M1033 — The beta answered 503 to sign-in, saving indicators and layouts, presets and alerts for 75 seconds while a Stockbit broker round read a whole table (2026-12-24 06:26:33-06:27:48 UTC; found by the main agent; open, asked as UD547)
+
+- **Symptom:** ten requests of the beta answered 503 (`http{service=edge-bff http_status>=500}`): sign-in 5, `PUT` of the chart's
+  indicators 2, of a layout 1, the presets 1, the alerts 1. Some came from a person's browser, others from the main agent's
+  measuring script. A change made in that minute may not have been saved. The live site answered no 5xx in that hour. `/ready` and
+  `/version` of both sites answered 200.
+- **Verified (Postgres' log, the round's log):** the edge-bff statements were cancelled at their 5 s limit from 06:26:37 to 06:28:58,
+  one of them reading no table at all (`SELECT octet_length($1::jsonb::text)`), so the server as a whole stood still, not a table or a lock. The
+  round of `stockbit-updater` (started 06:06:13) ran its full plan then: `refresh_plan` 421.5 s, 06:23:08 to 06:30:09, with
+  Postgres' memory at its 2 GB limit since 06:20.
+- **Suspected, not proven:** the full plan's read of the whole broker table fills the container's memory, and Postgres' own pages are
+  pushed out and read again. The check that confirms it: the container's disk reads and memory stall during the next round's
+  `refresh_plan`, against the same minutes with the bounded plan.
+- **General class:** a job that reads a whole table on the database the pages use, at the memory limit: every service with a short
+  statement limit answers 503 meanwhile (edge-bff, terminal-api, the workers). It can hit any full read: this plan, the schema
+  document's refresh (M350), a manual publisher run (M671).
+- **Solution (not built, UD547):** the bounded plan already exists (`apps/stockbit-updater/refresh.py`, `PLAN_MODE`) and gave the same
+  answer as the full one in every round that ran both (2026-11-09, 2026-12-15, 2026-12-16: 0.1 to 2.5 s against 364 to 396 s). It
+  waits for the user's word since 2026-11-09 ("Opsi 1 dulu lalu bayangan 2 putaran"). What it does not cover: a round more than 7 days
+  after the last full plan, or after the stock list changed, still reads all; this round was one (8 days). For those: start the
+  round outside the hours people use the site.
+- **Status:** open. Nothing was changed on the database or on the running round (another session's or the user's job).
+- **Lesson:** an approval that waits for a result ("after two shadow rounds") is asked when the result is there: two rounds had it on
+  2026-12-15 and 2026-12-16.
+
+### M1032 — On the Terminal's Line chart a drawing stood at a wrong price, and one drawn there was stored with a wrong price; two more places read a price through a hidden series (found 2026-12-24 by the main agent on a picture of the sign-in check; fixed in `10f481e14`, on the branch; tested by its author only)
+
+- **Symptom (BBRI, 1D, the beta):** with the chart switched from candles to Line, a horizontal line of 3,445 stood where the axis
+  reads 3,258; a line drawn where the axis reads about 3,125 was labelled, and stored, 3,242. On candles both were right.
+- **Verified cause (code, and measured):** `chartTime.ts` `parkHiddenSeries` (`f87d68167`, 2026-11-11, ERRORS M423) moves every
+  hidden series to a scale of its own (`__hidden1`), so that an empty axis shows no crosshair price. That scale fits the hidden
+  series alone, so a price turned into a height through it (`priceToCoordinate`, `coordinateToPrice`) stands elsewhere than on the
+  axis. On Line `chart.ts` `updateMainDisplay` hides the candles, and the drawings' manager is tied to them. Corrected here: the
+  first version of this entry named the chart library as the owner of that scale and 2026-10-25 as the start; it is EDGE's own
+  code and the defect starts on 2026-11-11. The live site's commit `6c739f7f` holds it too.
+- **General class:** a price converted through a series that is not on the scale the eye reads (KS-24: M423 changed where a hidden
+  series sits, and the readers of its scale were left out).
+- **The other places with the same mechanism, fixed with it (each measured on the old and the new build):**
+  1. the grid's shared crosshair (`app/grid/coordinator.ts` `valueSeries`): chart 1 on Line sent the other charts 0.28 where its
+     axis reads 3,037;
+  2. a drawing in an indicator pane whose first line is off (`drawings.ts` `seriesOf`): the hidden line has no data, so a click
+     drew nothing;
+  3. an alert's mark on a drawing: `drawings.ts` `paintMarks` ran on a move of the dates or a change of a drawing only, so a switch
+     of chart style or to Return left the mark where the view before had it (82 px off its line after Return and back to
+     candles); it is now placed again at every such switch.
+  Checked and right: markers, labels and overlays of indicators choose the shown series themselves; the band candles' label works
+  on candles only.
+- **What it touched:** an alert on a drawing made on the Line chart reads the stored price, so it can fire at another price than the
+  one the person drew at. A drawing made on candles was stored right and only shown wrong on Line.
+- **Solution (UD546 A, the user 2026-12-24: "Perbaiki dan deploy"):** in the layer that parks the series. A parked series converts,
+  and answers for its price scale, through the first series shown on its home scale in its pane; with none shown, through its own.
+  Every present and later reader is so right without a list of cases. It stays parked, so M423 holds. On Return the drawings
+  are hidden: their alert marks are now too, and showing a drawing from the Alerts panel leaves the percent scale as it is.
+- **Not covered:** a drawing already made on the Line chart between 2026-11-11 and this fix keeps its stored price (the price the
+  person meant is not known): it is moved by hand, and an alert on it checked.
+- **Tests (each fails on the build before the fix):** `tests/data/crosshair.test.ts` (2 new); `look_check11.mjs` "UD546 A" (heights by
+  pixels on candles, on Line and back; the stored price; MACD's pane with its first line off; the alert's mark on both styles and
+  on Return); `multichart_check.mjs` "Sync Crosshair on the Line chart".
+- **Status:** fixed on the branch.
+- **Lesson:** a drawing is checked against the axis on every chart style, not on candles alone; a change of where a hidden thing sits
+  lists who reads its position.
+
 ### M1013 — I68 names stuck at the plot's edge after the patterns scrolled out of view (found 2026-12-20 by the user, a screenshot scrolled back past three continuation patterns: "ada label yang stick terus, ini harusnya tidak terjadi"; fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`); tested by its author only)
 
 - **Symptom:** the three names ("Potential Continuation Down · target reached", "· not broken out", "Potential Continuation Down")
@@ -10676,6 +10813,80 @@ in its staleness check.
   the old painter: the name at x 357 of 560). Terminal 2,081 tests; `i68_hide_check` 60/60, `i68_settings_check` 69/69.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
+
+### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom:** in a box the name and its settings ended in "…"; an open list was wider than its panel and moved sideways; the
+  output repeated the indicator's last word ("Buy VWAP · Rolling … Rolling"). At 390 px a name on two lines lost its second
+  line. The keyboard's ring on the last row was cut by the scrolling box.
+- **Verified cause (code, measured in the browser):** one line per box with a fixed split between name and output, whatever
+  their length; `white-space:nowrap` in the lists; on a phone the rule that makes a row's boxes equal also set the height of
+  the boxes stacked in one column.
+- **General class:** KS-01, a text measured against no width. It reached every indicator with long settings, not VWAP only.
+- **Solution:** a name that does not fit takes two lines, the name above and its settings in grey under it (`alertPick.ts`
+  `fitNames`, measured after paint and after a resize); a list wraps and never moves sideways; an output that only repeats
+  its indicator's name is left out (`alertModel.ts` `splitTitle`, `repeats`); the body keeps 5 px under its last row.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
+  fails when a name is cut in a box or a list; the KNOWN SLOP probe finds no FAIL row in 80 states at 1440, 1152, 390 and
+  360 px. The Message row still ends in "…", as in the agreed mockup: it is a summary that opens the whole message. Ledger
+  `errors/M1034`.
+- **Lesson:** a box that shows a name built from settings is checked with the longest settings.
+
+### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom (the user):** Add alert on Buy VWAP · Rolling opened as "Buy VWAP Crossing [number]" ("ideally kondisi awalnya adalah
+  price"); its lists held every indicator on the chart ("Seharunya hanya VWAP rolling saja, karena kita add alertnya dari
+  indikator VWAP rolling right?"); an alert on its Deviation bands needed the Std dev and the length typed again ("ini mabok,
+  karena artinya user mesti inget spek bands indikator").
+- **Verified cause (code):** the dialog was given the indicator only as the source chosen first. The condition's default was
+  one for every source, the lists were built from the whole chart, and the bands were known as drawing settings only, so the
+  dialog had no way to read them.
+- **General class:** KS-41, a window opened from an object that keeps less of it than the person sees. The same mechanism
+  reached every indicator drawn on the price chart (moving averages, Bollinger, Keltner, Donchian, SuperTrend, VWAP, the
+  Flow price lines) and the volume averages.
+- **Solution, derived and not listed by hand:** `alertModel.ts` `openingOn` reads from the registries whether a line is a price
+  level (`price_levels`) and opens as Price (Close) Crossing it, a volume average as Volume Crossing it, any other as before;
+  the opener passes the indicator (`scope`) and the lists hold it and the price only; the Deviation bands are lines of the
+  dialog (Upper band, Lower band), fill Above By, Below By, Above or Below By and the channels, and the alert follows them
+  (`src[].bands`). From the toolbar, Alt+A and the panel's + the lists stay complete, to compare two indicators.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
+  drawn), `test_alerts.py` `test_ud548`, `from_indicator_check.mjs`. Ledger `errors/M1035`, `feature/alert-from-indicator`.
+- **Lesson:** what the person pointed at decides the first choice, the lists and the numbers of the window it opens.
+
+### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+
+- **Symptom:** a price could be compared with a direction code, a colour index or a percentage of an indicator whose unit is
+  price (SuperTrend's and Parabolic SAR's direction, EDGE KAMA's colour index, EDGE SMA Band's distance in percent), an alert that never or always holds; Close
+  Crossing Donchian's Upper was offered and refused at Save; an alert of a price against a Flow line, opened again with
+  Edit, said "Checked once a day", while it is checked through the day.
+- **Verified cause (code):** the unit was read per indicator, not per output; the grammar refuses a cross in either direction
+  against a line that holds the bar's own high or low, and the dialog did not know it; the sentence was chosen by "is it a
+  new alert".
+- **General class:** KS-26 (offered, then refused) and KS-23 (one rule in two places).
+- **Solution:** `price_levels` and `one_way` in `shared/alert-output-kinds.json`, written from the grammar's own table
+  (`EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py`) and compared with it by that test; Crossing is off
+  there with its reason and Upper opens as Crossing Up, Lower as Crossing Down; the edited alert's sentence follows the
+  server's `line_alert`.
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
+  refused. Ledger `errors/M1036`.
+- **Lesson:** a unit belongs to an output, not to its indicator.
+
+### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
+
+- **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
+  `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
+  `telegram_links`, `telegram_link_codes`, `telegram_outbox`, and section 18 does not name `t.me`. The same two fail on `main`
+  since `69a5c110`; the runs there were cancelled by the next push, so none of them showed it.
+- **Verified cause:** the build ran the tests of the files it touched; this test reads every migration and every outside
+  address of the server's code, and was not among them. The report of CI named the runs of `main` only.
+- **What was right:** the behaviour. The three tables have a foreign key to the account with ON DELETE CASCADE, and nothing is
+  sent to Telegram for a person who did not link it.
+- **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
+- **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
+- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
+  Ledger `errors/M1037`.
+- **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
+  (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.
 
 ### M1026 — An alert on 35 of the 47 Flow indicators the dialog offers, on ADR and on RVOL was refused at Save with the chart's default settings (found 2026-12-23 by a probe of the real dialog while building UD545; fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`); tested by its author only)
 
@@ -10708,6 +10919,61 @@ in its staleness check.
 - **General class:** a message about a state that no longer holds (KS-11).
 - **Solution:** any change in the dialog (a choice, a typed character) hides it.
 - **Status:** fixed in `98241564`, on the beta since `69a5c110` (2026-12-24, edge-bff `d0cc46de`). Checked in the browser by `ref_line_shots.mjs`. Ledger `errors/M1027`.
+
+### M1038 — A ticker used before by another coin put that coin's prices in the series (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.
+- **Verified cause (data):** 94 of 4,637 pairs have a hole of 90 days or more with a price change of 3x or more; others change scale inside one candle (GATE:LUNAUSDT 426x on 2022-05-28). TradingView keys a pair by its symbol, not by the coin.
+- **General class:** any source that keys history by ticker: tokenized stocks, futures roots, delisted and reused stock tickers.
+- **Solution:** `discover.py` `own_start`: the history starts again at a lasting change of scale (the median close of 5 candles on each side) or after a hole of 90 days; a single bad print is ignored; a hole is kept when no other exchange has the days and CoinMarketCap knew the coin before it (TORN). It does not catch another coin at a similar price without a hole.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_ticker_used_before_by_another_coin_is_cut_off` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1038`.
+
+### M1039 — The daily candle of HTX does not open at 00:00 UTC (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.
+- **Verified cause (data):** read from the candle times of all 4,637 pairs. The exchange sets its own day.
+- **General class:** any source whose day follows an exchange session: FX, commodities, indices.
+- **Solution:** `tv.py` `fetch_daily`: when a daily candle does not open at 00:00 UTC, the days are built from the 4h candles.
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_a_day_that_opens_at_another_hour_becomes_utc_days` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1039`.
+
+### M1040 — TradingView lists leveraged tokens and an index as spot pairs (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `ee26ddf9` before the load; tested by its author only)
+
+- **Symptom:** the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.
+- **Verified cause (data):** the scanner's type is `spot` for both; 264 symbols carry a suffix such as .3L, and 28 BINANCE USD pairs are an index.
+- **General class:** any instrument list whose type field is wider than the thing we want.
+- **Solution:** `discover.py` `spot_pairs`: letters and digits only, and the accepted quotes are set per exchange (Binance: USDT, USDC).
+- **Status:** fixed in `ee26ddf9`, running on asset-price-loader. Test `test_only_plain_spot_pairs_count` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1040`.
+
+### M1041 — Renamed coins were reported as absent from TradingView (found 2026-12-24 by its author while building EXEC-ASSET-DOOR; fixed in `77e5d864`; tested by its author only)
+
+- **Symptom:** seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.
+- **Verified cause (data):** the match asked for the same ticker and a like market cap. TradingView keeps the old ticker of a renamed coin (Sanctum: CLOUD, ONEchain: CROSS), and the two sites count some supplies differently.
+- **General class:** any join of two sources by ticker alone.
+- **Solution:** `discover.py` `match`: else the same full name (or CoinMarketCap slug) with a price within 10 %, one candidate only. None of the 532 earlier matches changed. A coin with another name, ticker and slug on both sites is still missed.
+- **Status:** fixed in `77e5d864`, loaded in the second run of 2026-12-24. Test `test_a_renamed_coin_is_found_by_its_full_name_and_price` in `apps/asset-price-loader/test_loader.py`. Ledger `errors/M1041`.
+
+### M1042 — A run of the crypto cron with a cutoff inside a day called seven exchanges down (found 2026-12-24 by its author on the first manual run of asset-price-cron; fixed in `e88c30a5`; tested by its author only)
+
+- **Symptom:** run `20261224T073710` (cutoff 07:00 UTC) stored its 15,909 candles without a failure, but its Telegram report named BINANCE,
+  BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX as exchanges without data, and no silent coin was asked about.
+- **Root cause (VERIFIED, `daily.py` `find_silent`):** an exchange counted as active when the newest daily candle opened within 24 hours of
+  the cutoff. At a midnight cutoff that is yesterday's candle; at 07:00 yesterday's candle opened 31 hours before. The scheduled runs
+  (cutoff 00:00 UTC) were never affected; the prices were right.
+- **General class:** a rule on whole days measured from a moment that is not the start of a day (the same slip was found in the report's
+  "yesterday" before this run). Every other day rule of `daily.py` divides by whole days.
+- **Solution:** the comparison starts at the day of the cutoff. Test `test_a_cutoff_inside_a_day_takes_no_exchange_for_down` (hours 0, 7
+  and 23; red at 7 without the fix). Ledger `errors/M1042`.
+- **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
+
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on the branch; tested by its author only)
+
+- **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
+  `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
+- **Root cause (VERIFIED):** the new service folder was added with its tests but without a job in `.github/workflows/backend-tests.yml`.
+- **General class:** a new folder under `apps/` with tests needs a workflow job in the same commit; the coverage test exists for this and
+  was not run before the push, because the targeted tests were chosen from the files changed, not from the folder added.
+- **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
+- **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 

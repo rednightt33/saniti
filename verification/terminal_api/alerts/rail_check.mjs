@@ -153,7 +153,7 @@ try {
       const level = fixed.at(-1);
       return { grp, out, labels: [...d.querySelectorAll('.al-grid > .al-l')].map(x => x.textContent).filter(Boolean), op: t(stack?.querySelector('.al-op')),
         fixed: level && level !== (series ? fixed[0] : null) ? `${t(level)} · ${k(level)}` : null, outSel: pr ? '.al-pair.al-pr > :nth-child(2)' : series ? '.al-stack .al-pick:has(.al-pick-pre)' : null,
-        oneLine: (() => { if (!pr) return false; const a = pr.children[0].getBoundingClientRect(), b = pr.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 })() } });
+        whole: !!pr && [...pr.querySelectorAll('.al-pick-t')].every(t => t.scrollWidth <= t.clientWidth && t.getBoundingClientRect().bottom <= t.closest('.al-pick').getBoundingClientRect().bottom) } });
       if (st?.outSel) { await page.locator(`.al-dlg ${st.outSel}`).first().click(); await page.waitForTimeout(200);
         st.outs = await page.evaluate(() => [...(document.querySelector('.al-pop')?.children ?? [])].map(e => e.classList.contains('al-pop-head') ? `— ${e.textContent} —` : e.querySelector('.al-pop-t')?.textContent ?? ''));
         await page.keyboard.press('Escape'); await page.waitForTimeout(150) } else if (st) st.outs = [];
@@ -183,8 +183,8 @@ try {
     const back = await page.evaluate(() => !!document.querySelector('.al-dlg .al-stack'));
     check('UD343: the Notifications screen holds toast, browser, email, sound and the schedule; Esc goes back to the alert',
       ntf.head === 'Notifications' && ntf.items.join('|') === 'Show toast notification|Browser notification|Send email|Play sound' && ntf.sched && back, { ...ntf, back });
-    check('fixes: an EDGE indicator opens on its first signal, the indicator and its output in two choices on one line, the outputs by kind (M844)',
-      !!kama && /^EDGE KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.oneLine && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
+    check('fixes: an EDGE indicator opens on its first signal, the indicator and its output in two choices, both names whole (UD548: one above the other where one line cuts them), the outputs by kind (M844)',
+      !!kama && /^EDGE KAMA/.test(kama.grp) && kama.out === 'ENTER LONG' && kama.whole && /^— Signals · /.test(kama.outs[0] ?? '') && kama.outs.some(o => /^— Lines · /.test(o)), kama);
     await page.screenshot({ path: join(OUT, 'fix_alpha_1440.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     const cv = await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: c.x, y: c.y, w: c.width, h: c.height } });
     await page.mouse.move(cv.x + cv.w * 0.4, cv.y + cv.h * 0.3); await page.keyboard.press('Alt+KeyT'); await page.waitForTimeout(200);

@@ -27,7 +27,7 @@
 import { cachedIssuerLogos, issuerLogoIcon, issuerLogoSrc, readIssuerLogos } from './issuer-logos.ts';
 import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from './reference-file.ts';
 import { COPY_EVENT, OPEN_BEAT, TAB_ID, WS_KEY, copyText, withOpen } from './workspace-open.ts';
-import { ACCOUNT_KEY, ACCOUNT_WAIT, GRID_KEY, accountText, isTabSetting, readAccount, settingsBack, settingsOf, signature } from './workspace-account.ts';
+import { ACCOUNT_KEY, ACCOUNT_WAIT, GRID_KEY, accountText, isTabSetting, layoutBack, layoutOpen, readAccount, settingsBack, settingsOf, signature } from './workspace-account.ts';
 
 /* the saved value's key, the tab id form, the windows' open tabs (UD444 C) and the copies' hand-over (UD446 B) live in
    shared/workspace-open.ts, which the pages in the tabs import alone */
@@ -425,12 +425,14 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
 
   /* ---------------- storage (decision 6: this browser's value, and the account's copy) ---------------- */
   /* D11: a browser that holds no tabs of its own (after a sign-out, another browser, a sign-in: static/edge-client.js) starts
-     on the account's: the tabs this account opens, each with its own chart settings, written back before any page loads */
+     on the account's: the tabs this account opens, each with its own chart settings, and the saved layout the Terminal had open
+     (UD538 A), written back before any page loads */
   function fromAccount(): object | null {
     const a = readAccount(localStorage.getItem(ACCOUNT_KEY));
     if (!a) return null;
     const tabs = a.tabs.filter(t => t.page === NEW || (typeof t.page === 'string' && !!pageInfo(t.page) && link.framed(t.page)));
     for (const [settingKey, value] of settingsBack(a, tabs.map(t => String(t.id)), localStorage.getItem(GRID_KEY), Date.now())) localStorage.setItem(settingKey, value);
+    for (const [settingKey, value] of layoutBack(a)) value === null ? localStorage.removeItem(settingKey) : localStorage.setItem(settingKey, value);
     return { v:1, tabs, active:a.active, recent:[] };
   }
   try { const own = localStorage.getItem(WS_KEY); model.restore(own ? JSON.parse(own) : fromAccount()) } catch { /* storage off or unreadable: a fresh workspace */ }
@@ -448,7 +450,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
      held; the state a window starts on is no change (a browser opened again does not replace what another saved since), but
      for tabs with a page in them on an account that keeps none yet */
   const accountNow = () => { const s = model.save();
-    return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter(t => t.page === link.tickerPage).map(t => t.id)), Object.keys(localStorage), settingKey => localStorage.getItem(settingKey)), Date.now()) };
+    return accountText(s.tabs, s.active, shown, settingsOf(openIds(), new Set(s.tabs.filter(t => t.page === link.tickerPage).map(t => t.id)), Object.keys(localStorage), settingKey => localStorage.getItem(settingKey)), Date.now(), layoutOpen(settingKey => localStorage.getItem(settingKey))) };
   let accountTimer: ReturnType<typeof setTimeout> | 0 = 0, accountSig: string | null = null;
   const keepOnAccount = (always = false) => {
     if (accountTimer) clearTimeout(accountTimer);

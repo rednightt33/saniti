@@ -45348,17 +45348,21 @@
    "finding_id": "A4-F5",
    "title": "Alt+B does not set the period of the overlay box or its lines",
    "finding": "agents_20261223-refine-r1 A4-F5 [pre_existing] [none]: Alt+B does not set the period of the overlay box or its lines - Steps: add Broker Inventory, press Alt+B, pick two days (done twice). - What happens: the right panel opens with Broker summary set to the period. The box still says \"from 01 Apr 2026\" (the view start) and has no \"Lines until\". Only the box's \"Select on chart\" and the legend's pick icon do D19. - Why it matters: the user's D19 words name the Alt+B pick (\"OLTB\"), and the mockup title reads \"Select on chart (Alt+B)\", so ask whether Alt+B should drive the overlay too. The code is unchanged from the beta (app/broker.ts, about line 248).",
-   "errors": [],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-REFINE-23DEC, \"Sisa putaran cek\"",
+   "errors": [
+    "M1028"
+   ],
+   "fix_commits": [
+    "d7df6bfde"
+   ],
+   "fix_note": "ERRORS M1028",
+   "runs_on": "beta",
+   "author_test": "By its author only: terminal/tests/data/feature_add_17dec.test.ts; the local build on BBRI: Alt+B over 29 Jul to 28 Aug, both choices of Lines until, then Ctrl+Z",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1028, General class).",
    "tested_out_by": "none",
-   "evidence": "report of the check round of 2026-12-23 (7 checkers, on 58d2af58b)",
+   "evidence": "ERRORS M1028; report of the check round of 2026-12-23 (7 checkers, on 58d2af58b)",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -46260,6 +46264,470 @@
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "EXEC-ALERT-TELEGRAM, CONTRACT section 8",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1029",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Tab dan akun",
+   "run": "",
+   "finding_id": "",
+   "title": "After a sign-in the Terminal opens without its saved layout; another device's chart could be saved into one",
+   "finding": "After signing out and in, the tabs come back but the Terminal's layout button says Layouts: the drawings kept in the layout show only after choosing it again. Chart settings changed on a second device could stand under the first device's layout name, and Autosave would write them into that layout.",
+   "errors": [
+    "M1029"
+   ],
+   "fix_commits": [
+    "74b9daad7"
+   ],
+   "fix_note": "ERRORS M1029",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_layout_sign_in_browser.py, workspace-account.test.ts, layouts.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open a saved layout with drawings, sign out and in: the name and the drawings show at once. Then change chart 1's settings on a second browser of the same account and reopen the first: the layout shows as saved, not the other chart. Also with Autosave off, a deleted layout, and no network.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1029",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1030",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: alert membuka layout",
+   "run": "",
+   "finding_id": "",
+   "title": "An alert on a Flow line starting at the first candle in view: the date it keeps, and the dialog's words",
+   "finding": "The legend of FL18 reads from 02 Jun 2026 while the alert takes 02 Dec 2025, before the broker data begins; the dialog does not say the date is fixed; a drawing's alert on such a pane takes a new date when the chart is scrolled.",
+   "errors": [
+    "M1030"
+   ],
+   "fix_commits": [
+    "54167fcfb"
+   ],
+   "fix_note": "ERRORS M1030",
+   "runs_on": "beta",
+   "author_test": "By its author only: alertFollow.test.ts UD541 A, look_check11.mjs UD541 A",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Create an alert on FL18, FL19, FL20, FL44, FL45 and FL23 at several views: title, dialog and the stored alert say one date; scroll, change Top N, then choose a start date: only the last two change the alert.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1030",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1031",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Tabel: jarak kolom",
+   "run": "",
+   "finding_id": "",
+   "title": "Uneven gaps between columns in four older tables; Corporate Actions' Status cut",
+   "finding": "A typical row at 1440 px: Corporate Actions 14 to 100 px between columns, Watchlist 22 to 135, Pattern Scan 6 to 84, the Terminal's Broker summary 40 to 76. On pages of 1,181 to 1,224 px Corporate Actions' Status is cut at the table's edge.",
+   "errors": [
+    "M1031"
+   ],
+   "fix_commits": [
+    "9f99459c8"
+   ],
+   "fix_note": "ERRORS M1031",
+   "runs_on": "beta",
+   "author_test": "By its author only: table_fit.test.ts, the look checks of the three pages, look_check11.mjs UD540 A",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Measure the gaps of a typical row on the four tables at 1440, 1280, 1152 and 390 px, light and dark; sort by two and three columns (nothing moves, every mark whole); widen a column in Corporate Actions; filter to a few rows.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1031",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1032",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Terminal: gambar dan sumbu harga",
+   "run": "",
+   "finding_id": "",
+   "title": "A drawing on the Terminal's Line chart at a wrong price, shown and stored",
+   "finding": "BBRI, 1D: with the chart switched from candles to Line, a horizontal line of 3,445 stands where the axis reads 3,258; a line drawn where the axis reads about 3,125 is labelled, and stored, 3,242. On candles both are right. An alert on a drawing made on the Line chart reads the stored price.",
+   "errors": [
+    "M1032"
+   ],
+   "fix_commits": [
+    "10f481e14"
+   ],
+   "fix_note": "ERRORS M1032",
+   "runs_on": "branch",
+   "author_test": "By its author only: crosshair.test.ts (2 new), look_check11.mjs UD546 A, multichart_check.mjs Sync Crosshair on the Line chart",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On candles and on the Line chart, daily and 15M: draw a horizontal line, a trend line and a rectangle, read their prices against the axis and in the settings window, switch style and back, reload; the same in an indicator pane with its first line off (its row's settings), and in chart 2 of a grid; Sync Crosshair with chart 1 on Line; an alert on a line drawn on Line fires at the price drawn; Return and back.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1032",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1034",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1034",
+   "title": "The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice",
+   "finding": "ERRORS M1034 symptom (the user's screenshot of the beta, 2026-12-24): in the alert box a long name and its settings end in \"…\", an open list is wider than its panel and moves sideways, and the output repeats the indicator's last word.",
+   "errors": [
+    "M1034"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertPick.ts fitNames; alertDialog.ts nameOf; terminal.css .al-two, .al-pop",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; KNOWN SLOP probe, 80 states, no FAIL",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the alert box from every indicator with its longest settings at 1440, 1152, 390 and 360 px and read each box and each open list.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1034",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1035",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1035",
+   "title": "An alert opened from an indicator forgot the indicator",
+   "finding": "ERRORS M1035 symptom (the user on the beta, 2026-12-24): Add alert on Buy VWAP · Rolling opens as \"Buy VWAP Crossing [number]\" instead of the price; its lists hold every other indicator on the chart; an alert on its Deviation bands needs the Std dev and the length typed again.",
+   "errors": [
+    "M1035"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertModel.ts openingOn, channelPair, followed; alertDialog.ts scope, fillGap, fillChannel; alerts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the alert box from each indicator drawn on the price chart, a volume average, a pane indicator and a signal; read the first choice and every list; then from the toolbar, Alt+A and the panel's +.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1035",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1036",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "M1036",
+   "title": "Comparisons that mean nothing or are refused at Save; an edited alert said \"once a day\"",
+   "finding": "ERRORS M1036 symptom: a price could be compared with a direction code, a colour index or a percentage; Close Crossing Donchian's Upper was offered and refused at Save; an alert of a price against a Flow line, opened with Edit, said it is checked once a day.",
+   "errors": [
+    "M1036"
+   ],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "shared/alert-output-kinds.json price_levels, one_way; alertModel.ts crossOff; alertDialog.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; test_alert_output_kinds.py 5",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the compare list from SuperTrend, Parabolic SAR, EDGE KAMA and EDGE SMA Band; save a Donchian alert with every operator offered; edit an alert of a price against a Flow line and read its sentence.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1036",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1037",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Catatan data pribadi",
+   "run": "",
+   "finding_id": "M1037",
+   "title": "The personal-data records did not name the Telegram alerts",
+   "finding": "ERRORS M1037 symptom: test_contract_records.py red in CI (run 51519076383): the access CONTRACT's section 10 \"Account deletion\" does not name edge_bff.telegram_links, telegram_link_codes and telegram_outbox, and its section 18 does not name t.me as a recipient.",
+   "errors": [
+    "M1037"
+   ],
+   "fix_commits": [
+    "ad865f94"
+   ],
+   "fix_note": "verification/edge_multiuser/access_tiers/CONTRACT.md sections 10 and 18 (records only)",
+   "runs_on": "not_code",
+   "author_test": "By its author only: test_contract_records.py 2 of 2",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read migration 20261223_010 and app/telegram_alerts.py and compare what is stored, deleted and sent with the two rows.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1037",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/alert-from-indicator",
+   "execution": "EXEC-ALERT-TELEGRAM",
+   "area": "Dialog alert dan worker",
+   "run": "",
+   "finding_id": "UD548",
+   "title": "The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed",
+   "finding": "Check on the beta: with FL17 Buy VWAP · Rolling and its Deviation bands on, Add alert opens Price (Close) Crossing the line; the list holds Value, the line, Upper band and Lower band with their numbers; Above or Below By and Outside Channel come filled from the bands; the alert fires on the bar the price passes the band as drawn; changing the bands on the chart changes the alert's numbers and name, the person's own numbers stay; Bollinger, Keltner, Donchian and VWAP fill a channel with their upper and lower line; the toolbar's lists hold every indicator.",
+   "errors": [],
+   "fix_commits": [
+    "91652bb0",
+    "aedfff80",
+    "cbbecbf8"
+   ],
+   "fix_note": "terminal alertModel.ts, alertDialog.ts, alerts.ts; shared/alert-words.ts bandWords, bandTestOf; app/alerts.py checked_src",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal 2,169 tests, alert-worker 82, test_alerts.py 35, from_indicator_check.mjs (29 indicators), flow_save_check 47/84/60; the band equal to the drawn one on every bar (dialog-contract.test.ts)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC UD548",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1038",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1038",
+   "title": "A ticker used before by another coin put that coin's prices in the series",
+   "finding": "ERRORS M1038 symptom: a daily series read under one TradingView symbol holds two coins: HTX:ANTUSDT, KUCOIN:LITUSDT, BINANCE:LUNAUSDT and BASUSDT jump by 3x to thousands of times where the exchange gave the ticker to a new coin.",
+   "errors": [
+    "M1038"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "discover.py own_start",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_ticker_used_before_by_another_coin_is_cut_off",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1038",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1039",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1039",
+   "title": "The daily candle of HTX does not open at 00:00 UTC",
+   "finding": "ERRORS M1039 symptom: HTX's daily candles (345 pairs) and those of two Coinbase pairs open at another hour, so a day would not match the other exchanges.",
+   "errors": [
+    "M1039"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "tv.py fetch_daily",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_day_that_opens_at_another_hour_becomes_utc_days",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1039",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1040",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1040",
+   "title": "TradingView lists leveraged tokens and an index as spot pairs",
+   "finding": "ERRORS M1040 symptom: the first discovery chose GATE:RIVERUSDT.3L (a 3x token) as RIVER's older exchange, and BINANCE:...USD pairs with history from 2016-12-24, before Binance existed.",
+   "errors": [
+    "M1040"
+   ],
+   "fix_commits": [
+    "ee26ddf9"
+   ],
+   "fix_note": "discover.py spot_pairs",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_only_plain_spot_pairs_count",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1040",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1041",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1041",
+   "title": "Renamed coins were reported as absent from TradingView",
+   "finding": "ERRORS M1041 symptom: seven coins of the top 600 were skipped although TradingView has them: ONE, SANC, 币安人生, EURCV, SHARE, G, OZO.",
+   "errors": [
+    "M1041"
+   ],
+   "fix_commits": [
+    "77e5d864"
+   ],
+   "fix_note": "discover.py match",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_renamed_coin_is_found_by_its_full_name_and_price",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1041",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1042",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1042",
+   "title": "A run of the crypto cron with a cutoff inside a day called seven exchanges down",
+   "finding": "ERRORS M1042 symptom: the first manual run (cutoff 07:00 UTC) told on Telegram that BINANCE, BYBIT, GATE, KRAKEN, KUCOIN, MEXC and OKX had no data for most of their coins, and asked about no silent coin.",
+   "errors": [
+    "M1042"
+   ],
+   "fix_commits": [
+    "e88c30a5"
+   ],
+   "fix_note": "daily.py find_silent: yesterday from the day of the cutoff",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_cutoff_inside_a_day_takes_no_exchange_for_down",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1042",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1043",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "M1043",
+   "title": "The crypto loader's tests ran in no CI workflow",
+   "finding": "ERRORS M1043 symptom: test_every_python_service_with_tests_is_run_by_a_workflow named apps/asset-price-loader/test_daily.py and test_loader.py.",
+   "errors": [
+    "M1043"
+   ],
+   "fix_commits": [
+    "3e2c5c75"
+   ],
+   "fix_note": "backend-tests.yml job asset-price-loader",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_cdb_ci_coverage.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1043",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/asset-door-f0-f2",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "F0-F2",
+   "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back.",
+   "errors": [],
+   "fix_commits": [
+    "ee26ddf9",
+    "38386013",
+    "77e5d864",
+    "d9537db6"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_loader.py and the loader's own report",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/asset_door",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/asset-door-f3-daily",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "F3",
+   "title": "The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons",
+   "finding": "Check that a run joins the last stored candle without a hole for every timeframe, that a day without a run is filled by the next, that a second run writes nothing, that a coin whose price scale changed is held, that a silent coin is asked once and moved only after the button, that its days are filled from the new exchange, and that the message never starts the IDX publisher.",
+   "errors": [],
+   "fix_commits": [
+    "110df6fb"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_daily.py, test_telegram_monitor.py, test_telegram_trigger.py, a local run on 8 real coins",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/asset-price-loader/test_daily.py",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null

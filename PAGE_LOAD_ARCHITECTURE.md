@@ -138,6 +138,12 @@ kept in this browser (`edge-workspace-tabs`: what a reload restores) and, since 
 arrives with step 2 in the session answer's `preferences` (M651), is in the browser's storage before the shell mounts the
 workspace, and the strip is painted once, with the tabs in it. It is read only at a sign-in or into a browser that holds no
 tabs of its own; then the active tab's page is the one step 3 starts, and the other tabs load when opened, as after a reload.
+Since UD538 A (2026-12-24, ERRORS M1029) the copy also names the Terminal layout that was open (its id and name, Autosave, a
+fingerprint of chart 1's settings as that chart left them), so the Terminal opens in that layout with its drawings. What the
+layout holds is not in the copy: with Autosave on, and only when chart 1's settings in the browser are not the ones the layout
+was left with (`ml.layout.with`), the Terminal reads the layout from the account once, before the page is built (one GET, at
+most 3 s; `terminal/src/app/layouts.ts` `layoutAgainFirst`); a layout that is gone, or no answer in time, opens the Terminal
+with no layout chosen.
 It is written about 3 s after the last change, when the window closes and at the sign-out, which waits for that write (at
 most 2.5 s) before the browser is cleared. Guard: `tests/test_account_tabs_browser.py`.
 

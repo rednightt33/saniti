@@ -258,7 +258,7 @@ test('M1026: a setting left out changes no value of an output offered; one that 
 function flowOut(id: string, params: Record<string, unknown>): Record<string, unknown> {
   return computeFlow(id, FCTX as never, params as never) as Record<string, unknown>;
 }
-import { seriesOfRef } from '../../backtest-worker/src/grammar.ts';
+import { GRAMMAR_DEFAULTS, seriesOfRef } from '../../backtest-worker/src/grammar.ts';
 import { probeContext } from '../../edge-bff/screener/src/core/flowprobe.ts';
 const FCTX = probeContext(160);
 const CLASSES = Object.fromEntries([...new Set((FCTX as unknown as { rows: { brokers: string[] } }).rows.brokers)].map((b, i) => [b, i % 2 ? 'Institutional' : 'Retail']));
@@ -356,4 +356,49 @@ test('EXEC-ALERT-TELEGRAM: what a firing\'s value is, in words; null where the c
     if (v === 'value') { named++; assert.ok(words && !/undefined|null/.test(words), `${id} ${k}: ${words}`) } else assert.equal(words, null, `${id} ${k}`);
   }
   assert.ok(named > 100, `${named} named`);
+});
+
+/* UD548 (the user 2026-12-24, "Go, bangun sesuai gambar"): the condition an alert opens on from an indicator (the price, or the
+   volume, against its line), and every form of a price against a Flow line's Deviation bands, is one the worker takes. Derived
+   from the registries: every price level of an indicator, every volume average, every Flow price line. */
+import { deviationBands } from '../../edge-bff/terminal/src/calc/deviation.ts';
+import { crossOff, crossesOneWay, openingOn } from '../../edge-bff/terminal/src/app/alertModel.ts';
+type Lines = { source: Source; unit: string | null; kind: 'value' }[];
+const LINES: Lines = [...(REG as { id: string; unit: string }[]).flatMap(r => Object.entries(KINDS_OF.indicators[r.id] ?? {}).filter(([, k]) => k === 'value')
+  .map(([output]) => ({ source: { kind: 'indicator', indicator: r.id, output, params: {} } as Source, unit: r.unit, kind: 'value' as const }))),
+...FREG.filter(r => (r as unknown as { unit: string }).unit === 'price' && KINDS_OF.flows[r.id]?.value === 'value').map(r => ({ source: { kind: 'flow', metric: r.id, output: 'value', params: flowSettings(r) } as Source, unit: 'price', kind: 'value' as const }))];
+test('UD548: the condition an alert opens on from an indicator passes the worker\'s check, both ways where Crossing is offered', () => {
+  let price = 0, volume = 0, one = 0;
+  for (const l of LINES) {
+    const o = openingOn(l); if (!o) continue;
+    if (o.field === 'volume') volume++; else price++;
+    const src: Source = { kind: 'price', field: o.field }, name = JSON.stringify(l.source);
+    assert.doesNotThrow(() => checkConditions([lineCondition({ source: src, op: o.op, target: l.source })]), name);
+    // Crossing either way is off exactly where the worker refuses it, on either side of the pair
+    const taken = (a: Source, b: Source) => { try { checkConditions([lineCondition({ source: a, op: 'crosses', target: b })]); return true } catch { return false } };
+    assert.equal(taken(src, l.source), !crossOff(src, l.source), name); assert.equal(taken(l.source, src), !crossOff(l.source, src), name);
+    if (crossesOneWay(l.source)) one++;
+  }
+  assert.ok(price >= 40 && volume === 2 && one === 2, `the walk opened ${price} lines on the price, ${volume} on the volume, ${one} crossed one way`);
+});
+test('UD548: a price against a Flow line\'s Deviation bands, on every condition the dialog offers there, passes and reads as the band', () => {
+  const M = market(), A = M.stocks[0];
+  const c = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, broker: { columns: brokerColumns(M.rows[A.ticker]), classification: {} } });
+  for (const base of ['close', 'high', 'low', 'open'] as const) for (const sd of [2, 0.5]) {
+    const line: Source = { kind: 'flow', metric: 'FL17', output: 'value', params: {} }, src: Source = { kind: 'price', field: base };
+    const band = (b: 'upper' | 'lower') => ({ band: b, line, sd, bars: 20 });
+    const [up, down, over, out] = ok([lineCondition({ source: src, op: 'crosses_above', target: band('upper') }), lineCondition({ source: src, op: 'crosses_below', target: band('lower') }),
+      lineCondition({ source: src, op: 'gt', target: band('upper') }), lineCondition({ source: src, op: 'outside', upper: band('upper'), lower: band('lower') })], c);
+    for (const op of ['crosses', 'lt'] as const) ok([lineCondition({ source: src, op, target: band('lower') })], c);
+    for (const op of ['enters', 'exits', 'inside'] as const) ok([lineCondition({ source: src, op, upper: band('upper'), lower: band('lower') })], c);
+    // the band as the chart draws it: the line plus or minus sd of the closes' usual distances from it
+    const v = Array.from(seriesOfRef(c, line as never, 'line', { ...GRAMMAR_DEFAULTS, oneStock: true } as never) as ArrayLike<number>), C = Array.from((A.bars as { C: ArrayLike<number> }).C), P = Array.from((A.bars as unknown as Record<string, ArrayLike<number>>)[base[0].toUpperCase()]);
+    const { upper, lower } = deviationBands(v.map(x => Number.isFinite(x) ? x : null), C, 20, sd);
+    let n = 0, hits = 0;
+    for (let i = 0; i < P.length; i++) { if (upper[i] == null) continue; n++;
+      const above = P[i] > upper[i]!, below = P[i] < lower[i]!; if (above || below) hits++;
+      assert.equal(over[i], +above, `${base} ${sd} bar ${i} above the upper band`); assert.equal(out[i], +(above || below), `${base} ${sd} bar ${i} outside the bands`);
+      if (up[i]) assert.ok(above); if (down[i]) assert.ok(below) }
+    assert.ok(n > 100 && hits > 0, `${n} bars with bands, ${hits} outside`);
+  }
 });

@@ -149,6 +149,8 @@ export interface IndSurface {
   /** EXEC-IND-CARDS: an indicator as the chart has it, for its card */
   /** EXEC-INV-SYNC: a broker picked in the right panel (Broker Inventory indicators take it) */
   brokerPicked?: (code: string, panel?: { before: string[]; after: string[]; restore: (codes: string[]) => void }, line?: boolean) => void;
+  /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
+  periodPicked?: (from: string, to: string) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -161,7 +163,9 @@ export interface IndSurface {
     /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
     iid: string; titleOf: (params: Record<string, unknown>) => string;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */
-    moves?: string[] }[];
+    moves?: string[];
+    /** UD548: a Flow price line's Deviation bands (their settings; `on` while drawn), null for any other output */
+    bands?: { on: boolean; sd: number; bars: number } | null }[];
   /** L1: the ids made for alerts saved with the chart's indicators (an alert was made that names one) */
   keepIds?: () => void;
   /** L1: the alerts (every ticker's) whose conditions read one of these indicators (their iid) on this page's layout */

@@ -23,6 +23,7 @@ import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the a
 import '../../shared/focus-modality.ts';
 import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import './styles/terminal.css';
+import '../../shared/even-gaps.css';
 import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
@@ -53,7 +54,7 @@ import { fullButtonFirst, initFullscreen } from './ui/fullscreen';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
-import { alertLayoutFirst, initLayouts, layoutButtonFirst } from './app/layouts';
+import { alertLayoutFirst, initLayouts, layoutAgainFirst, layoutButtonFirst } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
@@ -351,9 +352,12 @@ function boot() {
       e => { loading.remove();
         fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
   };
+  // UD538 A: the open layout read again when another device changed its chart's settings since (app/layouts.ts)
+  const again = inCell() ? null : layoutAgainFirst();
   // EXEC-REFINE-23DEC D17: opened for an alert in another layout, the page starts on that layout (app/layouts.ts)
-  const first = inCell() ? null : alertLayoutFirst(stored);
-  if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
+  const first = again || inCell() ? null : alertLayoutFirst(stored);
+  if (again) again.then(open);
+  else if (first) { if (first.tf) timeframesFirst(asTimeframe(first.tf)); first.ready.then(open) } else open();
 }
 
 /* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is

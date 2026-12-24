@@ -7,7 +7,7 @@
 import { CorpError, readEvents } from './api.ts';
 import { sortMark, sortNote } from '../../shared/table-sort.ts';   // T9 multiple (UI-ENHANCE-BATCH 8; was single, UD92)
 import { colBorders, type ColBorders } from '../../shared/col-borders.ts';   // UD248: the column borders over the table's height
-import { fillList, listMetrics } from '../../shared/table-fit.ts';             // UD426 A: whole rows in the table box (T2)
+import { evenCols, evenGaps, fillList, inkOf, listMetrics, setGaps } from '../../shared/table-fit.ts';   // UD426 A: whole rows in the table box (T2); UD540 A: equal gaps (T1)
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -147,9 +147,56 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const tb = $('#tb') as HTMLElement;
     let sum: number;
     if (dragSum && S.colw[dragSum.k]) sum = dragSum.rest + S.colw[dragSum.k];
-    else sum = ([...tb.querySelectorAll('col')] as HTMLElement[]).reduce((n, c) => n + c.getBoundingClientRect().width, 0);
-    tb.style.minWidth = Object.keys(S.colw).length ? `${Math.max(TABLE_DEFAULT_MIN, Math.round(sum))}px` : '';
+    else sum = ([...tb.querySelectorAll('col')] as HTMLElement[]).reduce((n, c) => n + (parseFloat(c.style.width) || c.getBoundingClientRect().width), 0);
+    // the columns' own widths are the table's (nothing left over for the browser to spread); it never shrinks under its default
+    tb.style.width = tb.style.minWidth = evenW ? `${Math.max(evenW, sum).toFixed(2)}px` : '';
   }
+  /* UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1, KNOWN SLOP KS-40): every gap of a typical
+     row is equal (shared/table-fit.ts evenGaps); before, the widths were fixed and the gaps 14 to 100 px. The columns are
+     read from the rows the filters leave, not from the ones drawn, so a click on a head never moves them (T9): all of them
+     up to EVEN_ROWS, else that many spread over the list with the rows of the longest texts. The table is as wide as equal
+     gaps need, at least its box; narrower, it scrolls sideways as before. A name gives way in its column (NAME_W); an event's
+     second line and a ratio's word leave out the part that does not fit (detailHtml). */
+  const EVEN_ROWS = 160, NAME_W = 92, EVENT_W = 140;
+  let texts: ReturnType<typeof evenCols> | null = null, textsOf = '';
+  function readCols() {
+    const all = [...shown].sort((a, b) => a.i - b.i), key = `${all.length}|${all[0]?.i}|${all[all.length - 1]?.i}|${all.reduce((q, e) => (q * 31 + e.i) | 0, 7)}|${rows.length}`;
+    if (texts && key === textsOf) return texts;
+    let of = all;
+    if (all.length > EVEN_ROWS) {
+      const step = all.length / EVEN_ROWS, pickd = new Set<M.Ev>([...Array(EVEN_ROWS).keys()].map(i => all[Math.floor(i * step)]));
+      const longest = (f: (e: M.Ev) => string) => { let hi: M.Ev | null = null, n = -1; for (const e of all) { const v = f(e).length; if (v > n) { n = v; hi = e } } if (hi) pickd.add(hi) };
+      for (const f of [(e: M.Ev) => e.value[0], (e: M.Ev) => e.value[1], (e: M.Ev) => e.remark?.main ?? '', (e: M.Ev) => e.remark?.sub ?? '', (e: M.Ev) => e.period[0], (e: M.Ev) => e.period[1], (e: M.Ev) => W.roles[e.role || ''] ?? '']) longest(f);
+      of = [...pickd];
+    }
+    const tb = $('#tb') as HTMLTableElement, box = document.createElement('tbody'), iVal = COLS.findIndex(([k]) => k === 'val');
+    box.setAttribute('aria-hidden', 'true'); box.style.visibility = 'hidden'; box.innerHTML = of.map(rowHtml).join('');
+    const mark = document.createElement('span'); mark.className = 'arr'; mark.textContent = ' ▼2';
+    tb.appendChild(box); tb.classList.add('nat'); $('#thr').firstElementChild?.appendChild(mark);
+    const heads = [...$('#thr').children].map(h => inkOf(h.querySelector('.hl > span') as Element)), mk = inkOf(mark); mark.remove();
+    const ink = [...box.rows].map(r => [...r.cells].map(c => inkOf(c, '.slg,.cir,.tag')));
+    // a value's column holds its figures and its words, but not a figure and its words on one line (valueSub)
+    const figs = [...box.rows].map(r => Math.max(0, ...[...r.cells[iVal].querySelectorAll('b,small>span:first-child')].map(x => inkOf(x))));
+    tb.classList.remove('nat'); box.remove();
+    if (!heads.some(x => x > 0)) return null;                         // not laid out (hidden): the widths stay
+    const cap: Partial<Record<M.SortKey, number>> = { tk: 32 + NAME_W, ev: EVENT_W, val: Math.max(...figs) };
+    texts = evenCols(ink, heads.map(x => x + mk), COLS.map(([, side]) => side), COLS.map(([k]) => cap[k]));
+    textsOf = key; return texts;
+  }
+  function even() {
+    const tb = $('#tb') as HTMLTableElement | null; if (!tb) return;   // the page was left before its next frame
+    if (phone()) { tb.style.width = tb.style.minWidth = ''; return }
+    const T = shown.length ? readCols() : texts; if (!T) return;
+    const box = ($('#wrap') as HTMLElement).clientWidth, need = evenGaps(T.cols, 0, T).need;
+    // a box too narrow for Stock to Status at equal gaps (ca-check1 V-1): the gaps close together until those columns stand in
+    // it, clear of its right edge's fade (24 px); the dates and the Period follow sideways
+    let w = Math.max(box, need), g = evenGaps(T.cols, w, T);
+    const lead = COLS.findIndex(([k]) => k === 'stat') + 1, ends = () => g.w.slice(0, lead).reduce((q, x) => q + x, 0) - g.pr[lead - 1];
+    while (w > box && w > g.least && ends() > box - 24) g = evenGaps(T.cols, w -= 4, T);
+    evenW = g.w.reduce((q, x) => q + x, 0);
+    setGaps(tb, g, COLS.map(([k]) => S.colw[k])); fitTableWidth(); borders?.place();
+  }
+  let evenW = 0;
   function wireColResize() {
     borders = colBorders({ box:$('#wrap') as HTMLElement, table:$('#tb') as HTMLTableElement, head:() => $('#thr') as HTMLTableRowElement,
       keys:() => COLS.map(([k]) => k), colOf:k => $(`#cols col.c-${k}`) as HTMLElement | null, min:48, title:W.colResize,
@@ -157,7 +204,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
         dragSum = { k, rest: cols.filter(c => !c.classList.contains(`c-${k}`)).reduce((n, c) => n + c.getBoundingClientRect().width, 0) } },
       onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth(); if (!dragSum) fitSoon() },
       onEnd:() => { dragSum = null; fitTableWidth(); fitSoon() },
-      onReset:k => { delete S.colw[k]; renderHead(); fitSoon() } });
+      onReset:k => { delete S.colw[k]; renderHead(); even(); fitSoon() } });
   }
   /* UD426 "A" (the user 2026-12-17: the Events table's last row was cut inside its sideways scroller at 1440 and 1152 px;
      UI_TABLES_LAYOUT T2, KNOWN SLOP KS-03): the table box took whatever height the card left it (`.ct-body`, a flex share),
@@ -178,7 +225,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     fillList(x, h);
   }
   let fitQ = 0;
-  const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitRows() }) };
+  const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; even(); fitRows() }) };
 
   /* ---------- the rows ---------- */
   const newTip = () => W.newTip(M.fdw(M.dateWIB(doc.round?.started ?? null)) || null);
@@ -199,6 +246,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   /** the event's second line, part by part: a part that does not fit the row is left out whole (the row's tooltip, the Value
       column and the History have it), never cut in a figure (EXEC-REFINE-23DEC D14, KS-01) */
   const detailHtml = (d: string | null | undefined) => (d ? d.split(' · ').map((x, i) => `<span>${i ? '\u00a0·\u00a0' : ''}${esc(x)}</span>`).join('') : '&nbsp;');
+  /** the value's second line: its figure, then its words ("15,200 : 11,517" + "rights", "21.47%" + "of shares"), left out whole
+      where the column has no room for them; the figure is never cut and the row's tooltip has both (UD540 A, KS-01) */
+  const valueSub = (t: string) => { const m = /^([\d.,:% ]*[\d%])( .+)$/.exec(t); return m ? `<span>${esc(m[1])}</span><span>${esc('\u00a0' + m[2].slice(1))}</span>` : `<span>${esc(t)}</span>` };
   /** the History's lines break between their parts, never inside a date or an amount ("Rp | 250", "13 | Jan 27"); a part longer
       than the line (a venue) breaks inside itself */
   const wholeParts = (t: string) => t.split(' · ').map((x, i, all) => `<span class="pt">${esc(x)}${i < all.length - 1 ? '\u00a0·' : ''}</span>`).join(' ');
@@ -211,7 +261,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
       + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${detailHtml(e.detail)}</small></span></div></td>`
       + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
-      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2, M.ratioCounts(e.ro, e.rn)].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2, M.ratioCounts(e.ro, e.rn)].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small class="vp">${valueSub(v2)}</small>` : ''}</td>`
         : `<td class="r two nil" data-c="val" data-l="${esc(W.cols.val)}">${DASH}</td>`)
       + remarkCell(e)
       + `<td class="l" data-c="stat"><span class="tag ${e.status}" title="${esc(stip)}">${esc(sl)}</span></td>`
@@ -228,6 +278,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
     roving();
     renderFooter();
+    even();
     fitRows();
     cue();
   }

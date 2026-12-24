@@ -897,9 +897,6 @@ class PublishSignalTests(unittest.TestCase):
         self.assertIn("menunggu cron data selesai lebih dari 45 menit", text)
         self.assertIn("dipicu cron data", text)
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 def test_the_radar_step_is_one_line_and_its_failure_a_warning():
     """EXEC-RADAR R2: features.radar of the round (QA 2026-11-14: a Radar failure no longer fails the round)."""
@@ -1439,3 +1436,93 @@ class AlertWorkerHealthTests(unittest.TestCase):
         main = tm.secret_opens("main-secret", "main-secret", "support-secret")
         self.assertTrue(own(tm.ALERT_HEALTH_SOURCE))
         self.assertFalse(main(tm.ALERT_HEALTH_SOURCE))
+
+
+class AssetLiveTests(unittest.TestCase):
+    """EXEC-ASSET-DOOR F4 (user 2026-12-24: "Go, Redis terpisah"): asset-redis-worker's notices, one fixed shape per event."""
+
+    WATCH = {"event": "silent", "at": "2026-12-25 03:10", "venue": None, "silent_s": 75, "sockets_open": 0, "sockets_planned": 11, "reconnects": 4}
+    CHECK = {"event": "check", "day": "2026-12-24", "error": None, "assets": 512, "bars": 237056, "differing": 2, "missing_in_redis": 0,
+             "missing_in_postgres": 1, "not_closed": 0, "volume_only": 9, "examples": [{"asset": "CRYPTO:币安人生", "tf": "1h", "kind": "differing"}]}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda event, d: tm.build_asset_live_message(tm.parse_asset_live(f"asset-redis-{event}-20261225T031000", d))
+        self.assertIn("⚠️ Harga live crypto untuk semua koin berhenti masuk (2026-12-25 03:10 WIB)\nSudah 75 detik", say("silent", self.WATCH))
+        self.assertIn("✅ Harga live crypto di KRAKEN masuk lagi (2026-12-25 03:10 WIB), setelah berhenti 20 menit",
+                      say("resumed", {**self.WATCH, "event": "resumed", "venue": "KRAKEN", "silent_s": 1200}))
+        self.assertIn("Dari 237.056 candle (512 koin): 2 harga berbeda, 1 tidak ada di database.\nContoh: 币安人生 1h (harga berbeda).", say("check", self.CHECK))
+        self.assertIn("gagal dijalankan (OperationalError)", say("check", {**self.CHECK, "error": "OperationalError"}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-redis-silent-20261225T031000"
+        for name, d in ((good, {**self.WATCH, "note": "x"}), (good, {**self.WATCH, "venue": "<b>"}), (good, {**self.WATCH, "silent_s": True}), (good, self.CHECK),
+                        ("asset-redis-other-20261225T031000", self.WATCH), ("asset-redis-check-20261225T012000", {**self.CHECK, "error": "a b"}),
+                        ("asset-redis-check-20261225T012000", {**self.CHECK, "examples": [{"asset": "CRYPTO:A", "tf": "2h", "kind": "differing"}]}), (good, None)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_live(name, d)
+        self.assertIn(tm.ASSET_LIVE_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_LIVE_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
+        self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_LIVE_SOURCE))
+
+
+class AssetDailyTests(unittest.TestCase):
+    """EXEC-ASSET-DOOR F3 (user 2026-12-24: "Go, cek manual"): asset-price-cron's daily report and its buttons, one fixed shape."""
+
+    RUN = "asset-daily-20261225T001000"
+
+    @staticmethod
+    def silent(**over):
+        return {"id": 7, "asset": "CRYPTO:POD", "venue": "HTX", "last": "2026-12-20", "days": 4, "longest": 11, "active": 2, "total": 3,
+                "candidate": {"venue": "GATE", "close": 0.4812, "value": 120345.0, "gap_pct": 1.234}, **over}
+
+    def details(self, **over):
+        none = {"n": 0, "names": []}
+        return {"day": "2026-12-24", "assets": 530, "updated": 529, "new_bars": 218000, "revised": 0, "waiting": 0, "seconds": 340, "silent": [],
+                "failed": none, "holes": none, "held": none, "down": none, "moved": [], **over}
+
+    def test_a_clean_day_and_a_day_with_questions(self):
+        import telegram_monitor as tm
+        clean = tm.parse_asset_daily(self.RUN, self.details())
+        text = tm.build_asset_daily_message(clean)
+        self.assertIn("✅ Harga crypto 2026-12-24 (hari UTC)\n529 dari 530 koin punya data hari itu; 218.000 candle baru tersimpan dalam 6 menit.", text)
+        self.assertIsNone(tm.asset_daily_markup(clean))
+        asked = tm.parse_asset_daily(self.RUN, self.details(
+            silent=[self.silent(), self.silent(id=8, asset="CRYPTO:币安人生", candidate=None)], failed={"n": 25, "names": ["CRYPTO:X"] * 20},
+            moved=[{"asset": "CRYPTO:TORN", "from": "KRAKEN:TORNUSD", "to": "GATE:TORNUSDT", "result": "moved"}], waiting=2))
+        text = tm.build_asset_daily_message(asked)
+        for part in ("⚠️", "• POD di HTX: diam 4 hari, terakhir 2026-12-20", "Pengganti: GATE, harga 0,4812 (beda 1,23 %), transaksi sekitar $120.345 per hari",
+                     "Tidak ada bursa pengganti", "dan 5 lainnya", "TORN: pindah (KRAKEN → GATE)", "2 koin dari hari sebelumnya"):
+            self.assertIn(part, text)
+        self.assertEqual([b["callback_data"] for row in tm.asset_daily_markup(asked)["inline_keyboard"] for b in row], ["asset:move:7", "asset:keep:7"])
+
+    def test_the_longest_report_fits_one_message(self):
+        import telegram_monitor as tm
+        full = {"n": 500, "names": ["CRYPTO:" + "A" * 9] * 20}
+        r = tm.parse_asset_daily(self.RUN, self.details(silent=[self.silent()] * 10, failed=full, holes=full, held=full, waiting=9,
+                                                        down={"n": 11, "names": ["CRYPTOCOM"] * 11}, moved=[
+            {"asset": "CRYPTO:AAAA", "from": "KRAKEN:AAAAUSD", "to": "GATE:AAAAUSDT", "result": "gap_too_large"}] * 3))
+        self.assertLessEqual(len(tm.build_asset_daily_message(r)), tm.MAX_TELEGRAM_TEXT)
+
+    def test_it_never_starts_the_idx_publisher_and_opens_with_the_main_secret(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.ASSET_DAILY_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_DAILY_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
+        self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_DAILY_SOURCE))
+
+    def test_anything_but_the_fixed_shape_is_refused(self):
+        import telegram_monitor as tm
+        bad = [("asset-daily-x", self.details()), (self.RUN, self.details(note="x")), (self.RUN, self.details(assets=True)), (self.RUN, self.details(day="today")),
+               (self.RUN, self.details(failed={"n": 1, "names": ["a b"]})), (self.RUN, self.details(failed={"n": 0, "names": ["CRYPTO:X"]})),
+               (self.RUN, self.details(silent=[self.silent(id="7")])), (self.RUN, self.details(silent=[self.silent()] * 11)),
+               (self.RUN, self.details(silent=[self.silent(candidate={"venue": "GATE"})])),
+               (self.RUN, self.details(silent=[self.silent(asset="CRYPTO:A\u202eB")])),
+               (self.RUN, self.details(moved=[{"asset": "CRYPTO:X", "from": "A", "to": "B", "result": "moved"}])), (self.RUN, "x")]
+        for execution_id, details in bad:
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                tm.parse_asset_daily(execution_id, details)
+
+
+if __name__ == "__main__":
+    unittest.main()
