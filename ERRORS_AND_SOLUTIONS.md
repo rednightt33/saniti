@@ -22704,7 +22704,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a change never sent is on a second device only after this browser opens EDGE again.
 - **Checked:** `edge_session_phase1.test.ts` (unsent change, another device, unknown identity, two tabs), `test_storage_registry.py`, `test_layout_sign_in_browser.py`, `test_account_tabs_browser.py`.
 
-### M1097 — Leaderboard: seven figures or words that said something else (found 2026-12-24 by the check agents_20261224-all-r1, area 5, A5-F1 to F8, F10, F11; fixed in `19deaaa68`; tested by its author only)
+### M1097 — Leaderboard: seven figures or words that said something else (found 2026-12-24 by the check agents_20261224-all-r1, area 5, A5-F1 to F8, F10, F11; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** "Most consistent buying" put 13 of 20 buy days over 19 of 20 (F1); a stock foreigners only sold (ratio 0) drew a full bar and shrank every other bar to 2 px (F2); one suspended stock blanked its whole sector's "÷ value" (F3); four date labels
   over each other and two sectors with one name at 390 px (F4, F5); a dot's label over a corner word (F6); "+60T" on an axis of plain values (F7); a chosen broker counted the whole Nego row: BB traded Rp 294 thousand of BBCA's Rp 78.7B and showed all of it
@@ -22717,7 +22717,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   a row (the larger of bought and sold); `rpAxis` takes whether the axis is a net; `prevLabel`; each ranked measure names its column; labels that do not fit give way.
 - **Checked:** `leaderboard/tests/check24.test.ts`, 133 unit tests, the page on the beta's data at 1440 and 390. `LEADERBOARD_FORMULAS.md` 5.3, 5.6, 5.7. **Not covered:** the universe "IHSG" (M1113).
 
-### M1098 — Terminal: a coming dividend stood on yesterday's candle, a month was not a month on the weekly chart, and "updated" was the hour the page opened (found 2026-12-24 by the check agents_20261224-all-r1, area 3, A3-F2, F3, F5 to F7; fixed in `19deaaa68`; tested by its author only)
+### M1098 — Terminal: a coming dividend stood on yesterday's candle, a month was not a month on the weekly chart, and "updated" was the hour the page opened (found 2026-12-24 by the check agents_20261224-all-r1, area 3, A3-F2, F3, F5 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** BBRI's dividend of 4 January 2027 under the candle of 23 December (F2); Seasonality of September −3.54% on D and −9.02% on W (F3); "+0.0%" for months without data (F5); "Delayed 10 min · updated 23:56" on a day without a session (F6); "20-session"
   in a weekly chart's tooltips (F7).
@@ -22728,7 +22728,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   the live snapshot carries its bar's time (`at_ms`, `app/live_prices.py`) and the note says that time, with its day when it is not today; the words follow the timeframe.
 - **Checked:** `timeframe`, `events`, `live_candles` unit tests, `test_live_prices.py`; on the beta's data September is −3.5% and October −4.4% on D and W, the dividend stands past the last candle. **Not covered:** the Backtest and the Screener have no calendar returns.
 
-### M1099 — Sector and Overview: a rank for a stock without a return, "Net buy" over a net sale, a line that starts with a separator (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F3, F5, F6; fixed in `19deaaa68`; tested by its author only)
+### M1099 — Sector and Overview: a rank for a stock without a return, "Net buy" over a net sale, a line that starts with a separator (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F3, F5, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** SURE has no 5D return and read "36 › 78, ▼42"; the Foreign net card said "Net buy · Regular" over −Rp 153.4B; the Rotation map's foot began "· names not shown".
 - **Verified cause:** `rankOf` puts a missing value last, and the Rank change window read that place as a rank (`xv-rs.ts`); two fixed texts.
@@ -22737,7 +22737,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** no rank and no change without a return on both dates; "Buy − sell · Regular"; the separator only between two parts.
 - **Checked:** the Sector's 193 and the Overview's 30 tests.
 
-### M1100 — Broker P&L: brokers that sold out disappeared from the past, small figures drawn at Rp 100M, an axis with another column's name (found 2026-12-24 by the check agents_20261224-all-r1, area 6, A6-F2 to F7; fixed in `19deaaa68`; tested by its author only)
+### M1100 — Broker P&L: brokers that sold out disappeared from the past, small figures drawn at Rp 100M, an axis with another column's name (found 2026-12-24 by the check agents_20261224-all-r1, area 6, A6-F2 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** "Who holds the inventory" says its height is the lots held at each session, and lacked 24% of MMIX's on 13 October (F6); 490 stocks under Rp 100M all on the bottom line (F2); the x axis said "Close vs avg cost" and drew Depth (F3); the stock window's
   last column cut by 14 px (F4); "118 brokers" for 87 brokers on 118 sides (F5); a Custom period of 2025 without its year (F7).
@@ -22747,7 +22747,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   data's is written.
 - **Checked:** `broker_pnl/tests/model_check24.test.ts`, 194 unit tests, the page on the beta's data.
 
-### M1101 — An indicator added in one Terminal tab was erased by the next change in another tab (found 2026-12-24 by the check agents_20261224-all-r1, area 10, A10-F1; fixed in `19deaaa68`; tested by its author only)
+### M1101 — An indicator added in one Terminal tab was erased by the next change in another tab (found 2026-12-24 by the check agents_20261224-all-r1, area 10, A10-F1; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptom:** FL34 added in the MIKA tab was gone from the saved list after FL31 was added in the ANTM tab, from the layout saved on the account too.
 - **Verified cause:** chart 1 has one list for every tab (UD438 A), but each tab wrote the whole list it held from when it was opened (`app/indicators.ts` `save`).
@@ -22756,7 +22756,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   or colour the page chose by itself does not count as a change.
 - **Checked:** `tests/data/saved_list.test.ts`; two tabs in EDGE on the beta's data. **Not covered:** two browsers at once: the later save wins, as for every setting.
 
-### M1102 — Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, and starts that did not say or keep their day (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F4, A4-F1 to F3, F6, F7, F9; fixed in `19deaaa68`; tested by its author only)
+### M1102 — Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, and starts that did not say or keep their day (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F4, A4-F1 to F3, F6, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** with Net buy (rupiah) added, the five Broker Inventory lines (lots) lay flat (F1); "5D" on 1H showed one day's net, with the sign turned (F2); Loaders on IHSG compared an average buy of 294 with an index of 5,189: "+1,661.8%" (F3); Net buy cumulative said
   Rp 5.4T on 1D and Rp 1.7T on 1H under one title (F6); "from 04 Jan 2016" over values from 2018 (F7); "from 28 Dec 2026, to 23 Dec 2026" (F9, A2-F4).
@@ -22767,7 +22767,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   cumulative title says its first day; a start is moved to the chart's first candle, never past the end.
 - **Checked:** the Terminal's 2,242 unit tests, the beta's data on D and 1H.
 
-### M1103 — Terminal on a phone and in a grid: the legend covered the chart and names of indicators were gone (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F2, A2-F7, A4-F4, A4-F5; fixed in `19deaaa68`; tested by its author only)
+### M1103 — Terminal on a phone and in a grid: the legend covered the chart and names of indicators were gone (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F2, A2-F7, A4-F4, A4-F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** at 390 px the legend of the user's layout ran from the top over the price pane, both lower panes and the dates, its fold button out of reach; the lower panes showed figures without a name; in a two-chart grid the same on "EDGE Extract", its values under
   the axis.
@@ -22776,7 +22776,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the legend ends with the price pane and scrolls, its fold button always in view; a name keeps at least a third of its row, the values end in "…"; on a phone a row's actions are behind one "…" button.
 - **Checked:** the user's layout at 390 px and in two charts on the beta's data (pictures in the scratchpad), `look_check11.mjs`.
 
-### M1104 — Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F1, F3, F6, F8; fixed in `19deaaa68`; tested by its author only)
+### M1104 — Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F1, F3, F6, F8; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** adding several tickers failed and the page said "No new stock added" (F1); a box "seen forming" on its breakout day, after it was complete (F3); "To target ≥ 20%" kept 651 patterns that had reached theirs (F6); "Alt+A" white on white in the dark theme (F8).
 - **Verified cause:** the caller wrote its own message over the refusal's; `t_seen` is the breakout for a pattern announced only then; the filter asked active rows only; a fixed colour on a button that turns light.
@@ -22784,7 +22784,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** a failed add returns "failed", not "none added"; the line stands only when the pattern was seen before its breakout; a closed pattern never answers a filter on the way left; the key hint takes the button's own ink.
 - **Checked:** `pattern_scan` 80 and `watchlist` 32 unit tests, the pages on the beta's data.
 
-### M1105 — Radar: the days counted every stock while the list showed one index, and later days could not be chosen without saying so (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F5, F7, F9; fixed in `19deaaa68`; tested by its author only)
+### M1105 — Radar: the days counted every stock while the list showed one index, and later days could not be chosen without saying so (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F5, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** with LQ45 chosen the candidates said 0 stocks and the day's bar 7; on a past result date the later bars looked like the others and did nothing; "stayed · avg 0.0 days" when none stayed.
 - **Verified cause:** the bars read `radar-days`, which counts every stock (`app.ts` `counts`), the list read the chosen universe.
@@ -22793,7 +22793,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** within a universe the days are counted from the filter's own file (`model.ts` `countsIn`), the same rows the list reads; later days are faded and not clickable; no average without a stock.
 - **Checked:** `radar/tests/model.test.ts` (the counts equal the members listed on each day). **Not covered:** the days before the filter's file starts have no count within a universe.
 
-### M1106 — Alerts and addresses: "1.25e+11" in a message, the broker date never shown, a ticker typed in lower case opened another stock, an unknown address answered raw code (found 2026-12-24 by the check agents_20261224-all-r1, areas 1 and 10, A1-F5, A10-F2 to F5; fixed in `19deaaa68`; tested by its author only)
+### M1106 — Alerts and addresses: "1.25e+11" in a message, the broker date never shown, a ticker typed in lower case opened another stock, an unknown address answered raw code (found 2026-12-24 by the check agents_20261224-all-r1, areas 1 and 10, A1-F5, A10-F2 to F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** as the title; a wrong address showed `{"error":{"code":"NOT_FOUND"…}}`; an unknown ticker (`?s=ZZZZ`) opened MAPI without a word.
 - **Verified cause:** the message format was `,.10g`; terminal-api's `/state` was not on edge-bff's list of forwarded addresses, and the page swallowed the refusal; `tabSymbol` accepted capitals only; the 404 of an address and of the API were one answer.
@@ -22803,7 +22803,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   page gives a page with a way back, the API its JSON.
 - **Checked:** `tests/test_check24.py`, `test_terminal_access.py`, `test_two_users_every_route.py`, `tab.test.ts`.
 
-### M1107 — Backtest and Screener: a lenient luck test, results of no trades shown as zero, days left out without saying, conditions that hid half their settings (found 2026-12-24 by the check agents_20261224-all-r1, area 9, A9-F1 to F10; fixed in `19deaaa68`; tested by its author only)
+### M1107 — Backtest and Screener: a lenient luck test, results of no trades shown as zero, days left out without saying, conditions that hid half their settings (found 2026-12-24 by the check agents_20261224-all-r1, area 9, A9-F1 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** "Deflated Sharpe 42.0%" with 1 variant tried while the same result holds 0.00% over the owner's 1,213 (F2, the part of M457 never built); 0 trades out of sample shown as a win rate of 0.0% (F3); a histogram of 55 of 915 days (F1); "SMA (50): Golden cross"
   without its 200 (F4); "state (kept as saved)" on a preset EDGE ships (F6); "Top N 3" on a condition that does not use it, "Foreign" never said (F7); a removed column left as "Column ↑" in the order (F8); a cut foot at 1152 px (F9); the strategy's line dark on dark
@@ -22816,7 +22816,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   condition is not named; a key whose column is gone goes too; the foot takes the lines it needs; whole steps on a count's axis.
 - **Checked:** `backtest/tests/check24.test.ts` and 154 unit tests, `screener/tests/page/forms.test.ts`, both pages on the beta's data at 1152 and 1440.
 
-### M1108 — Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, and a kept view that came back different (found 2026-12-24 by the check agents_20261224-all-r1, area 2, A2-F1, F3, F5, F6, F8 to F10; fixed in `19deaaa68`; tested by its author only)
+### M1108 — Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, and a kept view that came back different (found 2026-12-24 by the check agents_20261224-all-r1, area 2, A2-F1, F3, F5, F6, F8 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** 95 of 975 instruments are not the first row of their own search (F1); a price axis set on Return was fitted again after a reload (F3); "16 Jan '19" on January 2026 (F5), two dates over each other; "Targe" at the price axis (F6); 52 candles shown, 68 after a
   reload once a panel was opened (F8); the delay note over the dates on a phone (F9); "Undefined" as an index's sector (F10).
@@ -22827,7 +22827,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   the Target label stays inside the plot; the count follows the width; the note has a line of its own; the first line of the legend and the notes stand on the same veil as the other lines, so a pattern's name under them no longer mixes with their text.
 - **Checked:** `search_rank.test.ts`, `kept_view_check.mjs` (34), `ticker_switch_check.mjs`, the beta's data at 1440 and 390.
 
-### M1109 — Slow by work nobody needed: the candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found 2026-12-24 by the check agents_20261224-all-r1, area 1, A1-F1 to F3, F6; fixed in `19deaaa68`; tested by its author only)
+### M1109 — Slow by work nobody needed: the candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found 2026-12-24 by the check agents_20261224-all-r1, area 1, A1-F1 to F3, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptoms:** a 5M chart with the user's 13 drawings: 0.6 to 0.8 s without an answer while the pointer moves on a laptop four times slower (F1); a click to or from the Terminal's tab 0.5 s there (F2); a sort in Corporate Actions 119 to 325 ms (F3); the Pattern Scan list 31 to
   42 ms a frame while scrolled (F6).
@@ -22876,7 +22876,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (none):** two levels of one pattern from two rules, never compared. Only the tight flags were counted.
 - **Proposed solution:** such a flag is not a pattern (it ends when its edge passes its own high). It changes which patterns are found, so CHART_PATTERNS.md section 6 applies: measured first, then the user's choice.
 
-### M1115 — A Terminal that leaves after a sign-out could write the last account's zoom back for the next one (found 2026-12-24 by the CI of `aaef6f9e`, two tests of edge-bff; fixed in `743875565`; tested by its author only)
+### M1115 — A Terminal that leaves after a sign-out could write the last account's zoom back for the next one (found 2026-12-24 by the CI of `aaef6f9e`, two tests of edge-bff; fixed in `743875565`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
 
 - **Symptom:** the Backend tests of `aaef6f9e` were red on `test_c2_pagehide_reset` and `test_rights_first_paint_browser` (`ml.view`), the setting D27 brought. No case seen on the beta.
 - **Verified cause:** `app/keptView.ts` writes the view once more as the page closes. When another tab signs out, the browser's settings are cleared first and the page reloads after, so that last write came after the clean-up; the page had no `onReset`.

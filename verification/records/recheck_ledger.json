@@ -47417,7 +47417,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1109",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47444,7 +47444,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1109",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47471,7 +47471,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1109",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47521,7 +47521,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1106",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -47548,7 +47548,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1109",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bars_once.test.ts, test_workspace_tabs_browser.py; measured on the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47575,7 +47575,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47602,7 +47602,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1103",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
    "status": "waiting",
    "open_row": "",
@@ -47629,7 +47629,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47656,7 +47656,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -47683,7 +47683,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47710,7 +47710,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47737,7 +47737,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1103",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
    "status": "waiting",
    "open_row": "",
@@ -47764,7 +47764,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47791,7 +47791,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47818,7 +47818,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1108",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/search_rank.test.ts, kept_view_check.mjs; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -47870,7 +47870,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1098",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
    "status": "waiting",
    "open_row": "",
@@ -47897,7 +47897,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1098",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
    "status": "waiting",
    "open_row": "",
@@ -47949,7 +47949,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1098",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
    "status": "waiting",
    "open_row": "",
@@ -47976,7 +47976,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1098",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
    "status": "waiting",
    "open_row": "",
@@ -48003,7 +48003,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1098",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal timeframe, events and live_candles tests; tests/test_live_prices.py",
    "status": "waiting",
    "open_row": "",
@@ -48030,7 +48030,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48057,7 +48057,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48084,7 +48084,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48111,7 +48111,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1103",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
    "status": "waiting",
    "open_row": "",
@@ -48138,7 +48138,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1103",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures at 390 px and in two charts on the beta's data; look_check11.mjs",
    "status": "waiting",
    "open_row": "",
@@ -48165,7 +48165,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48192,7 +48192,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48244,7 +48244,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1102",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's unit tests; the beta's data on D and 1H",
    "status": "waiting",
    "open_row": "",
@@ -48271,7 +48271,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48298,7 +48298,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48325,7 +48325,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48352,7 +48352,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48379,7 +48379,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48406,7 +48406,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48433,7 +48433,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48460,7 +48460,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48512,7 +48512,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48539,7 +48539,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1097",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: leaderboard/tests/check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48591,7 +48591,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48618,7 +48618,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48645,7 +48645,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48672,7 +48672,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48699,7 +48699,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48726,7 +48726,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1100",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: broker_pnl/tests/model_check24.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -48803,7 +48803,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1099",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Sector's and the Overview's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -48855,7 +48855,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1099",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Sector's and the Overview's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -48882,7 +48882,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1099",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Sector's and the Overview's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -48909,7 +48909,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1104",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -48961,7 +48961,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1104",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -49013,7 +49013,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1105",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: radar/tests/model.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49040,7 +49040,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1104",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -49067,7 +49067,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1105",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: radar/tests/model.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49094,7 +49094,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1104",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
    "status": "waiting",
    "open_row": "",
@@ -49121,7 +49121,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1105",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: radar/tests/model.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49148,7 +49148,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49175,7 +49175,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49202,7 +49202,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49229,7 +49229,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49256,7 +49256,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49283,7 +49283,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49310,7 +49310,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49337,7 +49337,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49364,7 +49364,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49391,7 +49391,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1107",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: backtest/tests/check24.test.ts, screener/tests/page/forms.test.ts; the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49418,7 +49418,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1101",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/saved_list.test.ts; two tabs on the beta's data",
    "status": "waiting",
    "open_row": "",
@@ -49445,7 +49445,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1106",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49472,7 +49472,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1106",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49499,7 +49499,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1106",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49526,7 +49526,7 @@
     "19deaaa68"
    ],
    "fix_note": "ERRORS M1106",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_check24.py, test_terminal_access.py; terminal/tests/data/tab.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49553,7 +49553,7 @@
     "743875565"
    ],
    "fix_note": "ERRORS M1115",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_c2_pagehide_reset.py, tests/test_rights_first_paint_browser.py",
    "status": "waiting",
    "open_row": "",
