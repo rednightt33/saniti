@@ -78,3 +78,18 @@ The user locked the full day per date from 2023-09-01 ("ini kita lock dulu"). Fo
   script of this session that repeated a refused request for five minutes) it answered **200 "Successfully loaded" with no
   rows**; later 2-3 filled answers a minute. Suspected: a quota; not confirmed. An empty answer is never "no trade": check it against
   `top-stock`. The range of one date needs `date` and `1m`; `from` = `to` with `1d` is refused.
+
+## The flow by investor type, a stock and date (the user 2026-12-24: "Maksudnya untuk trade flow. Apakah bisa dipecah per ticker dan per investor type? Per hari juga.")
+
+- **Not from `top-stock`:** with `investor_type` FOREIGN or DOMESTIC it returns the investor's **total** buying and selling
+  (whoever came first), equal to Feature 05, not the flow. BBRI 2026-12-21: FOREIGN "buy" 344.1 B is more than the whole
+  flow buy, 283.8 B. Domestic plus foreign equals the flow on 15 of 859 stocks. Never store it as flow. The trade-book table ignores
+  `investor_type`.
+- **Not derivable from the totals:** foreign totals plus the flow only bound the foreign flow; its net sign is certain for 84 of
+  680 stocks on that date.
+- **Exact from the raw trades:** `running-trade` with `action_type=RUNNING_TRADE_ACTION_TYPE_BUY` and
+  `investor_type=RUNNING_TRADE_INVESTOR_TYPE_FOREIGN_BUY` (and the SELL pair) returns only trades whose later order was
+  foreign. Domestic = total flow minus foreign. AADI 2026-12-21: foreign 6.25278 + domestic 11.330405 = flow buy 17.583185 B;
+  8.58598 + 19.7488625 = flow sell 28.3348425 B, against every trade of the day (`investor_split.py`).
+- **Cost:** about 2,900 pages a date for the whole market (estimated from samples through one day, `investor_split_cost.py`),
+  about 7 minutes at 7 requests a second. History only from 2025-10-01 (the raw trades).
