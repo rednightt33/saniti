@@ -57,6 +57,10 @@
 
      --triples <n>      with --plain, n of the pictures are triples (one in twenty by chance: R7, CP137)
 
+     --set test         with --family reversal: the final test period (breakouts from test_from on), from every stock,
+                        for the close of the fine-tune (F1, CP155). The key says set: test and the tag starts with F;
+                        reversal_labels.ts keeps these answers out of the labels, so they never set a limit
+
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/indicator_gallery.ts --family wedge --tag I1 --out verification/chart_patterns/out/gallery_I1.html [--seed 5] */
 import fs from 'node:fs';
@@ -75,7 +79,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE,
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const FAMILY = opt('--family'), WEDGE = FAMILY === 'wedge', TAG = opt('--tag'), target = opt('--out'), seed = Number(opt('--seed', '5')), REST = opt('--rest'), PLAIN = process.argv.includes('--plain'), TRIPLES = Number(opt('--triples', '0')), CHANGED = Number(opt('--changed', '0')), TIDY = Number(opt('--tidy', '0')), UNEVEN = 3, AGAIN = opt('--again'), TALL = Number(opt('--tall', '0')), TALL_FROM = Number(opt('--tall-from', '8')), FLAT_TO = Number(opt('--flat-to', '0.25')), FIRST = Number(opt('--first', '0')), FIRST_FROM = Number(opt('--first-from', String(1 / 3))), LONG_FROM = Number(opt('--long-from', String(TALL_FROM))), THIRDS = opt('--thirds'), CLOSE = Number(opt('--close', '0')), CLOSE_TO = Number(opt('--close-to', '8')), NEAR = Number(opt('--near', String(CLOSE)));
 if(!TAG || !target || !['wedge', 'reversal'].includes(FAMILY)) throw new Error('indicator_gallery: --family wedge|reversal --tag <tag> --out <file.html>');
-const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = WEDGE ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
+const TEST = WEDGE || opt('--set') === 'test';
+if(!WEDGE && TEST !== /^F\d+$/.test(TAG)) throw new Error('indicator_gallery: a double or triple gallery of the final test period has a tag F<n>, and only that one (reversal_labels.ts keeps F tags out of the labels)');
+const FOLDER = WEDGE ? 'wedge_gallery' : 'reversal_gallery', SET = TEST ? 'test' : 'train', WEAK = 1.8, STRONG = 2.4, PER = 12;
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), cfg = { ...FLAG_V0, families: [WEDGE ? 'consolidation' : 'reversal'] };
 const NAME: Record<string, string> = WEDGE ? { falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge' }
   : { double_bottom: 'Double Bottom', double_top: 'Double Top', triple_bottom: 'Triple Bottom', triple_top: 'Triple Top' };
@@ -89,11 +95,11 @@ const pools: Record<string, Item[]> = {}, stocks = new Map<string, Stock>(), cou
    its end; a random half of the stocks is far more than 24 pictures need */
 const shuffled = (draw: () => number): string[] => manifest.tickers.map((x: { ticker: string }) => [draw(), x.ticker] as [number, string]).sort((a: [number, string], b: [number, string]) => a[0] - b[0]).map((x: [number, string]) => x[1]);
 /* --close reads every stock: a triple with two tops or bottoms a few bars apart is rare (6 in a random half, R8) */
-const tickers = AGAIN ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE || THIRDS ? shuffled(r) : shuffled(r).slice(0, 150);
+const tickers = AGAIN ? [] : REST ? shuffled(rng(Number(REST))).slice(150) : CLOSE || THIRDS || (TEST && !WEDGE) ? shuffled(r) : shuffled(r).slice(0, 150);
 for(const ticker of tickers){
   const all = load(ticker); if(all.dropped) continue;
   const split = all.T.findIndex(t => t >= manifest.split.test_from); if(split < 0) continue;
-  const a = WEDGE ? Math.max(0, split - 450) : 0, b = WEDGE ? all.T.length : split;
+  const a = TEST ? Math.max(0, split - 450) : 0, b = TEST ? all.T.length : split;
   const st: Stock = { ...all, T: all.T.slice(a, b), O: all.O.slice(a, b), H: all.H.slice(a, b), L: all.L.slice(a, b), C: all.C.slice(a, b), V: all.V.slice(a, b) };
   stocks.set(ticker, st);
   const atr = F.atr(all, {}).atr, e20 = F.ema(all, { length: 20 }).ema, s50 = F.sma(all, { length: 50 }).sma;

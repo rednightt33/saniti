@@ -91,10 +91,15 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
   const [tag, ...rest] = line.trim().split(/\s+/), answered = new Set(rest.map(a => a.split('=')[0]));
   for(const x of (keyOf(tag)?.items ?? []) as { id: string; again?: string | null }[]) if(x.again && answered.has(x.id)) replaced.add(x.again.replace(':', ' '));
 }
-for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
-  const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`);
+/* a gallery of the final test period (indicator_gallery.ts --set test, tag F<n>: F1, CP155) is answered in the same file
+   and never enters the labels: no limit is derived from it. Its tag and its key must agree, so neither a renamed line
+   nor a key of the other set slips a test answer into the limits */
+let finalLeftOut = 0;
+for(const line of text.split('\n').filter(l => /^[RF]\d+ /.test(l))){
+  const [tag, ...rest] = line.trim().split(/\s+/), keyFile = path.join(HERE, 'out', 'reversal_gallery', `key-${tag}.json`), final = tag.startsWith('F');
   if(!fs.existsSync(keyFile)) throw new Error(`reversal_labels: ${keyFile} is missing (the gallery's key, kept out of Git)`);
   const key = JSON.parse(fs.readFileSync(keyFile, 'utf8')), dataset = datasetOf.get(key.snapshot_id);
+  if(final !== (key.set === 'test')) throw new Error(`reversal_labels: ${tag} is ${final ? '' : 'not '}a final-test tag and its key says set ${key.set ?? 'train'}`);
   if(key.kind === 'pair') continue;                                   // a naming gallery (R5): which of two readings, no limit's answer
   if(!dataset) throw new Error(`reversal_labels: no dataset with snapshot ${key.snapshot_id}`);
   const byId = new Map(key.items.map((x: { id: string }) => [x.id, x]));
@@ -104,6 +109,7 @@ for(const line of text.split('\n').filter(l => /^R\d+ /.test(l))){
     if(replaced.has(`${tag} ${id}`)) continue;
     const { st, ps } = scan(dataset, it.ticker, ((it as { profile?: string }).profile ?? key.profile) === 'strict' ? 'strict' : 'loose', it.patternId, (it as { cut?: number }).cut), p = ps.find(q => q.id === it.patternId);
     if(!p) { if(answer !== 'R') missing.push(`${tag} ${id}`); continue }
+    if(final){ finalLeftOut++; row(`${tag} ${id}`, 'gallery', answer, stocks.get(dataset + '/' + it.ticker)!, st, p, (it as { cut?: number }).cut, undefined, 'test'); continue }
     /* an unsure answer (R) is kept with its figures: it counts for neither side in Loose and against the picture in
        Strict (CP159, the user 2026-12-24: "Strict tolak ragu"; scripts/chart_pattern_limits.py) */
     items.push({ source: `${tag} ${id}`, kind: 'gallery', type: p.type, answer, ...figures(p, st) });
@@ -119,5 +125,5 @@ for(const c of cases){
 }
 if(missing.length) throw new Error('reversal_labels: not found with the limits opened: ' + missing.join('; '));
 fs.writeFileSync(path.join(LABELS, 'reversal.json'), JSON.stringify({ about: 'Answers to the galleries of double and triple tops and bottoms and the user\'s screenshot cases, with the figures the derived limits judge (verification/chart_patterns/reversal_labels.ts). No stock, date or price.', items }, null, 1) + '\n');
-console.log(JSON.stringify({ items: items.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}) }));
+console.log(JSON.stringify({ items: items.length, by_answer: items.reduce((m: Record<string, number>, x: any) => ({ ...m, [x.answer]: (m[x.answer] ?? 0) + 1 }), {}), final_test_answers_left_out: finalLeftOut }));
 if(IND){ const dir = path.join(HERE, 'out', 'indicators'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'reversal.json'), JSON.stringify(rows)); console.log(JSON.stringify({ indicators: rows.length, figures: Object.keys(rows[0]?.indicators ?? {}).length })) }
