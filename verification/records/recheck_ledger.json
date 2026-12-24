@@ -43323,6 +43323,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp160-band",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP160",
+   "title": "A triple's three tops or bottoms in one band (derived, open today); an answered double or triple can be judged again, the newer answer standing for the older",
+   "finding": "To check (the user 2026-12-24, gallery R9 and a sketch of the tops between two lines A and B: \"kalau bisa titiknya sejajar jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri\"; ERRORS M1022): (1) apps/edge-bff/chartpatterns/src/reversal.ts gates() gives a triple the check bottoms_in_band, its highest bottom against its lowest as a share of the height (lows(c), the running last bottom included, in view coordinates so tops mirror), against config dtMaxBand; a double carries no such check. Check that it reads only bars known at that bar, that the value equals the fingerprint's bottoms_spread, and that dtMaxBand 1 (the derived value today) refuses nothing. (2) scripts/chart_pattern_limits.py LIMITS has the row dtMaxBand over the label figure `band` for triples and BASE 1 in both profiles; check that the derivation leaves it at 1 on today's labels for the reason EXEC CP160 gives (26 of 37 triples accepted in R1 to R8 lie above 0.125) and not by a fault of the script. (3) verification/chart_patterns/indicator_gallery.ts --again draws an answered double or triple by its key with the limits of reversal_open.ts opened (Strict, then opened Strict, then opened Loose; the key keeps which found it) and reversal_labels.ts leaves out the older answer of a picture whose newer one is in the answers file: check that a picture answered again is counted once, that an unanswered picture of an --again gallery leaves the old answer in, and that the labels of today (no R10 answers yet) equal those built without the change.",
+   "errors": [
+    "M1022"
+   ],
+   "fix_commits": [
+    "8796550"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/reversal.test.ts (a new test: the band's value on a level and on an uneven triple, the limit refusing the uneven one only, the double of the two level bottoms left where the third bottom is one swing, nothing left where it is a whole leg, no such check on a double) and tests/wave.test.ts, 23 of 23; scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py 16 passed; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw, _paint and _hide test files 82 of 82 and tsc 0 errors; the labels rebuilt before and after the change to reversal_labels.ts give the same 198 items; gallery R10 built with --again (24 pictures, each found, its cut the one of its first key). On the R9 pictures the Strict engine reports the 7 accepted, 7 of the 11 refused and 5 of the 6 unsure. Not run: the look-ahead probe, the whole engine suite, counts over the whole training set.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run tests/reversal.test.ts and scripts/tests/test_chart_pattern_limits.py with python3 scripts/chart_pattern_limits.py --check; on a sample of stocks compare every triple's bottoms_in_band value with its fingerprint's bottoms_spread and scan with dtMaxBand 0.12 to see only triples above it leave; cut a series at each bar of one triple and compare the check's value with the full scan's at that bar (causality); with a copy of the answers file, add an answer line for an --again key and see the older item leave reversal.json and return when the line is removed (the galleries' keys are kept out of Git: build a small one with --again); run the consumers' tests (apps/pattern-worker, the Terminal's chart-pattern test files, tsc).",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP160; CHART_PATTERNS.md section 6 step 6",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
