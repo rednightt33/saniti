@@ -43407,6 +43407,33 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp164-majority",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: double and triple tops and bottoms",
+   "run": "",
+   "finding_id": "CP164",
+   "title": "Strict follows the majority where the answers are mixed (doubles and triples): a triple's neckline points within 0.308 of the height, its closest pair 11 bars",
+   "finding": "To check (the user 2026-12-24, CP164: \"Aturan mayoritas\", after gallery R11's pictures 3, 4 and 13 and three textbook drawings asking that a triple's two neckline points be near each other; ERRORS M1022): (1) scripts/chart_pattern_limits.py derive(): after the first Strict (each limit at the furthest accepted picture Loose keeps), a loop moves a limit in to an accepted picture when at least SUPPORT more pictures answered unsure or refused than accepted ones go out, counted over the pictures every Strict limit passes at that moment; moves losing no accepted picture are taken first, then the largest margin, of equal ones the fewest accepted lost; recounted after each move. Check: that a user's screenshot case (kind case, answer Y) can never be refused by it; that Loose and the families without UNSURE (wedge, continuation) are derived as before; that the loop ends; whether the order of LIMITS or of the moves changes the result on the present labels (try the two orders EXEC CP164 names and a shuffled LIMITS) and say what that means; that MIN_Y_STRICT is read as before. (2) apps/edge-bff/chartpatterns/src/calibration.ts is what the script writes: Strict necklineTol 0.308 and dtMinPairBars 11, nothing else moved against c162cd2, Loose unchanged. (3) The counts of EXEC CP164: the pictures out and given up per limit; triples every Strict limit passes 39 to 33 accepted, 15 to 5 unsure, 8 to 5 refused; doubles unchanged; the engine run on every answered picture (R11 pictures 3, 4, 13 refused; 13 of 24 shown, 11 accepted). (4) The test test_strict_follows_the_majority_where_the_answers_are_mixed covers the margin, the free move first, a family without the rule and the user's case. (5) CHART_PATTERNS.md (the triple's row, section 6 step 6) and the script's header say what the code does.",
+   "errors": [
+    "M1022"
+   ],
+   "fix_commits": [
+    "6f82757"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (8, with the new test), test_generated_files.py, test_chart_patterns_doc.py; apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82, no synthetic instance lost) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set. No fresh picture judged: the training set has none left.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run scripts/chart_pattern_limits.py --check and scripts/tests/test_chart_pattern_limits.py; read derive()'s majority loop against the header; recompute the per-limit counts of EXEC CP164 from labels/reversal.json; run tests/reversal.test.ts and the Terminal's chart-pattern tests.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP164; ERRORS M1022; CHART_PATTERNS.md section 6 step 6",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
