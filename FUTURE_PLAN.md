@@ -1677,6 +1677,7 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     (kode halaman asli, tema dirapikan) dan B (tata letak ringkas, fitur dilengkapi) dikirim sebagai dua HTML pada hari yang sama,
     pilihan A atau B belum dijawab
     (`old_refined_mockup/interactive/`); menunggu tinjauan.
+    2026-12-24: user memilih opsi B dengan perubahan ("Opsi B tapi dengan catatan yang saya SS 1 di OPSI B diganti dengan HTML terlampir SS 2", "saya minta dikasih 10 opsi, bagaimana kita bisa display informasi yang sama di X dengan layout yang baik", "di panel kanan opsi B, tidak perlu ada fundamental dan market cap, purely tulisan why it passed"). Sudah dibuat di mockup; yang terbuka: bar filter nomor berapa dari 10 (saran: 1).
   - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
     ya: biaya hitung ulang diukur dulu (belum diukur).
   - UD353: perbaikan M1028 di Screener lama.

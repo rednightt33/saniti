@@ -72,3 +72,17 @@ Checked by their author only, 2026-12-24: 10 scenarios on A and 17 on B by mouse
 beside daily conditions, header edit, column drag, save and duplicate, empty, dark), no page error, no request to another host on B or
 in A's scenarios; no sideways scroll at 360 to 1536 px. The slop probe still names, in A: a long condition name cut in a narrow column
 head (its whole name in the tooltip) and the last table row cut by the footer, as on today's page.
+
+## Option B, second round: ten filter bars (`interactive/bars.ts`, `bars.css`, 2026-12-24)
+
+The user chose option B: "Opsi B tapi dengan catatan yang saya SS 1 di OPSI B diganti dengan HTML terlampir SS 2", "saya minta dikasih 10 opsi, bagaimana kita bisa display informasi yang sama di X dengan layout yang baik", "di panel kanan opsi B, tidak perlu ada fundamental dan market cap, purely tulisan why it passed".
+
+- **Results table:** as in the first interactive file: one Stock column with the code over the company name, one-line heads, 36 px rows.
+  A condition column still opens its editor: a gear shows beside its name on hover or keyboard focus.
+- **Stock panel:** only "Why it passed"; "Stock vs IHSG", the index and group line, Fundamentals and Market cap are gone.
+- **Filter bar:** the strip at the top switches between ten layouts of the same facts (`BarModel`), and "Lihat 10 opsi sekaligus" shows
+  them under each other. `bars.ts` returns markup only; `app.ts` owns the state, the menus and the clicks.
+
+Checked by the author only: each of the ten by mouse (every menu, a preset, a tick, remove, reset, the "Not available yet" list, fold), light and
+dark, no page error, no request to another host, no sideways scroll at 360 to 1536 px. Font sizes, weights, colours and row heights of the table read
+the same as in the attached file. Bar heights at 1384 px: 152, 216, 160, 148, 190, 58, 212, 166, 152, 334 px (options 1 to 10).
