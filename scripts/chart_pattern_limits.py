@@ -57,6 +57,7 @@ picture passes the set, there is no second way (null). A double has none.
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -366,6 +367,46 @@ REFUSE_P = {'P', 'L', 'D', 'T', 'N'}
 BASE_P = {p: {'minReach': 0} for p in ('strict', 'loose')}
 
 
+# how often a shown continuation went on (CP180, CP183; the user 2026-12-24: "itu d catat saja internally di mesin agar
+# ketika peluang butuh dikeluarin, then its ready"): counts per class of market and band of the last close's depth under
+# the pole's end (verification/chart_patterns/labels/pullback_outcomes.json, written by pullback_outcome_counts.py from
+# the training sets). The table is the share that went on in each band; a band with fewer shown corrections than
+# CHANCE_MIN_SHOWN is read together with the band before it. The counts are of the corrections Strict shows, so they
+# stand for one limit: when the answers move wave.minReach, the outcomes are counted again before the table is written.
+OUTCOMES_P = ROOT / 'verification/chart_patterns/labels/pullback_outcomes.json'
+CHANCE_MIN_SHOWN = 1000
+
+
+def chance_block(doc, strict_min_reach):
+    if doc['strict_min_reach'] != strict_min_reach:
+        raise SystemExit(f"chart_pattern_limits: the outcomes of {OUTCOMES_P.relative_to(ROOT)} were counted at wave.minReach {doc['strict_min_reach']}, the answers now give {strict_min_reach}: "
+                         'collect them again (verification/chart_patterns/pullback_gallery.ts --engine --around --outcomes-out, then pullback_outcome_counts.py --write; CHART_PATTERNS.md section 6)')
+    out, notes = {}, []
+    for cls, rows in sorted(doc['train']['counts'].items()):
+        share, groups = [], []
+        for r in rows:
+            if groups and r['shown'] < CHANCE_MIN_SHOWN:
+                groups[-1].append(r)
+            else:
+                groups.append([r])
+        for g in groups:
+            shown, on = sum(r['shown'] for r in g), sum(r['went_on'] for r in g)
+            share += [round(on / shown, 2) if shown else None] * len(g)
+        out[cls] = share
+        notes.append(f"{cls}: {sum(r['shown'] for r in rows)} shown corrections of {sum(n for s, n in doc['train']['poles_by_set'].items() if s.startswith('idx_') == (cls == 'stock'))} poles")
+    test = doc.get('test', {}).get('counts', {})
+    gaps = [abs(t['went_on'] / t['shown'] - out[cls][k]) for cls, rows in test.items() for k, t in enumerate(rows) if t['shown'] >= CHANCE_MIN_SHOWN]
+    lines = ['/* How often a continuation shown inside its pause went on (a close beyond the pole\'s end), by how far the last close is below the pole\'s end:',
+             f"   band k is k x step to (k + 1) x step pole heights, the last band everything from there on. From the counts of {OUTCOMES_P.relative_to(ROOT)}",
+             f"   (CP180, CP183; the training sets, the engine of {doc['engine']}, the corrections Strict shows at wave.minReach {doc['strict_min_reach']}): " + '; '.join(notes) + '.',
+             '   Out of sample (' + ', '.join(sorted(test)) + f": the poles from each dataset's test_from on): the largest gap of a band from this table is {100 * max(gaps):.1f} points, the mean {100 * sum(gaps) / len(gaps):.1f}." if gaps else '   No check out of sample is recorded.',
+             '   Internal: no page shows it; the engine states it in a pattern\'s fingerprint (wave.ts chance_goes_on). */',
+             'export const WAVE_CHANCE = {',
+             f"  step: {doc['step']},"]
+    lines += [f"  {cls}: [{', '.join(str(x) for x in share)}]," for cls, share in out.items()]
+    return lines + ['} as const;']
+
+
 def pullback_items(doc):
     """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases. A
     gallery marked `held` (with the reason and the register row that releases it) sets no limit yet"""
@@ -458,7 +499,7 @@ def tidy_max(items):
     return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
 
 
-def render(items, witems=None, aitems=None, pitems=None):
+def render(items, witems=None, aitems=None, pitems=None, outcomes=None):
     known(items, 'double and triple')
     odd = sorted({i['via'] for i in items if i.get('via')} - VIA)
     if odd:
@@ -512,6 +553,8 @@ def render(items, witems=None, aitems=None, pitems=None):
             raise SystemExit(f'chart_pattern_limits: the pullback labels hold answer {", ".join(odd)}, which is neither Y, a refusal {sorted(REFUSE_P)} nor unsure')
         lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
                        pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
+        if outcomes is not None:
+            lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]))
     return '\n'.join(lines) + '\n'
 
 
@@ -520,7 +563,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())))
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()))
     if a.write:
         OUT.write_text(text)
         print(text)

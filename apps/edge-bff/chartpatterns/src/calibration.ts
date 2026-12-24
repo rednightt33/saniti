@@ -87,3 +87,13 @@ export const WAVE_PULLBACK_LIMITS = {
   strict: { minReach: 0.472 },
   loose: { minReach: 0.47 },
 } as const;
+/* How often a continuation shown inside its pause went on (a close beyond the pole's end), by how far the last close is below the pole's end:
+   band k is k x step to (k + 1) x step pole heights, the last band everything from there on. From the counts of verification/chart_patterns/labels/pullback_outcomes.json
+   (CP180, CP183; the training sets, the engine of 74b3ef6e, the corrections Strict shows at wave.minReach 0.472): crypto: 590373 shown corrections of 153309 poles; stock: 280082 shown corrections of 79489 poles.
+   Out of sample (stock: the poles from each dataset's test_from on): the largest gap of a band from this table is 2.2 points, the mean 1.3.
+   Internal: no page shows it; the engine states it in a pattern's fingerprint (wave.ts chance_goes_on). */
+export const WAVE_CHANCE = {
+  step: 0.1,
+  crypto: [0.8, 0.69, 0.58, 0.48, 0.39, 0.3, 0.21, 0.15, 0.08, 0.03],
+  stock: [0.77, 0.64, 0.53, 0.43, 0.35, 0.27, 0.18, 0.12, 0.08, 0.04],
+} as const;

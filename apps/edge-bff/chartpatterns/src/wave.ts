@@ -358,6 +358,14 @@ export const wave: Detector = {
       /* the correction: its length, where its low stands in it (0 at once, 1 at the end), and how straight it ran */
       correction_bars: last - h1.x, correction_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
       correction_efficiency: path > 0 ? Math.abs(v.cl[last] - v.cl[h1.x]) / path : null,
+      /* inside the pause (CP180, CP183; internal, no page shows it): how far the last close is below the pole's end, in
+         pole heights, and how often a correction shown at that distance went on in the training sets (config
+         wave.chance); null once the pattern has broken out or ended */
+      ...(() => {
+        if(confirmed || c.outcomeAt !== null) return { price_below_pole_end: null, chance_goes_on: null };
+        const k = _env.config.wave.chance, now = Math.max(0, (h1.p - v.cl[last]) / c.data.P);
+        return { price_below_pole_end: now, chance_goes_on: k.share.length ? k.share[Math.min(k.share.length - 1, Math.floor(now / k.step))] : null };
+      })(),
     };
   },
   /* type A: one pattern per breakout: the boxes that break out on one bar are one structure, read from the earliest top

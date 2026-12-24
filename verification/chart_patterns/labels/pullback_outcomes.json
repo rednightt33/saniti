@@ -1,0 +1,214 @@
+{
+ "about": "How a continuation shown inside its pause ended, counted once per pole and band (EXEC-CHART-PATTERNS CP180, CP183). band k: the last close is k x step to (k + 1) x step pole heights below the pole's end (the last band holds everything from there on). train: bars before each dataset's test_from; test: the poles that start from it on (the check out of sample; it sets nothing). Counts only: no stock, date or price. Written by verification/chart_patterns/pullback_outcome_counts.py; calibration.ts WAVE_CHANCE is derived from train by scripts/chart_pattern_limits.py.",
+ "engine": "74b3ef6e",
+ "strict_min_reach": 0.472,
+ "step": 0.1,
+ "train": {
+  "poles_by_set": {
+   "binance_15m_40": 64155,
+   "binance_1h_40": 30283,
+   "binance_30m_40": 45998,
+   "binance_4h_40": 12873,
+   "idx_1d_300": 17402,
+   "idx_1h_300": 35669,
+   "idx_4h_300": 26418
+  },
+  "counts": {
+   "crypto": [
+    {
+     "shown": 53450,
+     "went_on": 42866,
+     "undone": 4091,
+     "too_long": 6493
+    },
+    {
+     "shown": 73878,
+     "went_on": 50654,
+     "undone": 9543,
+     "too_long": 13681
+    },
+    {
+     "shown": 84908,
+     "went_on": 48988,
+     "undone": 16489,
+     "too_long": 19431
+    },
+    {
+     "shown": 86380,
+     "went_on": 41577,
+     "undone": 23008,
+     "too_long": 21795
+    },
+    {
+     "shown": 80632,
+     "went_on": 31524,
+     "undone": 28066,
+     "too_long": 21042
+    },
+    {
+     "shown": 68252,
+     "went_on": 20385,
+     "undone": 29687,
+     "too_long": 18180
+    },
+    {
+     "shown": 55122,
+     "went_on": 11824,
+     "undone": 29044,
+     "too_long": 14254
+    },
+    {
+     "shown": 43007,
+     "went_on": 6256,
+     "undone": 27016,
+     "too_long": 9735
+    },
+    {
+     "shown": 30844,
+     "went_on": 2517,
+     "undone": 22987,
+     "too_long": 5340
+    },
+    {
+     "shown": 13900,
+     "went_on": 441,
+     "undone": 12060,
+     "too_long": 1399
+    }
+   ],
+   "stock": [
+    {
+     "shown": 28701,
+     "went_on": 21958,
+     "undone": 2574,
+     "too_long": 4169
+    },
+    {
+     "shown": 35690,
+     "went_on": 22697,
+     "undone": 5180,
+     "too_long": 7813
+    },
+    {
+     "shown": 40541,
+     "went_on": 21369,
+     "undone": 8608,
+     "too_long": 10564
+    },
+    {
+     "shown": 38330,
+     "went_on": 16399,
+     "undone": 10643,
+     "too_long": 11288
+    },
+    {
+     "shown": 36955,
+     "went_on": 12918,
+     "undone": 12881,
+     "too_long": 11156
+    },
+    {
+     "shown": 33557,
+     "went_on": 8968,
+     "undone": 14469,
+     "too_long": 10120
+    },
+    {
+     "shown": 25822,
+     "went_on": 4720,
+     "undone": 13325,
+     "too_long": 7777
+    },
+    {
+     "shown": 19686,
+     "went_on": 2458,
+     "undone": 11905,
+     "too_long": 5323
+    },
+    {
+     "shown": 14690,
+     "went_on": 1108,
+     "undone": 10509,
+     "too_long": 3073
+    },
+    {
+     "shown": 6110,
+     "went_on": 232,
+     "undone": 5035,
+     "too_long": 843
+    }
+   ]
+  }
+ },
+ "test": {
+  "poles_by_set": {
+   "idx_1d_300": 6413,
+   "idx_1h_300": 40985,
+   "idx_4h_300": 13151
+  },
+  "counts": {
+   "stock": [
+    {
+     "shown": 21191,
+     "went_on": 15857,
+     "undone": 2042,
+     "too_long": 3292
+    },
+    {
+     "shown": 26323,
+     "went_on": 16310,
+     "undone": 3920,
+     "too_long": 6093
+    },
+    {
+     "shown": 29734,
+     "went_on": 15251,
+     "undone": 6455,
+     "too_long": 8028
+    },
+    {
+     "shown": 28481,
+     "went_on": 11789,
+     "undone": 8107,
+     "too_long": 8585
+    },
+    {
+     "shown": 27586,
+     "went_on": 9241,
+     "undone": 9825,
+     "too_long": 8520
+    },
+    {
+     "shown": 25292,
+     "went_on": 6431,
+     "undone": 11187,
+     "too_long": 7674
+    },
+    {
+     "shown": 19291,
+     "went_on": 3370,
+     "undone": 10080,
+     "too_long": 5841
+    },
+    {
+     "shown": 14865,
+     "went_on": 1727,
+     "undone": 9167,
+     "too_long": 3971
+    },
+    {
+     "shown": 10696,
+     "went_on": 750,
+     "undone": 7697,
+     "too_long": 2249
+    },
+    {
+     "shown": 4311,
+     "went_on": 135,
+     "undone": 3610,
+     "too_long": 566
+    }
+   ]
+  }
+ }
+}

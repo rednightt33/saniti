@@ -3,7 +3,7 @@
    8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
    wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
 import { DAY_MINUTES } from './barlength.ts';
-import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, WAVE_BOX_LIMITS, WAVE_PULLBACK_LIMITS, WEDGE_LIMITS } from './calibration.ts';
+import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, WAVE_BOX_LIMITS, WAVE_CHANCE, WAVE_PULLBACK_LIMITS, WEDGE_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
@@ -204,6 +204,12 @@ export interface FlagConfig {
       is back at the pole's end leaves the list until it pulls back, and its breakout is judged by the furthest it
       reached before); derived from the user's answers (calibration.ts WAVE_PULLBACK_LIMITS), 0 none */
   wave: { minBars: number; maxBars: number; minReach: number;
+    /** how often a correction of main's reading shown inside its pause went on, by band of the last close's depth under
+        the pole's end (band k: k x step pole heights; the last band everything beyond): measured on the training sets
+        (calibration.ts WAVE_CHANCE; CP180, CP183). Internal (the user 2026-12-24: "itu d catat saja internally di mesin
+        agar ketika peluang butuh dikeluarin, then its ready"): stated in the fingerprint (chance_goes_on), read by no
+        rule and shown by no page; the stocks' table, as the pages show stocks (WAVE_CHANCE.crypto is kept for crypto) */
+    chance: { step: number; share: readonly number[] };
     /** type A of the user's continuation (CP111, CP112; the user 2026-12-20: "Tipe A kuncinya ada dalam menentukan panjang
         poll dan menentukan titik konsolidasi di kotak hitamnya"): on (1), wave.ts reads the pole from the start of the
         whole move (the lowest low since the price was last above the pole's top, the latest of the lows within eqTol of
@@ -340,7 +346,7 @@ export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxB
    floor under which the literature calls a range a flag; 61.8 = the Choppiness Index's usual sideways level */
 export const SIDEWAYS_V0 = { minBars: 15, maxBars: 60, minChop: 61.8, maxDrift: 0.35, touchZone: 0.15, touchGap: 2, minTouches: 2, lowerTfBelowBars: 30, startBack: 12 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.strict, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.strict } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.strict, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock }, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.strict } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -359,7 +365,7 @@ export const FLAG_V0: FlagConfig = {
   minBarMinutes: { bullish_tight_flag: 60, bearish_tight_flag: 60 },
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
-  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.loose, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.loose } }, reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.loose, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock }, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.loose } }, reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
   minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2, bandPole: { minCloses: 2, maxGap: 2, startBack: 10, minAtr: 2.5 },
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,

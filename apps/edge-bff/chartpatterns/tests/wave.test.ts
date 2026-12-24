@@ -207,3 +207,23 @@ test('the blade from the pole\'s end to the price now (wave.minReach, CP177, CP1
   assert.deepEqual(m.events.filter(e => e.id === md.id).map(e => [e.t, e.type]), r.events.filter(e => e.id === p0.id).map(e => [e.t, e.type]));
   assert.ok(FLAG_V0.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach > 0 && FLAG_V0_LOOSE.wave.minReach <= FLAG_V0.wave.minReach);
 });
+
+test('inside the pause the fingerprint states how far the close is below the pole\'s end and how often such a correction went on (wave.chance, CP183): internal, from the derived table', () => {
+  const B = fromCloses(BLADE), cfg: PatternConfig = { ...ONLY, wave: { ...ONLY.wave, minReach: 0.3 } };
+  const full = scanPatterns(B, cfg), p0 = confirmed(full).find(p => p.type === 'continuation_up' && p.anchors[1].index - p.anchors[0].index >= 25)!;
+  const a = Object.fromEntries(p0.anchors.map(x => [x.role, x])), h1 = a.pole_end.index, P = a.pole_end.price - a.pole_start.price, k = FLAG_V0.wave.chance;
+  /* the table: the stocks' shares of calibration.ts, one per band, falling as the price is further below the pole's end */
+  assert.ok(k.step > 0 && k.share.length >= 5 && k.share.every((x, i) => x > 0 && x < 1 && (i === 0 || x <= k.share[i - 1])), JSON.stringify(k));
+  let seen = 0;
+  for(let u = h1 + FLAG_V0.wave.minBars + 1; u < p0.times.confirmed!; u++){
+    const p = scanPatterns(head(B, u + 1), cfg).patterns.find(x => x.id === p0.id && (x.stage === 'forming' || x.stage === 'awaiting'));
+    if(!p) continue;
+    const now = Math.max(0, (a.pole_end.price - B.C[u]) / P);
+    assert.ok(Math.abs((p.fingerprint.price_below_pole_end as number) - now) < 1e-12, `cut ${u}`);
+    assert.equal(p.fingerprint.chance_goes_on, k.share[Math.min(k.share.length - 1, Math.floor(now / k.step))], `cut ${u}`);
+    seen++;
+  }
+  assert.ok(seen >= 5);
+  /* once it has broken out there is no chance left to state */
+  assert.equal(p0.fingerprint.chance_goes_on, null); assert.equal(p0.fingerprint.price_below_pole_end, null);
+});
