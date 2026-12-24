@@ -123,6 +123,9 @@ def run_assets(url: str, todo: list[dict], cutoff: datetime, run_id: str) -> lis
                     loader.say("asset_error", asset=a["asset_id"], error=f"{type(e).__name__}: {e}"[:300])
                 with lock:
                     results.append(r)
+                    if len(results) % 50 == 0:
+                        loader.say("daily_progress", assets=len(results), of=len(todo), new=sum(x["new"] for x in results),
+                                   failed=sum(bool(x["failed"]) for x in results))
 
     threads = [threading.Thread(target=work) for _ in range(int(os.environ.get("LOADER_WORKERS", "8")))]
     [t.start() for t in threads]
@@ -173,7 +176,7 @@ def find_silent(conn, items: list[dict], cutoff: datetime, unread: set[str]) -> 
                          "ORDER BY bar_time DESC LIMIT 1", (a["asset_key"],)).fetchone()
         last[a["asset_key"]] = r[0] if r else None
         total[a["venue"]] = total.get(a["venue"], 0) + 1
-        active[a["venue"]] = active.get(a["venue"], 0) + bool(r and r[0] >= end - DAY)
+        active[a["venue"]] = active.get(a["venue"], 0) + bool(r and r[0] >= end - end % DAY - DAY)
     down = sorted(v for v, n in total.items() if n >= 5 and active[v] * 2 < n)
     for a in items:
         t = last[a["asset_key"]]

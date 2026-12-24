@@ -195,6 +195,21 @@ def test_an_exchange_that_is_down_asks_about_no_coin(world):
     assert out["down"] == ["GATE"] and not out["silent"] and out["updated"] == 1
 
 
+def test_a_cutoff_inside_a_day_takes_no_exchange_for_down(world):
+    """ERRORS M1042: yesterday's daily candle is the newest one whatever the hour of the cutoff."""
+    for i in range(5):
+        world.db.execute("INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, calendar, cmc_id, history_since, status) "
+                         "SELECT 'CRYPTO:G' || %s, 'CRYPTO', 'G' || %s, 'G', '24/7 UTC', 100 + %s, history_since, 'active' FROM asset_catalog WHERE symbol = 'BBB'", (i, i, i))
+        world.db.execute("INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role) SELECT asset_key, 'GATE', %s, 'USDT', 'primary' "
+                         "FROM asset_catalog WHERE symbol = %s", (f"GATE:G{i}USDT", f"G{i}"))
+        world.pairs[f"GATE:G{i}USDT"] = [D0, None, 1.0]
+    for hour in (0, 7, 23):
+        cutoff = datetime.fromtimestamp(D0 + 10 * DAY + hour * 3600, timezone.utc)
+        world.now = int(cutoff.timestamp()) + 600
+        daily.run_assets(URL, daily.assets(world.db), cutoff, f"h{hour}")
+        assert daily.find_silent(world.db, daily.assets(world.db), cutoff, set()) == [], hour
+
+
 def test_the_message_and_the_buttons_login(world, monkeypatch):
     import psycopg
     monkeypatch.undo()

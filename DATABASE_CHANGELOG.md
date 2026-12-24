@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
+
+The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
+
+- **`database/asset_migrations/20261224_001_asset_door.sql`** (05:45 UTC) and **`20261224_002_asset_daily.sql`** (07:37 UTC, the cron's step
+  `migrate`; sha256 in `APPLIED.sha256`, both printed by the job). The second adds `asset_silence`, `asset_run`, the role `former`, the
+  load status `HELD` and the role `asset_decider` (the Telegram buttons: it may only answer a question). Tables: `ASSET_DATABASE_SCHEMA.md`.
+- **Source:** TradingView candles of the CoinMarketCap top 600 (read 2026-12-24), cutoff 05:00 UTC. **Loaded:** 530 coins, 50,360,996
+  candles in six timeframes, 0 failed series; 101,824 weeks and 23,317 months built from days, equal to the source's own on five coins.
+  6.7 GB. 70 coins skipped. Verdicts per coin, joins and the skipped list: `verification/asset_door/`.
+- **Rollback:** nothing reads this database; the service and its volume can be removed.
+
 ## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
 
 The user 2026-12-23: "Go, bangun keduanya"; the deploy go 2026-12-24: "Sync dulu, deploy."

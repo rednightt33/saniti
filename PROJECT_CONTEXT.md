@@ -37,6 +37,7 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - AI data coverage cron service ID: `d2e57c12-cebf-4434-a66a-ba2d6d2f176d`
 - Asset database (every class except IDX stocks, crypto first): `Postgres-Assets`, ID `a23c7d85-f65e-4249-b296-dc4183ea6f58`, private network only; `ASSET_DATABASE_SCHEMA.md`
 - Asset price loader (one-shot, CLI upload with `apps/asset-price-loader/deploy.sh`): `asset-price-loader`, ID `a8baf355-cb02-4ca2-9bc8-ca4a83614549`
+- Asset price cron (CLI upload with `apps/asset-price-loader/deploy.sh asset-price-cron`): `asset-price-cron`, ID `72e7a163-5180-4e69-a83e-dcdccad966c8`
 - Telegram notification service: `telegram-monitor`
 - Telegram notification service ID: `a6b4e061-721f-4173-82f8-07ccb45740fc`
 - Telegram command service: `telegram-trigger`

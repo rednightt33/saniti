@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
+
+- **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push
+  of `main` after the backfill: "Boleh, deploy keduanya".
+- **New, private, without a domain:** `Postgres-Assets` (`a23c7d85`, 2 GB memory, 50 GB volume); `asset-price-loader` (`a8baf355`, one-shot);
+  `asset-price-cron` (`72e7a163`, no schedule yet). The two apps are CLI uploads (`apps/asset-price-loader/deploy.sh`), restart `NEVER`.
+- **Loader runs:** `74d16660` (pilot), `a34a497a` (all coins), `ed50e5f4` (7 more coins): `verification/asset_door/README.md`. Its
+  `TV_AUTH_TOKEN` was deleted after the last run (read back: the name is gone).
+- **Sync (07:12 UTC):** `origin/main` `9f1244f9` merged; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests on the merged result:
+  telegram-monitor 75, telegram-trigger 20, loader and cron 28, records 14.
+- **Push:** `main` `9f1244f9` → `8bc0de2a` (07:14 UTC, fast-forward): **telegram-monitor `b01dc694`**, **telegram-trigger `fd45ef34`**, both
+  started and healthy, then asleep. No other service watches the changed paths; the beta and the live site stay.
+- **Variables:** `ASSET_DATABASE_URL` on telegram-trigger (a reference to `ASSET_DECIDER_PASSWORD` of asset-price-cron; redeploy `958401a2`);
+  on asset-price-cron references to Postgres-Assets and to telegram-monitor's secret, a generated password for the buttons' login.
+- **Cron, first manual run:** `c4c3f35c` (07:36 UTC): FIRSTRUN
+- **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
+  Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
+- **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
 
 - **The user's words (2026-12-24):** "1A 2A 3A 4A 5B", then "Go, bangun dan deploy", to the question naming the three items, the deploy to
