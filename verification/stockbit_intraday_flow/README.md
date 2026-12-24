@@ -121,3 +121,10 @@ Foreign flow buy = total foreign buying (Feature 05) minus foreign buying whose 
   corporate actions. A flow table must state its lot basis; value is not affected.
 - **Frequency:** in the samples read (2024-06-05, 2026-02-10) it differs because the broker table has none (NULL) for warrants
   and other codes over four letters.
+
+## The foreign flow of every date (`pull_investor_flow.py`, started 2026-12-24)
+
+One file a date with, for every code, the foreign flow buy and sell and the foreign passive buy and sell (value, lots, trades);
+domestic = the full-day flow minus foreign. A date is stored only when no row has a wrong side or investor, the foreign totals
+equal the full-day file's, every result lies between 0 and the stock's flow, and three stocks read directly equal the
+subtraction. It resumes, waits for a new token after a 401, and lets a running Stockbit round go first.
