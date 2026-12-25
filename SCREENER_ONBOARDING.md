@@ -687,7 +687,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:738`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1084`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:738`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1087`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -729,7 +729,7 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:88, 117` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:751` `screener`) and `/screener-app/` with its assets (`main.py:872-938` `page_app`) under
+- **Page and frame**: `/screener` (`main.py:751` `screener`) and `/screener-app/` with its assets (`main.py:872-941` `page_app`) under
   `SCREENER_CSP` (`apps/edge-bff/app/main.py:168-171`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
