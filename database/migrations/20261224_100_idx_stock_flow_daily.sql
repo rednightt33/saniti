@@ -1,6 +1,7 @@
 -- EXEC-STOCKBIT-FLOW F3 and EXEC-TRADE-FLOW-IND T3 (the user 2026-12-24: "kalau tradeflow daily saja gimana, per saham";
 -- "versi ini saja deh, kita backfil dulu", "tapi nanti harus di update dengan stockbit runner juga"; on the load: "Jangan
--- ingest dulu deh", UD591). NOT APPLIED: written for the user's confirmation; nothing reads the table until it is.
+-- ingest dulu deh", UD591; the go to apply it and load the full-day files on dev, 2026-12-25: "Pasang dan muat", to "Boleh
+-- saya pasang tabel trade flow dan muat 884.658 barisnya ke database dev?").
 --
 -- What it holds: one row per code, date and board: the day's trades split by the side whose order came last (the aggressor).
 -- buy_* = trades whose buy order came last (the buyer took the offer), sell_* = trades whose sell order came last. Source:
