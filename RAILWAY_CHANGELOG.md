@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-25 — UD815, the publisher's part (ERRORS M1416, M1417): terminal-publisher `8db1803d` uploaded from `main` `61c8132e5`, and one daily run
+
+- **The user's go (2026-12-25):** "Upload dan jalankan", to "Boleh saya upload publisher dari `main` lalu jalankan satu run harian malam ini?", asked with what is fixed, what comes with it, the one-time rewrite of about 3,470 files and the schedule.
+- **What moved:** `publisher.py` and `trade_flow.py` only (`35ef76c39`, `a081b6aa8`, `0a8098665`): a trade flow step that fails no longer lets files still named be deleted, `state.json` says only what was published, the stamp and the check read every column. P1 to P4 of EXEC-PUBLISHER-SPEED-2 are not in it (on hold).
+- **Sync (16:19 UTC):** `origin/main` `61c8132e5`, equal to the session branch; the publisher `7cec717c` SUCCESS, no run going; the database free (no client statement, no advisory lock, no Stockbit round); 23:19 WIB, outside the two update windows. The publisher's tests 206 passed.
+- **How:** a clean `git archive origin/main apps/terminal-publisher` (tree `e6251cb9b`), `railway up … --path-as-root --detach` (`RAILWAY_TOKEN` unset): **`8db1803d-c249-4184-a79f-727e2c9cbb3e`** SUCCESS (16:20 UTC). Then Run Now, mode `daily`, no variable changed.
+- **The run:** `done` 16:25 UTC, 251.6 s, no failed step: `trade_flow` `ticker_years 3470`, `published 3470`, `tickers 906`, `through 2026-12-23`, 81.9 s (the stamp's text is new, so every trade flow file is written once; not again on the next run); prices, events, the edge algo parts and every page family `unchanged`.
+- **Read back from the storage:** `state.json` `finished_at` 16:25:28, `trade_flow_through` `2026-12-23`, 480 cross-section entries. The old and the new file of BBRI 2026 (236 rows) and AALI 2024 (237 rows) compared key by key: dates and the six series equal; only the sentence `means` differs (it now says that before 2024-02-07 some small stocks have part of the day). The 32 files of eight stocks grew by 41 to 50 bytes each, as that sentence does; not compared: the other files.
+- **What the sites see:** nothing changes in the figures; trade flow is lab (the beta, the admin only).
+- **Rollback:** redeploy `7cec717c`.
+- **Not uploaded (UD815, still open):** backtest-worker and alert-worker.
+
 ## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
 
 - **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy mesin pola ini ke main (beta, pattern-worker, dan screener-worker) sekarang?", asked with what moves, the counts before and after, the checks, the three services, the live site and the rollback.
