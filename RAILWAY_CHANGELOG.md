@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-25 — A test brought to the agreed rule (UD657, ERRORS M1150): the beta (`edge-bff`) on `2d07745a3`
+
+- **The user's words (2026-12-25):** "Push perbaikan tes", the answer to "Push perbaikan tes ini ke main sekarang?", given for this push; told before it: the beta is built again without a visible change.
+- **What moved:** `apps/edge-bff/tests/test_rights_first_paint_browser.py` (`cc402300e`) and records; no code of the application.
+- **Sync (15:25 UTC, right before the push):** `origin/main` `de61b0058`, contained in the branch; the beta on it (`801507e3-7ea3-4408-8e28-1074884ecc19` SUCCESS of 14:40 UTC); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `de61b0058` → `2d07745a3`** (fast-forward, 15:25 UTC): **`edge-bff` (the beta) `b1b4b9d6-a881-4487-8909-5fbdafc75bf7`** SUCCESS (`/version` `2d07745a3` at 15:26 UTC). screener-worker, pattern-worker and market-ai-orc SKIPPED. Rollback: redeploy `801507e3`.
+- **Two deploys of other sessions that had no entry here when this one was made:** `5f09d535b` (14:17 UTC, edge-bff `5f5d04f7`: the small findings of the trade flow check) and `de61b0058` (14:40 UTC, edge-bff `801507e3`, pattern-worker `249fad7f-8307-4527-9e28-e1a607932221`: the refined pattern engine). Their entries and the statuses of their ERRORS headings (M1303 to M1337, M1404 to M1420) are written on their branches and come with their next push; until then Record statuses is red here.
+- **Checks before:** the changed test file whole, 26 passed, on the merged result.
+- **CI on `main`:** noted here after its end. Red on `de61b0058` before it: Backend tests (this test), the look-ahead gate (`flow-defaults.test.ts`, "267 series compared, 29 without a value": red on the trade flow session's branch since `e8cdb1d1c`, before it held UD657; green on `d72736a0d`), Record statuses (ten headings of the chart-pattern session, M1303 to M1315, name no fix commit).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — UD657 (ERRORS M1150): the beta (`edge-bff`) on `d72736a0d`
 
 - **The user's words (2026-12-25):** "Pasang kalau lulus", the answer to "Pasang tinggi panel baru ke beta kalau pemeriksaan ulangnya lulus?", given for this deploy; the condition was met: look_check11 PASS (whole, the public build) and flupdate_check PASS at 14:03 UTC.
