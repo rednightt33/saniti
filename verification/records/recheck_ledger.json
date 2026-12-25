@@ -55561,6 +55561,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/chart-patterns-cp214-lower-tf",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: Lower TF",
+   "run": "",
+   "finding_id": "CP214",
+   "title": "No pattern marked Lower TF on bars under one hour",
+   "finding": "To check (the user 2026-12-25: \"Potential Resistance Breakout Lower TF 15 mins --> ini tidak boleh ada\"): (1) Pattern Scan on 15m lists no row with the tag Lower TF, in either profile and at every stage; (2) the Terminal's I68 draws none on 5m, 15m and 30m; (3) 1h, 4h and 1D keep theirs; (4) a 15m continuation or box that grows past the mark is listed from that bar, and no other pattern of 15m is lost; (5) no signal and no alert fires for a pattern held back.",
+   "errors": [],
+   "fix_commits": [
+    "3d4f1cc2b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md CP214",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1336",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
@@ -55637,6 +55662,33 @@
    "recheck_action": "Deploy a changed engine to a test build: the first Screen scans every timeframe asked, the second is answered from storage, opening the page asks no worker; the live site on older code beside a newer worker does not scan at every Screen.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1338; EXEC.md CP212",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1339",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1339",
+   "title": "The refined engine takes about twice the time a stock",
+   "finding": "The user on the beta: \"Ini saya kok ngeklik screen kayaknya lama banget ya. Berbeda dari sebelumnya.\" A Strict scan took 124 to 253 ms a stock on daily bars, 279 to 516 on 4h and 475 to 1,079 on 1h, the engine before the refinement against the deployed one; most of it in the rules of the wedges, triangles, doubles, triples and continuations, read whole at every bar.",
+   "errors": [
+    "M1339"
+   ],
+   "fix_commits": [
+    "76b324f8e"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run verification/chart_patterns/engine_compare.ts --same against the engine of de61b005 on sets of one hour and longer: no difference, and the milliseconds a scan; on the beta, the time a Screen of 1D, 4h and 1h takes against 15:08 UTC of 2026-12-25.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1339; EXEC.md CP213",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

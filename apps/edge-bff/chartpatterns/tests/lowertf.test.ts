@@ -4,7 +4,7 @@
    The same synthetic walk is read with keys of 15 minutes, of one hour, of four hours and of days. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_V0, FLAG_V0_LOOSE, configProblems, patternSignals, scanPatterns } from '../src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, configProblems, knownBy, patternSignals, scanPatterns } from '../src/index.ts';
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 /** the key of bar i on bars of `m` minutes: a session of six hours from 09:00 (a day: a date) */
@@ -63,4 +63,14 @@ test('Lower TF: the limit is the profile\'s, 0 leaves every bar length as before
   const B = walk(3 * 104729, 700, 15), off = scanPatterns(B, { ...FLAG_V0, families: MARKED, minBarMinutesLowerTf: 0 });
   assert.ok(off.patterns.some(p => p.flags.lowerTimeframe));
   for(const bad of [-1, 1.5, 1441, NaN]) assert.ok(configProblems({ ...FLAG_V0, minBarMinutesLowerTf: bad }).length > 0, String(bad));
+});
+
+test('Lower TF causal: on 15 minute bars a scan of the bars so far says what the full scan fixes by then', () => {
+  for(const config of CONFIGS) for(let seed = 1; seed <= 2; seed++){
+    const B = walk(seed * 104729, 420, 15), full = scanPatterns(B, config);
+    for(let t = 90; t < 420; t += 11){
+      const head = Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.slice(0, t + 1)])) as unknown as typeof B;
+      assert.deepEqual(knownBy(scanPatterns(head, config), t), knownBy(full, t), `walk ${seed}, cut ${t}`);
+    }
+  }
 });
