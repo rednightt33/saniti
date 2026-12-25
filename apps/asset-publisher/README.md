@@ -29,6 +29,11 @@ in the form of the stock files. Every key this job names is made in one place, w
 | `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
+A full publication (`backfill`) and `verify` read every candle of Postgres-Assets, and what they read stays in its memory
+as file cache (the limit, 2 GB, was reached on 2026-12-25). This job logs in read-only and cannot drop it: after one of
+them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`); every run of
+the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
+
 A service with a cron schedule does not run when it is deployed, and Run Now runs the latest deployment with the variables it
 was deployed with. For a run in another mode set the variables, then upload with `deploy.sh once` (no cron schedule: it runs
 once); upload without `once` afterwards to put the hourly cron back.

@@ -49680,10 +49680,10 @@
    "errors": [
     "M1130"
    ],
-   "finding": "ERRORS M1130 symptom: PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; with the same market in two price units 22 of the 67 registry indicators answer differently (I01, I02, I05, I07, I13, I14, I23, I25 to I29, I31, I32, I54 to I60, I64); a chart writes the price as 0.00.",
-   "fix_note": "indicators.ts unitOf and the u / level arguments of the tolerances; lab/index.ts smiV2 and the pattern drawing's apex; priceFormat.ts priceDecimals; both registries rebuilt",
-   "author_test": "By its author only: tests/calc/price_unit.test.ts (fails on the old code for 22 indicators); old against new to the bit on 8 IDX fixtures and 5 made-up series, 8,560 runs, 0 values differ (verification/asset_door/price_unit); the Terminal's 2,229 tests, the workers' suites, the Screener's and the Backtest's page suites.",
-   "recheck_action": "Run the registry indicators on candles of coins below 0.0001 and on IDX series through the formulas before and after (verification/asset_door/price_unit/old_against_new.ts); look for a fixed tolerance on a price left in any reader of indicators.ts (the Screener's transforms and metrics, the alert-worker's conditions, the Backtest's conditions, the chart-pattern engine); count the IDX closes below 1 and compare those series; read the decimals of a price below 1 and of a price below 0.000001 on a chart.",
+   "finding": "ERRORS M1130 symptom: PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; with the same market in two price units 22 of the 67 registry indicators answer differently (I01, I02, I05, I07, I13, I14, I23, I25 to I29, I31, I32, I54 to I60, I64); a chart writes the price as 0.00. Second part (found 2026-12-25 by its author with the fix on the branch): on a series whose value is exactly 0 on some bars (a yield or a spread standing at or crossing zero) RSI, ADX with +DI and -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas before the fix gave one, and KAMA and EDGE Extract's levels differ: the bar's unit was 0, so every tolerance was 0 and 0 / 0 passed the zero tests.",
+   "fix_note": "indicators.ts unitOf and the u / level arguments of the tolerances; lab/index.ts smiV2 and the pattern drawing's apex; priceFormat.ts priceDecimals; both registries rebuilt; second part: unitOf is 1 at a price of 0 and below 2^-256, so no tolerance is 0",
+   "author_test": "By its author only: tests/calc/price_unit.test.ts (fails on the old code for 22 indicators); old against new to the bit on 8 IDX fixtures and 5 made-up series, 8,560 runs, 0 values differ (verification/asset_door/price_unit); the Terminal's 2,229 tests, the workers' suites, the Screener's and the Backtest's page suites. Second part: tests/calc/price_unit.test.ts (every tolerance above 0 at every price); old against new on 9 made-up series that stand at or cross 0 (3,852 runs: only the smoothing band of an EMA decaying toward 0 differs) and on the 48 bond series of the database (20,544 runs, 185.2 million values: 1 value differs, at a non-default smoothing length), verification/asset_door/price_unit/result_20261225.json.",
+   "recheck_action": "Run the registry indicators on candles of coins below 0.0001 and on IDX series through the formulas before and after (verification/asset_door/price_unit/old_against_new.ts); look for a fixed tolerance on a price left in any reader of indicators.ts (the Screener's transforms and metrics, the alert-worker's conditions, the Backtest's conditions, the chart-pattern engine); count the IDX closes below 1 and compare those series; read the decimals of a price below 1 and of a price below 0.000001 on a chart. Second part: run series that stand at 0, cross 0 and start at 0 (whole ticks and thousandths) and the bond yields through the formulas before and after (old_against_new.ts, ONLY=zero and SERIES=); look for a tolerance that can be 0 or that is worked out from anything but unitOf, in indicators.ts, lab/index.ts and every reader.",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -49694,7 +49694,8 @@
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "e50faf15"
+    "e50faf15",
+    "b5106422"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1130"
   },

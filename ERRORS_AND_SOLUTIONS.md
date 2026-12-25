@@ -102,6 +102,9 @@ A new table (any asset class, any frequency) is ready for the AI only when every
       reaches a page, run `apps/edge-bff/terminal/tests/calc/price_unit.test.ts` and its smallest price through the
       formulas; a class whose traded value is counted in a unit worth far more than one unit of a currency (a pair
       quoted in BTC) needs MFI's floor of 1 looked at first.
+    - A series may touch or cross zero (a yield, a spread, a macro figure): at a value of exactly 0 the formulas use
+      the fixed tolerance (ERRORS M1130, its second part). Before such a series reaches a page, run it through
+      `verification/asset_door/price_unit/old_against_new.ts` (`SERIES=`), as the bond yields were on 2026-12-25.
 12. **Percent or decimal is declared.** A return of 5% is either `5` or `0.05`, and the catalog says which.
     - The declaration travels with every value computed from it: a research finding, an event-study table and any released table or JSON carry their unit (`FRACTION`, `PERCENT` or `P_VALUE`), declared by the code that produced them (`emit_table(..., units=...)`). The answer formats a figure by that unit, never by the words typed next to it. (P23)
     - A threshold compared with those values (a smallest effect, a success rule; for macro data basis points or index points) carries its own unit and is converted to the data's declared unit before the comparison; the code reads the data's unit from the approved declaration, never from a default. (P26)
@@ -11012,7 +11015,7 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
-### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15`, on the branch, not deployed; tested by its author only)
+### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
   writes PEPE's price as 0.00. Measured before the fix with every registry indicator on the same market in two price units: 22 of the 67 answer differently
@@ -11046,8 +11049,9 @@ in its staleness check.
     21 min 59 s on the code before (its test allows 25).
 - **Does not cover:**
   - An IDX price below 1 (possible only in a back-adjusted history; none in the 8 fixtures): its tolerance is now smaller than TA-Lib's, so a value there
-    can differ from Feature 04 by about one part in ten million on a flat stretch. The check that counts them: closes below 1 in
-    `Price_Stock_Indonesia_IDX` (a read, not run here).
+    can differ from Feature 04 by about one part in ten million on a flat stretch. Counted on 2026-12-25 (UD644, read-only): none of the 1,497,899
+    final daily rows of `Price_Stock_Indonesia_IDX` has an open, high, low or close below 1, and none of the 7.2 million 1h and 4h bars of
+    `price_stock_idx_intraday` (the smaller bars were not counted: the read-only statement limit).
   - I47 (MFI): TA-Lib's floor "a money flow below 1 is none" is a traded value, the same in every price unit; wrong only for a market whose value is
     counted in a unit worth far more than a currency unit (a pair quoted in BTC; none of the 486 coins: 474 USDT, 12 USD).
   - Text: an indicator value in the price's unit below 0.000001 is written in exponent form, and 0 below 1e-9 (`data/specFormat.ts` `smart`); a price of
@@ -11056,6 +11060,32 @@ in its staleness check.
 - **Status:** FIXED on the branch; no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
 - **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price, and state a tolerance in the unit of what it compares
   (Part A item 11).
+- **Second part, found 2026-12-25 by its author before any deploy (fixed in `b5106422`): a price of exactly 0.**
+  - **Symptom:** with the fix of the first part, on a series whose value is exactly 0 on some bars (it stands at 0, or crosses it) RSI, ADX with +DI and
+    -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas of before gave one,
+    and KAMA and EDGE Extract's levels differ. Seen on made-up series only; the 48 bond series of the database (13 with a yield below 1, the lowest
+    -14.459) did not show it.
+  - **How it was found:** UD644's count showed no stock price below 1 but 6,571 bond yields below 1, so every bond series was run through the formulas
+    of before and after; the one value that differed led to series made to stand at 0.
+  - **Root cause (VERIFIED by running both versions, `verification/asset_door/price_unit/result_20261225.json`):** `unitOf(0)` was 0, so at such a bar
+    every tolerance was 0: `isZero(v, 0)` and `isZeroOrNeg(v, 0)` are false for v = 0, and EDGE Extract's floor was 0. The tests that keep a division
+    from a zero denominator let 0 / 0 through.
+  - **General class:** a tolerance that follows a magnitude reaches 0 where the magnitude does; every series that touches zero (bond yields today;
+    spreads, rates and macro figures later), and a price so small that the square of its unit times 1e-14 underflows (below about 1e-154).
+  - **Solution (permanent, in the formula layer, one place):** `unitOf` is 1, the fixed tolerance, at a price of exactly 0 and below 2^-256. No formula
+    was changed: every tolerance takes its unit from `unitOf`. A zero bar computes as before the first part.
+  - **Verified (2026-12-25, by its author):** `price_unit.test.ts`: every tolerance the formulas take from a price is above 0 at 17 prices (0, -0, the
+    smallest floats, infinities, NaN); it fails with a unit of 0. Old against new: 9 made-up series that stand at, cross or start at 0, in whole ticks
+    and in thousandths, 3,852 runs, 18.8 million values: nothing differs in whole ticks; elsewhere only the smoothing band of an EMA that decays
+    toward 0 (values below 0.0000005, by design of the first part). The 48 bond series, 20,544 runs, 185.2 million values: 1 value differs in 2
+    outputs (the smoothing band of an SMA of the US 6-month yield on 2021-08-05, smoothing length 4, by 0.0000002); none at the registry defaults. The
+    Terminal's suite (2,246 tests) and `tsc`; both registries rebuilt (`registry_version` `7621a55d41cd6cfd`; in the Screener's only versions change).
+  - **Does not cover:** the suite has no test that runs every indicator on a series standing at 0 against a reference (the formulas of before are that
+    reference and are not in the repository; the run is `old_against_new.ts`). On such a series 16 outputs had no value before either (a width
+    divided by a middle of 0, a logarithm of 0): unchanged. A series below about 0.0000001 that also touches zero uses the fixed tolerance on its zero
+    bars, which is coarse there; none exists or is planned.
+  - **Lesson:** a tolerance derived from the data needs a floor above 0, and a formula change is run on every kind of series the page already shows
+    (the bond yields were not in the first part's check) before it is called unchanged for them. Part A item 11 has the rule for a new series.
 
 ### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
 
