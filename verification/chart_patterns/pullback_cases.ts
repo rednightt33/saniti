@@ -22,9 +22,10 @@ for(const c of cases){
   if(at < 0){ console.log(`NOT READ  ${c.ticker} ${c.id}: no bar ${c.shown_through}`); bad++; continue }
   const n = at + 1, bars = { T: s.T.slice(0, n), O: s.O.slice(0, n), H: s.H.slice(0, n), L: s.L.slice(0, n), C: s.C.slice(0, n), V: s.V.slice(0, n) };
   for(const [name, cfg] of [['strict', FLAG_V0], ['loose', FLAG_V0_LOOSE]] as const){
-    const p = scanPatterns(bars, cfg).patterns.find(x => x.id === c.id), ok = !!p && (p.stage === 'forming' || p.stage === 'awaiting');
+    /* shown = listed while it forms AND not hidden as the duplicate of another reading (ERRORS M1325: the tool read the stage alone and called a hidden reading held) */
+    const p = scanPatterns(bars, cfg).patterns.find(x => x.id === c.id), ok = !!p && (p.stage === 'forming' || p.stage === 'awaiting') && !p.duplicateOf;
     if(!ok) bad++;
-    console.log(`${ok ? 'HELD     ' : 'NOT SHOWN'} ${name.padEnd(6)} ${c.ticker} ${c.id} at ${c.shown_through}: ${p ? p.stage : 'not listed'}`);
+    console.log(`${ok ? 'HELD     ' : 'NOT SHOWN'} ${name.padEnd(6)} ${c.ticker} ${c.id} at ${c.shown_through}: ${p ? p.stage + (p.duplicateOf ? ', hidden as a duplicate of ' + p.duplicateOf : '') : 'not listed'}`);
   }
 }
 if(bad) process.exit(1);

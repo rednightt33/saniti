@@ -196,7 +196,7 @@ test('the blade from the pole\'s end to the price now (wave.minReach, CP177, CP1
     if(c) assert.ok(Math.abs(c.value - reach(u)) < 1e-12 && c.pass === want[k], `the figure at ${u}`);
   });
   /* the breakout bar has no pullback left: it is judged by the furthest the blade reached before it */
-  const r = scanPatterns(B, cfg(limit)), best = Math.max(...Array.from({ length: t - h1 - 1 }, (_, k) => reach(h1 + 1 + k)));
+  const r = scanPatterns(B, cfg(limit)), best = Math.max(...bars.map(reach));   // the bars at which the correction could be shown (wave.minBars on)
   assert.deepEqual(confirmed(r).filter(p => p.id === p0.id).map(p => p.times.confirmed), [t], show(r));
   assert.ok(Math.abs(confirmed(r).find(p => p.id === p0.id)!.checks.find(x => x.rule === 'correction_reach')!.value - best) < 1e-12);
   /* a blade that never reaches the limit: the breakout comes while the rule fails, and this reading names no continuation */
@@ -260,4 +260,70 @@ test('type A: the pole starts after the last long move against it inside the who
   assert.equal(down.start, 49); assert.equal(down.fp.pole_whole_price, 300 - B.L[whole.start]); assert.equal(down.fp.pole_whole_bars, whole.fp.pole_bars);
   const full = scanPatterns(B, cut({}));
   for(let t = 60; t < B.C.length; t += 3) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), cut({})), t), knownBy(full, t), `cut ${t}`);
+});
+
+test('a reading that ended never hides a living reading of the same top (core rank; ERRORS M1301, M1325; the user 2026-12-25: "keluarga pola juga")', () => {
+  /* a flat base, a rise with a pause, a top at 132, then a fall almost to the base: the reading from the nearer start
+     (the base's last low, 100.1) is undone at 99.8, the one from the farther start (99.5) is not */
+  const B = fromCloses(path(100, [[114, 7], [109, 4], [132, 9], [100.0, 12], [104, 5], [101, 4], [105, 5]]));
+  const at = (t: number) => scanPatterns(head(B, t + 1), { ...FLAG_V0, families: ['wave'] }).patterns.filter(p => p.type === 'continuation_up' && p.anchors.some(a => a.role === 'pole_end' && a.index === 49));
+  const before = at(60), after = at(70);
+  /* while both live, the group shows one of them (which one is the family's order, unchanged) */
+  assert.deepEqual(before.map(p => p.stage).sort(), ['forming', 'forming'], show(scanPatterns(head(B, 61), { ...FLAG_V0, families: ['wave'] })));
+  assert.equal(before.filter(p => !p.duplicateOf).length, 1);
+  /* once the nearer one is undone, the living one is the pattern shown and the ended one names it */
+  const near = after.find(p => p.id.endsWith(':near'))!, far = after.find(p => p.id.endsWith(':ltf'))!;
+  assert.equal(near.stage, 'failed'); assert.equal(far.stage, 'awaiting');
+  assert.equal(far.duplicateOf, null, 'the living reading is shown');
+  assert.equal(near.duplicateOf, far.id, 'the ended reading is its duplicate');
+  /* the same on the mirror (a pole down) */
+  const M = mirror(B, 300), m = scanPatterns(head(M, 71), { ...FLAG_V0, families: ['wave'] }).patterns.filter(p => p.type === 'continuation_down' && p.anchors.some(a => a.role === 'pole_end' && a.index === 49));
+  assert.deepEqual(m.filter(p => !p.duplicateOf).map(p => p.stage), ['awaiting']);
+});
+
+test('with the box reading on, the short reading shows a leaning pause for as long as a box may run, not only wave.maxBars (CP173, ERRORS M1326)', () => {
+  /* the pole of BASE (100 to 130 in 8 bars), then a pause that leans down for 100 bars to 112: no level box (its slope
+     is 0.6 of the pole, the box allows under 0.4), the pole never undone */
+  const B = fromCloses(path(104, [...BASE, [112, 100]])), top = 30 + 10 + 10 + 4 + 8 - 1;
+  const shown = (cfg: PatternConfig, t: number) => scanPatterns(head(B, t + 1), cfg).patterns.filter(p => p.type === 'continuation_up' && !p.duplicateOf && (p.stage === 'forming' || p.stage === 'awaiting'));
+  const ON: PatternConfig = { ...FLAG_V0, families: ['wave'] };
+  assert.ok(FLAG_V0.wave.box.on === 1 && FLAG_V0.wave.box.maxBoxBars > FLAG_V0.wave.maxBars);
+  for(const pause of [30, FLAG_V0.wave.maxBars + 5, FLAG_V0.wave.maxBars + 30]) assert.equal(shown(ON, top + pause).length, 1, `shown at a pause of ${pause} bars: ${show(scanPatterns(head(B, top + pause + 1), ON))}`);
+  /* with the box reading off (the old wave) the pause still ends at wave.maxBars */
+  assert.equal(shown(ONLY, top + 30).length, 1);
+  assert.equal(shown(ONLY, top + FLAG_V0.wave.maxBars + 5).length, 0);
+});
+
+test('a dip on the first bars after the pole, which no bar could show, names no continuation at its breakout (re-check rc1 B1-4, ERRORS M1327)', () => {
+  /* the pole of BASE (100 to 130), three bars down to 110, back to just under the top on the fourth and fifth, then through it:
+     the correction is listable from its fifth bar (wave.minBars 4), where the price is back at the pole's end. Its reach there is 0.5 (4 bars over a pole of 8), on the dip 0.71: the
+     limit 0.6 stands between them */
+  const B = fromCloses(path(104, [...BASE, [110, 3], [129.5, 1], [129.8, 1], [150, 6]])), top = 30 + 10 + 10 + 4 + 8 - 1;
+  const cfg = (minReach: number): PatternConfig => ({ ...ONLY, wave: { ...ONLY.wave, minReach } });
+  const free = confirmed(scanPatterns(B, cfg(0))).filter(p => p.type === 'continuation_up' && p.anchors[1].index === top);
+  assert.equal(free.length, 1, show(scanPatterns(B, cfg(0))));
+  const t = free[0].times.confirmed!, r = scanPatterns(B, cfg(0.6));
+  assert.ok(t - 1 - top >= FLAG_V0.wave.minBars + 1, 'the breakout comes after a bar that could list the correction');
+  /* with the rule on: never listed before the breakout, so not named at it */
+  for(let u = top + 1; u < t; u++) assert.equal(scanPatterns(head(B, u + 1), cfg(0.6)).patterns.some(p => p.id === free[0].id && (p.stage === 'forming' || p.stage === 'awaiting')), false, `cut ${u}`);
+  assert.equal(confirmed(r).some(p => p.id === free[0].id), false, show(r));
+  assert.equal(r.events.some(e => e.id === free[0].id), false);
+});
+
+test('type A: before the breakout the line drawn is the level a close must pass, the box\'s top, not the pole\'s end (re-check rc1 B4-1, ERRORS M1328)', () => {
+  /* BOXA's pole to 130, then a box whose highs go above the pole's end without a close that breaks out */
+  const closes = path(104, [...BASE]), top = closes.length - 1;
+  for(let i = 0; i < 40; i++) closes.push(i % 6 < 3 ? 127 : 125);
+  const B = fromCloses(closes); B.H[top + 12] = 133;                      // a wick above the pole's end inside the box
+  const cfg: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...FLAG_V0.wave.box, cut: 0, minBoxBars: 10, minBoxPole: 0, minTouchTop: 0 } } };
+  const r = scanPatterns(B, cfg), box = r.patterns.filter(p => p.type === 'continuation_up' && !p.id.includes(':ltf') && (p.stage === 'forming' || p.stage === 'awaiting') && p.anchors.some(a => a.role === 'pole_end' && a.index === top));
+  assert.equal(box.length, 1, show(r));
+  for(const p of box){
+    const line = p.lines.find(l => l.role === 'neckline')!;
+    assert.ok(p.levels.breakout > p.anchors.find(a => a.role === 'pole_end')!.price, 'the fixture: the box\'s top is above the pole\'s end');
+    assert.equal(line.a.price, p.levels.breakout); assert.equal(line.b.price, p.levels.breakout);
+  }
+  /* the mirror */
+  for(const p of scanPatterns(mirror(B, 300), cfg).patterns.filter(p => p.type === 'continuation_down' && !p.id.includes(':ltf') && (p.stage === 'forming' || p.stage === 'awaiting')))
+    assert.equal(p.lines.find(l => l.role === 'neckline')!.a.price, p.levels.breakout);
 });

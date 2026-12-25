@@ -266,13 +266,17 @@ function continued(env: Env, v: View, h1: Pivot, got: ReturnType<typeof brokenBo
     correction's bars over the pole's bars, and how far the last close is below the pole's end over the pole's height. A
     correction whose price has climbed back to the pole's end has a short blade again and leaves the list until the
     price pulls back (a long level one stays: its bars alone carry it). On the bar that breaks out there is no pullback
-    left to measure, so the breakout is judged by the furthest the blade reached on the bars before it: a correction
-    that was long enough before names the continuation, one that never was does not (the flag family reads it). */
+    left to measure, so the breakout is judged by the furthest the blade reached on the bars before it at which the
+    correction could be shown: a correction that was long enough before names the continuation, one that never was
+    does not (the flag family reads it). */
 function reach(env: Env, c: Cand, v: View, u: number): number {
   const l0 = c.pts[0], h1 = c.pts[1], pb = h1.x - l0.x, P = c.data.P;
   const at = (x: number) => Math.hypot((x - 1 - h1.x) / pb, Math.max(0, (h1.p - v.cl[x]) / P));
   if(!(v.cl[u] > h1.p + env.config.breakoutBufferAtr * (num(env.atr[u]) ?? 0))) return at(u);
-  let best = 0; for(let x = h1.x + 1; x < u; x++) best = Math.max(best, at(x));
+  /* only the bars at which the correction could be listed count (wave.minBars bars of correction): a dip on the first
+     bars after the pole, which no bar ever showed, does not name a continuation at its breakout (re-check rc1 B1-4,
+     ERRORS M1327: 12 of 202 confirmed short readings on 8 daily stocks had never been shown) */
+  let best = 0; for(let x = h1.x + 1 + env.config.wave.minBars; x < u; x++) best = Math.max(best, at(x));
   return best;
 }
 
@@ -283,7 +287,9 @@ function reach(env: Env, c: Cand, v: View, u: number): number {
 function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
   const k = env.config.wave.box, h1 = c.pts[1];
   if(c.data.boxP === undefined || c.x4 < 0 || u - 1 - h1.x > k.maxBoxBars || c.p4 <= c.data.boxLp) return false;
-  const b = { pts: [{ x: c.data.boxL, p: c.data.boxLp }, h1], x4: c.x4, p4: c.p4,
+  /* the scale is the short reading's own (the same top, found at the same scale): the box's shape rule reads it
+     (boxShape; without it the rule failed here whenever box.minBoxShape was on, and both readings showed; re-check rc1 A1-6) */
+  const b = { pts: [{ x: c.data.boxL, p: c.data.boxLp }, h1], x4: c.x4, p4: c.p4, scale: c.scale, scales: c.scales,
     data: { P: c.data.boxP, ct: k.closeTop, ...(c.data.boxHb !== undefined ? { hb: c.data.boxHb, hB: c.data.boxHB } : {}) } } as unknown as Cand;
   return boxGates(env, b, v, u).every(q => q.pass);
 }
@@ -359,7 +365,12 @@ export const wave: Detector = {
       if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
       return null;
     }
-    if(u - 1 - h1.x > k.maxBars) return { how: 'expired', reason: 'correction too long' };
+    /* how long the pause may run. The user 2026-12-24 (CP173): "bisa berjalan mendatar selama tidak menembus titik
+       terendah atau tertinggi dari polnya": no length ends it by itself. With the box reading on, the short reading is
+       the one that shows a pause the box refuses (a leaning or deep one, CP175), so it runs as long as a box may
+       (box.maxBoxBars), not wave.maxBars: a leaning pause of more than wave.maxBars bars was shown by neither (ERRORS
+       M1326, BBRI 1h October to November 2026). With the box reading off, wave.maxBars as before */
+    if(u - 1 - h1.x > (k.box.on === 1 ? Math.max(k.maxBars, k.box.maxBoxBars) : k.maxBars)) return { how: 'expired', reason: 'correction too long' };
     /* with type A on, a correction that reaches the box's minimum is the box reading's while that reading shows it: a
        rule of gates (box_reading_shows_it), not an end, so that this reading shows the correction the box refuses */
     if(c.x4 >= 0 && c.p4 <= l0.p) return { how: 'failed', reason: 'the pole is undone' };
@@ -370,11 +381,13 @@ export const wave: Detector = {
      without being a box (CP175) is the main timeframe's and carries no mark */
   marks: (env, c) => c.data.ltf === 1 && c.confirmedAt !== null && c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? { lowerTimeframe: true } : {},
   measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
-  lines(c, end) {
+  lines(c, end, level) {
     const l0 = c.pts[0], h1 = c.pts[1];
     if(c.data.box === 1){
-      /* the box: its top (the breakout level, frozen at the breakout) and its low, from the pole's top */
-      const top = Number.isFinite(c.B) ? c.B : h1.p, low = c.x4 >= 0 ? c.p4 : h1.p;
+      /* the box: its top and its low, from the pole's top. The top is the breakout level the pattern reports: frozen at
+         the breakout, and before it the box's top now (boxTop, a high inside the box above the pole's end included), so
+         that the line drawn is the level a close must pass (re-check rc1 B4-1, ERRORS M1328: it was the pole's end) */
+      const top = Number.isFinite(c.B) ? c.B : level !== undefined && Number.isFinite(level) ? level : h1.p, low = c.x4 >= 0 ? c.p4 : h1.p;
       return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'neckline', a: [h1.x, top], b: [end, top] }, { role: 'box_low', a: [h1.x, low], b: [end, low] }];
     }
     return [{ role: 'pole', a: [l0.x, l0.p], b: [h1.x, h1.p] }, { role: 'neckline', a: [h1.x, h1.p], b: [end, h1.p] }];

@@ -308,7 +308,7 @@ for(const set of STATES_IN ? [] : SETS){
     } else {
       for(const e of scanPoles(bars, FLAG_V0)) walk('flag', e.dir, e.start, e.startPrice, e.end, e.endPrice, e.knownAt);
       for(const p of scanPatterns(bars, OPEN).patterns){
-        if(p.type !== 'continuation_up' && p.type !== 'continuation_down' || p.id.endsWith(':ltf')) continue;
+        if(p.type !== 'continuation_up' && p.type !== 'continuation_down' || p.id.includes(':ltf')) continue;   // every reading of main (':ltf', ':ltf:near', ':ltf:band'; ERRORS M1321)
         const a0 = p.anchors.find(a => a.role === 'pole_start'), a1 = p.anchors.find(a => a.role === 'pole_end');
         if(a0 && a1) walk('move', p.dir, a0.index, a0.price, a1.index, a1.price, a1.knownAt);
       }

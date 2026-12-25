@@ -1,4 +1,4 @@
-# The user's answers to the wedge galleries (EXEC-CHART-PATTERNS CP89 to CP109), one line per gallery, as given in the
+# The user's answers to the wedge galleries (EXEC-CHART-PATTERNS CP192 to CP197 and CP98 to CP109; CP192 to CP197 were CP90 to CP95 until the merge of 2026-12-24), one line per gallery, as given in the
 # chat (EXEC.md quotes each). Y a wedge; R unsure (counts for neither side); every other letter refuses (N no pattern, T
 # triangle, S does not narrow / descending channel, G line off, E last point odd, W wick too long, O another pattern).
 # W5 ("Sudah oke semua") and G1 ("G1 sudah benar") were accepted whole. U1 had no answers; S2 was a naming gallery

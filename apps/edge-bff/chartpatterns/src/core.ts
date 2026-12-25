@@ -83,7 +83,9 @@ export interface Detector {
       pattern's pole (its target is then the line + config.poleTargetK x M, CP69 B; else targetK x M) */
   measure(c: Cand, u: number): { M: number; I: number; pole?: boolean };
   /** the lines to draw, in view prices, as far as bar `end` */
-  lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
+  /** `level`: the breakout level the pattern reports at this bar (levels.breakout, in view prices), for a family whose
+      line before the breakout is not a fixed anchor (the continuation's box top; ERRORS M1328) */
+  lines(c: Cand, end: number, level?: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
   marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
@@ -279,7 +281,12 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   /* the last tie-break reads the id after its type name: a change of a NAME never changes which structure is first */
   const tail = (id: string) => id.slice(id.indexOf(':') + 1);
   type Listed = { c: Cand; p: Pattern };
-  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
+  /* a reading that ended without a breakout (failed, expired: its pole undone, its pause too long, its shape lost)
+     never stands before one of the same structure that is still alive (ERRORS M1301, M1325; the user 2026-12-25:
+     "keluarga pola juga"): it would hide the living one behind a pattern that is over. Among the unconfirmed, the
+     living come first; a confirmed one keeps its place as before */
+  const over = (c: Cand) => c.confirmedAt === null && c.outcomeAt !== null ? 1 : 0;
+  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, over(x.c), x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
   const before = (a: Listed, b: Listed) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 };
   const firstOf = (g: Listed[]): Listed => {
     const det = detOf.get(g[0].c.family)!, first = g.slice().sort(before)[0];
@@ -321,7 +328,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
   const end = Math.max(c.x4, c.pts[c.pts.length - 1].x);
   /* a line's role is named as it is on the real chart: a view's upper line is a bearish pattern's lower one */
   const roleOf = (r: Line['role']): Line['role'] => d === 1 ? r : r === 'upper' ? 'lower' : r === 'lower' ? 'upper' : r;
-  const lines: Line[] = det.lines(c, end).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
+  const lines: Line[] = det.lines(c, end, B).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
     slope: real(l.b[0] === l.a[0] ? 0 : (l.b[1] - l.a[1]) / (l.b[0] - l.a[0])) }));
   const at = Math.min(last, ENDED.has(c.state) ? (c.outcomeAt ?? last) : last);
   const cl = v.cl[at], stage = c.state as Stage;
