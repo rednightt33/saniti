@@ -36,8 +36,8 @@ export { accountPage } from './workspace-account.ts';
 /* the shell's copy of the one rule for opening an alert's chart (EXEC-REFINE-23DEC D17), beside the tabs it opens in */
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
-import { HELD, letGo } from './opening-ask.ts';
-export { OPENING_KEY, askOpening, copyOpening, dropOpening, keptAsk, keptToken, takeOpening } from './opening-ask.ts';
+import { HELD, askReads, keptHere, letGo, withAhead } from './opening-ask.ts';
+export { OPENING_KEY, askOpening, askReads, copyOpening, dropOpening, keptAsk, keptHere, keptToken, takeOpening, withAhead } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
 export const KEPT_LOADED = MAX_TABS;
@@ -598,7 +598,10 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
       if (started) early = null;                             // UD601 step 3: its page is loading already
       const f = started ?? doc.createElement('iframe');
-      f.className = 'terminal-frame ws-frame'; if (!started) f.src = src; f.title = link.frameTitle(cur.page);
+      /* UD624 (shared/opening-ask.ts): what this page asked at its last opening leaves with its frame, and the frame's document
+         is asked without its own hints of the same reads. The Terminal's opening travels its own way (UD601: per tab, at a load) */
+      const kept = !started && cur.page !== link.tickerPage ? keptHere(src) : [];
+      f.className = 'terminal-frame ws-frame'; if (!started) f.src = kept.length ? withAhead(src) : src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;
       /* UD439 B: a copy's first page is told its source; once that page has loaded (it took the source's settings while it
          started, before its load event) the copy is its own tab, and the source is forgotten */
@@ -619,6 +622,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
         if (changed) persist() };
       f.addEventListener('load', loaded);
       if (!started) stage.appendChild(f);
+      if (kept.length) setTimeout(() => askReads(kept), 0);   // a moment after the frame's document: where requests queue, it is not the one that waits
       widths?.observe(f);
       frames.set(cur.id, f); frameUrl.set(cur.id, src);
       if (started) { letGo(f); if (settled(f)) loaded() }     // its load event may have come before the tabs did

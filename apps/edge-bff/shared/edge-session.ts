@@ -117,7 +117,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs\' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab\'s entry at the moment of Duplicate (UD439 B, UD446 B)' },
   { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab\'s own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab\'s at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab\'s ml.grid entry (UD424 B)' },
   // EXEC UD601: what the next opening's first request is, so the shell can send it with the session (shared/opening-ask.ts)
-  { key:'ml.open.ask', match:'exact', area:'local', kind:'user', cache:true, where:'Shell, Terminal', what:'what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account) and the write token of the session it asked with, for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs. The token opens nothing without that session\'s own cookie' },
+  { key:'ml.open.ask', match:'exact', area:'local', kind:'user', cache:true, where:'Shell, Terminal, every page', what:'what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account) and the write token of the session it asked with, for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs. The token opens nothing without that session\'s own cookie. And for each of the 16 pages opened last, the addresses of the reads (GET, this site\'s API) it made while it opened (UD624): the shell asks them as the page\'s frame starts' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
   { key:'ml.flow.ratio', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height share' },
   { key:'ml.layout.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal', what:'the open saved layout, its autosave and base' },
@@ -699,8 +699,11 @@ export function sessionClient(fetchImpl?: typeof fetch) {
       if (expected && identity !== expected) return changed();
     }
     // UD601: a read the EDGE shell sent already for this opening (`ahead`, shared/opening-ask.ts); none, or refused: asked here
-    const sent = method === 'GET' && !retried ? client.ahead?.take(url, init.signal) : null;
-    const res = (sent && await sent) || await f(url, { credentials:'same-origin', ...init, method, headers });
+    if (method !== 'GET') client.ahead?.wrote?.(url);        // UD624: what the shell asked before this write is not this page's answer
+    const ahead = method === 'GET' && !retried ? client.ahead : null, sent = ahead?.take(url, init.signal) ?? null;
+    let res: Response;
+    try { res = (sent && await sent) || await f(url, { credentials:'same-origin', ...init, method, headers }) }
+    finally { ahead?.done?.(url) }                           // UD624: the page's opening counts its reads on their way
     noteVersion(res);
     if (!res.ok && method === 'GET') client.ahead?.refused(url);
     // a 401 of the page's own account (its session expired) keeps pending writes: they are stamped with the page's
@@ -768,7 +771,7 @@ export function sessionClient(fetchImpl?: typeof fetch) {
 
   const client = { session, send, invalidate, access, can, limit, catalog, get current() { return now },
     /** UD601: a page whose opening reads the shell sends early sets this (the Terminal, shared/opening-ask.ts readAhead) */
-    ahead:null as null | { take: (url: string, signal?: AbortSignal | null) => Promise<Response | null> | null; refused: (url: string) => void },
+    ahead:null as null | { take: (url: string, signal?: AbortSignal | null) => Promise<Response | null> | null; refused: (url: string) => void; done?: (url: string) => void; wrote?: (url: string) => void },
     /** track guest: this page may run as a visitor without an account (the Terminal); call before the first read */
     allowGuest() { guests = true },
     /** track guest: the session read is a visitor's (the guest plan's access), not an account's */

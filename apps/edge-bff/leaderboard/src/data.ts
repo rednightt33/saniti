@@ -14,10 +14,15 @@
    Nothing here makes up a figure: a field the files do not carry stays null, and a part with no file is a Wait naming it. */
 import { byCode } from '../../shared/broker-picker.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD624: a read the shell sent ahead is taken, and noted for the next opening
 import { companyName } from '../../shared/company-name.ts';
 import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
 import type { Tab } from './state.ts';
 import { W } from './words.ts';
+
+/* UD624 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 export class DataError extends Error {
   /** `final`: a refusal of the request itself (400): asking again gives the same answer, so the page offers no "Try again";
@@ -60,7 +65,7 @@ export async function answer<T>(r: Response): Promise<T> {
 export const live: Transport = {
   async get<T>(url: string) {
     let r: Response;
-    try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) } catch { throw new DataError('OFFLINE', W.err.offline, 0) }
+    try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) } catch { throw new DataError('OFFLINE', W.err.offline, 0) }
     return answer<T>(r);
   },
   async post<T>(url: string, body: unknown, signal?: AbortSignal) {

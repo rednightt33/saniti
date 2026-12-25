@@ -1,6 +1,7 @@
 /* EXEC-RADAR R7: the page's only data path, edge-bff's /api/v1/radar (app/radar.py) with this EDGE session. A file is
    asked for with its sha256, so the browser keeps it for good under that URL and a newer publication is a new URL. */
 import { accessText, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { pageRead } from '../../shared/opening-ask.ts';   // UD624: a read the shell sent ahead is taken, and noted for the next opening
 import type { RadarApi, RadarIndex } from './types.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 
@@ -11,7 +12,7 @@ export class RadarError extends Error {
 async function getJson<T>(url: string): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+    r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
   } catch {
     throw new RadarError('OFFLINE', 'The Radar could not reach EDGE. Check the connection and reload the page.', 0);
   }

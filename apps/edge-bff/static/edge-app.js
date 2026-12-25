@@ -1169,7 +1169,7 @@ function ExampleTabPage({ go, route, guest = false }) {
                 guest && element("span", { className: "example-actions" },
                     open && element(Button, { onClick: () => go("/register") }, L.register),
                     element(Button, { kind: "primary", onClick: () => go("/login") }, L.signIn))),
-            element("iframe", { className: "terminal-frame", src: `/${route}-app/?example=1`, title: X.frameTitle.replace("{name}", name) })));
+            element(PageFrame, { key: `/${route}-app/?example=1`, src: `/${route}-app/?example=1`, title: X.frameTitle.replace("{name}", name) })));
 }
 // 3e (CONTRACT 8b, "the rail and the frames"; decision 1 of 2026-11-19): a tab the principal cannot open keeps its place
 // in the rail and opens this page instead of its app (whose data routes would refuse): a visitor is asked to sign in (or
@@ -1719,13 +1719,24 @@ function TerminalPage({ go, guest = false }) {
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/terminal-app/?in=edge", title: EdgeLabels.terminal.frameTitle })));
 }
+/* UD624 (the user 2026-12-25: "Usulan 1 saja"; shared/opening-ask.ts): a page's frame where the shell has no tabs (the live
+   site, a phone, a visitor). What this page asked at its last opening leaves with its frame, as the tabs do it
+   (shared/workspace-tabs.ts syncFrames), and the frame's document is asked without its own hints of the same reads. Decided
+   once for the frame (a later drawing must not change its address: the frame would load again), and sent a moment after the
+   frame is in the document: where requests queue, its document is not the one that waits. The Terminal's opening travels its own way (UD601). */
+function PageFrame({ src, title }) {
+    const v = currentView;
+    const kept = initialValue(v, "kept", () => typeof EdgeWorkspace === "undefined" ? [] : EdgeWorkspace.keptHere(src));
+    onLifecycle(v, "ahead", () => { if (kept.length) setTimeout(() => EdgeWorkspace.askReads(kept), 0); }, [src]);
+    return element("iframe", { className: "terminal-frame", src: kept.length ? EdgeWorkspace.withAhead(src) : src, title });
+}
 // EDGE backtest (CONTRACT.md section 10): the backtest is its own page (/backtest-app/, built from apps/edge-bff/backtest)
 // in the same kind of same-origin frame as the terminal; its jobs and data go through /api/v1/backtests and
 // /api/terminal/... with this EDGE session.
 function BacktestPage({ go }) {
     return element(Shell, { route: "backtest", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/backtest-app/", title: EdgeLabels.backtest.frameTitle })));
+            element(PageFrame, { key: "/backtest-app/", src: "/backtest-app/", title: EdgeLabels.backtest.frameTitle })));
 }
 // EXEC-SCREENER (report FRONTEND INTEGRATION 9.1, 9.7): the screener is its own page (/screener-app/, built from
 // apps/edge-bff/screener) in the same kind of same-origin frame; its screens, saved items and watchlist go through
@@ -1733,21 +1744,21 @@ function BacktestPage({ go }) {
 function ScreenerPage({ go }) {
     return element(Shell, { route: "screener", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/screener-app/", title: EdgeLabels.screener.frameTitle })));
+            element(PageFrame, { key: "/screener-app/", src: "/screener-app/", title: EdgeLabels.screener.frameTitle })));
 }
 // EXEC-RADAR R7 (user go 2026-11-14): the Radar is its own page (/radar-app/, built from apps/edge-bff/radar) in the same
 // kind of same-origin frame; its data comes from /api/v1/radar with this EDGE session (the owner's only).
 function RadarPage({ go }) {
     return element(Shell, { route: "radar", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/radar-app/", title: EdgeLabels.radar.frameTitle })));
+            element(PageFrame, { key: "/radar-app/", src: "/radar-app/", title: EdgeLabels.radar.frameTitle })));
 }
 // EXEC-OVERVIEW O4 (user go 2026-11-15): the Market Overview is its own page (/overview-app/, built from
 // apps/edge-bff/overview) in the same kind of same-origin frame; its data comes from /api/v1/overview (the owner's only).
 function OverviewPage({ go }) {
     return element(Shell, { route: "overview", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/overview-app/", title: EdgeLabels.overview.frameTitle })));
+            element(PageFrame, { key: "/overview-app/", src: "/overview-app/", title: EdgeLabels.overview.frameTitle })));
 }
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26: "1A 2A 3 go"): Sector Analysis is its own page (/sector-app/, built
 // from apps/edge-bff/sector) in the same kind of same-origin frame; its data comes from /api/v1/sector (sector.view).
@@ -1757,7 +1768,7 @@ function OverviewPage({ go }) {
 function CorpActionsPage({ go }) {
     return element(Shell, { route: "corp_actions", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/corp_actions-app/", title: EdgeLabels["corp_actions"].frameTitle })));
+            element(PageFrame, { key: "/corp_actions-app/", src: "/corp_actions-app/", title: EdgeLabels["corp_actions"].frameTitle })));
 }
 // EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): Broker P&L is its own page
 // (/broker_pnl-app/, built from apps/edge-bff/broker_pnl) in the same kind of same-origin frame; its data comes from
@@ -1765,7 +1776,7 @@ function CorpActionsPage({ go }) {
 function BrokerPnlPage({ go }) {
     return element(Shell, { route: "broker_pnl", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/broker_pnl-app/", title: EdgeLabels["broker_pnl"].frameTitle })));
+            element(PageFrame, { key: "/broker_pnl-app/", src: "/broker_pnl-app/", title: EdgeLabels["broker_pnl"].frameTitle })));
 }
 // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): the Leaderboard is its own page
 // (/leaderboard-app/, built from apps/edge-bff/leaderboard) in the same kind of same-origin frame; its data comes from
@@ -1776,17 +1787,17 @@ function BrokerPnlPage({ go }) {
 function LabTabPage({ go, tab }) {
     return element(Shell, { route: tab.id, go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: tab.app, title: tab.label })));
+            element(PageFrame, { key: tab.app, src: tab.app, title: tab.label })));
 }
 function LeaderboardPage({ go }) {
     return element(Shell, { route: "leaderboard", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/leaderboard-app/", title: EdgeLabels.leaderboard.frameTitle })));
+            element(PageFrame, { key: "/leaderboard-app/", src: "/leaderboard-app/", title: EdgeLabels.leaderboard.frameTitle })));
 }
 function SectorPage({ go }) {
     return element(Shell, { route: "sector", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/sector-app/", title: EdgeLabels.sector.frameTitle })));
+            element(PageFrame, { key: "/sector-app/", src: "/sector-app/", title: EdgeLabels.sector.frameTitle })));
 }
 // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist is its own page (/watchlist-app/, built from apps/edge-bff/watchlist)
 // in the same kind of same-origin frame; its lists come from /api/v1/watchlist/lists and its figures from the publisher's
@@ -1794,14 +1805,14 @@ function SectorPage({ go }) {
 function WatchlistPage({ go }) {
     return element(Shell, { route: "watchlist", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle })));
+            element(PageFrame, { key: "/watchlist-app/", src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle })));
 }
 // EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "alert own page"): the Alerts page (/alerts-app/, built from
 // apps/edge-bff/alerts) in the same kind of same-origin frame; its data is /api/v1/alerts (alerts.view)
 function AlertsPage({ go }) {
     return element(Shell, { route: "alerts", go: go, chart: true },
         element("main", { className: "terminal-page" },
-            element("iframe", { className: "terminal-frame", src: "/alerts-app/", title: EdgeLabels.alerts.frameTitle })));
+            element(PageFrame, { key: "/alerts-app/", src: "/alerts-app/", title: EdgeLabels.alerts.frameTitle })));
 }
 // EXEC-MU-ACCOUNTS Phase 4 (the user, 2026-11-22: "1A, 2B, 3A"): the admin page of the beta is its own page
 // (/admin-app/, built from apps/edge-bff/admin, whose files edge-bff serves to the admin only) in the same kind of

@@ -18,6 +18,7 @@
    metrics and the watchlist are empty; nothing else is asked (no preview, validation, count or write). The page stays
    still (shared/example-view.ts): a click asks to sign in or to upgrade. */
 import type { CatalogResponse, Definition, RunResponse, UniverseResponse } from '../core/contract.ts';
+import { pageRead } from '../../../shared/opening-ask.ts';   // UD624: a read the shell sent ahead is taken, and noted for the next opening
 import { canonical, definitionOf, stateOfDefinition } from '../state.ts';
 import { ApiFailure, type Conditional, type ScreenerApi } from './types.ts';
 
@@ -34,7 +35,7 @@ interface Got<T> { body: T; bytes: Uint8Array; sha: string }
 
 async function fetched(url: string): Promise<Uint8Array> {
   let r: Response;
-  try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
+  try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
   catch { throw new ApiFailure('The example could not be reached. Check the connection and reload the page.', 'NETWORK') }
   const bytes = new Uint8Array(await r.arrayBuffer().catch(() => new ArrayBuffer(0)));
   if (!r.ok) {

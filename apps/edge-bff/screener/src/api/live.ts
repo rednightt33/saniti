@@ -19,6 +19,7 @@ import { SCHEMA_VERSION } from '../core/contract.ts';
 import { ApiFailure, isAbort, type CallOpts, type Conditional, type RunAnswer, type ScreenerApi, type Session } from './types.ts';
 import { errorText, T } from '../texts.ts';
 import { accessText, isAccessRefusal, readError, retryAfter as readRetryAfter, SessionError, sessionClient } from '../../../shared/edge-session.ts';
+import { pageAhead } from '../../../shared/opening-ask.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
 
 const BASE = '/api/v1/screener';
@@ -61,6 +62,9 @@ function limitsOf(x: unknown): Record<string, number | string[]> {
 export function liveApi(opts: { fetchImpl?: typeof fetch } = {}): ScreenerApi {
   const f: typeof fetch = opts.fetchImpl ?? ((...a) => fetch(...a));
   const edge = sessionClient(f);
+  /* UD624 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the
+     shell when it sent them ahead, and noted for the next opening */
+  edge.ahead = pageAhead();
   const session = (): Promise<Session> => edge.session().then(s => ({ login:s.login, csrf:s.csrf,
     access:typeof (s.access as { version?: unknown } | null)?.version === 'string' ? (s.access as { version: string }).version : null,
     limits:limitsOf((s.access as { limits?: unknown } | null)?.limits) }), e => {
