@@ -1673,6 +1673,8 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     SMA/EMA/RSI (1-250) sekarang bisa diketik di mockup; menunggu tinjauan versi ini.
     2026-12-25: user mengirim file opsi B: "pake template yang ini, coba edit dulu". Screener baru dibuat di atas template opsi B.
     2026-12-25: user: "Untuk length, coba siapkan yang umum saja deh ... Kita buat parameterize saja semua": tidak ada angka yang diketik, semua dari daftar; menunggu tinjauan.
+    2026-12-25: user meminta daftar indikator, filter, dan parameternya, dengan contoh "Greater than [value atau angka fix input user] ... not in ..., Change 5D, change 10D | Invetor Board
+    (Dom/ Foreign), Rolling days (5/20)": dikirim sebagai Excel (159 indikator). Angka batas diketik user, parameter tetap; data broker perlu 100 hari (sekarang 60). Menunggu tinjauan.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
