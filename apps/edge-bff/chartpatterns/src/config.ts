@@ -320,6 +320,11 @@ export interface FlagConfig {
       "tight kita exclude untuk time frame di bawah 1 jam"; "No, terminal juga tetap hide it"): one rule in the engine,
       for the Pattern Scan, the Terminal's I68, alerts and the Backtest */
   minBarMinutes: Record<string, number>;
+  /** the shortest bar, in whole minutes, on which a pattern that carries the mark `lowerTimeframe` is a pattern (0: every
+      bar). EXEC-CHART-PATTERNS CP214 (the user 2026-12-25: "Indikator lower TF itu paling kecil harus 1 jam, tidak boleh
+      di bawah 1 jam"; "Potential Resistance Breakout Lower TF 15 mins --> ini tidak boleh ada"). The mark is read bar by
+      bar (core.ts tooSmall), so a pattern that grows past it is reported from that bar on */
+  minBarMinutesLowerTf: number;
 }
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60,
@@ -375,6 +380,8 @@ export const FLAG_V0: FlagConfig = {
   poleTargetK: 0.8,
   /* CP68 A: no tight flag on a bar shorter than one hour (15m, 5m); 1h, 4h and a day keep it */
   minBarMinutes: { bullish_tight_flag: 60, bearish_tight_flag: 60 },
+  /* CP214: nor a pattern marked Lower TF */
+  minBarMinutesLowerTf: 60,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
   ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.loose, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.loose, cut: 1, ...WAVE_POLE_CUT } }, reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
@@ -398,6 +405,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['poleTargetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
+  ['minBarMinutesLowerTf', 0, DAY_MINUTES, true],
 ];
 export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'];
 const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [

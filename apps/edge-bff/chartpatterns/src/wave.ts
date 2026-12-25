@@ -409,7 +409,7 @@ export const wave: Detector = {
      boxes: a correction shorter than the box's minimum, at its breakout or, while it waits, now (CP205 (2)): the bars the
      box rules count (gates: u - 1 less the pole's end). One that runs on to that minimum or past it without being a box
      (CP175) is the main timeframe's and loses the mark there */
-  marks: (env, c, _v, _f, ref) => c.data.ltf === 1 && ref - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? { lowerTimeframe: true } : {},
+  lowerTimeframe: (env, c, ref) => c.data.ltf === 1 && ref - 1 - c.pts[1].x < env.config.wave.box.minBoxBars,
   measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end, level) {
     const l0 = c.pts[0], h1 = c.pts[1];

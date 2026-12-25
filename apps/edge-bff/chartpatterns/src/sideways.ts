@@ -93,7 +93,7 @@ export const sideways: Detector = {
     return { box_bars: D.bars, box_height_atr: typeof a === 'number' && a > 0 ? (D.top - D.bot) / a : null, choppiness: D.chop, close_drift: D.drift,
       upper_line_touches: D.up, lower_line_touches: D.down };
   },
-  marks: (env, c) => ({ lowerTimeframe: c.data.bars < env.config.sideways.lowerTfBelowBars }),
+  lowerTimeframe: (env, c) => c.data.bars < env.config.sideways.lowerTfBelowBars,
   group: c => c.confirmedAt !== null ? `c${c.confirmedAt}` : c.outcomeAt !== null ? `e${c.outcomeAt}` : 'open',
   order: c => [c.pts[0].x],
 };

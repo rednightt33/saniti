@@ -83,9 +83,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, scanPatterns, scanPoles } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0 as SHIPPED, scanPatterns, scanPoles } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { rng } from './items.ts';
-import { loadFrom, type Stock } from './replay.ts';
+import { everyBar, loadFrom, type Stock } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
@@ -116,6 +116,7 @@ const CM = Number(opt('--cm', '0')), CMB = [0.4, 0.7, 0.85, 1, 1.2, 1.6, 3].map(
 const FINAL = TESTPART && LISTED && /^F\d+$/.test(TAG);
 if(TESTPART && !FINAL && (target || STATES_OUT || !opt('--outcomes-out'))) throw new Error('pullback_gallery: --part test only measures outcomes (--outcomes-out) or draws the final-test gallery (--listed --tag F<n>): no other picture is drawn from the test period');
 if(!target && !STATES_OUT && !TESTPART) throw new Error('pullback_gallery: --out <file.html> (or --states-out <file.json>)');
+const FLAG_V0 = everyBar(SHIPPED);                                        // the crypto sets are of 15 and 30 minutes (CP214)
 const box = FLAG_V0.wave.box, LEVEL = box.maxBoxSlope;
 /* --engine: the continuation reader alone, Strict; the lengths' edges from the profile (the header) */
 const AROUND = process.argv.includes('--around'), LIMIT = FLAG_V0.wave.minReach, OUTCOMES = opt('--outcomes-out');

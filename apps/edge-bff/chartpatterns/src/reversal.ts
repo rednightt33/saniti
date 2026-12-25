@@ -352,5 +352,5 @@ export const reversal: Detector = {
   /* a triple that passes only by its second way is a small one after a large move: the user 2026-12-24 on those pictures,
      "valid, kalau diliat di lower TF", and on the engine's own (gallery R14) "yg baru terdetect triple top pake cara
      barusan result ini masuk ke lower TF ya". A mark, never a gate (CP170) */
-  marks: (_env, c) => shapeOf(c) === 'triple' && (c.data.way ?? 0) > 0 ? { lowerTimeframe: true } : {},
+  lowerTimeframe: (_env, c) => shapeOf(c) === 'triple' && (c.data.way ?? 0) > 0,
 };

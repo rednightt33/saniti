@@ -282,7 +282,7 @@ function tightDoc(tf: string, minutes: number, per: number) {
     tickers: [{ t: 'TGT', first: cols.ts[0], last: cols.ts[cl.length - 1], rows: cl.length }], sessions: { incomplete: [], before_depth: [] } };
 }
 
-test('15m (CP63): scanned on its frame beside 1h; the same bars give the tight flag on 1h and not on 15m (CP68 A), the other families alike', async () => {
+test('15m (CP63): scanned on its frame beside 1h; the same bars give the tight flag and the Lower TF patterns on 1h and not on 15m (CP68 A, CP214), the others alike', async () => {
   const pub = publication();
   (pub.prices as Record<string, unknown[][]>).TGT = walk(11, 320);
   (pub.ref as unknown[][]).push(['TGT', 'Tight Co', 'stock', 'Industrials', 'Machinery']);
@@ -298,7 +298,8 @@ test('15m (CP63): scanned on its frame beside 1h; the same bars give the tight f
   const hour = of('1h'), quarter = of('15m');
   assert.ok(hour.some((p: any) => p.type === 'bullish_tight_flag'), `1h: ${hour.map((p: any) => p.type)}`);
   assert.deepEqual(quarter.filter((p: any) => /_tight_flag$/.test(p.type)), [], 'no tight flag on 15m');
-  const rest = (rows: any[]) => rows.filter(p => !/_tight_flag$/.test(p.type)).map(p => [p.type, p.stage, p.close, p.breakout, p.target]).sort();
+  assert.deepEqual([quarter, hour].map(rows => rows.some((p: any) => p.lower_tf)), [false, true], 'a Lower TF pattern on 1h, none on 15m');
+  const rest = (rows: any[]) => rows.filter(p => !/_tight_flag$/.test(p.type) && !p.lower_tf).map(p => [p.type, p.stage, p.close, p.breakout, p.target]).sort();
   assert.ok(rest(quarter).length > 0, 'the stock is scanned on 15m');
   assert.deepEqual(rest(quarter), rest(hour), 'every other family the same on both');
   for (const k of ['t_start', 't_seen']) for (const p of quarter) assert.match(p[k], /^\d{4}-\d\d-\d\d \d\d:\d\d$/);

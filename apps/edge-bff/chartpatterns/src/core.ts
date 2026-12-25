@@ -95,9 +95,11 @@ export interface Detector {
   lines(c: Cand, end: number, level?: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a pattern (a level of quality the page can filter on; never a gate), read at bar `ref`: its breakout bar, or
-      before the breakout the newest bar (the bar it ended at). Before the breakout only `lowerTimeframe` is taken
-      (materialize) */
-  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
+      before the breakout the newest bar (the bar it ended at) */
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
+  /** at bar `ref` the pattern is small enough to read as one of a lower timeframe: its flag `lowerTimeframe`, from the
+      first bar it is listed (EXEC-CHART-PATTERNS CP205 (2)), and what the profile's minBarMinutesLowerTf holds back */
+  lowerTimeframe?(env: Env, c: Cand, ref: number): boolean;
   /** at bar u the candidate's breakout is not judged: another reading of the family holds the structure at that bar and
       its own line is not passed (the continuation's short reading while the box reading shows the pause; ERRORS M1329).
       The bar is then read as any other bar of the candidate; read from bars up to u only */
@@ -192,19 +194,23 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       else if(u - (c.confirmedAt as number) >= config.maxOutcomeBars) end(c, u, 'expired', 'no outcome in time', isLive);
       return;
     }
+    /* an end before the breakout is an outcome of a pattern that was reported; one never reported, or too small for these
+       bars when it ends (tooSmall), is withdrawn */
+    const ended = (how: 'expired' | 'failed'): State => c.reported && !tooSmall(det, c, v, u) ? how : 'dead';
     const line = det.line(c, u, v), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
     if(isPrice) c.lineAt = u;
     const expired = det.over(env, c, v, u);
-    if(expired && expired.how === 'expired') return end(c, u, c.reported ? 'expired' : 'dead', expired.reason, isLive);
+    if(expired && expired.how === 'expired') return end(c, u, ended('expired'), expired.reason, isLive);
     /* no level at or below zero leaves the engine: a sloping breakout line (a neckline, later a triangle's or a wedge's
        side) that has run out of the price range ends the candidate */
-    if(!isPrice) return end(c, u, c.reported ? 'expired' : 'dead', 'breakout line left the price range', isLive);
+    if(!isPrice) return end(c, u, ended('expired'), 'breakout line left the price range', isLive);
     if(v.cl[u] > line + buffer && !(isLive && c.x4 >= 0 && det.holds?.(env, c, v, u))){
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
       const g = det.gates(env, c, v, u);
       c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
+      if(tooSmall(det, c, v, u)) return end(c, u, 'dead', 'a lower timeframe pattern on bars this short', true);
       const m = det.measure(c, u), { M, I } = m, B = line, T = B + targetK(config, m) * M;
       const hasTarget = c.d * T > 0;                                      // module header: a target at or below zero is null
       c.B = B; c.T = T; c.I = I; c.M = M; c.confirmedAt = u; c.state = 'confirmed';
@@ -225,11 +231,12 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     const failed = det.over(env, c, v, u);
     if(failed && failed.how === 'failed') {
       if(was.x4 >= 0) { c.x4 = was.x4; c.p4 = was.p4; c.structureComplete = was.sc }
-      return end(c, u, c.reported ? 'failed' : 'dead', failed.reason, isLive);
+      return end(c, u, ended('failed'), failed.reason, isLive);
     }
     let ok: boolean;
     if(det.passes) { ok = det.passes(env, c, v, u); c.gatedAt = u }
     else { const g = det.gates(env, c, v, u); c.checks = c.staticChecks.concat(g); ok = g.every(x => x.pass) }
+    if(ok && tooSmall(det, c, v, u)) ok = false;
     const stage: State = !ok ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
     if(stage === c.state && (c.reported || stage === 'pending' || !isLive)) return;   // a candidate that formed during its catch-up is announced on its first live bar
@@ -244,6 +251,16 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const settle = (det: Detector, c: Cand, v: View) => {
     if(!(c.gatedAt! >= 0)) return;
     const g = det.gates(env, c, v, c.gatedAt!); c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
+  };
+
+  /* a pattern small enough to be a lower timeframe's, on bars already shorter than the profile lets that be (config.ts
+     minBarMinutesLowerTf): no pattern at this bar. It waits like one whose rule fails, is shown from the bar it has grown
+     past the mark, and a breakout before that ends it, so it fires no event, no signal and hides no other reading */
+  const tooSmall = (det: Detector, c: Cand, v: View, u: number): boolean => {
+    const b = barLength.minutes;
+    if(!det.lowerTimeframe || b === null || b >= config.minBarMinutesLowerTf) return false;
+    settle(det, c, v);                                                    // a triple's mark is the way that judged it, known once its rules are stated
+    return det.lowerTimeframe(env, c, u);
   };
 
   /* ---- the replay ---- */
@@ -391,7 +408,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
       /* "Lower TF" from the first bar the pattern is listed (EXEC-CHART-PATTERNS CP205 (2), the user 2026-12-25: "Tanda
          Lower TF muncul sejak sebelum breakout"): it says how the pattern is to be read while one still decides. The other
          marks are read at the breakout (a standard met, a volume, a shape) and stay there */
-      ...(!confirmed && det.marks?.(env, c, v, f, ref).lowerTimeframe ? { lowerTimeframe: true } : {}) },
+      ...(det.lowerTimeframe?.(env, c, ref) ? { lowerTimeframe: true } : {}) },
   };
 }
 

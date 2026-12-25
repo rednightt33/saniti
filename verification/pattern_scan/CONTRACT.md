@@ -23,7 +23,8 @@ finished scan (section 5). Only a Screen and those scans reach the worker: openi
   (`intraday-4h`, `intraday-1h`, `intraday-15m`) for `4h`, `1h` and `15m`, in its compute threads, off the HTTP thread.
   The engine is given each bar's own key and reads the bar's length from the keys: its rules by timeframe are rows of the
   profile (`minBarMinutes`: no tight flag on a bar under one hour, so none on 15m; PS-R8, CP68 A, the user 2026-12-18:
-  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"), never a list here or in the
+  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"; `minBarMinutesLowerTf`: no pattern
+  marked Lower TF there either, so no `15m` row has `lower_tf` true; CP214, the user 2026-12-25), never a list here or in the
   page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves,
   Rally-Base-Rally, Drop-Base-Drop; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
   targetnya kita potong 80%"); every other height keeps 1 x. It loads the publication

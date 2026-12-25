@@ -90,7 +90,13 @@ families. Pure module: no DOM, no Node API, no clock.
    Screener-style series (1 on the bar a type's breakout is confirmed).
 9. **Bar length.** The engine reads the bar length from the bar keys (daily, or the usual gap between intraday keys); a
    family may need bars of a minimum length in the profile (CP68 A, the user 2026-12-18: tight flags only on bars of one
-   hour or longer: "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it").
+   hour or longer: "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"). A pattern
+   marked Lower TF is likewise none on bars under one hour (CP214, the user 2026-12-25: "Indikator lower TF itu paling
+   kecil harus 1 jam, tidak boleh di bawah 1 jam"; the profile's `minBarMinutesLowerTf`, core.ts `tooSmall`): it is not
+   listed, fires no event and no signal, and hides no other reading; one that grows past the mark is listed from that bar.
+10. **Time.** Every candidate is read at every bar, so the core asks `passes` (every rule passes: the rules that read few
+   bars first, one list with `gates`, `Rule` in core.ts) and states the checks once, for the bar they were last read at;
+   a rule that reads the whole pattern is written as a function in that list (ERRORS M1339).
 
 The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
 **Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68.
@@ -319,7 +325,7 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
   (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
   bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`; a short continuation, CP129; a triple top or
   bottom that passes only by its second way, CP170, the user 2026-12-24: "yg baru terdetect triple top pake cara barusan result
-  ini masuk ke lower TF ya"; set from the first bar the pattern is listed, the other marks at its breakout, CP205 (2); the Pattern Scan page shows the tag "Lower TF" and says why from the row itself), `tidy` (CP144, the user 2026-12-23: a confirmed
+  ini masuk ke lower TF ya"; set from the first bar the pattern is listed, the other marks at its breakout, CP205 (2); no such pattern on bars under one hour, CP214; the Pattern Scan page shows the tag "Lower TF" and says why from the row itself), `tidy` (CP144, the user 2026-12-23: a confirmed
   falling or rising wedge whose three distances in bars, A to C and C to E between its lows and B to D between its highs,
   are about as long: the longest at most `wedge.tidyMax` times the shortest, 1.88, the median of the wedges the user
   accepted; fingerprint `gap_ratio`; absent where no low stands before the first high; in the engine's output only, on no
@@ -499,7 +505,8 @@ before step 9.
 The handoff for a refinement the user asks for is `verification/chart_patterns/REFINE_HANDOFF.md` (the user 2026-12-19:
 what to read, which data to download and what to do with it, the rounds with the user and the gallery's format, with the
 example `verification/chart_patterns/handoff/gallery_example_N1.html`). The same steps from 3 on: change the detector or the profile, test (synthetic and causality), replay the training set and
-compare the counts before and after, show the changed pictures to the user when the change moves what is found, then
+compare the counts **and the milliseconds a scan** before and after (`verification/chart_patterns/engine_compare.ts`, the engine
+before against this one; ERRORS M1339), show the changed pictures to the user when the change moves what is found, then
 step 8. The final-test period of 2026-12-17 cannot prove a change any more.
 
 **Checkpoint of the wedge fine-tune (the user 2026-12-23, on gallery I6: "ini adalah checkpoint kita, kalau fallback, kita
