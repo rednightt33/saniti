@@ -140,7 +140,7 @@ def notify_url_problem(url):
     return ''
 
 def live_redis_problem(url, environment):
-    """What is wrong with EDGE_LIVE_REDIS_URL, or None (D-1 A: the sites read Redis with the worker's read-only user, so a
+    """What is wrong with EDGE_LIVE_REDIS_URL or EDGE_ASSET_REDIS_URL, or None (D-1 A: the sites read Redis with the worker's read-only user, so a
     URL without a user, or with the default user that may write, is refused; outside local the host is on Railway's
     private network and names its port)."""
     try:
@@ -151,7 +151,7 @@ def live_redis_problem(url, environment):
     if parts.scheme not in ('redis', 'rediss') or not parts.hostname:
         return 'must be redis://<user>:<password>@<host>:<port>/0'
     if not parts.username or parts.username == 'default' or not parts.password:
-        return ("must name the read-only user idx-redis-worker keeps (REDIS_READER_USER) and its password, never the "
+        return ("must name the read-only user its worker keeps (REDIS_READER_USER) and its password, never the "
                 "default user")
     if environment != 'local' and (not parts.hostname.endswith('.railway.internal') or port is None):
         return 'must use the Redis private endpoint on Railway (<service>.railway.internal:<port>)'
@@ -226,6 +226,9 @@ class Settings:
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
+    # EXEC-CRYPTO-PAGES T3: the same for the asset door's live prices (Redis-Assets, asset-redis-worker's read-only user);
+    # empty = a coin's chart without live bars. Set on the beta only while the data set `assets` is lab (decision D4)
+    asset_redis_url: str = field(default='', repr=False)
     # EXEC-BACKTEST-REVAMP P5: the owners with every admin right (app/rights.py), EDGE_ADMIN_OWNERS as a comma list;
     # default the one owner (EDGE_OWNER) until EDGE-MULTIUSER
     admin_owners: tuple = ()
@@ -371,6 +374,7 @@ class Settings:
                 pattern_scan_event_url=os.environ.get('PATTERN_SCAN_EVENT_URL', '').strip(),
                 pattern_scan_event_key=os.environ.get('PATTERN_SCAN_EVENT_KEY', ''),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
+                asset_redis_url=os.environ.get('EDGE_ASSET_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
                                              switch_of('EDGE_MULTIUSER')),
                 multiuser=switch_of('EDGE_MULTIUSER'),
@@ -555,6 +559,8 @@ class Settings:
             raise ValueError(f'BROKER_PNL_WORKER_URL must use the Railway private broker-pnl-worker endpoint: it {problem}')
         if self.live_redis_url and (problem := live_redis_problem(self.live_redis_url, self.environment)):
             raise ValueError(f'EDGE_LIVE_REDIS_URL {problem}')
+        if self.asset_redis_url and (problem := live_redis_problem(self.asset_redis_url, self.environment)):
+            raise ValueError(f'EDGE_ASSET_REDIS_URL {problem}')
         if self.backtest_queued_per_owner < 1:
             raise ValueError('BACKTEST_QUEUED_PER_OWNER must be at least 1')
         if self.orc_timeout_seconds < 3900 or self.session_seconds < 60 or self.heartbeat_seconds <= 0 or self.poll_seconds <= 0 or self.lease_seconds < self.heartbeat_seconds * 2:

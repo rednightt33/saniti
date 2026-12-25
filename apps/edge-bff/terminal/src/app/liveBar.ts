@@ -13,7 +13,7 @@
      on the files it read (main.ts liveRebuild, data/live.ts `reuse`), with the view kept. It waits while the user is in the
      middle of something a build would lose: a press, a dialog or menu, a field with the focus, an armed drawing tool
      (ctx.busyHooks), any input in the last QUIET_MS.
-   - D-2: the price indicators, Statistics (IHSG of Relative performance with it) and the added assets follow at most once
+   - D-2: the price indicators, Statistics (what Relative performance compares with: IHSG, or the market's own) and the added assets follow at most once
      per FOLLOW_MS, in idle time. The Flow Timeline, Broker activity, the Bandar detector, the Flow indicators and Events
      stay on the published broker data.
    - Storage wins: a live bar of the newest stored candle or an older one is never drawn (planCandles).
@@ -27,7 +27,7 @@ import type { Ctx } from './context';
 import { chartNote } from './context';
 import { lifeId, onDispose } from './life';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
-import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
+import { badgeText, planCandles, volumePoint, WIB, type CandleChange } from '../data/liveCandles';
 import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
 import type { Timeframe } from '../data/timeframe';
 
@@ -46,7 +46,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   if (!live || ctx.M.mode !== 'live') return;
   const life = lifeId(), gone = () => life !== lifeId();
   const { SYMBOL, ohlc, volume, lineData, closes, idxByTime } = ctx;
-  const tf = (ctx.M.tf || 'D') as Timeframe;
+  const tf = (ctx.M.tf || 'D') as Timeframe, zone = ctx.M.market?.timezone, clock = zone ? { zone, word:zone } : WIB;
   const frame = { keys:ctx.dates, at:idxByTime, tf, storedLast:live.storedLast, offset:live.offset, ...(live.daily ? { daily:live.daily } : {}) };
 
   /* ---- a candle in place ---- */
@@ -169,11 +169,11 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const host = ctx.container.parentElement;
   let own: HTMLElement | null = null;
   const note = ctx.tfNote;
-  const baseText = note?.el.textContent || '';
+  const baseText = note?.el.textContent || '', baseTitle = note?.el.title || '';
   function paintBadge() {
     if (gone()) return;
     const j = join(), lastJoined = j.joined[j.joined.length - 1];
-    const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '');
+    const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '', undefined, clock);
     if (note) {                                                            // an intraday chart: its note's head, then the badge
       /* ERRORS M675: the badge on a line of its own under the head (one line ran left into the chart's legend); the
          text reads "head · badge" as before (the separator is kept, drawn at no width) */
@@ -186,6 +186,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
         }
       }
       note.el.classList.toggle('live-note', !!text);
+      note.el.title = text ? '' : baseTitle;                               // "updated once a day" is not said of a live chart
       placeNote(text ? note.el : null);
       return;
     }
@@ -312,10 +313,10 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const chart = mine.filter(b => b.t === SYMBOL);
     if (chart.length) {
       const from = draw(chart);
-      if (Number.isFinite(from)) { pend.from = Math.min(pend.from, from); if (SYMBOL === 'IHSG') pend.ihsg = true; follow() }
+      if (Number.isFinite(from)) { pend.from = Math.min(pend.from, from); if (SYMBOL === live.bench) pend.ihsg = true; follow() }
     }
     for (const b of mine) if (b.t !== SYMBOL) {
-      if (b.t === 'IHSG') pend.ihsg = true;
+      if (b.t === live.bench) pend.ihsg = true;
       pend.assets.add(b.t);
       follow();
     }
@@ -333,7 +334,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* bars that came between the page's read of the stream and this build (the page waited for its data) */
   const missed = liveFeed.store.bars(live.tf, SYMBOL);
   if (missed.length) { const from = draw(missed); if (Number.isFinite(from)) { pend.from = from; follow() } }
-  for (const t of liveFeed.tickers()) if (t !== SYMBOL && liveFeed.store.bars(live.tf, t).length) { pend.assets.add(t); if (t === 'IHSG') pend.ihsg = true; follow() }
+  for (const t of liveFeed.tickers()) if (t !== SYMBOL && liveFeed.store.bars(live.tf, t).length) { pend.assets.add(t); if (t === live.bench) pend.ihsg = true; follow() }
   paintBadge();
   everySecond();
 }

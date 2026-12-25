@@ -70,7 +70,8 @@ export function assetShelf(DATA, { sha, gz, columnar }) {
   const real = n => DATA && existsSync(join(DATA, n)) ? JSON.parse(readFileSync(join(DATA, n), 'utf8')).rows : null;
   const candles = a => { if (!made.has(a.ticker)) made.set(a.ticker, madeUp(a)); return made.get(a.ticker) };
   const daily = a => real(`ax_${a.cls}_${a.code}.json`) || candles(a).daily;
-  const bars = (a, tf) => real(`aix_${a.cls}_${a.code}_${tf}.json`) || candles(a).bars[tf];
+  const PUBLISHED = 10_000;                                  // the newest bars of a timeframe a chart opens with (apps/asset-publisher PART_BARS)
+  const bars = (a, tf) => real(`aix_${a.cls}_${a.code}_${tf}.json`) || (candles(a).bars[tf] = candles(a).bars[tf].slice(-PUBLISHED));
   const of = ticker => LIST.find(a => a.ticker === ticker);
   const instrument = a => { const b = of(CLASSES[a.cls].benchmark);
     return { asset_class:a.cls, symbol:a.symbol, name:a.name, categories:[], calendar:CALENDAR.name, venue:a.venue, venue_code:a.venue.toUpperCase(), pair:a.pair, quote:a.quote, rank:a.rank,
@@ -108,5 +109,7 @@ export function assetShelf(DATA, { sha, gz, columnar }) {
     }
     return { ticker, window:null, generated_at:null, expires_in_seconds:120, encoding:'gzip json', datasets:out, timeframes, kind:'asset', instrument:instrument(a) };
   }
-  return { refs, bundle, has:t => !!of(t), list:LIST, logo:t => { const a = of(t); return a ? logoFile(a) : null } };
+  /** an asset's stored rows as a chart reads them: the days ('D': [date, o, h, l, c, v]) or a timeframe's bars ([t, o, h, l, c, v]) */
+  const rowsOf = (t, tf) => tf === 'D' ? daily(of(t)) : bars(of(t), tf);
+  return { refs, bundle, rows:rowsOf, has:t => !!of(t), list:LIST, logo:t => { const a = of(t); return a ? logoFile(a) : null } };
 }

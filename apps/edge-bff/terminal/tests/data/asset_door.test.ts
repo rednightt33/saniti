@@ -40,8 +40,9 @@ const CLOSES: Record<string, number[]> = { MAPI:[800, 810, 820], IHSG:[7000, 710
 
 /* EDGE and terminal-api as the page sees them. `capabilities`: the session's; `datasets`: what the catalog route lists for a
    principal without '*'; `holds`: whether terminal-api serves the asset shelf to it (else 403, as on the live site);
-   `instruments`: the manifest's instrument block per asset (to take one away) */
-async function world(o: { capabilities: string[]; datasets?: string[]; holds?: boolean; instruments?: Record<string, unknown> }) {
+   `instruments`: the manifest's instrument block per asset (to take one away); `live`: the bars of edge-bff's live stream (a
+   snapshot of the asked tickers; without it the site has no stream, 404) */
+async function world(o: { capabilities: string[]; datasets?: string[]; holds?: boolean; instruments?: Record<string, unknown>; live?: any[] }) {
   vi.resetModules();
   const files: Record<string, Uint8Array> = {}, asked: string[] = [], bundles: any[] = [];
   const put = async (url: string, doc: unknown) => { const b = await gz(doc); files[url] = b; return { url, sha256:await sha(b), bytes:b.byteLength, rows:1 } };
@@ -56,6 +57,13 @@ async function world(o: { capabilities: string[]; datasets?: string[]; holds?: b
       owner_key:'u_1', next:null, version:'db-0123456789ab', capabilities:o.capabilities, limits:{} } });
     const cat = /^\/api\/v1\/catalog\/(.+)$/.exec(u);
     if (cat) return json({ kind:cat[1], entries:(cat[1] === 'dataset' ? o.datasets || [] : []).map(id => ({ id, stage:'lab' })) });
+    const stream = /^\/api\/v1\/live\/bars\?tf=(\w+)&tickers=(.+)$/.exec(u);
+    if (stream) asked.push(`live ${stream[1]} ${decodeURIComponent(stream[2])}`);
+    if (stream && o.live) {
+      const names = decodeURIComponent(stream[2]).split(','), bars = o.live.filter(b => b.tf === stream[1] && names.includes(b.t));
+      const text = `event: snapshot\ndata: ${JSON.stringify({ tf:stream[1], bars, delay_s:Object.fromEntries(names.map(t => [t, 0])), worker:{}, live:true })}\n\n`;
+      return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(text)) } }), { status:200, headers:{ 'Content-Type':'text/event-stream' } });
+    }
     const ref = /^\/api\/terminal\/v1\/reference\/(\w+)$/.exec(u);
     if (ref) { asked.push(`reference ${ref[1]}`); return shelf(ref[1]) && !holds ? json(NO, 403) : json(await put(`https://bucket.test/ref/${ref[1]}`, refs[ref[1]])) }
     if (u === '/api/terminal/v1/bundle') {
@@ -103,8 +111,8 @@ describe('a holder of everything (the beta\'s owner) opens a coin', () => {
     expect(M.symbol).toBe('CRYPTO:PEPE');
     expect(M.market).toEqual({ name:'Crypto', label:'PEPE', venue:'Binance', pair:'PEPEUSDT', quote:'USDT', unit:'PEPE', timezone:'UTC', utcOffsetSeconds:0, daysPerYear:365, daysPerWeek:7,
       benchmark:{ ticker:'CRYPTO:BTC', label:'BTC', name:'Bitcoin', pair:'BTCUSDT' } });
-    // no broker, events or live data: no Flow input at all (as a bond), no events rail, no live candles
-    expect([M.later, M.noEvents, M.live, M.fixedIncome, M.algo]).toEqual([undefined, true, undefined, undefined, undefined]);
+    // no broker or events data: no Flow input at all (as a bond), no events rail
+    expect([M.later, M.noEvents, M.fixedIncome, M.algo]).toEqual([undefined, true, undefined, undefined]);
     expect(M.timeframes).toEqual(['30m', '1h']);
     expect(M.ohlc.map(b => b.close)).toEqual(CLOSES['CRYPTO:PEPE']);
     expect([M.isAsset!('CRYPTO:BTC'), M.isAsset!('MAPI'), M.isBond!('CRYPTO:BTC')]).toEqual([true, false, false]);
@@ -220,5 +228,51 @@ describe('the market\'s own days, prices and words', () => {
     const keys = ['2026-10-01T00:00', '2026-10-01T01:00'];
     expect(point(onIntradayCandles(drawn, keys, '00:00'))).toBe(point(onIntradayCandles(JSON.stringify([{ id:'d1', points:[{ time:'2026-10-09', price:1 }] }]), ['2026-10-09T00:00'])));
     expect(point(onIntradayCandles(drawn, keys))).not.toBe(point(onIntradayCandles(drawn, keys, '00:00')));       // the exchange's 09:00, as before
+  });
+});
+
+/* EXEC-CRYPTO-PAGES T3: the live candles of an instrument of the asset door, through the stream of every live price */
+describe('a coin\'s live candles', () => {
+  const day = (t: string, d: string, c: number) => { const b = Date.parse(d + 'T00:00:00Z') / 1000; return { tf:'D', t, b, o:c, h:c, l:c, c, v:5, st:'live', seq:b, p:b - 86400, e:b + 86400 } };
+  const PEPE = [day('CRYPTO:PEPE', '2026-10-05', 9), day('CRYPTO:PEPE', '2026-10-06', .0000050), day('CRYPTO:PEPE', '2026-10-07', .0000051)];
+  it('follow its stored days (the stored day wins), in one stream with what its market compares it with', async () => {
+    const w = await world({ capabilities:['*'], live:[...PEPE, day('CRYPTO:BTC', '2026-10-06', 95000)] }), M = await w.liveData('CRYPTO:PEPE');
+    expect(w.asked.filter(a => a.startsWith('live'))).toEqual(['live D CRYPTO:PEPE,CRYPTO:BTC']);
+    expect(M.ohlc.slice(-3).map(b => [b.time, b.close])).toEqual([['2026-10-05', .0000044], ['2026-10-06', .0000050], ['2026-10-07', .0000051]]);
+    expect([M.live!.tf, M.live!.storedLast, M.live!.bench]).toEqual(['D', '2026-10-05', 'CRYPTO:BTC']);
+    // the benchmark's own live day is on its candles too, the last one kept on a day it has none
+    expect((await M.live!.ihsg()).slice(-3).map(p => p.value)).toEqual([94000, 95000, 95000]);
+  });
+  it('are asked alone for the benchmark itself, and for a class without one', async () => {
+    for (const own of ['CRYPTO:BTC', 'METAL:XAU']) {
+      const w = await world({ capabilities:['*'], live:[] }), M = await w.liveData(own);
+      expect([w.asked.filter(a => a.startsWith('live')), M.live!.bench]).toEqual([[`live D ${own}`], null]);
+    }
+  });
+  it('a stock beside it is as it was: IHSG with it, WIB', async () => {
+    const w = await world({ capabilities:['*'], live:[] }), M = await w.liveData('MAPI');
+    expect([w.asked.filter(a => a.startsWith('live')), M.live!.bench]).toEqual([['live D MAPI,IHSG'], 'IHSG']);
+  });
+  it('are not asked without the live prices, nor by who holds the hourly candle only', async () => {
+    for (const datasets of [['assets'], ['assets', 'live_hourly']]) {
+      const w = await world({ capabilities:['terminal.view'], datasets, live:PEPE }), M = await w.liveData('CRYPTO:PEPE');
+      expect([M.symbol, M.live, w.asked.filter(a => a.startsWith('live')), M.ohlc.at(-1)!.time]).toEqual(['CRYPTO:PEPE', undefined, [], '2026-10-05']);
+    }
+  });
+});
+
+/* ERRORS M1162: another instrument's intraday bars on the chart's candles, whatever the hours the two markets keep */
+describe('an added instrument\'s intraday bars', () => {
+  const row = (d: string, c: number) => ({ d, o:c, h:c, l:c, c, v:1 });
+  it('stand at the candle of the same moment, and between two candles the last close before the candle holds', async () => {
+    const { alignBars } = await import('../../src/data/live');
+    const keys = ['2026-10-05T09:00', '2026-10-05T13:30', '2026-10-06T09:00'];
+    // a 24-hour market's 4-hour bars, on the chart's clock: they never open when the stock's do
+    const other = ['2026-10-05T07:00', '2026-10-05T11:00', '2026-10-05T15:00', '2026-10-05T23:00', '2026-10-06T07:00', '2026-10-06T11:00'].map((d, k) => row(d, 10 + k));
+    expect(alignBars(keys, other).map(b => b.close)).toEqual([10, 11, 14]);
+    // the same hours: bar for bar, a missing one holds the last close; nothing before the first bar
+    expect(alignBars(keys, [row(keys[1], 5)]).map(b => [b.time, b.close])).toEqual([[keys[1], 5], [keys[2], 5]]);
+    expect(alignBars(keys, keys.map((d, k) => row(d, k + 1))).map(b => b.close)).toEqual([1, 2, 3]);
+    expect(alignBars(keys, [])).toEqual([]);
   });
 });

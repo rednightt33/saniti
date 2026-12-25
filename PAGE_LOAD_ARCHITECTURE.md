@@ -385,6 +385,13 @@ tells it "this is a coin". Its benchmark's prices (Statistics, Relative performa
 as IHSG's are. Measured on the stand-in with lists of the real size (`look_check_assets.mjs` E2, best of 3): a coin's page
 362-446 ms from the address to the chart, a stock's 769-819 ms (the stock also reads and folds its broker files).
 
+Its live prices (EXEC-CRYPTO-PAGES T3) come through the stream every live price comes through (`GET /api/v1/live/bars`), from
+Redis-Assets instead of the IDX's Redis; the page waits for its first snapshot as for a stock's (`LIVE_WAIT_MS`, 1.5 s at most). One
+difference in the order: a stock's stream leaves beside its `/bundle`; a coin's leaves when that answer is here, because what
+the coin is compared with (its market's benchmark) is in it, and one stream carries both. It is one of the reads the shell keeps, so from
+the second opening on it travels with the click. A 24-hour market's 5m snapshot is larger than the IDX's (up to 876 bars a ticker,
+three days: they must join the stored prices; 281 KB for a coin and BTC, 1.3 KB on the day's chart), sent once per connection.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:

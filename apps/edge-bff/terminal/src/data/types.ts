@@ -182,7 +182,7 @@ export interface MarketData {
       intraday data */
   fixedIncome?: { metric: 'yield' | 'price'; name: string; country: string; units: { yield?: string; price?: string } };
   /** EXEC-CRYPTO-PAGES T2: the chart is an instrument of the asset door (a coin first): its market's properties, from its
-      data. It has no broker, events or live data here (`later` and `live` are absent, as for a bond) */
+      data. It has no broker or events data (`later` is absent, as for a bond); its live candles are `live`, as a stock's */
   market?: Market;
   /** EXEC-IHSG-FLOW (user go 2026-11-03): the ticker is an index (ref/tickers type 'index'): its broker rows are the market
       aggregate, so lots and average prices are not one security's (data/inputs.ts 'single') */
@@ -192,9 +192,10 @@ export interface MarketData {
   /** EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live candles of this chart (data/liveFeed.ts). `tf` the stream's timeframe
       (D for a daily, weekly or monthly chart), `offset` the exchange's offset from UTC (intraday keys), `storedLast` the
       newest stored candle key of the ticker (the hand-off rule: a live bar counts only after it), `daily` the daily rows the
-      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `ihsg` and `asset` IHSG
-      (Statistics) and an added asset on the candles again with their live bars. Absent without the live feed. */
-  live?: { tf: string; offset: number; storedLast: string; daily?: PriceRowLike[];
+      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `bench` the ticker Statistics
+      compares with (IHSG, or its own market's; null: none), `ihsg` and `asset` that one and an added asset on the candles
+      again with their live bars. Absent without the live feed. */
+  live?: { tf: string; offset: number; storedLast: string; bench: string | null; daily?: PriceRowLike[];
            ihsg: () => Promise<Point[]>; asset: (ticker: string) => Promise<AssetBar[]> };
   /** FUTURE_PLAN EDGE-ALGO-FLOW (lab build only): the EDGE algo parts of the ticker (app/algo) */
   algo?: AlgoRef;

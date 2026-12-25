@@ -107,7 +107,7 @@ export async function serve(DATA, TICKER) {
       res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-store' });
       const st = { res, tf, tickers }; LIVE.streams.add(st); req.on('close', () => LIVE.streams.delete(st));
       const bars = LIVE.bars.filter(b => b.tf === tf && tickers.includes(b.t) && b.b >= since);
-      const delay = Object.fromEntries(tickers.map(t => [t, bars.some(b => b.t === t) ? LIVE.delay : null]));
+      const delay = Object.fromEntries(tickers.map(t => [t, bars.some(b => b.t === t) ? (ASSET_CODE.test(t) ? 0 : LIVE.delay) : null]));   // an asset's feed is real time
       res.write(`retry: 2000\n\nevent: snapshot\ndata: ${JSON.stringify({ tf, since, bars, delay_s:delay, worker:LIVE.worker, live:LIVE.worker, generation:1 })}\n\n`);
       return;
     }

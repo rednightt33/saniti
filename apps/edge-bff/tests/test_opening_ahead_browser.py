@@ -197,8 +197,8 @@ def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
 def test_a_coin_opens_as_a_stock_does(live_tabs, chromium_tabs):
     """EXEC-CRYPTO-PAGES T2 (the user 2026-12-25: "kamu harus lihat bagaimana terminal saat ini di load. Dan sesuaikan caranya"): an
     instrument of the asset shelf has the same opening: one request, the shell's, sent before the session answered; the
-    shelf's two lists come in it; nothing of a stock's own data (broker rows, events, its live prices) is asked; no address
-    twice; and the tab keeps the whole code, so the next opening asks for the same instrument."""
+    shelf's two lists come in it; nothing of a stock's own data (broker rows, events) is asked; its live prices are one stream with its market's
+    benchmark (T3; refused here: this site has no Redis), under one address at every opening; no address twice; and the tab keeps the whole code, so the next opening asks for the same instrument."""
     live_tabs.terminal.asset_shelf('BTC', 'PEPE')
     page = opened(chromium_tabs)
     admin_sign_in(page, live_tabs)
@@ -229,7 +229,8 @@ def test_a_coin_opens_as_a_stock_does(live_tabs, chromium_tabs):
     refused = {e[1] for e in of(page, 'refused')}
     reads = [e[1] for e in of(page, 'read') if '/auth/' not in e[1] and e[1] not in refused]
     assert not {u: reads.count(u) for u in reads if reads.count(u) > 1}, reads
-    assert not [u for u in reads + sorted(refused) if '/live' in u and 'PEPE' in u], f'no live prices of a coin yet: {reads}'
+    streams = {u for u in reads + sorted(refused) if '/live/' in u}
+    assert streams == {'api/v1/live/bars?tf=D&tickers=CRYPTO%3APEPE%2CCRYPTO%3ABTC'}, streams
     state = frame.evaluate("""() => ({ broker:document.body.classList.contains('no-broker'), symbol:document.getElementById('symText').textContent,
         volume:document.querySelector('.chart-legend')?.innerText || '' })""")
     assert state['broker'] and state['symbol'] == 'PEPE' and 'CRYPTO:' not in state['volume'], state

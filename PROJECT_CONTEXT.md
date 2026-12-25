@@ -40,7 +40,7 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - Asset price cron (CLI upload with `apps/asset-price-loader/deploy.sh asset-price-cron`): `asset-price-cron`, ID `72e7a163-5180-4e69-a83e-dcdccad966c8`
 - Asset display files (cron `35 * * * *`, CLI upload with `apps/asset-publisher/deploy.sh`; writes under `assets/v1/` of the bucket `terminal-display`): `asset-publisher`, ID `778645f5-b005-4623-8b57-d581050d9874`
 - Live crypto prices (Redis without a volume, private network only): `Redis-Assets`, ID `a38ac692-b528-4310-a69c-d70801c1e4ea`
-- Live crypto price worker (CLI upload with `apps/asset-redis-worker/deploy.sh`): `asset-redis-worker`, ID `0ab8e91d-86b8-4305-bb61-615199e9a9a4`
+- Live crypto price worker (CLI upload with `apps/asset-redis-worker/deploy.sh`): `asset-redis-worker`, ID `0ab8e91d-86b8-4305-bb61-615199e9a9a4`; it also makes the read-only user edge-bff's `EDGE_ASSET_REDIS_URL` reads Redis-Assets as
 - Telegram notification service: `telegram-monitor`
 - Telegram notification service ID: `a6b4e061-721f-4173-82f8-07ccb45740fc`
 - Telegram command service: `telegram-trigger`
