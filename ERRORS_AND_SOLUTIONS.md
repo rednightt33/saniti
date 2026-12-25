@@ -9893,7 +9893,7 @@ in its staleness check.
 - **General class (KS-24, KS-31):** a decision recorded for "the continuation" and built on one of its two readers; a switch left off after the question that asked about it went unanswered.
 - **(4), (5) and (6) fixed 2026-12-25 in `994a90bd` on the session branch, not deployed, tested by its author only (EXEC CP205; the user: "b. Tanda Lower TF muncul sejak sebelum breakout.", "c. Catatan internal dilengkapi untuk semua pola continuation; tidak ada yang berubah di halaman."):** both readings state the chance, the box reading by a table of its own counts, and the whole-move pole; the Lower TF mark is set from the first bar a pattern is listed. Tests: `wave.test.ts` (two), `reversal.test.ts`.
 - **(2) stays off, as it was (EXEC CP205 (1)):** the user, told that the four lines of the picture exist only with it, went on from "Kalau ini mati"; no word asked for it.
-- **Status:** (1) and (2) as they are, (4) to (6) fixed on the session branch; (3) open, asked with context in CP204 (5). Owner the main agent; trigger the user's answer.
+- **Status:** (1) and (2) as they are, (4) to (6) fixed on the session branch; (3) open: it was said to be asked in CP204 (5) and was not; registered as CP210. Owner the main agent; trigger: asked with a picture after the deploy.
 - **Lesson:** a decision names the readers it holds for, and a question left open is asked again before the build around it is called done.
 
 ### M1331 — Chart patterns: answers recorded as another letter or on another picture move a box limit (found 2026-12-25 by re-check rc1 checkers B2-1, B2-2, B2-6, B2-8, B4-7; (1) and (2) fixed in `1b183211` on the session branch with the user's new answers, not deployed, tested by its author only; (3) to (5) recorded open)
@@ -9954,6 +9954,17 @@ in its staleness check.
 - **Solution (the page, permanent):** `model.ts` `clearOf`: a label a boundary line crosses moves past the line on the side it stands, at most 30 px; read from the lines as drawn, for every pattern.
 - **Verified by its author only:** a unit test, the look check's new step CB3 (the first 25 patterns and 6 continuations at 1440 and 390; the fixture's continuation now has its line where the engine puts it, which it had not, so no check could see this). Ledger `errors/M1336`.
 - **Lesson:** when a line moves, the page is looked at again with a row as the engine sends it; the fixture follows the engine in the same commit.
+
+### M1337 — Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found 2026-12-25 by the main agent while measuring CP204 (5); fixed in `ddf18357` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** while a pattern waits, the page shows a pole from the nearer of two starts; on the breakout bar the pole jumps to the farther start and the target moves with it (INCO daily, December 2020: 6,911 the day before, 7,281 on the day). A continuation in 29 of 429 breakouts and a tight flag in 60 of 316 (40 daily stocks, Strict, before 2025).
+- **Verified cause (code):** `core.ts` ranks the readings of one top. At the breakout the reading from the swings' pole and from the farther start comes first; before it those two terms were set to 0 and the family's own order decided, the reading seen first, which is the nearer start as a rule (a shorter pole passes the rules sooner).
+- **General class (KS-21):** one choice made by two rules, one before an event and one at it; every family of `pole.ts` (continuation, tight flag, bases, flags).
+- **Solution (permanent, the core):** the same rank before and at the breakout. The user chose the farther start (EXEC CP204 (5), A).
+- **Cost, told to the user:** the shown pole changes once early in the pause when the farther reading joins, in half of those tops within 2 bars.
+- **Does not cover:** a farther reading that has ended before the breakout: the nearer one is then shown, and stays.
+- **Verified by its author only:** two tests that fail on the engine before (`wave.test.ts`, `tightflag.test.ts`, both directions); before against after on 65 stocks: the same events, breakouts and number of patterns shown. Ledger `errors/M1337`.
+- **Lesson:** what is shown before an event is chosen by the rule that holds at the event.
 
 ### M1307 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the session branch, not deployed)
 

@@ -66,7 +66,9 @@ families. Pure module: no DOM, no Node API, no clock.
    extreme, and a breakout that happened before its structure was known ends the candidate. `causal.ts` `knownBy` is the
    one definition the tests compare (the causality probe cuts real bars at t and compares).
 7. **One pattern per move.** Patterns of one family and direction that share a group (for the flags, the pole's end) are
-   duplicates of the first confirmed; the others carry `duplicateOf`. Before a breakout, a reading that has ended
+   duplicates of the first confirmed; the others carry `duplicateOf`. Of two readings of one top that differ in the
+   pole's start, the one from the farther start is shown, before the breakout as at it (CP204 (5), the user 2026-12-25;
+   ERRORS M1337: before, the pole and its target could change on the breakout bar). Before a breakout, a reading that has ended
    (failed, expired) never stands before one of the same group that still lives (`core.ts` `rank`, every family; ERRORS
    M1301, M1325; the user 2026-12-25: "keluarga pola juga"). Families do not merge each other: a tight flag and a
    channel flag on the same pole are both reported (how often: not measured). A family may also name the points that make
