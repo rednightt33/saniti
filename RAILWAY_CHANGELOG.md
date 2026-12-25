@@ -145,7 +145,7 @@
       asked). 07:42:05 CRASHED after 10 s, and a Run Now at 07:49:41 after 20 s: one `GetObject` of the 486 manifests answered
       `RequestCanceled`, which this publisher did not ask again. 08:42:05 EXITED (`nothing_new`, 486 assets, 15.5 s) and a
       Run Now at 09:32:40 the same (15.1 s). Each Run Now started the current deployment (no new deployment, nothing
-      written). The fix is on the branch (`16ced9fe`), not deployed: it goes with T2's upload of asset-publisher (UD710). No
+      written). A third run ended the same way at 12:42:05; the runs of 09:42 to 11:42 and 13:42 to 15:42 ended well. The fix is on the branch (`16ced9fe`), not deployed: it goes with T2's upload of asset-publisher (UD710). No
       other service logged a bucket error on 2026-12-25 (`logs{"RequestCanceled"}` and `logs{"bucket_retry"}` by service).
   - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
     project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.

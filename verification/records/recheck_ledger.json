@@ -55986,7 +55986,7 @@
     "M1153"
    ],
    "finding": "ERRORS M1153 symptom: on the unchanged build, a stock's daily chart, then W, then D (built in place), then Historical Volatility added: \"HV (20, close, log, 52)\" 16.79 where a daily chart opened directly gives \"HV (20, close, log, 252)\" 36.96.",
-   "fix_note": "main.ts: the default of annualization_periods is set on every build from the chart's timeframe and its market's trading days",
+   "fix_note": "closed by main's fix of the same defect (M1408: the default worked out at every build, never written into the registry); this branch adds the market's own trading days to it",
    "author_test": "By its author only: look_check_assets.mjs C4; the unchanged build shows 52 with the same steps.",
    "recheck_action": "Walk D, W, M, 1H and back in every order in place and add Historical Volatility at each stop: its default is that chart's (252, 52, 12, the manifest's bars a year); a coin then a stock in place (365 then 252); an indicator added before keeps its own number; look for any other default written into the page's registry for one build (grep inp.def, IND_REG).",
    "run": "",
@@ -55999,7 +55999,8 @@
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "3703e392"
+    "c0aff414a",
+    "dc52df03c"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1153"
   },
@@ -56035,7 +56036,7 @@
    "run": "",
    "finding_id": "T2",
    "title": "A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets",
-   "finding": "Check, on the beta once deployed and on the stand-in before: (1) who reads the shelf: an account without the data set assets reads no asset list, bundle, manifest, logo or cut and saves no drawing under an asset code, on the beta and on the live site (the administrator included there); a plan that holds it reads only its tickers; the asset lists never reach a stock bundle of a principal without it. (2) the page of a coin, of BTC and of an asset of a class without a benchmark, on every timeframe it has and in place after a stock and before one: nothing of the page says its code (CRYPTO:...), IHSG, WIB, Rp, lots or sessions where the market's own word belongs; Statistics' figures against hand-made values for a 365-day year and a 7-day week (annualized volatility, weekday table, the week so far); the benchmark's line; the volume's unit; the price axis whole at the smallest and the largest price of the list (BTC, PEPE); drawings saved and read back per coin and per layout; indicators on prices below 1 (ERRORS M1130). (3) what is closed for a coin and says so: alerts (button, Alt+A, an indicator's menu, a drawing's menu), Flow indicators in the menu (rows, Add, star, the families, search), the Flow Timeline, Broker activity, Events, the live badge. (4) the search: the markets from the list, a coin and a stock of the same letters as two rows, typing, keys, grouping only where sectors exist, \"Add asset\" across markets (a stock on a coin's chart and the reverse), at every width. (5) the shell: a tab on a coin after a reload, its label and price text, two windows, the account's tabs opened on the live site (the stock opens, with its line). (6) a stock's and a bond's page: nothing changed but ERRORS M979, M1151, M1152, M1153, measured against the beta before the deploy. (7) the multi-chart grid with a coin in charts 2-4 and the interval box (not tested by its author in a browser). (8) the three migrations: expand-only, a second run refused, the older code of the live site unaffected.",
+   "finding": "Check, on the beta once deployed and on the stand-in before: (1) who reads the shelf: an account without the data set assets reads no asset list, bundle, manifest, logo or cut and saves no drawing under an asset code, on the beta and on the live site (the administrator included there); a plan that holds it reads only its tickers; the asset lists never reach a stock bundle of a principal without it. (2) the page of a coin, of BTC and of an asset of a class without a benchmark, on every timeframe it has and in place after a stock and before one: nothing of the page says its code (CRYPTO:...), IHSG, WIB, Rp, lots or sessions where the market's own word belongs; Statistics' figures against hand-made values for a 365-day year and a 7-day week (annualized volatility, weekday table, the week so far); the benchmark's line; the volume's unit; the price axis whole at the smallest and the largest price of the list (BTC, PEPE); drawings saved and read back per coin and per layout; indicators on prices below 1 (ERRORS M1130). (3) what is closed for a coin and says so: alerts (button, Alt+A, an indicator's menu, a drawing's menu), Flow indicators in the menu (rows, Add, star, the families, search), the Flow Timeline, Broker activity, Events, the live badge. (4) the search: the markets from the list, a coin and a stock of the same letters as two rows, typing, keys, grouping only where sectors exist, \"Add asset\" across markets (a stock on a coin's chart and the reverse), at every width. (5) the shell: a tab on a coin after a reload, its label and price text, two windows, the account's tabs opened on the live site (the stock opens, with its line). (6) a stock's and a bond's page: nothing changed but ERRORS M979, M1151, M1152, measured against the beta before the deploy. (7) the multi-chart grid with a coin in charts 2-4 and the interval box (not tested by its author in a browser). (8) the three migrations: expand-only, a second run refused, the older code of the live site unaffected.",
    "errors": [],
    "fix_commits": [
     "0b1c23db",
@@ -56046,11 +56047,13 @@
     "3703e392",
     "0aeb046b",
     "a704fe8a",
-    "f56e031a"
+    "f56e031a",
+    "dc52df03c",
+    "9fc5d5d27"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: Terminal vitest 2,280 (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
+   "author_test": "By its author only: Terminal vitest 2,442 on the tree merged with main 61c8132e, a coin's opening in the shell (test_opening_ahead_browser.py) (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
@@ -56110,6 +56113,31 @@
     "16ced9fe"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1155"
+  },
+  {
+   "key": "errors/M1157",
+   "finding_id": "M1157",
+   "title": "The Terminal's look check failed on a page that draws right (three lines)",
+   "errors": [
+    "M1157"
+   ],
+   "finding": "ERRORS M1157 symptom: look_check11.mjs red on the public build of main (2026-12-25): \"codes in boxes on the chart\" at d1440 and s1280 (Inside Bar's last label without a reading, others 5 above and 7 to 12 below) and \"an indicator without enough history says how much it needs\": undefined.",
+   "fix_note": "look_check11.mjs: the canvas spy keeps every box with a text, a label cut by the pane's edge covers what lies under it; the history line on a released indicator (SMA 500 on monthly candles); a self-test of the reading at each width",
+   "author_test": "By its author only: the block run alone at 1440 and 1280 px, PASS, with its self-test.",
+   "recheck_action": "Break the page on purpose and see the line go red: put LabelPrim's text 3 px low (app/indicators.ts paintLabels), then draw Inside Bar's labels under the candles; both must fail. Run the check on rows of another stock and another day, public and lab build. Read every other block of look_check11.mjs that filters what a spy records before judging what covers what, and every one that names an indicator of the lab.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Terminal",
+   "fix_commits": [
+    "5aee3e20d"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
   }
  ]
 }

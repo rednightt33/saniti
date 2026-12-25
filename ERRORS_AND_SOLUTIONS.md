@@ -11835,6 +11835,29 @@ in its staleness check.
 - **Numbering:** written as M1150 on the branch; main's M1150 is the indicator pane's room (UD657), so this one is M1156
   since the merge of 2026-12-25 16:20 UTC.
 
+### M1157 — The Terminal's look check failed on a page that draws right: codes covered by a longer label read as boxes without a text (two lines), a lab indicator asked for on the public build (one line) (seen on every run of 2026-12-25; the user 2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"; fixed in `5aee3e20d`, on the branch; tested by its author only)
+
+- **Symptom:** `look_check11.mjs` ended red with "codes in boxes on the chart" at 1440 and at 1280 px (Inside Bar's last label
+  without any reading, others read 5 above and 7 to 12 below) and, on `main` since `88cf47529`'s round, "an indicator without
+  enough history says how much it needs and how much there is: undefined".
+- **Root cause (VERIFIED on the page, 1440 px, 46 Inside Bar labels):** (1) the check reads a code's ink only in a box no other box
+  covers, but its canvas spy kept boxes with a short code alone (`/^[A-Z0-9]{1,6}$/`). "IB BREAK ↑" and "IB BREAK ↓" were not
+  known, so an IB partly or wholly under one was read: 10 to 28 black pixels became 0 at the last one. (2) A label cut by the
+  pane's edge was dropped before the covering was judged, so the IB under it counted as free. The page is right: every IB with
+  nothing over it reads 5 above and 5 below. (3) The third line opened `alpha_atr_score`, which only the lab bundle holds (no
+  file of `static/terminal-app` names it).
+- **General class:** KS-29, a check that does not hold what it says: here a reading whose picture of the page is narrower than the
+  page (what covers a mark must be known whatever it is), and a check that names an item of another build. A line known to be
+  red "as before" hides the next real defect behind it: the lines had been compared by text with the unchanged build's since
+  the first run of the day.
+- **Solution (permanent, in the check):** the spy keeps every box with a text; a label cut by the edge covers what lies under it and
+  is not read itself; the last line uses a released indicator with a length no monthly history reaches (SMA of 500 months) and
+  asks for the sentence itself. **Self-test beside it, at each width:** three kinds of boxes drawn by the check: a centred code
+  passes, one 3 px low is caught, one under a longer label (whole, and cut by the edge) is left out.
+- **Not done, seen in passing:** many Inside Bar labels stand over one another on a daily chart of a year; that is the design of
+  the label primitive (the source's own), not measured here.
+- **Status:** fixed in `5aee3e20d`, on the branch; a check only, no page changed; tested by its author only.
+
 ### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the branch; tested by its author only)
 
 - **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
@@ -11917,6 +11940,8 @@ in its staleness check.
   `RequestTimeoutException` and `Throttling`. So `retried` raised the first canceled answer and the run ended. ERRORS M263
   (2026-10-28) is this same failure in the stock publisher, and its lesson says every publisher's bucket call is asked again;
   the new publisher was written beside it with its own list and with no test of what is asked again.
+- **Again at 12:42 UTC the same day** (the run by the schedule, the same `RequestCanceled` in the same read): three of the
+  first eleven runs ended so; the runs of 13:42, 14:42 and 15:42 ended well. It is no single episode.
 - **Suspected, not verified:** why the bucket canceled requests between 07:42 and 07:50 (an episode at the provider; no other
   service logged a bucket error that day, the stock publisher was not running). The HTTP status that comes with
   `RequestCanceled` is not known: the old log line did not hold it. Check that confirms both: the next `bucket_retry` line,
