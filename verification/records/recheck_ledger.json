@@ -50031,6 +50031,56 @@
     "3acfbb976"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
+  },
+  {
+   "key": "errors/M1143",
+   "finding_id": "M1143",
+   "title": "look_check11 read Inside Bar labels lying under \"IB BREAK\" labels it did not know",
+   "errors": [
+    "M1143"
+   ],
+   "finding": "ERRORS M1143 symptom: look_check11.mjs \"codes in boxes on the chart\" fails at 1440 and 1280 px on an unchanged build with BBRI's rows of 2026-12-25: several \"IB\" labels marked dirty (ink 5 px above, 7 to 12 px below) and the last one read without any ink. The labels lie under Inside Bar's own \"IB BREAK\" labels, which the step's canvas hook did not keep (a space and an arrow in their text).",
+   "fix_note": "verification/terminal_api/terminal_look/look_check11.mjs: the hook keeps every text written inside the box the canvas drew last, with the box's fill; apart counts every box; inkIn says covered for a box that does not show its own fill",
+   "author_test": "By its author only: the two lines pass on the old page build and on the new one with the rows of 2026-12-25 (5 clear labels read at 1440 px, 3 at 1280 px, all 5 and 5 px); the full look_check11 PASS.",
+   "recheck_action": "Run look_check11.mjs on a build of the Terminal with fresh exported rows: both \"codes in boxes\" lines pass. Then break the page on purpose (move the label's text 3 px down in paintLabels, or draw no text): the line must fail, so the step still measures. Check with another day's rows, or another stock, that at least one clear label is found, and what the line says when none is.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-LOOK-CHECK-25DES",
+   "area": "Cek tampilan Terminal",
+   "fix_commits": [
+    "2df8fb494"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1143"
+  },
+  {
+   "key": "errors/M1144",
+   "finding_id": "M1144",
+   "title": "Foreign x Domestic window: a click on a map point selected the newer of two points closer than 6 px",
+   "errors": [
+    "M1144"
+   ],
+   "finding": "ERRORS M1144 symptom: in the Terminal's Foreign x Domestic window (BBRI, 20 sessions, rolling 5D, Top 3, rows of 2026-12-25) a click on the middle of the point of 30 Nov selects the row of 10 Dec, a point drawn 4.9 px away; the hover at the same pixel shows 30 Nov's values on the axis chips.",
+   "fix_note": "apps/edge-bff/terminal/src/app/fdMap.ts fdNearest (one rule for the hover and the click; the per-point transparent circles removed), app/popout.ts the map's click",
+   "author_test": "By its author only: tests/data/fd_split.test.ts 4 new (red with the old rule or the circles put back), the Terminal's vitest; look_check11 \"UD188 map window\" fails on the old build (hover 30 Nov, row 10 Dec) and passes on the new one (30 Nov and 10 Dec each select their own row); the full look_check11 PASS.",
+   "recheck_action": "On a build with the fix, open the Foreign x Domestic window on a stock and period whose map has two points closer than 6 px: click each one's middle, and points between them; the row selected is the one whose values the hover's chips show at that pixel. Click the newest (larger) point, a point at the plot's edge, and after a zoom, a pan and a resize; tap on a phone-sized screen. Collateral: a row clicked still marks its point, a second click unselects, a drag does not select, the right panel's small map still shows its hover; run tests/data/fd_split.test.ts and look_check11.mjs.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-LOOK-CHECK-25DES",
+   "area": "Terminal: jendela peta Foreign x Domestic",
+   "fix_commits": [
+    "2df8fb494"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1144"
   }
  ]
 }

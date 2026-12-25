@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M1144 (which point the pointer is on, twice in one chart: the hover read the nearest point, the click the topmost of the points' invisible circles, so a click on one dot selected its neighbour), M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
   Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
@@ -502,8 +502,10 @@ names what to measure.
   stubbed with an answer the real route never sends; a flaky browser test.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
-  a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M980 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+  a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`). A browser check that takes "the n-th item" or "the items
+  clear of others" reads the items as the page drew them (every one, not a filtered list) and says what its sample needs
+  (M1143, M1144: `look_check11.mjs`, the label step and the map window step).
+- **Examples.** M1143 (a look step that read "the labels clear of others" from a list its own filter built: a label of another wording covered the one it read, and a failure carried as "known" for a week), M980 (a test that read the dark rule's text but did not prove the rule wins over a page rule with an id), M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
   59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
   wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
@@ -1163,6 +1165,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 | M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
+| M1143 | A look step that read labels lying under labels it did not know (its filter kept capitals and digits only); carried a week as a "known failure" | KS-29 |
+| M1144 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 
 ### Checker findings with no ERRORS entry
 

@@ -87,6 +87,31 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
   the two items count the rule's brokers of the measured view instead of a fixed 5.
 - **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
   go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
+- **2026-12-25:** the look check was changed for ERRORS M1143 and M1144, so the trigger happened. Both items passed on
+  that day's rows (three full runs): the rows of 2026-12-15 are needed to see the 6 chips again. Asked (UD652): take it up
+  now, or move the trigger to the next change of the right panel. The same question holds ERRORS M947 (the map's Y axis
+  line, not seen in seven runs of its block that day).
+
+## SCATTER-PICK — A click on one dot of a scatter that can select another: the other pages (ERRORS M1144; found 2026-12-25 by reading the code, not measured)
+
+- **What:** the Terminal's Foreign × Domestic window gave a click to the newer of two points closer than 6 px (M1144,
+  fixed in `2df8fb494`). The same question on the other scatters, read in the code by a sub-agent on 2026-12-25 and not
+  measured in a browser:
+  - Sector cards Momentum (`sector/src/cards/ov.ts`, dot 5 px, target 10 px), Rotation map (`cards/rot.ts`, 5.5 and 8 px)
+    and stock momentum quadrant (`cards/rot.ts`, target `max(6, r + 1)`): the click and the tip read the element under
+    the pointer, a transparent circle larger than the dot, with no cut where two dots are close (`touch.ts` `dotRadius`
+    runs on touch screens only, and reads the target's radius, not the dot's). Hover and click agree there.
+  - Sector windows (`sector/src/xv.ts` `nearAt`): a later dot within its own radius plus 3 px replaces a nearer earlier
+    one, for hover and click alike.
+  - Broker P&L Depth vs size (`broker_pnl/src/cards.ts` `near`): a full dot within 14 px wins over a faint one, written
+    as intended. Leaderboard's scatters pick the nearest: not affected.
+  - Sector's look check `tests/look/zoom_hover.mjs` clicks "the third dot" and expects that dot, as the Terminal's did.
+- **To do:** measure first: in each card and window on real data, count the dot pairs closer than the later target's
+  radius and compare the item a click on each dot's middle selects with that dot. Then, with the user's answer (UD651):
+  the nearest dot wins, hover, tip and click from one function per chart, and the checks choose their dot as
+  `look_check11.mjs` now does.
+- **Owner:** the session the user gives UD651 to. **Trigger:** the user's answer to UD651, or the next change of a
+  Sector scatter, whichever comes first.
 
 ## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
 

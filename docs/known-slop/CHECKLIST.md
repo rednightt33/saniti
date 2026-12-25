@@ -118,7 +118,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 4. One rule in many places
 
 - [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
-  same input agree.
+  same input agree. On a chart: the hover and the click at one pixel name the same item, also where two marks
+  stand closer than a pointer target (M1144).
 - [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 
@@ -142,6 +143,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 6. Tests, records and process
 
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
+  A browser check that picks "the n-th item" or "the items clear of others" reads every item the page drew and says what
+  its sample needs, so the day's data does not decide the result (M1143, M1144).
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did

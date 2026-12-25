@@ -1017,7 +1017,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
    (roundRect then fillText); boxes that touch another box are not read. */
 /* the ink of a box's text: rows holding a pixel far from the box's colour or, with fg (the text's colour, a canvas label's:
    a see-through label shows a candle under it), near the text's colour */
-/* `bg` (ERRORS M1127): the box's own fill, as the canvas drew it. A box that does not show it where its fill should be
+/* `bg` (ERRORS M1143): the box's own fill, as the canvas drew it. A box that does not show it where its fill should be
    bare (2 px in from its left edge, half-way down) lies under something drawn later, whole: its strips are then all of
    that one colour, so the test below finds nothing odd and the read gave "no ink" for a label the page did draw. Such a
    box is said covered and not read. Only an opaque fill is compared (a see-through one is a blend with what is under it). */
@@ -1044,7 +1044,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud1207 ' + nm + ' ' + e.message));
   await p.addInitScript(() => {
     if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{ scope:'selected', brokers:['AK', 'CC', 'HP', 'NI', 'OD'] } }, { def:'FL52', params:{} }, { def:'inside_bar', params:{} }])) }
-    /* every boxed text of a canvas: a rounded box, filled, then a text written inside it. ERRORS M1127: until 2026-12-25 only a
+    /* every boxed text of a canvas: a rounded box, filled, then a text written inside it. ERRORS M1143: until 2026-12-25 only a
        text of capitals and digits was kept ("IB", a broker's code), so Inside Bar's own "IB BREAK ↑" and "IB BREAK ↓" (a
        space and an arrow) were boxes the step did not know, and an "IB" under one of them was read as a box clear of others.
        The text must start inside the box (a scale's number written after a box of another mark is not that box's text);
@@ -1165,7 +1165,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
         clear:uniq.filter(q => q.whole && apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) } });
     /* EXEC-REFINE-17DEC RF28: the candles filled 30 % of the pane from 2026-12-18 (RF48: 70 % again since 2026-12-19), so more of
        Inside Bar's labels touched a candle beside them (a box drawn over is not read): up to 12 are looked at (4 before) */
-    /* ERRORS M1127 (2026-12-25): which labels are read is chosen from what the canvas drew, never from the day's candles. A
+    /* ERRORS M1143 (2026-12-25): which labels are read is chosen from what the canvas drew, never from the day's candles. A
        label is read only when it is clear of every other boxed text of the chart, whatever that text says (`apart` over all
        of them, the "IB BREAK" labels of the candles beside it included), and shows its own fill (inkIn `bg`). What is
        measured did not change: at least one end tag and one Inside Bar label read, each read code's ink within 1 px of its
@@ -1521,7 +1521,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
   U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
   check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
-  /* ERRORS M1128 (2026-12-25). The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov)
+  /* ERRORS M1144 (2026-12-25). The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov)
      had a newer one (10 Dec) 4.9 px beside it: the page gave the click to the newer point while the hover at that pixel named
      the older. That was the page (two rules for what the pointer is on), now one rule, the nearest point, for hover and click.
      The points are read where the canvas drew them (host.__drawn, each with its session's index), and each claim says which
