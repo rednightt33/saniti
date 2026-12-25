@@ -56123,7 +56123,7 @@
    ],
    "finding": "ERRORS M1157 symptom: look_check11.mjs red on the public build of main (2026-12-25): \"codes in boxes on the chart\" at d1440 and s1280 (Inside Bar's last label without a reading, others 5 above and 7 to 12 below) and \"an indicator without enough history says how much it needs\": undefined.",
    "fix_note": "look_check11.mjs: the canvas spy keeps every box with a text, a label cut by the pane's edge covers what lies under it; the history line on a released indicator (SMA 500 on monthly candles); a self-test of the reading at each width",
-   "author_test": "By its author only: the block run alone at 1440 and 1280 px, PASS, with its self-test.",
+   "author_test": "By its author only: the whole look_check11.mjs on the public build, PASS, exit 0 (2026-12-25 17:13 UTC), its self-test of the reading with it.",
    "recheck_action": "Break the page on purpose and see the line go red: put LabelPrim's text 3 px low (app/indicators.ts paintLabels), then draw Inside Bar's labels under the candles; both must fail. Run the check on rows of another stock and another day, public and lab build. Read every other block of look_check11.mjs that filters what a spy records before judging what covers what, and every one that names an indicator of the lab.",
    "run": "",
    "open_row": "",

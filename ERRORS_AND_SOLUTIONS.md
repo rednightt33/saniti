@@ -11854,6 +11854,8 @@ in its staleness check.
   is not read itself; the last line uses a released indicator with a length no monthly history reaches (SMA of 500 months) and
   asks for the sentence itself. **Self-test beside it, at each width:** three kinds of boxes drawn by the check: a centred code
   passes, one 3 px low is caught, one under a longer label (whole, and cut by the edge) is left out.
+- **Verified (2026-12-25 17:13 UTC, by its author):** the whole `look_check11.mjs` on the public build of the tree merged with main
+  `61c8132e` ends PASS, exit 0, no line red.
 - **Not done, seen in passing:** many Inside Bar labels stand over one another on a daily chart of a year; that is the design of
   the label primitive (the source's own), not measured here.
 - **Status:** fixed in `5aee3e20d`, on the branch; a check only, no page changed; tested by its author only.
