@@ -6,7 +6,7 @@
    needs, asked together with the index) and reads the older part after its first paint; a publication without parts is
    read whole, as before. */
 import { accessText, isAccessRefusal, readError } from '../../shared/edge-session.ts';
-import { pageRead } from '../../shared/opening-ask.ts';   // UD624: a read the shell sent ahead is taken, and noted for the next opening
+import { pageRead } from '../../shared/opening-ask.ts';   // UD627: a read the shell sent ahead is taken, and noted for the next opening
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import type { CorpApi, CorpDoc, CorpIndex } from './types.ts';
 import { W } from './words.ts';

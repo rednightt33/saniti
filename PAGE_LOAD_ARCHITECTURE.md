@@ -256,12 +256,12 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
   the shown ticker; the Terminal's drawings of the shown ticker). The Terminal's leave with the shell instead, as its last
   opening asked them (section 2, "The Terminal's opening travels with the shell").
 
-## 3a. Reads sent with the opening: every page (UD624)
+## 3a. Reads sent with the opening: every page (UD627)
 
 The user 2026-12-25, after the measurement of `PAGE_PERFORMANCE.md` section 5: "Usulan 1 saja". A hint (section 3) starts a read
 when the frame's document has answered, and a file named by the index starts when the index has answered: three waits in a row
 on a page-file page, each the way to the server and back. Since UD601 the Terminal's reads leave with the shell instead; since
-UD624 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads of an opening" and "a page's own door").
+UD627 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads of an opening" and "a page's own door").
 
 - **The page's side.** Every read a page makes passes one door: `pageRead(url, init)` in place of a bare `fetch`, and
   `edge.ahead = pageAhead()` on a page's session client. The door takes the shell's answer when the shell holds one for exactly
@@ -429,10 +429,10 @@ read the session again and downloaded its broker files beside its price. Now:
   grant an opening since UD601 step 1, asked once more after a 503. Why the first grant is slow while a Stockbit round writes is
   suspected, not proven (M1033); terminal-api logs the time of each step of a grant over 500 ms (`grant_slow`). UD547 (the
   round's short read) is the other half.
-- **What the reads sent with the opening do not reach** (section 3a, UD624): a page's first reads that are a POST (the Screener's
+- **What the reads sent with the opening do not reach** (section 3a, UD627): a page's first reads that are a POST (the Screener's
   run and previews, Pattern Scan's and the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
   script ran; the Terminal opened by a click in a new tab; the polled live quotes (`shared/live-quote.ts`). Owner: the main agent;
-  trigger: the user's choice after the measurement on the beta (EXEC.md register UD625).
+  trigger: the user's choice after the measurement on the beta (EXEC.md register UD628).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

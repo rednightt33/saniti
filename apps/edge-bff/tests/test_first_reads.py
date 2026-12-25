@@ -105,7 +105,7 @@ def test_the_frame_document_hints_the_first_reads_to_a_session_that_holds_them(g
     page = gw.get('/screener-app/').text
     assert all(page.count(t) == 1 for t in tags), page[:900]
     assert page.index('<meta charset') < page.index(tags[0]) < page.index('<title>')
-    # UD624 (shared/opening-ask.ts AHEAD): the shell sent what this page asked last time with the click that opens it, and
+    # UD627 (shared/opening-ask.ts AHEAD): the shell sent what this page asked last time with the click that opens it, and
     # says so in the frame's address: the document names no read, so none is asked twice. Any other address keeps the hints
     sent = gw.get('/screener-app/?ahead=1')
     assert sent.status_code == 200 and 'rel="preload" as="fetch"' not in sent.text and '<title>' in sent.text
@@ -148,7 +148,7 @@ def test_in_chromium_each_first_read_is_asked_once_by_the_hint(settings, store, 
         stop()
 
 
-# UD624 (shared/opening-ask.ts): every read a page makes while it opens passes one door, so the shell can send it with the
+# UD627 (shared/opening-ask.ts): every read a page makes while it opens passes one door, so the shell can send it with the
 # click at the next opening. The pages are read from the image (the Dockerfile's COPY lines), so a new page is held to it.
 # A page or a shared module that reads another way says why here.
 OWN_WAY = {

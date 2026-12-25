@@ -1719,7 +1719,7 @@ function TerminalPage({ go, guest = false }) {
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/terminal-app/?in=edge", title: EdgeLabels.terminal.frameTitle })));
 }
-/* UD624 (the user 2026-12-25: "Usulan 1 saja"; shared/opening-ask.ts): a page's frame where the shell has no tabs (the live
+/* UD627 (the user 2026-12-25: "Usulan 1 saja"; shared/opening-ask.ts): a page's frame where the shell has no tabs (the live
    site, a phone, a visitor). What this page asked at its last opening leaves with its frame, as the tabs do it
    (shared/workspace-tabs.ts syncFrames), and the frame's document is asked without its own hints of the same reads. Decided
    once for the frame (a later drawing must not change its address: the frame would load again), and sent a moment after the

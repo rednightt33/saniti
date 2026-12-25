@@ -6,7 +6,7 @@ import { pageAhead } from '../../shared/opening-ask.ts';
 import type { LinkCode, TelegramState } from '../../shared/telegram-link.ts';
 import type { Alert, AlertEvent, Limits, Settings } from './types.ts';
 
-/* UD624 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+/* UD627 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
 edge.ahead = pageAhead();
 

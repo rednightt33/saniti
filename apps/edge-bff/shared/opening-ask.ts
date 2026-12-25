@@ -18,7 +18,7 @@ export const OPENING_KEY = 'ml.open.ask';
 export const OPENING_URL = '/api/terminal/v1/bundle';
 /** the tabs whose last opening is kept (the shell opens 8 at most), the longest text and the most addresses kept of one */
 const TABS = 8, TEXT = 2_000, READS = 10;
-/** UD624: the pages whose last opening is kept beside the tabs' (a page's entry is named by its frame document's path) */
+/** UD627: the pages whose last opening is kept beside the tabs' (a page's entry is named by its frame document's path) */
 const PAGES = 16;
 /** an address the shell may ask for the page: a read of this site's own API */
 const READ = /^\/api\/[\w./?=&%,:~-]{1,400}$/;
@@ -53,7 +53,7 @@ export function withAsk(raw: string | null, tab: string, part: Partial<Ask>, tok
   return JSON.stringify({ v:1, ...(TOKEN.test(token) ? { token } : {}), asks:[...next.filter(a => !isPage(a[0])).slice(0, TABS), ...next.filter(a => isPage(a[0])).slice(0, PAGES)] });
 }
 
-/* ---------------- any page's reads of an opening (UD624, the user 2026-12-25: "Usulan 1 saja") ----------------
+/* ---------------- any page's reads of an opening (UD627, the user 2026-12-25: "Usulan 1 saja") ----------------
    Measured on the beta 2026-12-25 (PAGE_PERFORMANCE.md section 5): a page opened in a tab waits for its document, then its
    index, then its files, one after another, and each wait is the way to the server and back (0.27 s from Indonesia): 0.9 s on
    the lightest page, whatever it draws. What the Terminal does since UD601 holds for every page: the reads a page made at its
@@ -99,7 +99,7 @@ export function askOpening(ask: Ask, csrf: string, f: typeof fetch = (...a) => f
   for (const url of readsOf(ask.reads)) sendHeld(url, url, {}, f, now);
   setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
 }
-/** UD624: sends the reads a page asked at its last opening, as its frame starts; what another opening still holds stays (two
+/** UD627: sends the reads a page asked at its last opening, as its frame starts; what another opening still holds stays (two
     tabs may start one after the other). True when something left */
 export function askReads(reads: string[], f: typeof fetch = (...a) => fetch(...a), now: () => number = () => Date.now()): boolean {
   const urls = readsOf(reads);
@@ -203,7 +203,7 @@ export function keepAgain(w: any = typeof window === 'undefined' ? null : window
   } catch { /* storage off */ }
 }
 
-/* ---------------- a page's own door (UD624) ----------------
+/* ---------------- a page's own door (UD627) ----------------
    Every read a page makes while it opens passes pageRead (a plain fetch) or the session client's `ahead` (pageAhead): it takes
    the shell's answer when the shell sent that address, and the address is noted. The opening is over when the page's reads
    have rested for QUIET_MS (a read asked after the one before it answered is still the opening: the index, then its files), at

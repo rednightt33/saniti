@@ -3,12 +3,12 @@
    (the index names it), so a newer publication is a new URL; edge-bff answers gzip bytes with Content-Encoding gzip, so
    the browser hands the JSON over as it is. The POST routes carry the session's CSRF token (shared/edge-session.ts send). */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
-import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD624: a read the shell sent ahead is taken, and noted for the next opening
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD627: a read the shell sent ahead is taken, and noted for the next opening
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import type { AggregateAnswer, AggregateAsk, CriteriaAnswer, CustomAnswer, PageIndex, PnlApi, StockBundle } from './types.ts';
 import { W } from './words.ts';
 
-/* UD624 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+/* UD627 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
 edge.ahead = pageAhead();
 

@@ -70,10 +70,10 @@ what the pages wrote in the browser between runs): `node first_open.cjs out.json
 `python3 first_open_report.py out.jsonl x` (the table, and each page's waits in a row). The account's writes are stopped by address through
 CDP, so the browser's cache stays in use (a Playwright route turns it off). The figures: PAGE_PERFORMANCE.md section 5.
 
-## A page opened again, with and without its reads sent ahead (UD624, 2026-12-25)
+## A page opened again, with and without its reads sent ahead (UD627, 2026-12-25)
 
 `ahead_ab.py` (its header says what it measures): the same build opened twice per round, once with the page's kept reads sent
-with the click and once with the kept entry removed, so the shell and the server do what they did before UD624.
+with the click and once with the kept entry removed, so the shell and the server do what they did before UD627.
 
 ```bash
 cp verification/page_load/ahead_ab.py apps/edge-bff/tests/test_zz_ahead_measure.py      # the pages built first: npm run build
