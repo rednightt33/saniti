@@ -487,10 +487,11 @@ def pullback_items(doc):
     """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases. A
     gallery marked `held` (with the reason and the register row that releases it) sets no limit yet"""
     # a gallery of the final test period (its tag F<n>, its key and its entry say set test; CP191) never sets a limit
+    # nor does a redraw (set redraw, gallery Q1; CP204 (4)): its pictures were judged before, some of them of that period
     odd = [g['tag'] for g in doc['galleries'] if g['tag'][:1].upper() == 'F' and g.get('set') != 'test' or g.get('set') == 'test' and re.fullmatch(r'F\d+', g['tag']) is None]
     if odd:
         raise SystemExit(f'chart_pattern_limits: the pullback galleries {", ".join(odd)} disagree between their tag (F<n> is the final test period) and their set')
-    out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] if not g.get('held') and g.get('set') != 'test' for i in g['items'] if i['pole_reader'] in READERS_P]
+    out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] if not g.get('held') and g.get('set') not in ('test', 'redraw') for i in g['items'] if i['pole_reader'] in READERS_P]
     return out + [{**c, 'kind': 'case', 'type': 'continuation'} for c in doc['cases']]
 
 

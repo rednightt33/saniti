@@ -165,6 +165,10 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     lines: [{ role: 'pole', a: { t: 'k120', price: 800 }, b: { t: 'k140', price: 1000 } }, { role: 'upper', a: { t: 'k140', price: 1000 }, b: { t: 'k180', price: 980 } }, { role: 'lower', a: { t: 'k150', price: 950 }, b: { t: 'k180', price: 930 } }],
   });
   const g = geoOf(r, keys);
+  it('draws only the kinds of line the agreed mockup shows: a continuation box\'s low, or any kind the engine adds, is left out and does not stretch the view (CP204 (3), ERRORS M1333)', () => {
+    const plain = geoOf(r, keys), more = geoOf({ ...r, lines: [...r.lines, { role: 'box_low', a: { t: 'k140', price: 300 }, b: { t: 'k180', price: 300 } }, { role: 'a_new_kind', a: { t: 'k140', price: 5000 }, b: { t: 'k180', price: 5000 } }] }, keys);
+    expect(more).toEqual(plain); expect(more.lines.map(l => l.role)).toEqual(['pole', 'upper', 'lower']);
+  });
   it('places the pattern on its bars', () => {
     expect(g.an.map(a => a.x)).toEqual([120, 140, 150, 160]); expect(g.xForm).toBe(140); expect(g.brk).toEqual({ xa: 140, pa: 1000, xb: 180, pb: 980 });
     expect(lineAt(g.brk!, 160)).toBeCloseTo(990, 9);

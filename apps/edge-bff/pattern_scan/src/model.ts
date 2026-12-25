@@ -319,6 +319,11 @@ export function keyPlace(keys: string[]): Place {
     `lead_in` (the high before its first bottom, the start of the move into it), which the Terminal's I68 draws as the
     lead-in leg of the user's reference picture; this page's chart stays as agreed in mockup v9, so it leaves that point out */
 export const shapeAnchors = (r: Pick<Row, 'anchors'>): Row['anchors'] => r.anchors.filter(a => a.role !== 'lead_in');
+/** The kinds of line this page draws, as its agreed mockup shows them. The engine may send others: a kind that is not here
+    is not drawn and does not stretch the view, until a mockup agrees it (EXEC-CHART-PATTERNS CP204 (3), the user
+    2026-12-25 of the continuation box's low, `box_low`, which stands at the invalidation's price: "Sembunyikan (saran
+    saya) ya"; ERRORS M1333) */
+export const DRAWN_LINES: ReadonlySet<string> = new Set(['pole', 'upper', 'lower', 'neckline']);
 /** the pattern placed on bars (its own by their keys, or another timeframe's through `place`, PS-R5) */
 export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Geo {
   const anchors = shapeAnchors(r), kindAt = new Map(anchors.map(a => [a.t, a] as const));
@@ -329,7 +334,7 @@ export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Ge
     .filter(a => a.x != null).sort((a, b) => (a.x as number) - (b.x as number)) as Geo['an'];
   // a line's end that is no point: on the high of an upper line, the low of a lower one, else the breakout's side
   const endKind = (l: Row['lines'][number], t: string): PointKind => kindAt.get(t)?.kind ?? (l.role === 'upper' ? 'H' : l.role === 'lower' ? 'L' : r.dir === 1 ? 'H' : 'L');
-  const lines = r.lines.map(l => ({ role: l.role, xa: place(l.a.t, l.a.price, endKind(l, l.a.t)), pa: l.a.price, xb: place(l.b.t, l.b.price, endKind(l, l.b.t)), pb: l.b.price }))
+  const lines = r.lines.filter(l => DRAWN_LINES.has(l.role)).map(l => ({ role: l.role, xa: place(l.a.t, l.a.price, endKind(l, l.a.t)), pa: l.a.price, xb: place(l.b.t, l.b.price, endKind(l, l.b.t)), pb: l.b.price }))
     .filter(l => l.xa != null && l.xb != null) as Geo['lines'];
   const brk = lines.find(l => l.role === 'neckline') || lines.find(l => l.role === (r.dir === 1 ? 'upper' : 'lower')) || null;
   const last = keys.length - 1, xs = startAt(r.t_start), x0 = an.length ? an[0].x : (xs ?? last);

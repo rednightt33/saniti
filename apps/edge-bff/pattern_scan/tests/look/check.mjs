@@ -292,6 +292,16 @@ await step('C10b in the first view no badge lies over the candles (D5: "struktur
   { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }
   must(!bad.length, `${bad.length} of ${n + 2} views: ${bad.slice(0, 5).join(' | ')}`);
 });
+await step('CB1 a continuation box draws its breakout line and no other solid line: the low the engine sends (box_low) is left out (CP204 (3), M1333); the invalidation keeps its dashed line, light and dark', async () => {
+  const cw = SCREEN.filter(r => /^continuation_/.test(r.type) && r.lines.some(l => l.role === 'box_low') && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, 4);
+  must(cw.length >= 2, `the fixture holds ${cw.length} continuation boxes with a low`);
+  const bad = [];
+  for (const theme of ['light', 'dark']) { await open(1440, theme); await chartReady();
+    for (const r of cw) { await pick(r);
+      const g = await page.evaluate(() => { const q = s => [...document.querySelectorAll(`#cvw g[data-s=${s}] line`)]; return { solid: q('bound').filter(l => !l.getAttribute('stroke-dasharray')).length, inval: q('inval').length } });
+      if (g.solid !== 1 || g.inval < 1) bad.push(`${theme} ${r.ticker} ${r.type}: ${JSON.stringify(g)}`) } }
+  must(!bad.length, bad.join(' | '));
+});
 await step('C1 hover: two dashed lines and the two axis chips; nothing stays when the pointer leaves', async () => {
   await open(1440); await chartReady();
   const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.waitForTimeout(80);

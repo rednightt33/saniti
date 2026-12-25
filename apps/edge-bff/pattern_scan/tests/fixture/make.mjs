@@ -114,6 +114,8 @@ function series(st, tf, type, tpl, stage, seed, len = 0) {
     const lw = { role: mirror ? 'upper' : 'lower', a: { t: keys[ax[T.dn[0]]], price: rp(toP(lower(ax[T.dn[0]]))) }, b: { t: keys[endX], price: rp(toP(lower(endX))) } };
     lines.push(up, lw);
   } else lines.push({ role: 'neckline', a: { t: keys[ax[U[0]]], price: rp(neckP(ax[U[0]])) }, b: { t: keys[Math.min(ax[L], last)], price: rp(neckP(Math.min(ax[L], last))) } });
+  // a continuation box as the engine sends it: its low too, at the invalidation's price; this page does not draw it (CP204 (3))
+  if (tpl === 'cw') lines.push({ role: 'box_low', a: { t: keys[ax[1]], price: rp(I) }, b: { t: keys[Math.min(ax[L], last)], price: rp(I) } });
   const detBar = Math.min(last, ax[L - 1] + 5), valBar = stage === 'forming' ? null : Math.min(last, ax[L] + 5);
   const act = ['forming', 'awaiting', 'confirmed'].includes(stage), pre2 = stage === 'forming' || stage === 'awaiting';
   const outBar = hitBar ?? failBar ?? (stage === 'expired' ? last : null);

@@ -231,7 +231,8 @@ def test_a_final_test_gallery_sets_nothing_whatever_else_its_entry_says():
     L, copy, d = _docs()
     base = L.pullback_items(d['pull'])
     doc = copy(d['pull'])
-    finals = [g for g in doc['galleries'] if g.get('set') == 'test']
+    finals = [g for g in doc['galleries'] if g.get('set') in ('test', 'redraw')]      # a redraw holds pictures of the test period (Q1)
+    assert {g['set'] for g in finals} == {'test', 'redraw'}
     assert finals, 'the labels hold a final-test gallery'
     for g in finals:
         g.pop('held', None)
