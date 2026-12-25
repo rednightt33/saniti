@@ -1,5 +1,6 @@
 import json,gzip,re,base64,collections,sys
 from meta import *
+from limits import *
 R='/home/user/saniti/'; D='../data/'
 L=lambda n: json.loads(gzip.open(D+n+'.json.gz').read())
 cat=json.load(open(R+'verification/screener/param_catalog.json'))['filters']; ST={x['id']:x for x in json.load(open('settings.json'))}
@@ -17,7 +18,8 @@ nm=lambda s: re.sub(r'\s+Class [A-Z]$','',re.sub(r'\s+Tbk\.?(?=$|\s)','',re.sub(
 sect=sorted({info[t][1] for t in T});
 def sp(c):
     y=[x for x in c[-60:] if x]; lo,hi=min(y),max(y); return ''.join(chr(40+round((v-lo)/((hi-lo) or 1)*80)) for v in y)
-out=dict(T=T,N=[nm(info[t][0]) for t in T],S=[sect.index(info[t][1]) for t in T],I=[info[t][2] or 'Other' for t in T],sectors=sect,last=[P[t][0][-1] for t in T],chg=[round((P[t][0][-1]/P[t][0][-2]-1)*100,2) for t in T],m3=[round((P[t][0][-1]/P[t][0][-60:][0]-1)*100,1) for t in T],adv=[round(sum(a*b for a,b in zip(P[t][0][-20:],P[t][1][-20:]) if a and b)/20) for t in T],cap=[cap.get(t) or 0 for t in T],sp=[sp(P[t][0]) for t in T])
+P2=P
+out=dict(C=closes([P[t][0] for t in T]),T=T,N=[nm(info[t][0]) for t in T],S=[sect.index(info[t][1]) for t in T],I=[info[t][2] or 'Other' for t in T],sectors=sect,last=[P[t][0][-1] for t in T],chg=[round((P[t][0][-1]/P[t][0][-2]-1)*100,2) for t in T],m3=[round((P[t][0][-1]/P[t][0][-60:][0]-1)*100,1) for t in T],adv=[round(sum(a*b for a,b in zip(P[t][0][-20:],P[t][1][-20:]) if a and b)/20) for t in T],cap=[cap.get(t) or 0 for t in T],sp=[sp(P[t][0]) for t in T])
 sl=L('stock_lists'); g=collections.defaultdict(list)
 for k,c,n,m in zip(sl['kind'],sl['code'],sl['name'],sl['members']):
     z=[ix[x] for x in m if x in ix]
@@ -52,8 +54,10 @@ def kind(t):
     if t['kind']=='state' and t.get('lhs',{}).get('kind')=='price': return 'line'
     return ''
 pcj={j for f in ST.values() if f['id'] in PCTI for j in f['keys'].values()}
+VD=Cols('v',ix); VT=Cols('v-tf',ix,('r-v-4h.json','r-v-1h.json'))
 Jd=[]
 for k,(j,t) in enumerate(zip(day,jobs)):
+    if t['kind']=='value' and VD.has(t): Jd.append(None); continue
     if (not j or 'e' in j) and str(k) in extra: j=extra[str(k)]
     if j and 'u' in j: units[j['u']]+=1
     Jd.append(enc(j,kind(t),k in pcj))
@@ -64,6 +68,7 @@ def tfs(n):
     except Exception: return []
     pj={j for i,v in tm.items() if i in PCTI for j in v}
     return [enc(j,kind(t),k in pj) for k,(j,t) in enumerate(zip(r,tj))]
+out['V']={'d':VD.out(),'h4':VT.out(0),'h1':VT.out(1)}
 out['J']={'d':Jd,'h4':tfs('r-4h.json'),'h1':tfs('r-1h.json')}
 GR=['Stocks','Radar','Broker and foreign flow','EDGE indicators','Price signals','Trend','Momentum','Volatility','Volume','Price and volume','Candles','Fundamentals']
 GM={'Universe':0,'Flow':2,'EDGE':3,'Technical':4,'Trend':5,'Momentum':6,'Volatility':7,'Volume':8,'PriceVolume':9,'Candlestick':10,'Fundamental':11}
@@ -92,6 +97,7 @@ def one(f):
         d['off']=1; d['why']={'Fundamental':'EDGE has no fundamental data yet. This filter opens when the data arrives.'}.get(f['group'],{'FL31':'Insider data does not reach the Screener yet.','ksei_net':'KSEI holder data does not reach the Screener yet.','listing_board':'EDGE has no listing-board data yet.','special_notation':'EDGE has no special-notation data yet.'}.get(i,'Not calculated yet.')); d['c']=[]; d['st']=[]
         if f['group']!='Fundamental' and 'sg' in d: d['sg']='No data yet'
     if i in LAB: d['c']=LAB[i]
+    if not d.get('off'): limits(d,i,s,jobs,tj,tm,VD,VT)
     return d
 rest=[one(f) for f in cat]
 # Radar: the page's own board of 15 Dec
@@ -120,13 +126,13 @@ f=lambda *a:list(a)
 idx=lambda fid,lab:next(x for x in ALL if x['id']==fid)['c'].index(lab)
 def pr(n0,d,*fl,**k): return dict(n0=n0,d=d,f=[[x[0],[idx(x[0],y) for y in (x[1] if isinstance(x[1],list) else [x[1]])],x[2] if len(x)>2 else {}] for x in fl],**k)
 out['P']=[
- pr('Foreign accumulation in an uptrend','Foreign investors are net buyers over five days and the price is above its 50-day average.',('S6','Loose (≥3% of buying)'),('I01','Price above the line',{'period':3})),
- pr('Institutions in, retail out','Institutional brokers take shares from retail while the price holds its 20-day average.',('S7','Loose (up ≥10 points)'),('I01','Price above the line',{'period':2})),
+ pr('Foreign accumulation in an uptrend','Foreign investors are net buyers over five days and the price is above its 50-day average.',('S6','Loose (≥3% of buying)'),('I01','Price above the line',{'n':50})),
+ pr('Institutions in, retail out','Institutional brokers take shares from retail while the price holds its 20-day average.',('S7','Loose (up ≥10 points)'),('I01','Price above the line',{'n':20})),
  pr('Breakout with volume','A 3-month high in the last 3 days on more than usual volume.',('breakout','3-month high (60 days)'),('vol_ratio','>1.5×')),
- pr('Pullback in an uptrend','The long trend is up and the RSI has cooled below 50.',('I01','SMA 50 above SMA 200'),('I13','Weak (30 to 50)')),
+ pr('Pullback in an uptrend','The long trend is up and the RSI has cooled below 50.',('I01','SMA {n} above SMA {m}',{'n':50,'m':200}),('I13','Weak (30 to 50)')),
  pr('Quiet accumulation','Volume and top buyers pick up while the price hardly moves.',('FL27','Loose (volume 1.3×, move ≤4%)')),
  pr('Leaders near their high','Among the 20% strongest of the year, at most 10% below the 52-week high.',('return_rank','Top 20%'),('hi52','≤10% below')),
- pr('Squeeze, ready to move','Bollinger Bands at their narrowest while the price is above its 50-day average.',('squeeze','Squeezed now'),('I01','Price above the line',{'period':3})),
+ pr('Squeeze, ready to move','Bollinger Bands at their narrowest while the price is above its 50-day average.',('squeeze','Squeezed now'),('I01','Price above the line',{'n':50})),
  pr('Near what the big buyers paid','The price is within 3% of the top 3 buyers\' average price, and top buyers lead.',('FL39','Near their cost (±3%)'),('FL24','Small accumulation (2 to 6%)'))]
 json.dump(out,open('data.json','w'),ensure_ascii=False,separators=(',',':')); print('filters',len(ALL),'KB',len(open('data.json').read())//1024)
-miss=[(x['id'],x['c'][int(k.split('|')[1])]) for x in ALL for k,v in x['keys'].items() if k.split('|')[0]=='.'.join(str(s['d']) for s in x['st']) and Jd[v] is None]; print('standard choices without a list',len(miss),miss[:60])
+import limits; limits.report(ALL,day,jobs,extra,T,VD,Jd)
