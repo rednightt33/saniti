@@ -1182,7 +1182,7 @@ export function initIndicators(ctx: Ctx) {
     if(panel && left) chart.priceScale('left', paneIdx).applyOptions({ visible:true, scaleMargins:{ top:.2, bottom:.06 } });
     /* a strip's cells sit under the legend row of its short pane (EXEC-RP-LOOK-2 C) */
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
-    if(panel) { chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:.2, bottom:.06 } }); layoutPanes() }   // top band is kept free for the legend row
+    if(panel) { inst.topMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:.2, bottom:.06 } }); layoutPanes() }   // top band is kept free for the legend row: placeRow measures it
   }
   /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
      `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
@@ -1742,7 +1742,9 @@ export function initIndicators(ctx: Ctx) {
     const fresh = chart.addSeries(type, opts, paneIdx);       // add first, then drop the old one, so the pane is never emptied
     if(inst.series) chart.removeSeries(inst.series);
     inst.series = fresh; inst.sType = want;
-    if(sub) { chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:.2, bottom:.06 } }); layoutPanes() }
+    /* the margin placeRow measured is gone with this one, so what it remembers goes too: a plot changed in the settings (Histogram,
+       Line) kept 20 % for good, and the bars rose under the title (ERRORS M1149) */
+    if(sub) { inst.topMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:.2, bottom:.06 } }); layoutPanes() }
   }
   const LINE_COLORS = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f'];
   function refreshLines(inst) {                              // one series per line (e.g. per broker); rebuilt on every change, there are only a few

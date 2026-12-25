@@ -11,14 +11,24 @@
 - **CI of `f1190e7d0` on `main`, read to its end (11:39 UTC):** all six workflows green (edge-bff image builds, Backtest page smoke, Record statuses, Generated files, Backtest look-ahead gate, Backend tests).
 - **Not carried by `main`:** backtest-worker, alert-worker and terminal-publisher (CLI uploads, UD815) and the migration `20261225_110` (UD814), each waiting for the user; edge-bff-live, terminal-api unchanged.
 
+## 2026-12-25 — UD654 (ERRORS M1146, M1148): the beta (`edge-bff`) on `91184c1d1`
+
+- **The user's words (2026-12-25):** "Ok", to "Boleh saya pasang perbaikan kedua untuk lingkaran loading ini ke beta?", asked with what the first fix left, the measurement on the beta's own page, the one service and the rollback.
+- **What moved:** the ring over a starting page goes when the page first draws (M1146, `745bebb6a`); a Screener test that no longer times its caller by the clock (M1148, `e904d242c`); records.
+- **Sync (09:30 UTC, right before the push):** `origin/main` `67cbeefb0`, contained in the branch; the beta on `67cbeefb0` (`6cdc1c77` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING; the branch's CI of `91184c1d1` green.
+- **`main` `67cbeefb0` → `91184c1d1`** (fast-forward, 09:31 UTC): **`edge-bff` (the beta) `a1e8c05b-8e3b-492d-b707-3f5ed9c91a04`** SUCCESS (`/version` `91184c1d1` at 09:31 UTC). No other service. Rollback: redeploy `6cdc1c77`.
+- **Read on the beta after it (09:32 UTC, the account's writes stopped):** Corporate Actions, eight openings: the ring gone at 0.31 to 0.32 s, never over a drawn row (0.25 s over it in the middle on `67cbeefb0`, 0.41 s before); Radar, Watchlist, Broker P&L, Leaderboard, the Terminal: 0.31 to 0.44 s.
+- **CI:** the branch's run of the same commit was green whole before the push; the run on `main`, read to its end (09:59 UTC): all six workflows green.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — UD653 (ERRORS M1144, M1145, M1146 in part, M1147): the beta (`edge-bff`) on `67cbeefb0`
 
 - **The user's words (2026-12-25):** "Ok gaskan", to "Boleh saya pasang keempat perbaikan ini ke beta?", asked with the four findings, the one service, what waiting means and the rollback.
 - **What moved:** an untaken read ends with the page's opening (M1145) and the ring over a starting page no longer waits for the load event (M1146, `068e9c543`); a page's entry named without a made-up host (M1147, `0cfe23f2c`); two line pointers of the Screener guide (M1144, `d256837fc`); records.
 - **Sync (07:30 UTC, right before the push):** `origin/main` `ab3dc8c88`, contained in the branch; the beta on `ab3dc8c88` (`1be31190` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
 - **`main` `ab3dc8c88` → `67cbeefb0`** (fast-forward, 07:30 UTC): **`edge-bff` (the beta) `6cdc1c77-6baf-4f67-9f8c-87d6a6382e37`** SUCCESS (`/version` `67cbeefb0` at 07:31 UTC). No other service. Rollback: redeploy `1be31190`.
-- **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix is on the branch, asked (UD654).
-- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on the branch).
+- **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix went with `91184c1d1` (UD654).
+- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on `main` since `91184c1d1`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — UD647, UD649, UD651 (ERRORS M1143): the beta (`edge-bff`) on `ab3dc8c88`

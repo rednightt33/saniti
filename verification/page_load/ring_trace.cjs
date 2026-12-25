@@ -29,6 +29,6 @@ const WRITES = /\/api\/v1\/(preferences|terminal\/(layouts|drawings|presets)|ale
         const n = d.body ? d.body.innerText.length : 0; if (was.rs !== d.readyState) { was.rs = d.readyState; log.push([at(), 'readyState ' + d.readyState]) } if (n > 200 && !was.t) { was.t = 1; log.push([at(), 'text ' + n]) } }
       if (at() < 2600) requestAnimationFrame(tick); else done(log.sort((a, b) => a[0] - b[0])) };
     document.querySelector('.ws-ntp .ws-pgc[data-pick="' + k + '"]').click(); requestAnimationFrame(tick) }), key);
-  if (process.env.SHORT) { const g = w => out.find(x => x[1].startsWith(w))?.[0]; console.log(key, (process.env.OLD || 'as deployed').split('.').at(-2) + ' x' + old, 'ring gone', out.filter(x => x[1] === 'ring gone').at(-1)?.[0], '| parsed', g('DOMContentLoaded'), '| load', g('load'), '| text', g('text')); await ctx.close(); return }
+  if (process.env.SHORT) { const g = w => out.find(x => x[1].startsWith(w))?.[0]; console.log(key, (process.env.OLD ? require('path').basename(process.env.OLD) + ' x' + old : 'as deployed'), 'ring gone', out.filter(x => x[1] === 'ring gone').at(-1)?.[0], '| parsed', g('DOMContentLoaded'), '| load', g('load'), '| text', g('text')); await ctx.close(); return }
   console.log(key, 'ahead', await page.evaluate(() => document.querySelector('.ws-frame.on').src.includes('ahead'))); for (const [t, w] of out) console.log(String(t).padStart(6), w);
   await ctx.close() })();

@@ -301,7 +301,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
     the page's script runs, each of those frames is a whole drawing of the page, and the ring stood over drawn rows. A first fix
     (`068e9c543`, on the beta since `67cbeefb0`) ended the wait for the load event only. Corporate Actions, read inside the page
     (`ring_trace.cjs`), the ring over rows already drawn, in the middle and at most: 0.41 and 0.53 s before, 0.25 and 0.41 s with the
-    first fix (eight openings each), none in ten openings with the second (`745bebb6a`, on the branch: the ring gone at 0.30 to 0.32 s).
+    first fix (eight openings each), none in ten openings with the second (`745bebb6a`, on the beta since `91184c1d1`; read there after the deploy: none in eight, the ring gone at 0.31 to 0.32 s).
     The table's last column is a poll from outside, which reads the ring late: "at the latest".
   **Not comparable with the table of the morning above:** the machine that measured was another one after a restart (the Terminal's
   pattern scan, code and data unchanged, 254 ms at 03:17 UTC and 420 ms at 06:40 UTC), and a first run of the day ran beside a test
