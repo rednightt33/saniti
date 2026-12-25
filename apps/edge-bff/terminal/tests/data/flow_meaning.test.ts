@@ -103,8 +103,8 @@ describe('the words', () => {
   it('a stock with days without a trade: the span of its last candles is said, whatever the template (ERRORS M1413, C2-F5)', () => {
     const from = '2026-12-01', in5 = (id: string) => meaningParas({ ...input(id, { window:5 }, 20), from }).join(' ');
     expect(in5('FL03')).toContain('selama 5 hari terakhir yang ada transaksinya (1 Dec 2026 sampai 11 Dec 2026)');            // "(sampai ...)"
-    expect(in5('FL59')).toContain('dalam 5 hari terakhir yang ada transaksinya (1 Dec 2026 sampai 11 Dec 2026)');            // "sampai ..."
-    expect(meaningParas({ ...input('FL59', { window:5 }, 20) }).join(' ')).toContain('dalam 5 hari terakhir sampai 11 Dec 2026');
+    expect(in5('FL37')).toContain('5 hari terakhir yang ada transaksinya (1 Dec 2026 sampai 11 Dec 2026)');            // "sampai ..."
+    expect(meaningParas({ ...input('FL37', { window:5 }, 20) }).join(' ')).toContain('5 hari terakhir sampai 11 Dec 2026');
   });
   it('Selected brokers are named with their types; the investor types follow the list', () => {
     const [h] = meaningParas(input('FL03', { scope:'selected', brokers:['AK:F', 'BK:F'] }, 12));
