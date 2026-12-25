@@ -12,6 +12,18 @@
 - **Checks before, on the merged tree:** the engine's suite 136 of 136, look-ahead probes on real bars (six sets), pattern-worker 22, Pattern Scan 85 and its look check 50 steps, the Terminal 2,419, the tripwire. Red there and on `5f09d535` itself: `flow-defaults.test.ts` of the backtest-worker (29 of 267 series without a value) and three memory-limit tests of the workers (this container).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, backtest-worker (its `engine_version` moves with the engine; the Backtest computes nothing new), alert-worker.
 
+## 2026-12-25 — UD657 (ERRORS M1150): the beta (`edge-bff`) on `d72736a0d`
+
+- **The user's words (2026-12-25):** "Pasang kalau lulus", the answer to "Pasang tinggi panel baru ke beta kalau pemeriksaan ulangnya lulus?", given for this deploy; the condition was met: look_check11 PASS (whole, the public build) and flupdate_check PASS at 14:03 UTC.
+- **What moved:** an indicator's own pane is drawn almost to its top as a chart opens, and pointing at a title moves nothing drawn (`643cdbc99`: `app/paneRoom.ts`, `app/indicators.ts`); two sections of look_check11 made right on the lab build (`d72736a0d`); records.
+- **Sync (14:04 UTC, right before the push):** `origin/main` `32af64fff`, contained in the branch; the beta on it (`7aeab20d-6cd0-4434-b61c-0ff5361eb962` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `32af64fff` → `d72736a0d`** (fast-forward, 14:04 UTC): **`edge-bff` (the beta) `def7ef81-c436-44e5-abe5-ca9000093bf5`** SUCCESS (`/version` `d72736a0d` at 14:05 UTC). screener-worker and market-ai-orc SKIPPED. Rollback: redeploy `7aeab20d`.
+- **Checks before:** the Terminal's unit suite (2,399 passed); the build equal to mockup B to the pixel. A first look_check11, on the lab build, was red in three places that are the check's own: the colour box opened by its place from the end (the lab build has three more buttons after it; red on the lab build before the change too) and the EDGE pick note's longer lab text, both corrected; the stand-in EDGE algo parts are not in the data folder used, so the lab's EDGE algo section was not run. The colour box, "pane title" and "pane room" pass on the lab build since; the corrected note was not run there again.
+- **Read on the beta after it:** the public Terminal's script is byte for byte the one checked. Not read there: the signed-in Terminal (no test session; no new sign-in is made for the user).
+- **CI on `main`:** edge-bff image builds, Backtest page smoke and Record statuses green; the look-ahead gate, Generated files and Backend tests cancelled at 14:17 UTC by the next push of `main`. On the branch at the same commit the look-ahead gate and Generated files are green; Backend tests has no finished run of this commit; on `de61b0058`, which contains it, 4 of its tests were red: a test that kept the old room of a pane (M1150), corrected in `cc402300e`.
+- **After it:** another session's push `5f09d535b` (the small findings of the trade flow check; it contains `d72736a0d`) is on the beta since 14:17 UTC (edge-bff `5f5d04f7-8c2c-4787-abcf-93b94c252039`); its own entry is that session's.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — UD656 (UD655, ERRORS M1149): the beta (`edge-bff`) on `32af64fff`
 
 - **The user's words (2026-12-25):** "Deploy ke beta kalau pemeriksaan tampilan sudah lulus", given for this deploy after the report of what was built; the condition was met: look_check11 PASS (whole, alone on the machine) and flupdate_check PASS at 12:19 UTC.
