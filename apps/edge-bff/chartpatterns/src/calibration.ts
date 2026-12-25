@@ -89,13 +89,13 @@ export const WAVE_PULLBACK_LIMITS = {
 } as const;
 /* How often a continuation shown inside its pause went on (a close beyond the pole's end), by how far the last close is below the pole's end:
    band k is k x step to (k + 1) x step pole heights, the last band everything from there on. From the counts of verification/chart_patterns/labels/pullback_outcomes.json
-   (CP180, CP183; the training sets, the engine of 0ac7686b, the corrections Strict shows at wave.minReach 0.472): crypto: 571530 shown corrections of 153195 poles; stock: 271228 shown corrections of 79231 poles.
-   Out of sample (stock: the poles from each dataset's test_from on): the largest gap of a band from this table is 1.7 points, the mean 1.0.
+   (CP180, CP183; the training sets, the engine of e9469772, the corrections Strict shows at wave.minReach 0.472): crypto: 573100 shown corrections of 153182 poles; stock: 271874 shown corrections of 79172 poles.
+   Out of sample (stock: the poles from each dataset's test_from on): the largest gap of a band from this table is 1.0 points, the mean 0.7.
    Internal: no page shows it; the engine states it in a pattern's fingerprint (wave.ts chance_goes_on). */
 export const WAVE_CHANCE = {
   step: 0.1,
-  crypto: [0.87, 0.78, 0.69, 0.59, 0.5, 0.4, 0.3, 0.21, 0.13, 0.05],
-  stock: [0.84, 0.75, 0.65, 0.56, 0.48, 0.39, 0.29, 0.21, 0.13, 0.06],
+  crypto: [0.85, 0.76, 0.67, 0.58, 0.49, 0.39, 0.3, 0.21, 0.13, 0.05],
+  stock: [0.82, 0.72, 0.63, 0.54, 0.46, 0.37, 0.28, 0.2, 0.13, 0.06],
 } as const;
 /* The continuation's own pole reader (wave.ts poleCuts and boxPole; CP185 to CP188): the rule that starts the box reading's pole after the last long move against it,
    from verification/chart_patterns/labels/pole_cut.json alone (no limit of the box enters: the box's limits below are derived from labels read WITH this pole, one way).

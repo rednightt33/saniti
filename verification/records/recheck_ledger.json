@@ -50552,16 +50552,18 @@
    "errors": [
     "M1329"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "e9469772"
+   ],
    "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register CP203",
+   "runs_on": "branch",
+   "author_test": "By its author only: three new tests of tests/wave.test.ts fail on 636f79cd and pass; the engine's suite 132 of 132; on 100 daily stocks, Strict: lost tops 126 to 0, tops with two main-timeframe signals 18 to 0, whole moves with several open boxes 7 of 82 to 0 of 83; AHAP and ASII as named; the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; the 56 screenshot-case results unchanged.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "After the user's answer and the build: no top is left without a signal when a close passes the pole's end and no reader shows the pause; one signal a top; one open box a whole move.",
+   "recheck_action": "Reproduce the three counts on 636f79cd (A1's and A2's own scripts), then on the fix: no top is left without a signal after a close above the pole's end while the box held the pause (and the signal's bar: the bar the box refuses the pause); one main-timeframe signal a top; one open box a whole move at any bar, both profiles, stocks and crypto, both directions; look-ahead at the bars a reading is held (Detector.holds reads bars up to u); a box of one top and a short reading of a later top of the same move (not covered).",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1329; EXEC.md CP203",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1329; EXEC.md CP203; core.ts Detector.holds; wave.ts holds, same, group",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -50680,7 +50682,7 @@
    "fix_commits": [],
    "fix_note": "",
    "runs_on": "none",
-   "author_test": "",
+   "author_test": "By its author only (the pole reader's guard): the new test of tests/wave.test.ts passes on the engine and fails on a copy that reads 20 bars past the top. Still open: the counts on the 1h stocks and Binance 15m, the probe on intraday sets in both profiles.",
    "status": "open",
    "open_row": "EXEC.md register CP202 (owed by the agent before a deploy question)",
    "recheck": [],

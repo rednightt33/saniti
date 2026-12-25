@@ -1,75 +1,75 @@
 {
  "about": "The check out of sample of the crypto chance table (calibration.ts WAVE_CHANCE.crypto; EXEC-CHART-PATTERNS CP183, CP191): how a continuation shown inside its pause ended on Binance's public candles of the same 40 pairs from 2025-01-01 to 2026-12-24 (datasets binance_<4h|1h|30m|15m>_40_oos, written by binance_klines.py --like binance_4h_40, outside Git), counted as pullback_outcome_counts.py counts (once per pole and band, at the bars Strict shows: the reach at least strict_min_reach), the poles from 2025-01-01 on. band k: the last close is k x step to (k + 1) x step pole heights under the pole's end. Counts only: no pair, date or price. It sets nothing: the table is derived from the training counts of pullback_outcomes.json.",
- "engine": "0ac7686b",
+ "engine": "e9469772",
  "strict_min_reach": 0.472,
  "step": 0.1,
  "poles_by_set": {
-  "binance_4h_40_oos": 8772,
-  "binance_1h_40_oos": 35299,
-  "binance_30m_40_oos": 70845,
-  "binance_15m_40_oos": 135151
+  "binance_4h_40_oos": 8766,
+  "binance_1h_40_oos": 35295,
+  "binance_30m_40_oos": 70836,
+  "binance_15m_40_oos": 135145
  },
  "counts": {
   "crypto": [
    {
-    "shown": 82990,
-    "went_on": 71520,
-    "undone": 10211,
-    "too_long": 1259
+    "shown": 83336,
+    "went_on": 70424,
+    "undone": 11213,
+    "too_long": 1699
    },
    {
-    "shown": 115093,
-    "went_on": 88706,
-    "undone": 23301,
-    "too_long": 3086
+    "shown": 115261,
+    "went_on": 86741,
+    "undone": 24711,
+    "too_long": 3809
    },
    {
-    "shown": 132018,
-    "went_on": 88727,
-    "undone": 38943,
-    "too_long": 4348
+    "shown": 132095,
+    "went_on": 86455,
+    "undone": 40515,
+    "too_long": 5125
    },
    {
-    "shown": 132742,
-    "went_on": 76873,
-    "undone": 50977,
-    "too_long": 4892
+    "shown": 132837,
+    "went_on": 74835,
+    "undone": 52412,
+    "too_long": 5590
    },
    {
-    "shown": 123815,
-    "went_on": 60672,
-    "undone": 58419,
-    "too_long": 4724
+    "shown": 124015,
+    "went_on": 59124,
+    "undone": 59601,
+    "too_long": 5290
    },
    {
-    "shown": 105508,
-    "went_on": 42205,
-    "undone": 59188,
-    "too_long": 4115
+    "shown": 105831,
+    "went_on": 41194,
+    "undone": 60109,
+    "too_long": 4528
    },
    {
-    "shown": 83948,
-    "went_on": 25867,
-    "undone": 54805,
-    "too_long": 3276
+    "shown": 84387,
+    "went_on": 25342,
+    "undone": 55490,
+    "too_long": 3555
    },
    {
-    "shown": 67156,
-    "went_on": 14910,
-    "undone": 49811,
-    "too_long": 2435
+    "shown": 67689,
+    "went_on": 14663,
+    "undone": 50389,
+    "too_long": 2637
    },
    {
-    "shown": 50327,
-    "went_on": 6887,
-    "undone": 42034,
-    "too_long": 1406
+    "shown": 50881,
+    "went_on": 6781,
+    "undone": 42563,
+    "too_long": 1537
    },
    {
-    "shown": 24639,
-    "went_on": 1409,
-    "undone": 22755,
-    "too_long": 475
+    "shown": 25010,
+    "went_on": 1392,
+    "undone": 23093,
+    "too_long": 525
    }
   ]
  }

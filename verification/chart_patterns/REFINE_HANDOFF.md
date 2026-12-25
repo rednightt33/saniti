@@ -161,8 +161,6 @@ answered pictures only, two builders side by side, the study under a second) and
 checks above. An indicator that separates is confirmed on the final test set (`indicator_gallery.ts`) before it changes the
 engine; say so to the user either way, with the numbers.
 
-## 6. When the refinement is done
-
 ## 6. How the user's answers make the engine more accurate (the method)
 
 The user 2026-12-19: "Bagaimana informasi yang saya kembalikan ke AI bisa dipakai untuk men-tune up dan membuat akurasi

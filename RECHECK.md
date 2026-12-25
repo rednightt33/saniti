@@ -253,7 +253,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp162-r11` | Gallery R11's answers: a triple's band limit derived (0.179); every "Bukan" answer of a double or triple is a refusal and an unknown answer letter stops the derivation | `c162cd2` | branch |
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | branch |
 
-## Menunggu uji ulang: 1036 item
+## Menunggu uji ulang: 1037 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -569,7 +569,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 5 | 0 | 0 | 5 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3153,7 +3153,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1306` | Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver | `609c814` | branch | M1306 | 0 |
 
-### Chart patterns: continuation (the pause after a pole) (4)
+### Chart patterns: continuation (the pause after a pole) (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3161,22 +3161,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `rc1/B1-6` | A leaning pause longer than 60 bars was shown by neither continuation reading | `0ac7686b` | branch | M1326 | 0 |
 | `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b` | branch | M1327 | 0 |
 | `rc1/B4-1` | Before its breakout a box continuation's line was drawn at the pole's end, not at its level | `0ac7686b` | branch | M1328 | 0 |
+| `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | branch | M1329 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1036 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1037 |
 | `fixed` | diuji ulang agen lain: beres | 358 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 18 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 140 |
+| `open` | belum diperbaiki | 139 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 11 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 227 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 77 |
 | **Total** | | **1879** |
 
-Dari 140 baris `open`, 73 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 139 baris `open`, 72 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
