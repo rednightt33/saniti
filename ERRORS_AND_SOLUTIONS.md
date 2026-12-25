@@ -5994,8 +5994,6 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   `39ab0f3b` (round `fc71e483` stamps `updated_at` every 60 s, read back), then terminal-publisher `f7a731dd` (cron
   `0,30 0,1,12 * * *` read back, no run at upload). Lasting design: `FUTURE_PLAN.md` PUBLISH-PER-TABLE.
 
-### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed, on dev `840aecde`)
-
 ### M417 — Screener smoke run did not start since 2026-11-08 (a quote in a step name); five steps fail once it runs (2026-11-09; numbered M413 in its branch commit, renumbered at the merge as main had taken M413-M416; the syntax FIXED in `e50d5669`, on the live site; the five steps OPEN)
 
 - **Found by:** EXEC-SCREENER-STOCK-LISTS steps 3-5, running `node tests/smoke/smoke.mjs` on commit 1a28d2ca.
@@ -6022,7 +6020,7 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   Not diagnosed: asked as UD146 (diagnose and fix or retire each step, then whether the suite joins CI). The new check of
   this change (each active-filter icon opens More filters at its group) is a step of its own that passes, not inside P4.
 
-### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed)
+### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed, on dev `840aecde`)
 
 - **Symptom (user screenshot):** during "Loading SSIA" the left side showed EDGE's "» Statistics" and the Terminal's own
   folded Statistics rail next to it.
@@ -23124,7 +23122,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Symptom:** the job `screener-worker` failed on `main` at `e4ccb0a42` (two runs, 03:32 and 03:37 UTC) and again at `4d7a725b8` (04:02 on the branch, 04:17 UTC on `main`): 197 of 198 passed, the one red "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line".
 - **Verified cause:** `79978a4ab` (another session, "a deploy of edge-bff no longer wakes the screener-worker") added three lines near the top of `apps/edge-bff/app/screener.py`; `SCREENER_ONBOARDING.md` lines 690, 718, 720 and 723 cite `:735`, `:666-699`, `:1032` and `:1100-1124` of that file, each now three lines early. The push of `4d7a725b8` (EXEC-TRADE-FLOW-IND) carried that state: this session's pointer check had run before its last merge of `main` and was not run again on the merged result.
 - **General class (KS-29):** a document that cites code by line number goes stale with any edit above the line, in whoever's commit; and a check run before a merge says nothing about the merged tree.
-- **Solution (permanent for these four):** the pointers moved by a diff mapping of the file (`:738`, `:669-702`, `:1035`, `:1103-1127`); the worker's pointer check answers no problem. No code of a service changes. **Not done:** the push to `main` that turns the job green (a push of `main` needs the user's confirmation; no service's watch paths hold the file).
+- **Solution (permanent for these four):** the pointers moved by a diff mapping of the file (`:738`, `:669-702`, `:1035`, `:1103-1127`); the worker's pointer check answers no problem. No code of a service changes. On `main` since `46785067a` (2026-12-25), where the job is green.
 - **Lesson:** the pointer check (`apps/screener-worker/tests/doc-pointers`) is part of the targeted tests after every merge of `main`, not only after this session's own edits.
 
 ### M1142 — Trade Flow Price Gap and Ticket Size Ratio were drawn in the engine's cycle colours, not as the mockup the user had seen (found 2026-12-25 by the user on the beta; fixed in `3acfbb976`, with the colours the user then chose, option B; on the beta since `46785067a`, edge-bff `cbdee185`, 2026-12-25; tested by its author only)

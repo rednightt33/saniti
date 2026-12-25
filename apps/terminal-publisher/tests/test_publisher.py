@@ -264,12 +264,12 @@ class FakeConn:
             groups = {}
             for r in self.trade or []:
                 groups.setdefault((r[0], int(r[1][:4])), []).append(r)
-            return [(t, y, len(g), max(r[1] for r in g), max(r[8] for r in g), str(sum(r[2] + r[3] for r in g))) for (t, y), g in sorted(groups.items())]
+            return [(t, y, len(g), max(r[1] for r in g), max(r[8] for r in g), ','.join(str(sum(r[c] or 0 for r in g)) for c in range(2, 8))) for (t, y), g in sorted(groups.items())]
         if sql == TF.VERIFY_SQL:
             t, lo, hi = params
             g = [r for r in self.trade or [] if r[0] == t and lo <= r[1] <= hi]
             return [(len(g), min((r[1] for r in g), default=None), max((r[1] for r in g), default=None),
-                     float(sum(r[2] + r[3] for r in g)), sum((r[6] or 0) + (r[7] or 0) for r in g))]
+                     *(float(sum(r[c] or 0 for r in g)) for c in range(2, 8)))]
         if sql == TF.XSECTION_DATES_SQL:
             return [(dt.date.fromisoformat(d),) for d in sorted({r[1] for r in self.trade or []}, reverse=True)[:params[0]]]
         if sql == TF.XSECTION_SQL:
@@ -338,8 +338,7 @@ class FakeConn:
         if sql.startswith('SELECT count(*), min(trade_date)'):
             t, lo, hi = params
             r = [x for x in self.brokers if x[0] == t and lo <= x[1] <= hi]
-            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), sum(x[5] + x[6] for x in r),
-                     sum((x[10] or 0) + (x[11] or 0) for x in r))]
+            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), *(float(sum(x[c] or 0 for x in r)) for c in (5, 6, 7, 8, 10, 11)))]
         if 'min(trade_date)' in sql:
             return [(min(r[1] for r in self.brokers),)]
         if 'IDX_Broker_Profile' in sql:

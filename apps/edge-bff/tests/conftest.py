@@ -353,6 +353,15 @@ def image_builds():
 
 
 @pytest.fixture(autouse=True)
+def no_page_warm_up(request, monkeypatch):
+    """The page files' warm-up (app/main.py, WARM_DELAY_S after the start) asks terminal-api by itself: on a slow machine its
+    calls fell among those a test counts, and two access tests failed (ERRORS M1415, A4-F8). It never starts in a test;
+    a test about it sets the wait itself."""
+    from app import pages
+    monkeypatch.setattr(pages, 'WARM_DELAY_S', 1e9)
+
+
+@pytest.fixture(autouse=True)
 def built_pages(request, monkeypatch):
     if not opens_browser(request.node):
         return

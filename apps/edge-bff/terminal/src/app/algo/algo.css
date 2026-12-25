@@ -21,7 +21,7 @@
 .ea-tri{display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--c);justify-self:center}
 /* A4, A6 squares and A7's circle (UD309): the marks' shapes on the chart */
 .ea-sq,.ea-dot{display:inline-block;width:8px;height:8px;background:var(--c);justify-self:center;flex:none}
-.ea-dot{border-radius:50%}
+.ea-dot,.flow-wrap .flow-legend .ea-dot{border-radius:50%}   /* ERRORS M1411 (B5-F15): the legend's square rule for its own marks won over it */
 /* the Members window's list of groups when the tabs do not fit (as the pick's list beside it) */
 .ea-win .ea-grp{height:28px;max-width:100%}
 .ea-act{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);margin-top:6px;padding-top:8px}
@@ -45,6 +45,13 @@
 .ea-leg .ea-x:empty{display:none}
 .ea-mem{font:inherit;font-size:11px;height:22px;border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:0 9px;color:var(--text);white-space:nowrap}
 .ea-mem:hover{background:var(--hover)}
+/* a phone's legend: folded into one row (edgeAlgo.ts S.shut) */
+.ea-fold{display:none;align-items:center;gap:6px;height:22px;padding:0 8px;font:inherit;font-size:11px;font-weight:500;color:var(--text);border:1px solid var(--border);border-radius:6px;background:var(--surface);white-space:nowrap;position:relative}
+.ea-fold::after{content:'';position:absolute;inset:-11px 0}   /* 44 px to a finger */
+.ea-marks{display:inline-flex;align-items:center;gap:4px}
+.ea-fold .chev{width:6px;height:6px;border-right:1.4px solid var(--text-3);border-bottom:1.4px solid var(--text-3);border-radius:0;transform:rotate(45deg) translate(-1px,-1px);background:none}
+.ea-fold[aria-expanded="true"] .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+@media(max-width:640px){.ea-fold{display:inline-flex}.ea-legrow.is-shut .ea-leg{display:none}.ea-legrow{padding-left:0;border-left:0}}
 /* the Members window: the Broker inventory window's controls, table and foot (terminal.css .pw-*) */
 .ea-win .ea-ctl{gap:8px 10px}
 .ea-win .ea-pick{height:28px;max-width:100%}

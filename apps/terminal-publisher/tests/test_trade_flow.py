@@ -8,6 +8,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publisher as pub  # noqa: E402
 import trade_flow as TF  # noqa: E402
@@ -179,3 +181,51 @@ def test_another_mode_keeps_the_date_of_the_run_that_last_published(no_wait, off
     _, conn, bucket = publish()
     publish(conn=conn, bucket=bucket, mode='events')
     assert bucket.get_json('state.json')['trade_flow_through'] == '2026-01-02'
+
+
+# ---- ERRORS M1416, C4-F3 and C4-F4 (the user's go 2026-12-25) ---------------------------------------------------------
+def changed(conn, date, **at):
+    """The table's row of `date` with other columns (by their place), nothing else moved: not its time of writing."""
+    conn.trade = [tuple(at.get(f'c{i}', v) for i, v in enumerate(r)) if r[0] == 'BBCA' and r[1] == date else r for r in conn.trade]
+
+
+@pytest.mark.parametrize('column', range(2, 8))
+def test_a_correction_of_any_column_is_published_although_the_time_of_writing_did_not_move(no_wait, offline, column):
+    _, conn, bucket = publish()
+    before = files(bucket)[0]['files']
+    changed(conn, '2025-12-30', **{f'c{column}': 17.0 if column < 6 else 17})
+    publish(conn=conn, bucket=bucket, mode='daily')
+    after, docs = files(bucket)
+    assert docs['2025'][TF.COLUMNS[column - 1]] == [17] and after['files']['2026']['key'] == before['2026']['key']
+
+
+def test_two_sides_swapped_is_a_change(no_wait, offline):
+    _, conn, bucket = publish()
+    changed(conn, '2025-12-30', c2=400.0, c3=600.0)                  # the sum of both stays 1,000
+    publish(conn=conn, bucket=bucket, mode='daily')
+    assert files(bucket)[1]['2025']['bv'] == [400]
+
+
+def test_a_new_form_of_the_file_is_written_by_the_next_daily_run(no_wait, offline, monkeypatch):
+    _, conn, bucket = publish()
+    monkeypatch.setattr(TF, 'COLUMNS', TF.COLUMNS[:5])
+    assert TF.form() != TF.FORM
+    monkeypatch.setattr(TF, 'FORM', TF.form())
+    publish(conn=conn, bucket=bucket, mode='daily')
+    assert all(d['columns'] == ['d', 'bv', 'sv', 'bl', 'sl'] for d in files(bucket)[1].values())
+
+
+def test_verify_reads_each_column_and_both_directions(no_wait, offline, capsys):
+    _, conn, bucket = publish()
+    whole = list(conn.trade)
+    assert pub.verify(conn, bucket, ['BBCA']) == 0
+    for column in range(2, 8):
+        changed(conn, '2025-12-30', **{f'c{column}': 17.0 if column < 6 else 17})
+        assert pub.verify(conn, bucket, ['BBCA']) == 1, TF.COLUMNS[column - 1]
+        conn.trade = list(whole)
+    changed(conn, '2025-12-30', c2=400.0, c3=600.0)                  # the sides swapped
+    assert pub.verify(conn, bucket, ['BBCA']) == 1
+    conn.trade = [*whole, ('BBCA', '2024-05-02', 1.0, 1.0, 1.0, 1.0, 1, 1, '2026-01-03 10:00:00+00')]
+    capsys.readouterr()
+    assert pub.verify(conn, bucket, ['BBCA']) == 1                   # a year the table holds and no file does
+    assert 'verify_missing_file' in capsys.readouterr().out

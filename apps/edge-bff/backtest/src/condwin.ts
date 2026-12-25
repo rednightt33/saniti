@@ -15,7 +15,7 @@ import { CAT, DATA } from './env.ts';
 import { brokerFieldHtml } from './brokerfield.ts';
 import { S, mkCond } from './state.ts';
 import { cwMap } from './cwmap.ts';
-import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, regShown, switchedOn, withinLimit } from './reg.ts';
+import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, regShown, optionText, switchedOn, withinLimit } from './reg.ts';
 import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
@@ -151,7 +151,7 @@ function fields(c: Card): Field[] {
     return f;
   }
   const t = REG_BY[c.ind], f: Field[] = regShown(t, c).map(p => ({ k: 'p.' + p.k, l: p.l, t: p.t === 'enum' ? 'enum' : p.t === 'boolean' ? 'bool' : 'num',
-    v: c.p[p.k], def: p.d, opt: p.t === 'enum' ? (p.opt || []).map((x: string) => [x, x] as [string, string]) : undefined, min: p.min, max: p.max, step: p.step }));
+    v: c.p[p.k], def: p.d, opt: p.t === 'enum' ? (p.opt || []).map((x: string) => [x, optionText(x)] as [string, string]) : undefined, min: p.min, max: p.max, step: p.step }));
   if (c.rhs.t === 'val') f.push({ k: 'rhs', l: 'Value', t: 'num', v: c.rhs.v, def: null, th: true });
   return f;
 }

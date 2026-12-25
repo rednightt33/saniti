@@ -112,6 +112,11 @@ describe('the trade flow, asked when an indicator reads it (ERRORS M1406, M1401)
       expect(await why(M.loadTradeFlow!()), String(t)).toBe('NotPublished'); const n = asked();
       expect(await why(M.loadTradeFlow!())).toBe('NotPublished'); expect(asked()).toBe(n) }
   });
+  it('a timeframe changed in place asks it no second time; a load of the page does (ERRORS M1406, A5-F2)', async () => {
+    const { M, asked } = await withTrade(['file']); const rows = await M.loadTradeFlow!(); expect(asked()).toBe(1);
+    const W = await liveData('MAPI', 'W' as any, 'yield', true); expect(await W.loadTradeFlow!()).toBe(rows); expect(asked()).toBe(1);
+    const D2 = await liveData('MAPI'); await D2.loadTradeFlow!(); expect(asked()).toBe(2);
+  });
   it('a locked dataset says so', async () => { const { M } = await withTrade(['locked']); expect(await why(M.loadTradeFlow!())).toBe('LockedData') });
 });
 

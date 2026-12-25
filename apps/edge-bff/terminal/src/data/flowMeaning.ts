@@ -32,6 +32,8 @@ export interface MeaningInput {
   /** the reading candle's session date */
   date: string;
   day: (iso: string) => string;
+  /** the first candle of the window, where the window spans far more of the calendar than its candles (thinly traded) */
+  from?: string | null;
   /** an output's value at the reading candle (null: none) */
   value: (k: string) => number | null;
   /** an output's value as the legend writes it */
@@ -126,7 +128,9 @@ export function meaningParas(x: MeaningInput): string[] {
   /* the words every template may use */
   const base: Slots = {
     date, W, N, baseline:p.baseline, recent:p.recent, threshold:p.threshold, sd_len:p.sd_len,
-    period:W === 1 ? `pada ${date}` : `selama ${W} ${word} terakhir (sampai ${date})`, rank_when:W === 1 ? `${word} itu` : 'selama periode itu',
+    /* ERRORS M1413 (C2-F5): a stock with days without a trade has no candle on them, so its last W candles may span months: said
+       with the first of them, only where they span much more than W sessions do (`from`) */
+    period:W === 1 ? `pada ${date}` : x.from ? `selama ${W} ${word} terakhir yang ada transaksinya (${x.day(x.from)} sampai ${date})` : `selama ${W} ${word} terakhir (sampai ${date})`, rank_when:W === 1 ? `${word} itu` : 'selama periode itu',
     board:boardWords(p.boards), investor:investorWords(p), brokers:brokerWords(listP),
     anchor:x.anchor ? x.day(x.anchor) : undefined, last_date:x.lastDate ? x.day(x.lastDate) : undefined,
     start:x.start ? x.day(x.start) : undefined, end:x.end ? x.day(x.end) : undefined,
@@ -261,7 +265,7 @@ export function meaningParas(x: MeaningInput): string[] {
   return finish(out, word);
 }
 /* on a weekly or monthly chart a candle is a week or a month: the words follow it (the dialog's labels do the same) */
-const finish = (out: string[], word: string) => word === 'hari' ? out : out.map(h => h.replace(/\bhari\b/g, word));
+const finish = (out: string[], word: string) => word === 'hari' ? out : out.map(h => h.replace(/\b(hari|sesi)\b/g, word));
 /** the template of the broker scope chosen, or the first one the indicator has */
 function key(scope: string, M: Record<string, string>): string {
   return M[scope] ? scope : M.all ? 'all' : M.topn ? 'topn' : Object.keys(M)[0];

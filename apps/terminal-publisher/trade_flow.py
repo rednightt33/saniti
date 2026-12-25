@@ -9,13 +9,16 @@ whole day) is published in two shapes, both small:
   xsection/tradeflow.<sha>.json.gz              every published stock's newest XSECTION_SESSIONS sessions in one file, for
                                                 the Screener (the window of its broker day files)
 
-A ticker-year is written again when its source stamp (rows, last date, last write, sum of the values) differs from the
-manifest's, as a price year is, so a corrected old date is seen. state.json `trade_flow_through` is the table's newest
+A ticker-year is written again when its source stamp (rows, last date, last write, the sum of every column, the file's form)
+differs from the manifest's, so a corrected old date is seen whichever column it touches, and a new form of the file (its
+columns, units or words: FORM) is written by the next daily run without a change of the table (ERRORS M1416, C4-F3). state.json `trade_flow_through` is the table's newest
 date; terminal-api /state serves it and the workers offer the indicators that need the trade flow only while it is set.
 
 Modes: daily and backfill (the changed years; backfill every year), trade_flow (manual: every year of every stock, or of
 TERMINAL_TICKERS). Before the migration is applied, or while the publisher's login may not read the table, the step logs
 trade_flow_unavailable and publishes nothing (the publisher may be deployed first); an index and a bond have no trade flow."""
+import hashlib
+import json
 
 DATASET = 'trade_flow'
 XSECTION = 'tradeflow'
@@ -30,10 +33,14 @@ THROUGH_SQL = f"SELECT max(trade_date)::text, min(trade_date)::text FROM {TABLE}
 ROWS_SQL = ('SELECT trade_date::text, buy_value::float8, sell_value::float8, buy_lots::float8, sell_lots::float8, buy_freq, sell_freq '
             f"FROM {TABLE} WHERE ticker = %s AND market_board = '{BOARD}' AND trade_date BETWEEN %s AND %s ORDER BY trade_date")
 STAMPS_SQL = ("SELECT ticker, extract(year FROM trade_date)::int, count(*), max(trade_date)::text, "
-              "coalesce(max(ingestion_time)::text, ''), sum(buy_value + sell_value)::text "
+              "coalesce(max(ingestion_time)::text, ''), "
+              "concat_ws(',', sum(buy_value), sum(sell_value), sum(buy_lots), sum(sell_lots), "
+              "coalesce(sum(buy_freq), 0), coalesce(sum(sell_freq), 0), count(buy_freq), count(sell_freq)) "
               f"FROM {TABLE} WHERE market_board = '{BOARD}' GROUP BY 1, 2")
-VERIFY_SQL = ('SELECT count(*), min(trade_date)::text, max(trade_date)::text, coalesce(sum(buy_value + sell_value), 0)::float8, '
-              f"coalesce(sum(coalesce(buy_freq, 0) + coalesce(sell_freq, 0)), 0)::bigint FROM {TABLE} "
+# verify: every column on its own (COLUMNS after the date, in their order), so a file with its sides swapped or other lots is found
+VERIFY_SQL = ('SELECT count(*), min(trade_date)::text, max(trade_date)::text, '
+              + ', '.join(f'coalesce(sum({c}), 0)::float8' for c in ('buy_value', 'sell_value', 'buy_lots', 'sell_lots', 'buy_freq', 'sell_freq'))
+              + f" FROM {TABLE} "
               f"WHERE ticker = %s AND market_board = '{BOARD}' AND trade_date BETWEEN %s AND %s")
 # the Screener's window: the sessions its broker day files hold (publisher.py BROKER_DAY_SESSIONS, given by the caller)
 XSECTION_COLUMNS = ['t', 'd', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
@@ -71,8 +78,14 @@ def doc(schema_version, ticker, year, rows):
             'columns': COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(COLUMNS)}}
 
 
+def sums(doc_):
+    """A year file as VERIFY_SQL gives the table: rows, first and last date, then each column's sum."""
+    d = doc_['d']
+    return (len(d), d[0] if d else None, d[-1] if d else None, *(float(sum(v or 0 for v in doc_[c])) for c in COLUMNS[1:]))
+
+
 def stamp(count_, last, ingested, total):
-    return f'rows={count_};last={last};ing={ingested};sum={total}'
+    return f'form={FORM};rows={count_};last={last};ing={ingested};sum={total}'
 
 
 def xsection_doc(schema_version, rows, as_of, sessions):
@@ -81,3 +94,13 @@ def xsection_doc(schema_version, rows, as_of, sessions):
     return {'schema_version': schema_version, 'dataset': 'xsection', 'name': XSECTION, 'as_of': as_of, 'sessions': sessions,
             'units': {'bv': 'IDR', 'sv': 'IDR', 'bl': 'lots as traded', 'sl': 'lots as traded', 'bf': 'trades', 'sf': 'trades'},
             'columns': XSECTION_COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(XSECTION_COLUMNS)}}
+
+
+def form(schema_version=0):
+    """The files' form as a short text: of both documents without a row (their columns, units and words), read from the
+    functions that write them, so nobody has to remember a version number."""
+    empty = [doc(schema_version, '', 0, []), xsection_doc(schema_version, [], None, 0)]
+    return hashlib.sha256(json.dumps(empty, sort_keys=True).encode()).hexdigest()[:8]
+
+
+FORM = form()
