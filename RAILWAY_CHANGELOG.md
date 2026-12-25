@@ -8,7 +8,7 @@
 - **`main` `f1190e7d0` → `32af64fff`** (fast-forward, 12:19 UTC): **`edge-bff` (the beta) `7aeab20d-6cd0-4434-b61c-0ff5361eb962`** SUCCESS (`/version` `32af64fff` at 12:20 UTC). No other service: the changed files under `apps/` are the Terminal's `app/indicators.ts` and `styles/terminal.css`. Rollback: redeploy `1a6b355c`.
 - **Checks before:** the Terminal's unit suite (2,394 passed), the two look checks, side by side with the agreed mockups (each row's place, size and veil the same).
 - **Read on the beta after it:** the Terminal's script and style of the public build are byte for byte the ones checked. Not read there: the signed-in Terminal (the test session had ended two minutes before; no new sign-in is made for the user).
-- **CI:** on `main`: the images and the Backtest smoke green; Record statuses red (the statuses of the ledger and of ERRORS M1401 to M1419 after two deploys, brought up to date with this record); Backend tests, the look-ahead gate and Generated files still going when this was written, and noted here after their end.
+- **CI:** on `main`, read to its end (12:57 UTC): five of six workflows green; Record statuses red (the statuses of the ledger and of ERRORS M1401 to M1419 after two deploys: documents only), brought up to date with this record, green on the branch, on `main` with its next push.
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND, the fix round of `agents_20261225-tf-r1`: the beta (`edge-bff`), screener-worker and pattern-worker on `f1190e7d0`
