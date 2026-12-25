@@ -363,20 +363,22 @@ and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA
 FL52) and `app/invWindow.ts` (the window's end badges, an inline style: a fill attribute loses to the window's
 `.iw-svg text` rule, ERRORS M890). Checked as drawn: look_check11 FA5 and FA6 (pixels).
 
-**C21. The indicator legend on the price chart: as dense as TradingView's.** The user, 2026-12-25 (UD649, with the Terminal's
-legend beside TradingView's: "Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat
-tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu"; "A"; mockup `mk25`, "Bangun sesuai mockup"). Where a
-pointer hovers (a mouse):
-- the rows of the price chart's legend stand 20 px apart with no gap (they were 24 px with a 6 px gap: nine indicators took
-  270 px); the text keeps its 12 px;
-- the backing lies behind the text only (the name, the values), 62 % white, not across the row, so the candles beside and
-  between the names stay as drawn;
-- a hidden indicator's row is its name and its eye: its values and its switches return when it is shown;
+**C21. The indicator legend on the price chart, and a pane's title.** The user, 2026-12-25 (UD655; mockups `mkfont`), after seeing
+the denser legend of UD649 on the beta ("yang ini terlihat aneh"): "10 px oke", "24 px OK", "Bangun dengan 60%". Where a pointer
+hovers (a mouse):
+- the words and figures of the price chart's legend are 10 px, a row is 20 px tall and stands 24 px from the next;
+- a row lies on its own white veil, 86 %; a hidden indicator's veil is 60 %, so its pale words are readable and the candles
+  behind them stay in sight (as TradingView's). Its figures and switches stay on its row;
 - a row under the pointer shows its buttons and filters at the row's height, so no row moves. Only a row whose filters do
   not fit the legend's width wraps them under it (1152 px with four filters), as before.
-A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, design system rule 14), and a pane's own row
-keeps its 24 px. In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT. Checked as drawn:
-look_check11 "legend (w1440, w1152)".
+A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, design system rule 14).
+
+An indicator's own pane (ERRORS M1149; "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
+tipis"): its title row is as wide as the pane, so the row has no veil: the name, the figures and the row's buttons each have
+their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse. The pane keeps its room for
+the title (its top margin) whatever rebuilds its series: code that sets a pane's margins forgets the measured one with it.
+In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/indicators.ts` `placeRow`. Checked as drawn:
+look_check11 "legend (w1440, w1152)" and "pane title".
 
 **C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
 (UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",

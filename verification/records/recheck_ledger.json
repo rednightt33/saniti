@@ -50118,9 +50118,9 @@
    "errors": [
     "M1143"
    ],
-   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only).",
+   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only). Changed the same day after the user saw it on the beta (UD655): 10 px words, rows 24 px apart, a veil of 86 % across the row, 60 % for a hidden indicator with its figures (\"10 px oke\", \"24 px OK\", \"Bangun dengan 60%\"). Check that one.",
    "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT)",
-   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockup on made-up rows; the phone layout read (unchanged).",
+   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockups on made-up rows (the same figures row by row); a phone's layout read.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
@@ -50129,12 +50129,38 @@
    "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
-    "ef860d8cc"
+    "ef860d8cc",
+    "289e93928"
    ],
    "status": "waiting",
    "from": "fix",
    "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1143; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "errors/M1149",
+   "finding_id": "M1149",
+   "title": "A pale box over the bars of an indicator's own pane",
+   "errors": [
+    "M1149"
+   ],
+   "finding": "The user, 2026-12-25, on Trade Flow · Net Ratio: \"ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis\", \"tebal\", \"sampai ke kanan\". Check: stretch the axis of a pane with bars until they rise into its title row: they keep their colour beside the words, at 1440 px, in a narrow chart and on a phone; change Plot to Line and back to Histogram (a flow indicator) and change a registry indicator's settings: the bars start under the title as before; hover the row: its buttons are readable over the bars.",
+   "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT); app/indicators.ts (topMargin)",
+   "author_test": "By its author only: look_check11 \"pane title\"; side by side with the agreed mockup; the Terminal's unit suite (2,394).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "289e93928"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1149; CHART_INTERACTIONS.md C21"
   },
   {
    "key": "feature/UD651-add-broker",
