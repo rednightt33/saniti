@@ -3000,12 +3000,34 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
     iconOnly ? !m.words && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 : m.words, m);
   await ctx.close();
 }
-/* EXEC-LEGEND-COMPACT (UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
+/* ERRORS M1149 (the user 2026-12-25: "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis") */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('pane veil ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('pv')) { sessionStorage.setItem('pv', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify(['FL10', 'macd', 'rsi'].map(def => ({ def, params:{} })))) } });
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const V = R.paneVeil = {}, row = '.ind-row.in-pane[data-def="FL10"]';
+  V.rows = await p.evaluate(() => [...document.querySelectorAll('.ind-row.in-pane')].map(r => { const bg = e => getComputedStyle(e).backgroundColor.replace(/\s/g, ''), v = r.querySelector(':scope > b'), k = r.querySelector('.ind-k');
+    return { def:r.dataset.def, row:bg(r), name:bg(k), fig:v && v.textContent.trim() ? bg(v) : 'none', size:getComputedStyle(k).fontSize, wide:Math.round(r.offsetWidth), words:Math.round((v || k).getBoundingClientRect().right - r.getBoundingClientRect().left) } }));
+  const level = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('.ind-row')].filter(r => r.offsetWidth).map(r => { const ink = e => { const t = document.createTreeWalker(e, 4); let n; while ((n = t.nextNode()) && !n.data.trim()); if (!n) return null; const g = document.createRange(); g.selectNodeContents(n); const q = g.getClientRects()[0]; return q ? q.top + q.height / 2 : null };
+    const a = ink(r.querySelector('.ind-k')), v = r.querySelector(':scope > b'), c = v && ink(v); return a === null || c === null || c === undefined ? 0 : Math.abs(a - c) })));
+  V.level = [await level()]; await p.setViewportSize({ width:960, height:760 }); await p.waitForTimeout(1200); V.level.push(await level()); await p.setViewportSize({ width:1440, height:900 }); await p.waitForTimeout(1200);
+  /* the pane's drawing without its row, the pointer away from it */
+  const drawn = async () => { await p.mouse.move(700, 120); const t = await p.addStyleTag({ content:'.ind-row.in-pane,.ind-move{visibility:hidden!important}' }); await p.waitForTimeout(900);
+    const q = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width - 90, height:60 } }, row), png = (await p.screenshot({ clip:q })).toString('base64'); await t.evaluate(e => e.remove()); return png };
+  const plot = async v => { await p.hover(`${row} .ind-k`); await p.click(`${row} > [data-act="cfg"]`); await p.waitForTimeout(500);
+    V.set = await p.evaluate(v => { const q = [...document.querySelectorAll('select')].find(x => x.offsetWidth && /Histogram/.test(x.textContent)); const o = q && [...q.options].find(o => o.textContent.trim() === v); if (!o) return false; q.value = o.value; q.dispatchEvent(new Event('input', { bubbles:true })); q.dispatchEvent(new Event('change', { bubbles:true })); return true }, v);
+    await p.locator('[role="dialog"] button:text-is("Ok")').click(); await p.waitForTimeout(900) };
+  const d0 = await drawn(); await plot('Line'); const d1 = await drawn(); await plot('Histogram'); const d2 = await drawn(); V.line = d1 !== d0; V.same = d2 === d0;
+  check('pane title: no veil across the row, one behind the name and the figures only, 10 px, both on one line (1440 and 960 px); a plot changed to Line and back to Histogram is drawn as before (its room for the title kept)',
+    V.rows.length === 3 && V.rows.every(x => x.row === 'rgba(0,0,0,0)' && x.name === 'rgba(255,255,255,0.86)' && ['none', 'rgba(255,255,255,0.86)'].includes(x.fig) && x.size === '10px' && x.words < x.wide / 2) && V.level.every(d => d <= 1) && V.set && V.line && V.same, V);
+  await ctx.close() }
+/* EXEC-LEGEND-COMPACT (UD655, in place of UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
    terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a
    mouse, at 1440 and 1152 px:
-   - the price chart's legend rows stand 20 px apart, none taller; a hidden indicator's row shows its name and its eye only; a row
-     under the pointer keeps every row where it was (its filters and buttons are as tall as the row), unless its filters do not
-     fit one line and wrap under it as they did before; the backing lies behind the text, not across the row;
+   - the price chart's legend rows stand 24 px apart, 20 px tall, their words 10 px, on a veil 86 % opaque, a hidden indicator's
+     60 % ("10 px oke", "24 px OK", "Bangun dengan 60%"); a row under the pointer keeps every row where it was (its filters and
+     buttons are as tall as the row), unless its filters do not fit one line and wrap under it as they did before;
+   - a pane's title row has no veil of its own, its name and figures have (ERRORS M1149: the bars under the row's empty right part
+     were pale), and a plot changed in the settings and back leaves the pane drawn as it was (its room for the title was lost);
    - Broker Inventory's and Loaders' rows have Add broker as their last button before Remove, in the row's middle; it opens the list
      under it, inside the window, with the indicator's brokers ticked; a tick adds the broker, the list stays open, Escape closes it
      and gives the focus back;
@@ -3022,17 +3044,16 @@ for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width
   await p.mouse.move(vp.width / 2, vp.height / 2); await p.waitForTimeout(400);
   const rows = () => p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row')].filter(r => r.offsetWidth).map(r => { const q = r.getBoundingClientRect(); return [+q.top.toFixed(1), +q.height.toFixed(1)] }));
   const r0 = G.rows = await rows();
-  G.off = await p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row.off')].map(r => [...r.children].filter(c => c.getBoundingClientRect().width > 0).map(c => c.className.split(' ')[0]).join('+')));
-  G.backing = await p.evaluate(() => { const r = document.querySelector('.chart-legend > .ind-row[data-def="FL52"]'), k = r.querySelector('.ind-k');
-    return { row:getComputedStyle(r).backgroundColor, name:getComputedStyle(k).backgroundColor } });
+  G.look = await p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row')].filter(r => r.offsetWidth).map(r => { const v = r.querySelector(':scope > b');
+    return { off:r.classList.contains('off'), veil:getComputedStyle(r).backgroundColor, name:getComputedStyle(r.querySelector('.ind-k')).fontSize, fig:v && v.textContent.trim() ? getComputedStyle(v).fontSize + (v.offsetWidth ? '' : ' not shown') : '10px' } }));
   G.moved = {};
   for (const d of ['FL52', 'FL51', 'FL17', 'bollinger']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(350); const r1 = await rows();
     /* a row whose filters do not fit the legend's width wraps them under it, as before the change (1152 px, four filters): only then may a row move */
     const wrapped = await p.evaluate(d => { const f = document.querySelector(`.ind-row[data-def="${d}"] .ind-flt`); return !!f && f.getBoundingClientRect().height > 30 }, d);
     G.moved[d] = !wrapped && (r1.length !== r0.length || r1.some((q, i) => Math.abs(q[0] - r0[i][0]) > 0.5 || q[1] > 20.5)); if (wrapped) (G.wrapped ||= []).push(d) }
-  check(`legend (${nm}): rows 20 px apart and none taller; a hidden indicator's row is its name and its eye; a row under the pointer moves no row; the backing is behind the text only`,
-    r0.length >= 5 && r0.every((q, i) => q[1] <= 20.5 && (!i || Math.abs(q[0] - r0[i - 1][0] - 20) <= 0.5)) && G.off.length === 2 && G.off.every(x => x === 'ind-k+ind-eye')
-      && /rgba\(0, 0, 0, 0\)|transparent/.test(G.backing.row) && /rgba\(255, 255, 255, 0\.6/.test(G.backing.name) && Object.values(G.moved).every(v => !v), G);
+  check(`legend (${nm}): rows 24 px apart and 20 px tall, words and figures 10 px, the veil 86 % and a hidden indicator's 60 %, its figures shown; a row under the pointer moves no row`,
+    r0.length >= 5 && r0.every((q, i) => q[1] <= 20.5 && (!i || Math.abs(q[0] - r0[i - 1][0] - 24) <= 0.5)) && G.look.filter(x => x.off).length === 2
+      && G.look.every(x => x.name === '10px' && x.fig === '10px' && x.veil.replace(/\s/g, '') === (x.off ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.86)')) && Object.values(G.moved).every(v => !v), G);
   /* the row's Add broker */
   const A = G.add = {};
   for (const d of ['FL52', 'FL51']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(300);
