@@ -28759,6 +28759,12 @@ Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
 diterima `telegram-monitor` (`POST /notify` 200, 00:19:10 UTC). Jalan kedua 00:50:59 UTC berhenti benar di `daily_done_before`. Pembersih cache jalan
 di kedua jalan: memori Postgres-Assets memuncak di batas 2,0 GB selama cron, lalu 0,21-0,23 GB. Worker live 0,19 GB, Redis-Assets 0,07 GB.
 
+**Cek harian terjadwal pertama worker live (2026-12-25 01:20:11 UTC, hari 1 dari 3; dibaca dari log).** Hari 2026-12-24: 200.468 candle tutup di Redis
+dibanding database untuk 486 koin, enam timeframe: 0 beda harga, 0 hilang di Redis, 0 hilang di database, 0 belum tutup; 29 beda volume saja (dicatat di
+log, TradingView merevisi volume). `told=False`: tidak ada pesan Telegram, seperti rancangan untuk hari bersih (`telegram-monitor` tanpa baris log di
+01:15-01:27 UTC). Worker: 10 dari 10 sambungan terbuka, 486 dari 486 koin siap, `dropped` 0, `refused` 0, `asked_again` 0, `reconnects` 3 sejak mulai,
+memori 140 MB sesudah cek (107 MB sebelumnya).
+
 ### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
 
 Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
