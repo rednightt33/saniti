@@ -1688,7 +1688,9 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     2026-12-25: garis besar rencana dikirim ke user (pertanyaannya: "Kalau yang ini kira-kira plan-nya apa? Berarti semua data akan dihitung in advance dulu kan setiap kali ada perubahan data
     atau data baru masuk?"), belum disetujui: (0) uji di Railway: banyak user, 1 broker pilihan, memori; (1) tugas hitung: 159 indikator dengan rumus Terminal ke satu file, dihitung ulang penuh
     setiap terbitan baru, file lama tetap dipakai bila gagal; (2) server kecil: tiga jenis filter (angka, garis, sinyal), Radar, batas per user; (3) halaman di template opsi B, beta untuk admin;
-    (4) angka dicocokkan dengan Screener lama; (5) live sesudah go user, lalu worker lama dimatikan bila tidak ada pembaca lain. Terbuka: tiga jenis filter belum dijawab user.
+    (4) angka dicocokkan dengan Screener lama; (5) live sesudah go user, lalu worker lama dimatikan bila tidak ada pembaca lain. Tiga jenis filter (angka, garis, sinyal) dijelaskan
+    ulang; user menjawab "ok" untuk menambah perubahan 5 / 10 hari ("terutama untuk Flow") dan "ok" untuk menunda perbandingan dengan kebiasaan saham itu sendiri, lalu meminta Excel diperbarui:
+    `Daftar_Screener_Baru_v2.xlsx` dikirim 2026-12-25 (158 indikator, FL01 tidak dimasukkan). Terbuka: apakah "indikator menembus angka" (RSI naik menembus 30) masuk ke jenis Angka.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
