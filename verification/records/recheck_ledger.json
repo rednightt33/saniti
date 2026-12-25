@@ -50010,6 +50010,54 @@
     "693c8a822"
    ],
    "evidence": "PAGE_LOAD_ARCHITECTURE.md section 3a; PAGE_PERFORMANCE.md section 5; EXEC.md register UD647, UD648"
+  },
+  {
+   "key": "errors/M1127",
+   "finding_id": "M1127",
+   "title": "The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures",
+   "errors": [
+    "M1127"
+   ],
+   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only).",
+   "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT)",
+   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockup on made-up rows; the phone layout read (unchanged).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "ef860d8cc"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD650)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1127; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "feature/UD650-add-broker",
+   "finding_id": "UD650",
+   "title": "Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart",
+   "errors": [],
+   "finding": "Check on the deployed Terminal, at laptop widths and on a phone: the plus in the legend rows of Broker Inventory · Price Chart and Loaders (the last button before Remove) and the Add broker button in the foot of each box open the same list, inside the window, with the indicator's brokers ticked; a tick adds the broker and the list stays open, a tick taken away removes it, Enter adds the first match, Escape closes it; each is one undo step. Broker Inventory: the added broker has no A and Auto-pick does not take it off when the view moves; a list of 10 shuts the others; an empty list shows the button. Loaders: the added broker's figures equal what it shows when it is in the Top N (compare with a larger Top N), its cost line shows while Cost lines is on, it survives a reload, a layout save and a ticker change, its x removes it, a sixth is refused, a broker already in the Top N is not listed twice. A plain click in Top brokers and Broker summary: highlight when the chart already draws the broker (both lines when split), add when not, nothing on the chart when it has no Broker Inventory. Sorting the boxes leaves the button out. The Screener and the Backtest answer as before (calc/flow.ts unchanged).",
+   "fix_note": "terminal/src/ui/brokerAdd.ts, app/indicators.ts (addBrokerOf, Ind.brokerPicked), app/flowIndicators.ts (addBroker, extraOf, withExtraRows), data/invPick.ts (holdsBroker, tickBroker)",
+   "author_test": "By its author only: tests/app/add_broker.test.ts (14), the Terminal's unit suite (2,280 passed), look_check11 \"Add broker in the legend row\" and \"Add broker in the boxes\" at 1440 and 1152 px, the flows run on the page with made-up rows (add, remove, undo, reload, the phone), side by side with the mockup. Not seen on a deployed site.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "ef860d8cc"
+   ],
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD650)",
+   "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD650"
   }
  ]
 }
