@@ -1171,7 +1171,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1328 | Chart patterns: a box continuation's line drawn at the pole's end before its breakout, not at its level; the galleries drew the same (found by re-check rc1, 2026-12-25; the galleries open) | KS-21, KS-23 |
 | M1329 | Chart patterns: at the hand-over a breakout can be lost, a top can give two signals, one move several open boxes (found by re-check rc1, 2026-12-25; fixed on the session branch) | KS-24 |
 | M1330 | Chart patterns: decisions of the user built for one continuation reading only, or switched off (found by re-check rc1, 2026-12-25; open) | KS-24, KS-31 |
-| M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; open) | KS-19, KS-31 |
+| M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; the two that moved a limit fixed with the user's new answers) | KS-19, KS-31 |
 | M1332 | Chart patterns: the limits script can stop itself, its guards have weak tests, the internal chance table was stale (found by re-check rc1, 2026-12-25; partly open) | KS-22, KS-20, KS-29 |
 | M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; open) | KS-38, KS-11 |
 | M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; open) | KS-29, KS-18 |

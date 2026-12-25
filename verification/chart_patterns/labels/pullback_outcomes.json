@@ -1,140 +1,140 @@
 {
  "about": "How a continuation shown inside its pause ended, counted once per pole and band (EXEC-CHART-PATTERNS CP180, CP183). band k: the last close is k x step to (k + 1) x step pole heights below the pole's end (the last band holds everything from there on). train: bars before each dataset's test_from; test: the poles that start from it on (the check out of sample; it sets nothing). Counts only: no stock, date or price. Written by verification/chart_patterns/pullback_outcome_counts.py; calibration.ts WAVE_CHANCE is derived from train by scripts/chart_pattern_limits.py.",
- "engine": "e9469772",
+ "engine": "1b183211",
  "strict_min_reach": 0.472,
  "step": 0.1,
  "train": {
   "poles_by_set": {
-   "binance_15m_40": 64122,
+   "binance_15m_40": 64121,
    "binance_1h_40": 30257,
    "binance_30m_40": 45982,
    "binance_4h_40": 12821,
-   "idx_1d_300": 17265,
-   "idx_1h_300": 35602,
-   "idx_4h_300": 26305
+   "idx_1d_300": 17258,
+   "idx_1h_300": 35596,
+   "idx_4h_300": 26303
   },
   "counts": {
    "crypto": [
     {
-     "shown": 50145,
-     "went_on": 42704,
-     "undone": 6380,
-     "too_long": 1061
+     "shown": 48103,
+     "went_on": 40861,
+     "undone": 6206,
+     "too_long": 1036
     },
     {
-     "shown": 71575,
-     "went_on": 54662,
-     "undone": 14552,
-     "too_long": 2361
+     "shown": 69781,
+     "went_on": 53191,
+     "undone": 14273,
+     "too_long": 2317
     },
     {
-     "shown": 83326,
-     "went_on": 55787,
-     "undone": 24215,
-     "too_long": 3324
+     "shown": 81972,
+     "went_on": 54764,
+     "undone": 23934,
+     "too_long": 3274
     },
     {
-     "shown": 85048,
-     "went_on": 49233,
-     "undone": 32147,
-     "too_long": 3668
+     "shown": 83852,
+     "went_on": 48408,
+     "undone": 31802,
+     "too_long": 3642
     },
     {
-     "shown": 78893,
-     "went_on": 38416,
-     "undone": 37004,
-     "too_long": 3473
+     "shown": 77632,
+     "went_on": 37705,
+     "undone": 36481,
+     "too_long": 3446
     },
     {
-     "shown": 65477,
-     "went_on": 25558,
-     "undone": 37022,
-     "too_long": 2897
+     "shown": 64274,
+     "went_on": 25009,
+     "undone": 36386,
+     "too_long": 2879
     },
     {
-     "shown": 52264,
-     "went_on": 15500,
-     "undone": 34587,
-     "too_long": 2177
+     "shown": 51192,
+     "went_on": 15158,
+     "undone": 33866,
+     "too_long": 2168
     },
     {
-     "shown": 41093,
-     "went_on": 8601,
-     "undone": 30950,
-     "too_long": 1542
+     "shown": 40329,
+     "went_on": 8411,
+     "undone": 30374,
+     "too_long": 1544
     },
     {
-     "shown": 30358,
-     "went_on": 3840,
-     "undone": 25540,
+     "shown": 29859,
+     "went_on": 3778,
+     "undone": 25103,
      "too_long": 978
     },
     {
-     "shown": 14921,
-     "went_on": 758,
-     "undone": 13821,
-     "too_long": 342
+     "shown": 14750,
+     "went_on": 750,
+     "undone": 13657,
+     "too_long": 343
     }
    ],
    "stock": [
     {
-     "shown": 27252,
-     "went_on": 22367,
-     "undone": 4128,
-     "too_long": 757
+     "shown": 26248,
+     "went_on": 21497,
+     "undone": 4015,
+     "too_long": 736
     },
     {
-     "shown": 34538,
-     "went_on": 24993,
-     "undone": 8175,
-     "too_long": 1370
+     "shown": 33671,
+     "went_on": 24293,
+     "undone": 8026,
+     "too_long": 1352
     },
     {
-     "shown": 39570,
-     "went_on": 24925,
-     "undone": 12937,
-     "too_long": 1708
+     "shown": 38884,
+     "went_on": 24445,
+     "undone": 12765,
+     "too_long": 1674
     },
     {
-     "shown": 37328,
-     "went_on": 20170,
-     "undone": 15369,
-     "too_long": 1789
+     "shown": 36659,
+     "went_on": 19758,
+     "undone": 15139,
+     "too_long": 1762
     },
     {
-     "shown": 35739,
-     "went_on": 16505,
-     "undone": 17534,
-     "too_long": 1700
+     "shown": 35101,
+     "went_on": 16183,
+     "undone": 17235,
+     "too_long": 1683
     },
     {
-     "shown": 32054,
-     "went_on": 11981,
-     "undone": 18573,
-     "too_long": 1500
+     "shown": 31524,
+     "went_on": 11750,
+     "undone": 18280,
+     "too_long": 1494
     },
     {
-     "shown": 24423,
-     "went_on": 6901,
-     "undone": 16315,
-     "too_long": 1207
+     "shown": 23978,
+     "went_on": 6748,
+     "undone": 16026,
+     "too_long": 1204
     },
     {
-     "shown": 19050,
-     "went_on": 3879,
-     "undone": 14265,
-     "too_long": 906
+     "shown": 18774,
+     "went_on": 3799,
+     "undone": 14072,
+     "too_long": 903
     },
     {
-     "shown": 14913,
-     "went_on": 1902,
-     "undone": 12411,
-     "too_long": 600
+     "shown": 14743,
+     "went_on": 1878,
+     "undone": 12264,
+     "too_long": 601
     },
     {
-     "shown": 7007,
-     "went_on": 436,
-     "undone": 6345,
+     "shown": 6976,
+     "went_on": 437,
+     "undone": 6313,
      "too_long": 226
     }
    ]
@@ -142,71 +142,71 @@
  },
  "test": {
   "poles_by_set": {
-   "idx_1d_300": 6300,
-   "idx_1h_300": 40942,
-   "idx_4h_300": 12855
+   "idx_1d_300": 6299,
+   "idx_1h_300": 40931,
+   "idx_4h_300": 12851
   },
   "counts": {
    "stock": [
     {
-     "shown": 20230,
-     "went_on": 16486,
-     "undone": 3176,
+     "shown": 19579,
+     "went_on": 15900,
+     "undone": 3111,
      "too_long": 568
     },
     {
-     "shown": 25435,
-     "went_on": 18266,
-     "undone": 6143,
-     "too_long": 1026
+     "shown": 24846,
+     "went_on": 17799,
+     "undone": 6045,
+     "too_long": 1002
     },
     {
-     "shown": 28936,
-     "went_on": 18009,
-     "undone": 9659,
-     "too_long": 1268
+     "shown": 28438,
+     "went_on": 17662,
+     "undone": 9536,
+     "too_long": 1240
     },
     {
-     "shown": 27559,
-     "went_on": 14643,
-     "undone": 11595,
-     "too_long": 1321
+     "shown": 27093,
+     "went_on": 14360,
+     "undone": 11426,
+     "too_long": 1307
     },
     {
-     "shown": 26587,
-     "went_on": 12016,
-     "undone": 13273,
-     "too_long": 1298
+     "shown": 26136,
+     "went_on": 11792,
+     "undone": 13048,
+     "too_long": 1296
     },
     {
-     "shown": 24104,
-     "went_on": 8724,
-     "undone": 14207,
-     "too_long": 1173
+     "shown": 23708,
+     "went_on": 8586,
+     "undone": 13950,
+     "too_long": 1172
     },
     {
-     "shown": 18266,
-     "went_on": 4969,
-     "undone": 12354,
-     "too_long": 943
+     "shown": 18021,
+     "went_on": 4893,
+     "undone": 12183,
+     "too_long": 945
     },
     {
-     "shown": 14361,
-     "went_on": 2733,
-     "undone": 10905,
-     "too_long": 723
+     "shown": 14184,
+     "went_on": 2693,
+     "undone": 10765,
+     "too_long": 726
     },
     {
-     "shown": 10770,
-     "went_on": 1295,
-     "undone": 9029,
+     "shown": 10669,
+     "went_on": 1284,
+     "undone": 8939,
      "too_long": 446
     },
     {
-     "shown": 4807,
+     "shown": 4781,
      "went_on": 262,
-     "undone": 4394,
-     "too_long": 151
+     "undone": 4369,
+     "too_long": 150
     }
    ]
   }
