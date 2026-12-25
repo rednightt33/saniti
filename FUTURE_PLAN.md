@@ -1691,7 +1691,8 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     (4) angka dicocokkan dengan Screener lama; (5) live sesudah go user, lalu worker lama dimatikan bila tidak ada pembaca lain. Tiga jenis filter (angka, garis, sinyal) dijelaskan
     ulang; user menjawab "ok" untuk menambah perubahan 5 / 10 hari ("terutama untuk Flow") dan "ok" untuk menunda perbandingan dengan kebiasaan saham itu sendiri, lalu meminta Excel diperbarui:
     `Daftar_Screener_Baru_v2.xlsx` dikirim 2026-12-25 (158 indikator, FL01 tidak dimasukkan). User 2026-12-25: "Crosses boleh" (Crosses above / below angka masuk ke jenis
-    Angka). Terbuka: N pada "dalam N hari terakhir" diketik 1-20 atau dari daftar.
+    Angka). N pada "dalam N hari terakhir" diketik user, 1-20 ("Ya, boleh diketik", 2026-12-25).
+    `Daftar_Screener_Baru_v3.xlsx` dikirim 2026-12-25 (158 indikator; 114 Angka, 79 di antaranya Crosses; 43 Garis; 50 Sinyal; perkiraan tabel 423 MB, 131 MB tanpa Crosses untuk 1 broker pilihan).
     Alur data yang dibaca 2026-12-25 (Monitoring_Price_ALL, terminal_publish_signal, Monitoring_Stockbit_Update, log terminal-publisher dan screener-worker; WIB): harga dimuat 17:01-17:06,
     terbit 17:12-17:24 (15-23 Desember), koreksi pagi 06:00 terbit sekitar 06:10-06:15; broker hanya masuk sesudah putaran Stockbit manual (24 Desember 13:06-15:24 untuk enam hari, terbit 15:50; putaran
     satu hari sekitar satu jam), jadi tertinggal 6 sesi pada 23 Desember; screener-worker baru membaca terbitan saat ada yang memakainya, 19-157 detik. File lama dihapus 10 menit sesudah terbit.
