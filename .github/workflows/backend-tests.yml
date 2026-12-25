@@ -660,6 +660,23 @@ jobs:
           node-version: "22"
       - run: npm test
 
+  # EXEC-SCREENER-SIMPLE stages 1 and 2: the new Screener's service: its table against the current Screener's own engine on
+  # 600 conditions drawn from the whole catalog, its shortcuts against the plain formulas, a round end to end, the DuckDB
+  # file, a broken publication, the refusals (apps/screener-table/README.md "Tests"). Invented market, no database, no secrets.
+  screener-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/screener-table
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
   # ERRORS M603 (EXEC-RAILWAY-CLI-SCOPE, UD143): every Railway CLI call of the repository names the project itself (Python
   # through scripts/railway_cli.py, shell and JavaScript with -p), so a script works in a session with no folder linked
   # by `railway link`; the helper is checked with a stand-in CLI. ERRORS M605: the scripts that edit .railway/railway.ts

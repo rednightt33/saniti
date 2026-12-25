@@ -21,7 +21,7 @@ const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../ca
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
 class Answered extends Error { readonly status: number; readonly body: Record<string, unknown>; readonly retryS?: number; constructor(status: number, body: Record<string, unknown>, retryS?: number) { super(String(body.message)); this.status = status; this.body = body; this.retryS = retryS } }
 
-export function createService(cfg: Config, o: { poll?: boolean; execArgv?: string[]; fetch?: typeof fetch } = {}): Service {
+export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number; execArgv?: string[]; fetch?: typeof fetch } = {}): Service {
   let S: Screener | null = null, job: ChildProcess | null = null, seen = '', failures = 0, retryAt = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
   const open = () => { const c = readCurrent(cfg.dir); if (!c) return; published = c.published_at; if (S?.table.file.id === c.id) return; try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; S = next; old?.table.close(); log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }) } catch (e) { log('error', 'TABLE_UNREADABLE', errorFields(e, true)) } };
@@ -31,10 +31,10 @@ export function createService(cfg: Config, o: { poll?: boolean; execArgv?: strin
   async function look(): Promise<void> {
     if (job || closed) return; let at: string; try { at = (await api.state()).finished_at } catch (e) { log('warn', 'state_unavailable', errorFields(e)); return }
     if (job || closed || (at === seen && !failures) || (at === seen && Date.now() < retryAt)) return; calculating = true;
-    const p = job = fork(path.join(import.meta.dirname, 'job.ts'), [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-old-space-size')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
+    const p = job = fork(new URL('./job.ts', import.meta.url), failures >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-old-space-size')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
     let done = false; await new Promise<void>(end => {
       p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { done = true; seen = at; failures = 0; calculating = false; last = null; open() } else if (m.type === 'failed') last = m.message });
-      p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { seen = at; failures++; const wait = 60_000 * 2 ** Math.min(failures - 1, 4); retryAt = Date.now() + wait; log('error', 'ROUND_FAILED', { code, failures, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
+      p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { failures = at === seen ? failures + 1 : 1; seen = at; const wait = (o.waitMs ?? 60_000) * 2 ** Math.min(failures - 1, 4); retryAt = Date.now() + wait; log('error', 'ROUND_FAILED', { code, failures, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
     });
   }
   const timer = o.poll === false ? null : setInterval(() => void look(), cfg.pollS * 1000); if (timer) void look();

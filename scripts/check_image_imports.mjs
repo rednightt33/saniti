@@ -33,7 +33,9 @@ export function imageOf(dockerfile) {
 }
 
 const SPEC = [/(?:^|\n)\s*import\s+(?!type\b)[^'"`;]*?from\s*['"]([^'"]+)['"]/g, /(?:^|\n)\s*export\s+(?!type\b)[^'"`;]*?from\s*['"]([^'"]+)['"]/g,
-  /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g, /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g];
+  /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g, /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
+  // a module started as a thread or a process of its own (new Worker, fork): new URL('./x.ts', import.meta.url)
+  /\bnew URL\(\s*['"](\.\.?\/[^'"]+\.m?[jt]s)['"]\s*,\s*import\.meta\.url\s*\)/g];
 /** the relative modules a file loads at run time (type-only imports are erased by the type stripping and do not load) */
 export function importsOf(text) {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

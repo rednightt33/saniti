@@ -1,0 +1,33 @@
+# The new Screener's service (apps/screener-table/README.md): Node 22 with type stripping. Build context: the repository root:
+#   docker build -f apps/screener-table/Dockerfile -t screener-table .
+# The image keeps the repository's layout under /app: the formulas, the current Screener's modules and the two workers'
+# clients are imported by relative path, never copied into this service. One npm package: DuckDB, read by the job alone.
+# scripts/tests/test_image_imports.py fails when a module the service, its job or its threads load is not copied here.
+FROM node:22-slim
+
+ENV NODE_ENV=production
+# glibc keeps what the calculation's threads freed unless its arenas are few (apps/broker-pnl-worker/README.md "Measured")
+ENV MALLOC_ARENA_MAX=2
+WORKDIR /app
+COPY apps/screener-table/package.json apps/screener-table/package-lock.json ./apps/screener-table/
+RUN cd apps/screener-table && npm ci --omit=dev --no-audit --no-fund
+COPY apps/screener-table/catalog.json ./apps/screener-table/catalog.json
+COPY apps/screener-table/src ./apps/screener-table/src
+COPY apps/screener-worker/src ./apps/screener-worker/src
+COPY apps/broker-pnl-worker/src/api.ts ./apps/broker-pnl-worker/src/api.ts
+COPY apps/backtest-worker/src/terminal.ts ./apps/backtest-worker/src/terminal.ts
+COPY apps/backtest-worker/loader ./apps/backtest-worker/loader
+COPY apps/backtest-worker/scripts/build-registry.mjs ./apps/backtest-worker/scripts/build-registry.mjs
+COPY apps/edge-bff/screener/src/core ./apps/edge-bff/screener/src/core
+COPY apps/edge-bff/backtest/src/core ./apps/edge-bff/backtest/src/core
+COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
+COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
+COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
+COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
+COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
+COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
+
+WORKDIR /app/apps/screener-table
+# root, unlike the other workers: the table is on a Railway volume, which is mounted as root's
+EXPOSE 8080
+CMD ["node", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]

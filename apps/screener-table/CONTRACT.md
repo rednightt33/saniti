@@ -1,0 +1,47 @@
+# What the new Screener's service answers (EXEC-SCREENER-SIMPLE stage 2)
+
+Caller: edge-bff only, on the private network. Every `/v1` call sends `x-screener-table-key`; `x-screener-table-owner`
+(16 characters of 0-9 a-f, the owner's tag) gives each person a budget of their own. Who may use the Screener and its
+beta indicators is decided by edge-bff before it asks; this service knows no accounts.
+
+| Route | Answer |
+|---|---|
+| `GET /health` | `{ok, table, published_at, calculating, failures, last_error, rss_mb}`, no key |
+| `GET /ready` | 200 once a table is open, else 503, no key |
+| `GET /v1/meta?liquid=0\|1` | dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
+| `POST /v1/screen` | an *ask* → `{rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short |
+| `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
+| `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
+| `GET /v1/find?q=` | up to 8 `[ticker, name]` |
+| `GET /v1/ai` | the DuckDB file: `{file, bytes, path, table}` |
+| `GET`, `HEAD /v1/ai/<file>` | the file, whole or a part (`Range`) |
+
+**An ask.** `{logic: "all" | "any" | "some", need, conds: [...], uni: {...}}`. A condition:
+
+| Field | Meaning |
+|---|---|
+| `id` | its own name in the request |
+| `i`, `f` | an indicator and one of its filters, as `catalog.json` names them |
+| `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below); line: `ab` `be` `xu` `xd`; signal: `in` |
+| `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
+| `n` | for a crossing or a signal: within the last `n` trading days, 1 (today) to 20 |
+| `sh` | 0 the value, 5 or 10 its change over that many days |
+| `p` | the settings: the place of each choice, from 0; one left out is the catalog's default |
+| `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
+
+`uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
+those stocks out), `radar` {list: level}, `liquid`.
+
+**A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
+the second), `ago` (trading days since the crossing or the signal), `na: 1` when the stock has no figure.
+
+Rules:
+1. One bar per stock: its last one on or before the publication's price date; a Flow figure is read at the stock's last
+   day with broker data, as the current Screener does.
+2. A signal counts while its state is on, or on the day it happened, whichever is nearer.
+3. Figures are kept in single precision (seven digits); a typed number is compared in it too. A figure equal to the limit in
+   its first six digits may fall on the other side than in the Terminal's own arithmetic.
+4. A table is replaced whole. A question is answered from one table, never from two.
+5. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
+   wrong and what to send. Others: 401 `key_rejected`, 404 `not_found`, 413 `too_large`, 429 `too_many` and 503 `not_ready`
+   (both with `retry-after`).

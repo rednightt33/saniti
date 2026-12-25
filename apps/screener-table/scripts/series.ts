@@ -1,4 +1,4 @@
-/* Writes src/series.json (build-series.mjs): every figure the table holds, as the current Screener's own tests, from catalog.json.
+/* Writes src/series.json (run by build-series.mjs): every figure the table holds, as the current Screener's own tests, from catalog.json.
    One series per indicator, filter and setting; a setting "One broker" makes a series that calc.ts computes for each
    broker of a stock. The tests come from the Screener page's card builder, so the new Screener asks what the old one asks. */
 import fs from 'node:fs';
@@ -6,13 +6,15 @@ import * as St from '../../edge-bff/screener/src/state.ts';
 import * as En from '../../edge-bff/screener/src/entries.ts';
 import * as Fo from '../../edge-bff/screener/src/forms.ts';
 import { fixtureApi } from '../../edge-bff/screener/tests/fixture/api.ts';
-import catalog from '../catalog.json';
-import reg from '../../edge-bff/screener/src/core/screener-registry.json';
+import catalog from '../catalog.json' with { type: 'json' };
+import reg from '../../edge-bff/screener/src/core/screener-registry.json' with { type: 'json' };
 import { readsFrames } from '../../edge-bff/backtest/src/core/registry.ts';
 import { BROKER, seriesKey } from '../src/keys.ts';
 const api: any = fixtureApi({ mcap: true } as any), cat: any = (await api.catalog()).body, { ctx } = St as any;
 ctx.catalog = cat; ctx.universe = (await api.universe()).body; ctx.entries = En.entriesOf(cat); ctx.byKey = new Map(ctx.entries.map((e: any) => [e.key, e]));
 const flows: any[] = Array.isArray((reg as any).flows) ? (reg as any).flows : Object.values((reg as any).flows), flowOf = new Map(flows.map(x => [x.id, x]));
+/** the Terminal's own default of every setting the catalog does not offer, never one lowered to the days a publication holds (FL61's baseline of 60) */
+const defaults = (id: string) => Object.fromEntries((flowOf.get(id)?.params ?? []).filter((q: any) => scalar(id, q.key) && q.default !== undefined && q.default !== null).map((q: any) => [q.key, q.default]));
 const scalar = (id: string, k: string) => !!flowOf.get(id)?.params.some((p: any) => p.key === k && ['int', 'num', 'select', 'bool'].includes(p.kind) && !p.terminal_only);
 const out: any[] = [], same: Record<string, string> = {}, seen = new Map<string, string>(), refused: string[] = [];
 const put = (x: any) => { if ([x.ref, x.lhs, x.rhs, x.now, x.ev].some(r => r && readsFrames(r))) x.group = 'mtf'; const id = JSON.stringify([x.kind, x.ref, x.lhs, x.rhs, x.now, x.ev]), was = seen.get(id); if (was) { same[x.key] = was; return } seen.set(id, x.key); out.push(x) };
@@ -23,7 +25,7 @@ for (const i of (catalog as any).indicators) {
   for (const f of i.f) for (const p of combos) {
     const set: any = {}; let len = 0, broker = false; for (const q of i.p) { const o = q.o[p[q.k]]; for (const [k, v] of Object.entries(o.s)) k === '~length' ? len = v as number : set[k] = v; if (o.b) { set[i.id === 'FL46' ? 'num_brokers' : 'brokers'] = BROKER; broker = true } }
     /** a test of the current Screener with these settings, every one written out: one equal to its default is left out of a definition, and a flow default follows how many days are loaded */
-    const mk = (opt: string | null | undefined, over: any = {}) => { if (!opt) return null; const card = Fo.newCard(e, [], { opt: set.side ? opt.replace('|buy|', `|${set.side}|`) : opt } as any) as any; card.params = { ...card.params, ...set }; Object.assign(card, over);
+    const mk = (opt: string | null | undefined, over: any = {}) => { if (!opt) return null; const card = Fo.newCard(e, [], { opt: set.side ? opt.replace('|buy|', `|${set.side}|`) : opt } as any) as any; card.params = { ...card.params, ...Object.fromEntries(Object.entries(defaults(i.id)).filter(([k]) => k in card.params && !k.startsWith('ref_'))), ...set }; Object.assign(card, over);
       const t: any = St.definitionOf({ ...St.S, cards: [{ ...card, on: true }], logic: 'all' } as any).conditions[0].test, whole = (o: any) => { if (!o || typeof o !== 'object') return; if (o.kind === 'flow' && o.metric === i.id) o.params = { ...Object.fromEntries(Object.entries(card.params).filter(([k, v]) => v !== undefined && v !== null && !/^ref/.test(k) && scalar(i.id, k))), ...o.params }; Object.values(o).forEach(whole) };
       whole(t); return len ? JSON.parse(JSON.stringify(t).replace(/"length":252/g, `"length":${len}`)) : t };
     const at = (extra: any = {}) => ({ key: seriesKey(i, { f: f.k, p, ...extra }), group, ...(broker ? { broker: 1 } : {}) });

@@ -13,7 +13,7 @@ import { readCurrent, writeCurrent } from './table.ts';
 const cfg = loadConfig(), say = (m: Record<string, unknown>) => new Promise<void>(ok => { if (process.send) process.send(m, () => ok()); else ok() });
 process.on('disconnect', () => process.exit(1));   // the server is gone: the next one starts its own round, never two at once
 try {
-  fs.mkdirSync(path.join(cfg.dir, 'tables'), { recursive: true }); const cur = readCurrent(cfg.dir), engine = engineOf(), pub = new Publication(cfg, readSeries().series), st = await pub.state();
+  fs.mkdirSync(path.join(cfg.dir, 'tables'), { recursive: true }); const cur = readCurrent(cfg.dir), engine = engineOf(), pub = new Publication(cfg, readSeries().series, { lenient: process.argv.includes('--lenient') }), st = await pub.state();
   const { engine: was, ...held } = cur?.files ?? {}; for (const d of fs.readdirSync(path.join(cfg.dir, 'tables'))) if (d !== cur?.id) fs.rmSync(path.join(cfg.dir, 'tables', d), { recursive: true, force: true });
   const docs = await pub.read(st, cur && was === engine ? held : null); let id = cur?.id;
   if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at }) }

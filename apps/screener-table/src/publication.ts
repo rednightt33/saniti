@@ -1,7 +1,9 @@
 /* One publication of the Terminal, read with the clients of the two workers that read it already (their rules: the key
    goes to terminal-api alone, every file on the bucket's origin, its size and sha256 checked, retries with a pause).
-   Needed: price, actions, the stocks' names. The rest may be missing: its figures are then missing too, with the reason
-   in the log and in the table (an unreadable optional file never holds the prices back). */
+   Needed: price, actions, the stocks' names, every broker day of the window. The rest may be missing from a publication:
+   its figures are then missing too, with the reason in the log and in the table. One that is named but cannot be fetched
+   fails the round, which is tried again in a minute (a table without it would stand until the next publication); only a
+   `lenient` round, after two failed ones, goes on without it, so it never holds the prices back for long. */
 import crypto from 'node:crypto';
 import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -23,16 +25,19 @@ export interface RadarDocs { meta: any; board: any }
 export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
 
 export class Publication {
-  private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[];
-  constructor(cfg: Config, series: readonly SeriesDef[], fetcher?: typeof fetch) {
-    this.series = series;
-    const t = cfg.terminal, o = { url: t.url, proxyKey: t.proxyKey, retries: t.retries, retryBaseMs: t.retryBaseMs, timeoutMs: t.timeoutMs, maxBytes: 64_000_000, ...(fetcher ? { fetch: fetcher } : {}) };
-    this.client = new TerminalClient({ ...t, ...(fetcher ? { fetch: fetcher } : {}) }); this.api = new TerminalApi({ ...o, concurrency: t.concurrency }); this.pages = new PageApi({ ...o, fileOrigin: t.fileOrigin }); this.onBucket = this.pages.fileOrigin;
+  private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[]; private lenient: boolean;
+  constructor(cfg: Config, series: readonly SeriesDef[], o: { lenient?: boolean; fetch?: typeof fetch } = {}) {
+    const fetcher = o.fetch; this.series = series; this.lenient = !!o.lenient;
+    const t = cfg.terminal, api = { url: t.url, proxyKey: t.proxyKey, retries: t.retries, retryBaseMs: t.retryBaseMs, timeoutMs: t.timeoutMs, maxBytes: 64_000_000, ...(fetcher ? { fetch: fetcher } : {}) };
+    this.client = new TerminalClient({ ...t, ...(fetcher ? { fetch: fetcher } : {}) }); this.api = new TerminalApi({ ...api, concurrency: t.concurrency }); this.pages = new PageApi({ ...api, fileOrigin: t.fileOrigin }); this.onBucket = this.pages.fileOrigin;
   }
   state(): Promise<PublicationState> { return this.api.state() }
+  /** what a publication may lack: null when it is not there or not this service's to read (404, 403) or, in a lenient round, not to be had */
+  private async maybe<T>(name: string, get: () => Promise<T>): Promise<T | null> {
+    try { return await get() } catch (e) { const d = e as DataError & { details?: { status?: number; upstream?: string } }; log('warn', 'file_left_out', { name, ...errorFields(e) }); if (d.code === 'DATA_UNAVAILABLE' && !(d.details?.status === 403 && d.details.upstream) && !this.lenient) throw e; return null }
+  }
   private async reference(name: string): Promise<{ sha256: string; doc: Columnar } | null> {
-    try { const r = await this.api.referenceFile(name); if (!r.sha256 || !r.bytes || !this.onBucket(r.url)) throw new Error('not indexed, or not on the bucket'); return { sha256: r.sha256, doc: (await this.client.file({ url: r.url, sha256: r.sha256, bytes: r.bytes }, `The ${name} reference`, name)).doc } }
-    catch (e) { log('warn', 'reference_unavailable', { name, ...errorFields(e) }); return null }
+    return this.maybe(name, async () => { const r = await this.api.referenceFile(name); if (!r.sha256 || !r.bytes || !this.onBucket(r.url)) throw new DataError('DATA_MISSING', `The ${name} reference is not indexed, or not on the bucket.`, name); return { sha256: r.sha256, doc: (await this.client.file({ url: r.url, sha256: r.sha256, bytes: r.bytes }, `The ${name} reference`, name)).doc } });
   }
   private async refs(): Promise<SnapshotReference> {
     const tickers = await this.client.reference('tickers'), b = await this.reference('brokers'), l = await this.reference('stock_lists'), d = b?.doc as any, text = (v: any, k: number) => typeof v?.[k] === 'string' && v[k] ? v[k] as string : undefined;
@@ -41,8 +46,7 @@ export class Publication {
     return { ...tickers, ...(brokerList.length ? { brokerList, brokerClasses: Object.fromEntries(brokerList.filter((x: any) => x.cls).map((x: any) => [x.code, x.cls])) } : {}), stockLists };
   }
   private async radarIndex(): Promise<Record<string, IndexEntry>> {
-    try { const x = (await this.pages.pageIndex('radar' as any)).files, board = Object.keys(x).filter(n => /^radar-board-\d{4}-\d\d-\d\d$/.test(n)).sort().pop(); return board && x['radar-meta'] ? { 'radar-meta': x['radar-meta'] as IndexEntry, [board]: x[board] as IndexEntry } : {} }
-    catch (e) { log('warn', 'radar_unavailable', errorFields(e)); return {} }
+    return await this.maybe('radar', async () => { const x = (await this.pages.pageIndex('radar' as any)).files, board = Object.keys(x).filter(n => /^radar-board-\d{4}-\d\d-\d\d$/.test(n)).sort().pop(); return board && x['radar-meta'] ? { 'radar-meta': x['radar-meta'] as IndexEntry, [board]: x[board] as IndexEntry } : {} }) ?? {};
   }
   /** What the publication names, read when `held` (the files of the table in use) differs; null when it is the same. */
   async read(st: PublicationState, held: Record<string, string> | null): Promise<Docs | null> {
@@ -56,7 +60,10 @@ export class Publication {
     /** a presigned link lives for minutes: each batch is asked for just before it is read */
     const link = async (batch: string[]) => { const ask = batch.filter(n => missing.includes(n)); if (ask.length) for (const [n, g] of await this.pages.grant('xsection', ask, n => index[n] as any)) url.set(n, g.url) };
     const doc = async (n: string) => (await this.client.file({ url: url.get(n) ?? '', sha256: index[n].sha256, bytes: index[n].bytes }, `The ${n} file`, n)).doc, unreadable: Docs['unreadable'] = [];
-    const optional = async <T>(n: string, f: () => Promise<T>): Promise<T | undefined> => { try { return await f() } catch (e) { unreadable.push({ file: n, reason: String((e as Error).message).slice(0, 300) }); return undefined } };
+    const optional = async <T>(n: string, f: () => Promise<T>): Promise<T | undefined> => {
+      // its link may have expired (403) or the bucket be away: a failed round; a file whose content is wrong stays wrong: left out
+      try { return await f() } catch (e) { if ((e as DataError).code === 'DATA_UNAVAILABLE' && !this.lenient) throw e; const reason = String((e as Error).message).slice(0, 300); log('warn', 'file_left_out', { name: n, reason }); unreadable.push({ file: n, reason }); return undefined }
+    };
     await link(['price', 'actions', 'mcap', 'tradeflow'].filter(n => names.includes(n)));
     const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = index.tradeflow && await optional('tradeflow', () => doc('tradeflow')), broker: BrokerDay[] = [];
     // a broker day that cannot be read fails the round: a window with a hole in it would give other figures than the Terminal's
