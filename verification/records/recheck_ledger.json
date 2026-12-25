@@ -46701,7 +46701,7 @@
     "646fb581"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_loader.py, test_archive.py and the loader's own report",
    "status": "to_check",
    "open_row": "",
@@ -55579,7 +55579,7 @@
     "3d4f1cc2b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
    "status": "to_check",
    "open_row": "",
@@ -55660,7 +55660,7 @@
     "34eb05229"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/edge-bff/tests/test_pattern_scan.py (37, five new) on a local PostgreSQL; the generated-file test.",
    "status": "waiting",
    "open_row": "",
@@ -55687,7 +55687,7 @@
     "76b324f8e"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -55714,7 +55714,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "fix_commits": [
     "761ada2c3"
@@ -55738,7 +55738,7 @@
     "9309e939"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_worker.py, test_loader.py, test_telegram_monitor.py, the run on Railway",
    "status": "to_check",
    "open_row": "",
@@ -55767,7 +55767,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55793,7 +55793,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55818,7 +55818,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55844,7 +55844,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55865,7 +55865,7 @@
     "9df5254d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py (17), the loader's and the live worker's suites, the trial on 1.7 million Binance candles (verification/asset_door/publisher_trial)",
    "status": "to_check",
    "open_row": "",
@@ -55894,7 +55894,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55945,7 +55945,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55970,7 +55970,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55995,7 +55995,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56021,7 +56021,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56052,7 +56052,7 @@
     "9fc5d5d27"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest 2,442 on the tree merged with main 61c8132e, a coin's opening in the shell (test_opening_ahead_browser.py) (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
    "status": "to_check",
    "open_row": "",
@@ -56077,7 +56077,7 @@
     "05a2747b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py (5 tests of Watch, one holding its notices to telegram-monitor's parser), apps/telegram-monitor/test_telegram_monitor.py AssetPublishTests (2).",
    "status": "to_check",
    "open_row": "",
@@ -56097,7 +56097,7 @@
     "M1155"
    ],
    "finding": "ERRORS M1155 symptom: the first scheduled run of asset-publisher (2026-12-25 07:42:05 UTC) and a Run Now at 07:49:41 CRASHED in load_manifests on botocore ClientError (RequestCanceled) when calling GetObject; transient() held a shorter copy of the stock publisher's list of passing codes, without RequestCanceled, so one canceled read among 486 ended the run. The runs of 08:42 and 09:32 ended well.",
-   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status",
+   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status; on asset-publisher since e24c6c1e (2026-12-25)",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py, six tests (every code of the stock publisher's list read from its source, a code nobody listed, final answers, the transport by family and against botocore's real classes, the delays and the log line, every request of Store after a canceled answer, no request outside retried); all six red on the code before. Not run against the real bucket: not deployed.",
    "recheck_action": "Read FINAL_STATUS against what S3 and this provider answer: a status in it that can be passing, and a final answer outside it that is now asked again where a delay harms (a first run's 486 missing manifests must stay at once). Raise each botocore exception class the installed version has through transient() and name the ones on the wrong side. Run Store against a fake that cancels one request in ten, in every method, with 8 threads: no run ends. After the deploy: read bucket_retry lines of a week of hourly runs (code, status), every run EXITED. Look for the same list in every other service that talks to the bucket (terminal-publisher, terminal-api app/bucket.py, the workers) and say which would end on an unlisted code.",
    "run": "",
@@ -56106,7 +56106,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56138,6 +56138,31 @@
     "5aee3e20d"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
+  },
+  {
+   "key": "errors/M1158",
+   "finding_id": "M1158",
+   "title": "After a merge the pattern engine's identity file was of neither tree",
+   "errors": [
+    "M1158"
+   ],
+   "finding": "ERRORS M1158 symptom: apps/edge-bff/catalog/chart_patterns.json on the beta (d1a8ff333) names cp-4b4366a9aad7d179 while pattern-worker 9c034ffc runs cp-99fa237225ea82d5; until the new engine has finished a scan, Pattern Scan counts the old engine's stored scans as fresh.",
+   "fix_note": "the file written again by its generator; AGENTS.md \"Deploys\" step 3: the tests marked generated_file run on every merged tree before a push",
+   "author_test": "By its author only: the tests marked generated_file in scripts/tests (61) and apps/edge-bff (2), tests/test_pattern_scan.py (37) on the corrected tree.",
+   "recheck_action": "After the deploy that carries it: read the identity the beta's image holds and the one pattern-worker logs at its start (event start, chart_patterns): equal. Press Screen on a timeframe whose stored scan is the old engine's: it scans again. On a scratch branch change one formula of terminal/src/calc and merge main: the generated_file tests name every file to write again.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pattern Scan",
+   "fix_commits": [
+    "f04bea5f4"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1158"
   }
  ]
 }

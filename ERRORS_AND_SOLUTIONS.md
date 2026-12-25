@@ -9972,7 +9972,7 @@ in its staleness check.
 - **Verified by its author only:** two tests that fail on the engine before (`wave.test.ts`, `tightflag.test.ts`, both directions); before against after on 65 stocks: the same events, breakouts and number of patterns shown. Ledger `errors/M1337`.
 - **Lesson:** what is shown before an event is chosen by the rule that holds at the event.
 
-### M1338 — Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found 2026-12-25 by the main agent while reading back the deploy of `de61b005`; fixed in `34eb05229` on the session branch, not deployed, tested by its author only)
+### M1338 — Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found 2026-12-25 by the main agent while reading back the deploy of `de61b005`; fixed in `34eb05229`, on the beta since `a6609b0d` (2026-12-25, edge-bff `e77c55f3`, that session's push, read back with the deploy of `d1a8ff333`); tested by its author only)
 
 - **Symptom:** the beta and the pattern-worker run the new engine, and no scan has run on it: the page opens with the results stored by the old one, and a press on Screen can answer them again at once.
 - **Verified cause (code):** `apps/edge-bff/app/pattern_scan.py` `fresh()` takes a stored result as fresh when its data version is the publication's and its engine is `current_engine()`, the engine of the NEWEST FINISHED SCAN in the table. An engine that has not scanned yet is unknown to edge-bff, so the old one stays "current" until some timeframe and profile is scanned again, which only new data (or one that was not fresh) starts. CP60's B says "a changed engine scans again at once"; that holds from the first new scan on, not from the deploy.
@@ -11700,7 +11700,7 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
-### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on asset-publisher since `fafda4d3` (2026-12-25 05:25 UTC, a CLI upload; the code is on the session branch, not on `main`); tested by its author only)
+### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on asset-publisher since `fafda4d3` (2026-12-25 05:25 UTC, a CLI upload; the code on `main` since `d1a8ff333`); tested by its author only)
 
 - **Symptom:** the whole publication of 2026-12-25 (486 coins, 10,064 files) logged no `logos` line; `ref/logos.json.gz` held the 3 coins of the trial run
   made minutes before (BTC, ETH, PEPE). No page reads the files yet.
@@ -11724,7 +11724,7 @@ in its staleness check.
 - **Lesson:** a run for a part (a trial, `ONLY`) is a state the whole run must expect to find; a reference is due by coverage (which entries have an
   answer), never by "the file exists".
 
-### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the branch, not deployed; tested by its author only)
+### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
   writes PEPE's price as 0.00. Measured before the fix with every registry indicator on the same market in two price units: 22 of the 67 answer differently
@@ -11766,7 +11766,7 @@ in its staleness check.
   - Text: an indicator value in the price's unit below 0.000001 is written in exponent form, and 0 below 1e-9 (`data/specFormat.ts` `smart`); a price of
     1 and more with finer steps than two decimals (2.3456) keeps two; the workspace tab's quote writes two. All three are rows of EXEC-CRYPTO-PAGES T2.
   - The Screener's and the Backtest's "price distortion" rule (a day beyond 35 %, `screener/src/core/pricecheck.ts`): EXEC-CRYPTO-PAGES S2 and B1.
-- **Status:** FIXED on the branch; no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
+- **Status:** FIXED , on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
 - **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price, and state a tolerance in the unit of what it compares
   (Part A item 11).
 - **Second part, found 2026-12-25 by its author before any deploy (fixed in `b5106422`): a price of exactly 0.**
@@ -11796,7 +11796,7 @@ in its staleness check.
   - **Lesson:** a tolerance derived from the data needs a floor above 0, and a formula change is run on every kind of series the page already shows
     (the bond yields were not in the first part's check) before it is called unchanged for them. Part A item 11 has the rule for a new series.
 
-### M1133 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
+### M1133 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, on asset-redis-worker since `008dded6` (2026-12-24 10:41 UTC, a CLI upload); tested by its author only)
 
 (Numbered M1068 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
 
@@ -11835,7 +11835,7 @@ in its staleness check.
 - **Numbering:** written as M1150 on the branch; main's M1150 is the indicator pane's room (UD657), so this one is M1156
   since the merge of 2026-12-25 16:20 UTC.
 
-### M1157 — The Terminal's look check failed on a page that draws right: codes covered by a longer label read as boxes without a text (two lines), a lab indicator asked for on the public build (one line) (seen on every run of 2026-12-25; the user 2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"; fixed in `5aee3e20d`, on the branch; tested by its author only)
+### M1157 — The Terminal's look check failed on a page that draws right: codes covered by a longer label read as boxes without a text (two lines), a lab indicator asked for on the public build (one line) (seen on every run of 2026-12-25; the user 2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"; fixed in `5aee3e20d`, on `main` since `d1a8ff333` (a check, no page); tested by its author only)
 
 - **Symptom:** `look_check11.mjs` ended red with "codes in boxes on the chart" at 1440 and at 1280 px (Inside Bar's last label
   without any reading, others read 5 above and 7 to 12 below) and, on `main` since `88cf47529`'s round, "an indicator without
@@ -11858,9 +11858,30 @@ in its staleness check.
   `61c8132e` ends PASS, exit 0, no line red.
 - **Not done, seen in passing:** many Inside Bar labels stand over one another on a daily chart of a year; that is the design of
   the label primitive (the source's own), not measured here.
-- **Status:** fixed in `5aee3e20d`, on the branch; a check only, no page changed; tested by its author only.
+- **Status:** fixed in `5aee3e20d`, on `main` since `d1a8ff333` (a check, no page); a check only, no page changed; tested by its author only.
 
-### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the branch; tested by its author only)
+### M1158 — After a merge a generated file named the pattern engine of the other side: Pattern Scan on the beta knows another engine than the pattern-worker runs (found 2026-12-25 17:52 UTC by its author reading back the deploy of `d1a8ff333`; fixed in `f04bea5f4`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** `apps/edge-bff/catalog/chart_patterns.json` on the beta holds `cp-4b4366a9aad7d179`; pattern-worker `9c034ffc` starts with
+  `chart_patterns` `cp-99fa237225ea82d5`. Until the new engine has finished one scan (at the earliest 15 minutes after the
+  deploy), Pattern Scan counts the old engine's stored scans as fresh, and a scan of the new one within those minutes as old.
+  No pattern of an IDX stock differs between the two engines (T0 changes nothing from a price of 1 upward).
+- **Root cause (VERIFIED):** the identity is a hash over the engine's files, the Terminal's formulas among them. `main` brought the
+  file and its generator the same day (CP212, ERRORS M1338); this branch changed the formulas (T0). Git merged both without
+  a conflict, and the author ran the two generators it knew (the Backtest's and the Screener's registries), not the third,
+  and not the tests marked `generated_file`, which name it.
+- **General class (KS-23, KS-29):** a file written from sources that two branches change apart: the merge is clean and the file is of
+  neither tree. Every generated file has it (the registries, the shell's built copies, the formula documents, RECHECK.md).
+- **Solution:** the file written again (`scripts/build_chart_patterns_identity.mjs`). The guard existed and works
+  (`scripts/tests/test_registries_current.py`, every push); what was missing is running it before the push. Permanent part:
+  AGENTS.md "Deploys", the sync's step 3 now names it: after a merge, `pytest -m generated_file` in `scripts/tests` and
+  `apps/edge-bff`, whatever the merge touched.
+- **Verified by its author only:** all tests marked `generated_file` of `scripts/tests` and `apps/edge-bff` on the corrected tree (61 and 2 passed;
+  the Screener's registry, 26 minutes, by its 14 sources' hashes), Pattern Scan's 37.
+- **Status:** fixed in `f04bea5f4`, on the branch, not deployed: it moves with the next push of `main` (edge-bff, the beta), the user's to confirm.
+- **Lesson:** a clean merge says nothing about what is written from the merged files.
+
+### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
   build with a list of 962 instruments (the stand-in, `LOOK_LIST=960`); with the 493 assets added (1,455 rows) 167-185 ms.
@@ -11876,9 +11897,9 @@ in its staleness check.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` E1 (1,455 rows: a market chosen 49-75 ms, a letter typed
   49-69 ms, best of 5; the page holds 60 rows until scrolled; scrolled to its end every row is there) and E3 (ArrowUp from the
   first row is the last, in view; ArrowDown the first again). On 962 rows without assets: 60-81 ms.
-- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+- **Status:** fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
 
-### M1152 — A bond's page kept an empty 24 px rail under its chart: the events rail of an instrument that has no events and no Events button (found 2026-12-25 by its author building a coin's page; fixed in `3703e392`, on the branch; tested by its author only)
+### M1152 — A bond's page kept an empty 24 px rail under its chart: the events rail of an instrument that has no events and no Events button (found 2026-12-25 by its author building a coin's page; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** on an instrument without events the chart ended 24 px above its frame, with a grey band under the dates.
 - **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/events.ts:84`, `styles/terminal.css:939-940`):** the rail is reserved
@@ -11890,9 +11911,9 @@ in its staleness check.
   no rail and no marker for it, as for locked events.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A2 (a coin: no rail, the chart ends where its frame ends,
   within 1 px, at three widths). A bond is not in the stand-in: its page was not measured (the same code path).
-- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+- **Status:** fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
 
-### M1153 — Terminal: after a weekly chart, a new Historical Volatility on the daily chart annualized with 52 (found 2026-12-25 by its author reading `main.ts` for a coin's 365 days; fixed in `3703e392`, on the branch; tested by its author only)
+### M1153 — Terminal: after a weekly chart, a new Historical Volatility on the daily chart annualized with 52 (found 2026-12-25 by its author reading `main.ts` for a coin's 365 days; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** on the unchanged build: BBRI daily, then W, then D (built in place), then Historical Volatility added: its label
   reads "HV (20, close, log, 52)" and its value 16.79, where the same indicator added on a daily chart opened directly reads
@@ -11912,10 +11933,10 @@ in its staleness check.
   better place: the default is worked out at every build and never written into the shared registry, and a default is not
   saved as the user's choice. Since the merge of 2026-12-25 16:20 UTC that fix is the one in the code; this branch's loop
   is gone, and the default takes the market's own trading days (365 for a coin).
-- **Status:** closed by M1408's fix, on the beta since `f1190e7d0`; the market's days (`dc52df03c`) are on the branch;
+- **Status:** closed by M1408's fix, on the beta since `f1190e7d0`; the market's days (`dc52df03c`) are on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`);
   tested by its author only.
 
-### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the branch; tested by its author only)
+### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** with the markets All, IDX, Crypto, Metals and Fixed income the pills were 317 px wide in a head of 294 px (360 px
   screen): "Fixed income" lay over the grouping toggle; at 390 and 520 px the same.
@@ -11928,10 +11949,10 @@ in its staleness check.
   and the pills wrap among themselves; the list shows as many whole rows as the window has room for (3 to 8), so the
   dialog's foot stays inside a short window.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.
-- **Status:** fixed in `a704fe8a`, on the branch; never deployed; tested by its author only.
+- **Status:** fixed in `a704fe8a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); never deployed; tested by its author only.
 
 
-### M1155 — asset-publisher's hourly run ended on one canceled bucket read, twice (`RequestCanceled`): the stock publisher's M263 a second time, its lesson not carried to the new publisher (found 2026-12-25 07:43 UTC by its author reading the first scheduled run; fixed in `16ced9fe`, on the branch, not deployed; tested by its author only)
+### M1155 — asset-publisher's hourly run ended on one canceled bucket read, twice (`RequestCanceled`): the stock publisher's M263 a second time, its lesson not carried to the new publisher (found 2026-12-25 07:43 UTC by its author reading the first scheduled run; fixed in `16ced9fe`, on asset-publisher since `e24c6c1e` (2026-12-25 17:33 UTC, a CLI upload); tested by its author only)
 
 - **Symptom:** the first run by the schedule (07:42:05 UTC, deployment `8e84efcf`) CRASHED after 10 s, and a Run Now at 07:49:41
   after 20 s, both in `load_manifests` (486 manifests read through 8 threads): `botocore ClientError (RequestCanceled) when
@@ -11969,9 +11990,8 @@ in its staleness check.
 - **Does not cover:** an outage longer than 14 s still ends the run, and the next hour's run does the work (the failure is
   told by Telegram once T2's upload is in, UD706). **Not done, the user's to decide (UD711):** the same turn of the rule in
   the stock publisher and a retry in terminal-api's reader; both are services this execution does not change.
-- **Status:** fixed in `16ced9fe`, on the branch; not deployed (asset-publisher runs `791ba9dd`): it goes with T2's upload of
-  asset-publisher (UD710), or alone before it if the user says so. Until then an hourly run can end this way; the next one
-  does its work. Tested by its author only.
+- **Status:** fixed in `16ced9fe`, on asset-publisher since `e24c6c1e` (2026-12-25 17:33 UTC; the first run, 486 manifests read and
+  written, ended without a retry). Tested by its author only.
 - **Lesson for new data:** a second service that talks to the same outside system starts from the first one's ERRORS entries
   for that system, and its tests hold the first one's lessons by reading them from the first one's source, not by a copy.
 
@@ -12286,7 +12306,7 @@ in its staleness check.
 - **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
 - **Lesson:** a check of "on the screen" says which scroll box it allows.
 
-### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392` and `f56e031a`, on the branch; tested by its author only)
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392` and `f56e031a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
   the Statistics panel open (probe KS-01).
@@ -12308,7 +12328,7 @@ in its staleness check.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A10 at 1440, 1280 and 1152 px (no text cut, the tooltip
   holds the dates); the KNOWN SLOP probe on the page: 0 rows (it named this line on the mock-up of the same morning);
   `look_check11.mjs` fails the same four lines as the unchanged build, no other.
-- **Class:** KS-01. **Status:** fixed in `3703e392` and `f56e031a` (the second part), on the branch; tested by its author only.
+- **Class:** KS-01. **Status:** fixed in `3703e392` and `f56e031a` (the second part), on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
   **Does not cover:** at 1152 px the line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no
   room for more there. The KNOWN SLOP probe still allows a cut under 1 px (`docs/known-slop/probe/measure.mjs` `text-cut`:
   whole pixels): open, EXEC-CRYPTO-PAGES "T2 dibangun", owner the main agent, trigger the next change of the probe.

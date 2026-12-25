@@ -369,7 +369,7 @@ builds the page's data again, asks nothing; a load of the page reads it anew; ER
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
 
-An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2, 2026-12-25; on the branch). The asset shelf has two
+An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2; on the beta since 2026-12-25, `d1a8ff333`, for its administrator). The asset shelf has two
 reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
 - a principal that holds everything (`*`, known from the session answer alone: the beta's owner) asks them in the opening's
   one `/bundle` with the four stock lists (six names; terminal-api takes eight), so a coin opens with one request as a stock does;

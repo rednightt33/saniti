@@ -234,12 +234,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
 | Dialog alert dan worker | `feature/alert-from-indicator` | The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed | `91652bb0`, `aedfff80`, `cbbecbf8` | beta |
 | Alert ke Telegram | `feature/alert-telegram` | Alerts to the account's own Telegram: link, send, test, disconnect | `5e979bdd` | beta |
-| Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864`, `d9537db6`, `4c541db5`, `2a26b439`, `598b4239`, `f81f8d5e`, `f8672957`, `646fb581` | branch |
+| Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864`, `d9537db6`, `4c541db5`, `2a26b439`, `598b4239`, `f81f8d5e`, `f8672957`, `646fb581` | beta |
 | Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | beta |
-| Pintu aset (crypto) | `feature/asset-door-f4-live` | Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets | `37905800`, `9309e939` | branch |
-| Pintu aset (crypto) | `feature/crypto-pages-t1-publisher` | asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset | `9df5254d` | branch |
-| Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a`, `f56e031a`, `dc52df03c`, `9fc5d5d27` | branch |
-| Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | branch |
+| Pintu aset (crypto) | `feature/asset-door-f4-live` | Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets | `37905800`, `9309e939` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-t1-publisher` | asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset | `9df5254d` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a`, `f56e031a`, `dc52df03c`, `9fc5d5d27` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | beta |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
@@ -260,9 +260,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
-| Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | branch |
+| Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 
-## Menunggu uji ulang: 1194 item
+## Menunggu uji ulang: 1195 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -538,7 +538,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alerts | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Teks terpotong | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard, Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan | EXEC-REFINE-23DEC, EXEC-CRYPTO-PAGES | 2 | 0 | 1 | 1 | 0 | 0 |
 | Leaderboard: tab Nego + Cash | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
 | Teks terpotong di semua halaman (audit D14) | EXEC-REFINE-23DEC | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: jendela Broker inventory dan panel kanan | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
@@ -552,7 +552,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 17 | 0 | 6 | 10 | 1 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 17 | 0 | 16 | 0 | 1 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -580,7 +580,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
-| Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 26 | 1 | 0 | 0 |
+| Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 27 | 0 | 0 | 0 |
 | Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
@@ -588,8 +588,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 9 | 0 | 9 | 0 | 0 | 0 |
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -2810,11 +2810,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1017` | Nego + Cash tables with uneven column gaps, heads beside their figures, a header button under the tab bar's band | `9354ca89b`, `533db772b` | beta | M1017 | 1 |
 
-### Pattern Scan (1)
+### Pattern Scan (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 1 |
+| `errors/M1158` | After a merge the pattern engine's identity file was of neither tree | `f04bea5f4` | branch | M1158 | 0 |
 
 ### Leaderboard: tab Nego + Cash (6)
 
@@ -2953,17 +2954,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1041` | Renamed coins were reported as absent from TradingView | `77e5d864` | beta | M1041 | 0 |
 | `errors/M1042` | A run of the crypto cron with a cutoff inside a day called seven exchanges down | `e88c30a5` | beta | M1042 | 0 |
 | `errors/M1043` | The crypto loader's tests ran in no CI workflow | `3e2c5c75` | beta | M1043 | 0 |
-| `errors/M1132` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | branch | M1132 | 0 |
-| `errors/M1133` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | branch | M1133 | 0 |
-| `errors/M1130` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15`, `b5106422` | branch | M1130 | 0 |
-| `errors/M1131` | The first whole publication of the coins published 3 logos of 486 after a trial of 3 | `31b7677a` | branch | M1131 | 0 |
-| `errors/M979` | Terminal: the Statistics panel's range text cut at its default width | `3703e392`, `f56e031a` | branch | M979 | 0 |
+| `errors/M1132` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | beta | M1132 | 0 |
+| `errors/M1133` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | beta | M1133 | 0 |
+| `errors/M1130` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15`, `b5106422` | beta | M1130 | 0 |
+| `errors/M1131` | The first whole publication of the coins published 3 logos of 486 after a trial of 3 | `31b7677a` | beta | M1131 | 0 |
+| `errors/M979` | Terminal: the Statistics panel's range text cut at its default width | `3703e392`, `f56e031a` | beta | M979 | 0 |
 | `errors/M1156` | asset-publisher was never scheduled: its railway.json is not read by Railway for a new service | `a704fe8a` | bukan kode | M1156 | 0 |
-| `errors/M1151` | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows | `3703e392` | branch | M1151 | 0 |
-| `errors/M1152` | A bond's page kept an empty 24 px events rail under its chart | `3703e392` | branch | M1152 | 0 |
-| `errors/M1153` | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 | `c0aff414a`, `dc52df03c` | branch | M1153 | 0 |
-| `errors/M1154` | The search's market pills ran under the grouping toggle at 360 and 390 px | `a704fe8a` | branch | M1154 | 0 |
-| `errors/M1155` | asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time | `16ced9fe` | branch | M1155 | 0 |
+| `errors/M1151` | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows | `3703e392` | beta | M1151 | 0 |
+| `errors/M1152` | A bond's page kept an empty 24 px events rail under its chart | `3703e392` | beta | M1152 | 0 |
+| `errors/M1153` | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 | `c0aff414a`, `dc52df03c` | beta | M1153 | 0 |
+| `errors/M1154` | The search's market pills ran under the grouping toggle at 360 and 390 px | `a704fe8a` | beta | M1154 | 0 |
+| `errors/M1155` | asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time | `16ced9fe` | beta | M1155 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3240,7 +3241,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261225-tf-r1/A5-F4` | Three more sentences are out of date: BACKTEST_END_TO_END.md:92 "nothing is published before migration 20261224_100 is applied" (it is applied and pub… | `0a8098665` | beta | M1419 | 0 |
 | `agents_20261225-tf-r1/A5-F7` | Two headings carry the id M412 (lines 5997 and 6025), the same subject; older than this release. | `0a8098665` | beta | M1419 | 0 |
 | `errors/M1420` | A Screener refusal that is not drawn, a settings note under its field's border | `0a8098665` | beta | M1420 | 0 |
-| `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | branch | M1421 | 0 |
+| `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | beta | M1421 | 0 |
 
 ### Cek 25 Des: Trade Flow (24)
 
@@ -3387,13 +3388,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1338` | After a deploy of a changed engine the old engine's stored scans still count as fresh | `34eb05229` | branch | M1338 | 0 |
+| `errors/M1338` | After a deploy of a changed engine the old engine's stored scans still count as fresh | `34eb05229` | beta | M1338 | 0 |
 
 ### Chart patterns: the engine (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | branch | M1339 | 0 |
+| `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 0 |
 
 ### Terminal (1)
 
@@ -3405,7 +3406,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1194 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1195 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3415,7 +3416,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 236 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2081** |
+| **Total** | | **2082** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

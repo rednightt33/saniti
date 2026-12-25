@@ -10,7 +10,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
 - Its readers are asset-redis-worker (the coin list and the daily check) and asset-publisher (the display files under `assets/v1/` of the
-  display bucket; code on the branch, not deployed). No terminal-api, page or AI connection exists.
+  display bucket; deployed 2026-12-25). terminal-api and the pages read those files, never this database; no AI connection exists.
 
 ## Tables
 
