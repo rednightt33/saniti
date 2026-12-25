@@ -52,6 +52,14 @@ skipped), upload (the new deployment carries them), Run Now, then set `ASSET_PUB
 that replaced a file keeps its run lock for the 600 s before it deletes the old one: an hourly run that falls inside is left
 out by Railway, and a cache drop asked meanwhile is refused.
 
+**What is asked again (ERRORS M1155, the stock publisher's M263).** Every request to the bucket goes through `retried`: a
+failed answer is asked again after 2, 4 and 8 s unless its HTTP status says the request itself is refused (`FINAL_STATUS`:
+not found, no right, a failed precondition and the like), and so is a failure of the transport (a dropped connection, a
+timeout, a body cut short). Which codes are passing is the provider's matter, so none is listed here; a `bucket_retry` log
+line names the code and the status of each. A test reads the stock publisher's own list and holds every code of it here
+(`test_every_code_the_stock_publisher_learned_...`), and another fails when a request reaches the bucket outside `retried`.
+An outage longer than 14 s still ends the run; the next hour's run does the work.
+
 **When the hourly run is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan").** `Watch` in
 `publisher.py`, for the scheduled run alone (`daily`, no `ASSET_PUBLISH_ONLY`): a run that raises sends `failed` through
 telegram-monitor (source `Asset_Publish`: the error's class name, since when, how many runs in a row), again only after six

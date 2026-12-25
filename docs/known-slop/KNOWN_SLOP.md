@@ -1171,6 +1171,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1152 | A bond's page kept an empty 24 px events rail under its chart (found by its author, 2026-12-25) | KS-02 |
 | M1153 | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 (found by its author, 2026-12-25) | KS-11 |
 | M1154 | The search's market pills ran under the grouping toggle at 360 and 390 px (found by its author with the longest name, before any deploy, 2026-12-25) | KS-08, KS-36 |
+| M1155 | A second publisher with its own, shorter list of the bucket's passing codes: one canceled read ended its run (M263 again; found by its author in the first scheduled run, 2026-12-25) | KS-23, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

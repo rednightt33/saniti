@@ -257,7 +257,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Semua halaman: pembukaan halaman (UD647) | `feature/UD647-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | branch |
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | `feature/UD651-add-broker` | Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart | `ef860d8cc` | branch |
 
-## Menunggu uji ulang: 1053 item
+## Menunggu uji ulang: 1054 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -547,7 +547,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 16 | 0 | 6 | 9 | 1 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 17 | 0 | 6 | 10 | 1 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -2926,7 +2926,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
-### Pintu aset (crypto) (16)
+### Pintu aset (crypto) (17)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2946,6 +2946,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1152` | A bond's page kept an empty 24 px events rail under its chart | `3703e392` | branch | M1152 | 0 |
 | `errors/M1153` | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 | `3703e392` | branch | M1153 | 0 |
 | `errors/M1154` | The search's market pills ran under the grouping toggle at 360 and 390 px | `a704fe8a` | branch | M1154 | 0 |
+| `errors/M1155` | asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time | `16ced9fe` | branch | M1155 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3187,7 +3188,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1053 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1054 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3197,7 +3198,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 231 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1875** |
+| **Total** | | **1876** |
 
 Dari 129 baris `open`, 62 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

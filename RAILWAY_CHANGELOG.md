@@ -49,7 +49,13 @@
       had simply run once. Set on the service 06:39 UTC (`cronSchedule` `35 * * * *`, `restartPolicyType` `NEVER`; read back), then
       a redeploy of the same build, **`8e84efcf`**, which started no run (as a scheduled service does). `.railway/railway.ts` already
       names both. Rollback of the schedule: set `cronSchedule` to null on the service.
-  - **Still to read:** the run of 07:35 UTC, the first by the schedule.
+  11. **The schedule holds; the first run by it ended on the bucket (ERRORS M1155).** `railway cron list` (read-only):
+      runs started by the schedule at 07:42:05 and 08:42:05 UTC (Railway starts them about seven minutes after the minute
+      asked). 07:42:05 CRASHED after 10 s, and a Run Now at 07:49:41 after 20 s: one `GetObject` of the 486 manifests answered
+      `RequestCanceled`, which this publisher did not ask again. 08:42:05 EXITED (`nothing_new`, 486 assets, 15.5 s) and a
+      Run Now at 09:32:40 the same (15.1 s). Each Run Now started the current deployment (no new deployment, nothing
+      written). The fix is on the branch (`16ced9fe`), not deployed: it goes with T2's upload of asset-publisher (UD710). No
+      other service logged a bucket error on 2026-12-25 (`logs{"RequestCanceled"}` and `logs{"bucket_retry"}` by service).
   - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
     project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
 - **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`

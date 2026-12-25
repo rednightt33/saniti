@@ -50297,7 +50297,7 @@
    ],
    "finding": "ERRORS M1150 symptom: the cron version of asset-publisher uploaded 2026-12-25 05:25 UTC ran once and never again (no run at 06:35); the service's configuration held no cronSchedule and no restart policy.",
    "fix_note": "the schedule 35 * * * * and the restart policy NEVER set on the service (2026-12-25 06:39 UTC) and a redeploy; deploy.sh no longer edits railway.json; README says where the schedule lives",
-   "author_test": "By its author only: the service's configuration read back with both settings; the first scheduled run read in the log (RAILWAY_CHANGELOG.md).",
+   "author_test": "By its author only: the service's configuration read back with both settings; `railway cron list` shows the runs the schedule started at 07:42:05 and 08:42:05 UTC (the second ended well; the first ended on ERRORS M1155).",
    "recheck_action": "Read the configuration of every service made by CLI upload since 2026-12-24 (asset-price-loader, asset-price-cron, asset-redis-worker, asset-publisher) against its railway.json and .railway/railway.ts: schedule, restart policy, builder; read three consecutive hourly runs of asset-publisher in its log; look for any other record that says a railway.json setting is in force.",
    "run": "",
    "open_row": "",
@@ -50470,6 +50470,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1155",
+   "finding_id": "M1155",
+   "title": "asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time",
+   "errors": [
+    "M1155"
+   ],
+   "finding": "ERRORS M1155 symptom: the first scheduled run of asset-publisher (2026-12-25 07:42:05 UTC) and a Run Now at 07:49:41 CRASHED in load_manifests on botocore ClientError (RequestCanceled) when calling GetObject; transient() held a shorter copy of the stock publisher's list of passing codes, without RequestCanceled, so one canceled read among 486 ended the run. The runs of 08:42 and 09:32 ended well.",
+   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status",
+   "author_test": "By its author only: apps/asset-publisher/test_publisher.py, six tests (every code of the stock publisher's list read from its source, a code nobody listed, final answers, the transport by family and against botocore's real classes, the delays and the log line, every request of Store after a canceled answer, no request outside retried); all six red on the code before. Not run against the real bucket: not deployed.",
+   "recheck_action": "Read FINAL_STATUS against what S3 and this provider answer: a status in it that can be passing, and a final answer outside it that is now asked again where a delay harms (a first run's 486 missing manifests must stay at once). Raise each botocore exception class the installed version has through transient() and name the ones on the wrong side. Run Store against a fake that cancels one request in ten, in every method, with 8 threads: no run ends. After the deploy: read bucket_retry lines of a week of hourly runs (code, status), every run EXITED. Look for the same list in every other service that talks to the bucket (terminal-publisher, terminal-api app/bucket.py, the workers) and say which would end on an unlisted code.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "16ced9fe"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1155"
   }
  ]
 }

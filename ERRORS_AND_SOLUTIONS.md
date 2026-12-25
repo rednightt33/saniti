@@ -11195,8 +11195,9 @@ in its staleness check.
 - **Solution:** the schedule `35 * * * *` and the restart policy `NEVER` set on the service (06:39 UTC), then a redeploy
   (`8e84efcf`) so they hold. `deploy.sh` no longer edits `railway.json`; it and the README say where the schedule lives and
   how a run in another mode is made (variables, upload, Run Now). Permanent.
-- **Verified (2026-12-25, by its author):** `get-service-config` after the change shows both settings. The run of 07:35 UTC:
-  read and entered in RAILWAY_CHANGELOG.md when it has happened.
+- **Verified (2026-12-25, by its author):** `get-service-config` after the change shows both settings. The schedule holds:
+  `railway cron list` shows runs started 07:42:05 and 08:42:05 UTC by the schedule (Railway starts them about seven minutes
+  after the minute asked). The first of them ended on a canceled bucket read, another defect (M1155); the second ended well.
 - **Lesson:** after a service is made or its schedule changed, read the setting back from the service and read the first
   scheduled run's log; "it ran when uploaded" is the sign of no schedule, not of one.
 
@@ -11264,6 +11265,49 @@ in its staleness check.
   dialog's foot stays inside a short window.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.
 - **Status:** fixed in `a704fe8a`, on the branch; never deployed; tested by its author only.
+
+
+### M1155 — asset-publisher's hourly run ended on one canceled bucket read, twice (`RequestCanceled`): the stock publisher's M263 a second time, its lesson not carried to the new publisher (found 2026-12-25 07:43 UTC by its author reading the first scheduled run; fixed in `16ced9fe`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the first run by the schedule (07:42:05 UTC, deployment `8e84efcf`) CRASHED after 10 s, and a Run Now at 07:49:41
+  after 20 s, both in `load_manifests` (486 manifests read through 8 threads): `botocore ClientError (RequestCanceled) when
+  calling the GetObject operation: Request is canceled.` Nothing was written. The runs of 08:42 (the schedule) and 09:32 UTC
+  (Run Now) ended well (`nothing_new`, 15 s). No page reads these files yet (T2 is not deployed).
+- **Root cause (VERIFIED: the two tracebacks, `publisher.py` at `791ba9dd`):** `transient()` held its own list of the bucket's
+  passing codes, a shorter copy of the stock publisher's `BUCKET_TRANSIENT_CODES`: without `RequestCanceled`,
+  `RequestTimeoutException` and `Throttling`. So `retried` raised the first canceled answer and the run ended. ERRORS M263
+  (2026-10-28) is this same failure in the stock publisher, and its lesson says every publisher's bucket call is asked again;
+  the new publisher was written beside it with its own list and with no test of what is asked again.
+- **Suspected, not verified:** why the bucket canceled requests between 07:42 and 07:50 (an episode at the provider; no other
+  service logged a bucket error that day, the stock publisher was not running). The HTTP status that comes with
+  `RequestCanceled` is not known: the old log line did not hold it. Check that confirms both: the next `bucket_retry` line,
+  which now carries the code and the status.
+- **General class:** a rule that lists what is passing, one code at a time, where the provider decides the codes: every
+  code not yet seen ends a run, and every new copy of the list can be shorter (KS-23, KS-24). The same mechanism: the stock
+  publisher (`apps/terminal-publisher/publisher.py` `BUCKET_TRANSIENT_CODES`: it holds this code, and would end a run on the
+  next unlisted one); terminal-api's reader (`app/bucket.py`: botocore's own three attempts only, as M263 already noted;
+  it answers pages, both shelves). Not the same: the workers and the pages, which download by signed URL and ask again
+  themselves (M251).
+- **Solution (permanent, in the bucket layer of `apps/asset-publisher/publisher.py`):** the rule is turned round. A failed
+  answer is asked again after 2, 4 and 8 s unless its HTTP status says the request itself is refused (`FINAL_STATUS`: moved,
+  not allowed, no such object, a failed precondition, a range or method not served); the transport's failures are asked
+  again by family (a class named `HTTPClientError`, `ConnectionError` or `IncompleteReadError` in the error's ancestry:
+  botocore's own transient classes and a body cut short), so a new member is covered; our own errors never. A final answer
+  taken as passing costs 14 s once; a passing answer taken as final cost a whole run. `bucket_retry` now logs the code and
+  the status (no key, no text of the answer).
+- **Tests (`apps/asset-publisher/test_publisher.py`, six, all red on the code before):** every code of the stock publisher's
+  list, read from its source at test time, with ten statuses, and a code nobody has seen; twelve final answers; the transport
+  by family, against botocore's real classes where it is installed; the delays and the log line; every request of `Store`
+  (put, get, each page of both listings, delete) after a canceled answer, a missing object still `None` at once; and a
+  reading of the source that fails when a request reaches the bucket outside `retried`.
+- **Does not cover:** an outage longer than 14 s still ends the run, and the next hour's run does the work (the failure is
+  told by Telegram once T2's upload is in, UD706). **Not done, the user's to decide (UD711):** the same turn of the rule in
+  the stock publisher and a retry in terminal-api's reader; both are services this execution does not change.
+- **Status:** fixed in `16ced9fe`, on the branch; not deployed (asset-publisher runs `791ba9dd`): it goes with T2's upload of
+  asset-publisher (UD710), or alone before it if the user says so. Until then an hourly run can end this way; the next one
+  does its work. Tested by its author only.
+- **Lesson for new data:** a second service that talks to the same outside system starts from the first one's ERRORS entries
+  for that system, and its tests hold the first one's lessons by reading them from the first one's source, not by a copy.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
