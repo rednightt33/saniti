@@ -9,7 +9,7 @@ mock-up redrawn by hand was not the page's own). The frame around the scenes is 
 
 | Scene | What it proposes |
 | --- | --- |
-| 1 Search | the market choice at the head of the list, two variants to choose from: A pills in the form of the dialog's own "Group by sector" (28 px, the same border, ink when chosen), B text tabs on the line under the field. Opened from a coin's page Crypto is chosen, from a stock's page All as today. The same code in two markets is two rows. The list shows whole rows (eight). It answers to clicks and typing. |
+| 1 Search | the market choice at the head of the list, two variants to choose from (**the user chose A on 2026-12-25: "Pakai varian A"**): A pills in the form of the dialog's own "Group by sector" (28 px, the same border, ink when chosen), B text tabs on the line under the field. Opened from a coin's page Crypto is chosen, from a stock's page All as today. The same code in two markets is two rows. The list shows whole rows (eight). It answers to clicks and typing. |
 | 2 A coin's page | Statistics only: no Flow Timeline, no Broker activity, no Events (as a bond's page, `fi-mode`). Relative performance against BTCUSDT (the stand-in serves BTC's candles where the page asks for IHSG, so the figures are the page's own arithmetic); for BTC itself the section is not shown. The quote currency beside the code, 30M, the legend without Net and Cumulative, the volume in coins, the price axis as wide as its price, Alert muted. |
 | 3 The indicator menu | on an instrument without broker data the Flow indicators are shown, muted and not clickable (rows, Add, star, the nine families of the left list), with "IDX stocks only". Today such an instrument does not list them (ERRORS M332). |
 
