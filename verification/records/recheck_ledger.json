@@ -49765,6 +49765,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1122",
+   "finding_id": "M1122",
+   "title": "A deploy of the beta wakes the screener-worker without anyone using the Screener",
+   "errors": [
+    "M1122"
+   ],
+   "finding": "The user, 2026-12-25: \"saya lihat dari kemarin screener worker ini nggak tidur\". Read on Railway: on 24 December 6 of its 13 starts came 9 to 20 seconds after an edge-bff deploy, three of them with no Screener request before it slept again.",
+   "fix_note": "apps/edge-bff/app/wake.py (idle_close_s), app/screener.py (the screener-worker only)",
+   "author_test": "By its author only: tests/test_wake.py 15 (red without the fix), test_screener.py 43, test_pattern_scan.py 32; the app's client against a server with the worker's keep-alive: no slower, no connection left.",
+   "recheck_action": "After two deploys of edge-bff that carry the fix, read the worker's start lines and edge-bff's: no start without a request of the Screener. Use the Screener with pauses over a minute, run a screen longer than a minute if one exists, open many previews at once: no error, no cut answer.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER",
+   "area": "Screener worker: terbangun oleh deploy beta",
+   "fix_commits": [
+    "79978a4ab"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1122"
   }
  ]
 }

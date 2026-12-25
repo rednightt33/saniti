@@ -1108,8 +1108,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1025 | Texts and rows still cut or covered on nine pages; a joined candle whose hover read one bar (found by checkers) | KS-01, KS-04, KS-08, KS-21, KS-24 |
 | M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
-| M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
-| M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 | M1028 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
 | M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
 | M1030 | An alert on a Flow line kept a start date before the first broker day, unlike its title, and the dialog did not say the date is fixed (found by the main agent) | KS-24 |
@@ -1120,6 +1118,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
 | M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
 | M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
+| M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
 | M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user); its opening dates and a legend's room measured at a size that was not the last | KS-33, KS-05 |
 | M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
 | M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
@@ -1161,6 +1160,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1119 | An alert's chart without its layout or on another timeframe: one late write read as another device's change (found by the CI, 2026-12-25) | KS-20, KS-12 |
 | M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
 | M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
+| M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 
 ### Checker findings with no ERRORS entry
 

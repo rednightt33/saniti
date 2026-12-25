@@ -22380,7 +22380,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; not fixed, asked UD624)
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
   2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
@@ -22406,9 +22406,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
 - **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
   Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
-- **Solution (proposed, not built):** in `wake.py` (one place, every sleeping service) a kept connection is closed after one
-  quiet minute. The worker is still awake then (it stays up about 11 minutes after a call), so the closing packet wakes
-  nothing, and nothing is left to close at a deploy. Calls that follow each other keep reusing it as today.
+- **Solution (`79978a4ab`; the user 2026-12-25: "Screener worker saja"):** `wake.AsyncWakeTransport` takes `idle_close_s`: its
+  kept connections are closed that long after the last answer ended, never while an answer is still read. The
+  screener-worker's client uses `wake.IDLE_CLOSE_S` (60 s): the worker is still awake then (about 11 minutes after a
+  call), so the closing packet wakes nothing, and nothing is left to close at a deploy. The time stands over the worker's
+  own keep-alive (5 s, read from its `server.ts` by the test), so no reuse is lost.
+  - Measured with the app's own client against a server with the worker's keep-alive: 1.12 ms per call before and after
+    (five rounds of 400); three connections left open 7 s after the calls, none once the quiet time passed.
+  - Left as they are by the user's choice: the backtest, broker-pnl and pattern workers and telegram-monitor (a deploy can
+    still start them; for an async client the fix is that one argument; the Backtest's sync client needs the same in
+    `WakeTransport`).
   - Not chosen: keeping no connection at all (`max_keepalive_connections=0`). Measured 2026-12-25 (the user asked whether
     pages load slower): a new connection costs 1-24 ms for the address lookup and 2-8 ms to connect (flows of edge-bff,
     24 Dec 17:43 UTC) and about 1 ms in httpx (local, 400 calls, three rounds), so about 0.03 s per call; today about one call in four
@@ -22423,7 +22430,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   The startup part does not: the edge-bff of 18:41 UTC first looked up either worker's address at 18:42, after both had
   started at 18:41:30, and the edge-bff of 20:20 UTC looked up neither one until 20:33 (DNS queries); the packets came from
   the replaced deployment. The packet itself is seen for two of the six starts; the other four are matched by their timing.
-- **Status:** open; asked 2026-12-25 (UD624).
+- **Tests:** `apps/edge-bff/tests/test_wake.py` (a server that ends an idle connection as the worker does: closed after the
+  quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
+  screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
+  `test_pattern_scan.py` 32 passed.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the branch, not deployed. Tested by its author only (ledger
+  `errors/M1122`). The deploy that brings it still wakes the worker once: the edge-bff it replaces is the old one. To read
+  after the next deploy but one: no start of the screener-worker within a minute of edge-bff's own start without a request.
 
 ### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
 
