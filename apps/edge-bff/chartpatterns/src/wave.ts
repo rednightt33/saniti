@@ -147,10 +147,10 @@ function brokenBox(env: Env, v: View, h1: Pivot) {
   return best;
 }
 /** the zigzag in the box (CP120): the touches of its top and of its bottom over the bars after the pole's top and before
-    u (a bar whose high, or low, comes within box.touchZone of the box's height of the line, "candle menyentuh";
-    touches more than box.touchGap bars apart count apart; sideways.ts counts its own the same way with its own zone) */
+    u (a bar whose high, or low, comes within sideways.touchZone of the box's height of the line, "candle menyentuh";
+    touches more than sideways.touchGap bars apart count apart, as sideways.ts counts them) */
 function touches(env: Env, c: Cand, v: View, u: number) {
-  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.wave.box.touchZone * (top - low), gap = env.config.wave.box.touchGap;
+  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.sideways.touchZone * (top - low), gap = env.config.sideways.touchGap;
   let up = 0, down = 0, lu = -Infinity, ld = -Infinity;
   for(let x = a + 1; x < u; x++){
     if(v.hi[x] >= top - zone){ if(x - lu > gap) up++; lu = x }
