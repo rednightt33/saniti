@@ -19,7 +19,7 @@
 
    The box's figures live in the candidate's `data`, moved on one bar at a time by `gates` (core.ts asks it once per
    bar, in order); `line` only reads them. */
-import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
+import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
 import type { PatternConfig } from './config.ts';
 import type { Check } from './types.ts';
 
@@ -29,6 +29,19 @@ function add(c: Cand, v: View, x: number) {
   D.tr += Math.max(v.hi[x] - v.lo[x], Math.abs(v.hi[x] - v.cl[x - 1]), Math.abs(v.lo[x] - v.cl[x - 1]));
   D.top = Math.max(D.top, v.hi[x]); D.bot = Math.min(D.bot, v.lo[x]); D.end = x; D.bars = x - c.pts[0].x + 1;
   if(v.hi[x] === v.lo[x]) D.still++;
+}
+/** whether the box as it stands passes every rule, the cheapest first (Detector.passes): the figures it needs no more are
+    left as they were, and `rules` works them out when they are stated */
+function passes(config: PatternConfig, c: Cand, v: View): boolean {
+  const k = config.sideways, D = c.data, s = c.pts[0].x, h = D.top - D.bot;
+  D.valid = 0;
+  if(!(D.bars >= k.minBars) || !((h > 0 ? Math.abs(v.cl[D.end] - v.cl[s]) / h : 9) <= k.maxDrift)) return false;
+  return rules(config, c, v).every(x => x.pass);
+}
+/** bar u joins the box, unless u breaks it out: at the breakout bar the box is the bars before it (already read) */
+function takeIn(env: Env, c: Cand, v: View, u: number) {
+  const breaking = c.data.valid === 1 && c.data.end === u - 1 && v.cl[u] > c.data.top + env.config.breakoutBufferAtr * (env.atr[u] as number ?? 0);
+  if(!breaking && c.data.end < u) for(let x = c.data.end + 1; x <= u; x++) add(c, v, x);
 }
 /** the rules of the box as it stands (its bars: the start to data.end) */
 function rules(config: PatternConfig, c: Cand, v: View): Check[] {
@@ -65,12 +78,8 @@ export const sideways: Detector = {
   /* the upper line of a box that is a sideways channel (or of one that has ended: what is drawn); else a level no close
      reaches, so a close beyond the highs of a box that is not yet a channel widens it instead of breaking it */
   line: c => c.data.valid || c.outcomeAt !== null ? c.data.top : c.d === 1 ? Number.MAX_VALUE : -Number.MIN_VALUE,
-  gates(env, c, v, u) {
-    /* at the breakout bar the box is the bars before it (already read); on any other bar, bar u joins the box */
-    const breaking = c.data.valid === 1 && c.data.end === u - 1 && v.cl[u] > c.data.top + env.config.breakoutBufferAtr * (env.atr[u] as number ?? 0);
-    if(!breaking && c.data.end < u) for(let x = c.data.end + 1; x <= u; x++) add(c, v, x);
-    return rules(env.config, c, v);
-  },
+  gates(env, c, v, u) { takeIn(env, c, v, u); return rules(env.config, c, v) },
+  passes(env, c, v, u) { takeIn(env, c, v, u); return passes(env.config, c, v) },
   over(env, c, _v, u) {
     return u - c.pts[0].x > env.config.sideways.maxBars ? { how: 'expired', reason: 'box too long' } : null;
   },

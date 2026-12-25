@@ -53,6 +53,8 @@ export interface Cand {
   /** frozen at the breakout, in view prices: line, target, invalidation, height */
   B: number; T: number; I: number; M: number;
   staticChecks: Check[]; checks: Check[]; passedAtConfirm: boolean; deadReason: string | null;
+  /** the bar its rules were last only asked at (Detector.passes); -1 or none: `checks` are stated already */
+  gatedAt?: number;
 }
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
@@ -77,6 +79,11 @@ export interface Detector {
   line(c: Cand, x: number, v: View): number;
   /** the rules that read the running last low, at bar u */
   gates(env: Env, c: Cand, v: View, u: number): Check[];
+  /** whether every rule of `gates` passes at bar u, without stating them: the same rules (one list, `Rule` below), the ones
+      that read the whole pattern asked last. It changes nothing in its candidate but what `gates` would. The core then
+      states a waiting candidate's checks once, for the bar they were last read at (settle), and not at every bar
+      (ERRORS M1339: a scan took twice the time, most of it on candidates whose cheap rules failed) */
+  passes?(env: Env, c: Cand, v: View, u: number): boolean;
   /** before the breakout: the reason the candidate is over at bar u (a rule that cannot recover), or null */
   over(env: Env, c: Cand, v: View, u: number): { how: 'expired' | 'failed'; reason: string } | null;
   /** at bar u, in view prices: the measured height and the invalidation level; `pole` true when the height is the
@@ -112,6 +119,19 @@ export interface Detector {
 export const targetK = (config: PatternConfig, m: { pole?: boolean }): number => m.pole ? config.poleTargetK : config.targetK;
 export const check = (rule: string, value: number, op: Check['op'], limit: number): Check =>
   ({ rule, value, op, limit, pass: op === '<=' ? value <= limit : op === '>=' ? value >= limit : op === '>' ? value > limit : value < limit });
+
+/** a rule of a family's list: stated already, or a function that states it where that reads many bars. Its place in the
+    list is its place in the checks; null: the rule does not apply at this bar */
+export type Rule = Check | (() => Check | null);
+export const stated = (rules: Rule[]): Check[] => rules.map(r => typeof r === 'function' ? r() : r).filter((x): x is Check => x !== null);
+/** how many bars from a to b have no range (their high is their low) */
+export function stillBars(v: View, a: number, b: number): number { let n = 0; for(let x = a; x <= b; x++) if(v.hi[x] === v.lo[x]) n++; return n }
+/** every rule passes: the ones stated already first, then the ones that read many bars, up to the first that fails */
+export function allPass(rules: Rule[]): boolean {
+  for(const r of rules) if(typeof r !== 'function' && !r.pass) return false;
+  for(const r of rules) if(typeof r === 'function' && r()?.pass === false) return false;
+  return true;
+}
 
 /** Scan one stock's bars of one timeframe. `bars.T`, when given, names each bar: keys that sort in time order, each
     after the one before it (the core's bar keys, 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', do). The bars must be complete,
@@ -150,7 +170,8 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const views: View[] = [{ d: 1, hi: H, lo: L, cl: C, op: O }, { d: -1, hi: neg(L), lo: neg(H), cl: neg(C), op: neg(O) }];
   const viewOf = (c: Cand) => views[c.d === 1 ? 0 : 1], detOf = new Map(detectors.map(d => [d.family, d]));
   const swings = new Map<string, Swings>();
-  const live: Cand[] = [], all: Cand[] = [], byAnchors = new Map<string, Cand>();
+  /* the candidates still followed, each with its family, its view and the bar its anchors were known at */
+  const live: { c: Cand; det: Detector; v: View; from: number }[] = [], all: Cand[] = [], byAnchors = new Map<string, Cand>();
   const events: PatternEvent[] = [], rejections: Rejection[] = [];
   const emit = (t: number, c: Cand, type: PatternEvent['type'], detail?: string) =>
     events.push({ t, id: c.id, type, stage: c.state as PatternEvent['stage'], ...(detail ? { detail } : {}) });
@@ -182,7 +203,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
       const g = det.gates(env, c, v, u);
-      c.checks = c.staticChecks.concat(g);
+      c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
       const m = det.measure(c, u), { M, I } = m, B = line, T = B + targetK(config, m) * M;
       const hasTarget = c.d * T > 0;                                      // module header: a target at or below zero is null
@@ -206,15 +227,23 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       if(was.x4 >= 0) { c.x4 = was.x4; c.p4 = was.p4; c.structureComplete = was.sc }
       return end(c, u, c.reported ? 'failed' : 'dead', failed.reason, isLive);
     }
-    const g = det.gates(env, c, v, u);
-    c.checks = c.staticChecks.concat(g);
-    const stage: State = !g.every(x => x.pass) ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
+    let ok: boolean;
+    if(det.passes) { ok = det.passes(env, c, v, u); c.gatedAt = u }
+    else { const g = det.gates(env, c, v, u); c.checks = c.staticChecks.concat(g); ok = g.every(x => x.pass) }
+    const stage: State = !ok ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
     if(stage === c.state && (c.reported || stage === 'pending' || !isLive)) return;   // a candidate that formed during its catch-up is announced on its first live bar
     c.state = stage;
     if(!isLive || det.quietBeforeBreakout) return;
     if(stage === 'pending') { if(c.reported) emit(u, c, 'stage', 'a rule fails for now'); return }
     if(!c.reported) { c.reported = true; c.firstSeen = u; emit(u, c, 'seen') } else emit(u, c, 'stage');
+  };
+
+  /* the checks of a candidate whose rules were only asked (Detector.passes), stated for the bar they were last asked at:
+     nothing the rules read has changed since (a bar that ended it put its last low back) */
+  const settle = (det: Detector, c: Cand, v: View) => {
+    if(!(c.gatedAt! >= 0)) return;
+    const g = det.gates(env, c, v, c.gatedAt!); c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
   };
 
   /* ---- the replay ---- */
@@ -227,8 +256,8 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   for(let t = 0; t < n; t++){
     barLength.push(key(t));
     for(let k = 0; k < live.length; k++){
-      const c = live[k];
-      if(c.pts[c.pts.length - 1].knownAt < t) step(detOf.get(c.family)!, c, viewOf(c), t, true);
+      const x = live[k];
+      if(x.from < t) step(x.det, x.c, x.v, t, true);
     }
     for(const v of views) for(const scale of config.scales){
       const id = `${v.d}|${scale}`;
@@ -258,16 +287,20 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
         const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, state: 'pending', reported: false,
+        /* every field written out, in one order: each candidate is read at every bar, and one shape of object for all of
+           them keeps those reads fast (a spread of the draft and a `delete` made each a slow one; ERRORS M1339) */
+        const c: Cand = { id: draft.id + sfx.replaceAll('|', ':'), family: det.family, type: draft.type, d: v.d, scale, scales: [scale], pts: draft.pts, runRole: draft.runRole, lead: draft.lead,
+          x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, data: draft.data, state: 'pending', reported: false,
           firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
-          checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
-        delete (c as unknown as { anchorsKey?: string }).anchorsKey;
-        byAnchors.set(k, c); all.push(c); live.push(c);
+          staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1 };
+        byAnchors.set(k, c); all.push(c); live.push({ c, det, v, from: c.pts[c.pts.length - 1].knownAt });
         for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
        }
       }
     }
-    for(let k = live.length - 1; k >= 0; k--) if(TERMINAL.has(live[k].state)) live.splice(k, 1);
+    let kept = 0;
+    for(let k = 0; k < live.length; k++) if(!TERMINAL.has(live[k].c.state)) live[kept++] = live[k];
+    live.length = kept;
   }
 
   /* ---- results: every reported candidate whose rules pass at the last bar read (forming, awaiting) or that reached a
@@ -277,6 +310,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const feats = features(bars, atr), listed: { c: Cand; p: Pattern }[] = [];
   for(const c of all){
     if(!c.reported || c.state === 'dead' || c.state === 'pending') continue;
+    settle(detOf.get(c.family)!, c, viewOf(c));
     listed.push({ c, p: materialize(env, detOf.get(c.family)!, c, viewOf(c), feats) });
   }
   /* one pattern per group in an inventory: the first whose breakout was confirmed (so a confirmed one never loses its

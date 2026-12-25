@@ -9,7 +9,7 @@
    What happened inside the correction is not this detector's business: engine.ts names the patterns confirmed there
    (`flags.inside`). A close beyond the pole's end before minBars is the pole going on, not a wave. One signal per pole
    end. It is the LATEST signal of a pole: a flag or a tight flag on the same pole fires earlier. */
-import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
+import { allPass, check, stated, stillBars, type Cand, type Detector, type Draft, type Env, type Rule, type View } from './core.ts';
 import { num } from './features.ts';
 import { findPole, poleFingerprint, priorMove } from './pole.ts';
 import { highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
@@ -138,7 +138,7 @@ function brokenBox(env: Env, v: View, h1: Pivot) {
         const c = { pts: [{ x: pole.l0.index, p: pole.l0.price }, { x: h0.index, p: h0.price }], x4: lx, p4: lo, data: { P: pole.P, ct: 1 } } as unknown as Cand;
         /* the box still stands at h1: its pole not undone since (a low under its start), as the life cycle ends it */
         let under = false; for(let y = x; y <= h1.index && !under; y++) under = v.lo[y] <= pole.l0.price;
-        if(!under && boxGates(env, c, v, x).every(q => q.pass) && (!best || x > best.b)) best = { h0, pole, b: x, Bb: top };
+        if(!under && allPass(boxGates(env, c, v, x)) && (!best || x > best.b)) best = { h0, pole, b: x, Bb: top };
         break;
       }
       if(v.lo[x] < lo){ lo = v.lo[x]; lx = x }
@@ -206,41 +206,42 @@ function boxShape(env: Env, c: Cand, v: View, u: number, minH: number): Shape {
   side(tops, 1); side(bots, -1);
   return best;
 }
-/** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1 */
-function boxGates(env: Env, c: Cand, v: View, u: number) {
+/** the box rules at bar u (a breakout's bar or the bar read), the box from the pole's top (pts[1]) to u - 1; the ones that
+    read every bar are asked last (core.ts Rule) */
+function boxGates(env: Env, c: Cand, v: View, u: number): Rule[] {
   const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
-  let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
-  const g = [
+  const g: Rule[] = [
     check('box_bars', u - 1 - h1.x, '>=', k.box.minBoxBars),
     /* the box against the pole (C2: "X terlalu pendek" also on a 30-bar box after a 221-bar pole) */
     check('box_to_pole', (u - 1 - h1.x) / Math.max(1, h1.x - l0.x), '>=', k.box.minBoxPole),
-    check('box_depth', (boxTop(c, v, u) - c.p4) / c.data.P, '<=', k.box.maxBoxDepth),
-    check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
-    check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
+    () => check('box_depth', (boxTop(c, v, u) - c.p4) / c.data.P, '<=', k.box.maxBoxDepth),
+    () => check('box_sideways', Math.abs(boxSlope(c, v, u)), '<=', k.box.maxBoxSlope),
+    () => check('bars_without_range', stillBars(v, l0.x, u) / (u - l0.x + 1), '<=', env.config.maxStillShare),
   ];
   /* the box as a double or triple (CP124): a limit of 0 reads nothing */
-  if(k.box.minBoxShape > 0) g.push(check('box_double_or_triple', boxShape(env, c, v, u, k.box.minShapeHeightAtr).n, '>=', k.box.minBoxShape));
+  if(k.box.minBoxShape > 0) g.push(() => check('box_double_or_triple', boxShape(env, c, v, u, k.box.minShapeHeightAtr).n, '>=', k.box.minBoxShape));
   /* the zigzag on both sides (CP120, CP122): the touches of the box's breakout line and of its far line; a limit of 0
      reads nothing */
   if(k.box.minTouchTop > 0 || k.box.minTouchBottom > 0){
-    const t = touches(env, c, v, u);
-    if(k.box.minTouchTop > 0) g.push(check('box_touches_top', t.up, '>=', k.box.minTouchTop));
-    if(k.box.minTouchBottom > 0) g.push(check('box_touches_bottom', t.down, '>=', k.box.minTouchBottom));
+    if(k.box.minTouchTop > 0) g.push(() => check('box_touches_top', touches(env, c, v, u).up, '>=', k.box.minTouchTop));
+    if(k.box.minTouchBottom > 0) g.push(() => check('box_touches_bottom', touches(env, c, v, u).down, '>=', k.box.minTouchBottom));
   }
   /* a box that a close passed before u (a breakout that fell back, or a poke while a rule failed, which the box goes on
      from: goesOn): every such poke came back into the box. A poke starts when a close passes the box's top as it stood
      (plus the buffer) and ends when a close comes back to or below that level; the last one must have ended (its lowest
      close since, against its level, at or below 0): a poke that held is no box to go on from (the closes above it are
      its run). A box no close passed has no such rule */
-  let top = c.pts[1].p, on = false, B = NaN, m = Infinity;
-  for(let x = c.pts[1].x + 1; x < u && c.data.ct !== 0; x++){
-    if(!on && v.cl[x] > top + env.config.breakoutBufferAtr * (num(env.atr[x]) ?? 0)){ on = true; B = top; m = Infinity }
-    else if(on){ m = Math.min(m, v.cl[x]); if(v.cl[x] <= B) on = false }
-    top = Math.max(top, v.cl[x]);
-  }
-  if(Number.isFinite(B)) g.push(check('back_in_box', (m - B) / c.data.P, '<=', 0));
+  g.push(() => {
+    let top = c.pts[1].p, on = false, B = NaN, m = Infinity;
+    for(let x = c.pts[1].x + 1; x < u && c.data.ct !== 0; x++){
+      if(!on && v.cl[x] > top + env.config.breakoutBufferAtr * (num(env.atr[x]) ?? 0)){ on = true; B = top; m = Infinity }
+      else if(on){ m = Math.min(m, v.cl[x]); if(v.cl[x] <= B) on = false }
+      top = Math.max(top, v.cl[x]);
+    }
+    return Number.isFinite(B) ? check('back_in_box', (m - B) / c.data.P, '<=', 0) : null;
+  });
   /* a new pole on the peak of an earlier box's breakout: that breakout held (no close back to or below its level since) */
-  if(c.data.hb !== undefined){ let mh = Infinity; for(let x = c.data.hb + 1; x < u; x++) mh = Math.min(mh, v.cl[x]); g.push(check('breakout_held', (c.data.hB - mh) / c.data.P, '<', 0)) }
+  if(c.data.hb !== undefined) g.push(() => { let mh = Infinity; for(let x = c.data.hb + 1; x < u; x++) mh = Math.min(mh, v.cl[x]); return check('breakout_held', (c.data.hB - mh) / c.data.P, '<', 0) });
   return g;
 }
 /** the slope of the box's closes (least squares) in poles over its span, + rising in the view. When the box's low comes
@@ -304,7 +305,27 @@ function boxOf(env: Env, c: Cand, u: number): Cand | null {
 }
 function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
   const b = boxOf(env, c, u);
-  return b !== null && boxGates(env, b, v, u).every(q => q.pass);
+  return b !== null && allPass(boxGates(env, b, v, u));
+}
+
+/** the rules of either reading at bar u (Detector.gates and passes) */
+function rulesAt(env: Env, c: Cand, v: View, u: number): Rule[] {
+  const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
+  if(c.x4 < 0) return [check('correction', 0, '>=', 1)];
+  if(c.data.box === 1) return boxGates(env, c, v, u);
+  const g: Rule[] = [
+    check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
+    /* the blade is long enough against its handle (CP177, CP179, CP182): see reach() */
+    () => check('correction_reach', reach(env, c, v, u), '>=', k.minReach),
+    check('correction_holds_above_the_pole_start', (l0.p - c.p4) / c.data.P, '<', 0),
+    () => check('bars_without_range', stillBars(v, l0.x, u) / (u - l0.x + 1), '<=', env.config.maxStillShare),
+  ];
+  /* the hand-over between the two readings (CP129, CP175): a correction that has reached the box's minimum is the box
+     reading's at every bar that reading shows it, and this reading's at every other bar: one of the two shows a
+     correction that lives, whatever its shape (a correction leaning against the pole or deeper than the box's limit is
+     no box, and was shown by neither after the box's minimum; ERRORS M1320) */
+  if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) g.push(() => check('box_reading_shows_it', boxShows(env, c, v, u) ? 1 : 0, '<=', 0));
+  return g;
 }
 
 /** main's reading (CP129: kept as it is): a pole of pole.ts, a correction of any shape above the pole's start, lasting
@@ -361,28 +382,11 @@ export const wave: Detector = {
   holds(env, c, v, u) {
     if(c.data.ltf !== 1 || u - 1 - c.pts[1].x < env.config.wave.box.minBoxBars) return false;
     const b = boxOf(env, c, u);
-    if(b === null || !boxGates(env, b, v, u).every(q => q.pass)) return false;
+    if(b === null || !allPass(boxGates(env, b, v, u))) return false;
     return !(v.cl[u] > boxTop(b, v, u) + env.config.breakoutBufferAtr * (num(env.atr[u]) ?? 0));
   },
-  gates(env, c, v, u) {
-    const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
-    if(c.x4 < 0) return [check('correction', 0, '>=', 1)];
-    if(c.data.box === 1) return boxGates(env, c, v, u);
-    let still = 0; for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
-    const g = [
-      check('correction_bars', u - 1 - h1.x, '>=', k.minBars),
-      /* the blade is long enough against its handle (CP177, CP179, CP182): see reach() */
-      check('correction_reach', reach(env, c, v, u), '>=', k.minReach),
-      check('correction_holds_above_the_pole_start', (l0.p - c.p4) / c.data.P, '<', 0),
-      check('bars_without_range', still / (u - l0.x + 1), '<=', env.config.maxStillShare),
-    ];
-    /* the hand-over between the two readings (CP129, CP175): a correction that has reached the box's minimum is the box
-       reading's at every bar that reading shows it, and this reading's at every other bar: one of the two shows a
-       correction that lives, whatever its shape (a correction leaning against the pole or deeper than the box's limit is
-       no box, and was shown by neither after the box's minimum; ERRORS M1320) */
-    if(c.data.ltf === 1 && u - 1 - h1.x >= k.box.minBoxBars) g.push(check('box_reading_shows_it', boxShows(env, c, v, u) ? 1 : 0, '<=', 0));
-    return g;
-  },
+  gates: (env, c, v, u) => stated(rulesAt(env, c, v, u)),
+  passes: (env, c, v, u) => allPass(rulesAt(env, c, v, u)),
   over(env, c, _v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
     if(c.data.box === 1){
