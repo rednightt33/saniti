@@ -257,6 +257,11 @@ export function onBuilderClick(b: HTMLElement): boolean {
   return false;
 }
 
+/** the card has a refusal to show or one to take away: it is drawn again whole, whichever field was edited (ERRORS M1420: a number of
+    sessions past the data held refused the condition, whose field is another one, and the card said nothing while the
+    Screen button went dead) */
+const refusalShown = (c: Card) => !!S.errors[c.id] || !!document.querySelector(`[data-card="${c.id}"] .ferr`);
+
 /** field edits of the cards and the match control */
 export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolean {
   const d = el.dataset;
@@ -281,7 +286,7 @@ export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolea
     if (target[key] === v) { checkCard(c); return true }
     target[key] = v as any; if (!d.p2) syncMetric(c);
     // a choice (a select, a list's box) redraws the card: its lines, conditions and limits may follow it
-    checkCard(c); ui.markDirty(); ui.refresh(el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'checkbox' || isFlowType(p) ? 'conds' : 'conds-light'); return true;
+    checkCard(c); ui.markDirty(); ui.refresh(el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'checkbox' || isFlowType(p) || refusalShown(c) ? 'conds' : 'conds-light'); return true;
   }
   const k = d.k!;
   if (k === 'on') { c.on = (el as HTMLInputElement).checked; ui.markDirty(); ui.refresh('conds'); return true }
@@ -307,8 +312,7 @@ export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolea
   const v = el.value.trim() === '' ? '' : Number(el.value);
   (c as any)[k] = v === '' || Number.isFinite(v) ? v : '';
   checkCard(c); ui.markDirty();
-  const card = document.querySelector(`[data-card="${c.id}"]`);
-  if (S.errors[c.id] || card?.querySelector('.ferr')) ui.refresh('conds'); else ui.refresh('conds-light');
+  ui.refresh(refusalShown(c) ? 'conds' : 'conds-light');
   return true;
 }
 

@@ -3,6 +3,16 @@
    It is given the key's wall-clock time read as UTC seconds, so its axis and crosshair show the exchange's clock (WIB)
    with no zone of the browser involved, and a time it answers (crosshair, coordinate) comes back as the same key through
    keyOf. A daily, weekly or monthly key ('YYYY-MM-DD') passes unchanged, so the wrapper is a no-op on those charts. */
+/* ERRORS M1411 (B2-F17): a time axis names a month where the month before it left room; after a short month (March 2026: Nyepi and
+   Lebaran) the library drops "Apr" and labels the next free day alone, "2", which reads as nothing. A day's label carries
+   its month ("2 Apr") on every chart of the Terminal; years, months and hours keep the library's own words (null). */
+const DAY_MARK = 2;                                        // lightweight-charts TickMarkType.DayOfMonth
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function dayTick(time: any, type: number): string | null {
+  if (type !== DAY_MARK) return null;
+  const d = typeof time === 'number' ? new Date(time * 1000).toISOString() : typeof time === 'string' ? time : time && typeof time === 'object' ? `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}` : '';
+  const m = /^\d{4}-(\d\d)-(\d\d)/.exec(d); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]}` : null;
+}
 export const toChart = (t: any) => typeof t === 'string' && t.length > 10 ? Date.parse(t + ':00Z') / 1000 : t;
 export const fromChart = (t: number) => new Date(t * 1000).toISOString().slice(0, 16);
 

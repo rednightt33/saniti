@@ -22,4 +22,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pytest==8.4.2
-      - run: python -m pytest -q -rs scripts/tests/test_record_status.py scripts/tests/test_recheck_ledger.py scripts/tests/test_known_slop.py scripts/tests/test_chart_patterns_doc.py
+      - run: python -m pytest -q -rs scripts/tests/test_record_status.py scripts/tests/test_recheck_ledger.py scripts/tests/test_known_slop.py scripts/tests/test_chart_patterns_doc.py scripts/tests/test_flow_formulas_doc.py

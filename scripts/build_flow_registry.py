@@ -1051,7 +1051,7 @@ TEXTS = {
         'tip': ('Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen. Tiap hari harga rata-rata beli '
                 'agresif dibagi harga rata-rata jual agresif, lalu dirata-ratakan selama periode dengan bobot nilai transaksi '
                 'hari itu. Angka yang jauh di atas biasanya saham ini sendiri berarti pembeli membayar jauh lebih mahal dari '
-                'yang diterima penjual; pakai Reference line (misalnya Percentile 50 atas 120 sesi) untuk melihat nilai biasanya.'),
+                'yang diterima penjual; pakai Reference line (misalnya Percentile 50) untuk melihat nilai biasanya.'),
         'meaning': {
             'all': ('{v} artinya {period} pembeli agresif membayar rata-rata {v_abs} {above_below} harga yang diterima penjual '
                     'agresif. Bandingkan dengan nilai biasanya saham ini, bukan dengan saham lain.'),

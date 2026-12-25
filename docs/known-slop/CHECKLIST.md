@@ -48,6 +48,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
+  A plot fills its pane: the room above it is what the words or controls over it need, read again when these change (M1150).
 - [ ] **[KS-03]** Every list that scrolls shows whole rows at rest and after a resize: the last row in view ends within
   ±0.5 px of the list's bottom (T2).
 - [ ] **[KS-04]** Every pop, list and dialog opened at each width is whole inside the window (one placement rule, L7;
@@ -65,8 +66,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   and states equal its neighbours'; one thing has one name across the page (a horizon, a sector, "Both").
 - [ ] **[KS-08]** Nothing drawn over anything: labels against dots, tiles and chips; a control against a plot's names (a
   band above the plot); tooltips above their window; the layer of a shape that must hide something. A list drawn over
-  a plot (a legend, a list of compared items) is as tall as its text, backs only its
-  text and shows figures and switches only for what is shown (M1143).
+  a plot (a legend, a list of compared items) takes no more of it than its words need (M1143); a veil over a plot lies behind
+  words only, never across a row's empty part (M1149).
 - [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
   not change a button's size.
 

@@ -1423,6 +1423,10 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    frequency or index note in small grey (no longer a sentence of the definition), then "Arti angka ini": a row that
    folds its box open and shut (open when the dialog opens), the box holding the sentences of the choices made with the
    latest value, that value in ink. The row's text starts on the definition's column; no blue (design system rule 8). */
+.idlg-key{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-2)}
+.idlg-key li{display:flex;align-items:center;gap:8px}
+.idlg-key i{width:8px;height:8px;border-radius:2px;flex:none}
+.idlg-ofnote{margin:10px 0 2px;font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-3)}
 .idlg-note{margin:-8px 0 10px;font-size:var(--fs-xs);line-height:var(--lh-tight);color:var(--text-3)}
 .idlg-mean{margin:-4px 0 12px}
 .idlg-mean-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:0;border:0;background:none;font:var(--fw-semibold) var(--fs-md)/1.35 var(--sans);color:var(--text);text-align:left;cursor:pointer}
@@ -1625,6 +1629,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
      the chart and left its name no room (Bollinger: name 0 px, "Lower 2,845" off the screen). They go on under the name */
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)){flex-wrap:wrap;row-gap:0;white-space:normal}
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{min-width:0;white-space:normal;line-height:1.35}
+  /* ERRORS M1410 (B1-F10): a figure never parts from its name ("Candle A High" / "2,960"): the pair goes to the next line whole */
+  html.ind-narrow .ind-row:not(.in-pane) > b > span{display:inline-flex;align-items:baseline;gap:3px;max-width:100%;white-space:nowrap;vertical-align:top}
+  html.ind-narrow .ind-row:not(.in-pane) > b > span > .ind-ok{min-width:0;overflow:hidden;text-overflow:ellipsis}
   html.ind-narrow .ind-row.flt-open .ind-act{display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--border)}
   /* QA round 3 (Q3-H1, R2-M4): a pane row keeps one line; the Filters panel repeats its name and its value or note in full
      (.ind-fltnote), and the folded pane is sized from this row. What gives way, in turn: `.ind-k` and `b` below (M1410) */
@@ -1986,12 +1993,13 @@ html .ind-row.in-pane .ind-flt,html .ind-row.in-pane .ind-fltbtn{order:5}
 }
 /* audit U25: the note under a number kept inside its range */
 .idlg-row:has(.idlg-clamp){flex-wrap:wrap;row-gap:2px}
-.idlg-clamp{flex-basis:100%;margin:-10px 0 6px;text-align:right;font-size:11.5px;font-weight:400;color:var(--text-3)}
+/* ERRORS M1420: under the field, never over its border */
+.idlg-clamp{flex-basis:100%;margin:-2px 0 8px;text-align:right;font-size:11.5px;font-weight:400;color:var(--text-3)}
 /* audit U26: the Layout button at the toolbar's height and radius (30 px, 6 px) */
 .lay-btn{height:30px;border-radius:6px}
 /* audit U11: one dropdown look: the native selects of the Settings dialog and the right panel take the thin chevron of
    the custom menus (fl-btn) */
-select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%238f8f8f' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;padding-right:26px}
+select.idlg-in,.side.right select,.ind-flt select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%238f8f8f' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;padding-right:26px}
 /* audit U14: on a phone the toolbar scrolls sideways; its edge fades to say so */
 @media(max-width:640px){.tvbar{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
 /* audit U26 (390 px): the Flow Timeline's legend stays on one line (the "left axis" note is in the toggle's title) */
@@ -2931,22 +2939,30 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-ntf-l span span.tg-warn{color:#b42318}
 .al-ntf-l span span,.al-foot-note{text-wrap:pretty}
 
-/* EXEC-LEGEND-COMPACT (UD649 A, the user 2026-12-25 on the legend beside TradingView's: "Ini tulisannya terlalu fat. Berbeda dengan
-   trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu"; "A";
-   mockup mk25, "Bangun sesuai mockup"). Measured on the page: a row was 24 px with a 6 px gap (30 px a row; TradingView about 20),
-   on a white band 86 % opaque as wide as the row, and a hidden indicator's row kept its values and switches. Where a pointer
-   hovers (a mouse), the legend of the price chart is now 20 px a row with no gap, the backing lies behind the text only, and a
-   hidden indicator's row is its name and its eye. The text keeps its 12 px. A touch screen keeps its rows: its buttons are
-   30 px and a tap needs the room (design system rule 14); a pane's own row keeps its 24 px. */
+/* EXEC-LEGEND-COMPACT (UD655, the user 2026-12-25, after seeing UD649 A on the beta, 12 px rows 20 px apart with the backing behind
+   the words: "yang ini terlihat aneh ... yang dirubah hanya font sizenya dikeccilkan", "10 px oke", "24 px OK", "Bangun dengan
+   60%"; mockups mkfont). Where a pointer hovers (a mouse) a row of the price chart's legend is 10 px text, 20 px tall and 24 px
+   from the next, on its own veil as before UD649 (`html.fit .ind-row`, 86 %) with its values and switches, hidden or not. A
+   hidden indicator's veil is 60 %: its pale words stay readable and the candles behind them stay in sight. The text's own white
+   glow would cover them again, so it goes there. A touch screen keeps its rows: its buttons are 30 px and a tap needs the room
+   (design system rule 14). */
 @media (hover:hover) and (pointer:fine){
-  .chart-legend{gap:0}
+  .chart-legend{gap:4px}
   .chart-legend > .ind-row,html.fit .chart-legend > .ind-row{min-height:20px;line-height:20px}
-  html.fit .chart-legend > .ind-row:not(.ind-flash){background:none;padding:0;margin-left:0}
-  html.fit .chart-legend > .ind-row > .ind-k,html.fit .chart-legend > .ind-row > b,html.fit .chart-legend > .ind-row > .ind-bandc{background:rgba(255,255,255,.62);box-shadow:0 0 0 2px rgba(255,255,255,.62);border-radius:2px}
-  .chart-legend > .ind-row.off > b,.chart-legend > .ind-row.off > .ind-bandc{display:none}
+  .ind-row > .ind-k,.ind-row > b,.ind-row > b .ind-ok,.ind-row > .ind-bandc{font-size:10px}
+  html.fit .chart-legend > .ind-row.off:not(.ind-flash){background:rgba(255,255,255,.6);text-shadow:none}
   /* the filters a row shows under the pointer are as tall as the row, so the rows under it stay where they are */
   .chart-legend > .ind-row .ind-flt .fl-btn,.chart-legend > .ind-row .ind-fltbtn,.chart-legend > .ind-row .ind-sel,.chart-legend > .ind-row .ind-num{height:20px;min-height:20px;padding-top:0;padding-bottom:0;line-height:18px}
 }
+/* ERRORS M1149 (the user 2026-12-25: "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
+   tipis"): a pane's title row is as wide as the pane (its filters stand at its right end), so its veil lay over the whole width
+   and every bar that rose into it was pale. The veil is behind what is written only: the name, the figures and the row's
+   buttons; the filters have their own fill. */
+html.fit .ind-row.in-pane:not(.ind-flash){background:none}
+html.fit .ind-row.in-pane:not(.ind-flash) > .ind-k,html.fit .ind-row.in-pane:not(.ind-flash) > b:not(:empty){background:rgba(255,255,255,.86);box-shadow:0 0 0 2px rgba(255,255,255,.86);border-radius:2px}
+/* as tall as the words; a narrow chart's row has its own line heights (one line of figures, whole or not there) */
+html.fit:not(.ind-narrow) .ind-row.in-pane:not(.ind-flash) > .ind-k,html.fit:not(.ind-narrow) .ind-row.in-pane:not(.ind-flash) > b{line-height:14px}
+html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba(255,255,255,.86)}
 
 /* EXEC-ADD-BROKER (UD651; mockup mk25, the user 2026-12-25: "Bangun sesuai mockup"): the Add broker button of the Broker
    Inventory and Loaders boxes, the foot of the list (a dashed outline: something to add, not a row of figures), the same

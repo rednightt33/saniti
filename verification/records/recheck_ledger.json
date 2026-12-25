@@ -49622,7 +49622,7 @@
    ],
    "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
    "runs_on": "beta",
-   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
+   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks; after the deploy, every published close of overview-stocks and the eleven sector files equal to the price table (249,203 closes, 2026-12-25)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -50118,9 +50118,9 @@
    "errors": [
     "M1143"
    ],
-   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only).",
+   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only). Changed the same day after the user saw it on the beta (UD655): 10 px words, rows 24 px apart, a veil of 86 % across the row, 60 % for a hidden indicator with its figures (\"10 px oke\", \"24 px OK\", \"Bangun dengan 60%\"). Check that one.",
    "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT)",
-   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockup on made-up rows; the phone layout read (unchanged).",
+   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockups on made-up rows (the same figures row by row); a phone's layout read.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
@@ -50129,12 +50129,63 @@
    "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
-    "ef860d8cc"
+    "ef860d8cc",
+    "289e93928"
    ],
    "status": "waiting",
    "from": "fix",
    "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1143; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "errors/M1149",
+   "finding_id": "M1149",
+   "title": "A pale box over the bars of an indicator's own pane",
+   "errors": [
+    "M1149"
+   ],
+   "finding": "The user, 2026-12-25, on Trade Flow · Net Ratio: \"ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis\", \"tebal\", \"sampai ke kanan\". Check: stretch the axis of a pane with bars until they rise into its title row: they keep their colour beside the words, at 1440 px, in a narrow chart and on a phone; change Plot to Line and back to Histogram (a flow indicator) and change a registry indicator's settings: the pane is drawn as before the change (since M1150 the bars reach 8 % under its top, not only the title's foot); hover the row: its buttons are readable over the bars.",
+   "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT); app/indicators.ts (topMargin)",
+   "author_test": "By its author only: look_check11 \"pane title\"; side by side with the agreed mockup; the Terminal's unit suite (2,394).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "289e93928"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1149; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "errors/M1150",
+   "finding_id": "M1150",
+   "title": "Every indicator opened flat in the lower half of its own pane, and pointing at its title moved its bars",
+   "errors": [
+    "M1150"
+   ],
+   "finding": "The user, 2026-12-25, on EDGE Extract, Net Flow / Average Turnover and Concentration HHI: \"banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas\" (as the chart opens; they stretched the axis by hand to get what they want). Check: open several indicators in panes of their own, with the filters hidden: each drawing reaches close to the top of its pane (about 8 %) without touching the axis; show the filters: the bars stay clear of the boxes; point at each title and leave it: nothing drawn moves; change a plot, the timeframe, the ticker, reload: the same picture; a narrow window, two and four charts, a phone; Net Flow Streak as Strip; an axis stretched by hand stays; double click the axis: back to the default.",
+   "fix_note": "terminal/src/app/paneRoom.ts; app/indicators.ts (placeRow, the two places that set a pane's margins)",
+   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "643cdbc99"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
    "key": "feature/UD651-add-broker",
@@ -50226,7 +50277,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50277,7 +50328,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50301,7 +50352,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50329,7 +50380,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50357,7 +50408,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50384,7 +50435,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50411,7 +50462,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50438,7 +50489,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50465,7 +50516,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50492,7 +50543,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50519,7 +50570,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50546,7 +50597,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50574,7 +50625,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50602,7 +50653,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50655,7 +50706,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50683,7 +50734,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50711,7 +50762,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50734,14 +50785,16 @@
    "errors": [
     "M1404"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1404; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1404: the indicator's description names no window (\"Percentile 50\", not \"atas 120 sesi\"); \"Broker data\" was already \"Trade flow data\" since `f1190e7d0`.",
+   "runs_on": "branch",
+   "author_test": "By its author only: the registry's generator and its test; the Screener page in a browser.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -50759,14 +50812,16 @@
    "errors": [
     "M1404"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1404; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1404: the results' tools wrap (screener.css .rtools).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser after a run at 360 and 390 px: page width 360 and 390, no sideways scroll.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -50788,7 +50843,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50815,7 +50870,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50842,7 +50897,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50894,7 +50949,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51021,7 +51076,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51048,7 +51103,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51146,14 +51201,16 @@
    "errors": [
     "M1405"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1405; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1405: the settings window lists the four bar colours with their words.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: the key of Market Facilitation Index read.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51175,7 +51232,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51202,7 +51259,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51229,7 +51286,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51252,14 +51309,16 @@
    "errors": [
     "M1406"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1406; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1406: a failed 1h or 4h read says it could not be loaded and is asked again after 4, 15 and 60 s.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser with the reads cut: the sentence, then the values once they answer.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51277,14 +51336,16 @@
    "errors": [
     "M1406"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1406; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1406: the trade flow answer is kept while the ticker and its publication stay (live.ts KEPT_FLOW); PAGE_LOAD_ARCHITECTURE.md section 5 says it.",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/data/opening_ask.test.ts: a timeframe change asks nothing, a load of the page does.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51307,7 +51368,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51335,7 +51396,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51363,7 +51424,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51386,14 +51447,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: the need is asked of the formula on a made-up history (data/historyNeed.ts).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on BREN monthly: 50, 98, 113 and 56 months, 39 so far; tests/data/setting_words.test.ts for every indicator.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51411,14 +51474,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: as B1-F8, any Length included (up to 5,000).",
+   "runs_on": "branch",
+   "author_test": "By its author only: as B1-F8; RSI 5000 says 5,001.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51441,7 +51506,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51464,14 +51529,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: with every output switched off nothing is explained.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: Unexplained Move with its line off, the title alone.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51489,14 +51556,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: any broker list in use and empty says \"Choose at least one broker\".",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: Group Activity Bubbles, Chosen brokers.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51514,14 +51583,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: the note names the brokers the title names.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: \"AK, ZP hold no net position\".",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B3 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51544,7 +51615,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51572,7 +51643,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51595,14 +51666,16 @@
    "errors": [
     "M1407"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1407; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1407: a chart note names the indicators that need volume.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on IHSG with OBV, CMF, MFI, RVOL.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51624,7 +51697,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1408, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build), changed D, W, M, 1H, D: 28.93, 39.65, 29.91, 19.35 and 28.93 again, each with its own periods of a year; a saved 252 opens as the default.",
    "status": "waiting",
    "open_row": "",
@@ -51651,7 +51724,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1409, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build): after Reset, and after a reload, the five automatic brokers YU LG XL ZP AK stay; no unit test (the code lives in the page's closure).",
    "status": "waiting",
    "open_row": "",
@@ -51678,7 +51751,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1409, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build): after Reset, and after a reload, the five automatic brokers YU LG XL ZP AK stay; no unit test (the code lives in the page's closure).",
    "status": "waiting",
    "open_row": "",
@@ -51706,7 +51779,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51729,14 +51802,16 @@
    "errors": [
     "M1410"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1410; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1410: the row fits: a mark reads Yes or No, the figures give up no width.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser at 1152 px, hovered: title and values cut by 0 px.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51759,7 +51834,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51787,7 +51862,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51815,7 +51890,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51843,7 +51918,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51871,7 +51946,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51899,7 +51974,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51922,14 +51997,16 @@
    "errors": [
     "M1410"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1410; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1410: on a phone a name and its figure go to the next line together.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser at 390 px: every pair on one line.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -51952,7 +52029,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51980,7 +52057,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52008,7 +52085,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52036,7 +52113,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52064,7 +52141,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52087,14 +52164,16 @@
    "errors": [
     "M1410"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1410; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1410: a mark has no thickness list, so the row fits.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: the dialog's body 396 of 396 px.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B3 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52112,14 +52191,16 @@
    "errors": [
     "M1410"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1410; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1410: a window that stood whole stays whole when the page shrinks (floatwin.ts onViewport).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser, 1440 to 800 px: 0 to 800.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52141,7 +52222,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52168,7 +52249,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52191,14 +52272,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: the left zero line has no axis label.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on FL29.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52216,14 +52299,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: an axis label a last-value badge would cover is left out (clearTicks).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on FL25, FL29, FL34, FL35, FL40, FL50.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52245,7 +52330,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52268,14 +52353,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: an axis label the fold chevron would cover is left out, one that fits beside it stays.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on FL50 and RSI.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52293,14 +52380,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; EXEC.md pending decisions UD810",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: on a phone the EDGE algo legend's list folds into one row (UD810).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser at 390 and 360 px: legend 108 px instead of 268; look_check11.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52318,14 +52407,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: Vol SMA and Vol EMA have no axis label; the legend has the figure.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52443,14 +52534,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: a day's label names its month (chartTime.ts dayTick), on every chart.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: \"2 Apr\", \"4 Jun\"; unit test.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52468,14 +52561,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: the pane selects take the chips' chevron.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on FL26, FL33, FL37.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52493,14 +52588,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: a box not dragged stays where it is (boxPin).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser and look_check11 (UD813): Broker Inventory dragged, Loaders still.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52518,14 +52615,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: Valley's mark is a circle in the legend too.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52543,14 +52642,16 @@
    "errors": [
     "M1411"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1411; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1411: a dragged height is kept by its pane (paneShare).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser and look_check11 (UD813): dragged, moved, Undo, hidden, folded.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52572,7 +52673,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1412, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `chart_patterns_paint.test.ts` (opacity) and `params_read.test.ts` (every parameter of every indicator).",
    "status": "waiting",
    "open_row": "",
@@ -52595,14 +52696,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: a mark offers no thickness.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on Inside Bar and FL09.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52620,14 +52723,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: an emptied field keeps its number and says so (data/fieldNote.ts).",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests; in a browser and look_check11.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52645,14 +52750,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: rounding has its own words.",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests; in a browser and look_check11.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52670,14 +52777,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: as B1-F5, the same field on every indicator.",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B3 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52695,14 +52804,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: as B1-F5, the same field on every indicator.",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52720,14 +52831,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: a bound the value must be above is named once, the value stays.",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests; in a browser on EDGE Frequency Analyzer.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52745,14 +52858,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: two bounds of one indicator may not cross, by their names (boundPairs).",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on EDGE ATR Score and EDGE SMI MTF; unit test over the registry.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52770,14 +52885,16 @@
    "errors": [
     "M1412"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1412; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1412: the smoothing fields say which lines they act on while those are off; a multiplier is 100 at most.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on SMA and Supertrend; unit test over the registry.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52799,7 +52916,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1412, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `chart_patterns_paint.test.ts` (opacity) and `params_read.test.ts` (every parameter of every indicator).",
    "status": "waiting",
    "open_row": "",
@@ -52847,14 +52964,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: a mark reads Yes or No after its name, alone too.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser and look_check11.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52872,14 +52991,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: as B1-F9.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on EDGE Extract.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52897,14 +53018,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: Historical Volatility reads with %, on the axis too.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: 28.9%.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52922,14 +53045,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: Market Facilitation Index reads per 1M shares while its scale is 1; the value is not changed.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: 0.28 per 1M shares on BBRI D.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52947,14 +53072,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: parameter labels and choices in words, derived from the registry (shared/param-words.ts), in the Backtest too.",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests over the registry; in a browser.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -52976,7 +53103,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -52999,14 +53126,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: the title and the value's name follow the statistic.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser: \"Net Flow Z-score\", \"Z-score −0.0148\".",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53028,7 +53157,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -53076,14 +53205,16 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1413: every \"days\" and \"sessions\" of a label, an output's name and the definition counts weeks or months on W and M; the slow line's window is in the title.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on PRDA W.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker C1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53151,14 +53282,17 @@
    "errors": [
     "M1413"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1413; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665",
+    "88cf47529"
+   ],
+   "fix_note": "ERRORS M1413: the field says what it counts, and the sentence names the first day of a window that spans far more than its candles.",
+   "runs_on": "branch",
+   "author_test": "By its author only: in a browser on MPRO (15 Oct to 22 Dec 2026) and BBRI (unchanged); unit test.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker C2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53205,7 +53339,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -53257,7 +53391,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1414, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `trade_flow.test.ts`: one null count, Sessions 1 and 5, the value back after the window.",
    "status": "waiting",
    "open_row": "",
@@ -53284,7 +53418,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1414, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `trade_flow.test.ts`: one null count, Sessions 1 and 5, the value back after the window.",
    "status": "waiting",
    "open_row": "",
@@ -53311,7 +53445,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1415, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the alert-worker's tests (83 passed) and `test_alerts.py` with `test_allow.py` (51 passed), the new cases among them; not with the real worker over HTTP.",
    "status": "waiting",
    "open_row": "",
@@ -53338,7 +53472,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1415, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the alert-worker's tests (83 passed) and `test_alerts.py` with `test_allow.py` (51 passed), the new cases among them; not with the real worker over HTTP.",
    "status": "waiting",
    "open_row": "",
@@ -53486,14 +53620,16 @@
    "errors": [
     "M1415"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1415; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1415: no page warm-up starts inside a test (conftest.py).",
+   "runs_on": "branch",
+   "author_test": "By its author only: the two tests and their file; the full suite is CI's.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53566,7 +53702,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
@@ -53594,7 +53730,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
@@ -53617,14 +53753,16 @@
    "errors": [
     "M1416"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1416; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1416: the stamp holds the sum of every column, the counts present and the file's form.",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_trade_flow.py: each column changed alone, two sides swapped, a new form; the statement run on dev for one stock.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker C4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53642,14 +53780,16 @@
    "errors": [
     "M1416"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1416; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1416: verify compares every column on its own, for the broker files too, and reports a year the table holds and no file does.",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_trade_flow.py; the statement run on dev for one stock.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker C4 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53672,7 +53812,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
@@ -53820,14 +53960,16 @@
    "errors": [
     "M1417"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1417; EXEC.md pending decisions UD804, UD811",
+   "fix_commits": [
+    "e50ac6ffb"
+   ],
+   "fix_note": "ERRORS M1417: DATABASE_SCHEMA.md and Database_Table_Status refreshed on dev (18 tables and views added); the daily workflow that should do it is red for want of a secret only the user can set (R33).",
+   "runs_on": "branch",
+   "author_test": "By its author only: the job's document read back whole, the status row read back through pgweb.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker C5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53870,14 +54012,16 @@
    "errors": [
     "M1418"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1418; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1418: the broker warnings and flags only for a series that reads the broker files.",
+   "runs_on": "branch",
+   "author_test": "By its author only: the checker's own case on today's code: no warning, no flagged trade; tests/flow-grammar.test.ts with and without a broker condition.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53895,14 +54039,17 @@
    "errors": [
     "M1418"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1418; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665",
+    "88cf47529"
+   ],
+   "fix_note": "ERRORS M1418: the gate's four gaps closed: a parameter goes with its choice, an engine case of the trade flow, missing sessions, counts and a late start in the fixture, a stock without a file named.",
+   "runs_on": "branch",
+   "author_test": "By its author only: the look-ahead suite, flow-grammar 8 of 8, run.test.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53945,14 +54092,16 @@
    "errors": [
     "M1418"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1418; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1418: the test's formula returns every output; the file runs in the look-ahead workflow.",
+   "runs_on": "branch",
+   "author_test": "By its author only: the file, 11 of 11.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A2 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53970,14 +54119,16 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: FORMULAS.md brought up to the registry and held to it by scripts/tests/test_flow_formulas_doc.py.",
+   "runs_on": "branch",
+   "author_test": "By its author only: that test.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A3 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -53995,14 +54146,16 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: the three conventions are written (FORMULAS.md, INDICATOR_SPEC.md).",
+   "runs_on": "branch",
+   "author_test": "By its author only: read against the code.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A3 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -54020,14 +54173,16 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: the execution's four places say what was done.",
+   "runs_on": "branch",
+   "author_test": "By its author only: read.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -54045,14 +54200,16 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: the three sentences are current.",
+   "runs_on": "branch",
+   "author_test": "By its author only: read.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -54123,14 +54280,16 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: the empty second heading is gone, its commit kept in the one that has the entry.",
+   "runs_on": "branch",
+   "author_test": "By its author only: no id is used twice.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker A5 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
@@ -54173,19 +54332,46 @@
    "errors": [
     "M1419"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "ERRORS M1419; a fix waits for the user's approval of the fix round (UD813)",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "fix_note": "ERRORS M1419: the look check opens the button by its name.",
+   "runs_on": "branch",
+   "author_test": "By its author only: look_check11 on the lab build.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "reproduce the original finding by its Steps, on the build that carries the fix; then the same mechanism elsewhere (its Class)",
    "tested_out_by": "none",
    "evidence": "journal of checker B1 (run agents_20261225-tf-r1: 15 checkers, the build of 46785067a), the session scratchpad check_r1/journal",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1420",
+   "finding_id": "M1420",
+   "title": "A Screener refusal that is not drawn, a settings note under its field's border",
+   "errors": [
+    "M1420"
+   ],
+   "finding": "The main agent, 2026-12-25. (a) Screener, Trade Flow · Price Gap, \"Above the Percentile line\", Custom, \"Percentile over the last (sessions)\" 60 or 120: the Screen button goes dead and the card says nothing. (b) Terminal, an indicator's settings, Length 20.5: the note stands over the field's lower border. Check: a dead Screen button always has a visible reason, for every parameter of a Flow or price condition whose value passes the data held; the note stands under its field in every settings window.",
+   "fix_note": "apps/edge-bff/screener/src/builder.ts (refusalShown); terminal/src/styles/terminal.css (.idlg-clamp)",
+   "author_test": "By its author only: both in a browser; look_check11, block UD813.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "fix_commits": [
+    "0a8098665"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1420"
   },
   {
    "key": "errors/M1302",

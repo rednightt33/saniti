@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "9fb325dd528e2a4e",
+  "screener_registry_version": "3e2af99f5385e4ba",
   "registry_version": "446bde919c9ff12f",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -27,7 +27,7 @@
     {
       "role": "oracle",
       "file": "scripts/terminal_indicator_spec.py",
-      "sha256": "924c15b723fa027e819baee38a479922719bb49db2174571a8f22b5324c3c83e"
+      "sha256": "c024db2a2646fe55147db7946e58a489eb8b1ce46baa80731f32ee83cca1acd2"
     },
     {
       "role": "generator",
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "621839b18cf13ee9e811d700ba780c72dd3fbd9a3df821ab2cdad921104a5292"
+      "sha256": "2273a19b55a7f7c1ffeeed09d3641ac8f7c83f65df1fbc9dcae81cc305c7c085"
     },
     {
       "role": "flow_kinds",
@@ -39941,7 +39941,7 @@
       "family": "Trade Flow",
       "unit": "%",
       "place": "pane",
-      "tip": "Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen. Tiap hari harga rata-rata beli agresif dibagi harga rata-rata jual agresif, lalu dirata-ratakan selama periode dengan bobot nilai transaksi hari itu. Angka yang jauh di atas biasanya saham ini sendiri berarti pembeli membayar jauh lebih mahal dari yang diterima penjual; pakai Reference line (misalnya Percentile 50 atas 120 sesi) untuk melihat nilai biasanya.",
+      "tip": "Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen. Tiap hari harga rata-rata beli agresif dibagi harga rata-rata jual agresif, lalu dirata-ratakan selama periode dengan bobot nilai transaksi hari itu. Angka yang jauh di atas biasanya saham ini sendiri berarti pembeli membayar jauh lebih mahal dari yang diterima penjual; pakai Reference line (misalnya Percentile 50) untuk melihat nilai biasanya.",
       "needs_frequency": false,
       "outputs": [
         {

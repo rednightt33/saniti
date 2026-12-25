@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-25 — DATABASE_SCHEMA.md and Database_Table_Status refreshed (UD811, ERRORS M1417 C5-F5)
+
+- **The user's go (2026-12-25):** "ini di update dulu", then "Kerjakan A, B, 6, 13", run after 20.20 WIB.
+- **How:** `verification/database_table_status_20261025/refresh_job.py` (`scripts/sync_database_schema.py`) on orc-test-runner, first `DRYRUN` (job `e3a19fff`, rolled back: 1 row to insert, 7 to update), then `APPLY` (job `fa3f492c`, 13:27 UTC, 27 s, `"large_write": true`). The job takes its statement timeout from `params.json` now. Two earlier starts (13:23 and 13:26 UTC) ended before a job existed: the Railway API did not answer.
+- **Database_Table_Status:** 125 to 126 rows: `IDX_Stock_Flow_Daily` added (latest data date 2026-12-23); the latest dates of seven tables moved on (Feature 04, the three of Feature 09, Monitoring_Price_ALL, Monitoring_Fixed_Income, Price_Fixed_Income). No trigger added, no data table touched. Read back through pgweb.
+- **DATABASE_SCHEMA.md:** 18 tables and views it did not hold are in it (the five of Feature 07's rules and results, Feature 08, Feature_Index_Entity, IDX_Shares_History, IDX_Stock_Flow_Daily, the five Stock_List ones, the three `edge_algo_*`, `price_scale_break`); none is gone.
+
 ## 2026-12-25 — `IDX_Stock_Flow_Daily`: the daily trade flow per stock on dev (migration `20261224_100`, 884,658 rows loaded) (EXEC-STOCKBIT-FLOW F3, EXEC-TRADE-FLOW-IND)
 
 - **Go:** the user 2026-12-25: "Pasang dan muat", to "Boleh saya pasang tabel trade flow dan muat 884.658 barisnya ke database dev?" (UD638; it ends "Jangan ingest dulu deh", UD591, for the full-day total; the foreign and domestic split is not loaded: 83 of 299 dates pulled). All times UTC; jobs on orc-test-runner, the runner free before each (its last job ended 2026-12-24 20:35), no Stockbit round running.

@@ -21,7 +21,10 @@ export const FLOWS = SCREENER_FLOWS.filter(e => e.compute === 'terminal' && !e.r
       // check of steps 2-3 (2026-11-23, F3): numbers other than the default (minimum, three times the default, maximum,
       // capped at 400 sessions), as the technical part of the gate varies them
       : p.kind === 'int' || p.kind === 'num' ? numbers(p as { kind: string; default?: unknown; min?: number; max?: number }) : [];
-    for (const v of vs) variants.push({ [p.key]: v });
+    // a parameter read only with another one's choice (`when`: a Reference line's numbers) goes with that choice: alone it
+    // changed nothing and counted as covered (ERRORS M1418, A2-F4)
+    const w = (p as { when?: Record<string, string[]> }).when ?? {}, with_ = Object.fromEntries(Object.entries(w).map(([k, xs]) => [k, xs[0] === 'true' ? true : xs[0]]));
+    for (const v of vs) variants.push({ ...with_, [p.key]: v });
     // a broker list is read only where its scope selects it (Stage C F3: the lists were never in use in the gate)
     const scope = p.kind === 'brokers' && p.key.endsWith('brokers') ? e.params.find(q => q.key === `${p.key.slice(0, -'brokers'.length)}scope`) : undefined;
     if (scope && (scope.options ?? []).map(opt).includes('selected')) for (const v of vs) variants.push({ [scope.key]: 'selected', [p.key]: v });

@@ -236,7 +236,7 @@ test('a release stays within its ids: another id\'s row or formula changed, gone
     restore();
     // a released formula that computes otherwise at its defaults, or only with one parameter moved
     for (const [patch, params] of [['v * 1.001', '{}'], ["p?.source === 'hl2' ? v + 1 : v", '{"source":"hl2"}']]) {
-      append(CALC, `\nconst twSma = F.sma;\nF.sma = (B, p) => { const o = twSma(B, p); return { sma: o.sma.map(v => v === null ? null : ${patch}) } };\n`);
+      append(CALC, `\nconst twSma = F.sma;\nF.sma = (B, p) => { const o = twSma(B, p); return { ...o, sma: o.sma.map(v => v === null ? null : ${patch}) } };\n`);
       regen();
       r = recordRelease('I54');
       assert.equal(r.code, 1, r.out);

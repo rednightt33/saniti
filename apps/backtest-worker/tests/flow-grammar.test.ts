@@ -26,8 +26,8 @@ const CLS = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-
 /* EXEC-TRADE-FLOW-IND: stock A's trade flow by session (the dataset trade_flow), given to the grammar as the run gives it
    (CalcMeta.broker.trade) and to the Terminal's formula as its context field, so FL58-FL62 are in every test below */
 const TRADE = tradeRows(A, 41);
-const tradeDays = (rows: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number }[]) => {
-  const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]);
+const tradeDays = (rows: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }[]) => {
+  const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k] ?? NaN);   // a missing count is NaN, as datafile.ts tradeFlowDays reads it (a null here became 0)
   return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') };
 };
 
@@ -57,11 +57,13 @@ const terminal = (t: Ticker, rows: readonly Row[], id: string, params: Record<st
   return TF.computeFlow(id, { rows: TF.flowRows(rows as never, t.dates.length, d => at.get(d) ?? -1), dates: t.dates, close: t.bars.C as number[], volume: t.bars.V as number[],
     insider: [], classification: CLS, ...(t === A ? { trade: TF.tradeFlow(TRADE, t.dates.length, d => at.get(d) ?? -1) } : {}) }, params);
 };
-const same = (a: ArrayLike<unknown>, b: ArrayLike<unknown>, what: string) => {
+/** `tol`: a relative difference allowed (0: the same number to the bit). A dataset that starts after the broker data is computed
+    from its own first session here and from the chart's first candle in the Terminal: a running sum differs in its last bit */
+const same = (a: ArrayLike<unknown>, b: ArrayLike<unknown>, what: string, tol = 0) => {
   assert.equal(a.length, b.length, what);
   for (let i = 0; i < a.length; i++) {
     const x = a[i] ?? null, y = b[i] ?? null;
-    if (!(x === y || (typeof x === 'number' && typeof y === 'number' && Object.is(x, y)))) assert.fail(`${what}: bar ${i} grammar ${x} terminal ${y}`);
+    if (!(x === y || (typeof x === 'number' && typeof y === 'number' && (Object.is(x, y) || Math.abs(x - y) <= tol * Math.max(1, Math.abs(y)))))) assert.fail(`${what}: bar ${i} grammar ${x} terminal ${y}`);
   }
 };
 
@@ -92,7 +94,7 @@ test('every offered Flow indicator, output and option: the grammar series equals
     const q = e.normalized(v), k = e.seriesKey(o, v);
     if (!(k in terminal(A, rows, e.id, q))) continue;                            // a sided line the side does not draw
     const want = asOfDay(A, rows, e.id, q, k).map((x, i) => i > lastRow(e.id) ? null : x);   // after the last session of its data: empty
-    same(s, want, `${e.id}.${o} ${JSON.stringify(v)}`);
+    same(s, want, `${e.id}.${o} ${JSON.stringify(v)}`, FLOW_BY_ID[e.id]?.needs ? 1e-12 : 0);
     n++;
   }
   console.log(`flow parity: ${n} series equal, ${refused} option combinations the Screener's validation refuses`);
@@ -248,6 +250,19 @@ test("the run's Flow warnings: before 2021, basis change, source gaps and droppe
   assert.deepEqual(w.FLOW_SOURCE_GAP, [2, ['WARN']]);
   assert.deepEqual(w.FLOW_ROWS_DROPPED, [2, ['WARN']]);
   assert.match(a.warnings.find(x => x.code === 'FLOW_ROWS_DROPPED')!.message, /1 day on the Regular board, 1 day on the Nego board/);
+  // ERRORS M1418 (A2-F2): a run on the trade flow alone, over the same action: no warning on the broker files and no trade
+  // flagged by them; beside a broker condition both come back
+  const flows = tradeRows(t, 77);
+  const both = (withBroker: boolean) => { const q = req(dates.find(d => d >= '2021-03-01')!, 'FL17') as unknown as { entry: { logic: string; conditions: unknown[] } };
+    const own = { id: 't1', kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric: 'FL61', params: {} }, op: 'gt', value: 0.3 } };
+    const m = prepare({ ihsg: { ticker: 'IHSG', dates, bars: t.bars, dropped: 0 } as never,
+      tickers: { WARN: { prices: { ticker: 'WARN', dates, bars: t.bars, dropped: 0 } as never, corporate_actions: [{ date: action, type: 'RIGHT_ISSUE' }],
+        flow: flowData(all as never, dates, gaps as never), broker: columns(all), trade: tradeDays(flows) } as never }, classification: CLS });
+    return run(m, { ...q, entry: { ...q.entry, logic: 'any', conditions: withBroker ? [own, q.entry.conditions[0]] : [own] } } as never) };
+  const alone = both(false);
+  assert.ok(alone.trades.length > 0 && alone.trades.every(x => !(x.flags.distortions ?? []).some(d => d.kind === 'flow')), 'trade flow alone: no trade is flagged');
+  for (const c of ['FLOW_BASIS_CHANGE', 'FLOW_LOTS_RESTATED', 'FLOW_SOURCE_GAP', 'FLOW_PRE_2021']) assert.equal(codes(alone)[c], undefined, `trade flow alone: ${c}`);
+  assert.deepEqual(codes(both(true)).FLOW_BASIS_CHANGE, [1, ['WARN']], 'beside a broker condition the warning is back');
   // re-check round 2 (agents_20261126-backtest, B2-1): the period starts long after the stock's first bar, so the run
   // calendar's bar numbers differ from the stock's; a trade is flagged by its own signal bar: flagged exactly when the
   // signal's FL17 window (20 sessions, the event within 3) reads across the unsettled action, and never otherwise
