@@ -161,7 +161,8 @@ test('CP68 A: on 15m keys every other family reports what it reports on 1h keys 
   const sig = (r: ScanResult) => Object.fromEntries(Object.entries(patternSignals(r)).map(([k, a]) => [k, Array.from(a).flatMap((v, i) => v ? [i] : [])]));
   const facts = (r: ScanResult) => r.patterns.filter(p => !TIGHTS.has(p.type)).map(p => [p.type, p.stage, p.times.start, p.times.firstSeen, p.times.confirmed, p.times.outcome, p.duplicateOf === null]);
   for(const B0 of [B, mirror(B, 260)]){
-    const hour = scanPatterns(withKeys(B0, keysOf(n, 60)), FLAG_V0), quarter = scanPatterns(withKeys(B0, keysOf(n, 15)), FLAG_V0);
+    const cfg = { ...FLAG_V0, minBarMinutesLowerTf: 0 };                  // the rule on Lower TF patterns (CP214) has its own test, lowertf.test.ts
+    const hour = scanPatterns(withKeys(B0, keysOf(n, 60)), cfg), quarter = scanPatterns(withKeys(B0, keysOf(n, 15)), cfg);
     assert.ok(hour.patterns.some(p => TIGHTS.has(p.type)) && !quarter.patterns.some(p => TIGHTS.has(p.type)));
     assert.deepEqual(facts(quarter), facts(hour));
     const a = sig(quarter), b = sig(hour);

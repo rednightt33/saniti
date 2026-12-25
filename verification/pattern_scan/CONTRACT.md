@@ -23,7 +23,8 @@ finished scan (section 5). Only a Screen and those scans reach the worker: openi
   (`intraday-4h`, `intraday-1h`, `intraday-15m`) for `4h`, `1h` and `15m`, in its compute threads, off the HTTP thread.
   The engine is given each bar's own key and reads the bar's length from the keys: its rules by timeframe are rows of the
   profile (`minBarMinutes`: no tight flag on a bar under one hour, so none on 15m; PS-R8, CP68 A, the user 2026-12-18:
-  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"), never a list here or in the
+  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"; `minBarMinutesLowerTf`: no pattern
+  marked Lower TF there either, so no `15m` row has `lower_tf` true; CP214, the user 2026-12-25), never a list here or in the
   page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves,
   Rally-Base-Rally, Drop-Base-Drop; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
   targetnya kita potong 80%"); every other height keeps 1 x. It loads the publication
@@ -221,11 +222,15 @@ and the one before it, for the port's comparison); a result of a publication old
   claim older than 30 minutes), is run once when the loop starts; two instances never scan one data version twice (the
   claims).
 - **An engine change** (CP60 B, the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result is fresh only while
-  its data version is the newest **and** its `engine` is the one the worker reported last (the engine of the newest
-  finished scan of any timeframe and profile: edge-bff learns it from the worker's answers, it never wakes the worker to
-  ask). The first scan after a deploy of another engine (the next scheduled scan whose data changed, or a Screen of stale
-  data) makes every other result stale; Loose in the same run is scanned again at once, and the run looks once more and
-  scans Strict again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine);
+  its data version is the newest **and** its `engine` is the one that makes results now (`engine_now`; CP212, the user
+  2026-12-25: "Ya, perbaiki"; ERRORS M1338). That is the engine of edge-bff's own build, read from
+  `apps/edge-bff/catalog/chart_patterns.json` (written by `scripts/build_chart_patterns_identity.mjs` with the worker's own
+  rule, a generated file), so from the deploy of a changed engine on every stored result is stale: the page opens with them
+  marked so, the first Screen scans again on the same data, and the next slot scans each once; edge-bff never wakes the
+  worker to ask. A scan that ends more than 15 minutes after the process began and reports another engine wins (the two
+  deployed apart: the live site on older code beside the shared worker, a worker rolled back alone). Before CP212 only the
+  newest finished scan told the engine, so after a deploy the old results stayed fresh while the data did not change; that
+  is still the way when the file cannot be read. The table keeps one finished row per (timeframe, profile, data version, engine);
   a claim is the row with engine `''`. The `engine` is the chart pattern engine's identity (CP71 A, the user 2026-12-18:
   "A ya"; section 2 "As built"): `cp-` and 16 hex, derived by the pattern-worker from the engine's files, never raised by
   hand, so a change of a detector, a profile's threshold, the core or a formula the engine reads is another identity. It

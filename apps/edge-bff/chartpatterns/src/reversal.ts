@@ -20,7 +20,7 @@
    A Double Bottom whose two points end a five-point shape is that shape's duplicate when both break out on one bar; when
    the first neckline high stands above the second, the double breaks out first (its neckline is the lower one) and the
    five-point shape, confirmed later, is its duplicate: a signal given cannot be taken back (review 2026-12-17). */
-import { check, type Cand, type Detector, type Draft, type Env, type Point, type View } from './core.ts';
+import { allPass, check, stated, stillBars, type Cand, type Detector, type Draft, type Env, type Point, type Rule, type View } from './core.ts';
 import type { ReversalConfig } from './config.ts';
 import type { Check } from './types.ts';
 import type { Pivot } from './pivots.ts';
@@ -118,6 +118,83 @@ const STATIC_LIMIT: Record<string, 'dtMinHeightAtr' | 'dtMinPriorTrend' | 'extre
   height_atr: 'dtMinHeightAtr', prior_trend: 'dtMinPriorTrend', first_two_bottoms_alike: 'extremumTol', neckline_highs_alike: 'necklineTol' };
 const restate = (cs: Check[], s: ReversalConfig) => cs.map(x => x.rule in STATIC_LIMIT ? check(x.rule, x.value as number, x.op, s[STATIC_LIMIT[x.rule]]) : x);
 
+/** the rules at bar u: the ones every shape has (base) and, for a double or triple, the ones each of its ways judges with
+    its own limits (Detector.gates and passes; the ones that read every bar are asked last) */
+function rulesAt(env: Env, c: Cand, v: View, u: number): { base: Rule[]; judged?: (w: ReversalConfig) => Rule[]; sets: ReversalConfig[] } {
+  const r = env.config.reversal, s = shapeOf(c), M = height(c), ls = lows(c), first = c.pts[0], last = ls[ls.length - 1];
+  const above = () => {
+    const N = neck(c), tol = r.containTol * M, skip = c.pts[c.pts.length - 1].x; let n = 0;
+    for(let x = c.pts[1].x + 1; x < u; x++) if(x !== skip && v.cl[x] > N(x) + tol) n++;
+    return check('closes_above_neckline', n, '<=', 0);
+  };
+  /* the last bottom is ONE swing down from the last neckline high: a low, a rebound and a lower low after it are two
+     bottoms (a double read that way is a triple, and the five-point candidate reads it) */
+  const oneSwing = () => {
+    let rebound = 0, low = Infinity;
+    for(let x = c.pts[c.pts.length - 1].x + 1; x < c.x4; x++){ low = Math.min(low, v.lo[x]); rebound = Math.max(rebound, v.hi[x] - low) }
+    return check('last_leg_is_one_swing', M > 0 ? rebound / M : 0, '<=', r.maxInnerRebound);
+  };
+  /* and the rise from it is one swing too: a rally and a fall back of that size after the last bottom make a further
+     bottom (the next shape reads it) */
+  const rise = () => {
+    let pullback = 0, high = -Infinity;
+    for(let x = c.x4; x <= u; x++){ high = Math.max(high, v.hi[x]); pullback = Math.max(pullback, high - v.lo[x]) }
+    return check('rise_from_last_bottom_is_one_swing', M > 0 ? (pullback - (v.hi[c.x4] - v.lo[c.x4])) / M : 0, '<=', r.maxInnerRebound);
+  };
+  const base: Rule[] = [
+    check('height_positive', M, '>', 0),
+    oneSwing, rise, above, () => check('bars_without_range', stillBars(v, first.x, u) / (u - first.x + 1), '<=', env.config.maxStillShare),
+  ];
+  if(s === 'hs'){
+    const head = c.pts[2], left = head.x - first.x, right = last.x - head.x;
+    base.push(
+      check('head_below_right_shoulder', (last.p - head.p) / M, '>=', r.headProminence),
+      check('shoulders_alike', Math.abs(first.p - last.p) / M, '<=', r.shoulderTol),
+      check('time_symmetry', Math.min(left, right) / Math.max(left, right), '>=', r.minTimeSymmetry),
+    );
+    return { base, sets: [] };
+  } else {
+    /* the last bottom may stop short of the lowest bottom before it by at most maxLastShort (passing it: over()); a
+       triple's middle bottom is alike to the first and to the last (extremumTol): one that stands apart from either is
+       a smaller swing the eye passes over (R2 r15, R3 r12: the user took the double drawn over it) */
+    const before = Math.min(...ls.slice(0, -1).map(l => l.p)), ab = c.pts[1].x - c.pts[0].x, bc = last.x - c.pts[c.pts.length - 1].x;
+    let kept: ReturnType<typeof spans> | null = null; const sp = () => kept ??= spans(c, v);
+    const { sets, ends } = waysOf(r, c);
+    const judged = (w: ReversalConfig): Rule[] => [
+      check('last_bottom_not_short', (last.p - before) / M, '<=', w.maxLastShort),
+      ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', w.extremumTol)] : []),
+      check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', w.minSeparation),
+      check('first_leg_bars', c.pts[1].x - c.pts[0].x, '>=', w.dtMinLegAB),
+      check('last_leg_bars', last.x - c.pts[c.pts.length - 1].x, '>=', w.dtMinLegBC),
+      /* the two legs' proportions (CP132, gallery R6): neither a sliver against the other, nor a last leg that drifts
+         far longer than the pattern is tall */
+      check('leg_ratio', Math.min(ab, bc) / Math.max(ab, bc, 1), '>=', w.dtMinLegRatio),
+      check('last_leg_to_height', c.data.atrRef > 0 && M > 0 ? bc / (M / c.data.atrRef) : 0, '<=', w.dtMaxLastLegAtr),
+      /* the lengths of the sketch of gallery R8 (spans above): every two neighbouring bottoms apart (bottoms_apart
+         reads the last two only: a triple's first two had no limit, R7 r23 at 5 bars), the two distances and the two
+         humps in proportion, and no hump a sliver. Their limits are derived from the answers like the others */
+      ...(s === 'triple' ? [
+        () => check('every_bottoms_apart', Math.min(...sp().pairs), '>=', w.dtMinPairBars),
+        () => check('bottoms_apart_ratio', proportion(sp().pairs), '>=', w.dtMinPairRatio),
+        () => check('hump_ratio', proportion(sp().humps), '>=', w.dtMinHumpRatio),
+        /* the user's sketch on gallery R9 (2026-12-24: a band between two lines A and B, "kalau bisa titiknya sejajar
+           jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri"; on four screenshots the two level
+           bottoms marked as a double bottom, the third left out): the three bottoms lie in one band, the highest
+           against the lowest. middle_bottom_alike reads the middle one against each neighbour and
+           last_bottom_not_short the last against the lowest before it; neither reads the three together */
+        check('bottoms_in_band', M > 0 ? (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M : 0, '<=', w.dtMaxBand),
+      ] : []),
+      () => check('hump_bars', Math.min(...sp().humps), '>=', w.dtMinHumpBars),
+      /* the candidate lives by the loosest of its ways (over): a way that ends sooner states its own limit here, so a
+         triple past it cannot pass by that way. With one way there is none: over() has ended the candidate */
+      ...(w.dtMaxFormationBars < ends.dtMaxFormationBars ? [check('formation_bars', u - first.x, '<=', w.dtMaxFormationBars)] : []),
+      ...(w.dtMaxWaitBars < ends.dtMaxWaitBars ? [check('wait_bars', u - c.x4, '<=', w.dtMaxWaitBars)] : []),
+      ...(w.maxLastPast < ends.maxLastPast ? [check('last_bottom_not_past', (before - last.p) / M, '<=', w.maxLastPast)] : []),
+    ];
+    return { base, judged, sets };
+  }
+}
+
 export const reversal: Detector = {
   family: 'reversal',
   propose(env, v, sw, _t) {
@@ -196,80 +273,20 @@ export const reversal: Detector = {
   },
   line: (c, x) => neck(c)(x),
   gates(env, c, v, u) {
-    const r = env.config.reversal, s = shapeOf(c), M = height(c), ls = lows(c), first = c.pts[0], last = ls[ls.length - 1];
-    let still = 0, above = 0; const N = neck(c), tol = r.containTol * M;
-    for(let x = first.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
-    for(let x = c.pts[1].x + 1; x < u; x++) if(x !== c.pts[c.pts.length - 1].x && v.cl[x] > N(x) + tol) above++;
-    /* the last bottom is ONE swing down from the last neckline high: a low, a rebound and a lower low after it are two
-       bottoms (a double read that way is a triple, and the five-point candidate reads it) */
-    let rebound = 0, low = Infinity; const from = c.pts[c.pts.length - 1].x;
-    for(let x = from + 1; x < c.x4; x++){ low = Math.min(low, v.lo[x]); rebound = Math.max(rebound, v.hi[x] - low) }
-    /* and the rise from it is one swing too: a rally and a fall back of that size after the last bottom make a further
-       bottom (the next shape reads it) */
-    let pullback = 0, high = -Infinity;
-    for(let x = c.x4; x <= u; x++){ high = Math.max(high, v.hi[x]); pullback = Math.max(pullback, high - v.lo[x]) }
-    const out = [
-      check('height_positive', M, '>', 0),
-      check('last_leg_is_one_swing', M > 0 ? rebound / M : 0, '<=', r.maxInnerRebound),
-      check('rise_from_last_bottom_is_one_swing', M > 0 ? (pullback - (v.hi[c.x4] - v.lo[c.x4])) / M : 0, '<=', r.maxInnerRebound),
-      check('closes_above_neckline', above, '<=', 0),
-      check('bars_without_range', still / (u - first.x + 1), '<=', env.config.maxStillShare),
-    ];
-    if(s === 'hs'){
-      const head = c.pts[2], left = head.x - first.x, right = last.x - head.x;
-      out.push(
-        check('head_below_right_shoulder', (last.p - head.p) / M, '>=', r.headProminence),
-        check('shoulders_alike', Math.abs(first.p - last.p) / M, '<=', r.shoulderTol),
-        check('time_symmetry', Math.min(left, right) / Math.max(left, right), '>=', r.minTimeSymmetry),
-      );
-    } else {
-      /* the last bottom may stop short of the lowest bottom before it by at most maxLastShort (passing it: over()); a
-         triple's middle bottom is alike to the first and to the last (extremumTol): one that stands apart from either is
-         a smaller swing the eye passes over (R2 r15, R3 r12: the user took the double drawn over it) */
-      const before = Math.min(...ls.slice(0, -1).map(l => l.p)), ab = c.pts[1].x - c.pts[0].x, bc = last.x - c.pts[c.pts.length - 1].x;
-      const sp = spans(c, v), { sets: mine, ends } = waysOf(r, c);
-      const judged = (w: ReversalConfig) => [
-        check('last_bottom_not_short', (last.p - before) / M, '<=', w.maxLastShort),
-        ...(s === 'triple' ? [check('middle_bottom_alike', Math.max(Math.abs(ls[1].p - ls[0].p), Math.abs(ls[1].p - last.p)) / M, '<=', w.extremumTol)] : []),
-        check('bottoms_apart', last.x - ls[ls.length - 2].x, '>=', w.minSeparation),
-        check('first_leg_bars', c.pts[1].x - c.pts[0].x, '>=', w.dtMinLegAB),
-        check('last_leg_bars', last.x - c.pts[c.pts.length - 1].x, '>=', w.dtMinLegBC),
-        /* the two legs' proportions (CP132, gallery R6): neither a sliver against the other, nor a last leg that drifts
-           far longer than the pattern is tall */
-        check('leg_ratio', Math.min(ab, bc) / Math.max(ab, bc, 1), '>=', w.dtMinLegRatio),
-        check('last_leg_to_height', c.data.atrRef > 0 && M > 0 ? bc / (M / c.data.atrRef) : 0, '<=', w.dtMaxLastLegAtr),
-        /* the lengths of the sketch of gallery R8 (spans above): every two neighbouring bottoms apart (bottoms_apart
-           reads the last two only: a triple's first two had no limit, R7 r23 at 5 bars), the two distances and the two
-           humps in proportion, and no hump a sliver. Their limits are derived from the answers like the others */
-        ...(s === 'triple' ? [
-          check('every_bottoms_apart', Math.min(...sp.pairs), '>=', w.dtMinPairBars),
-          check('bottoms_apart_ratio', proportion(sp.pairs), '>=', w.dtMinPairRatio),
-          check('hump_ratio', proportion(sp.humps), '>=', w.dtMinHumpRatio),
-          /* the user's sketch on gallery R9 (2026-12-24: a band between two lines A and B, "kalau bisa titiknya sejajar
-             jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri"; on four screenshots the two level
-             bottoms marked as a double bottom, the third left out): the three bottoms lie in one band, the highest
-             against the lowest. middle_bottom_alike reads the middle one against each neighbour and
-             last_bottom_not_short the last against the lowest before it; neither reads the three together */
-          check('bottoms_in_band', M > 0 ? (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M : 0, '<=', w.dtMaxBand),
-        ] : []),
-        check('hump_bars', Math.min(...sp.humps), '>=', w.dtMinHumpBars),
-        /* the candidate lives by the loosest of its ways (over): a way that ends sooner states its own limit here, so a
-           triple past it cannot pass by that way. With one way there is none: over() has ended the candidate */
-        ...(w.dtMaxFormationBars < ends.dtMaxFormationBars ? [check('formation_bars', u - first.x, '<=', w.dtMaxFormationBars)] : []),
-        ...(w.dtMaxWaitBars < ends.dtMaxWaitBars ? [check('wait_bars', u - c.x4, '<=', w.dtMaxWaitBars)] : []),
-        ...(w.maxLastPast < ends.maxLastPast ? [check('last_bottom_not_past', (before - last.p) / M, '<=', w.maxLastPast)] : []),
-      ];
-      /* the first of the candidate's ways whose every rule passes judges it; where none does, the first of them says
-         why. The static checks are stated with the limits of the same way */
-      let list = judged(mine[0]), at = 0;
-      for(let k = 1; k < mine.length && !list.every(x => x.pass); k++){ const g = judged(mine[k]); if(g.every(x => x.pass)) { list = g; at = k } }
-      if(s === 'triple'){
-        const way = ways(r).all.indexOf(mine[at]);
-        if((c.data.way ?? 0) !== way) { c.staticChecks = restate(c.staticChecks, mine[at]); c.data.way = way }
-      }
-      out.push(...list);
+    const { base, judged, sets } = rulesAt(env, c, v, u), out = stated(base);
+    if(!judged) return out;
+    /* the first of the candidate's ways whose every rule passes judges it; where none does, the first of them says
+       why. The static checks are stated with the limits of the same way */
+    const at = Math.max(0, sets.findIndex(w => allPass(judged(w))));
+    if(shapeOf(c) === 'triple'){
+      const way = ways(env.config.reversal).all.indexOf(sets[at]);
+      if((c.data.way ?? 0) !== way) { c.staticChecks = restate(c.staticChecks, sets[at]); c.data.way = way }
     }
-    return out;
+    return out.concat(stated(judged(sets[at])));
+  },
+  passes(env, c, v, u) {
+    const { base, judged, sets } = rulesAt(env, c, v, u);
+    return allPass(base) && (!judged || sets.some(w => allPass(judged(w))));
   },
   over(env, c, _v, u) {
     const r = env.config.reversal, { ends } = waysOf(r, c);
@@ -335,5 +352,5 @@ export const reversal: Detector = {
   /* a triple that passes only by its second way is a small one after a large move: the user 2026-12-24 on those pictures,
      "valid, kalau diliat di lower TF", and on the engine's own (gallery R14) "yg baru terdetect triple top pake cara
      barusan result ini masuk ke lower TF ya". A mark, never a gate (CP170) */
-  marks: (_env, c) => shapeOf(c) === 'triple' && (c.data.way ?? 0) > 0 ? { lowerTimeframe: true } : {},
+  lowerTimeframe: (_env, c) => shapeOf(c) === 'triple' && (c.data.way ?? 0) > 0,
 };

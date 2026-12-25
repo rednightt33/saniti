@@ -21,6 +21,9 @@ import { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE, knownBy, scanFlags, type Pat
 const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = process.env.CP_DATASET ? path.join(HERE, 'datasets', process.env.CP_DATASET) : path.join(HERE, 'data'), OUT = path.join(HERE, 'out');
 export const DATA_DIR = DATA;
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
+/** a profile for the studies of SHAPES on bars under an hour (the crypto sets of 15 and 30 minutes, whose galleries the
+    user answered): the patterns marked Lower TF are kept, which the products do not report there (EXEC CP214) */
+export const everyBar = <P extends typeof FLAG_V0>(p: P): P => ({ ...p, minBarMinutesLowerTf: 0 });
 const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as const;
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
 
