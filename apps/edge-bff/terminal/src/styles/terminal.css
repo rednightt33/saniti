@@ -1882,6 +1882,20 @@ html .ind-row.in-pane .ind-flt,html .ind-row.in-pane .ind-fltbtn{order:5}
 .im-more:hover,.im-more[aria-expanded="true"]{background:var(--hover);color:var(--text)}
 .im-prow.gone .nm,.im-prow.gone .pa{opacity:.55}
 .im-prow .im-add:disabled{opacity:.45;cursor:not-allowed}
+/* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25): an indicator this instrument cannot draw (the Flow indicators on a coin or a
+   bond): listed, muted, not clickable, as a preset that is gone above; its family in the left list and the words that say why */
+.im-row.na{cursor:not-allowed}
+.im-row.na:hover,.im-row.na:focus-visible{background:none;box-shadow:none}
+.im-row.na .nm,.im-row.na .pa{opacity:.55}
+.im-row.na .im-add:disabled{opacity:.45;cursor:not-allowed}
+.im-row.na .im-add:disabled:hover{border-color:var(--border);background:var(--surface)}
+.im-row.na .im-star:disabled{opacity:.45;cursor:not-allowed}
+.im-row.na .im-star:disabled:hover{background:none}
+.im-nav button.na{color:var(--text-3);cursor:not-allowed}
+.im-nav button.na:hover{background:none;color:var(--text-3)}
+.im-nav button.na .cnt{background:var(--border-2)}
+.im-title .im-only,.im-sec .im-only{margin-left:8px;font-weight:var(--fw-medium);letter-spacing:0;text-transform:none;color:var(--text-3)}
+.im-tip i.na{display:block;margin-bottom:4px;font-style:normal;color:var(--text-2)}
 .im-pmenu{position:fixed;z-index:95;min-width:180px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.14)}
 .im-pmenu button{display:block;width:100%;height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .im-pmenu button:hover,.im-pmenu button:focus-visible{background:var(--hover);outline:none}
