@@ -1,5 +1,44 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main`: the beta (`edge-bff`), screener-worker, pattern-worker and telegram-monitor on `4d7a725b8`
+
+- **The user's go (2026-12-25):** "Push ke main", to "Boleh saya push branch ini ke main sebagai langkah deploy pertama Trade Flow?"
+  (UD639; the order changed from the one first asked, on the reason given with the question: with other sessions
+  uploading from `main`, the uploads of terminal-api, the publisher and the Backtest worker come after the push so
+  that none of them can be replaced by an older tree). The question named edge-bff, screener-worker and telegram-monitor;
+  the watch paths also reach **pattern-worker** (it shares `screener-worker/src`, the two cores, `terminal/src/calc` and
+  `lab`, `flowRegistry.json`, `backtest-worker/src/terminal.ts`), found before the push and asked again: "Ya, push ke
+  main".
+- **What moved:** the five Trade Flow indicators FL58 to FL62 as lab items (the Terminal's Flow family "Trade Flow", the
+  Screener's and the Backtest's registries, the dataset `trade_flow` as lab), terminal-api's and the workers' code for the
+  dataset (uploaded separately), the publisher's trade flow step (uploaded separately), migration `20261224_100` (applied
+  the same day, DATABASE_CHANGELOG), the records. **Not in it:** PUBLISHER-SPEED-2 P1 to P4 (reverted on the branch
+  before the push, `33a738c48`, the user: "P1-P4 leave it dulu, sehingga ketika nanti push branch ini, itu jangan ter
+  push juga").
+- **Sync (04:14 UTC):** `origin/main` `e4ccb0a42`, contained in the session branch (merge `4d7a725b8`); the beta `/version`
+  `e4ccb0a42` (another session's push of 03:34 UTC, not in `deployed_commits.json`, recorded here), the live site
+  `6c739f7f`; nothing WAITING or BUILDING. 11:14 WIB: outside 07:00-08:45 and 19:00-20:20 WIB.
+- **Checks before, on the merged branch (by the author):** Terminal 2,253 passed, Backtest page 154, Screener page 2,094
+  (without the two 19-minute generator tests), alert worker 82, pattern worker 22, edge-bff's targeted 64 passed and 27
+  skipped, Backtest worker 329 of 330 and Screener worker 196 of 198 (the three heap tests, which fail on unchanged
+  `main` in this container: M463's and `tests/heap.test.ts` 2 and 3); the Screener registry's 14 sources current; the
+  Backtest tripwire OK.
+- **`main` `e4ccb0a42` → `4d7a725b8`** (fast-forward, 04:14:53 UTC), all on commit `4d7a725b8c8368fe2c0aab4a8dc916e36bfa89ac`:
+  **`edge-bff` (the beta) `09544334`** SUCCESS 04:15:43 (`/version` `4d7a725b8`); **screener-worker `50ea6272`** SUCCESS 04:16:21
+  (its refresh 70 s, `swap` at 04:17:09, `unusable` empty, no `tradeflow` file indexed yet); **pattern-worker
+  `494edd0d`** SUCCESS 04:15:47; **telegram-monitor `7e20be3c`** SUCCESS 04:15:24; every other service SKIPPED. No error
+  or warning line of the four in the three minutes after (edge-bff's start-up lines only).
+- **What the sites see:** the beta, the admin only: the five indicators in the Terminal's list, the Screener and the
+  Backtest catalog, each saying it has no trade flow data until terminal-api and the publisher carry the dataset. The
+  live site: nothing (`edge-bff-live` and `terminal-api-live` follow `live`, still `6c739f7f`; the five and the dataset
+  are lab).
+- **Still to deploy, each on its own go:** terminal-api (now `42922400`), the Backtest worker (now `9745d705`, asleep),
+  terminal-publisher with one run in mode `trade_flow` (now `e6d6b5de`, the tree with P1 to P4: the upload from `main`
+  replaces it).
+- **Rollback:** redeploy `edge-bff` to its deployment of `e4ccb0a42`, screener-worker, pattern-worker and telegram-monitor
+  to their previous ones (Railway's list), or revert the Trade Flow commits on `main`.
+- **CI:** read once at the end of the release (AGENTS.md).
+
 ## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1124, M1126); no run started
 
 - **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD644),
