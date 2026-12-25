@@ -250,6 +250,28 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
 - **The Screener's browser smoke does not follow its page (ERRORS M1092, 2026-12-24):** eleven steps fail on every version. Owner: the
   main agent; trigger: the next change of the Screener page, or the user's go. Then it runs in CI, as the Backtest's.
+- **A page opened in a new tab, in a browser started anew (the user 2026-12-25: "dari titik add tab sector analysis ... sampai dia beres load, berapa lama, dan bisa suggest proses percepatan"; measured, nothing built; proposals asked: EXEC.md UD624).** On the beta
+  (`df5cf11e9`), `verification/page_load/first_open.cjs`: from the press on the page's button of the new tab page until nothing is asked or drawn for 0.7 s; a browser started for every run, three runs each, the median. "Kept": the browser's cache from
+  an earlier visit; "first": none. "Far": 250 ms added to every request and 20 Mbit/s (the servers are in `sfo`, the readers in Indonesia; an estimate, not a measured line).
+
+  | Page | Near, kept | Far, kept | Far, first | The waits in a row (far, kept) |
+  |---|---|---|---|---|
+  | Backtest | 0.49 s | 0.74 s | 1.01 s | document, bundle |
+  | Sector Analysis | 0.42 | 0.86 | 1.03 | document, index, files |
+  | Alerts | 0.56 | 0.86 | 1.49 | document, alerts and log, state |
+  | Leaderboard | 0.43 | 0.91 | 1.30 | document, index, files |
+  | Radar | 0.50 | 0.94 | 5.0 (83 requests, 77 of them logos) | document, index, files |
+  | Overview | 0.46 | 0.95 | 1.00 | document, index, files |
+  | Watchlist | 0.58 | 1.11 | 1.19 | document, lists, files |
+  | Corporate Actions | 0.78 | 1.16 | 7.2 (119 requests, logos) | document, recent part, older part |
+  | Pattern Scan | 0.78 | 1.85 | 1.80 | document, `stored` (1.5 MB at every opening, 0.95 s), 0.3 s of work, bundle |
+  | Screener | 0.85 | 1.85 | 2.72 | document, catalogs, run, three previews |
+  | Broker P&L | 1.12 | 1.97 | 3.68 | document, index and criteria, meta and returns, stocks, the first stock (323 KB at every opening) |
+  | Terminal (the user's layout, ANTM 1D) | 1.8-2.3 | 2.5-2.8 | 5.3 | document, bundle (0.6-0.8 s), then 1.0-1.3 s of building, held until the heavy indicators answered (UD558) |
+
+  The logos of a first visit took 2.1 s (Radar) and 3.1 s (Corporate Actions) near; the far figure of those two may overstate (the throttle queues them). The Terminal in a browser just signed in (no `ml.calc.cost`, the open
+  layout read again): 2.6 s near, 3.2 s far; its heaviest work on the page is then the Chart Patterns scan (a CPU profile: `detect` 254 ms, its life cycle 133 ms, the sideways family 90 ms).
+  What the figures say: a kept browser pays the distance once per wait in a row (0.27 s each), so three waits are 0.9 s whatever the page draws; two answers are downloaded whole at every opening; only the Terminal is held by its own work.
 - **Another ticker in the Terminal, another row in the Screener, a Leaderboard tab, a period of Corporate Actions (ERRORS M1086 to
   M1089; the user 2026-12-24: "Bangun keempatnya"): built, UD604, UD605, UD607.** Before | after, on the beta's data with the page's
   files from the build: the Terminal's new candles on 1D 1.8-2.2 s | 1.2-1.3 s for a ticker not opened before (one of four 2.0, the first)

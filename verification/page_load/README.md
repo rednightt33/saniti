@@ -63,6 +63,13 @@ Corporate Actions tab, in ms from the start of the navigation; KB as sent on the
   time; after, 0.3 KB from the second read. On the beta today they are 19,972 and 48,187 bytes at every open.
 - Logos: bucket reads per visitor 102 / 102 / 102 before, 102 / 0 / 0 after.
 
+## A page opened in a new tab on the deployed site (2026-12-25)
+
+`first_open.cjs` (Playwright; `EDGE_STATE` a signed-in storage state kept outside Git, `FAR=250` adds 250 ms to every request, `KEEP=1` keeps
+what the pages wrote in the browser between runs): `node first_open.cjs out.jsonl 3 sector leaderboard ...`, then
+`python3 first_open_report.py out.jsonl x` (the table, and each page's waits in a row). The account's writes are stopped by address through
+CDP, so the browser's cache stays in use (a Playwright route turns it off). The figures: PAGE_PERFORMANCE.md section 5.
+
 ## What this does not show
 
 - The time between edge-bff, terminal-api and the bucket (another region) is not in it: the stand-in answers at once. The
