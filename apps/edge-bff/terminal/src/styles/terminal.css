@@ -1643,8 +1643,10 @@ html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:
    (words, not figures) ends in "…"; the row's Filters or More opens all of it */
 html .ind-row.in-pane > .ind-k,html.fit .ind-row.in-pane > .ind-k{display:flex;flex:0 1 auto;min-width:0;max-width:none;overflow:hidden;white-space:pre}
 .ind-row.in-pane > .ind-k > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.ind-row.in-pane > .ind-k > .ind-set{flex:0 1000000 auto}
-.ind-row.in-pane > .ind-k > .ind-fam{flex:0 1000 auto}
+/* the shares lie so far apart that what is asked last loses less than 1/64 px: at 1000 to 1 the own word lost a hair, enough to
+   end it in "…" while the family still had room to give */
+.ind-row.in-pane > .ind-k > .ind-set{flex:0 10000000000 auto}
+.ind-row.in-pane > .ind-k > .ind-fam{flex:0 100000 auto}
 .ind-row.in-pane > .ind-k > .ind-own{flex:0 1 auto}
 html.ind-narrow .ind-row.in-pane > b,html.fit.ind-narrow .ind-row.in-pane > b{flex:0 1 auto;order:0;min-width:min-content;max-width:none;height:18px;line-height:18px;overflow:hidden;white-space:normal}
 html.ind-narrow .ind-row.in-pane > b > span{white-space:nowrap}
@@ -1656,6 +1658,9 @@ html.ind-narrow .ind-row.in-pane > b:has(.flow-nodata-tip) .flow-nodata-tip{whit
   /* a phone: the figures under the name, each with the row's whole width, in the height the row's button takes already */
   html.ind-narrow .ind-row.in-pane,html.fit.ind-narrow .ind-row.in-pane,html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn),html.fit.ind-narrow .ind-row.in-pane:has(.ind-fltbtn){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;row-gap:0;align-items:center;align-content:center;white-space:nowrap}
   html.ind-narrow .ind-row.in-pane > .ind-k,html.fit.ind-narrow .ind-row.in-pane > .ind-k{grid-area:1/1;line-height:16px}
+  /* the settings whole or not at all: with no room their text goes to a second line, outside the box (no lone "." of "(5D)") */
+  html.ind-narrow .ind-row.in-pane > .ind-k > .ind-set{display:flex;flex-wrap:wrap;height:16px}
+  html.ind-narrow .ind-row.in-pane > .ind-k > .ind-set::before{content:"";flex:0 0 1px;height:16px}
   html.ind-narrow .ind-row.in-pane > b,html.fit.ind-narrow .ind-row.in-pane > b{grid-area:2/1;min-width:0;height:15px;line-height:15px}
   /* a figure wider than the row: its words shorten, its number does not (Loaders, Accumulation Days 35.0%) */
   html.ind-narrow .ind-row.in-pane > b > span:not(.flow-nodata-tip),html.fit.ind-narrow .ind-row.in-pane > b > span:not(.flow-nodata-tip){display:inline-flex;max-width:100%;gap:3px}

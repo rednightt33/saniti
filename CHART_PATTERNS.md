@@ -166,7 +166,8 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
     <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
     its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The
-    Style switch `levels` is named "Target". Painted by `terminal/src/app/cpDraw.ts`; tests
+    Style switch `levels` is named "Target"; the Style tab's Opacity dims every area, line and label by the same share
+    (ERRORS M1412, 2026-12-25; it did nothing before). Painted by `terminal/src/app/cpDraw.ts`; tests
     `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
     instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
     `leadInMinBars` 5): the reading the mockup drew, near the pattern.
