@@ -64,12 +64,16 @@ def in_shard(files, shard):
 def pytest_collection_modifyitems(config, items):
     shard=shard_of(os.environ.get('EDGE_TEST_SHARD','').strip())
     if shard:
-        # by the files there are, not the ones collected: a part never depends on what else was asked for
-        mine=in_shard([p.name for p in Path(__file__).parent.glob('test_*.py')],shard)
-        left=[item for item in items if Path(str(item.fspath)).name not in mine]
+        # by the files there are, not the ones collected: a part never depends on what else was asked for. A file that is not one of
+        # this folder's (a test that runs pytest on a file of its own, with this conftest) belongs to every part
+        here=Path(__file__).parent
+        files={p.name for p in here.glob('test_*.py')}
+        others=files-in_shard(files,shard)
+        left=[item for item in items if Path(str(item.fspath)).parent==here and Path(str(item.fspath)).name in others]
         if left:
+            gone=set(map(id,left))
             config.hook.pytest_deselected(items=left)
-            items[:]=[item for item in items if Path(str(item.fspath)).name in mine]
+            items[:]=[item for item in items if id(item) not in gone]
     reruns=browser_reruns()
     if not reruns:
         return
