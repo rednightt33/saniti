@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
-import {
+import { clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
   poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
@@ -168,6 +168,24 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
   it('draws only the kinds of line the agreed mockup shows: a continuation box\'s low, or any kind the engine adds, is left out and does not stretch the view (CP204 (3), ERRORS M1333)', () => {
     const plain = geoOf(r, keys), more = geoOf({ ...r, lines: [...r.lines, { role: 'box_low', a: { t: 'k140', price: 300 }, b: { t: 'k180', price: 300 } }, { role: 'a_new_kind', a: { t: 'k140', price: 5000 }, b: { t: 'k180', price: 5000 } }] }, keys);
     expect(more).toEqual(plain); expect(more.lines.map(l => l.role)).toEqual(['pole', 'upper', 'lower']);
+  });
+  it('CP209 (1): the area of a continuation runs over its whole pause, to the breakout or the newest bar; every other pattern\'s ends at its last point', () => {
+    const an = [{ role: 'pole_start', t: 'k120', price: 800, kind: 'L' as const, provisional: false }, { role: 'pole_end', t: 'k140', price: 1000, kind: 'H' as const, provisional: false }, { role: 'correction_low', t: 'k150', price: 950, kind: 'L' as const, provisional: false }];
+    const c = row({ type: 'continuation_up', t_start: 'k120', anchors: an, t_confirmed: null, t_outcome: null, lines: [{ role: 'pole', a: { t: 'k120', price: 800 }, b: { t: 'k140', price: 1000 } }, { role: 'neckline', a: { t: 'k140', price: 1010 }, b: { t: 'k150', price: 1010 } }] });
+    const at = (x: Partial<Row>) => { const q = geoOf({ ...c, ...x }, keys); return [q.xForm, q.xEnd, q.xArea, q.pause] };
+    expect(at({})).toEqual([140, 150, 199, 950]);                                        // waiting: the newest bar
+    expect(at({ t_confirmed: 'k170', t_outcome: 'k190' })).toEqual([140, 150, 170, 950]);   // broken out: the breakout
+    expect(at({ t_outcome: 'k180', stage: 'expired' })).toEqual([140, 150, 180, 950]);      // ended without one: that bar
+    expect([g.xArea, g.pause]).toEqual([g.xEnd, null]);
+  });
+  it('a point\'s label stands clear of the lines that would cross it, on the side it stands (ERRORS M1336)', () => {
+    const near: [number, number, number, number][] = [[100, 88, 200, 88]];                // a line 12 px above a point at (100, 100)
+    expect(clearOf(near, 92, 108, 92, false)).toBe(83);                                  // P1 above its point: over the line
+    expect(clearOf([[100, 108, 200, 108]], 92, 108, 114, true)).toBe(120);               // the mirror, under it
+    expect(clearOf([[100, 100, 200, 100]], 92, 108, 92, false)).toBe(92);                // the line through the point itself: no change
+    expect(clearOf([[120, 88, 200, 88]], 92, 108, 92, false)).toBe(92);                  // a line beside the text
+    expect(clearOf([[100, 88, 200, 88], [90, 78, 200, 78]], 92, 108, 92, false)).toBe(73);  // two lines, one after the other
+    expect(clearOf([[92, 40, 108, 200]], 92, 108, 92, false)).toBe(92);                  // too steep to clear within 30 px: it stays
   });
   it('places the pattern on its bars', () => {
     expect(g.an.map(a => a.x)).toEqual([120, 140, 150, 160]); expect(g.xForm).toBe(140); expect(g.brk).toEqual({ xa: 140, pa: 1000, xb: 180, pb: 980 });

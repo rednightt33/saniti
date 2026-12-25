@@ -417,3 +417,51 @@ test('the pole reader reads no bar after the pole\'s top (re-check rc1 A5-1, ERR
   assert.deepEqual(poleCuts(view(D) as never, 29, dt, k), [], 'no cut: the pause is shallow up to the top');
   assert.deepEqual(poleCuts(view(head(D, dt + 1)) as never, 29, dt, k), []);
 });
+
+/* ---- the mark and the internal records from the first bar (CP205, the user 2026-12-25) ---- */
+const open = (r: ScanResult) => r.patterns.filter(p => (p.stage === 'forming' || p.stage === 'awaiting') && !p.duplicateOf && p.type.startsWith('continuation_'));
+test('a short continuation carries Lower TF from the first bar it is listed; one whose pause reaches the box\'s minimum loses it, and no box carries it; no other mark is set before a breakout (CP205 (2))', () => {
+  const cfg: PatternConfig = { ...FLAG_V0, families: ['wave'] }, min = FLAG_V0.wave.box.minBoxBars;
+  /* a pause leaning far against the pole: never a box, so the short reading shows it past the box's minimum too */
+  const B = fromCloses(path(104, [...BASE, [104, 30], [108, 2]])), end = 30 + BASE.reduce((a, l) => a + l[1], 0) - 1;
+  for(const [bars, type] of [[B, 'continuation_up'], [mirror(B, 260), 'continuation_down']] as const){
+    let short = 0, long = 0;
+    for(let u = end + 2; u < B.C.length; u++) for(const p of open(scanPatterns(head(bars, u + 1), cfg)).filter(x => x.type === type && x.anchors.find(a => a.role === 'pole_end')!.index === end)){
+      assert.ok(p.id.includes(':ltf'), p.id);
+      const pause = u - 1 - end; if(pause < min) short++; else long++;
+      assert.equal(p.flags.lowerTimeframe ?? false, pause < min, `cut ${u}, pause ${pause}`);
+    }
+    assert.ok(short >= 3 && long >= 3, `${short} ${long}`);
+  }
+  /* a box waiting for its breakout is the main timeframe's */
+  const box = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4)])), w = open(scanPatterns(box, cfg)).filter(p => !p.id.includes(':ltf'));
+  assert.ok(w.length >= 1 && w.every(p => p.flags.lowerTimeframe === undefined), show(scanPatterns(box, cfg)));
+  /* the marks of a breakout (a standard met, a volume, a tidy shape) wait for it, in every family */
+  for(const bars of [B, box, fromCloses(DEEP), fromCloses(path(104, [...BASE, [121, 5]]))]) for(let u = 60; u <= bars.C.length; u += 3)
+    for(const p of scanPatterns(head(bars, u), FLAG_V0).patterns) if(p.times.confirmed === null) for(const k of ['textbook', 'volumeDriesUp', 'tidy'] as const) assert.equal(p.flags[k], undefined, `${p.id} ${k}`);
+});
+
+test('every continuation of both readings states the whole move and, inside its pause, how often such a one went on, each reading by its own table (CP205 (3)); no rule reads them', () => {
+  const cfg: PatternConfig = { ...FLAG_V0, families: ['wave'] }, k = FLAG_V0.wave.chance;
+  assert.ok(k.box.length === k.share.length && k.box.every(x => x > 0 && x < 1) && k.box.some((x, i) => x !== k.share[i]), JSON.stringify(k));
+  /* the pole starts after a long move against it (the whole move from 100): once in a box, once in a short pause */
+  const rise: [number, number][] = [[120, 10], [108, 10], [140, 12]], end = 30 + 32 - 1;
+  const long = fromCloses(path(100, [...rise, ...zig(133, 139, 8, 4)])), brief = fromCloses(path(100, [...rise, [128, 6], [150, 6]]));
+  const seen = { box: 0, short: 0, cutShort: 0 };
+  for(const [bars, d] of [[long, 1], [brief, 1], [mirror(long, 300), -1], [mirror(brief, 300), -1]] as const) for(let u = end + 3; u <= bars.C.length; u++) for(const p of scanPatterns(head(bars, u), cfg).patterns){
+    if(!p.type.startsWith('continuation_')) continue;
+    const f = p.fingerprint as Record<string, number | null>, a = Object.fromEntries(p.anchors.map(x => [x.role, x])), box = !p.id.includes(':ltf'), bars1 = a.pole_end.index - a.pole_start.index;
+    for(const key of ['pole_whole_bars', 'pole_whole_price', 'pole_whole_height', 'price_below_pole_end', 'chance_goes_on']) assert.ok(key in f, `${p.id} ${key}`);
+    assert.ok(f.pole_whole_bars! >= bars1 && f.pole_whole_height! >= Math.abs(a.pole_end.price - a.pole_start.price) - 1e-9, `${p.id}: the whole move holds the pole`);
+    const from = a.pole_end.index - f.pole_whole_bars!; assert.equal(f.pole_whole_price, d === 1 ? bars.L[from] : bars.H[from]);
+    if(!box && f.pole_whole_bars! > bars1) seen.cutShort++;
+    if(p.stage === 'forming' || p.stage === 'awaiting'){
+      const now = Math.max(0, d * (a.pole_end.price - bars.C[u - 1]) / Math.abs(a.pole_end.price - a.pole_start.price)), t = box ? k.box : k.share;
+      assert.ok(Math.abs(f.price_below_pole_end! - now) < 1e-12); assert.equal(f.chance_goes_on, t[Math.min(t.length - 1, Math.floor(now / k.step))], `${p.id} at ${u}`); seen[box ? 'box' : 'short']++;
+    } else { assert.equal(f.chance_goes_on, null); assert.equal(f.price_below_pole_end, null) }
+  }
+  assert.ok(seen.box >= 10 && seen.short >= 4 && seen.cutShort >= 4, JSON.stringify(seen));
+  /* recorded only: with another table the same patterns are found at the same bars */
+  const other: PatternConfig = { ...cfg, wave: { ...cfg.wave, chance: { step: 0.1, share: [0.5], box: [0.5] } } };
+  for(const bars of [long, brief]) assert.deepEqual(scanPatterns(bars, other).events, scanPatterns(bars, cfg).events);
+});

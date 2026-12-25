@@ -210,5 +210,302 @@
     }
    ]
   }
+ },
+ "box": {
+  "about": "the same of the box reading (box_outcomes.ts): the bars it is shown, its pole, its own line to pass (the box's highest high); limits, pole_cut: the box limits and the pole reader of the engine read",
+  "engine": "c2a67f7b",
+  "limits": {
+   "minBoxBars": 18,
+   "minBoxPole": 0.368,
+   "maxBoxSlope": 0.39,
+   "maxBoxDepth": 1.062,
+   "maxPriorMove": 3.0,
+   "minPoleAtr": 4.0,
+   "maxPoleBars": 250,
+   "minTouchTop": 1,
+   "minTouchBottom": 0,
+   "minBoxShape": 0,
+   "minShapeHeightAtr": 0.0
+  },
+  "pole_cut": {
+   "cutShare": 0.2,
+   "cutBars": 8,
+   "cutSize": 0.25,
+   "cutMinAtr": 4.96
+  },
+  "train": {
+   "poles_by_set": {
+    "binance_15m_40": 36291,
+    "binance_1h_40": 16503,
+    "binance_30m_40": 26057,
+    "binance_4h_40": 6574,
+    "idx_1d_300": 9308,
+    "idx_1h_300": 26011,
+    "idx_4h_300": 15366
+   },
+   "counts": {
+    "crypto": [
+     {
+      "shown": 51122,
+      "went_on": 40183,
+      "undone": 6161,
+      "too_long": 4778
+     },
+     {
+      "shown": 55781,
+      "went_on": 38541,
+      "undone": 10129,
+      "too_long": 7111
+     },
+     {
+      "shown": 55331,
+      "went_on": 32792,
+      "undone": 13933,
+      "too_long": 8606
+     },
+     {
+      "shown": 51492,
+      "went_on": 25503,
+      "undone": 16971,
+      "too_long": 9018
+     },
+     {
+      "shown": 46124,
+      "went_on": 18690,
+      "undone": 18944,
+      "too_long": 8490
+     },
+     {
+      "shown": 39907,
+      "went_on": 12823,
+      "undone": 20048,
+      "too_long": 7036
+     },
+     {
+      "shown": 30871,
+      "went_on": 7496,
+      "undone": 18630,
+      "too_long": 4745
+     },
+     {
+      "shown": 21436,
+      "went_on": 3656,
+      "undone": 15203,
+      "too_long": 2577
+     },
+     {
+      "shown": 12647,
+      "went_on": 1351,
+      "undone": 10264,
+      "too_long": 1032
+     },
+     {
+      "shown": 4500,
+      "went_on": 228,
+      "undone": 4076,
+      "too_long": 196
+     }
+    ],
+    "stock": [
+     {
+      "shown": 32492,
+      "went_on": 22820,
+      "undone": 5040,
+      "too_long": 4632
+     },
+     {
+      "shown": 31784,
+      "went_on": 19051,
+      "undone": 7144,
+      "too_long": 5589
+     },
+     {
+      "shown": 30772,
+      "went_on": 15742,
+      "undone": 9169,
+      "too_long": 5861
+     },
+     {
+      "shown": 26618,
+      "went_on": 11323,
+      "undone": 9843,
+      "too_long": 5452
+     },
+     {
+      "shown": 23976,
+      "went_on": 8437,
+      "undone": 10667,
+      "too_long": 4872
+     },
+     {
+      "shown": 21322,
+      "went_on": 5960,
+      "undone": 11328,
+      "too_long": 4034
+     },
+     {
+      "shown": 15188,
+      "went_on": 3147,
+      "undone": 9422,
+      "too_long": 2619
+     },
+     {
+      "shown": 10157,
+      "went_on": 1490,
+      "undone": 7245,
+      "too_long": 1422
+     },
+     {
+      "shown": 6016,
+      "went_on": 577,
+      "undone": 4814,
+      "too_long": 625
+     },
+     {
+      "shown": 1900,
+      "went_on": 89,
+      "undone": 1683,
+      "too_long": 128
+     }
+    ]
+   }
+  },
+  "test": {
+   "poles_by_set": {
+    "binance_15m_40_oos": 76981,
+    "binance_1h_40_oos": 19268,
+    "binance_30m_40_oos": 39121,
+    "binance_4h_40_oos": 4585,
+    "idx_1d_300": 2879,
+    "idx_1h_300": 27501,
+    "idx_4h_300": 6862
+   },
+   "counts": {
+    "crypto": [
+     {
+      "shown": 84097,
+      "went_on": 64939,
+      "undone": 11077,
+      "too_long": 8081
+     },
+     {
+      "shown": 90455,
+      "went_on": 60735,
+      "undone": 17834,
+      "too_long": 11886
+     },
+     {
+      "shown": 90239,
+      "went_on": 51819,
+      "undone": 24286,
+      "too_long": 14134
+     },
+     {
+      "shown": 84161,
+      "went_on": 40645,
+      "undone": 28909,
+      "too_long": 14607
+     },
+     {
+      "shown": 76795,
+      "went_on": 30679,
+      "undone": 32432,
+      "too_long": 13684
+     },
+     {
+      "shown": 66775,
+      "went_on": 21371,
+      "undone": 34040,
+      "too_long": 11364
+     },
+     {
+      "shown": 51284,
+      "went_on": 12566,
+      "undone": 30989,
+      "too_long": 7729
+     },
+     {
+      "shown": 35751,
+      "went_on": 6283,
+      "undone": 25123,
+      "too_long": 4345
+     },
+     {
+      "shown": 21747,
+      "went_on": 2292,
+      "undone": 17590,
+      "too_long": 1865
+     },
+     {
+      "shown": 7849,
+      "went_on": 377,
+      "undone": 7092,
+      "too_long": 380
+     }
+    ],
+    "stock": [
+     {
+      "shown": 23553,
+      "went_on": 16131,
+      "undone": 4165,
+      "too_long": 3257
+     },
+     {
+      "shown": 23238,
+      "went_on": 13498,
+      "undone": 5753,
+      "too_long": 3987
+     },
+     {
+      "shown": 22582,
+      "went_on": 11020,
+      "undone": 7302,
+      "too_long": 4260
+     },
+     {
+      "shown": 19428,
+      "went_on": 7874,
+      "undone": 7689,
+      "too_long": 3865
+     },
+     {
+      "shown": 17591,
+      "went_on": 5914,
+      "undone": 8244,
+      "too_long": 3433
+     },
+     {
+      "shown": 15458,
+      "went_on": 4107,
+      "undone": 8613,
+      "too_long": 2738
+     },
+     {
+      "shown": 10658,
+      "went_on": 2096,
+      "undone": 6897,
+      "too_long": 1665
+     },
+     {
+      "shown": 6908,
+      "went_on": 977,
+      "undone": 5015,
+      "too_long": 916
+     },
+     {
+      "shown": 4008,
+      "went_on": 335,
+      "undone": 3268,
+      "too_long": 405
+     },
+     {
+      "shown": 1225,
+      "went_on": 49,
+      "undone": 1088,
+      "too_long": 88
+     }
+    ]
+   }
+  }
  }
 }

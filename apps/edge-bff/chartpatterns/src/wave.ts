@@ -77,6 +77,13 @@ export function poleCuts(v: View, at: number, top: number, k: { cut: number; cut
   }
   return out;
 }
+/** the whole move a short reading's pole belongs to (CP188 "tetap DISIMPAN di mesin secara internal untuk setiap pola";
+    CP205 (3)): the start the box's reader finds for the same top when it lies before the pole's own start and beyond its
+    price; else the pole is the whole move. No rule reads it */
+function wholeOf(l0: { index: number; price: number }, box: BoxPole | { refused: string }): { wholeX: number; wholeP: number } {
+  const w = 'refused' in box ? l0 : box.whole;
+  return w.index < l0.index && w.price < l0.price ? { wholeX: w.index, wholeP: w.price } : { wholeX: l0.index, wholeP: l0.price };
+}
 export function boxPole(env: Env, v: View, h1: Pick<Pivot, 'index' | 'price'>): BoxPole | { refused: string } {
   const k = env.config.wave.box, stop = Math.max(0, h1.index - k.lookback);
   let from = stop;
@@ -304,7 +311,7 @@ function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
     wave.minBars to wave.maxBars, a close beyond the pole's end. With type A on (wave.box.on 1) it carries the mark
     lowerTimeframe when its correction is shorter than the box's minimum at the breakout, and from that minimum on it
     shows the correction only at the bars the box reading does not (gates, box_reading_shows_it; CP175) */
-function shortReading(env: Env, v: View, sw: Pivot[], m: number): ReturnType<Detector['propose']> {
+function shortReading(env: Env, v: View, sw: Pivot[], m: number, box = boxPole(env, v, sw[m - 1])): ReturnType<Detector['propose']> {
     const h1 = sw[m - 1], pole = findPole(env, v, sw, m - 1), l0 = pole.l0, anchors = [l0.index, h1.index];
     if('refused' in pole) return [{ refused: pole.refused, anchors }];
     let top = -Infinity;
@@ -315,7 +322,7 @@ function shortReading(env: Env, v: View, sw: Pivot[], m: number): ReturnType<Det
     const name = (i: number) => env.key(i) ?? String(i), type = v.d === 1 ? 'continuation_up' as const : 'continuation_down' as const;
     return [{ id: `${type}:${name(l0.index)}:${name(h1.index)}`, type, anchorsKey: anchors.join('|'),
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
-      runRole: 'correction_low', data: { P: pole.P, poleBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, skips: pole.skips, prior: pole.prior, band: pole.band }, staticChecks } satisfies Draft];
+      runRole: 'correction_low', data: { P: pole.P, poleBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, skips: pole.skips, prior: pole.prior, band: pole.band, ...wholeOf(l0, box) }, staticChecks } satisfies Draft];
 }
 
 export const wave: Detector = {
@@ -333,7 +340,7 @@ export const wave: Detector = {
       /* the short reading carries the box this top proposes (its pole's start and height, and the breakout it stands
          on), to read at each bar whether the box reading shows the correction (boxShows, the hand-over in gates) */
       const taken = boxed ? { boxL: pole.l0.index, boxLp: pole.l0.price, boxP: pole.P, ...(br ? { boxHb: br.b, boxHB: br.Bb } : {}) } : {};
-      const short = shortReading(env, v, sw, m).map(d => 'refused' in d ? d : { ...d, id: d.id + ':ltf', data: { ...d.data, ltf: 1, ...taken } });
+      const short = shortReading(env, v, sw, m, pole).map(d => 'refused' in d ? d : { ...d, id: d.id + ':ltf', data: { ...d.data, ltf: 1, ...taken } });
       if('refused' in pole) return [{ refused: pole.refused, anchors: [h1.index] }, ...(ct === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
       const anchors = [pole.l0.index, h1.index], bad = pole.checks.find(x => !x.pass);
       if(bad) return [{ refused: 'box: ' + bad.rule, anchors }, ...(ct === 1 ? continued(env, v, h1, brokenBox(env, v, h1)) : []), ...short];
@@ -395,9 +402,10 @@ export const wave: Detector = {
     return null;
   },
   /* the short reading under type A: potentially a pattern of a lower timeframe (CP129), as sideways.ts marks its short
-     boxes: a correction shorter than the box's minimum at its breakout. One that ran on to that minimum or past it
-     without being a box (CP175) is the main timeframe's and carries no mark */
-  marks: (env, c) => c.data.ltf === 1 && c.confirmedAt !== null && c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? { lowerTimeframe: true } : {},
+     boxes: a correction shorter than the box's minimum, at its breakout or, while it waits, now (CP205 (2)): the bars the
+     box rules count (gates: u - 1 less the pole's end). One that runs on to that minimum or past it without being a box
+     (CP175) is the main timeframe's and loses the mark there */
+  marks: (env, c, _v, _f, ref) => c.data.ltf === 1 && ref - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? { lowerTimeframe: true } : {},
   measure: c => ({ M: c.data.P, I: c.x4 >= 0 ? c.p4 : c.pts[0].p, pole: true }),
   lines(c, end, level) {
     const l0 = c.pts[0], h1 = c.pts[1];
@@ -412,12 +420,23 @@ export const wave: Detector = {
   },
   fingerprint(_env, c, v, f, ref) {
     const l0 = c.pts[0], h1 = c.pts[1], confirmed = c.confirmedAt !== null, last = confirmed ? ref - 1 : ref;
+    /* kept internally by both readings (CP205 (3), the user 2026-12-25: "Catatan internal dilengkapi untuk semua pola
+       continuation; tidak ada yang berubah di halaman"): no rule reads them, no page shows them.
+       The whole move the pole was read from (CP188): its bars to the pole's end (its start is that many bars before the
+       pole_end anchor), the price it starts at and its height; equal to the pole's own when the pole is the whole move */
+    const whole = { pole_whole_bars: h1.x - (c.data.wholeX ?? l0.x), pole_whole_price: c.d * (c.data.wholeP ?? l0.p), pole_whole_height: h1.p - (c.data.wholeP ?? l0.p) };
+    /* inside the pause (CP180, CP183): how far the last close is below the pole's end, in pole heights, and how often a
+       correction shown at that distance went on in the training sets, each reading by its own counts (config wave.chance:
+       another pole, another line to pass); null once the pattern has broken out or ended */
+    const chance = (share: readonly number[]) => {
+      if(confirmed || c.outcomeAt !== null) return { price_below_pole_end: null, chance_goes_on: null };
+      const now = Math.max(0, (h1.p - v.cl[last]) / c.data.P);
+      return { price_below_pole_end: now, chance_goes_on: share.length ? share[Math.min(share.length - 1, Math.floor(now / _env.config.wave.chance.step))] : null };
+    };
     if(c.data.box === 1) return {
       pole_bars: h1.x - l0.x, pole_atr: c.data.atrRef > 0 ? c.data.P / c.data.atrRef : null,
-      /* the whole move the pole was read from (CP188, kept internally: no rule reads it, no page shows it): its bars
-         to the pole's end (its start is that many bars before the pole_end anchor), the price it starts at and its
-         height; equal to the pole's own when the pole is the whole move */
-      pole_whole_bars: h1.x - (c.data.wholeX ?? l0.x), pole_whole_price: c.d * (c.data.wholeP ?? l0.p), pole_whole_height: h1.p - (c.data.wholeP ?? l0.p), box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
+      ...whole, ...chance(_env.config.wave.chance.box),
+      box_bars: last - h1.x, box_to_pole: (last - h1.x) / Math.max(1, h1.x - l0.x),
       box_depth: c.x4 >= 0 ? (boxTop(c, v, last + 1) - c.p4) / c.data.P : null, box_slope: boxSlope(c, v, last + 1),
       box_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
       prior_move: priorMove(v, l0.x, l0.p, h1.x - l0.x, c.data.P, _env.config.priorMoveBars),
@@ -437,14 +456,7 @@ export const wave: Detector = {
       /* the correction: its length, where its low stands in it (0 at once, 1 at the end), and how straight it ran */
       correction_bars: last - h1.x, correction_low_position: c.x4 >= 0 && last > h1.x ? (c.x4 - h1.x) / (last - h1.x) : null,
       correction_efficiency: path > 0 ? Math.abs(v.cl[last] - v.cl[h1.x]) / path : null,
-      /* inside the pause (CP180, CP183; internal, no page shows it): how far the last close is below the pole's end, in
-         pole heights, and how often a correction shown at that distance went on in the training sets (config
-         wave.chance); null once the pattern has broken out or ended */
-      ...(() => {
-        if(confirmed || c.outcomeAt !== null) return { price_below_pole_end: null, chance_goes_on: null };
-        const k = _env.config.wave.chance, now = Math.max(0, (h1.p - v.cl[last]) / c.data.P);
-        return { price_below_pole_end: now, chance_goes_on: k.share.length ? k.share[Math.min(k.share.length - 1, Math.floor(now / k.step))] : null };
-      })(),
+      ...whole, ...chance(_env.config.wave.chance.share),
     };
   },
   /* type A: one pattern per breakout: the boxes that break out on one bar are one structure, read from the earliest top

@@ -83,7 +83,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `type`, `dir` | the engine's type (one of `PATTERN_TYPES`), 1 up or -1 down |
 | `stage` | `forming`, `awaiting`, `confirmed`, `reached`, `failed`, `expired` (`ambiguous` is sent as `failed`) |
 | `textbook` | the engine's `flags.textbook === true` |
-| `lower_tf` | `flags.lowerTimeframe === true`: a pattern small enough to read as one of a lower timeframe (a short sideways box, with its `box_bars`; a short continuation; a triple top or bottom the engine reads only by its second way, CP170). The page words the tag from the row: a box by its bars, any other pattern by its own name |
+| `lower_tf` | `flags.lowerTimeframe === true`: a pattern small enough to read as one of a lower timeframe (a short sideways box, with its `box_bars`; a short continuation; a triple top or bottom the engine reads only by its second way, CP170), before its breakout too (CP205 (2), the user 2026-12-25); a waiting continuation loses it when its pause reaches the box's minimum length. The page words the tag from the row: a box by its bars, any other pattern by its own name |
 | `box_bars` | for the sideways types, the box's bars (`fingerprint.box_bars` when present), else null |
 | `vol_ratio` | for the flags and pennants, `fingerprint.volume_consolidation_to_pole` (a plain fact, CP49), else null |
 | `t_start`, `t_seen`, `t_complete`, `t_confirmed`, `t_outcome` | bar keys of `times.*` (1D `YYYY-MM-DD`; 4h, 1h, 15m `YYYY-MM-DD HH:MM`, the bar's open time in WIB), null when not yet |

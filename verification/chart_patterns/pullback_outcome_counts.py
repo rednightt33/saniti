@@ -10,7 +10,12 @@ A correction counts once per pole and band (a long pause is not counted at each 
 it (the reach of wave.ts at least wave.minReach of calibration.ts). "went_on" is a close beyond the pole's end, "undone"
 a low beyond the pole's start, "too_long" a pause that outlasted wave.maxBars.
 
+The box reading has counts of its own (doc['box'], CP205 (3)): another pole and another line to pass. Its files come from
+box_outcomes.ts, which writes only the bars the box reading is shown, so no blade limit is read; the box limits those
+readings passed are kept beside the counts (`limits`), and the limits script refuses counts of other limits.
+
   python3 verification/chart_patterns/pullback_outcome_counts.py --train <files,...> [--test <files,...>] --engine <commit> --write
+  python3 verification/chart_patterns/pullback_outcome_counts.py --box-train <files,...> [--box-test <files,...>] --engine <commit> --write
 
 scripts/chart_pattern_limits.py turns the training counts into the engine's table (calibration.ts WAVE_CHANCE); the
 test part (bars from each dataset's test_from on) is the check out of sample and sets nothing.
@@ -34,6 +39,17 @@ def strict_limit():
     return float(m.group(1))
 
 
+def box_limits():
+    m = re.search(r'export const WAVE_BOX_LIMITS = \{\s*strict: \{ ([^}]+) \}', CALIBRATION.read_text())
+    if not m:
+        raise SystemExit('pullback_outcome_counts: calibration.ts holds no WAVE_BOX_LIMITS.strict')
+    c = re.search(r'export const WAVE_POLE_CUT = \{ ([^}]+) \}', CALIBRATION.read_text())
+    if not c:
+        raise SystemExit('pullback_outcome_counts: calibration.ts holds no WAVE_POLE_CUT')
+    read = lambda t: {k.strip(): json.loads(v) for k, v in (x.split(':') for x in t.split(','))}
+    return {'limits': read(m.group(1)), 'pole_cut': read(c.group(1))}
+
+
 def count(files, limit):
     bands = round(1 / STEP)
     out, sets = {}, {}
@@ -55,13 +71,32 @@ def count(files, limit):
     return out, sets
 
 
+def box(a):
+    doc = json.loads(OUT.read_text())
+    doc['box'] = {'about': 'the same of the box reading (box_outcomes.ts): the bars it is shown, its pole, its own line to pass (the box\'s highest high); limits, pole_cut: the box limits and the pole reader of the engine read', 'engine': a.engine, **box_limits()}
+    for part, files in (('train', a.box_train), ('test', a.box_test)):
+        if files:
+            counts, sets = count(files.split(','), 0)
+            doc['box'][part] = {'poles_by_set': dict(sorted(sets.items())), 'counts': counts}
+            for cls, rows in sorted(counts.items()):
+                print(part, cls, ' '.join(f"{100 * r['went_on'] / r['shown']:.0f}%" if r['shown'] else '-' for r in rows), '| shown', ' '.join(str(r['shown']) for r in rows))
+    if a.write:
+        OUT.write_text(json.dumps(doc, indent=1) + '\n')
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--train', required=True)
+    ap.add_argument('--train', default='')
     ap.add_argument('--test', default='')
+    ap.add_argument('--box-train', default='', help='files of box_outcomes.ts: the box reading\'s counts alone are written, the others stay')
+    ap.add_argument('--box-test', default='')
     ap.add_argument('--engine', required=True, help='the commit of the engine the outcomes were read with')
     ap.add_argument('--write', action='store_true')
     a = ap.parse_args()
+    if bool(a.train) == bool(a.box_train):
+        raise SystemExit('pullback_outcome_counts: give --train or --box-train')
+    if a.box_train:
+        return box(a)
     limit = strict_limit()
     doc = {
         'about': "How a continuation shown inside its pause ended, counted once per pole and band (EXEC-CHART-PATTERNS CP180, CP183). band k: the last close is k x step to (k + 1) x step pole heights below the pole's end (the last band holds everything from there on). train: bars before each dataset's test_from; test: the poles that start from it on (the check out of sample; it sets nothing). Counts only: no stock, date or price. Written by verification/chart_patterns/pullback_outcome_counts.py; calibration.ts WAVE_CHANCE is derived from train by scripts/chart_pattern_limits.py.",
@@ -72,6 +107,8 @@ def main():
             continue
         counts, sets = count(files.split(','), limit)
         doc[part] = {'poles_by_set': dict(sorted(sets.items())), 'counts': counts}
+    if OUT.exists() and 'box' in (old := json.loads(OUT.read_text())):
+        doc['box'] = old['box']
     text = json.dumps(doc, indent=1) + '\n'
     if a.write:
         OUT.write_text(text)

@@ -2,6 +2,7 @@
 distribusinya dimana"): apps/edge-bff/chartpatterns/src/calibration.ts is what scripts/chart_pattern_limits.py derives
 from verification/chart_patterns/labels/reversal.json now. A red run: rebuild the labels if the answers changed
 (verification/chart_patterns/reversal_labels.ts), then `python3 scripts/chart_pattern_limits.py --write`."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -280,6 +281,22 @@ def test_the_pole_floor_must_part_the_accepted_cut_poles_from_the_refused():
     old['new_atr'] = fine + 1
     with pytest.raises(SystemExit, match='floor of the pole reader'):
         L.pole_cut(pole)
+
+
+def test_box_outcomes_counted_with_other_box_limits_or_another_pole_reader_are_refused():
+    """EXEC-CHART-PATTERNS CP205 (3): the box reading's chance stands for the box limits it was counted with"""
+    L, copy, d = _docs()
+    text = _render(L, d)
+    assert re.search(r"  box: \{\n    crypto: \[0\.\d+.*\],\n    stock: \[0\.\d+.*\],\n  \},\n\} as const;", text)
+    for part, name in (('limits', 'maxBoxSlope'), ('pole_cut', 'cutMinAtr')):
+        stale = copy(d['outcomes']); stale['box'][part][name] = round(stale['box'][part][name] + 0.01, 3)
+        with pytest.raises(SystemExit, match="the box reading's outcomes"):
+            _render(L, d, outcomes=stale)
+    gone = copy(d['outcomes']); del gone['box']
+    with pytest.raises(SystemExit, match='are missing'):
+        _render(L, d, outcomes=gone)
+    pending = []
+    assert 'box: {\n    crypto: [],\n    stock: [],' in _render(L, d, pending, outcomes=gone) and pending
 
 
 def test_a_thin_band_of_the_chance_table_takes_the_share_of_the_band_before_it_together():

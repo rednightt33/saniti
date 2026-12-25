@@ -294,6 +294,10 @@ test('a triple\'s second way: one the profile\'s limits refuse passes by a secon
      the triple that passes by the second way carries it; one the first way takes, and a double, do not */
   assert.equal(near[0].flags.lowerTimeframe, true); assert.equal(even[0].flags.lowerTimeframe, undefined);
   assert.ok(confirmed(scan(NEAR, second)).filter(p => p.type !== 'triple_bottom').every(p => p.flags.lowerTimeframe === undefined));
+  /* and while it waits for its breakout (CP205 (2), the user 2026-12-25: "Tanda Lower TF muncul sejak sebelum breakout") */
+  const waits = (c: number[]) => { const out: (boolean | undefined)[] = []; for(let n = c.length - 30; n <= c.length; n++) for(const p of scan(c.slice(0, n), second).patterns) if(p.type === 'triple_bottom' && p.stage === 'awaiting') out.push(p.flags.lowerTimeframe); return out };
+  const wNear = waits(NEAR), wEven = waits(TRIPLE);
+  assert.ok(wNear.length >= 1 && wNear.every(x => x === true), JSON.stringify(wNear)); assert.ok(wEven.length >= 1 && wEven.every(x => x === undefined), JSON.stringify(wEven));
   /* a way that ends sooner than the candidate lives states its own limit (the candidate lives by the loosest of its
      ways): NEAR passes both ways' static checks, so it lives by the first way's 150 bars and the second way's shorter
      limit is a check of its own. With the second way alone (the first refuses the move into it), that limit ends the

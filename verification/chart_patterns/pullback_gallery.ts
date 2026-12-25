@@ -214,7 +214,7 @@ for(const set of STATES_IN || REDRAW ? [] : SETS){
     if(ENGINE && LISTED){
       /* what a page lists: every continuation of either reading, at the bars its events say it is shown */
       const evs = new Map<string, { t: number; type: string; stage: string; detail?: string }[]>();
-      const res = scanPatterns(bars, WAVE), cutIds = new Set(res.patterns.filter(p => Number(p.fingerprint.pole_whole_bars) > Number(p.fingerprint.pole_bars)).map(p => p.id));
+      const res = scanPatterns(bars, WAVE), cutIds = new Set(res.patterns.filter(p => !p.id.includes(':ltf') && Number(p.fingerprint.pole_whole_bars) > Number(p.fingerprint.pole_bars)).map(p => p.id));
       for(const e of res.events) if(e.id.startsWith('continuation_')) (evs.get(e.id) ?? evs.set(e.id, []).get(e.id)!).push(e);
       const at = new Map(s.T.slice(0, n).map((k, i) => [k, i])), KL = s.T[0].length, poleSeen = new Set<string>();
       for(const [id, list] of evs){

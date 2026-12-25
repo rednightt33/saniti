@@ -390,10 +390,8 @@ def wait_or_stop(pending, message):
     pending.append(message)
 
 
-def chance_block(doc, strict_min_reach, pending=None):
-    if doc['strict_min_reach'] != strict_min_reach:
-        wait_or_stop(pending, f"chart_pattern_limits: the outcomes of {OUTCOMES_P.relative_to(ROOT)} were counted at wave.minReach {doc['strict_min_reach']}, the answers now give {strict_min_reach}: "
-                         'write this file with --write --first, collect them again (verification/chart_patterns/pullback_gallery.ts --engine --around --outcomes-out, then pullback_outcome_counts.py --write), then --write (CHART_PATTERNS.md section 6)')
+def chance_shares(doc):
+    """per class of market the share of the shown corrections that went on, one per band; a band under CHANCE_MIN_SHOWN takes the share of the one before it together"""
     out, notes = {}, []
     for cls, rows in sorted(doc['train']['counts'].items()):
         share, groups = [], []
@@ -407,16 +405,38 @@ def chance_block(doc, strict_min_reach, pending=None):
             share += [round(on / shown, 2) if shown else None] * len(g)
         out[cls] = share
         notes.append(f"{cls}: {sum(r['shown'] for r in rows)} shown corrections of {sum(n for s, n in doc['train']['poles_by_set'].items() if s.startswith('idx_') == (cls == 'stock'))} poles")
-    test = doc.get('test', {}).get('counts', {})
-    gaps = [abs(t['went_on'] / t['shown'] - out[cls][k]) for cls, rows in test.items() for k, t in enumerate(rows) if t['shown'] >= CHANCE_MIN_SHOWN]
+    return out, notes
+
+
+def chance_gaps(doc, out):
+    """out of sample: per class the distance of each band's share from the table's, where the band holds CHANCE_MIN_SHOWN"""
+    return {cls: [abs(t['went_on'] / t['shown'] - out[cls][k]) for k, t in enumerate(rows) if t['shown'] >= CHANCE_MIN_SHOWN] for cls, rows in doc.get('test', {}).get('counts', {}).items()}
+
+
+def chance_block(doc, strict_min_reach, pending=None, box_read=None):
+    if doc['strict_min_reach'] != strict_min_reach:
+        wait_or_stop(pending, f"chart_pattern_limits: the outcomes of {OUTCOMES_P.relative_to(ROOT)} were counted at wave.minReach {doc['strict_min_reach']}, the answers now give {strict_min_reach}: "
+                         'write this file with --write --first, collect them again (verification/chart_patterns/pullback_gallery.ts --engine --around --outcomes-out, then pullback_outcome_counts.py --write), then --write (CHART_PATTERNS.md section 6)')
+    out, notes = chance_shares(doc)
+    gaps = chance_gaps(doc, out)
+    box = doc.get('box')
+    if box is None or (box_read is not None and {'limits': box['limits'], 'pole_cut': box['pole_cut']} != box_read):
+        wait_or_stop(pending, f"chart_pattern_limits: the box reading's outcomes of {OUTCOMES_P.relative_to(ROOT)} " + ('are missing' if box is None else f"were counted with {box['limits']} and the pole reader {box['pole_cut']}, the answers now give {box_read}") + ': '
+                         'write this file with --write --first, collect them again (verification/chart_patterns/box_outcomes.ts, then pullback_outcome_counts.py --box-train --box-test --write), then --write')
+    bout, bnotes = chance_shares(box) if box else ({c: [] for c in out}, ['no counts yet'])
+    def spread(g):
+        return '; '.join(f"{c} at most {100 * max(x):.1f} points, on average {100 * sum(x) / len(x):.1f}" for c, x in sorted(g.items()) if x) or 'none recorded'
     lines = ['/* How often a continuation shown inside its pause went on (a close beyond the pole\'s end), by how far the last close is below the pole\'s end:',
              f"   band k is k x step to (k + 1) x step pole heights, the last band everything from there on. From the counts of {OUTCOMES_P.relative_to(ROOT)}",
              f"   (CP180, CP183; the training sets, the engine of {doc['engine']}, the corrections Strict shows at wave.minReach {doc['strict_min_reach']}): " + '; '.join(notes) + '.',
-             '   Out of sample (' + ', '.join(sorted(test)) + f": the poles from each dataset's test_from on): the largest gap of a band from this table is {100 * max(gaps):.1f} points, the mean {100 * sum(gaps) / len(gaps):.1f}." if gaps else '   No check out of sample is recorded.',
+             f"   Out of sample (the poles from each dataset's test_from on), a band's distance from this table: {spread(gaps)}.",
+             '   box: the same of the box reading (CP205 (3), the user 2026-12-25: "Catatan internal dilengkapi untuk semua pola continuation"), by its own counts: another pole, and to go on is a close beyond',
+             "   the box's highest high" + (f" (the engine of {box['engine']}): " + '; '.join(bnotes) + f'. Out of sample: {spread(chance_gaps(box, bout))}.' if box else ': no counts yet.'),
              '   Internal: no page shows it; the engine states it in a pattern\'s fingerprint (wave.ts chance_goes_on). */',
              'export const WAVE_CHANCE = {',
              f"  step: {doc['step']},"]
     lines += [f"  {cls}: [{', '.join(str(x) for x in share)}]," for cls, share in out.items()]
+    lines += ['  box: {'] + [f"    {cls}: [{', '.join(str(x) for x in share)}]," for cls, share in bout.items()] + ['  },']
     return lines + ['} as const;']
 
 
@@ -635,7 +655,10 @@ def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut
         lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 to P4; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
                        pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
         if outcomes is not None:
-            lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]), pending)
+            text = '\n'.join(lines)
+            boxes = re.search(r'export const WAVE_BOX_LIMITS = \{\s*strict: \{ ([^}]+) \}', text)
+            box_read = {'limits': {k.strip(): json.loads(v) for k, v in (x.split(':') for x in boxes.group(1).split(','))}, 'pole_cut': pole_cut(pole_cut_doc)[0]} if boxes and pole_cut_doc is not None else None
+            lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', text)[-1]), pending, box_read)
     if pole_cut_doc is not None:
         values, text = pole_cut(pole_cut_doc)
         lines += text

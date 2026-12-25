@@ -87,7 +87,9 @@ export interface Detector {
       line before the breakout is not a fixed anchor (the continuation's box top; ERRORS M1328) */
   lines(c: Cand, end: number, level?: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
-  /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
+  /** marks of a pattern (a level of quality the page can filter on; never a gate), read at bar `ref`: its breakout bar, or
+      before the breakout the newest bar (the bar it ended at). Before the breakout only `lowerTimeframe` is taken
+      (materialize) */
   marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
   /** at bar u the candidate's breakout is not judged: another reading of the family holds the structure at that bar and
       its own line is not passed (the continuation's short reading while the box reading shows the pause; ERRORS M1329).
@@ -348,7 +350,11 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
       ageBars: at - (c.confirmedAt ?? c.firstSeen) },
     fingerprint: det.fingerprint(env, c, v, f, ref), checks: c.checks, duplicateOf: null,
     flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(hasTarget ? {} : { noTarget: true }), ...(c.deadReason ? { deadReason: c.deadReason } : {}),
-      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}) },
+      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}),
+      /* "Lower TF" from the first bar the pattern is listed (EXEC-CHART-PATTERNS CP205 (2), the user 2026-12-25: "Tanda
+         Lower TF muncul sejak sebelum breakout"): it says how the pattern is to be read while one still decides. The other
+         marks are read at the breakout (a standard met, a volume, a shape) and stay there */
+      ...(!confirmed && det.marks?.(env, c, v, f, ref).lowerTimeframe ? { lowerTimeframe: true } : {}) },
   };
 }
 

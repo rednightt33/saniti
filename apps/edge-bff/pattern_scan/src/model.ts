@@ -291,6 +291,9 @@ export interface Geo {
   /** the breakout line (the neckline, else the upper line of a pattern that breaks up, the lower of one that breaks down) */
   brk: { xa: number; pa: number; xb: number; pb: number } | null;
   xStart: number; xForm: number; xEnd: number; last: number;
+  /** where the pattern's area ends: its last point, or for an open pause (openPause) the bar the pause ended at, the newest
+      bar while it goes on; `pause` its far point's price, null for a pattern that is no open pause */
+  xArea: number; pause: number | null;
   xSeen: number | null; xComplete: number | null; xConf: number | null; xOut: number | null;
 }
 /* pullback_low: a tight flag's one pullback, "L" as mockup v9 marks it */
@@ -324,6 +327,13 @@ export const shapeAnchors = (r: Pick<Row, 'anchors'>): Row['anchors'] => r.ancho
     2026-12-25 of the continuation box's low, `box_low`, which stands at the invalidation's price: "Sembunyikan (saran
     saya) ya"; ERRORS M1333) */
 export const DRAWN_LINES: ReadonlySet<string> = new Set(['pole', 'upper', 'lower', 'neckline']);
+/** A pattern whose body is a pause that runs until the breakout, not one that ends at its last point: the engine names that
+    point the pause's far point so far (`correction_low`, the continuations). Its area and its length run from the pole's end
+    to the breakout, or to the newest bar while it waits (EXEC-CHART-PATTERNS CP209 (1), the user 2026-12-25: "Area biru
+    menutup seluruh cangkul"; before, both stopped at the far point, 12 bars of a pause of 54) */
+export const farPoint = (r: Pick<Row, 'anchors'>): Row['anchors'][number] | null => r.anchors.find(a => a.role === 'correction_low') ?? null;
+/** the bar an open pause ended at: its breakout, or the bar it ended without one; null while it goes on */
+export const pauseEnd = (r: Pick<Row, 't_confirmed' | 't_outcome'>): string | null => r.t_confirmed ?? r.t_outcome;
 /** the pattern placed on bars (its own by their keys, or another timeframe's through `place`, PS-R5) */
 export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Geo {
   const anchors = shapeAnchors(r), kindAt = new Map(anchors.map(a => [a.t, a] as const));
@@ -341,9 +351,10 @@ export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Ge
   // the formation after its pole or leg: from the second anchor when the first opens a move
   const xForm = an.length > 1 && /^(pole_start|leg_start)$/.test(an[0].role) ? an[1].x : x0;
   const xEnd = Math.min(last, an.length ? an[an.length - 1].x : last);
+  const far = farPoint(r), over = far ? at(pauseEnd(r), 'end') : null, xArea = far ? Math.max(xEnd, Math.min(last, over ?? last)) : xEnd;
   // the outcome's bar: the one that reached the target (its high, or low on a pattern that breaks down) or broke the invalidation
   const outKind: PointKind = r.stage === 'reached' ? (r.dir === 1 ? 'H' : 'L') : r.stage === 'failed' ? (r.dir === 1 ? 'L' : 'H') : 'end';
-  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, xs ?? x0), xForm, xEnd, last,
+  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, xs ?? x0), xForm, xEnd, last, xArea, pause: far ? far.price : null,
     xSeen: at(r.t_seen, 'end'), xComplete: at(r.t_complete, 'end'), xConf: at(r.t_confirmed, 'end'), xOut: at(r.t_outcome, outKind) };
 }
 
@@ -525,6 +536,22 @@ export function putPole(all: Poles, key: string, v: OwnPole | null): Poles {
 
 /* ---------- labels on the plot (CHART_INTERACTIONS C10) ---------- */
 export type Box = [number, number, number, number];
+/** a point's label kept clear of the boundary lines: `base` the text's baseline (it stands from 10 above to 3 below), x1 to
+    x2 its width, `lines` the lines as x1, y1, x2, y2 on the screen; a line that crosses the text moves it past the line on
+    the side it stands (`below` the point or above), at most 30 px, else it stays */
+export function clearOf(lines: readonly Box[], x1: number, x2: number, base: number, below: boolean): number {
+  let y = base;
+  for (let n = 0; n <= lines.length; n++) {
+    let hit = false;
+    for (const [a, b, c, d] of lines) {
+      const s = Math.max(x1, Math.min(a, c)), e = Math.min(x2, Math.max(a, c)); if (s > e) continue;
+      const at = (x: number) => (a === c ? b : b + (d - b) * (x - a) / (c - a)), lo = Math.min(at(s), at(e)), hi = Math.max(at(s), at(e));
+      if (hi >= y - 11 && lo <= y + 4) { y = below ? hi + 12 : lo - 5; hit = true }
+    }
+    if (!hit) break;
+  }
+  return Math.abs(y - base) > 30 ? base : y;
+}
 export const overlaps = (q: Box, occ: Box[], m = 2) => occ.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -m && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -m);
 /** the first of `tries` (a box's left and middle) where a w × h box stays inside `plot` and covers nothing of `occ`; null when
     none fits */

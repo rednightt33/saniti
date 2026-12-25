@@ -90,12 +90,18 @@ export const WAVE_PULLBACK_LIMITS = {
 /* How often a continuation shown inside its pause went on (a close beyond the pole's end), by how far the last close is below the pole's end:
    band k is k x step to (k + 1) x step pole heights, the last band everything from there on. From the counts of verification/chart_patterns/labels/pullback_outcomes.json
    (CP180, CP183; the training sets, the engine of 1b183211, the corrections Strict shows at wave.minReach 0.472): crypto: 561744 shown corrections of 153181 poles; stock: 266558 shown corrections of 79157 poles.
-   Out of sample (stock: the poles from each dataset's test_from on): the largest gap of a band from this table is 1.0 points, the mean 0.8.
+   Out of sample (the poles from each dataset's test_from on), a band's distance from this table: stock at most 1.0 points, on average 0.8.
+   box: the same of the box reading (CP205 (3), the user 2026-12-25: "Catatan internal dilengkapi untuk semua pola continuation"), by its own counts: another pole, and to go on is a close beyond
+   the box's highest high (the engine of c2a67f7b): crypto: 369211 shown corrections of 85425 poles; stock: 200225 shown corrections of 50685 poles. Out of sample: crypto at most 1.9 points, on average 1.0; stock at most 2.5 points, on average 1.6.
    Internal: no page shows it; the engine states it in a pattern's fingerprint (wave.ts chance_goes_on). */
 export const WAVE_CHANCE = {
   step: 0.1,
   crypto: [0.85, 0.76, 0.67, 0.58, 0.49, 0.39, 0.3, 0.21, 0.13, 0.05],
   stock: [0.82, 0.72, 0.63, 0.54, 0.46, 0.37, 0.28, 0.2, 0.13, 0.06],
+  box: {
+    crypto: [0.79, 0.69, 0.59, 0.5, 0.41, 0.32, 0.24, 0.17, 0.11, 0.05],
+    stock: [0.7, 0.6, 0.51, 0.43, 0.35, 0.28, 0.21, 0.15, 0.1, 0.05],
+  },
 } as const;
 /* The continuation's own pole reader (wave.ts poleCuts and boxPole; CP185 to CP188): the rule that starts the box reading's pole after the last long move against it,
    from verification/chart_patterns/labels/pole_cut.json alone (no limit of the box enters: the box's limits below are derived from labels read WITH this pole, one way).
