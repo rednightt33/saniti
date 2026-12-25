@@ -327,6 +327,8 @@ def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_stric
             for lim in L.LIMITS_S:
                 assert L.looser(lim, strict[lim[0]], loose[lim[0]]) == loose[lim[0]], (name, lim[0], strict, loose)
         assert all(p['minSwings'] >= 4 for p in _sideways(text, 'SIDEWAYS_LIMITS'))
+        # the public rule under both sizes: two touches a line, three weeks; the height is never bounded by the agent's eye
+        assert all(p['minEach'] >= 2 and p['minBars'] >= 15 for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)) and not any('maxShare' in v for v in L.EYE_S.values())
         spike = min(i['entry'] for i in doc[0]['items'] if i['answer'] in L.ACCEPT_S)
         assert spike >= 3 and all(p['minEntryBars'] >= spike for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n))
 

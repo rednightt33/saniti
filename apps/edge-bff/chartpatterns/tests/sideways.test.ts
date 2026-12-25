@@ -22,8 +22,8 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1 };
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfShare: 0.255 } };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1 };
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags, p.fingerprint, p.checks.filter(c => !c.pass).map(c => c.rule)]));
@@ -54,13 +54,15 @@ test('sideways channel: one far wick moves neither line and does not hold the br
   assert.ok(a.length === 1); assert.deepEqual(b.map(p => [p.times.confirmed, p.levels.breakout, p.levels.invalidation]), a.map(p => [p.times.confirmed, p.levels.breakout, p.levels.invalidation]));
 });
 
-test('sideways channel: the lower-timeframe mark is a box low against the prices around it, whatever its bars; the mark gates nothing', () => {
-  /* the box after the fall from 350 is low: marked; the same box where the prices before it moved as little is not */
-  const low = fromCloses(series(9, 125)), flat = fromCloses(Array.from({ length: 51 }, (_, i) => 105 + (i % 4 < 2 ? 8 : -8)).concat(series(9, 125).slice(51)));
-  const ANY = limits({ maxShare: 1 }), f = confirmed(scanPatterns(low, ANY)), g = confirmed(scanPatterns(flat, ANY));
-  assert.ok(f.length >= 1 && f.every(p => p.flags.lowerTimeframe === true && (p.fingerprint.box_bars as number) >= 30), show(scanPatterns(low, ANY)));
-  assert.ok(g.length >= 1 && g.every(p => p.flags.lowerTimeframe === undefined), show(scanPatterns(flat, ANY)));
-  const all = confirmed(scanPatterns(low, { ...ANY, sideways: { ...ANY.sideways, lowerTfShare: 0 } }));
+test('sideways channel: the lower-timeframe mark is a box small on the chart, its height first and its length with it; the mark gates nothing', () => {
+  /* the box after the fall from 350 is low: marked; the same box where the prices before it moved as little is tall: not (the
+     user on gallery SE7: the higher the gap between the two lines, the likelier the chart's own timeframe) */
+  const ANY = limits({ maxShare: 1 }), low = fromCloses(series(9, 125)), flat = fromCloses(Array.from({ length: 51 }, (_, i) => 105 + (i % 4 < 2 ? 8 : -8)).concat(series(9, 125).slice(51)));
+  const f = confirmed(scanPatterns(low, ANY)), g = confirmed(scanPatterns(flat, ANY)), size = (p: ScanResult['patterns'][0]) => p.fingerprint.box_size as number;
+  assert.ok(f.length >= 1 && f.every(p => p.flags.lowerTimeframe === true && size(p) < 8 && (p.fingerprint.box_bars as number) >= 30), show(scanPatterns(low, ANY)));
+  assert.ok(g.length >= 1 && g.every(p => p.flags.lowerTimeframe === undefined && size(p) >= 8), show(scanPatterns(flat, ANY)));
+  for(const p of [...f, ...g]) assert.ok(Math.abs(size(p) - (p.fingerprint.box_height_to_range as number) * (p.fingerprint.box_bars as number)) < 1e-9);
+  const all = confirmed(scanPatterns(low, { ...ANY, sideways: { ...ANY.sideways, lowerTfSize: 0 } }));
   assert.deepEqual(all.map(p => [p.id, p.times.confirmed, p.flags.lowerTimeframe]), f.map(p => [p.id, p.times.confirmed, undefined]));
 });
 
@@ -126,4 +128,11 @@ test('sideways channel: a box right under a spike is none (the user on gallery S
   assert.equal(entryBars(v(1), 51, 110, 100, 0.3), 1); assert.equal(entryBars(v(-1), 51, -100, -110, 0.3), 1);   // the spike candle opens under the box
   const M = mirror(B, 500), w = (d: 1 | -1) => ({ d, cl: Float64Array.from(M.C, x => d * x), op: Float64Array.from(M.O, x => d * x) });
   assert.equal(entryBars(w(1), 51, 400, 390, 0.3), 60);                                           // a sharp low before the box is no peak
+});
+
+test('sideways channel: each line is touched at least minEach times, and a box under minBars is none', () => {
+  const B = fromCloses(series(9, 125)), of = (o: Partial<typeof LIMITS>) => confirmed(scanPatterns(B, limits(o)));
+  const each = of({}).map(p => Math.min(p.fingerprint.upper_line_touches as number, p.fingerprint.lower_line_touches as number)), bars = of({}).map(p => p.fingerprint.box_bars as number);
+  assert.ok(each.length > 0 && Math.min(...each) >= 2); assert.equal(of({ minEach: Math.max(...each) + 5 }).length, 0);
+  assert.equal(of({ minBars: Math.max(...bars) + 40, maxBars: 200 }).length, 0);
 });

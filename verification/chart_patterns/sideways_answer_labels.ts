@@ -1,6 +1,6 @@
 /* EXEC-CHART-PATTERNS CP221: the answer labels of the sideways channel, the input of scripts/chart_pattern_limits.py, as
    reversal_labels.ts is for the doubles. Reads the user's answers as pasted (labels/sideways_answers.txt), the galleries'
-   keys (out/key-SE<n>.json, out/key-SM1.json: the engine's own boxes) and the agent's marks (labels/eye_sideways*), and takes each answered box from its marked start
+   keys (out/key-SE<n>.json, out/key-SM<n>.json: the engine's own boxes) and the agent's marks (labels/eye_sideways*), and takes each answered box from its marked start
    to the bar before its breakout. Its lines are the engine's (the highest and the lowest candle body, sideways.ts), not the
    ones drawn, and its figures come from the engine's own reader (boxFigures). Writes labels/sideways.json: answers and
    figures, no stock, date or price. SE1 had no button for a lower timeframe: its notes "lower TF" are read as F.
@@ -19,14 +19,14 @@ for(const l of text) { const m = l.match(/^([a-z]\d\d): lower tf$/i); if(m && an
 /** each answered box of the galleries: the stock, its first bar and its breakout bar on it */
 export function answered() {
   const out: { id: string; gallery: string; answer: string; sure: string; set: string; ticker: string; s: Stock; a: number; t: number; dir: number }[] = [];
-  for(const tag of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6']){
+  for(const tag of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']){
     const wins = Object.fromEntries(JSON.parse(fs.readFileSync(V + `out/eye/windows-${tag}.json`, 'utf8')).windows.map((w: { id: string }) => [w.id, w])), marks = marksOf(tag);
     for(const k of JSON.parse(fs.readFileSync(V + `out/key-S${tag}.json`, 'utf8')).items){ const m = marks[k.box], w = wins[m.window], s = loadFrom(V + 'datasets/' + w.set, w.ticker) as Stock, a = s.T.indexOf(w.from) + m.first, answer = answers.get(k.id);
       if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
       out.push({ id: k.id, gallery: 'S' + tag, answer, sure: m.sure, set: w.set, ticker: w.ticker, s, a, t: a + k.bars, dir: k.dir }) }
   }
   /* the galleries of the engine's own boxes (sideways_gallery.ts): the key names the box */
-  for(const tag of ['SM1']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
+  for(const tag of ['SM1', 'SM2']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
     if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
     out.push({ id: k.id, gallery: tag, answer, sure: 'E', set: k.set, ticker: k.ticker, s, a: s.T.indexOf(k.start), t: s.T.indexOf(k.breakout), dir: k.dir }) }
   return out;
@@ -34,7 +34,7 @@ export function answered() {
 if(process.argv[1]?.endsWith('sideways_answer_labels.ts')){
   const items = answered().map(x => { const { s, a, t } = x, atr = F.atr(s as never, { length: 14 }).atr as (number | null)[]; let top = s.C[a], bot = s.C[a]; for(let i = a + 1; i < t; i++){ top = Math.max(top, s.O[i], s.C[i]); bot = Math.min(bot, s.O[i], s.C[i]) }
     const v = { d: 1 as const, hi: s.H as never, lo: s.L as never, cl: s.C as never, op: s.O as never }, f = boxFigures(v, a, t - 1, top, bot, atr[t - 1] ?? 0, FLAG_V0.sideways);
-    return { id: x.id, gallery: x.gallery, kind: 'gallery', answer: x.answer, tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head) } });
+    return { id: x.id, gallery: x.gallery, kind: 'gallery', answer: x.answer, tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, each: Math.min(f.up, f.down), swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), size: num(f.size), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head) } });
   fs.writeFileSync(V + 'labels/sideways.json', '{\n "what": "EXEC CP221: the answered sideways boxes and the figures the engine reads on them (sideways_answer_labels.ts). answer: Y right, F right but a lower timeframe, M leans or bends, N no, R unsure",\n "items": [\n' + items.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n ]\n}\n');
   console.log(items.length, 'boxes');
 }

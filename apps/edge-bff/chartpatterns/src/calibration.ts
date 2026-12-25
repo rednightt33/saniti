@@ -111,44 +111,46 @@ export const WAVE_CHANCE = {
    this one is right on 38, wrong on 2, not judged on 0; the whole move alone: right on 31, wrong on 9. 10 forms score the same: the one gallery T3 showed is kept.
    The 27 judged poles of main's reading (pole.ts, 3 refused) are not cut. */
 export const WAVE_POLE_CUT = { cutShare: 0.2, cutBars: 8, cutSize: 0.25, cutMinAtr: 4.96 } as const;
-/* The sideways channel (CP221, CP222): galleries SE1 to SE6 (boxes the agent drew by eye) and SM1 (the engine's own; labels/sideways.json), and the 494 boxes its eye passed over on the same charts
-   (labels/sideways_passed.json). share: a box whose height is under 0.226 of the range of its bars and the ones before it is a lower timeframe's; right for 81 of 109 accepted boxes (Y 50, F 59). */
-/* A box of the chart's own timeframe. Answers read: M 5, N 3, R 36, Y 52; Y kept by Loose: 47.
-   minBars (bars of the box): Strict 21, Loose 19; Y 52, kept 52; refusals 6, refused here 1.
-   maxBars (bars of the box): Strict 86, Loose 86; Y 52, kept 52; refusals 5, refused here 0.
-   minTouches (touches of its two lines together): Strict 4, Loose 4; Y 52, kept 52; refusals 5, refused here 0.
-   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 1, Loose 1; Y 52, kept 52; refusals 5, refused here 0.
-   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 1.0, Loose 1.0; Y 52, kept 52; refusals 5, refused here 0.
-   minCross (crossings of its middle: the zigzag): Strict 3, Loose 3; Y 52, kept 52; refusals 5, refused here 0.
-   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 52, kept 52; refusals 5, refused here 0.
-   maxBow (the bend of its closes (share of the height)): Strict 0.3, Loose 0.3; Y 52, kept 52; refusals 5, refused here 0.
-   minHeightAtr (the height (ATR)): Strict 2.302, Loose 1.0; Y 52, kept 52; refusals 5, refused here 0; Strict moved in by the majority: 10 unsure or refused pictures beyond it, 3 accepted.
-   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 52, kept 52; refusals 5, refused here 0.
-   minEntryBars (bars from under the box over a peak above it and down to its start (60: no such peak)): Strict 7, Loose 6; Y 52, kept 52; refusals 7, refused here 2.
-   maxHead (the share of the height only its first bars hold): Strict 0.2, Loose 0.2; Y 52, kept 52; refusals 5, refused here 0.
-   By the user's words (the script): { minSwings: 4, minEntryBars: 6 }; the spike's bars are the fewest any of the 109 accepted boxes has.
-   The boxes the eye passed over: { minCross: 7, maxShare: 0.36 } in both profiles; accepted 22 of 52 (by the limits above 30 of 52), unsure or refused 5 of 44 (13 of 44), passed over 5 of 42 (42). */
+/* The sideways channel (CP221 to CP224): galleries SE1 to SE7 (boxes the agent drew by eye), SM1 and SM2 (the engine's own; labels/sideways.json), and the 605 boxes its eye passed over on the same charts
+   (labels/sideways_passed.json). size: a box whose height, as a share of the range of its bars and the ones before it, times its bars is under 8.199 is a lower timeframe's; right for 122 of 150 accepted boxes (Y 69, F 81). */
+/* A box of the chart's own timeframe. Answers read: M 2, N 2, R 28, Y 71; Y kept by Loose: 67.
+   minBars (bars of the box): Strict 34, Loose 20; Y 71, kept 71; refusals 3, refused here 0; Strict moved in by the majority: 11 unsure or refused pictures beyond it, 7 accepted.
+   maxBars (bars of the box): Strict 86, Loose 86; Y 71, kept 71; refusals 3, refused here 0.
+   minTouches (touches of its two lines together): Strict 4, Loose 4; Y 71, kept 71; refusals 3, refused here 0.
+   minEach (touches of the less touched line): Strict 1, Loose 1; Y 71, kept 71; refusals 3, refused here 0.
+   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 1, Loose 1; Y 71, kept 71; refusals 3, refused here 0.
+   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 1.0, Loose 1.0; Y 71, kept 71; refusals 3, refused here 0.
+   minCross (crossings of its middle: the zigzag): Strict 3, Loose 3; Y 71, kept 71; refusals 3, refused here 0.
+   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 71, kept 71; refusals 3, refused here 0.
+   maxBow (the bend of its closes (share of the height)): Strict 0.3, Loose 0.3; Y 71, kept 71; refusals 3, refused here 0.
+   minHeightAtr (the height (ATR)): Strict 1.0, Loose 1.0; Y 71, kept 71; refusals 3, refused here 0.
+   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 71, kept 71; refusals 3, refused here 0.
+   minEntryBars (bars from under the box over a peak above it and down to its start (60: no such peak)): Strict 8, Loose 6; Y 71, kept 71; refusals 4, refused here 1.
+   maxHead (the share of the height only its first bars hold): Strict 0.334, Loose 0.334; Y 71, kept 71; refusals 3, refused here 0.
+   By the user's words (the script): { minEach: 2, minBars: 15, minSwings: 4, minEntryBars: 6 }; the spike's bars are the fewest any of the 150 accepted boxes has.
+   The boxes the eye passed over: { minCross: 6 } in both profiles; accepted 40 of 71 (by the limits above 43 of 71), unsure or refused 8 of 32 (9 of 32), passed over 27 of 42 (42). */
 export const SIDEWAYS_LIMITS = {
-  strict: { minBars: 21, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 1.0, minCross: 7, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 2.302, maxShare: 0.36, minEntryBars: 7, maxHead: 0.2 },
-  loose: { minBars: 19, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 1.0, minCross: 7, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1.0, maxShare: 0.36, minEntryBars: 6, maxHead: 0.2 },
+  strict: { minBars: 34, maxBars: 86, minTouches: 4, minEach: 2, minSwings: 4, maxOneSide: 1.0, minCross: 6, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 8, maxHead: 0.334 },
+  loose: { minBars: 20, maxBars: 86, minTouches: 4, minEach: 2, minSwings: 4, maxOneSide: 1.0, minCross: 6, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 6, maxHead: 0.334 },
 } as const;
-/* A box that reads as one of a lower timeframe. Answers read: R 15, Y 57; Y kept by Loose: 55.
-   minBars (bars of the box): Strict 17, Loose 17; Y 57, kept 57; refusals 0, refused here 0.
-   maxBars (bars of the box): Strict 80, Loose 80; Y 57, kept 57; refusals 0, refused here 0.
-   minTouches (touches of its two lines together): Strict 4, Loose 4; Y 57, kept 57; refusals 0, refused here 0.
-   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 2, Loose 1; Y 57, kept 57; refusals 0, refused here 0.
-   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 0.929, Loose 1.0; Y 57, kept 57; refusals 0, refused here 0.
-   minCross (crossings of its middle: the zigzag): Strict 2, Loose 0; Y 57, kept 57; refusals 0, refused here 0.
-   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 57, kept 57; refusals 0, refused here 0.
-   maxBow (the bend of its closes (share of the height)): Strict 0.354, Loose 0.354; Y 57, kept 57; refusals 0, refused here 0.
-   minHeightAtr (the height (ATR)): Strict 1.0, Loose 1.0; Y 57, kept 57; refusals 0, refused here 0.
-   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 57, kept 57; refusals 0, refused here 0.
-   minEntryBars (bars from under the box over a peak above it and down to its start (60: no such peak)): Strict 0, Loose 0; Y 57, kept 57; refusals 0, refused here 0.
-   maxHead (the share of the height only its first bars hold): Strict 0.556, Loose 0.556; Y 57, kept 57; refusals 0, refused here 0.
-   By the user's words (the script): { minEntryBars: 6 }; the spike's bars are the fewest any of the 109 accepted boxes has.
-   The boxes the eye passed over: { minBars: 25 } in both profiles; accepted 45 of 57 (by the limits above 55 of 57), unsure or refused 4 of 15 (10 of 15), passed over 32 of 110 (110). */
+/* A box that reads as one of a lower timeframe. Answers read: M 3, N 1, R 30, Y 79; Y kept by Loose: 77.
+   minBars (bars of the box): Strict 17, Loose 17; Y 79, kept 79; refusals 3, refused here 0.
+   maxBars (bars of the box): Strict 80, Loose 80; Y 79, kept 79; refusals 3, refused here 0.
+   minTouches (touches of its two lines together): Strict 4, Loose 4; Y 79, kept 79; refusals 3, refused here 0.
+   minEach (touches of the less touched line): Strict 1, Loose 1; Y 79, kept 79; refusals 3, refused here 0.
+   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 2, Loose 1; Y 79, kept 79; refusals 3, refused here 0.
+   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 0.97, Loose 1.0; Y 79, kept 79; refusals 3, refused here 0.
+   minCross (crossings of its middle: the zigzag): Strict 2, Loose 0; Y 79, kept 79; refusals 3, refused here 0.
+   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 79, kept 79; refusals 3, refused here 0.
+   maxBow (the bend of its closes (share of the height)): Strict 0.354, Loose 0.354; Y 79, kept 79; refusals 3, refused here 0.
+   minHeightAtr (the height (ATR)): Strict 1.0, Loose 1.0; Y 79, kept 79; refusals 3, refused here 0.
+   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 79, kept 79; refusals 3, refused here 0.
+   minEntryBars (bars from under the box over a peak above it and down to its start (60: no such peak)): Strict 6, Loose 4; Y 79, kept 79; refusals 4, refused here 1.
+   maxHead (the share of the height only its first bars hold): Strict 0.556, Loose 0.556; Y 79, kept 79; refusals 3, refused here 0.
+   By the user's words (the script): { minEach: 2, minBars: 15, minEntryBars: 6 }; the spike's bars are the fewest any of the 150 accepted boxes has.
+   The boxes the eye passed over: { minBars: 26 } in both profiles; accepted 49 of 79 (by the limits above 68 of 79), unsure or refused 8 of 34 (18 of 34), passed over 42 of 205 (205). */
 export const SIDEWAYS_LOW_LIMITS = {
-  strict: { minBars: 25, maxBars: 80, minTouches: 4, minSwings: 2, maxOneSide: 0.929, minCross: 2, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 6, maxHead: 0.556 },
-  loose: { minBars: 25, maxBars: 80, minTouches: 4, minSwings: 1, maxOneSide: 1.0, minCross: 0, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 6, maxHead: 0.556 },
-  share: 0.226,
+  strict: { minBars: 26, maxBars: 80, minTouches: 4, minEach: 2, minSwings: 2, maxOneSide: 0.97, minCross: 2, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 6, maxHead: 0.556 },
+  loose: { minBars: 26, maxBars: 80, minTouches: 4, minEach: 2, minSwings: 1, maxOneSide: 1.0, minCross: 0, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6, minEntryBars: 6, maxHead: 0.556 },
+  size: 8.199,
 } as const;

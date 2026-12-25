@@ -13,9 +13,9 @@ test('a profile: marks per type, the naming tolerance and min against max are va
   for(const v of [NaN, -5]) assert.ok(bad({ consolidation: { ...FLAG_V0.consolidation, levelTol: v } }));
   assert.ok(bad({ sideways: { ...FLAG_V0.sideways, main: { ...FLAG_V0.sideways.main, minBars: 70, maxBars: 60 } } }) && bad({ sideways: { ...FLAG_V0.sideways, low: { ...FLAG_V0.sideways.low, maxOneSide: 2 } } }) && bad({ wave: { minBars: 9, maxBars: 4 } }));
   /* across keys: a mark or a second limit the first limit makes unreachable */
-  for(const o of [{ tight: { ...FLAG_V0.tight, textbookMinPauseBars: 200 } }, { sideways: { ...FLAG_V0.sideways, lowerTfShare: 2 } },
+  for(const o of [{ tight: { ...FLAG_V0.tight, textbookMinPauseBars: 200 } }, { sideways: { ...FLAG_V0.sideways, lowerTfSize: -1 } },
     { reversal: { ...FLAG_V0.reversal, minSeparation: 200 } }]) assert.ok(bad(o), JSON.stringify(o));
-  assert.ok(!bad({ sideways: { ...FLAG_V0.sideways, lowerTfShare: 0 } }));
+  assert.ok(!bad({ sideways: { ...FLAG_V0.sideways, lowerTfSize: 0 } }));
 });
 
 /* the wave fixture of wave.test.ts: a quiet start, a pole of 30 to 130, a correction of k bars down to 125, then up */
