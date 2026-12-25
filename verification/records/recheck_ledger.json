@@ -51022,11 +51022,11 @@
     "M1330"
    ],
    "fix_commits": [],
-   "fix_note": "",
+   "fix_note": "B1-2 (the blade rule on the box reading): the user chose to keep the box as it is (EXEC CP204 (1), 2026-12-25, \"B\", after an illustration from two engines): accepted, nothing built. B1-1, B1-3, B1-5, A2-2, B1-7 and B4-4 stay open (CP204 (5), CP205).",
    "runs_on": "none",
    "author_test": "",
    "status": "open",
-   "open_row": "EXEC.md register CP204 (1), CP205",
+   "open_row": "EXEC.md register CP204 (5), CP205",
    "recheck": [],
    "recheck_action": "After the user's answers: each decision holds for the readers the answer names.",
    "tested_out_by": "none",
