@@ -1,11 +1,15 @@
 /* EXEC-CHART-PATTERNS CP219 (the user 2026-12-25: "coba buat galeri sideways dengan matamu sendiri dulu"): sideways
    channels the agent marks by eye on plain charts, before it looks at any output of the engine.
 
-   Step 1, --windows <n>: windows of WIN bars drawn at random (one a stock, half daily, half 4 hours; a window with more than
-   15% of bars without a range is drawn again), candles only, a bar ruler below and a price ruler 0 to 100 at the left; sheets
-   of four in out/eye/. Which stock and which dates stand only in out/eye/windows-<tag>.json, never in Git.
-   Step 2: the agent writes labels/eye_sideways.json from the pictures alone: per box its window, its first bar, its last bar
-   (the bar before the breakout, or the last one seen inside), its upper and lower line on the 0 to 100 ruler, and a note.
+   (then, after SE1, the same day: "kamu kasih minimal 5 galeri lagi sideways yang dijalankan oleh kamu, jadi didetek oleh
+   mata kamu, baru nanti diambil fingerprintnya": galleries SE2 to SE6 on windows E2 to E6, CP220.)
+
+   Step 1, --windows <n>: windows of WIN bars drawn at random (one a stock, none of a stock an earlier tag used; E1 half
+   daily, half 4 hours, from E2 on a third each of daily, 4 hours and 1 hour; a window with more than 15% of bars without a
+   range is drawn again), candles only, a bar ruler below and a price ruler 0 to 100 at the left; sheets in out/eye/. Which stock and which dates stand only in out/eye/windows-<tag>.json, never in Git.
+   Step 2: the agent writes the marks from the pictures alone (labels/eye_sideways.json for E1, labels/eye_sideways_<tag>.txt
+   after it, a line a box): its window, its first bar, its last bar (the bar before the breakout, or the last one seen
+   inside), its upper and lower line on the 0 to 100 ruler, and P (meets all eight things below) or M (fails one).
    Step 3, --gallery: the marked boxes for the user, cut at the first close beyond a line (or a few bars after the last bar
    marked when none came), and, for the key alone, whether the engine shows the same box.
 
@@ -16,14 +20,21 @@
    7 the closes neither bend nor lean over the box; 8 the box is clearly lower than the moves around it.
 
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
-       verification/chart_patterns/sideways_eye.ts --windows 32 [--tag E1] [--seed 9]     (then, with the marks written:)
-       verification/chart_patterns/sideways_eye.ts --gallery verification/chart_patterns/out/gallery_SE1.html [--tag E1] */
+       verification/chart_patterns/sideways_eye.ts --windows 30 --tag E2 --seed 12     (then, with the marks written:)
+       verification/chart_patterns/sideways_eye.ts --gallery verification/chart_patterns/out/gallery_SE2.html --tag E2 */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { rng } from './items.ts';
 import { loadFrom, type Stock } from './replay.ts';
-const opt = (n: string, d = '') => { const k = process.argv.indexOf(n); return k > 0 ? process.argv[k + 1] : d }, TAG = opt('--tag', 'E1'), WIN = 150, OUT = 'verification/chart_patterns/out/eye', SETS = ['idx_1d_300', 'idx_4h_300'];
+import { page, TF } from './sideways_page.ts';
+const opt = (n: string, d = '') => { const k = process.argv.indexOf(n); return k > 0 ? process.argv[k + 1] : d }, TAG = opt('--tag', 'E1'), WIN = 150, OUT = 'verification/chart_patterns/out/eye', SETS = TAG === 'E1' ? ['idx_1d_300', 'idx_4h_300'] : ['idx_1d_300', 'idx_4h_300', 'idx_1h_300'];
+interface Mark { window: string; first: number; last: number; upper: number; lower: number; sure: string }
+/** the marks of a tag, as the agent wrote them */
+export function marksOf(tag: string): Mark[] {
+  if(tag === 'E1') return JSON.parse(fs.readFileSync('verification/chart_patterns/labels/eye_sideways.json', 'utf8')).boxes;
+  return fs.readFileSync(`verification/chart_patterns/labels/eye_sideways_${tag}.txt`, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => { const [window, first, last, upper, lower, sure] = l.trim().split(/\s+/); return { window, first: +first, last: +last, upper: +upper, lower: +lower, sure } });
+}
 interface Win { id: string; set: string; ticker: string; i0: number; from: string }
 const { chromium } = createRequire(import.meta.url)('playwright');
 export const range = (s: Stock, i0: number, n = WIN): [number, number] => { let lo = Infinity, hi = -Infinity; for(let i = i0; i < Math.min(s.C.length, i0 + n); i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) } return [lo, hi] };
@@ -38,18 +49,20 @@ function plain(s: Stock, i0: number, n: number, W: number, H: number, title: str
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 if(process.argv.includes('--windows')){
-  const n = Number(opt('--windows', '32')), r = rng(Number(opt('--seed', '9'))), wins: Win[] = [], used = new Set<string>(), names = SETS.map(set => fs.readdirSync(`verification/chart_patterns/datasets/${set}`).filter(f => f.endsWith('.json') && f !== 'manifest.json').map(f => f.slice(0, -5)).sort()), svgs: string[] = [];
-  while(wins.length < n){ const k = wins.length % 2, ticker = names[k][Math.floor(r() * names[k].length)]; if(used.has(ticker)) continue; const s = loadFrom(`verification/chart_patterns/datasets/${SETS[k]}`, ticker) as Stock; if(s.C.length < WIN + 60) continue;
+  const past = new Set<string>();
+  for(const f of fs.existsSync(OUT) ? fs.readdirSync(OUT) : []) if(/^windows-.*\.json$/.test(f) && f !== `windows-${TAG}.json`) for(const w of JSON.parse(fs.readFileSync(`${OUT}/${f}`, 'utf8')).windows) past.add(w.ticker);
+  const n = Number(opt('--windows', '30')), r = rng(Number(opt('--seed', '9'))), wins: Win[] = [], used = new Set<string>(), names = SETS.map(set => fs.readdirSync(`verification/chart_patterns/datasets/${set}`).filter(f => f.endsWith('.json') && f !== 'manifest.json').map(f => f.slice(0, -5)).sort()), svgs: string[] = [];
+  while(wins.length < n){ const k = wins.length % SETS.length, ticker = names[k][Math.floor(r() * names[k].length)]; if(used.has(ticker) || past.has(ticker)) continue; const s = loadFrom(`verification/chart_patterns/datasets/${SETS[k]}`, ticker) as Stock; if(s.C.length < WIN + 60) continue;
     const i0 = Math.floor(r() * (s.C.length - WIN - 1)); let still = 0; for(let i = i0; i < i0 + WIN; i++) if(s.H[i] === s.L[i]) still++; if(still > 0.15 * WIN) continue;
-    used.add(ticker); const id = 'e' + String(wins.length + 1).padStart(2, '0'); wins.push({ id, set: SETS[k], ticker, i0, from: s.T[i0] }); svgs.push(plain(s, i0, WIN, 1000, 470, id)) }
+    used.add(ticker); const id = (TAG === 'E1' ? 'e' : 'abcdefghij'[Number(TAG.slice(1)) - 2]) + String(wins.length + 1).padStart(2, '0'); wins.push({ id, set: SETS[k], ticker, i0, from: s.T[i0] }); svgs.push(plain(s, i0, WIN, 780, 500, id)) }
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/windows-${TAG}.json`, JSON.stringify({ tag: TAG, win: WIN, windows: wins }, null, 1));
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1000, height: 1900 } });
-  for(let k = 0; k < svgs.length; k += 4){ await p.setContent(`<body style="margin:0">${svgs.slice(k, k + 4).map(x => `<div style="line-height:0">${x}</div>`).join('')}</body>`); await p.screenshot({ path: `${OUT}/${TAG}-${k / 4 + 1}.png`, fullPage: true }) }
-  await b.close(); console.log(JSON.stringify({ windows: wins.length, sheets: Math.ceil(svgs.length / 4) }));
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1560, height: 1500 } });
+  for(let k = 0; k < svgs.length; k += 6){ await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:780px 780px">${svgs.slice(k, k + 6).map(x => `<div style="line-height:0">${x}</div>`).join('')}</body>`); await p.screenshot({ path: `${OUT}/${TAG}-${k / 6 + 1}.png` }) }
+  await b.close(); console.log(JSON.stringify({ windows: wins.length, sheets: Math.ceil(svgs.length / 6) }));
 }
 if(process.argv.includes('--gallery')){
   const { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } = await import('../../apps/edge-bff/chartpatterns/src/index.ts'), { renderSvg } = await import('./render.ts'), target = opt('--gallery'), max = Number(opt('--max', '24'));
-  const wins: Record<string, Win> = Object.fromEntries(JSON.parse(fs.readFileSync(`${OUT}/windows-${TAG}.json`, 'utf8')).windows.map((w: Win) => [w.id, w])), marks = JSON.parse(fs.readFileSync('verification/chart_patterns/labels/eye_sideways.json', 'utf8')).boxes as { window: string; first: number; last: number; upper: number; lower: number; sure: string }[];
+  const wins: Record<string, Win> = Object.fromEntries(JSON.parse(fs.readFileSync(`${OUT}/windows-${TAG}.json`, 'utf8')).windows.map((w: Win) => [w.id, w])), marks = marksOf(TAG), G = 'S' + TAG, letter = TAG === 'E1' ? 'm' : 'abcdefghij'[Number(TAG.slice(1)) - 2];
   const rows = marks.map((m, k) => { const w = wins[m.window], s = loadFrom(`verification/chart_patterns/datasets/${w.set}`, w.ticker) as Stock, i0 = s.T.indexOf(w.from), [lo, hi] = range(s, i0), px = (v: number) => lo + (hi - lo) * v / 100, a = i0 + m.first, end = i0 + m.last, up = px(m.upper), dn = px(m.lower);
     /* the breakout: the first close beyond a line from two bars before the last one marked, at most eight after it */
     let t = -1; for(let x = end - 2; x <= Math.min(s.C.length - 1, end + 8); x++) if(s.C[x] > up || s.C[x] < dn){ t = x; break }
@@ -58,18 +71,16 @@ if(process.argv.includes('--gallery')){
     const seen = (cfg: unknown) => scanPatterns(q as never, cfg as never).patterns.filter(p => { const x = p.type.startsWith('continuation') ? p.anchors[1].index : p.anchors[0].index, y = p.times.confirmed ?? p.times.outcome ?? q.C.length - 1, A = a - from, B = stop - from, both = Math.min(B, y) - Math.max(A, x); return !p.duplicateOf && both >= 0.5 * (B - A) && both >= 0.5 * (y - x) });
     const strict = seen(FLAG_V0), loose = seen(FLAG_V0_LOOSE), side = (ps: typeof strict) => ps.filter(p => p.type === 'resistance_breakout' || p.type === 'support_breakdown').map(p => ({ bars: (p.times.confirmed ?? 0) - p.anchors[0].index, starts: p.anchors[0].index - (a - from), breaks: (p.times.confirmed ?? 0) - (stop - from), dir: p.dir }));
     return { k, m, w, s, a, up, dn, t, stop, dir, sideStrict: side(strict), sideLoose: side(loose), other: [...new Set(strict.map(p => p.type).filter(x => x !== 'resistance_breakout' && x !== 'support_breakdown'))], outside: s.C.slice(a, stop).filter(c => c > up || c < dn).length } });
-  const r = rng(5), sure = rows.filter(x => x.m.sure === 'P'), rest = rows.filter(x => x.m.sure !== 'P'), pick = [...sure]; while(pick.length < max && rest.length) pick.push(rest.splice(Math.floor(r() * rest.length), 1)[0]);
+  const r = rng(TAG === 'E1' ? 5 : 100 + Number(TAG.slice(1))), sure = rows.filter(x => x.m.sure === 'P'), rest = rows.filter(x => x.m.sure !== 'P'), pick = [...sure]; while(pick.length < max && rest.length) pick.push(rest.splice(Math.floor(r() * rest.length), 1)[0]);
   for(let i = pick.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [pick[i], pick[j]] = [pick[j], pick[i]] }
   const pt = (x: number, price: number) => ({ role: 'box', index: x, price, kind: 'H', knownAt: x });
   const svgs = pick.map(x => renderSvg(x.s, { type: 'sideways', dir: x.dir || 1, anchors: [pt(x.a, x.s.C[x.a])], lines: [{ role: 'upper', a: pt(x.a, x.up), b: pt(x.stop, x.up), slope: 0 }, { role: 'lower', a: pt(x.a, x.dn), b: pt(x.stop, x.dn), slope: 0 }], times: { confirmed: x.t < 0 ? null : x.t }, levels: { breakout: x.dir >= 0 ? x.up : x.dn, target: null, invalidation: null } } as never, { lines: true, hideAfter: x.stop, after: 8, width: 640, height: 380, before: Math.max(45, Math.round(1.1 * (x.stop - x.a))) } as never));
-  fs.writeFileSync(path.join(path.dirname(target), 'key-SE1.json'), JSON.stringify({ tag: 'SE1', items: pick.map((x, i) => ({ id: 'm' + String(i + 1).padStart(2, '0'), box: x.k, window: x.m.window, set: x.w.set, sure: x.m.sure, bars: x.stop - x.a, dir: x.dir, outside: x.outside, sideStrict: x.sideStrict, sideLoose: x.sideLoose, other: x.other })) }, null, 1));
+  fs.writeFileSync(path.join(path.dirname(target), `key-${G}.json`), JSON.stringify({ tag: G, items: pick.map((x, i) => ({ id: letter + String(i + 1).padStart(2, '0'), box: x.k, window: x.m.window, set: x.w.set, sure: x.m.sure, bars: x.stop - x.a, dir: x.dir, outside: x.outside, sideStrict: x.sideStrict, sideLoose: x.sideLoose, other: x.other })) }, null, 1));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2 }), imgs: string[] = [];
   for(const x of svgs){ await p.setContent(`<body style="margin:0"><div id="g" style="display:inline-block;line-height:0">${x}</div></body>`); imgs.push((await p.locator('#g').screenshot({ type: 'jpeg', quality: 82 })).toString('base64')) }
   await b.close();
-  /* the page of gallery SW1 with these pictures */
-  const page = fs.readFileSync(path.join(path.dirname(target), 'gallery_SW1.html'), 'utf8'), items = pick.map((x, i) => ({ id: 'm' + String(i + 1).padStart(2, '0'), tf: x.w.set.includes('1d') ? 'harian' : '4 jam', n: x.stop - x.a, d: x.dir, a: imgs[i] }));
-  const html = page.replace(/const ITEMS=\[.*?\],KEY='cp-sw-SW1',TAG='SW1'/s, () => `const ITEMS=${JSON.stringify(items)},KEY='cp-sw-SE1',TAG='SE1'`).replace(/<h1>.*?<\/p>/s, `<h1>Sideways menurut mata saya (SE1)</h1><p>${items.length} kotak yang ditandai dengan mata di chart polos, bukan oleh mesin, dari harga saham asli tanpa nama dan tanggal. Dua garis hitam = batas atas dan bawah yang saya tarik; titik biru = awal kotak; segitiga ungu = candle breakout. Ekor candle boleh keluar sedikit dari garis. Nilai bentuk kotaknya, bukan hasilnya.</p>`)
-    .replace(/Galeri Sideways \(SW1\)/, 'Galeri Sideways, mata (SE1)').replace("tembus ke '+(it.d===1?'atas':'bawah')", "'+(it.d===0?'belum tembus':'tembus ke '+(it.d===1?'atas':'bawah'))");
+  const html = page(G, `Sideways menurut mata saya (${G})`, `${pick.length} kotak yang saya tandai dengan mata di chart polos, bukan oleh mesin, dari harga saham asli tanpa nama dan tanggal. Dua garis hitam = batas atas dan bawah yang saya tarik; titik biru = awal kotak; segitiga ungu = candle breakout. Ekor candle boleh keluar sedikit dari garis. Sebagian kotak saya sendiri ragukan: penolakan Anda sama bergunanya dengan persetujuan. Nilai bentuk kotaknya, bukan hasilnya.`,
+    pick.map((x, i) => ({ id: letter + String(i + 1).padStart(2, '0'), tf: TF[x.w.set.slice(4, 6)], n: x.stop - x.a, d: x.dir, a: imgs[i] })));
   fs.writeFileSync(target, html);
   const n = (f: (x: typeof rows[0]) => boolean, of = rows) => `${of.filter(f).length} of ${of.length}`;
   console.log(JSON.stringify({ boxes: rows.length, shown: pick.length, engine_strict: n(x => x.sideStrict.length > 0), engine_strict_sure: n(x => x.sideStrict.length > 0, sure), engine_loose: n(x => x.sideLoose.length > 0), other_name: n(x => !x.sideStrict.length && x.other.length > 0), nothing: n(x => !x.sideStrict.length && !x.other.length), broke: n(x => x.t >= 0) }));
