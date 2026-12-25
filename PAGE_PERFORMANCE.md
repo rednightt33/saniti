@@ -272,7 +272,42 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   The logos of a first visit took 2.1 s (Radar) and 3.1 s (Corporate Actions) near; the far figure of those two may overstate (the throttle queues them). The Terminal in a browser just signed in (no `ml.calc.cost`, the open
   layout read again): 2.6 s near, 3.2 s far; its heaviest work on the page is then the Chart Patterns scan (a CPU profile: `detect` 254 ms, its life cycle 133 ms, the sideways family 90 ms).
   What the figures say: a kept browser pays the distance once per wait in a row (0.27 s each), so three waits are 0.9 s whatever the page draws; two answers are downloaded whole at every opening; only the Terminal is held by its own work.
-- **Every page's reads leave with the click (UD647, the user 2026-12-25: "Usulan 1 saja"; PAGE_LOAD_ARCHITECTURE.md section 3a): built on the branch, not deployed.**
+- **Every page's reads leave with the click (UD647, the user 2026-12-25: "Usulan 1 saja"; PAGE_LOAD_ARCHITECTURE.md section 3a).**
+  **On the beta since `ab3dc8c88` (2026-12-25 06:14 UTC, the user: "Ok deploy"), measured there the same day in pairs** (`first_open.cjs`
+  with `KEEP=1`, 250 ms added to every request and 20 Mbit/s, a browser that opened the page before; "before" is the same browser with
+  the page's kept reads removed right before the press, `NOAHEAD=1`, so the page asks them itself with its document's hints as it did
+  until now; the two alternate in one run, three openings each, the median; the account's writes stopped):
+
+  | Page | Before, complete | After, complete (least to most) | Content first seen, before → after | The ring gone, before → after |
+  |---|---|---|---|---|
+  | Sector Analysis | 0.96 s | 0.58 (0.57-0.59) | 0.97 → 0.59 | 0.39 → 0.39 |
+  | Alerts | 0.91 | 0.59 (0.58-0.61) | 0.91 → 0.60 | 0.91 → 0.60 |
+  | Leaderboard | 0.95 | 0.67 (0.67-0.72) | 0.34 → 0.34 | 0.38 → 0.38 |
+  | Overview | 1.02 | 0.69 (0.66-0.70) | 0.95 → 0.62 | 0.38 → 0.36 |
+  | Radar | 1.08 | 0.78 (0.76-0.78) | 1.08 → 0.78 | 1.08 → 0.78 |
+  | Watchlist | 1.16 | 0.81 (0.76-0.95) | 0.92 → 0.56 | 0.92 → 0.56 |
+  | Broker P&L | 2.16 | 1.31 (1.22-1.35) | 0.89 → 0.62 | 0.89 → 0.62 |
+  | Corporate Actions | 1.51 | 1.33 (1.27-1.37) | 0.88 → 0.67 | 0.38 → **1.15** (ERRORS M1146) |
+  | Backtest | 1.36 | 1.33 (1.22-1.34) | 0.54 → 0.50 | 0.39 → 0.39 |
+  | Pattern Scan | 2.03 | 1.86 (1.80-2.08) | 0.34 → 0.33 | 0.34 → 0.38 |
+  | Screener | 1.48 | 1.51 (1.50-1.53) | 0.35 → 0.36 | 0.56 → 0.59 |
+
+  What the figures say: seven pages are complete 0.3 to 0.85 s sooner (one wait in a row where there were three); the Backtest, the
+  Screener and Pattern Scan gain little or nothing, as said before the deploy (their long wait is a POST, or 1.5 MB at every opening,
+  or the page's own work). Two defects the measurement found, both fixed on the branch after it:
+  - ERRORS M1145: a read the shell sent that the page did not ask (Pattern Scan's logos list, held by the page from its last visit)
+    stayed answered and unread for 20 s. Nothing a person sees; it is ended when the page's opening is over now.
+  - ERRORS M1146: the ring over a starting page waited for the frame's load event, which waits for the pictures the page draws; with
+    the answers there before that event, Corporate Actions stayed under the ring until 1.15 s (it had shown its frame at 0.38 s and its
+    rows at 0.88 s). The ring goes when the page is parsed now.
+  **Not comparable with the table of the morning above:** the machine that measured was another one after a restart (the Terminal's
+  pattern scan, code and data unchanged, 254 ms at 03:17 UTC and 420 ms at 06:40 UTC), and a first run of the day ran beside a test
+  suite. Read alone it made the Terminal look 0.8 s slower; three builds of the Terminal (`df5cf11e9`, `46785067a`, `ab3dc8c88`)
+  on the same exported rows and the account's indicators open in the same time (1.19 to 1.25 s for a third opening, five each), so
+  nothing in the Terminal's code slowed it. From now on a before and an after are measured as a pair in one run
+  (`verification/page_load/README.md`). Not measured again: a browser's first opening of a page (nothing kept to send: as before), the
+  near line, the Terminal (its opening travels its own way, unchanged by UD647).
+  The figures before the deploy, on a local stand-in:
   Measured before the deploy with `verification/page_load/ahead_ab.py`: one build, a local edge-bff with made-up publications, 250 ms added to every
   request and 20 Mbit/s, a page opened again from the press until what it shows has rested; "before" is the same build with the page's kept entry
   removed (the document's hints, then the page's own reads). Five openings each, the median (least to most); with the tabs | without them (the shell
@@ -291,7 +326,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   publication is small), the time between edge-bff, terminal-api and the bucket, and the pages without a made-up publication here (Leaderboard,
   Radar, Corporate Actions, Broker P&L, Pattern Scan). The Screener's run, Pattern Scan's and the Backtest's `/bundle` and Broker P&L's worker
   questions are a POST and start after the page's script, as before. The first opening of a page in a browser is as before (nothing is kept yet).
-  Trigger: measured on the beta the same way as the table above it (`first_open.cjs`) after the deploy the user confirms (register UD648).
+  (That trigger, the measurement on the beta after the deploy, is the paired table above; register UD648.)
 - **Another ticker in the Terminal, another row in the Screener, a Leaderboard tab, a period of Corporate Actions (ERRORS M1086 to
   M1089; the user 2026-12-24: "Bangun keempatnya"): built, UD604, UD605, UD607.** Before | after, on the beta's data with the page's
   files from the build: the Terminal's new candles on 1D 1.8-2.2 s | 1.2-1.3 s for a ticker not opened before (one of four 2.0, the first)

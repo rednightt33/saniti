@@ -622,6 +622,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
         if (changed) persist() };
       f.addEventListener('load', loaded);
       if (!started) stage.appendChild(f);
+      whenParsed(f, () => painted(f, id));                   // ERRORS M1146: the ring does not wait for the pictures the page draws
       if (kept.length) setTimeout(() => askReads(kept), 0);   // a moment after the frame's document: where requests queue, it is not the one that waits
       widths?.observe(f);
       frames.set(cur.id, f); frameUrl.set(cur.id, src);
@@ -646,7 +647,25 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? cur!.sym : pageInfo(cur!.page)?.name || cur!.page);
     if (loadBox.dataset.text !== text) { loadBox.dataset.text = text; loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>` }
   }
-  /** the page loaded: the ring goes once the frame has painted (two of its frames later) */
+  /** ERRORS M1146: `fn` once the frame's own page is parsed and its script has run (DOMContentLoaded), which is before its
+      load event. The ring used to go at `load` only; `load` waits for every picture in the page, and a page whose answers came
+      with the click (UD647) draws its rows, logos included, before that event: on the beta Corporate Actions stayed under the
+      ring until 1.15 s where it had shown at 0.32 s. Asked each frame until the frame holds its page; given up when the frame
+      is gone or after ten seconds (the load event still takes the ring away). */
+  function whenParsed(f: HTMLIFrameElement, fn: () => void) {
+    const until = Date.now() + 10_000;
+    const look = () => {
+      if (!f.isConnected || Date.now() > until) return;
+      try {
+        const d = f.contentDocument;
+        if (!d) return;                                        // another origin: its load event is all the shell sees
+        if (pageLoaded(f)) { if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', fn, { once:true }); else fn(); return }
+      } catch { return }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }
+  /** the page is parsed (whenParsed) or loaded: the ring goes once the frame has painted (two of its frames later) */
   function painted(f: HTMLIFrameElement, id: string) {
     const w = f.contentWindow, done = () => { if (frames.get(id) === f) { starting.delete(id); drawLoad() } };
     try { w!.requestAnimationFrame(() => w!.requestAnimationFrame(done)) } catch { done() }

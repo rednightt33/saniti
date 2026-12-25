@@ -136,6 +136,50 @@ describe('the shell sends them as the page\'s frame starts', () => {
   });
 });
 
+/* ERRORS M1145 (found 2026-12-25 on the beta: Pattern Scan's second opening left /reference/logos answered and unread for 20 s):
+   the shell sends what the page asked last time; a page that holds a file from that visit does not ask for it again */
+describe('what the shell sent and the page did not ask', () => {
+  const LOGOS = '/api/terminal/v1/reference/logos';
+  /* the shell's requests: `open` answers nothing (a body nobody reads); each says when it was ended */
+  const shell = (open: string[] = []) => { const ended: string[] = [];
+    const f = ((url: string, init: RequestInit) => new Promise<Response>(res => { init.signal!.addEventListener('abort', () => ended.push(url)); if (!open.includes(url)) res(ok('shell')) })) as unknown as typeof fetch;
+    return { f, ended } };
+  it('ends when the page\'s opening is over, long before HOLD_MS; what the page took stays its own and the next opening sends less', async () => {
+    const w = frame(), s = shell([LOGOS]);
+    w.kept.set(OPENING_KEY, withAsk(null, pageKey('/sector-app/'), { reads:[INDEX, META, LOGOS] }));   // the visit before read the logos file too
+    askReads(keptOf(w, '/sector-app/'), s.f);
+    expect([await (await pageRead(INDEX, undefined, w)).text(), await (await pageRead(META, undefined, w)).text()]).toEqual(['shell', 'shell']);
+    expect(s.ended).toEqual([]);                                                // the opening is not over
+    await rest();
+    expect(s.ended).toEqual([LOGOS]);
+    expect(keptOf(w, '/sector-app/')).toEqual([INDEX, META]);
+    expect(takeOpening(LOGOS)).toBeNull();
+    await vi.advanceTimersByTimeAsync(HOLD_MS + 200);
+    expect(s.ended).toEqual([LOGOS]);                                           // once
+  });
+  it('the same at the person\'s first press, and for a read the page asked itself after a write', async () => {
+    const w = frame('/watchlist-app/'), LISTS = '/api/v1/watchlist/lists', INDEX2 = '/api/v1/watchlist/index', s = shell();
+    w.kept.set(OPENING_KEY, withAsk(null, pageKey('/watchlist-app/'), { reads:[INDEX2, LISTS, LOGOS] }));
+    askReads(keptOf(w, '/watchlist-app/'), s.f);
+    expect(await (await pageRead(INDEX2, undefined, w)).text()).toBe('shell');
+    await pageRead(LISTS, { method:'POST', body:'{}' }, w);                       // the page's first list: the shell's answer to LISTS is older
+    expect(await (await pageRead(LISTS, undefined, w)).text()).toBe('page:' + LISTS);
+    w.press();
+    expect(s.ended.sort()).toEqual([LOGOS, LISTS].sort());
+  });
+  it('nothing of another page is ended, and a page outside the shell ends nothing', async () => {
+    const kept = new Map<string, string>(), a = frame('/sector-app/', kept), s = shell([INDEX, '/api/v1/overview/index']);
+    kept.set(OPENING_KEY, withAsk(withAsk(null, pageKey('/overview-app/'), { reads:['/api/v1/overview/index'] }), pageKey('/sector-app/'), { reads:[INDEX] }));
+    askReads(['/api/v1/overview/index'], s.f); askReads([INDEX], s.f);            // two tabs start one after the other
+    await pageRead(META, undefined, a); await rest();                             // the Sector page asked something else this time
+    expect(s.ended).toEqual([INDEX]);
+    forgetPageOpening();
+    const alone = frame('/overview-app/', kept, null); alone.parent = alone;
+    await pageRead('/api/v1/overview/index', undefined, alone); await rest();
+    expect(s.ended).toEqual([INDEX]);
+  });
+});
+
 describe('a write while the page opens', () => {
   it('the reads of the part it wrote to are asked by the page from then on; another part\'s are still the shell\'s', async () => {
     const w = frame('/watchlist-app/'), LISTS = '/api/v1/watchlist/lists', INDEX2 = '/api/v1/watchlist/index', LOGOS = '/api/terminal/v1/reference/logos';

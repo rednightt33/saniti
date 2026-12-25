@@ -116,6 +116,33 @@ def kept_reads(page, key):
     return next(a[2] for a in page.evaluate(KEPT) if a[0] == key)
 
 
+def test_the_ring_over_a_page_does_not_wait_for_the_pictures_the_page_draws(owner):
+    """ERRORS M1146: the ring over a starting page went at the frame's load event, and that event waits for every picture
+    in the page. A page whose answers came with the click draws its rows, logos included, before it: Corporate Actions on the
+    beta stayed under the ring until 1.15 s where it had shown at 0.32 s. Any page, any picture: here a picture the page
+    asks as soon as it is parsed, which the site does not answer until the ring has been looked at."""
+    page, held = owner, []
+    page.locator('.side-nav .nav-sector').click()
+    shown(page, '/sector-app/')
+    kept_reads(page, '@/sector-app/')
+    page.route('**/api/terminal/v1/logo/SLOW*', lambda route: held.append(route))
+    # a frame's first page takes over the window of the blank document the frame started with, and a start script runs for
+    # that blank document only: the listener is put on the window, which stays
+    page.add_init_script("""if (window.parent !== window) window.addEventListener('DOMContentLoaded', () => { if (location.pathname !== '/sector-app/') return;
+        const picture = new Image(); picture.src = '/api/terminal/v1/logo/SLOW?v=1'; document.documentElement.appendChild(picture) })""")
+    new_tab(page, 'sector')
+    try:
+        page.wait_for_function("""() => { const f = document.querySelector('.ws-frame.on'), d = f && f.contentDocument;
+            return !!d && f.contentWindow.location.pathname === '/sector-app/' && d.body && d.body.innerText.length > 80 && document.querySelector('.ws-load').hidden }""", timeout=6000)
+        state = page.evaluate("() => document.querySelector('.ws-frame.on').contentDocument.readyState")
+        assert held and state == 'interactive', (len(held), state)            # the picture is still on its way: no load event yet
+    finally:
+        for route in held:
+            route.fulfill(status=404, body='')
+    shown(page, '/sector-app/?ahead=1')
+    assert not page.errors, page.errors
+
+
 def test_a_page_opened_again_finds_its_reads_on_their_way(owner):
     page = owner
     page.locator('.side-nav .nav-sector').click()

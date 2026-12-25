@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=ddf3eefffdd8836ed186e2f10bc812d1eddfbf6764df71b1060a0535181c3a3f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=02945d3057c9eaa7e227c0b4055650ec38c171ae07d5e996efd5df7f5fef027e by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1051,6 +1051,7 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        whenParsed(f, () => painted(f, id));
         if (kept.length) setTimeout(() => askReads(kept), 0);
         widths?.observe(f);
         frames.set(cur.id, f);
@@ -1089,6 +1090,25 @@ var EdgeWorkspace = (() => {
         loadBox.dataset.text = text;
         loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>`;
       }
+    }
+    function whenParsed(f, fn) {
+      const until = Date.now() + 1e4;
+      const look = () => {
+        if (!f.isConnected || Date.now() > until) return;
+        try {
+          const d = f.contentDocument;
+          if (!d) return;
+          if (pageLoaded(f)) {
+            if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", fn, { once: true });
+            else fn();
+            return;
+          }
+        } catch {
+          return;
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
     }
     function painted(f, id) {
       const w = f.contentWindow, done = () => {
