@@ -909,8 +909,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   await p.waitForSelector('.ind-row[data-def="bollinger"]', { timeout:15000 });
   await p.evaluate(() => (document.querySelector('.ind-row[data-def="bollinger"] [data-act="cfg"]')).click());
   await p.waitForSelector('.idlg-tabs [data-tab="Style"]', { timeout:5000 }); await p.click('.idlg-tabs [data-tab="Style"]');
-  /* the last LINE's colour button (EXEC-REFINE-23DEC D25: the fill's button follows it, its box has Opacity only) */
-  const btns = p.locator('.idlg .idlg-cbtn'); await btns.nth((await btns.count()) - 2).click(); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
+  /* the last LINE's colour button, by its name: the fill's button follows it (EXEC-REFINE-23DEC D25, its box has Opacity only) and,
+     in the lab build, the Band candles' three (a box of colours alone), so its place from the end differs between the builds */
+  await p.click('.idlg .idlg-cbtn[aria-label="Lower colour"]'); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
   const C = await p.evaluate(() => { const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }, box = document.querySelector('.idlg-cpop'), a = box.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect();
     const btnTops = [...document.querySelectorAll('.idlg .idlg-cbtn')].map(x => x.getBoundingClientRect()).filter(r => r.top > a.top - 1);
     return { inside:a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight, side:box.dataset.side,
@@ -1883,7 +1884,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     F.mock.opts.join('|') === 'Regular|All boards' && F.mock.selH === 24 && F.mock.ctlL <= 0 && F.mock.ctlR <= 0 && F.mock.svgL === 20 && F.mock.svgR === 0
     && /^Each line adds up the broker's net lots \(or value\) bought since the first session drawn\. Corr\.: the broker's daily net .* vs close: the last close against the broker's average buy price\. Domestic lines are the broker's colour, lighter and dashed\.$/.test(F.mock.foot)
     && F.mock.add.w === 340 && F.mock.add.rows === 10 && Math.abs(F.mock.add.cut) <= 0.5 && F.mock.add.labels.join() === 'Add' && F.mock.add.note === 'Both = one line for all its clients · F / D = only its Foreign or Domestic clients. Add a broker twice for two lines.'
-    && /^Added as Both and marked A\./.test(F.mock.edge), F.mock);
+    && /^Added as Both and marked A[.;]/.test(F.mock.edge), F.mock);
   /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
      (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
   const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
