@@ -50203,6 +50203,31 @@
     "0cfe23f2c"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1147; CI job 159941319904"
+  },
+  {
+   "key": "errors/M1148",
+   "finding_id": "",
+   "title": "A Screener test timed the caller's leaving by the clock: the CI job edge-bff (2/2) red on 67cbeefb0",
+   "errors": [
+    "M1148"
+   ],
+   "finding": "CI job edge-bff (2/2) red on main at 67cbeefb0: test_a_run_its_caller_left_is_stopped_at_the_worker, the stand-in worker saw no closed call within 5 s; green on the same commit's other run, red once before (M957). Check: the job green on main after the push; the test fails when edge-bff does not close its call to the worker (take the cancel out of the run's path).",
+   "fix_note": "apps/edge-bff/tests/test_screener.py: the caller leaves once the run has reached the worker",
+   "author_test": "By its author only: leaving after 4 ms gives the CI's failure; the new test three of three, the whole file 43 passed.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "e904d242c"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1148; CI run 51747762878"
   }
  ]
 }

@@ -7,7 +7,7 @@
 - **Sync (07:30 UTC, right before the push):** `origin/main` `ab3dc8c88`, contained in the branch; the beta on `ab3dc8c88` (`1be31190` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
 - **`main` `ab3dc8c88` → `67cbeefb0`** (fast-forward, 07:30 UTC): **`edge-bff` (the beta) `6cdc1c77-6baf-4f67-9f8c-87d6a6382e37`** SUCCESS (`/version` `67cbeefb0` at 07:31 UTC). No other service. Rollback: redeploy `1be31190`.
 - **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix is on the branch, asked (UD654).
-- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); the two halves of `edge-bff` in Backend tests were still running when this was written.
+- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on the branch).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — UD647, UD649, UD651 (ERRORS M1143): the beta (`edge-bff`) on `ab3dc8c88`
