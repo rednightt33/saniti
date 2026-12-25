@@ -25,3 +25,16 @@ def test_every_copy_of_the_asset_rule_is_the_rule():
     assert asset.endswith(f':{code}$')                         # the loader makes the code after the class
     migration = (ROOT / 'database/asset_migrations/20261224_006_asset_code_and_venue_name.sql').read_text()
     assert migration.count(f"'{asset}'") == 2                   # the rows it renames and the CHECK it adds
+
+
+def test_terminal_api_and_the_tables_it_and_edge_bff_write_take_both_rules():
+    """EXEC-CRYPTO-PAGES T2 (the user 2026-12-25, "Go langkah 3"): the readers of an IDX code that also take an asset's."""
+    idx, asset = RULE['idx'], RULE['asset']
+    bucket = (ROOT / 'apps/terminal-api/app/bucket.py').read_text()
+    assert f"TICKER = re.compile(r'{idx}')" in bucket and f"ASSET = re.compile(r'{asset}')" in bucket
+    main = (ROOT / 'apps/terminal-api/app/main.py').read_text()
+    assert f"TICKER = re.compile(r'{idx}')" in main and "INSTRUMENT = rf'^(?:{TICKER.pattern[1:-1]}|{ASSET.pattern[1:-1]})$'" in main
+    # the checks of the tables that keep a ticker of the Terminal: each takes either rule (three tables)
+    migration = (ROOT / 'database/migrations/20261225_030_instrument_code_rule.sql').read_text()
+    assert migration.count(f"CHECK (ticker ~ '{idx}' OR ticker ~ '{asset}') NOT VALID;") == 3
+

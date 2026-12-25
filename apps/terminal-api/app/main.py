@@ -69,7 +69,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
-from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
+from .bucket import ASSET, ASSETS_PREFIX, PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
 from .config import SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
 from .cut import CutCache, CutError, instant, intraday_window, make_cut, make_intraday_cut
 from .refcut import RefError, make_copy
@@ -136,6 +136,18 @@ class Steps:
 
 
 TICKER = re.compile(r'^[A-Z0-9]{1,12}$')
+# EXEC-CRYPTO-PAGES T2 (user go 2026-12-25): an instrument of the asset shelf is named CLASS:CODE (bucket.ASSET, the rule
+# of apps/edge-bff/catalog/instrument_codes.json). /bundle, /manifest, /logo and /cut take either form; the routes that
+# read PostgreSQL or yearly files by name (/history, /files) stay with IDX codes.
+INSTRUMENT = rf'^(?:{TICKER.pattern[1:-1]}|{ASSET.pattern[1:-1]})$'
+ASSET_DATASET = 'assets'          # terminal.dataset:assets (entitlements.EXTRA_DATASETS)
+CODE_RULE = ('A ticker is 1-12 capital letters or digits, for example BBCA; an asset is CLASS:CODE, for example '
+             'CRYPTO:BTC.')
+# the asset shelf's reference files under the names /reference serves them by (the shelf's own names are `assets` and
+# `logos`; `logos` is the stock shelf's list here): name -> (the shelf's name, its fixed key for a publication without
+# an index)
+ASSET_REFS = {'assets': ('assets', f'{ASSETS_PREFIX}/ref/assets.json.gz'),
+              'asset_logos': ('logos', f'{ASSETS_PREFIX}/ref/logos.json.gz')}
 BROKER = r'^[A-Z0-9]{2}$'
 API = '/api/terminal/v1'
 MAX_YEARS_PER_CALL = 6
@@ -207,7 +219,7 @@ ROUTE_ACCESS = {'/reference/{name}': 'filtered', '/reference/{name}/cut': 'filte
 class BundleRequest(Strict):
     """EXEC-TERMINAL-UI-1026 U6 (user 2026-10-26: "Satu panggilan API per saham ... sesuai dengan ticker yang di display"):
     every published file of the chosen datasets of one ticker in one answer."""
-    ticker: str = Field(pattern=TICKER.pattern)
+    ticker: str = Field(pattern=INSTRUMENT)
     # EXEC-FI-TERMINAL (user go 2026-11-01): `yield`, a government bond's yield rows (its `price` is the bond price). The
     # list is at most every dataset once (the answer reads each once): the bound is derived from BUNDLE_DATASET, so a new
     # dataset needs no second edit (M327: a fixed 3 refused the page's 4-dataset request)
@@ -318,7 +330,7 @@ def service_references(services):
     return ', '.join(f'TERMINAL_PROXY_KEY=${{{{terminal-api.{service_variable(n)}}}}} on {n}' for n in sorted(services))
 
 
-def create_app(settings: Settings | None = None, store=None, bucket=None):
+def create_app(settings: Settings | None = None, store=None, bucket=None, assets=None):
     settings = settings or Settings.from_env()
     if store is None:
         from .store import Store
@@ -326,6 +338,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     if bucket is None:
         from .bucket import Bucket
         bucket = Bucket(settings)
+    # EXEC-CRYPTO-PAGES T2: the asset shelf of the same bucket, with its own state.json, manifests and lists; None for
+    # a stand-in bucket without one (a test's), and then no asset is published here
+    if assets is None and hasattr(bucket, 's3'):
+        from .bucket import Bucket
+        assets = Bucket(settings, ASSETS_PREFIX, s3=bucket.s3)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -681,10 +698,16 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if not same_secret(request.headers.get('x-terminal-admin-key'), settings.admin_key):
             error(401, 'admin_key_required', 'A valid X-Terminal-Admin-Key header is required.')
 
+    def shelf(ticker):
+        """The Bucket that holds the code: the asset shelf for CLASS:CODE (None when this process has none), else the
+        stock shelf. The code's form decides; no list of classes is kept here."""
+        return assets if ASSET.fullmatch(ticker) else bucket
+
     def ticker_manifest(ticker):
-        if not TICKER.fullmatch(ticker):
-            error(400, 'invalid_ticker', 'A ticker is 1-12 capital letters or digits, for example BBCA.')
-        m = bucket.manifest(ticker)
+        if not (TICKER.fullmatch(ticker) or ASSET.fullmatch(ticker)):
+            error(400, 'invalid_ticker', CODE_RULE)
+        held = shelf(ticker)
+        m = held.manifest(ticker) if held is not None else None
         if not m:
             error(404, 'unknown_ticker', f'No published data for {ticker}.')
         return m
@@ -714,6 +737,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     def need_ticker(caller: Caller, ticker):
         caps = plan(caller)
+        if ASSET.fullmatch(ticker):
+            need_dataset(caller, ASSET_DATASET)             # the asset shelf is a data set of its own (lab on EDGE)
         if caps and not caps.ticker_ok(ticker):
             some = ', '.join(sorted(caps.tickers)[:10]) or 'none'
             lacks('terminal.tickers', f'The ticker {ticker}',
@@ -875,6 +900,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def reference_source(name):
         """(index entry or None, the entry to read) of a reference file of the current publication; 404 when the
         publication has no such file."""
+        if name in ASSET_REFS and assets is not None:
+            # the asset shelf's own index, validated against that shelf's keys; its fixed key when it has no index
+            own, fixed = ASSET_REFS[name]
+            entry = (refs_index((assets.state() or {}).get('refs'), ASSETS_PREFIX) or {}).get(own)
+            return entry, entry or {'key': fixed, 'bytes': 0}
         state = bucket.state()
         index = refs_index((state or {}).get('refs')) or {}
         entry = index.get(name) if REF_NAME.fullmatch(name) else None
@@ -888,6 +918,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         """Re-check R2-32: the Cut of the plan's own copy of a reference file (refcut.py) for an owner whose plan does
         not hold the dataset `reference`; None for every other caller (the published file)."""
         caps = plan(caller)
+        if name in ASSET_REFS:
+            need_dataset(caller, ASSET_DATASET)             # the asset list and the assets' logos: with the asset shelf
         if not caps or caps.dataset_ok('reference'):
             return None
         _, source = reference_source(name)
@@ -963,9 +995,12 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def logo(ticker: str, request: Request, who=Depends(reader)):
         """EXEC-TERMINAL-LOGO: the ticker's logo image. Not a data file: no quota and no audit row; the browser keeps it
         a week (the page asks with ?v=<sha256>, so a new logo is a new URL). An SVG is served with a CSP that runs nothing."""
-        if not TICKER.fullmatch(ticker):
-            error(400, 'invalid_ticker', 'A ticker is 1-12 capital letters or digits, for example BBCA.')
-        found = bucket.logo(ticker)
+        if not (TICKER.fullmatch(ticker) or ASSET.fullmatch(ticker)):
+            error(400, 'invalid_ticker', CODE_RULE)
+        if ASSET.fullmatch(ticker):
+            need_dataset(identify(request), ASSET_DATASET)  # an asset's logo is shown where its list is
+        held = shelf(ticker)
+        found = held.logo(ticker) if held is not None else None
         if not found:
             error(404, 'no_logo', f'No logo is published for {ticker}; the page shows its monogram.')
         body, ctype, sha = found

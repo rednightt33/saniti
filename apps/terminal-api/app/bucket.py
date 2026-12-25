@@ -9,6 +9,14 @@ import threading
 import time
 
 PREFIX = 'v1'
+# EXEC-CRYPTO-PAGES T2 (user go 2026-12-25): the second shelf of the same bucket, written by apps/asset-publisher: the
+# instruments that are not IDX securities (crypto first). It has its own state.json, manifests, reference files and logos,
+# in the stock shelf's form; a Bucket reads one shelf (its `prefix`). Which shelf a code belongs to is its form (ASSET).
+ASSETS_PREFIX = 'assets/v1'
+# the code rules of apps/edge-bff/catalog/instrument_codes.json (scripts/tests/test_instrument_codes.py holds every copy
+# equal): an IDX code, and an asset's CLASS:CODE, whose files stand under CLASS/CODE
+TICKER = re.compile(r'^[A-Z0-9]{1,12}$')
+ASSET = re.compile(r'^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$')
 # EXEC-SCREENER (P1 a, user 2026-10-28): `xsection` is the index of the run's cross-sectional files (xsection_index).
 # EXEC-MU-RUNTIME T5 (user 2026-10-28, option A): `refs` is the index of the run's reference files (refs_index).
 # EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): `intraday` is, per published intraday-{tf} file, its newest session with
@@ -61,9 +69,9 @@ def _count(v, least):
     return isinstance(v, int) and not isinstance(v, bool) and v >= least
 
 
-def content_index(raw, family, fields):
+def content_index(raw, family, fields, prefix=PREFIX):
     """The well-formed entries of a state.json index of content-addressed files of one key family: {name: entry} whose
-    name matches XSECTION_NAME and whose key is v1/<family>/<name>.<first 16 hex of its sha256>.json.gz (the publisher's
+    name matches XSECTION_NAME and whose key is <prefix>/<family>/<name>.<first 16 hex of its sha256>.json.gz (the publisher's
     content_key for a file without a ticker, never overwritten), with sha256 64 lowercase hex, whole bytes >= 1 and rows
     >= 0; each entry keeps exactly `fields` (an `as_of` field: a string of at most 64 characters, else null). Anything
     else is left out, so a route never presigns a key outside the family or names a file it would refuse. None when
@@ -75,7 +83,7 @@ def content_index(raw, family, fields):
         if not (isinstance(name, str) and XSECTION_NAME.fullmatch(name) and isinstance(e, dict)):
             continue
         key, sha, size, rows = (e.get(k) for k in ('key', 'sha256', 'bytes', 'rows'))
-        own_key = rf'{PREFIX}/{family}/{re.escape(name)}\.([0-9a-f]{{16}})\.json\.gz'
+        own_key = rf'{re.escape(prefix)}/{family}/{re.escape(name)}\.([0-9a-f]{{16}})\.json\.gz'
         m = re.fullmatch(own_key, key) if isinstance(key, str) else None
         if not (m and isinstance(sha, str) and SHA256.fullmatch(sha) and sha[:16] == m.group(1) and _count(size, 1)
                 and _count(rows, 0)):
@@ -118,13 +126,14 @@ def radar_index(raw):
     return page_index(raw, 'radar')
 
 
-def refs_index(raw):
+def refs_index(raw, prefix=PREFIX):
     """EXEC-MU-RUNTIME T5: state.json `refs` = {name: {key, sha256, bytes, rows}}, the publication's reference files
     (tickers, brokers, logos) under content keys v1/ref/<name>.<first 16 hex of sha256>.json.gz, validated by the same
     rules as xsection_index (content_index). /state shows it and /reference/{name} presigns from it; the fixed keys
     v1/ref/<name>.json.gz, which the publisher keeps writing for old readers, are the fallback while a publication has
-    no index (None) or the index lacks the name."""
-    return content_index(raw, 'ref', REF_FIELDS)
+    no index (None) or the index lacks the name. `prefix`: the shelf the index belongs to (a key of another shelf is
+    left out, as any key outside the family)."""
+    return content_index(raw, 'ref', REF_FIELDS, prefix)
 
 
 def intraday_index(raw):
@@ -151,15 +160,20 @@ def intraday_index(raw):
 
 
 class Bucket:
-    def __init__(self, settings):
-        import boto3
-        from botocore.config import Config
-        self.name = settings.bucket_name
-        self.s3 = boto3.client(
-            's3', endpoint_url=settings.bucket_endpoint, region_name=settings.bucket_region,
-            aws_access_key_id=settings.bucket_access_key_id,
-            aws_secret_access_key=settings.bucket_secret_access_key,
-            config=Config(s3={'addressing_style': 'virtual'}, signature_version='s3v4', retries={'max_attempts': 3}))
+    prefix = PREFIX                                         # the stock shelf, unless __init__ names another
+
+    def __init__(self, settings, prefix=PREFIX, s3=None):
+        """One shelf of the bucket (`prefix`); `s3`: the client of another shelf's Bucket, shared (the same bucket)."""
+        self.name, self.prefix = settings.bucket_name, prefix
+        if s3 is None:
+            import boto3
+            from botocore.config import Config
+            s3 = boto3.client(
+                's3', endpoint_url=settings.bucket_endpoint, region_name=settings.bucket_region,
+                aws_access_key_id=settings.bucket_access_key_id,
+                aws_secret_access_key=settings.bucket_secret_access_key,
+                config=Config(s3={'addressing_style': 'virtual'}, signature_version='s3v4', retries={'max_attempts': 3}))
+        self.s3 = s3
         self.cache_seconds = settings.manifest_cache_seconds
         self._cache = {}
         self._bodies = Bodies(BODY_CACHE_BYTES)             # small files by their sha256 (logo)
@@ -175,7 +189,7 @@ class Bucket:
             return
         self._checked = now
         try:
-            state = json.loads(self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/state.json')['Body'].read())
+            state = json.loads(self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/state.json')['Body'].read())
             if not isinstance(state, dict):
                 raise ValueError('state.json is not an object')
             version = state.get('finished_at')
@@ -203,7 +217,7 @@ class Bucket:
             return None
         out = {k: s.get(k) for k in STATE_FIELDS}
         out['xsection'] = xsection_index(out['xsection'])
-        out['refs'] = refs_index(out['refs'])
+        out['refs'] = refs_index(out['refs'], self.prefix)
         out['intraday'] = intraday_index(out['intraday'])
         return out
 
@@ -231,7 +245,8 @@ class Bucket:
         if ticker in self._cache:
             return self._cache[ticker]
         try:
-            body = self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/manifest/{ticker}.json')['Body'].read()
+            # an asset's files stand under CLASS/CODE (apps/asset-publisher/publisher.py folder); an IDX code has no colon
+            body = self.s3.get_object(Bucket=self.name, Key=f"{self.prefix}/manifest/{ticker.replace(':', '/')}.json")['Body'].read()
             value = json.loads(body)
         except self.s3.exceptions.NoSuchKey:
             value = None
@@ -244,7 +259,7 @@ class Bucket:
         self._fresh()
         if '#logos' not in self._cache:
             try:
-                doc = json.loads(gzip.decompress(self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/ref/logos.json.gz')['Body'].read()))
+                doc = json.loads(gzip.decompress(self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/ref/logos.json.gz')['Body'].read()))
                 self._cache['#logos'] = {t: (f, h) for t, f, h in zip(doc['ticker'], doc['file'], doc['sha256'])}
             except self.s3.exceptions.NoSuchKey:
                 self._cache['#logos'] = {}
@@ -260,7 +275,7 @@ class Bucket:
         kept = self._bodies.get(sha)
         if kept is not None:
             return kept, ctype, sha
-        body = self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/logo/{name}')['Body'].read()
+        body = self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/logo/{name}')['Body'].read()
         if hashlib.sha256(body).hexdigest() == sha:
             self._bodies.put(sha, body)
         return body, ctype, sha
