@@ -2902,3 +2902,36 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-ntf-x .idlg-btn.tg-btn svg{width:15px;height:15px;flex:none}
 .al-ntf-l span span.tg-warn{color:#b42318}
 .al-ntf-l span span,.al-foot-note{text-wrap:pretty}
+
+/* EXEC-LEGEND-COMPACT (UD649 A, the user 2026-12-25 on the legend beside TradingView's: "Ini tulisannya terlalu fat. Berbeda dengan
+   trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu"; "A";
+   mockup mk25, "Bangun sesuai mockup"). Measured on the page: a row was 24 px with a 6 px gap (30 px a row; TradingView about 20),
+   on a white band 86 % opaque as wide as the row, and a hidden indicator's row kept its values and switches. Where a pointer
+   hovers (a mouse), the legend of the price chart is now 20 px a row with no gap, the backing lies behind the text only, and a
+   hidden indicator's row is its name and its eye. The text keeps its 12 px. A touch screen keeps its rows: its buttons are
+   30 px and a tap needs the room (design system rule 14); a pane's own row keeps its 24 px. */
+@media (hover:hover) and (pointer:fine){
+  .chart-legend{gap:0}
+  .chart-legend > .ind-row,html.fit .chart-legend > .ind-row{min-height:20px;line-height:20px}
+  html.fit .chart-legend > .ind-row:not(.ind-flash){background:none;padding:0;margin-left:0}
+  html.fit .chart-legend > .ind-row > .ind-k,html.fit .chart-legend > .ind-row > b,html.fit .chart-legend > .ind-row > .ind-bandc{background:rgba(255,255,255,.62);box-shadow:0 0 0 2px rgba(255,255,255,.62);border-radius:2px}
+  .chart-legend > .ind-row.off > b,.chart-legend > .ind-row.off > .ind-bandc{display:none}
+  /* the filters a row shows under the pointer are as tall as the row, so the rows under it stay where they are */
+  .chart-legend > .ind-row .ind-flt .fl-btn,.chart-legend > .ind-row .ind-fltbtn,.chart-legend > .ind-row .ind-sel,.chart-legend > .ind-row .ind-num{height:20px;min-height:20px;padding-top:0;padding-bottom:0;line-height:18px}
+}
+
+/* EXEC-ADD-BROKER (UD650; mockup mk25, the user 2026-12-25: "Bangun sesuai mockup"): the Add broker button of the Broker
+   Inventory and Loaders boxes, the foot of the list (a dashed outline: something to add, not a row of figures), the same
+   button under an empty list's sentence, and their list (ui/brokerAdd.ts: the Flow filters' broker list, its width too). A
+   broker the user added to Loaders has its × beside its code. */
+/* its left edge on the rows' own start (a row's line mark), in both boxes */
+.ldb-t tfoot .ldb-addrow td:first-child{padding:6px 0 4px 6px;text-align:left}
+.ldb-addb{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;border:1px dashed var(--border-2);border-radius:6px;background:none;color:var(--text-2);font:inherit;font-size:12px;font-weight:var(--fw-regular);line-height:1;white-space:nowrap;cursor:pointer}
+.ldb-addb svg{width:14px;height:14px;flex:none}
+.ldb-addb:hover,.ldb-addb[aria-expanded="true"]{border-style:solid;color:var(--text);background:var(--hover)}
+.ldb-addwrap{margin-top:8px}
+.ldb-rmx{margin-left:6px;vertical-align:middle}
+.fl-pop.ba-pop{font-size:12px;text-shadow:none}
+.ba-pop .ba-hint{color:var(--text-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ind-row .ind-addb[aria-expanded="true"]{opacity:1;color:var(--text)}
+@media (hover:none){.ldb-addb{height:32px}}
