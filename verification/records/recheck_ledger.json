@@ -49738,6 +49738,29 @@
     "3978a9560"
    ],
    "evidence": "ERRORS M1110"
+  },
+  {
+   "key": "feature/UD624-reads-with-the-click",
+   "finding_id": "UD624",
+   "title": "Every page's reads of an opening leave with the click",
+   "errors": [],
+   "finding": "Check on the deployed site, with tabs (the beta) and without (a phone's width): a page opened a second time shows the same figures as the first time and as a reload; its frame's address ends ?ahead=1 and no read is asked twice (the network panel: each address once, by the shell); a page opened for the first time in a browser is as before. After a new publication the page shows the new figures, not the kept ones. A write made while a page opens (the Watchlist's first list, an alert's setting) is followed by a read that shows it. A visitor's example pages and a Free account's locked pages open as before. Another account in the same browser gets none of the first account's reads. The Terminal opens as before. Nothing but a GET is ever sent by the shell.",
+   "fix_note": "apps/edge-bff/shared/opening-ask.ts (pageRead, pageAhead, askReads, keptHere), shared/workspace-tabs.ts syncFrames, static/edge-app.js PageFrame, app/main.py page_app (?ahead=1)",
+   "author_test": "By its author only: terminal/tests/data/page_ahead.test.ts (14 cases), tests/test_page_ahead_browser.py (Chromium: with tabs, a session-client page, without tabs), tests/test_first_reads.py (the server's document and the guard over every page), the page suites, 132 older browser tests of tabs and pages; measured locally with verification/page_load/ahead_ab.py. Not seen on a deployed site.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Semua halaman: pembukaan halaman (UD624)",
+   "fix_commits": [
+    "693c8a822"
+   ],
+   "evidence": "PAGE_LOAD_ARCHITECTURE.md section 3a; PAGE_PERFORMANCE.md section 5; EXEC.md register UD624, UD625"
   }
  ]
 }
