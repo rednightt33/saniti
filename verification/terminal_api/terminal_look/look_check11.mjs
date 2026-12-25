@@ -3020,6 +3020,24 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
   check('pane title: no veil across the row, one behind the name and the figures only, 10 px, both on one line (1440 and 960 px); a plot changed to Line and back to Histogram is drawn as before (its room for the title kept)',
     V.rows.length === 3 && V.rows.every(x => x.row === 'rgba(0,0,0,0)' && x.name === 'rgba(255,255,255,0.86)' && ['none', 'rgba(255,255,255,0.86)'].includes(x.fig) && x.size === '10px' && x.words < x.wide / 2) && V.level.every(d => d <= 1) && V.set && V.line && V.same, V);
   await ctx.close() }
+/* UD657 (the user 2026-12-25: "banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas";
+   "Bangun pilihan B"): as a chart opens, an indicator's own pane is drawn up to 8 % under its top; filter boxes on its title row
+   stand clear of the bars; pointing at the title moves nothing that is drawn. Read from the pixels of FL10's green bars. */
+for (const flt of ['0', '1']) { const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('pane room ' + e.message));
+  await p.addInitScript(f => { localStorage.setItem('ml.ind.filters', f); localStorage.setItem('ml.ind.v1', JSON.stringify(['FL10', 'macd', 'rsi'].map(def => ({ def, params:{} })))) }, flt);
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const M = R['paneRoom_' + (flt === '1' ? 'filters' : 'plain')] = {}, look = async () => {
+    const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.ind-row.in-pane')].map(x => x.getBoundingClientRect()); return { x:r[0].left, y:r[0].top - 6, w:r[0].width, h:r[1].top - r[0].top, row:r[0].height + 6 } });
+    const t = await p.addStyleTag({ content:'.ind-row.in-pane,.ind-move{visibility:hidden!important}' }); await p.waitForTimeout(250);
+    const png = (await p.screenshot({ clip:{ x:q.x, y:q.y, width:q.w - 2, height:q.h - 2 } })).toString('base64'); await t.evaluate(e => e.remove());
+    const [top, n] = await p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let top = -1, n = 0; for (let y = 2; y < c.height; y++) for (let x = 0; x < c.width; x++) { const k = 4 * (y * c.width + x); if (d[k + 1] - d[k] > 90) { if (top < 0) top = y; n++ } } return [top, n] }, png);
+    return { pane:Math.round(q.h), row:Math.round(q.row), top, n } };
+  await p.mouse.move(700, 130); await p.waitForTimeout(800); M.rest = await look();
+  await p.hover('.ind-row.in-pane[data-def="FL10"] .ind-k'); await p.waitForTimeout(900); M.at = await look();
+  check(`pane room (${flt === '1' ? 'filters shown' : 'no filters'}): ${flt === '1' ? 'the bars stay under the filter boxes' : 'the highest bar within 14 % of the pane\'s top as the chart opens'}; pointing at the title moves no bar`,
+    M.rest.n > 200 && M.at.top === M.rest.top && Math.abs(M.at.n - M.rest.n) <= M.rest.n * 0.005 && (flt === '1' ? M.rest.top >= M.rest.row : M.rest.top <= M.rest.pane * 0.14), M);
+  await ctx.close() }
 /* EXEC-LEGEND-COMPACT (UD655, in place of UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
    terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a
    mouse, at 1440 and 1152 px:

@@ -63,6 +63,7 @@ import { typedPicker, typedSummary } from './brokerTypePicker';
 import { cpAxis, cpHit, cpPaint } from './cpDraw';
 import { CP_CHIP_ICON, CpHideUi, CpHover, closeHiddenList, cpDates, cpEntry, cpHiddenOf, cpHide, cpLock, cpLockedOf, cpNextSels, cpScope, cpShow, hiddenListOpen, openHiddenList } from './cpHide';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
+import { PANE_TOP, paneTop } from './paneRoom';
 import { refTestWords } from '../../../shared/alert-words';
 import { REF_TESTS } from '../calc/flow';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
@@ -1097,12 +1098,14 @@ export function initIndicators(ctx: Ctx) {
       const subs = list.filter(i => i.def.pane === 'sub'), k = subs.indexOf(inst);
       (inst.moveBox.children[0] as HTMLButtonElement).disabled = k <= 0; (inst.moveBox.children[1] as HTMLButtonElement).disabled = k < 0 || k >= subs.length - 1;
     }
-    /* the pane's top margin is its row's height (not a fixed 20 %), so the lines, the axis labels and the last-value badge
-       stay under the row and the chevron */
-    /* ERRORS M1411: half of the pane at most for that air, but never less than the row itself (a row of two lines in a low pane:
-       its filters stood on the bars), up to 65 % */
-    const ph = er.height, rh = inst.row.offsetHeight, want = ph > 0 && !inst.fold ? Math.max(0.2, Math.min(0.5, (rh + 22) / ph), Math.min(0.65, (rh + 9) / ph)) : 0.2;
-    if(Math.abs((inst.topMargin ?? 0.2) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
+    /* the room over the drawing (paneRoom.ts, UD657), from the row at rest: a row that grows under the pointer (its buttons send
+       the filters to a second line) must not move the drawing */
+    const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
+    if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
+    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow'),
+      boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
+      strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
+    if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
       for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:.06 } }) } catch(e) { /* no such scale */ } }
     if(inst.row.classList.contains('flt-open')) fltPlace();
     // the row is watched as the pane is: its values, which come after it, may need a second line (ERRORS M1080)
@@ -1179,10 +1182,10 @@ export function initIndicators(ctx: Ctx) {
     if(inst.def.fill) { const host = inst.parts.find(p => p.o.k === inst.def.fill[0]); if(host){ inst.fillPrim = new BandFill(); host.series.attachPrimitive(inst.fillPrim) } }
     if(inst.def.fills) inst.fillPrims = inst.def.fills.map(f => { const host = inst.parts.find(p => p.o.k === f.a && p.series); if(!host) return null;
       const prim = new BandFill(); host.series.attachPrimitive(prim); return { f, prim } }).filter(Boolean);
-    if(panel && left) chart.priceScale('left', paneIdx).applyOptions({ visible:true, scaleMargins:{ top:.2, bottom:.06 } });
+    if(panel && left) chart.priceScale('left', paneIdx).applyOptions({ visible:true, scaleMargins:{ top:PANE_TOP, bottom:.06 } });
     /* a strip's cells sit under the legend row of its short pane (EXEC-RP-LOOK-2 C) */
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
-    if(panel) { inst.topMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:.2, bottom:.06 } }); layoutPanes() }   // top band is kept free for the legend row: placeRow measures it
+    if(panel) { inst.topMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:PANE_TOP, bottom:.06 } }); layoutPanes() }   // placeRow measures the room its title needs
   }
   /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
      `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
@@ -1743,8 +1746,8 @@ export function initIndicators(ctx: Ctx) {
     if(inst.series) chart.removeSeries(inst.series);
     inst.series = fresh; inst.sType = want;
     /* the margin placeRow measured is gone with this one, so what it remembers goes too: a plot changed in the settings (Histogram,
-       Line) kept 20 % for good, and the bars rose under the title (ERRORS M1149) */
-    if(sub) { inst.topMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:.2, bottom:.06 } }); layoutPanes() }
+       Line) kept the first one for good (ERRORS M1149) */
+    if(sub) { inst.topMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:PANE_TOP, bottom:.06 } }); layoutPanes() }
   }
   const LINE_COLORS = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f'];
   function refreshLines(inst) {                              // one series per line (e.g. per broker); rebuilt on every change, there are only a few
