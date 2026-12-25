@@ -37,11 +37,12 @@ export function snapped(s: Stock, a: number, end: number, up: number, dn: number
   for(let x = a; x < end; x++){ if(s.C[x] > u && s.C[x] <= up + near) u = s.C[x]; if(s.C[x] < d && s.C[x] >= dn - near) d = s.C[x] }
   return [u, d];
 }
-interface Mark { window: string; first: number; last: number; upper: number; lower: number; sure: string }
+/** `points` (from E7 on): the turns the agent saw, in time order: u or l (which line) and the bar on the window's ruler */
+interface Mark { window: string; first: number; last: number; upper: number; lower: number; sure: string; points?: { k: 1 | -1; at: number }[] }
 /** the marks of a tag, as the agent wrote them */
 export function marksOf(tag: string): Mark[] {
   if(tag === 'E1') return JSON.parse(fs.readFileSync('verification/chart_patterns/labels/eye_sideways.json', 'utf8')).boxes;
-  return fs.readFileSync(`verification/chart_patterns/labels/eye_sideways_${tag}.txt`, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => { const [window, first, last, upper, lower, sure] = l.trim().split(/\s+/); return { window, first: +first, last: +last, upper: +upper, lower: +lower, sure } });
+  return fs.readFileSync(`verification/chart_patterns/labels/eye_sideways_${tag}.txt`, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => { const [window, first, last, upper, lower, sure, points] = l.trim().split(/\s+/); return { window, first: +first, last: +last, upper: +upper, lower: +lower, sure, points: points?.split(',').map(p => ({ k: p[0] === 'u' ? 1 as const : -1 as const, at: +p.slice(1) })) } });
 }
 interface Win { id: string; set: string; ticker: string; i0: number; from: string }
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -57,16 +58,18 @@ function plain(s: Stock, i0: number, n: number, W: number, H: number, title: str
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 if(process.argv.includes('--windows')){
-  const past = new Set<string>();
+  /* from E7 on a chart is twice as wide, so the turns can be read to a bar or two; stocks of the engine's own galleries are left out too */
+  const past = new Set<string>(), BIG = Number(TAG.slice(1)) >= 7, PER = BIG ? 3 : 6;
+  if(BIG) for(const f of fs.readdirSync('verification/chart_patterns/out')) if(/^key-SM.*\.json$/.test(f)) for(const k of JSON.parse(fs.readFileSync(`verification/chart_patterns/out/${f}`, 'utf8')).items) past.add(k.ticker);
   for(const f of fs.existsSync(OUT) ? fs.readdirSync(OUT) : []) if(/^windows-.*\.json$/.test(f) && f !== `windows-${TAG}.json`) for(const w of JSON.parse(fs.readFileSync(`${OUT}/${f}`, 'utf8')).windows) past.add(w.ticker);
   const n = Number(opt('--windows', '30')), r = rng(Number(opt('--seed', '9'))), wins: Win[] = [], used = new Set<string>(), names = SETS.map(set => fs.readdirSync(`verification/chart_patterns/datasets/${set}`).filter(f => f.endsWith('.json') && f !== 'manifest.json').map(f => f.slice(0, -5)).sort()), svgs: string[] = [];
   while(wins.length < n){ const k = wins.length % SETS.length, ticker = names[k][Math.floor(r() * names[k].length)]; if(used.has(ticker) || past.has(ticker)) continue; const s = loadFrom(`verification/chart_patterns/datasets/${SETS[k]}`, ticker) as Stock; if(s.C.length < WIN + 60) continue;
     const i0 = Math.floor(r() * (s.C.length - WIN - 1)); let still = 0; for(let i = i0; i < i0 + WIN; i++) if(s.H[i] === s.L[i]) still++; if(still > 0.15 * WIN) continue;
-    used.add(ticker); const id = (TAG === 'E1' ? 'e' : 'abcdefghij'[Number(TAG.slice(1)) - 2]) + String(wins.length + 1).padStart(2, '0'); wins.push({ id, set: SETS[k], ticker, i0, from: s.T[i0] }); svgs.push(plain(s, i0, WIN, 780, 500, id)) }
+    used.add(ticker); const id = (TAG === 'E1' ? 'e' : 'abcdefghij'[Number(TAG.slice(1)) - 2]) + String(wins.length + 1).padStart(2, '0'); wins.push({ id, set: SETS[k], ticker, i0, from: s.T[i0] }); svgs.push(plain(s, i0, WIN, BIG ? 1500 : 780, 500, id)) }
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/windows-${TAG}.json`, JSON.stringify({ tag: TAG, win: WIN, windows: wins }, null, 1));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1560, height: 1500 } });
-  for(let k = 0; k < svgs.length; k += 6){ await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:780px 780px">${svgs.slice(k, k + 6).map(x => `<div style="line-height:0">${x}</div>`).join('')}</body>`); await p.screenshot({ path: `${OUT}/${TAG}-${k / 6 + 1}.png` }) }
-  await b.close(); console.log(JSON.stringify({ windows: wins.length, sheets: Math.ceil(svgs.length / 6) }));
+  for(let k = 0; k < svgs.length; k += PER){ await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:${BIG ? '1500px' : '780px 780px'}">${svgs.slice(k, k + PER).map(x => `<div style="line-height:0">${x}</div>`).join('')}</body>`); await p.screenshot({ path: `${OUT}/${TAG}-${k / PER + 1}.png` }) }
+  await b.close(); console.log(JSON.stringify({ windows: wins.length, sheets: Math.ceil(svgs.length / PER) }));
 }
 if(process.argv.includes('--gallery')){
   const { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } = await import('../../apps/edge-bff/chartpatterns/src/index.ts'), { renderSvg } = await import('./render.ts'), target = opt('--gallery'), max = Number(opt('--max', '24'));
