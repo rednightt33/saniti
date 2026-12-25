@@ -112,6 +112,8 @@ export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
 let LABELS = new Map<string, string>();
 export const setLabels = (rows: readonly Instrument[]) => { LABELS = new Map(rows.flatMap(r => r[4]?.label ? [[r[0], r[4].label] as [string, string]] : [])) };
 export const labelOf = (code: string) => LABELS.get(code) ?? codeText(code);
+/** a text inside a CSS string ("…"): its quotes and backslashes escaped, a line break a space */
+export const cssText = (s: string) => s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ');
 const logoImg = (ticker: string, v: string, cls: string) => `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${v}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`;
 export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
   ? logoImg(ticker, LOGOS[ticker], cls)

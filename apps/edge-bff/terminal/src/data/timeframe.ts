@@ -31,6 +31,16 @@ export const tfTitle = (tf: Timeframe) => isIntraday(tf)
   ? `${parseInt(tf)} ${tf.endsWith('h') ? (parseInt(tf) === 1 ? 'hour' : 'hours') : 'minutes'}` : ({ D:'Daily', W:'Weekly', M:'Monthly' } as Record<string, string>)[tf];
 
 export const asTimeframe = (v: unknown): Timeframe => v === 'W' || v === 'M' || isIntraday(v) ? v as Timeframe : 'D';
+/** EXEC-CRYPTO-PAGES T2: a timeframe, whichever an instrument has: D, W, M or an intraday one (`<number><m|h>`). The parts that
+    kept a list of their own ('5m', '15m', '1h', '4h': the multi-chart grid, the interval box, a layout's summary) read this
+    and tfLabel, so an instrument's 30M is one of them without a change there */
+export const isTimeframe = (v: unknown): v is Timeframe => v === 'D' || v === 'W' || v === 'M' || isIntraday(v);
+/** a candle's length in seconds (a month as its longest): where two charts of different timeframes are held to one time */
+export const tfSeconds = (tf: string): number => isIntraday(tf) ? parseInt(tf) * (tf.endsWith('h') ? 3600 : 60) : tf === 'W' ? 7 * 86400 : tf === 'M' ? 31 * 86400 : tf === 'D' ? 86400 : 0;
+/** a timeframe's button text, or '' for what is none */
+export const tfText = (tf: unknown): string => isTimeframe(tf) ? tfLabel(tf) : '';
+/** the timeframe of a count of minutes as the data names it: 15 -> '15m', 60 -> '1h', 240 -> '4h' */
+export const minutesTf = (n: number): string => n >= 60 && n % 60 === 0 ? `${n / 60}h` : `${n}m`;
 
 /* An intraday candle's key is its open time on the exchange's clock, 'YYYY-MM-DDTHH:MM': it sorts like the time, and its
    first ten characters are its session date, so every comparison with a session date keeps working (dayOfKey). */

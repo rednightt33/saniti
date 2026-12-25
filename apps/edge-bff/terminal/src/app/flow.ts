@@ -404,9 +404,11 @@ export function initFlow(ctx: Ctx) {
   const partial = () => {
     const tf = ctx.M.tf, end = ctx.endDates?.[N - 1];
     if (!end || (tf !== 'W' && tf !== 'M') || ctx.M.intraday) return '';
-    const d = new Date(end + 'T00:00:00Z'), wd = d.getUTCDay();
-    let open = tf === 'W' ? wd >= 1 && wd < 5 : false;
-    if (tf === 'M') { const x = new Date(d); for (x.setUTCDate(x.getUTCDate() + 1); x.getUTCMonth() === d.getUTCMonth(); x.setUTCDate(x.getUTCDate() + 1)) if (x.getUTCDay() % 6) { open = true; break } }
+    /* the days of the market's week from Monday (5: Monday to Friday; EXEC-CRYPTO-PAGES T2: 7 where it never closes, its data's) */
+    const DAYS = ctx.M.market?.daysPerWeek ?? 5, dayOf = (x: Date) => (x.getUTCDay() + 6) % 7;
+    const d = new Date(end + 'T00:00:00Z');
+    let open = tf === 'W' ? dayOf(d) < DAYS - 1 : false;
+    if (tf === 'M') { const x = new Date(d); for (x.setUTCDate(x.getUTCDate() + 1); x.getUTCMonth() === d.getUTCMonth(); x.setUTCDate(x.getUTCDate() + 1)) if (dayOf(x) < DAYS) { open = true; break } }
     if (!open) return '';
     const key = ctx.dates[N - 1], bd = ctx.M.broker?.dates || [], n = ctx.M.barOf ? bd.filter((x: string) => ctx.M.barOf!(x) === key).length : 0;
     return ` · ${tf === 'W' ? 'week' : 'month'} so far${n ? ` (${n} session${n > 1 ? 's' : ''})` : ''}`;

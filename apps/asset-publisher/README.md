@@ -43,12 +43,14 @@ as file cache (the limit, 2 GB, was reached on 2026-12-25). This job logs in rea
 them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`); every run of
 the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
 
-Run Now runs the latest deployment with the variables it was deployed with. For a run in another mode set the variables, then
-upload with `deploy.sh once` (no cron schedule: it runs once); upload without `once` afterwards to put the hourly cron back.
-That upload may run once at once too (it did on 2026-12-25, after a `once` upload; asset-price-cron's upload the same day did
-not): set `ASSET_PUBLISH_MODE` back to `daily` before it. `DEPLOY_REF=<commit> deploy.sh` uploads that commit's folder, for
-when HEAD holds a change that waits for a migration. A run that replaced a file keeps its run lock for the 600 s before it
-deletes the old one: the hourly run that falls inside is left out by Railway, and a cache drop asked meanwhile is refused.
+The schedule (`35 * * * *`) and the restart policy `NEVER` are the service's own settings on Railway (set 2026-12-25 06:39
+UTC, ERRORS M1143), not this folder's `railway.json`, which Railway does not read for this service: until they were set,
+every upload simply ran once and nothing ran by the hour. With the schedule set an upload starts no run, and Run Now runs
+the latest deployment with the variables it was deployed with. For a run in another mode: set the variables (deploys
+skipped), upload (the new deployment carries them), Run Now, then set `ASSET_PUBLISH_MODE` back to `daily` and upload again.
+`DEPLOY_REF=<commit> deploy.sh` uploads that commit's folder, for when HEAD holds a change that waits for a migration. A run
+that replaced a file keeps its run lock for the 600 s before it deletes the old one: an hourly run that falls inside is left
+out by Railway, and a cache drop asked meanwhile is refused.
 
 **When the hourly run is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan").** `Watch` in
 `publisher.py`, for the scheduled run alone (`daily`, no `ASSET_PUBLISH_ONLY`): a run that raises sends `failed` through

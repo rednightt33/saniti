@@ -5,7 +5,9 @@
    reads the files on the page. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ASSET_CODE, IDX_CODE, codeText, isAssetCode, isInstrumentCode } from '../../../shared/instrument-code';
-import { periodsPerYear } from '../../src/data/timeframe';
+import { isTimeframe, minutesTf, periodsPerYear, tfSeconds, tfText } from '../../src/data/timeframe';
+import { parseInterval } from '../../src/app/grid/interval';
+import { cssText } from '../../src/app/context';
 import { rankInstruments } from '../../src/data/searchRank';
 import { priceText, widestPriceText } from '../../src/data/priceFormat';
 import { onIntradayCandles } from '../../src/app/drawings';
@@ -194,6 +196,22 @@ describe('the market\'s own days, prices and words', () => {
     expect(widestPriceText([{ high:10125, low:9875 }], 0)).toBe('10,125');
     expect(widestPriceText([{ close:7123.45 }], 2)).toBe(priceText(7123.45, 2));
     expect(widestPriceText([], 2)).toBe('');
+  });
+  it('a timeframe is whichever an instrument has: the grid, the interval box and a layout\'s summary keep no list of their own', () => {
+    expect(['D', 'W', 'M', '5m', '30m', '2h', '4h'].every(isTimeframe)).toBe(true);
+    expect(['', 'd', '1D', '30', 'm', '5x', null].some(isTimeframe)).toBe(false);
+    expect(['5m', '15m', '30m', '1h', '4h', 'D', 'W', 'M', 'x'].map(tfSeconds)).toEqual([300, 900, 1800, 3600, 14400, 86400, 604800, 2678400, 0]);
+    expect([5, 15, 30, 60, 90, 240].map(minutesTf)).toEqual(['5m', '15m', '30m', '1h', '90m', '4h']);
+    expect([tfText('30m'), tfText('D'), tfText(''), tfText('zz')]).toEqual(['30M', 'D', '', '']);
+    // the interval box asks the chosen chart which timeframes it has: a coin's 30M is one, a stock's is not
+    const coin = (tf: string) => ['5m', '15m', '30m', '1h', '4h'].includes(tf), stock = (tf: string) => ['5m', '15m', '1h', '4h'].includes(tf);
+    expect(parseInterval('30', coin)).toEqual({ tf:'30m', hint:'30 minutes' });
+    expect(parseInterval('30', stock)).toEqual({ hint:'30 minutes · not available' });
+    expect(parseInterval('30')).toEqual({ hint:'30 minutes · not available' });           // no chart to ask: the timeframes every IDX security has
+    expect([parseInterval('60', coin).tf, parseInterval('1h', stock).tf, parseInterval('2h', coin).tf, parseInterval('0', coin).tf, parseInterval('1d', coin).tf]).toEqual(['1h', '1h', undefined, undefined, 'D']);
+    for (const f of ['../../src/app/grid/coordinator.ts', '../../src/app/grid/index.ts', '../../src/app/grid/cell.ts', '../../src/app/layouts.ts'])
+      expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/'15m'\s*:/);
+    expect(cssText('A"B\\C')).toBe('A\\"B\\\\C');
   });
   it('a drawing\'s day without a candle starts where the market\'s day starts', () => {
     const point = (json: string) => JSON.parse(json)[0].points[0].time;
