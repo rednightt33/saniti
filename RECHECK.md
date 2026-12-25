@@ -261,7 +261,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | branch |
-| New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `838b0c805` | branch |
+| New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906` | branch |
 
 ## Menunggu uji ulang: 1195 item
 

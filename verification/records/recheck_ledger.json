@@ -56174,7 +56174,12 @@
    "finding": "To check (EXEC-SCREENER-SIMPLE stages 1 and 2, apps/screener-table/README.md and CONTRACT.md): (1) for conditions drawn from the whole catalog the stocks that pass, the days ago and the figures equal the current Screener's engine and the Terminal's formulas on the same publication, one broker that did not trade a stock included; (2) a publication that is broken, half read or late never replaces a good table, and the next round repairs it; (3) new prices alone leave the broker figures as they were, a changed broker day changes them; (4) wrong requests are refused in words that name the place and the way out, one owner cannot slow the others; (5) memory and time of a full round and of the server under fifty people; (6) the DuckDB file holds the same figures, NULL where there is none, and its failure does not touch the Screener.",
    "errors": [],
    "fix_commits": [
-    "838b0c805"
+    "995639a2b",
+    "880146908",
+    "838b0c805",
+    "a50900146",
+    "2b3083300",
+    "d71f4a906"
    ],
    "fix_note": "",
    "runs_on": "branch",

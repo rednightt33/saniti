@@ -55,3 +55,31 @@ SELECT * FROM s.guide;   -- what the tables hold and how to read them
 Tables: `guide`, `dates`, `stocks`, `series` (one row per figure: indicator, filter, settings, broker, unit, description),
 `numbers` (`d0` today to `d20`), `lines`, `signals`, `radar`, `brokers`. The name changes with each publication; the one
 before is gone, and asking for it says so. No AI service is connected yet.
+
+## Measured (2026-12-25; the agent's container, 4 processors; published files: 862 stocks, prices to 23 December, 60 broker days and 61 copies of them dated back, trade flow, three intraday files)
+
+| What | Figure |
+|---|---|
+| Everything calculated | 8.9 minutes: 13 s reading, 8 min 35 s calculating (2,030 s of processor time), 3 s writing the table |
+| New prices only | 64 s: the 862 broker files used again |
+| One stock | prices 0.25 s, intraday 0.03 s, Flow with every broker 2.1 s, trade flow 3 ms (one thread) |
+| Memory of the job | 2.4 to 2.9 GB for the few minutes it lives |
+| The table | 601 MB, 16,005 series, 146 million figures; the stocks' own files 618 MB; downloaded files 71 MB |
+| The DuckDB file | 520 MB, 19 to 23 s after the table is in place, made with 2 threads |
+| The server | 117 MB idle, 144 MB under load |
+| 50 people, a screen of 1 to 5 conditions every ~2 s | median 5 ms; 95% 104 to 150 ms (the moment all 50 ask at once); longest 216 ms |
+| 50 people without a pause | 480 to 600 answers a second, 95% 145 to 180 ms |
+
+Not measured: Railway's processors and disk. `tests/bench/serve.ts` runs the service on a folder of published files, `load.mjs` asks as many people do,
+`compare.ts` and `equal.ts` are the comparisons below.
+
+## Tests
+
+`npm test` (an invented market of 6 stocks in the publisher's files, 121 broker days; about 80 seconds; CI: `backend-tests.yml`):
+- `table.test.ts`: 600 conditions drawn from the whole catalog pass the same stocks, with the same days ago and figures, as the current Screener's own planner
+  and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
+- `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
+  file that cannot be fetched, the refusals, fifty people at once.
+
+On published files (2026-12-25, outside Git): `compare.ts`: 432 conditions on 862 stocks, none different, one stock on the limit itself; `equal.ts`: 540 thousand figures of 20 stocks
+and 40 of their brokers, none different. All of it by the author only.

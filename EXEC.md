@@ -29486,7 +29486,7 @@ Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-
 
 
 
-## EXEC-SCREENER-SIMPLE — Screener baru yang sederhana: semua angka disiapkan sekali per data baru, server kecil menyaring per permintaan (rencana ditulis 2026-12-25; tahap 0 selesai 2026-12-25; tahap 1 dan 2 dibangun di branch sejak go 2026-12-25; tahap 3 dan seterusnya, dan setiap deploy, menunggu go)
+## EXEC-SCREENER-SIMPLE — Screener baru yang sederhana: semua angka disiapkan sekali per data baru, server kecil menyaring per permintaan (rencana ditulis 2026-12-25; tahap 0 selesai 2026-12-25; tahap 1 dan 2 dibangun di branch 2026-12-25, belum di-deploy; tahap 3 menunggu masukan user soal halaman, setiap deploy menunggu go)
 
 Permintaan user 2026-12-25: "sembari buat rencana. sekaligus kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus
 mockup-nya." Menulis rencana bukan perintah jalan: tidak ada layanan, migrasi, atau deploy sebelum go, dan setiap deploy ditanyakan
@@ -29507,7 +29507,7 @@ kata-kata user dan pengukurannya.
 - Arah biaya: "Saya lebih arahnya juga ke arah cost"; data siap pakai di DuckDB dengan RAM diam sekitar 200 MB (gagasan user).
 - Ditunda atas "ok" user: perbandingan dengan kebiasaan saham itu sendiri.
 
-### Isi (daftar versi 4, `verification/screener/new_screener/catalog.json`)
+### Isi (daftar versi 4, `apps/screener-table/catalog.json`)
 163 indikator: 5 harga dan ukuran, 81 teknikal, 57 Flow, 20 pola candle; 119 punya angka (87 bisa Crosses), 43 garis, 50 sinyal. Radar 7
 filter. 37 tampil sebagai "Not available yet". Lima indikator Trade Flow (FL58-FL62) masuk sesudah user bertanya 2026-12-25: mereka
 dibangun sesi lain pada 24-25 Desember dan belum ada di daftar versi 3.
@@ -29575,7 +29575,7 @@ Alat dan cara: `verification/screener/new_screener/stage0/README.md`. Diuji oleh
 - **Perkiraan biaya** ($20/vCPU/bulan, $10/GB/bulan): hitung penuh sekitar $0,02-0,03 sekali jalan, sekitar $1 sebulan; server ~0,1 GB, sekitar $1 sebulan.
 - **Tabel disimpan di volume Railway** (~1 GB, ~$0,15/bulan): hitung ulang 9 menit terlalu lama untuk setiap restart. Batas memori layanan 4 GB karena empat proses hitung (~3,3 GB)
   selama 9 menit; dengan dua proses ~1,7 GB dan ~18 menit.
-- **Lapisan percobaan di Railway tidak perlu lagi** (usulan): selisihnya jauh dari batas; ukur di layanan yang sebenarnya pada akhir tahap 2, sebelum halaman.
+- **Layanan percobaan di Railway tidak perlu lagi** (usulan): selisihnya jauh dari batas; ukur di layanan yang sebenarnya pada akhir tahap 2, sebelum halaman.
 
 Yang ditemukan dan masuk tahap 1:
 1. Setelan yang sama dengan bawaan tidak tertulis di definisi, lalu diisi menurut panjang data ("40 hari" terhitung 89). Semua setelan selalu ditulis (`jobs.ts`).
@@ -29585,10 +29585,38 @@ Yang ditemukan dan masuk tahap 1:
 5. Batas angka dibandingkan dengan toleransi pembulatan yang sama dengan Terminal.
 6. Trade Flow (FL58-FL62) belum terukur: datanya tidak ada di salinan yang dipakai.
 
+### Hasil tahap 1 dan 2 (2026-12-25, di branch: `apps/screener-table/`, README dan CONTRACT di sana; tidak ada yang di-deploy)
+Diuji oleh pembuatnya sendiri. Data asli: 862 saham, harga s.d. 23 Desember, 60 hari broker asli (s.d. 15 Desember) ditambah 61 salinannya yang dimundurkan tanggalnya, Trade Flow, tiga file intraday, Radar 23 Desember.
+
+| Yang diukur (4 prosesor) | Hasil |
+|---|---|
+| Hitung semua (16.005 deret, 146 juta angka) | 8,9 menit (baca 13 detik, hitung 8,6 menit, pasang 3 detik); memori puncak 2,4 sampai 2,9 GB |
+| Hanya harga yang baru | 64 detik; angka broker dipakai lagi |
+| Per saham | teknikal 0,25 detik, Flow semua broker 2,1 detik |
+| Tabel / file DuckDB | 601 MB / 520 MB; DuckDB jadi 19-23 detik sesudah tabel terpasang |
+| Server, 50 orang (satu permintaan tiap ~2 detik) | median 5 ms, 95% 104-150 ms, terlama 216 ms; memori 117 diam, 144 di bawah beban MB |
+| Server, 50 orang tanpa jeda | 480-600 jawaban per detik, 95% 145-180 ms |
+
+- **Sama dengan Screener lama:** 432 syarat yang diundi dari seluruh katalog, masing-masing di 862 saham (372 ribu jawaban), saham yang lolos, "berapa hari lalu", dan 78 ribu angkanya sama; satu saham tepat di batas. Ditambah 6.000 syarat di pasar buatan. Alat: `tests/bench/compare.ts`.
+- **Jalan pintas sama dengan rumus asli:** 540 ribu angka di 20 saham dan 40 pasangan broker, selisih 0 (batas rencana 1e-9). Alat: `tests/bench/equal.ts`.
+- Yang salah di alat tahap 0 dan ketahuan oleh perbandingan itu, sudah benar di sini: garis yang berakhir hari ini kehilangan persilangan terakhirnya; harga terhadap pita Donchian memakai pita hari yang sama
+  (Screener memakai hari sebelumnya untuk "di atas"); sinyal "berubah dari A ke B" selalu terbaca hari ini.
+- **"Satu broker" di saham yang tidak ia perdagangkan:** rumusnya memberi angka (sering 0), jadi tabel menyimpan satu blok "tidak bertransaksi" per saham; tanpa itu "Net flow broker X di bawah 5%" melewatkan ratusan saham (ditemukan perbandingan yang sama).
+- **Yang dijaga:** proses hitung terpisah dan selesai sendiri; gagal di mana pun, tabel lama tetap menjawab dan dicoba lagi 1, 2, 4 ... 16 menit; berkas yang tidak bisa diambil menggagalkan putaran dua kali, yang ketiga berjalan tanpa
+  berkas itu dan menyebutnya; permintaan salah ditolak dengan kata-kata; satu orang yang bertanya tanpa henti diperlambat sendiri.
+- **Indikator baru:** `scripts/build-series.mjs` menolak bila Screener punya indikator yang belum diputuskan di `catalog.json` (masuk, menunggu data, atau tidak dipakai dengan alasan), dan uji `generated_file` merah bila daftarnya basi.
+- **Split di antara hari ke-61 dan ke-121:** angkanya sama dengan Terminal (file harian yang sama), dan sahamnya diberi catatan tanggal lot berganti basis; kolom `basis` tidak mencakup hari itu, jadi catatannya muncul juga untuk aksi yang ternyata sama basisnya.
+
+**Belum, dan dikerjakan bersama deploy layanan ini (tahap 3, masing-masing dengan go):**
+1. terminal-api: `screener-table` di `XSECTION_SERVICES`, keluarga file `radar` di `PAGE_FILE_SERVICES`, akun `screener-table@terminal.local` (migrasi) dan kuncinya.
+2. Layanan Railway `screener-table` dengan volume 5 GB (terpakai ~2 GB, sesaat ~3 GB), batas memori 4 GB; ukur ulang waktu dan memori di sana.
+3. Publisher: file `tradeflow` berisi 60 sesi, FL61 (Unexplained Move) membaca 70 sampai 91; tanpa itu FL61 tampil "belum ada angka". Tabel di database sudah punya riwayatnya (UD638).
+4. Telegram bila putaran gagal (`ROUND_FAILED` di log, `failures` di `/health`).
+5. Layanan AI yang membuka file DuckDB (`GET /v1/ai`): belum ada yang tersambung.
+
 ### Data yang dibutuhkan dan belum siap
 - **Riwayat broker: sudah ada (dicek 2026-12-25 di `state.json` dan `publisher.py:798-806`).** Publisher menerbitkan 466 file harian sejak
-  2025-01-02; Screener lama saja yang membatasi diri pada 60. 140 hari = 37 MB. Publisher tidak diubah. Yang harus dibuktikan di tahap 1: basis lot
-  saham yang split di antara hari ke-61 dan ke-140 (kolom `basis` file `actions` hanya mencakup 60 hari terbaru).
+  2025-01-02; Screener lama saja yang membatasi diri pada 60. 121 hari dibaca (~32 MB). Publisher tidak diubah. Basis lot sesudah split: hasil tahap 1.
 - **Trade Flow:** tabelnya berhenti di 23 Desember 2026 karena pembaruan hariannya belum dibangun (UD640). Halaman menulis tanggalnya sendiri
   ("Trade flow to ...") dan kelimanya tidak ikut ke live sebelum UD640 selesai.
 - **Broker:** masuk hanya sesudah putaran Stockbit manual, jadi bisa beberapa hari di belakang harga; tanggalnya selalu tampil.
