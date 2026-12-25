@@ -338,10 +338,13 @@ class ScreenerWorker:
         return self.settings.screener_worker_key if self._key is None else self._key
 
     def connection(self):
-        # EXEC-U4-WORKERS: the worker may sleep when idle; the first call wakes it (app/wake.py)
+        # EXEC-U4-WORKERS: the worker may sleep when idle; the first call wakes it (app/wake.py). ERRORS M1122: its kept
+        # connections are closed after a quiet minute, so a deploy of edge-bff no longer wakes it (the screener-worker
+        # only, the user 2026-12-25: "Screener worker saja"; not the pattern-worker, which shares this class)
+        idle = wake.IDLE_CLOSE_S if self.service == 'screener-worker' else None
         return httpx.AsyncClient(base_url=self.url, timeout=CONTROL_TIMEOUT,
                                  follow_redirects=False, trust_env=False,
-                                 transport=wake.async_transport(self.service))
+                                 transport=wake.async_transport(self.service, idle_close_s=idle))
 
     async def call(self, method, path, body=None, timeout=None, key=True, owner=None, relay=False, fresh=False):
         """One call whose answer is the worker's (an Answer): its 504 TIMEOUT is WorkerTimeout, its 503

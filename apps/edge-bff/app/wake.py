@@ -33,6 +33,11 @@ if not logger.hasHandlers():
 DELAYS = (1.0, 2.0, 4.0, 8.0, 8.0)
 NOT_STARTED = (httpx.ConnectError, httpx.ConnectTimeout)
 PROBE_TIMEOUT = httpx.Timeout(5.0)
+# ERRORS M1122: how long a transport made with idle_close_s keeps its connections after its last answer. Closing one sends
+# a packet to the service, and Railway starts a sleeping service on any packet: a connection kept until this process ends
+# woke the worker at every deploy. It must stay well under the time a service is awake after a call (Railway: 5 minutes
+# after its last outbound traffic) and over the service's own keep-alive (the workers: 5 s), so no reuse is lost.
+IDLE_CLOSE_S = 60.0
 
 
 def _probe_request(request: httpx.Request, probe_path: str) -> httpx.Request:
@@ -85,14 +90,77 @@ class WakeTransport(httpx.BaseTransport):
         self.inner.close()
 
 
+class _Answer(httpx.AsyncByteStream):
+    """An answer's body that says once when it is closed (read to its end, or left)."""
+
+    def __init__(self, stream: httpx.AsyncByteStream, closed) -> None:
+        self.stream, self.closed = stream, closed
+
+    async def __aiter__(self):
+        async for part in self.stream:
+            yield part
+
+    async def aclose(self) -> None:
+        closed, self.closed = self.closed, None
+        try:
+            await self.stream.aclose()
+        finally:
+            if closed:
+                closed()
+
+
 class AsyncWakeTransport(httpx.AsyncBaseTransport):
-    """The async transport (screener ScreenerWorker, backtest WorkerClient.relay), awaited on the event loop."""
+    """The async transport (screener ScreenerWorker, backtest WorkerClient.relay), awaited on the event loop.
+
+    With idle_close_s, its connections are closed that long after the last answer ended (ERRORS M1122): the service is
+    still awake then, and none is left to close when this process ends. A call that comes meanwhile keeps them, and one
+    that comes later opens a new one."""
 
     def __init__(self, inner: httpx.AsyncBaseTransport, service: str, probe_path: str = '/health',
-                 delays: tuple[float, ...] = DELAYS, sleep=asyncio.sleep) -> None:
+                 delays: tuple[float, ...] = DELAYS, sleep=asyncio.sleep, idle_close_s: float | None = None) -> None:
         self.inner, self.service, self.probe_path, self.delays, self.sleep = inner, service, probe_path, delays, sleep
+        self.idle_close_s = idle_close_s
+        self.active = 0                                        # requests whose answer is not read to its end yet
+        self.quiet: asyncio.TimerHandle | None = None          # runs out idle_close_s after the last of them
+        self.closing: asyncio.Task | None = None
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if self.idle_close_s is None:
+            return await self._send(request)
+        self.active += 1
+        self._stay()
+        try:
+            response = await self._send(request)
+        except BaseException:
+            self._ended()
+            raise
+        response.stream = _Answer(response.stream, self._ended)
+        return response
+
+    def _stay(self) -> None:
+        if self.quiet:
+            self.quiet.cancel()
+            self.quiet = None
+
+    def _ended(self) -> None:
+        self.active -= 1
+        if not self.active:
+            self._stay()
+            self.quiet = asyncio.get_running_loop().call_later(self.idle_close_s, self._close_later)
+
+    def _close_later(self) -> None:
+        self.quiet = None
+        self.closing = asyncio.get_running_loop().create_task(self._close_kept())
+
+    async def _close_kept(self) -> None:
+        if self.active:
+            return                                             # a call came at the last moment: its end starts the wait again
+        try:
+            await self.inner.aclose()                          # closes the pool's connections; the pool stays usable
+        except Exception as e:                                 # a broken socket: nothing is kept either way
+            logger.warning(json.dumps({'event': 'downstream_idle_close_failed', 'service': self.service, 'error': type(e).__name__}))
+
+    async def _send(self, request: httpx.Request) -> httpx.Response:
         try:
             response = await self.inner.handle_async_request(request)
         except NOT_STARTED:
@@ -121,6 +189,9 @@ class AsyncWakeTransport(httpx.AsyncBaseTransport):
         return False
 
     async def aclose(self) -> None:
+        self._stay()
+        if self.closing and not self.closing.done():
+            await asyncio.gather(self.closing, return_exceptions=True)
         await self.inner.aclose()
 
 
@@ -128,8 +199,8 @@ def transport(service: str, **kwargs) -> WakeTransport:
     return WakeTransport(httpx.HTTPTransport(**kwargs), service)
 
 
-def async_transport(service: str, **kwargs) -> AsyncWakeTransport:
-    return AsyncWakeTransport(httpx.AsyncHTTPTransport(**kwargs), service)
+def async_transport(service: str, idle_close_s: float | None = None, **kwargs) -> AsyncWakeTransport:
+    return AsyncWakeTransport(httpx.AsyncHTTPTransport(**kwargs), service, idle_close_s=idle_close_s)
 
 
 # UD203: one warm call per worker part at most this often per edge-bff process (a page opened many times in a minute

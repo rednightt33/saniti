@@ -330,7 +330,7 @@ def test_a_screen_starts_a_sleeping_worker_through_the_wake_transport(settings, 
         if not started:
             started.append(FakeWorker(port=port))
         await asyncio.sleep(delay)
-    monkeypatch.setattr(wake, 'async_transport', lambda service, **kw: wake.AsyncWakeTransport(
+    monkeypatch.setattr(wake, 'async_transport', lambda service, idle_close_s=None, **kw: wake.AsyncWakeTransport(
         httpx.AsyncHTTPTransport(**kw), service, delays=(0.2,) * 15, sleep=first_wait_starts_it))
     site = dataclasses.replace(with_worker(settings, worker), pattern_worker_url=f'http://127.0.0.1:{port}')
     try:
