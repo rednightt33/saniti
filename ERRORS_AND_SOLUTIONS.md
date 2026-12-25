@@ -9034,7 +9034,7 @@ in its staleness check.
 - **Read again 2026-12-24 05:41 UTC:** Postgres uses 0.25-0.30 GB at rest, so the 0.52 GB floor is gone; which of the two
   suspected causes held it was not verified (the pgweb session was recycled on 2026-12-16).
 
-### M1064 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD584)
+### M1064 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; fixed in `229349e96`, on the branch, not deployed: PUBLISHER-SPEED-2 P1, the upload asked in UD641; tested by its author only)
 
 - **Symptom:** runs at 12:06, 23:07 and 00:33 UTC (2026-12-15/16) each planned `series 3444` with the same `seen_before`
   2026-12-15T10:40:06 and wrote 0 intraday files; 4-7 minutes each, plus about 3 minutes rebuilding the four intraday
@@ -9049,7 +9049,21 @@ in its staleness check.
   (`publisher.py`, `changed = {tf for _, tf, _ in series}`) takes a timeframe as changed when a series of it is
   planned, not when one was written: the 12:03 run planned 5 series, wrote none and rebuilt three files. Proposed
   fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD639).
-- **Solution:** not built; options in UD584 (track the newest processed change id or its read time).
+- **Solution (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2 P1; the user 2026-12-25: "Tambah P4 juga"):** the layer is the
+  publisher's own planning. Each series keeps in its ticker's manifest the change record it was published for
+  (`intraday.<tf>.changed_at`, written by `publish_intraday`), and `intraday_plan` drops a record that is not newer than
+  that (`intraday_published`), without a statement; the 6-hour overlap stays, so a record committed late (a newer
+  `changed_at` than its series holds) is still found. And `intraday_xsection_plan` gets the series whose per-ticker files
+  the run put or removed (`self.changed`), not the planned ones. Tests (`tests/test_intraday_xsection.py`): the records of
+  the last load inside the overlap read no series and build no file on the next runs; a late record publishes its series
+  alone; a planned series with equal files rebuilds no cross-sectional file.
+- **Covers / does not cover:** every run between two intraday loads (4 to 9 minutes each on dev). Not covered: the first
+  run after a load still reads the changed series one by one (about 5 minutes for all of them; one batch statement is a
+  later step), and the first run after the upload publishes every series once more to write the marks (about 900
+  manifests).
+- **Where else the same rule holds:** the trade flow step (a stamp digest, `trade_unchanged`) and the price cross-section
+  (M1124) keep their file on an unchanged source the same way; it does not apply to the broker day files, which already
+  follow the rounds' own list of changed dates.
 
 ### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
 
@@ -22961,13 +22975,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
 - **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.
 
-### M1122 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open, proposed as PUBLISHER-SPEED-2 P3, UD639)
+### M1122 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; the publisher's part fixed in `229349e96`, on the branch, not deployed: PUBLISHER-SPEED-2 P3, the upload asked in UD641; tested by its author only; the database part open, EXEC-PUBLISHER-SPEED-2 "Carried open parts")
 
 - **Symptom:** the run after the Stockbit round of 2026-12-24 spent 163 s in "event stamps read" (`changed 864`, `basis_measured 364`) and wrote the 864 event files' documents again (most with the same bytes, so not uploaded); the runs without a round read the same stamps in 4 to 8 s (`changed 0`). The study of 2026-12-16 saw the same after a round (18.8 minutes then).
 - **Verified cause:** `public.refresh_idx_event_annotation` deletes every row of `idx_event_annotation` and inserts them all again (`database/migrations/20261026_002_event_annotation_terms.sql:79-80`), so every row gets a new `ingestion_time`: on 2026-12-24 all 128,332 rows of all 1,024 tickers carry the hour 06:00 UTC (read from dev). The publisher's stamp of a ticker's events holds `max(ingestion_time)` beside a digest of the content (`apps/terminal-publisher/publisher.py` `EVENT_STAMPS_SQL`), so it changes for every ticker whether or not an event changed.
 - **Not separated yet:** how much of the 163 s is the broker basis measured again for 364 stocks (needed when a broker date arrives) and how much the stamps alone cause; the run after the fix shows it.
 - **General class:** a change stamp that reads when a row was written, on a table whose loader writes every row again: the publisher sees a change where there is none. A new source loaded by "delete all, insert all" (a reference list, cross-asset or macro series) would behave the same; a loader that writes only new or different rows (as `load_full_day.py` and the price loaders do) does not.
-- **Proposed solution:** the stamp by the content digest alone (publisher), and the function writing only the rows that differ (database, a later migration: less write-ahead log and no table rewrite a round). Not built: UD639.
+- **Solution, the publisher's part (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2 P3; the user 2026-12-25: "Tambah P4 juga"):** `EVENT_STAMPS_SQL` no longer reads `max(ingestion_time)`; the stamp is `format;rows;last;content=<digest>`, the digest covering every published column and every column the broker basis reads (EXEC-EVENTS-STAMP). A stamp written before the change is compared without its `;ing=` part (`EVENT_STAMP_LOAD_TIME`), so the first run after the upload publishes nothing for it. The broker basis of an action within 60 days is still measured on every run, as before. Test: `tests/test_publisher.py` "an events stamp does not read the load time and an older stamp with it still matches".
+- **Open part (the database):** `refresh_idx_event_annotation` still deletes and writes every row a round (write-ahead log, a table rewrite). A function that writes only the rows that differ is a migration of its own, not built; owner the main agent, trigger: the first run after a round with P3 on dev (its `event stamps read` line shows what is left), then asked to the user (EXEC-PUBLISHER-SPEED-2 "Carried open parts").
 - **Lesson for new data (Part A):** a loader keeps a row it does not change; a publisher's stamp reads the content, or a write time only where the loader keeps that rule.
 
 ### M1123 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
@@ -22978,3 +22993,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the import; and a test of the whole path, `tests/run.test.ts` "EXEC-TRADE-FLOW-IND: a trade flow condition through the worker" (a fake terminal-api with the dataset, the run's condition on exactly the days the formula gives). The three workers' sources were scanned once with the type checker for names used and not defined (a scratch `tsconfig` over their `src`): none besides this one.
 - **Not built, proposed:** that scan as a CI check of the three workers (names not defined and wrong argument counts only, since the workers' sources are not written to pass a full type check: 173 other messages today, most of them Node's own types). It needs the user's go (a new check that can turn a push red).
 - **Lesson:** a new path through a worker gets a test that runs the worker's own entry point (`runJob`, `runSignals`, the server's route), not only its parts.
+
+### M1124 — The data the Terminal, the Screener and the Backtest read waited for every page, and the price cross-section was built again on every run (found 2026-12-24 from the publisher's log; fixed in `229349e96`, on the branch, not deployed: PUBLISHER-SPEED-2 P2 and P4, the upload asked in UD641; tested by its author only)
+
+- **Symptom:** in the run after the Stockbit round of 2026-12-24 the broker files were in the bucket at 08:33 UTC and the manifests that make a reader take them were written at 08:50, after every page (Broker P&L alone 225 s). And the `price` cross-sectional file (1.5 M rows, 13.7 MB) was read and encoded in every daily run, 55 to 73 s, `uploaded false` in the four runs of that day read line by line.
+- **Verified cause:** `Publisher._run` built the page families before it saved the manifests and state.json (one publication at the end of the run); and `XSECTION_REBUILT_BY` rebuilt `price` in every daily run, the stamps the plan had already read not being used for it.
+- **General class:** one publication at the end of a run makes the fast data wait for the slowest step, and a step without a cheap stamp of its source does its whole work again on every run. Every new dataset (trade flow, cross-asset, macro) meets the same two rules: its stamp is read while planning, and what the charts read is published before the pages.
+- **Solution (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2; the user 2026-12-25: "Tambah P4 juga"):** the layer is the publisher's run order and its own stamps; no reader changes. P4: after the manifests and the reference files a first state.json (`put_state`) carries every page as the last publication left it (the state a run with every page carried has always written) and names the pages to come (`pages_pending`, publisher-private); the pages follow; state.json is written again, with a new `finished_at` when a page's index changed, else with the first one's, so the readers act once. `check_publication` reports a state.json that still names pending pages as missing (a run killed in between). P2: a digest of the price stamps (`price_stamp`) is kept in state.json (`price_xsection_stamp`, publisher-private); a daily run whose digest equals it keeps the indexed file while its object is listed; the run with the full cleanup (07:30 WIB) always builds it, so every pack is still checked against the table once a day; a failed build clears the value.
+- **Covers / does not cover:** P4 moves the Terminal's, the Screener's and the Backtest's data ahead of the pages (about 5 minutes on a broker day); the pages themselves are as slow as before (Broker P&L's refresh is the database's work), and for those minutes a page is behind the chart. P2 saves about a minute on a run without a new price stamp; the price cron writes a new load time on the rows it upserts (`BACKTEST_END_TO_END.md`, the price loader), so a run after it builds the file as before.
+- **Risk:** a run now writes state.json twice; a reader that acts on a new `finished_at` (terminal-api's manifest cache, the Screener, Broker P&L, pattern and Backtest workers) acts twice in a run whose pages changed, the second time on the same data files. A pack the stamps missed is repaired by the 07:30 run instead of the next one.
+- **Tests:** `tests/test_radar.py` (the order of the two publications, the pages carried in the first, one `finished_at` when no page changed, a page's own mode publishing once, a run stopped among its pages); `tests/test_publisher.py` (the price file kept, built on a changed candle, by the cleanup run and when its object is gone, a failed build; the check tick).
+- **Where else the same rule applies, and where not:** the trade flow file and the intraday files (M1064) are kept on an unchanged stamp the same way; the `actions`, `mcap` and broker day files are still built or checked every run (together about 14 s of the 246 s that run spent on cross-sectional files); it does not apply to the reference files, which every run rewrites by design (their content keys already avoid a second put).

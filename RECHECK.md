@@ -251,7 +251,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Indikator Trade Flow (FL58-FL62) | `feature/TF3-backtest` | The Trade Flow indicators in the Backtest | `693242e15`, `fe8a2c07e` | branch |
 | Indikator Trade Flow (FL58-FL62) | `feature/TF4-data-path` | The trade flow from the table to the files: migration, loader, publisher, terminal-api | `693242e15`, `fe8a2c07e`, `fe9faefdd` | branch |
 
-## Menunggu uji ulang: 1038 item
+## Menunggu uji ulang: 1041 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -565,6 +565,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 24 Des: Backtest dan Screener | EXEC-REFINE-23DEC | 10 | 0 | 10 | 0 | 0 | 0 |
 | Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Indikator Trade Flow (FL58-FL62) | EXEC-TRADE-FLOW-IND | 1 | 0 | 0 | 1 | 0 | 0 |
+| Publisher: kecepatan terbit (PUBLISHER-SPEED-2) | EXEC-PUBLISHER-SPEED-2 | 3 | 0 | 0 | 3 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3144,11 +3145,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1123` | The Backtest worker called tradeFlowDays without importing it | `fe8a2c07e` | branch | M1123 | 0 |
 
+### Publisher: kecepatan terbit (PUBLISHER-SPEED-2) (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1064` | The publisher re-read every intraday series on every run until the next intraday load | `229349e96` | branch | M1064 | 0 |
+| `errors/M1122` | Every Stockbit round made the publisher plan every events file again (the stamp read the load time) | `229349e96` | branch | M1122 | 0 |
+| `errors/M1124` | The charts' data waited for every page, and the price cross-section was built on every run | `229349e96` | branch | M1124 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1038 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1041 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3158,7 +3167,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 225 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1851** |
+| **Total** | | **1854** |
 
 Dari 126 baris `open`, 59 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
