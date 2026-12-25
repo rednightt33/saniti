@@ -375,10 +375,15 @@ A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, desi
 
 An indicator's own pane (ERRORS M1149; "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
 tipis"): its title row is as wide as the pane, so the row has no veil: the name, the figures and the row's buttons each have
-their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse. The pane keeps its room for
-the title (its top margin) whatever rebuilds its series: code that sets a pane's margins forgets the measured one with it.
-In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/indicators.ts` `placeRow`. Checked as drawn:
-look_check11 "legend (w1440, w1152)" and "pane title".
+their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse.
+As a chart opens the drawing fills its pane (UD657, ERRORS M1150; the user, 2026-12-25: "banyak space kosong yang sebenarnya bisa
+digunakan untuk membuat indikator terlihat lebih jelas", "Bangun pilihan B"): it reaches 8 % under the pane's top, beside and behind
+the title's words. It stays under the title row where that row holds filter boxes or more than one line of words, in a chart too
+narrow for words and drawing side by side, and for a row of cells. Pointing at a title moves nothing that is drawn: the room is
+taken from the row at rest. A margin is kept whatever rebuilds the series: code that sets a pane's margins forgets the measured one
+with it. An axis stretched by hand stays as stretched.
+In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/paneRoom.ts` (the one rule), applied by
+`app/indicators.ts` `placeRow`. Checked as drawn: look_check11 "legend (w1440, w1152)", "pane title" and "pane room".
 
 **C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
 (UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",
