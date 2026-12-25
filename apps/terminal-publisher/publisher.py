@@ -3060,7 +3060,7 @@ class Publisher:
             # the digest of every stamp: the Screener's file is built from the same rows, so a daily run whose digest is
             # the one state.json holds builds nothing again (xsection_tradeflow); kept in state.json only once that file
             # is in the index of this run (run: 'trade_flow_stamp')
-            self.trade_stamp = hashlib.sha256(json.dumps(sorted((t, y, s) for (t, y), s in stamps.items()),
+            self.trade_stamp = hashlib.sha256(json.dumps([BROKER_DAY_SESSIONS, *sorted((t, y, s) for (t, y), s in stamps.items())],
                                                          separators=(',', ':')).encode()).hexdigest()[:16]
             self.trade_unchanged = mode == 'daily' and only is None and (state or {}).get('trade_flow_stamp') == self.trade_stamp
             touched, written = set(), 0
@@ -3587,8 +3587,9 @@ class Publisher:
 
 
 def broker_verify_sql(typ='stock'):
-    return ('SELECT count(*), min(trade_date)::text, max(trade_date)::text, sum(buy_value)::float8 + '
-            'sum(sell_value)::float8, (coalesce(sum(buy_freq), 0) + coalesce(sum(sell_freq), 0))::bigint '
+    # each side and each column on its own: a sum of both sides passes a file whose sides are swapped (ERRORS M1416, C4-F4)
+    return ('SELECT count(*), min(trade_date)::text, max(trade_date)::text, '
+            + ', '.join(f'coalesce(sum({c}), 0)::float8' for c in ('buy_value', 'sell_value', 'buy_lots', 'sell_lots', 'buy_freq', 'sell_freq')) + ' '
             f'FROM public."{BROKER_TABLES[typ]}" WHERE ticker=%s AND trade_date BETWEEN %s AND %s')
 
 
@@ -3602,6 +3603,7 @@ def verify(conn, bucket, only=None):
     universe = conn.execute(UNIVERSE_SQL).fetchall()
     checked = bad = 0
     pack_sha = {}                                           # ticker -> its price pack's sha256 (verify_xsection)
+    flow_years = {}                                         # stock -> the trade flow years its manifest names
     for ticker, _, typ, *_ in universe:
         if only and ticker not in only:
             continue
@@ -3627,10 +3629,9 @@ def verify(conn, bucket, only=None):
                         (ticker,)).fetchone()
                     got = (len(doc['d']), doc['d'][0], doc['d'][-1], sum(v or 0 for v in doc['value']))
                 elif dataset == trade_flow.DATASET:
-                    # EXEC-TRADE-FLOW-IND: rows, first and last date, the sum of both values, and of both counts
+                    # EXEC-TRADE-FLOW-IND: rows, first and last date, and each column's sum
                     sql_row = conn.execute(trade_flow.VERIFY_SQL, (ticker, lo, hi)).fetchone()
-                    got = (len(doc['d']), doc['d'][0], doc['d'][-1], sum(doc['bv']) + sum(doc['sv']),
-                           sum(v or 0 for v in doc['bf']) + sum(v or 0 for v in doc['sf']))
+                    got = trade_flow.sums(doc)
                 elif dataset == 'price':
                     sql_row = conn.execute(
                         'SELECT count(*), min(date)::text, max(date)::text, sum(close)::float8 FROM '
@@ -3640,16 +3641,17 @@ def verify(conn, bucket, only=None):
                 else:
                     # EXEC-TERMINAL-FLOW-IND: the transaction counts too (a file without bf/sf counts as missing them)
                     sql_row = conn.execute(broker_verify_sql(data_kind(typ)), (ticker, lo, hi)).fetchone()
-                    got = (len(doc['d']), doc['d'][0], doc['d'][-1], sum(doc['bv']) + sum(doc['sv']),
-                           sum(v or 0 for v in doc.get('bf', [])) + sum(v or 0 for v in doc.get('sf', [])))
-                same = got[:3] == tuple(sql_row[:3]) and abs(got[3] - sql_row[3]) <= max(1.0, abs(sql_row[3]) * 1e-9) \
-                    and (len(got) < 5 or got[4] == sql_row[4])
+                    got = trade_flow.sums({c: doc.get(c, []) for c in trade_flow.COLUMNS})
+                same = got[:3] == tuple(sql_row[:3]) and len(got) == len(sql_row) \
+                    and all(abs(g - s) <= max(0.5, abs(s) * 1e-9) for g, s in zip(got[3:], sql_row[3:]))
                 checked += 1
                 if not same:
                     bad += 1
                     log('verify_mismatch', ticker=ticker, dataset=dataset, year=year, file=got, sql=sql_row)
         i_checked, i_bad = verify_intraday(conn, bucket, ticker, m)
         checked, bad = checked + i_checked, bad + i_bad
+        flow_years[ticker] = {int(y) for y in m['datasets'].get(trade_flow.DATASET, {}).get('files', {})} if typ == 'stock' else None
+    bad += verify_trade_flow_table(conn, flow_years)
     f_checked, f_bad = verify_fixed_income(conn, bucket, only)
     checked, bad = checked + f_checked, bad + f_bad
     if only:
@@ -3661,6 +3663,19 @@ def verify(conn, bucket, only=None):
     checked, bad = checked + x_checked + r_checked + b_checked, bad + x_bad + r_bad + b_bad
     log('verify_done', files=checked, mismatches=bad, window=[first_year, last_year])
     return bad
+
+
+def verify_trade_flow_table(conn, years):
+    """The other direction of verify's trade flow check: a year of a checked stock that the table holds and no file does
+    (ERRORS M1416, C4-F4: a stock with rows and no file was not reported). -> how many are missing."""
+    if not trade_flow.available(conn):
+        return 0
+    first, missing = window()[0], 0
+    for ticker, year, *_ in conn.execute(trade_flow.STAMPS_SQL).fetchall():
+        if years.get(ticker) is not None and year >= first and year not in years[ticker]:
+            missing += 1
+            log('verify_missing_file', ticker=ticker, dataset=trade_flow.DATASET, year=year)
+    return missing
 
 
 def verify_fixed_income(conn, bucket, only=None):

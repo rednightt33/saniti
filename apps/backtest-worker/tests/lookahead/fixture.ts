@@ -65,13 +65,14 @@ export function brokerRows(t: Ticker, seed: number): Row[] {
 /** EXEC-TRADE-FLOW-IND: a made-up trade flow session per bar of a ticker (the aggressive buys and sells: Rupiah, lots at
     slightly different average prices on the two sides, trades), every figure drawn from the seed, so each session
     differs and a value that read a later one would change with the cut. */
-export interface TradeRow { d: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number }
+export interface TradeRow { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }
 export function tradeRows(t: Ticker, seed: number): TradeRow[] {
   const r = rng(seed);
+  // the holes of the published data (ERRORS M1418, A2-F4): a start after the prices', sessions without a row, sides without a count
   return t.dates.map((d, k) => {
     const price = Number(t.bars.C[k]) || 1000, bl = Math.round(500 + 4500 * r()), sl = Math.round(500 + 4500 * r());
-    return { d, bl, sl, bv: Math.round(bl * 100 * price * (1 + 0.004 * r())), sv: Math.round(sl * 100 * price * (1 - 0.004 * r())), bf: Math.round(20 + 400 * r()), sf: Math.round(20 + 400 * r()) };
-  });
+    return { d, bl, sl, bv: Math.round(bl * 100 * price * (1 + 0.004 * r())), sv: Math.round(sl * 100 * price * (1 - 0.004 * r())), bf: k % 41 === 7 ? null : Math.round(20 + 400 * r()), sf: k % 53 === 9 ? null : Math.round(20 + 400 * r()) };
+  }).filter((_, k) => k >= 25 && k % 67 !== 31);
 }
 export function market() {
   const N = 560, ALL = sessions('2018-01-02', N), skip = new Set(Array.from({ length: 12 }, (_, k) => 300 + k));

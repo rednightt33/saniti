@@ -396,6 +396,8 @@ function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number):
 /* what the opening page hears while it loads (not on a build in place): `asked`, the ticker the rights chose, as its /bundle
    is asked for (main.ts askEarly); `known` (ERRORS M821), that answer, before any file is read (main.ts tickerKnown) */
 export interface Opening { asked?: (ticker: string) => void; known?: (r: Known) => void }
+/** the open ticker's trade flow (loadTradeFlow), kept over a timeframe change */
+let KEPT_FLOW: { key: string; rows: Promise<TradeFlowDay[]> } | null = null;
 export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false,
                                opening: Opening = {}): Promise<MarketData> {
   const asked = tf;
@@ -674,8 +676,12 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      (NotPublished); any other failure is a read that may be asked again, so it is not kept (ERRORS M1406). Its lots are as
      traded: they are put on the newest share basis here, by the corporate actions of the events file, so a candle of
      several sessions adds lots of one basis (ERRORS M1401; events that cannot be read leave them as traded) */
-  let tradeFlowP: Promise<TradeFlowDay[]> | null = null;
-  const loadTradeFlow = (): Promise<TradeFlowDay[]> => { const p = tradeFlowP ||= (async () => {
+  /* ERRORS M1406 (A5-F2): kept while the ticker is open, so a timeframe change, which builds the page's data again, asks no new /bundle
+     (each counts four files of files_per_hour). `flowKey`: the ticker and what is published of it (the price and broker files'
+     dates and the events file the lots' basis comes from), so a new publication is read again */
+  const flowKey = [SYMBOL, files.through.price, files.through.broker, ...files.events.map(f => f.sha)].join('|');
+  if (!again || KEPT_FLOW?.key !== flowKey) KEPT_FLOW = null;   // `again`: built in place (a timeframe change); a load of the page reads it anew
+  const loadTradeFlow = (): Promise<TradeFlowDay[]> => { if (KEPT_FLOW?.key === flowKey) return KEPT_FLOW.rows; const p = (async () => {
     const [f, lots] = await Promise.all([bundle(SYMBOL, ['trade_flow'], csrf).catch(e => { throw e?.status === 400 || e?.status === 404 ? new NotPublished('trade flow') : e }),
       job.basis.catch(() => [] as BasisRow[])]);
     if (f.locked.includes('trade_flow')) throw new LockedData({ kind:'feature', id:'terminal.dataset:trade_flow', name:'Trade flow data' });
@@ -686,7 +692,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
       .map((r: any) => ({ d:r.d.slice(0, 10), bv:num(r.bv), sv:num(r.sv), bl:num(r.bl), sl:num(r.sl), bf:cnt(r.bf), sf:cnt(r.sf) }))
       .map(r => { const k = factor(r.d); return k === 1 ? r : { ...r, bl:r.bl * k, sl:r.sl * k } })
       .sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
-  })(); p.catch(e => { if (!(e instanceof NotPublished) && tradeFlowP === p) tradeFlowP = null }); return p };
+  })(); const kept = KEPT_FLOW = { key:flowKey, rows:p }; p.catch(e => { if (!(e instanceof NotPublished) && KEPT_FLOW === kept) KEPT_FLOW = null }); return p };
   const brokerInfo = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.code === 'string').map(r => [r.code,
     { name: typeof r.name === 'string' ? r.name : '', cls: typeof r.classification === 'string' ? r.classification : null }])), () => ({}));
   /* a list that could not be read rejects (ERRORS M1406: it read as "no classification published") */

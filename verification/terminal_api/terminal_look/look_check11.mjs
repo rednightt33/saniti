@@ -2085,7 +2085,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
      Corr. below 0). */
 const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
-  const ctx = await b.newContext(opt); let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  /* a low window (a phone) opens with the Flow Timeline folded (UD496): this block reads it open, the reader's own choice kept */
+  const ctx = await b.newContext(opt), openFlow = c => c.addInitScript(() => localStorage.setItem('ml.flow.collapsed', '0')); await openFlow(ctx);
+  let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
   const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
@@ -2116,6 +2118,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   E.on = await btnState();
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);
   await p.locator('#flowChart').scrollIntoViewIfNeeded();
+  /* ERRORS M1411 (B5-F14; the user 2026-12-25: "Legenda bisa dilipat"): on a phone the list starts folded into one row and a press
+     opens it; a desktop has no fold. The rest of this block reads the open list */
+  const foldNow = () => p.evaluate(() => { const f = document.querySelector('.ea-fold'), q = f?.getBoundingClientRect(), lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+    return { shown:!!q?.width, open:f?.getAttribute('aria-expanded'), text:f?.textContent.trim(), marks:f?.querySelectorAll('.ea-marks i').length, items:[...document.querySelectorAll('.ea-leg')].filter(x => x.offsetParent).length,
+      legend:Math.round(lg.height), plot:Math.round(fc.bottom - lg.bottom), inside:!q?.width || q.left >= lg.left - 0.5 && q.right <= lg.right + 0.5 && q.bottom <= lg.bottom + 0.5 } });
+  E.fold = await foldNow();
+  if (E.fold.shown) { await p.click('.ea-fold'); await p.waitForTimeout(250); E.unfold = await foldNow(); await p.evaluate(() => document.querySelector('#flowChart').scrollIntoView({ block:'end' })); await p.waitForTimeout(250) }   // the open list made the chart taller: its plot in view again
+  check(`EDGE algo legend's fold (${nm}, lab): on a phone one row with the lines' marks and their count, the plot at least as tall as the legend's lower half allows; a press opens the list; none on a desktop`,
+    nm === 'phone' ? E.fold.shown && E.fold.open === 'false' && E.fold.text === '3 lines' && E.fold.marks === 3 && E.fold.items === 0 && E.fold.inside && E.unfold.open === 'true' && E.unfold.items === 3 && E.unfold.legend > E.fold.legend
+      : !E.fold.shown && E.fold.items === 3, { fold:E.fold, unfold:E.unfold });
   // a series' data() holds its points only: the first point's candle is read from its time (__edgeAlgo.timeOf, the page's candles)
   const lines = () => p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), times = [];
     for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
@@ -2175,6 +2187,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
     for (const k of ['brk', 'und', 'val']) if (!await p.isChecked(`.ea-pop input[data-o="${k}"]`)) { await p.click(`.ea-pop input[data-o="${k}"]`); await p.waitForTimeout(120) }
     await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.locator('#flowChart').scrollIntoViewIfNeeded();
+    if (await p.evaluate(() => { const f = document.querySelector('.ea-fold'); return !!f?.offsetParent && f.getAttribute('aria-expanded') === 'false' })) { await p.click('.ea-fold'); await p.waitForTimeout(250) }
     const M = await p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), d = st.data, mk = a.markers(), times = [];
       for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
       const kinds = [...new Set(mk.map(m => m.shape + ' ' + m.color))].sort(), cost = a.series.cost.data().filter(x => x.value !== undefined);
@@ -2220,7 +2233,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   /* a stock with a correlation break (A4): the stand-in serves BUMI's parts on the chart's dates */
   ALGO.as = 'BUMI';
   {
-    const c3 = await b.newContext(opt), p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
+    const c3 = await b.newContext(opt); await openFlow(c3); const p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
     await p3.goto(origin + '/terminal-app/'); await p3.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
     await p3.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 });
     await p3.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p3.click('#flEdge .fl-btn'); await p3.waitForTimeout(250); await p3.click('.ea-tg'); await p3.waitForTimeout(300);
@@ -2233,7 +2246,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   ALGO.as = null;
   /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
   ALGO.as = 'JECX';
-  const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
+  const c2 = await b.newContext(opt); await openFlow(c2); const q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
   await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
   await q.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
   await q.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await q.click('#flEdge .fl-btn'); await q.waitForTimeout(250);
@@ -3119,6 +3132,47 @@ for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width
       && !!mine && B.ldAdded.at(-1) === mine + ' x' && B.ldAdded.at(-2) === '[Added by you · 1]' && B.ldStill && B.ldStill.ticked === mine
       && B.ldReload.join('|') === B.ldAdded.join('|') && !B.ldRemoved.some(x => /Added by you/.test(x)) && B.ldRemoved.length === B.ldAdded.length - 2
       && B.empty.text === 'No broker on this list yet.' && B.empty.btn && B.empty.in, B);
+  await ctx.close();
+}
+/* UD813 (the user 2026-12-25: "Kerjakan A, B, 6, 13"), ERRORS M1404-M1413 and M1420: what the small findings changed, as drawn:
+   the note of a number field under the field, never over its border, with its own reason; an empty field keeps its value;
+   a mark reads Yes/No; a monthly chart too short for an indicator says how much it needs; words on a weekly chart count weeks;
+   a height dragged between two panes stays through a move and its Undo; a box not dragged stays where it is; no axis label
+   under a last-value badge; a window stays whole when the page gets narrower. */
+{
+  const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), S = R.small = {};
+  const page = async (inds, ls = {}) => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push('small ' + e.message));
+    await p.goto(origin + '/terminal-app/'); await p.evaluate(([i, l]) => { localStorage.clear(); localStorage.setItem('ml.ind.v1', JSON.stringify(i)); localStorage.setItem('ml.broker.collapsed', '1'); for (const k in l) localStorage.setItem(k, l[k]) }, [inds, ls]);
+    await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1500); return p };
+  const heights = p => p.evaluate(() => [...document.querySelectorAll('#chart table tr')].filter(r => r.offsetHeight > 30 && r.querySelector('canvas')).map(r => r.offsetHeight));
+  const legend = (p, d) => p.evaluate(d => document.querySelector(`.ind-row[data-def="${d}"]`)?.innerText.replace(/\s+/g, ' ').trim(), d);
+  { const p = await page([{ def:'sma', params:{ length:50 } }]);
+    await p.evaluate(() => document.querySelector('.ind-row[data-def="sma"] [data-act="cfg"]').click()); await p.waitForTimeout(300);
+    const f = p.locator('.idlg .idlg-row input.idlg-in').first();
+    S.field = []; for (const v of ['20.5', '', '9000']) { await f.fill('50'); await f.press('Tab'); await f.fill(v); await f.press('Tab'); await p.waitForTimeout(120);
+      S.field.push(await p.evaluate(() => { const i = document.querySelector('.idlg .idlg-row input.idlg-in'), n = i.closest('.idlg-row').querySelector('.idlg-clamp'); return [i.value, n?.textContent, n ? +(n.getBoundingClientRect().top - i.getBoundingClientRect().bottom).toFixed(1) : null] })) }
+    check('settings field: a decimal is rounded and said so, an empty field keeps its number, a number out of range names the range; the note stands under the field, not over its border',
+      S.field[0][0] === '21' && /^Rounded to 21/.test(S.field[0][1]) && S.field[1][0] === '50' && /^Kept 50/.test(S.field[1][1]) && S.field[2][0] === '5000' && /allowed range is 1–5000/.test(S.field[2][1]) && S.field.every(x => x[2] >= 0), S.field); await p.close() }
+  { const p = await page([{ def:'rsi' }, { def:'macd' }, { def:'inside_bar' }]); S.mark = await legend(p, 'inside_bar');
+    check('a mark reads Yes or No with its name', /Inside bar (Yes|No)/.test(S.mark) && !/\b[01]\.0\b/.test(S.mark), S.mark);
+    S.h0 = await heights(p); const at = await p.evaluate(() => { const e = [...document.querySelectorAll('#chart td div')].find(d => d.style.cursor === 'row-resize' && d.offsetHeight > 0 && d.offsetHeight < 20).getBoundingClientRect(); return [e.x + e.width / 2, e.y + e.height / 2] });
+    await p.mouse.move(...at); await p.mouse.down(); for (let k = 1; k <= 6; k++) await p.mouse.move(at[0], at[1] - 10 * k); await p.mouse.up(); await p.waitForTimeout(300); S.h1 = await heights(p);
+    await p.evaluate(() => document.querySelector('.ind-move [data-dir="1"]').click()); await p.waitForTimeout(400); S.h2 = await heights(p);
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(400); S.h3 = await heights(p);
+    check('a pane height the user dragged stays: through Move down (it goes with its pane) and Undo', S.h1[1] - S.h0[1] > 40 && Math.abs(S.h2[2] - S.h1[1]) <= 3 && S.h3.every((h, k) => Math.abs(h - S.h1[k]) <= 3), [S.h0, S.h1, S.h2, S.h3]); await p.close() }
+  { const p = await page([{ def:'FL52' }, { def:'FL51' }]); await p.waitForTimeout(700);
+    const boxes = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-box:not([hidden])')].map(x => { const r = x.getBoundingClientRect(); return [x.dataset.def, [Math.round(r.x), Math.round(r.y)]] })));
+    S.b0 = await boxes(); const g = await p.evaluate(() => { const r = document.querySelector('.ind-box[data-def="FL52"] [data-drag]').getBoundingClientRect(); return [r.x + 20, r.y + 8] });
+    await p.mouse.move(...g); await p.mouse.down(); await p.mouse.move(g[0] + 40, g[1] + 40, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(300); S.b1 = await boxes();
+    check('one box dragged: the other one stays where it was', S.b1.FL52[0] !== S.b0.FL52[0] && S.b1.FL51.join() === S.b0.FL51.join(), [S.b0, S.b1]); await p.close() }
+  { const p = await page([{ def:'alpha_atr_score' }, { def:'FL12' }], { 'ml.tf':'M' }); S.short = await legend(p, 'alpha_atr_score');
+    check('an indicator without enough history says how much it needs and how much there is', /Needs \d+ months of history \(\d+ so far\)/.test(S.short || '') || /\d/.test((S.short || '').split(')').pop()), S.short); await p.close() }
+  { const p = await page([]); await p.evaluate(() => localStorage.setItem('ml.broker.collapsed', '0')); await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1500);
+    const open = await p.$('button[title="Open Broker summary in a window"], button[aria-label="Open Broker summary in a window"]');
+    if (open) { await open.click(); await p.waitForTimeout(600); await p.setViewportSize({ width:820, height:720 }); await p.waitForTimeout(400);
+      S.win = await p.evaluate(() => { const r = document.querySelector('.fw').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth, Math.round(r.bottom), innerHeight] });
+      check('a window stays whole when the page gets narrower and lower', S.win[0] >= 0 && S.win[1] <= S.win[2] && S.win[3] <= S.win[4], S.win) }
+    await p.close() }
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

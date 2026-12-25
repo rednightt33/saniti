@@ -1423,6 +1423,10 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    frequency or index note in small grey (no longer a sentence of the definition), then "Arti angka ini": a row that
    folds its box open and shut (open when the dialog opens), the box holding the sentences of the choices made with the
    latest value, that value in ink. The row's text starts on the definition's column; no blue (design system rule 8). */
+.idlg-key{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-2)}
+.idlg-key li{display:flex;align-items:center;gap:8px}
+.idlg-key i{width:8px;height:8px;border-radius:2px;flex:none}
+.idlg-ofnote{margin:10px 0 2px;font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-3)}
 .idlg-note{margin:-8px 0 10px;font-size:var(--fs-xs);line-height:var(--lh-tight);color:var(--text-3)}
 .idlg-mean{margin:-4px 0 12px}
 .idlg-mean-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:0;border:0;background:none;font:var(--fw-semibold) var(--fs-md)/1.35 var(--sans);color:var(--text);text-align:left;cursor:pointer}
@@ -1625,6 +1629,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
      the chart and left its name no room (Bollinger: name 0 px, "Lower 2,845" off the screen). They go on under the name */
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)){flex-wrap:wrap;row-gap:0;white-space:normal}
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{min-width:0;white-space:normal;line-height:1.35}
+  /* ERRORS M1410 (B1-F10): a figure never parts from its name ("Candle A High" / "2,960"): the pair goes to the next line whole */
+  html.ind-narrow .ind-row:not(.in-pane) > b > span{display:inline-flex;align-items:baseline;gap:3px;max-width:100%;white-space:nowrap;vertical-align:top}
+  html.ind-narrow .ind-row:not(.in-pane) > b > span > .ind-ok{min-width:0;overflow:hidden;text-overflow:ellipsis}
   html.ind-narrow .ind-row.flt-open .ind-act{display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--border)}
   /* QA round 3 (Q3-H1, R2-M4): a pane row keeps one line; the Filters panel repeats its name and its value or note in full
      (.ind-fltnote), and the folded pane is sized from this row. What gives way, in turn: `.ind-k` and `b` below (M1410) */
@@ -1986,12 +1993,13 @@ html .ind-row.in-pane .ind-flt,html .ind-row.in-pane .ind-fltbtn{order:5}
 }
 /* audit U25: the note under a number kept inside its range */
 .idlg-row:has(.idlg-clamp){flex-wrap:wrap;row-gap:2px}
-.idlg-clamp{flex-basis:100%;margin:-10px 0 6px;text-align:right;font-size:11.5px;font-weight:400;color:var(--text-3)}
+/* ERRORS M1420: under the field, never over its border */
+.idlg-clamp{flex-basis:100%;margin:-2px 0 8px;text-align:right;font-size:11.5px;font-weight:400;color:var(--text-3)}
 /* audit U26: the Layout button at the toolbar's height and radius (30 px, 6 px) */
 .lay-btn{height:30px;border-radius:6px}
 /* audit U11: one dropdown look: the native selects of the Settings dialog and the right panel take the thin chevron of
    the custom menus (fl-btn) */
-select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%238f8f8f' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;padding-right:26px}
+select.idlg-in,.side.right select,.ind-flt select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%238f8f8f' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;padding-right:26px}
 /* audit U14: on a phone the toolbar scrolls sideways; its edge fades to say so */
 @media(max-width:640px){.tvbar{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
 /* audit U26 (390 px): the Flow Timeline's legend stays on one line (the "left axis" note is in the toggle's title) */

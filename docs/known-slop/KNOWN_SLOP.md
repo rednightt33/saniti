@@ -1187,6 +1187,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1417 | IDX_Stock_Flow_Daily: partial days in its first five months, one fetch time on every row, catalog and schema records (agents_20261225-tf-r1, 5 findings) | KS-19, KS-30 |
 | M1418 | The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (agents_20261225-tf-r1, 4 findings) | KS-24, KS-29 |
 | M1419 | Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (agents_20261225-tf-r1, 9 findings) | KS-29, KS-30 |
+| M1420 | Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (the main agent) | KS-08, KS-24, KS-26 |
 
 ### Checker findings with no ERRORS entry
 
