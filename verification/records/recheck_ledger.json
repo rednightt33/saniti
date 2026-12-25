@@ -49754,7 +49754,7 @@
     "ba6e395f7"
    ],
    "fix_note": "verification/screener/old_refined_mockup/interactive: oldwin.ts, scope.mjs, columns.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: computed box and style of every element of both windows against the page's, gaps at 1152-1920 px, 22 clicks without an error",
    "status": "waiting",
    "open_row": "",
@@ -49783,7 +49783,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER",
    "area": "Screener worker: terbangun oleh deploy beta",
    "fix_commits": [
@@ -49811,7 +49811,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49835,7 +49835,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49859,7 +49859,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49884,7 +49884,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49905,7 +49905,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -49930,12 +49930,10 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1064"
   },
   {
@@ -49955,12 +49953,10 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1124"
   },
   {
@@ -49980,13 +49976,61 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1126"
+  },
+  {
+   "key": "errors/M1141",
+   "finding_id": "",
+   "title": "The Screener guide's four line pointers into edge-bff/app/screener.py went stale",
+   "errors": [
+    "M1141"
+   ],
+   "finding": "CI job screener-worker red on main at e4ccb0a42 and 4d7a725b8: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (lines 690, 718, 720, 723 cite apps/edge-bff/app/screener.py three lines early after 79978a4ab). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale.",
+   "fix_note": "SCREENER_ONBOARDING.md: the four pointers moved by a diff mapping",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/doc-pointers) answers no problem on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "6589c01d3"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1141; CI of 4d7a725b8"
+  },
+  {
+   "key": "errors/M1142",
+   "finding_id": "",
+   "title": "Trade Flow Price Gap and Ticket Size Ratio in the engine's cycle colours, not the mockup's",
+   "errors": [
+    "M1142"
+   ],
+   "finding": "The user on the beta, 2026-12-25: \"warnanya in terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih\"; then option B of four (navy and slate) for these two indicators only. Check on the beta: Price Gap a navy line (#0B2545), its Reference line slate (#8D99AE) dashed; Ticket Size Ratio navy at or above 1 and burgundy (#7A1F2B) below, a soft area to 1; on line and bars, with a Reference line and with \"Contrast colour above the line\" on (the contrast wins); a colour set in the Style tab is kept; no other indicator changed colour; the public Terminal bundle names neither id nor look.",
+   "fix_note": "terminal/src/data/flowLook.json; app/flowIndicators.ts (the look merged into the outputs, the Reference line and the areas); app/indicators.ts (a fixed-value area, a Reference line keeps its own colour); data/palette.ts ({of, level}); shared/release-filter.mjs; tests/test_releases.py",
+   "author_test": "By its author only: the lab build on BBRI (five panes beside the mockup; line and bars; with and without a Reference line); Terminal vitest 2,257 passed; tests/test_releases.py; the public build read for the ids and colours.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "3acfbb976"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
   },
   {
    "key": "feature/UD647-reads-with-the-click",
@@ -50012,11 +50056,11 @@
    "evidence": "PAGE_LOAD_ARCHITECTURE.md section 3a; PAGE_PERFORMANCE.md section 5; EXEC.md register UD647, UD648"
   },
   {
-   "key": "errors/M1127",
-   "finding_id": "M1127",
+   "key": "errors/M1143",
+   "finding_id": "M1143",
    "title": "The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures",
    "errors": [
-    "M1127"
+    "M1143"
    ],
    "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only).",
    "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT)",
@@ -50033,12 +50077,12 @@
    ],
    "status": "waiting",
    "from": "fix",
-   "area": "Terminal: daftar indikator dan Add broker (UD649, UD650)",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1127; CHART_INTERACTIONS.md C21"
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1143; CHART_INTERACTIONS.md C21"
   },
   {
-   "key": "feature/UD650-add-broker",
-   "finding_id": "UD650",
+   "key": "feature/UD651-add-broker",
+   "finding_id": "UD651",
    "title": "Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart",
    "errors": [],
    "finding": "Check on the deployed Terminal, at laptop widths and on a phone: the plus in the legend rows of Broker Inventory · Price Chart and Loaders (the last button before Remove) and the Add broker button in the foot of each box open the same list, inside the window, with the indicator's brokers ticked; a tick adds the broker and the list stays open, a tick taken away removes it, Enter adds the first match, Escape closes it; each is one undo step. Broker Inventory: the added broker has no A and Auto-pick does not take it off when the view moves; a list of 10 shuts the others; an empty list shows the button. Loaders: the added broker's figures equal what it shows when it is in the Top N (compare with a larger Top N), its cost line shows while Cost lines is on, it survives a reload, a layout save and a ticker change, its x removes it, a sixth is refused, a broker already in the Top N is not listed twice. A plain click in Top brokers and Broker summary: highlight when the chart already draws the broker (both lines when split), add when not, nothing on the chart when it has no Broker Inventory. Sorting the boxes leaves the button out. The Screener and the Backtest answer as before (calc/flow.ts unchanged).",
@@ -50056,8 +50100,8 @@
    ],
    "status": "to_check",
    "from": "feature",
-   "area": "Terminal: daftar indikator dan Add broker (UD649, UD650)",
-   "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD650"
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD651"
   }
  ]
 }

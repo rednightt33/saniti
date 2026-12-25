@@ -379,7 +379,7 @@ keeps its 24 px. In the code: `terminal/src/styles/terminal.css`, the block EXEC
 look_check11 "legend (w1440, w1152)".
 
 **C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
-(UD650: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",
+(UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",
 "2A"; mockup `mk25`). An indicator that holds a list of brokers the user can add to (Broker Inventory on the price chart,
 Loaders) offers it in two places that open the same list:
 - its legend row: a plus in a circle, the last of the row's own buttons before Remove, named "Add broker";

@@ -29,6 +29,7 @@ import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
 import { LockedData } from './locked';
 import { rowsOfDays, type DayRows } from '../data/worker';
+import FLOW_LOOK from '../data/flowLook.json';
 
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
 export interface FlowRegIndicator { id: string; name: string; family: string; place: 'pane' | 'price' | 'marker'; unit: string; needs_frequency: boolean; outputs: string[]; tip: string; params: FlowRegParam[] }
@@ -191,7 +192,7 @@ const UNTIL_LABELS: Record<string, string> = { pick:'End of pick', latest:'Lates
 const UNTIL_INPUT = { key:'until', label:'Lines until', kind:'select', options:['pick', 'latest'], labels:UNTIL_LABELS, def:'pick', when:(p: any) => !!pickedEnd(p) };
 /** the picked period's end on Broker Inventory (Loaders has its own in the registry): set by the pick, not a field of the dialog */
 const END_INPUT = { key:'end', label:'End', kind:'date', def:'view', when:() => false };
-/* EXEC-ADD-BROKER (UD650; mockup mk25): the brokers the user added to Loaders by hand (the parameter `extra`, kept with the
+/* EXEC-ADD-BROKER (UD651; mockup mk25): the brokers the user added to Loaders by hand (the parameter `extra`, kept with the
    chart): each gets its own row and cost line under "Added by you", beside the Top N the rule lists. At most EXTRA_MAX: a
    Loaders with Top 10 and its 5 sellers already uses 15 of the 20 line slots */
 export const EXTRA_MAX = 5;
@@ -726,7 +727,13 @@ export function initFlowIndicators(ctx: Ctx) {
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
     const devBands = isPriceLine(r);                         // D25: the deviation bands, their fill between them
     /* the outputs with the reference line, its contrast and the Sell bar down (data/refLine.ts refOutputs) */
-    const withRef = (list: any[], p?: any) => { const o = refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+    /* data/flowLook.json (the user 2026-12-25): the colours a Flow indicator's outputs, its reference line and its area
+       take in the Terminal. Applied before the reference line's own contrast (refOutputs), so "Contrast colour above the
+       line" still wins while it is on; a display choice only, no value changes */
+    const look = (FLOW_LOOK as any).indicators?.[r.id] as { outs?: Record<string, any>; ref?: Record<string, any>; fills?: any[] } | undefined;
+    const withRef = (list0: any[], p?: any) => { const list = look?.outs ? list0.map(x => look.outs![x.k] ? { ...x, ...look.outs![x.k] } : x) : list0;
+      const o0 = refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
+      const o = look?.ref ? o0.map((x: any) => x.refOf ? { ...x, ...look.ref } : x) : o0;
       return devBands ? [...o.map((x: any) => x.k === 'value' ? { ...x, bare:bandsOn(p) } : x), ...bandOuts(p)] : o };   // D25: the line's own value stays unnamed beside Upper and Lower
     /* on an index: the indicator's own note, else (a Lot choice offered on a stock) that Lot is not offered here */
     const hasLot = r.params.some(q => q.kind === 'select' && (q.options || []).some(o => o[0] === 'lot'));
@@ -738,7 +745,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const note = [note0.trim(), r.needs_frequency ? 'Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''].filter(Boolean).join(' ');
     /* EXEC-ALPHA-INDICATORS: areas between two outputs (registry `fills`, as indRegistry.json's: a net line's zones
        above and below 0), following the indicator's fill switch */
-    const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : null;
+    const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : look?.fills?.length ? look.fills : null;
     const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
@@ -864,7 +871,7 @@ export function initFlowIndicators(ctx: Ctx) {
       ...(byKey.end ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to, side:'load', top:'5', investors:[...(byKey.investors?.options || [])], lines:true }),
           pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
         : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick the period to count on the chart' } : {}),
-      /* EXEC-ADD-BROKER (UD650): what the Add broker list of the legend row and of the box holds and does (app/indicators.ts
+      /* EXEC-ADD-BROKER (UD651): what the Add broker list of the legend row and of the box holds and does (app/indicators.ts
          addBrokerOf): Loaders the user's own rows; Broker Inventory on the price chart its list, a tick adding one of the user's
          brokers (never taken off by Auto-pick), a tick taken away taking the broker off as its × does */
       ...(byKey.end ? { addBroker:{ hint:'Tick to add its row and cost line', max:EXTRA_MAX, has:(p: any, code: string) => extraOf(p).includes(code),

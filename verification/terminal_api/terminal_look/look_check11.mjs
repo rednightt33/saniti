@@ -3000,7 +3000,7 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
     iconOnly ? !m.words && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 : m.words, m);
   await ctx.close();
 }
-/* EXEC-LEGEND-COMPACT (UD649 A) and EXEC-ADD-BROKER (UD650), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
+/* EXEC-LEGEND-COMPACT (UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
    terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a
    mouse, at 1440 and 1152 px:
    - the price chart's legend rows stand 20 px apart, none taller; a hidden indicator's row shows its name and its eye only; a row

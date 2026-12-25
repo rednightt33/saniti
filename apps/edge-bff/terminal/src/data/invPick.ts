@@ -154,7 +154,7 @@ export function addBroker(l: GrowList, b: string, cap: number): GrowList {
   while (saved.length + add.length > cap) { if (add.length) add = add.slice(1); else saved = saved.slice(1) }
   return { saved, auto:{ ...notKept(l.auto, b), add, off } };
 }
-/* EXEC-ADD-BROKER (UD650): the Add broker list of an indicator's row and box (ui/brokerAdd.ts) */
+/* EXEC-ADD-BROKER (UD651): the Add broker list of an indicator's row and box (ui/brokerAdd.ts) */
 /** whether the list draws this broker (a broker listed with one type of its clients counts) */
 export const holdsBroker = (l: GrowList, code: string, cap: number) => drawnList(l, cap).some(x => codeOf(x) === code);
 /** a tick of that list: on, the broker is one of the user's (addBroker: never taken off by the rule); off, every entry of the

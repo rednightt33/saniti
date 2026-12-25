@@ -6,12 +6,30 @@
        user 2026-12-06: "tambahkan opsi Untuk display bar, sesuai dengan warna yang dipilih user, ketika bar tersebut break
        average atau percentile sesuai dengan yang dipilih oleh user"; answered "Setiap batang di atas garis"). A value that
        names no output ("none") colours no bar: every bar keeps its first colour.
+     - `{ "of": key, "level": number }`, the side of a fixed level the output `of` is on (data/flowLook.json, the user
+       2026-12-25, option B for Trade Flow Ticket Size Ratio: navy at or above 1, burgundy below): 0 at or above the level
+       (the first colour), 1 below it (the second), no index where the output has no value.
    A display choice only: the outputs, and so the Screener's and the Backtest's values, never change with it. */
-export type PaletteFrom = string | { param: string };
+export type PaletteFrom = string | { param: string } | { of: string; level: number };
+
+/* the side series of one output array and level, kept while that array lives (a redraw asks for it again) */
+const SIDES = new WeakMap<object, Map<number, (number | null)[]>>();
+function sideOf(a: ArrayLike<number | null | undefined>, level: number): (number | null)[] {
+  let byLevel = SIDES.get(a as object);
+  if (!byLevel) SIDES.set(a as object, byLevel = new Map());
+  let out = byLevel.get(level);
+  if (!out) { out = Array.from(a, v => v === null || v === undefined || Number.isNaN(v) ? null : v >= level ? 0 : 1); byLevel.set(level, out) }
+  return out;
+}
 
 export function paletteSource(o: { palette?: unknown; paletteFrom?: PaletteFrom }, params: Record<string, unknown> | undefined,
   disp: Record<string, ArrayLike<number | null | undefined> | undefined> | undefined): ArrayLike<number | null | undefined> | null {
   if (!Array.isArray(o.palette) || !o.paletteFrom) return null;
-  const key = typeof o.paletteFrom === 'string' ? o.paletteFrom : typeof o.paletteFrom.param === 'string' ? params?.[o.paletteFrom.param] : null;
+  const from = o.paletteFrom as any;
+  if (typeof from === 'object' && typeof from.of === 'string' && typeof from.level === 'number') {
+    const a = disp?.[from.of];
+    return a ? sideOf(a, from.level) : null;
+  }
+  const key = typeof o.paletteFrom === 'string' ? o.paletteFrom : typeof from.param === 'string' ? params?.[from.param] : null;
   return typeof key === 'string' ? disp?.[key] ?? null : null;
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EXEC-ADD-BROKER (UD650, the user 2026-12-25: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk
+   EXEC-ADD-BROKER (UD651, the user 2026-12-25: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk
    add broker lewat this box juga"; mockup mk25, "Bangun sesuai mockup"): one list to add a broker to an indicator's own
    list, opened from the + of its legend row and from the Add broker button of its box (Broker Inventory on the price chart,
    Loaders). It is the Flow filters' broker list (app/flow.ts makeFilter: the search, the dot of the broker's class, its code

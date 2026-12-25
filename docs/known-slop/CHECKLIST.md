@@ -66,7 +66,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-08]** Nothing drawn over anything: labels against dots, tiles and chips; a control against a plot's names (a
   band above the plot); tooltips above their window; the layer of a shape that must hide something. A list drawn over
   a plot (a legend, a list of compared items) is as tall as its text, backs only its
-  text and shows figures and switches only for what is shown (M1127).
+  text and shows figures and switches only for what is shown (M1143).
 - [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
   not change a button's size.
 

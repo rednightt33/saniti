@@ -2920,7 +2920,7 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
   .chart-legend > .ind-row .ind-flt .fl-btn,.chart-legend > .ind-row .ind-fltbtn,.chart-legend > .ind-row .ind-sel,.chart-legend > .ind-row .ind-num{height:20px;min-height:20px;padding-top:0;padding-bottom:0;line-height:18px}
 }
 
-/* EXEC-ADD-BROKER (UD650; mockup mk25, the user 2026-12-25: "Bangun sesuai mockup"): the Add broker button of the Broker
+/* EXEC-ADD-BROKER (UD651; mockup mk25, the user 2026-12-25: "Bangun sesuai mockup"): the Add broker button of the Broker
    Inventory and Loaders boxes, the foot of the list (a dashed outline: something to add, not a row of figures), the same
    button under an empty list's sentence, and their list (ui/brokerAdd.ts: the Flow filters' broker list, its width too). A
    broker the user added to Loaders has its × beside its code. */

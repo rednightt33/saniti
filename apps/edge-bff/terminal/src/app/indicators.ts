@@ -264,7 +264,8 @@ export function initIndicators(ctx: Ctx) {
          line takes a colour its series does not use ("yang penting bisa membedakan antara warna bar dan warna line") */
       if(o.lineInk) s.color2 = s.color === '#f5a623' ? '#e53935' : '#ffa500';
       /* CHK1210-A4-7: nor any other line of the indicator (FL11's Change line is ink too) */
-      if(o.refOf) { const used = new Set(Object.values(out).flatMap((m: any) => [m.color, m.color2])); s.color = ['#171717', '#e53935', '#0070f3', '#7928ca', '#00a86b'].find(c => !used.has(c)) || '#171717'; s.width = 1 }
+      /* data/flowLook.json: a reference line whose definition gives its colour keeps it */
+      if(o.refOf && !(Array.isArray(o.colors) && o.colors[0])) { const used = new Set(Object.values(out).flatMap((m: any) => [m.color, m.color2])); s.color = ['#171717', '#e53935', '#0070f3', '#7928ca', '#00a86b'].find(c => !used.has(c)) || '#171717'; s.width = 1 }
       /* EXEC-FL-SD-REF: a Standard deviation band's lower line takes its upper line's colour (one band, two lines) */
       if(o.bandOf && out[o.bandOf]) s.color = out[o.bandOf].color;
       out[o.k] = s;
@@ -1400,10 +1401,12 @@ export function initIndicators(ctx: Ctx) {
       paintCpChip(inst);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
-      /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`) */
-      const lvl = f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
-      const pb = f.level ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = f.level ? A && A.map(() => lvl) : inst.disp[f.b];
-      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (f.level || shown(pb)), o = (f.opacity ?? .12) * op;
+      /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`);
+         `value`: between an output and a fixed number (data/flowLook.json: Ticket Size Ratio around 1) */
+      const fixed = typeof f.value === 'number', toLevel = !!f.level || fixed;
+      const lvl = fixed ? f.value : f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
+      const pb = toLevel ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = toLevel ? A && A.map(() => lvl) : inst.disp[f.b];
+      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (toLevel || shown(pb)), o = (f.opacity ?? .12) * op;
       prim.set(on ? { breaks, a:A.map(v => v === null ? null : conv(v)), b:Bv.map(v => v === null ? null : conv(v)), color:alpha(f.color, o),
         ...(f.color2 ? { colors:A.map((v, i) => v === null || Bv[i] === null ? null : alpha(v >= Bv[i] ? f.color : f.color2, o)) } : {}) } : null);
     });
@@ -1846,7 +1849,7 @@ export function initIndicators(ctx: Ctx) {
     const g = inst.def.grow; if(!g) return;
     setFromBox(inst, growParams(f(growOf(inst.params, SYMBOL)), g.token, SYMBOL));
   };
-  /* EXEC-ADD-BROKER (UD650): the Add broker list of an indicator (ui/brokerAdd.ts), from its legend row or its box. What a tick
+  /* EXEC-ADD-BROKER (UD651): the Add broker list of an indicator (ui/brokerAdd.ts), from its legend row or its box. What a tick
      does is the indicator's own (def.addBroker: Broker Inventory adds one of the user's brokers to its list, Loaders a row and
      cost line beside its Top N), one step of the undo timeline each */
   const addBrokerOf = (inst, where: 'row' | 'box') => { const A = inst.def.addBroker; if(!A) return;
@@ -2066,7 +2069,7 @@ export function initIndicators(ctx: Ctx) {
       /* EXEC-TERMINAL-INV-UI: a growing list without a box (FL23) has its Auto on the row: the brokers marked auto taken off,
          the rule's brokers of the view added again (the box of FL52 has its own) */
       + (inst.def.grow && !inst.def.box ? `<button class="ind-eye ind-repick" type="button" data-act="repick" data-label="Auto: choose the brokers again" aria-label="Auto: take off the brokers marked auto and add the rule's brokers of the view again">${REPICK}</button>` : '')
-      /* EXEC-ADD-BROKER (UD650; mockup mk25): an indicator that holds a list of brokers the user can add to (def.addBroker: Broker
+      /* EXEC-ADD-BROKER (UD651; mockup mk25): an indicator that holds a list of brokers the user can add to (def.addBroker: Broker
          Inventory on the price chart, Loaders) opens the Add broker list from its row, the last of its own buttons */
       + (inst.def.addBroker ? `<button class="ind-eye ind-addb" type="button" data-act="addb" data-label="Add broker" aria-label="Add broker" aria-haspopup="dialog" aria-expanded="false">${ADDBICON}</button>` : '')
       + `<button class="ind-eye ind-x" type="button" data-act="del" data-label="Remove" aria-label="Remove">${XICON}</button>`;
@@ -2844,7 +2847,7 @@ export function initIndicators(ctx: Ctx) {
       inst.params = { ...inst.params, brokers:next }; recompute(inst);
       steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) });
     });
-    /* EXEC-ADD-BROKER (UD650 1B, the user 2026-12-25: "klik top broker kalau: broker sudah ada di overlay: highlight; broker blm
+    /* EXEC-ADD-BROKER (UD651 1B, the user 2026-12-25: "klik top broker kalau: broker sudah ada di overlay: highlight; broker blm
        ada: menambah"): a broker picked that the price chart's Broker Inventory already draws is highlighted there (its lines,
        both when it is split by client); one not on it is added, as before. A pick of the highlighted broker keeps it */
     if(!line && onChart.length) { const keys = onChart.flatMap(i => ((i.raw?._labels || []) as string[]).filter((e, j) => (i.raw?._from?.[j] ?? e) === code)), H = ctx.invHL!;

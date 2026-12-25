@@ -1,5 +1,102 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-publisher `7cec717c` uploaded from `0e0e5597a` (the publisher's tree of `main` `4d7a725b8`) and one daily run: the trade flow files published
+
+- **The user's go (2026-12-25):** "Upload dan jalankan", then "Data kripto Sudah dan upload dan jalan di storage. Run harian
+  ini seharusnya tidak akan menghilangkan data yang sudah ada kan, hanya menambah saja sifatnya. Jika ya, feel free to
+  proceed.", to "Boleh saya upload publisher dari main lalu jalankan satu run harian sekarang?" (UD639).
+- **The check the user asked for, before the upload (read from the code):** every put, list, read and delete of this
+  publisher is under the key prefix `v1/` (`publisher.py` `Bucket`, `PREFIX`); the asset publisher of another session
+  (`apps/asset-publisher`, branch `claude/practical-ptolemy-8yk907`) writes only under `assets/v1/`, with its own
+  `state.json` and manifests. So this run cannot read, replace or delete a crypto object. Inside `v1/` a manual daily run
+  adds files and replaces the ones whose content changed (the replaced ones are deleted by name 600 s after the
+  publication); the full cleanup runs only in the scheduled 07:30 WIB run.
+- **Sync (04:35 UTC):** `origin/main` `4d7a725b8`, contained in the session branch (`0e0e5597a`: records after it;
+  `apps/terminal-publisher` equal to `main`'s, tree `7f3f258f0`). Before: terminal-publisher **`e6d6b5de`** SUCCESS (the
+  tree with PUBLISHER-SPEED-2 P1 to P4), no run going (its run ended 03:20, its deletion 03:30 UTC). 11:35 WIB.
+- **How:** a clean `git archive 0e0e5597a apps/terminal-publisher`, `railway up <dir>/apps/terminal-publisher --path-as-root ...
+  --detach` (`RAILWAY_TOKEN` unset); then Run Now (mode `daily`, no variable changed: the trade flow step publishes every
+  stock's years on a daily run by itself).
+- **Result:** **terminal-publisher `7cec717c`** SUCCESS 04:36:03 UTC. **P1 to P4 no longer run on dev** (on hold, the
+  user's word; they ran from 03:04 to 04:35 UTC, one run). The run: container 04:42, `done` 04:50:17 UTC, 482 s, no failed
+  step: `trade_flow` `ticker_years 3470`, `published 3470`, `tickers 906`, `through 2026-12-23`, 85.6 s; `xsection`
+  `tradeflow` 51,585 rows, 60 sessions, 892 stocks, 798,869 bytes, uploaded; `price`, `actions`, `mcap` and the four
+  intraday files built with the bytes the storage held (`uploaded false`); every page family `unchanged`; `event stamps
+  read` `changed 0`.
+- **Read back from the storage:** `state.json` `finished_at` 04:50:15, `trade_flow_through` `2026-12-23`, `xsection`
+  480 entries with `tradeflow`, the seven page indexes as before (31, 23, 2, 33, 3, 12, 3), no `pages_pending`; BBRI's
+  manifest names `trade_flow` 2023 to 2026; BBRI's 2026 file (its sha256 the key's): 236 rows, value sum
+  191,980,261,892,000 and the row of 23 December equal to the table (pgweb).
+- **What the sites see:** the beta, the admin only: the five Trade Flow indicators have their data in the Terminal, the
+  Screener and the Backtest. Not opened in a browser by this session. The Screener, pattern and Broker P&L workers logged
+  nothing in the three minutes after (asleep: they refresh when a request wakes them). The live site: nothing.
+- **Rollback:** redeploy `21860291` (the tree with ERRORS M1118, without the trade flow step); the published trade flow
+  files are read by nothing older.
+
+## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-api `1ab338ce` and backtest-worker `c29ce1af` uploaded from `aa4aa389b` (the app trees of `main` `4d7a725b8`)
+
+- **The user's go (2026-12-25):** "Upload keduanya", to "Boleh saya upload terminal-api dan Backtest worker sekarang?" (UD639),
+  asked with what each carries, that neither writes to the storage, the live site's own terminal-api untouched, and the
+  rollback deployments.
+- **Sync (04:28 UTC):** `origin/main` `4d7a725b8`, contained in the session branch (`aa4aa389b`: records after it; `apps/` equal
+  to `main`'s, compared). Before: terminal-api **`42922400`** SUCCESS (2026-12-24 12:17 UTC); backtest-worker
+  **`9745d705`** SLEEPING since 03:42 UTC (2026-12-19; asleep, so no run in it; `edge_bff.backtest_jobs` cannot be read
+  by the pgweb role). Nothing WAITING or BUILDING. 11:29 WIB.
+- **How:** clean `git archive aa4aa389b` trees in the scratchpad: `apps/terminal-api` (tree `625c23feb`), and for the worker the
+  paths its Dockerfile copies with the Dockerfile at its path and at the root (107 files); `railway up <dir>
+  --path-as-root -p <project> -e <dev> -s <service id> --detach` (`RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI.
+- **Result:** **terminal-api `1ab338ce`** SUCCESS 04:29:34 UTC (the dataset `trade_flow` in `/bundle`, `trade_flow_through`
+  on `/state`; the worker's first bundle call 11 s later answered, 466 ms). **backtest-worker `c29ce1af`** SUCCESS 04:29:45
+  UTC; its start line `engine_version="e26176ffabbae9bb"` `registry_version="446bde919c9ff12f"`, the values the tripwire
+  approves on this commit; `flow_enabled` true. It carries the missing import of ERRORS M1125.
+- **What the sites see:** nothing new yet: no trade flow file is published, so the five indicators still say they have no
+  trade flow data (the beta, the admin only). The live site reads its own terminal-api (`live`) and holds the five as lab.
+- **Still to deploy:** terminal-publisher from `main` and one daily run (its trade flow step publishes every stock's years
+  on a daily run by itself: no mode change is needed).
+- **Rollback:** redeploy `42922400` and `9745d705`.
+
+## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main`: the beta (`edge-bff`), screener-worker, pattern-worker and telegram-monitor on `4d7a725b8`
+
+- **The user's go (2026-12-25):** "Push ke main", to "Boleh saya push branch ini ke main sebagai langkah deploy pertama Trade Flow?"
+  (UD639; the order changed from the one first asked, on the reason given with the question: with other sessions
+  uploading from `main`, the uploads of terminal-api, the publisher and the Backtest worker come after the push so
+  that none of them can be replaced by an older tree). The question named edge-bff, screener-worker and telegram-monitor;
+  the watch paths also reach **pattern-worker** (it shares `screener-worker/src`, the two cores, `terminal/src/calc` and
+  `lab`, `flowRegistry.json`, `backtest-worker/src/terminal.ts`), found before the push and asked again: "Ya, push ke
+  main".
+- **What moved:** the five Trade Flow indicators FL58 to FL62 as lab items (the Terminal's Flow family "Trade Flow", the
+  Screener's and the Backtest's registries, the dataset `trade_flow` as lab), terminal-api's and the workers' code for the
+  dataset (uploaded separately), the publisher's trade flow step (uploaded separately), migration `20261224_100` (applied
+  the same day, DATABASE_CHANGELOG), the records. **Not in it:** PUBLISHER-SPEED-2 P1 to P4 (reverted on the branch
+  before the push, `33a738c48`, the user: "P1-P4 leave it dulu, sehingga ketika nanti push branch ini, itu jangan ter
+  push juga").
+- **Sync (04:14 UTC):** `origin/main` `e4ccb0a42`, contained in the session branch (merge `4d7a725b8`); the beta `/version`
+  `e4ccb0a42` (another session's push of 03:34 UTC, not in `deployed_commits.json`, recorded here), the live site
+  `6c739f7f`; nothing WAITING or BUILDING. 11:14 WIB: outside 07:00-08:45 and 19:00-20:20 WIB.
+- **Checks before, on the merged branch (by the author):** Terminal 2,253 passed, Backtest page 154, Screener page 2,094
+  (without the two 19-minute generator tests), alert worker 82, pattern worker 22, edge-bff's targeted 64 passed and 27
+  skipped, Backtest worker 329 of 330 and Screener worker 196 of 198 (the three heap tests, which fail on unchanged
+  `main` in this container: M463's and `tests/heap.test.ts` 2 and 3); the Screener registry's 14 sources current; the
+  Backtest tripwire OK.
+- **`main` `e4ccb0a42` → `4d7a725b8`** (fast-forward, 04:14:53 UTC), all on commit `4d7a725b8c8368fe2c0aab4a8dc916e36bfa89ac`:
+  **`edge-bff` (the beta) `09544334`** SUCCESS 04:15:43 (`/version` `4d7a725b8`); **screener-worker `50ea6272`** SUCCESS 04:16:21
+  (its refresh 70 s, `swap` at 04:17:09, `unusable` empty, no `tradeflow` file indexed yet); **pattern-worker
+  `494edd0d`** SUCCESS 04:15:47; **telegram-monitor `7e20be3c`** SUCCESS 04:15:24; every other service SKIPPED. No error
+  or warning line of the four in the three minutes after (edge-bff's start-up lines only).
+- **What the sites see:** the beta, the admin only: the five indicators in the Terminal's list, the Screener and the
+  Backtest catalog, each saying it has no trade flow data until terminal-api and the publisher carry the dataset. The
+  live site: nothing (`edge-bff-live` and `terminal-api-live` follow `live`, still `6c739f7f`; the five and the dataset
+  are lab).
+- **Still to deploy, each on its own go:** terminal-api (now `42922400`), the Backtest worker (now `9745d705`, asleep),
+  terminal-publisher with one run in mode `trade_flow` (now `e6d6b5de`, the tree with P1 to P4: the upload from `main`
+  replaces it).
+- **Rollback:** redeploy `edge-bff` to its deployment of `e4ccb0a42`, screener-worker, pattern-worker and telegram-monitor
+  to their previous ones (Railway's list), or revert the Trade Flow commits on `main`.
+- **CI of `4d7a725b8` (read 2026-12-25 05:00 UTC, at the end of the release):** 71 jobs green; **`screener-worker` red**, 197 of
+  198: the Screener guide's four line pointers into `edge-bff/app/screener.py`, stale since another session's `79978a4ab`
+  (already red on `main` at `e4ccb0a42`; ERRORS M1141, fixed on the branch, to reach `main` with the next push); `edge-bff
+  (2/2)` green at 05:03 UTC (its earlier run cancelled by the newer push).
+
 ## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1124, M1126); no run started
 
 - **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD644),
