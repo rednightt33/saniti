@@ -128,9 +128,7 @@ export function meaningParas(x: MeaningInput): string[] {
   /* the words every template may use */
   const base: Slots = {
     date, W, N, baseline:p.baseline, recent:p.recent, threshold:p.threshold, sd_len:p.sd_len,
-    /* ERRORS M1413 (C2-F5): a stock with days without a trade has no candle on them, so its last W candles may span months: said
-       with the first of them, only where they span much more than W sessions do (`from`) */
-    period:W === 1 ? `pada ${date}` : x.from ? `selama ${W} ${word} terakhir yang ada transaksinya (${x.day(x.from)} sampai ${date})` : `selama ${W} ${word} terakhir (sampai ${date})`, rank_when:W === 1 ? `${word} itu` : 'selama periode itu',
+    period:W === 1 ? `pada ${date}` : `selama ${W} ${word} terakhir (sampai ${date})`, rank_when:W === 1 ? `${word} itu` : 'selama periode itu',
     board:boardWords(p.boards), investor:investorWords(p), brokers:brokerWords(listP),
     anchor:x.anchor ? x.day(x.anchor) : undefined, last_date:x.lastDate ? x.day(x.lastDate) : undefined,
     start:x.start ? x.day(x.start) : undefined, end:x.end ? x.day(x.end) : undefined,
@@ -173,7 +171,7 @@ export function meaningParas(x: MeaningInput): string[] {
     dir:scope === 'all' ? (val >= 0 ? 'lebih terpusat di sedikit broker' : 'lebih tersebar ke banyak broker') : (val >= 0 ? 'lebih terpusat' : 'kurang terpusat') });
 
   /* a reading without a position (FL19): no cost to explain, the sentence says why */
-  if (x.noPos && M.nopos) { say('nopos'); return finish(out, word) }
+  if (x.noPos && M.nopos) { say('nopos'); return finish(out, word, x.from ? { from:x.day(x.from), to:date } : null) }
   const how = T.how ?? 'cohort', main = T.main ?? 'value';
   switch (how) {
     /* a Buy and a Sell line: one paragraph per line drawn (Side Both: Buy, then Sell), each with its own side's brokers */
@@ -262,10 +260,16 @@ export function meaningParas(x: MeaningInput): string[] {
       if (M.band && p.display === 'std') say('band');
     }
   }
-  return finish(out, word);
+  return finish(out, word, x.from ? { from:x.day(x.from), to:date } : null);
 }
 /* on a weekly or monthly chart a candle is a week or a month: the words follow it (the dialog's labels do the same) */
-const finish = (out: string[], word: string) => word === 'hari' ? out : out.map(h => h.replace(/\b(hari|sesi)\b/g, word));
+/* ERRORS M1413 (C2-F5): a stock with days without a trade has no candle on them, so its last W candles may span months. Every
+   sentence that counts "the last W days to <date>", whatever its template, then says so with the first of them (`thin`: only
+   where they span much more than W sessions do) */
+const finish = (out: string[], word: string, thin: { from: string; to: string } | null = null) => {
+  const w = word === 'hari' ? out : out.map(h => h.replace(/\b(hari|sesi)\b/g, word));
+  return !thin ? w : w.map(h => h.replace(/(\d+ (?:hari|sesi) terakhir) (?:\(sampai ([^)]*)\)|sampai (\d{1,2} \w{3} \d{4}))/g, (all, n, a, b) => (a ?? b) === thin.to ? `${n} yang ada transaksinya (${thin.from} sampai ${thin.to})` : all));
+};
 /** the template of the broker scope chosen, or the first one the indicator has */
 function key(scope: string, M: Record<string, string>): string {
   return M[scope] ? scope : M.all ? 'all' : M.topn ? 'topn' : Object.keys(M)[0];

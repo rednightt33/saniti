@@ -27,7 +27,7 @@ const CLS = { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-
    (CalcMeta.broker.trade) and to the Terminal's formula as its context field, so FL58-FL62 are in every test below */
 const TRADE = tradeRows(A, 41);
 const tradeDays = (rows: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }[]) => {
-  const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]);
+  const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k] ?? NaN);   // a missing count is NaN, as datafile.ts tradeFlowDays reads it (a null here became 0)
   return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') };
 };
 
