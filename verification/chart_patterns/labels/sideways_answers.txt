@@ -38,3 +38,4 @@ SE7 f01=F f02=F f03=F f04=F f05=F f06=F f07=F f08=R f09=R f10=Y f11=F f12=Y f13=
 
 # Gallery SM3 (CP224, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
 SM3 q01=Y q02=F q03=Y q04=Y q05=F q06=Y q07=Y q08=Y q09=Y q10=Y q11=Y q12=Y q13=L q14=Y q15=F q16=Y q17=Y q18=F q19=Y q20=F q21=M q22=Y q23=Y q24=Y
+"[sketch: one leg from the lower horizontal line to the upper one, marked 1] yg di liat coba ke tinggi jaraj horizontal atas dan bawah + berapa banyak candlenya. Ini lebih untuk menentukan keakurasian apakah sebuah pattern it's indeed sideways, dan kalau sideways dia lower time frame atau main time frame. Coba lakukan lagi pengecekan dengan mata kamu. Kasih saya HTML. Dari situ kita ambil distribusinya. Menggunakan distribusi tersebut untuk fine tune mesin yang ada di branch sebelum melakukan uji-uji lainnya."

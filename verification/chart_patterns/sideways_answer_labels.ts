@@ -26,7 +26,7 @@ export function answered() {
       out.push({ id: k.id, gallery: 'S' + tag, answer, sure: m.sure, set: w.set, ticker: w.ticker, s, a, t: a + k.bars, dir: k.dir }) }
   }
   /* the galleries of the engine's own boxes (sideways_gallery.ts): the key names the box */
-  for(const tag of ['SM1', 'SM2']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
+  for(const tag of ['SM1', 'SM2', 'SM3']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
     if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
     out.push({ id: k.id, gallery: tag, answer, sure: 'E', set: k.set, ticker: k.ticker, s, a: s.T.indexOf(k.start), t: s.T.indexOf(k.breakout), dir: k.dir }) }
   return out;

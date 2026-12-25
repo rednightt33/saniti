@@ -4,7 +4,7 @@ export interface PageItem { id: string; tf: string; /** bars of the box */ n: nu
 /** the answers. F since gallery SE2: on SE1 the user typed "lower TF" under nine accepted boxes */
 export const BUTTONS: [string, string][] = [['Y', 'Benar, kotaknya pas'], ['F', 'Benar, tapi Lower TF'], ['A', 'Sideways, tapi kotak mulai terlalu awal'], ['L', 'Sideways, tapi garisnya kurang pas'], ['M', 'Bukan sideways: miring atau melengkung'], ['C', 'Ini Continuation'], ['N', 'Bukan sideways, alasan lain'], ['R', 'Ragu']];
 export const TF: Record<string, string> = { '1d': 'harian', '4h': '4 jam', '1h': '1 jam' };
-export function page(tag: string, title: string, intro: string, items: PageItem[], buttons = BUTTONS): string {
+export function page(tag: string, title: string, intro: string, items: PageItem[], buttons = BUTTONS, tail = ''): string {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri Sideways (${tag})</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#5f5f5f;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
@@ -17,7 +17,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;pad
 <div class="ans">${buttons.map(([v, t], n) => `<button data-v="${v}" class="b">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" aria-label="Catatan" placeholder="Catatan (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
 <div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
-<div class="card" id="fin" style="margin-top:14px"><b id="ft"></b><textarea id="ta" readonly aria-label="Jawaban"></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#5f5f5f"></span></div></div>
+<div class="card" id="fin" style="margin-top:14px"><b id="ft"></b><textarea id="ta" readonly aria-label="Jawaban"></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#5f5f5f"></span></div></div>${tail}
 <script>const ITEMS=${JSON.stringify(items)},KEY='cp-sw-${tag}',TAG='${tag}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.b')];
 try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
 function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}

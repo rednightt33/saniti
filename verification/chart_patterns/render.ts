@@ -18,6 +18,8 @@ export interface RenderOptions { lines: boolean; hideAfter: number; before?: num
   linesTo?: number;
   /** points to mark (orange rings), e.g. the bars a box's lines count as touches (CP122); only those shown are drawn */
   marks?: { index: number; price: number }[];
+  /** the bars from each anchor to the next, written at the middle of the line that joins them (CP226: a sideways box's legs) */
+  counts?: boolean;
   /** a zigzag to draw (CP124: a box's double or triple): a thin orange line through the points, orange rings on the alike
       points, grey ones on the troughs or highs between */
   zigzag?: { index: number; price: number; alike: boolean }[] }
@@ -56,6 +58,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     }
     if(!p.lines.some(l => l.role === 'pole') && anchorsShown)                // a reversal's shape: its anchors joined in time order
       g += `<polyline points="${p.anchors.map(a => f(X(a.index)) + ',' + f(Y(a.price))).join(' ')}" fill="none" stroke="#0070f3" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+    if(o.counts) p.anchors.slice(1).forEach((b, j) => { const a = p.anchors[j]; g += `<text x="${f((X(a.index) + X(b.index)) / 2 + 5)}" y="${f((Y(a.price) + Y(b.price)) / 2 + 4)}" font-family="Inter,Arial" font-size="13" font-weight="700" fill="#d9480f" stroke="#fff" stroke-width="3" paint-order="stroke">${b.index - a.index}</text>` });
     for(const a of p.anchors) if(a.index >= 0 && a.index <= last)
       g += `<circle cx="${f(X(a.index))}" cy="${f(Y(a.price))}" r="3.4" fill="${a.provisional ? '#fff' : '#0070f3'}" stroke="#0070f3" stroke-width="1.4"/>`;
     if(p.times.confirmed !== null && p.times.confirmed <= last){
