@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-CHART-PATTERNS CP215: a faster pattern engine, no Lower TF under one hour, stored scans of an old engine; the beta (`edge-bff`) and pattern-worker on `a6609b0d`
+
+- **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy ketiga perbaikan ini ke beta dan pattern-worker sekarang?", asked with the measured times, the rule on Lower TF, the services, the live site and what the first Screen does.
+- **What moved:** the engine in a little over half the time with the same patterns (CP213, ERRORS M1339); no pattern marked Lower TF on bars under one hour (CP214); edge-bff knows the engine of its own build (CP212, ERRORS M1338: `catalog/chart_patterns.json`).
+- **Sync (16:03 UTC, right before the push):** `origin/main` `2d07745a3` (another session's test fix and records, on the beta since 15:25 UTC as `b1b4b9d6`), contained; nothing WAITING or BUILDING.
+- **`main` `2d07745a3` → `a6609b0d`** (fast-forward, 16:03 UTC): **`edge-bff` (the beta) `e77c55f3`** SUCCESS (`/version` `a6609b0d` at 16:04 UTC, `/ready` 200); **pattern-worker `1ff3ad84`** SUCCESS (start 16:04:01 UTC with engine `cp-4b4366a9aad7d179`, the identity edge-bff's build names). screener-worker and market-ai-orc SKIPPED.
+- **Rollback:** redeploy `edge-bff` `b1b4b9d6` and pattern-worker `249fad7f`.
+- **What the live site sees:** nothing: its code stays `6c739f7f`; Pattern Scan and I68 are lab.
+- **Not read yet:** a scan by this engine (none asked by 16:05 UTC): its time, and that 15m lists no Lower TF row of real stocks.
+- **Checks before, on the merged tree:** the engine's suite 144, the pattern-worker 22, Pattern Scan's server tests 37, page tests 85 and look check 50 steps, the Terminal's chart-pattern tests, the tripwire; the patterns equal to the last figure against `de61b005` on bars of one hour and longer.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the other workers.
+
 ## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
 
 - **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy mesin pola ini ke main (beta, pattern-worker, dan screener-worker) sekarang?", asked with what moves, the counts before and after, the checks, the three services, the live site and the rollback.

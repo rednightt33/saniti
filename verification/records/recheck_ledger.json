@@ -55573,7 +55573,7 @@
     "3d4f1cc2b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
    "status": "to_check",
    "open_row": "",
@@ -55654,7 +55654,7 @@
     "34eb05229"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/edge-bff/tests/test_pattern_scan.py (37, five new) on a local PostgreSQL; the generated-file test.",
    "status": "waiting",
    "open_row": "",
@@ -55681,7 +55681,7 @@
     "76b324f8e"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
    "status": "waiting",
    "open_row": "",
