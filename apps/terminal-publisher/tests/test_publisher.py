@@ -322,7 +322,7 @@ class FakeConn:
             for e in self.events:
                 out.setdefault(e[0], []).append(e)
             # the content digest: of every column of the ticker's rows (EXEC-EVENTS-STAMP)
-            return [(t, len(v), max(x[1] for x in v), hashlib.md5(repr(sorted(map(repr, v))).encode()).hexdigest())
+            return [(t, len(v), max(x[1] for x in v), 'ing', hashlib.md5(repr(sorted(map(repr, v))).encode()).hexdigest())
                     for t, v in out.items()]
         if 'max(ingestion_time)' in sql and 'idx_event_annotation' in sql:
             return [('2026-10-25 17:04:28+00',)]
@@ -607,28 +607,6 @@ def test_an_event_row_whose_content_changes_republishes_its_ticker_only():
     assert 'content=' in pub.Publisher(conn, bucket, today=TODAY).changed_events({'BBCA': 'stock'})[0][3]
 
 
-def test_an_events_stamp_does_not_read_the_load_time_and_an_older_stamp_with_it_still_matches():
-    # PUBLISHER-SPEED-2 P3 (ERRORS M1122): every Stockbit round writes the event table whole, so the load time of every
-    # ticker moves with unchanged rows. The stamp is the count, the newest date and the content digest; a stamp written
-    # before the change (with ';ing=<time>') is compared without that part, so nothing is published again for it
-    _, conn, bucket = run('backfill')
-    assert 'max(ingestion_time)' not in pub.EVENT_STAMPS_SQL
-    kind = {'BBCA': 'stock', 'BBRI': 'stock'}
-    m = bucket.get_json('manifest/BBCA.json')
-    stamp = m['datasets']['events']['files']['all']['stamp']
-    assert ';ing=' not in stamp and 'content=' in stamp
-    head, sep, tail = stamp.partition(';content=')
-    m['datasets']['events']['files']['all']['stamp'] = f'{head};ing=2026-12-24 06:00:01.5+00{sep}{tail}'
-    bucket.put('manifest/BBCA.json', json.dumps(m).encode(), 'application/json')
-    p2 = pub.Publisher(conn, bucket, today=TODAY)
-    assert p2.changed_events(kind) == []
-    # a changed row of that ticker is still found, and its new stamp has no load time
-    i = next(k for k, e in enumerate(conn.events) if e[0] == 'BBCA')
-    e = list(conn.events[i]); e[-1] = (e[-1] if isinstance(e[-1], (int, float)) else 0) + 1; conn.events[i] = tuple(e)
-    out = pub.Publisher(conn, bucket, today=TODAY).changed_events(kind)
-    assert [t for _, t, _, _ in out] == ['BBCA'] and ';ing=' not in out[0][3]
-
-
 def test_broker_is_published_from_its_first_stored_year():
     conn = FakeConn(PRICES, BROKERS + [('BBCA', '2016-01-04', 'AK', 'Foreign', 'Regular', 1.0, 0.0, 0.01, 0.0, False, 1, 0)],
                     UNIVERSE)
@@ -834,69 +812,6 @@ def test_a_pack_that_differs_from_the_table_is_republished_from_the_slice():
     assert (sha == hashlib.sha256(bucket.objects[key_of(bucket, 'BBCA', 'pack', 'price')]).hexdigest()
             == doc['tickers'][0]['pack_sha256'])
     assert doc['o'][0] == 99.0 and pub.verify(conn, bucket) == 0
-
-
-def price_reads(conn, since=0):
-    return sum(1 for sql, _ in conn.calls[since:] if sql == pub.XSECTION_PRICE_SQL)
-
-
-def test_a_daily_run_keeps_the_price_file_while_the_price_stamps_are_the_ones_it_was_built_from():
-    # PUBLISHER-SPEED-2 P2: the file was read and encoded whole on every daily run (55 to 73 s on dev) with the same
-    # bytes. It is kept while the digest of the price stamps equals the one state.json holds for the indexed file
-    _, conn, bucket = run('backfill')
-    assert bucket.get_json('state.json')['price_xsection_stamp'] is None      # backfill reads no stamps: the next daily builds
-    n = len(conn.calls)
-    p = pub.Publisher(conn, bucket, today=TODAY); p.run('daily', sweep=False)
-    first = bucket.get_json('state.json')
-    assert price_reads(conn, n) == 1 and first['price_xsection_stamp'] == p.price_stamp and len(p.price_stamp) == 16
-    n = len(conn.calls)
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)         # nothing new: not read again
-    kept = bucket.get_json('state.json')
-    assert price_reads(conn, n) == 0 and kept['xsection']['price'] == first['xsection']['price']
-    assert kept['price_xsection_stamp'] == first['price_xsection_stamp']
-    # a mode that does not build the file keeps the value
-    pub.Publisher(conn, bucket, today=TODAY).run('logos')
-    assert bucket.get_json('state.json')['price_xsection_stamp'] == first['price_xsection_stamp']
-    # a changed candle moves its year's stamp: the file is built, with the new close
-    i = next(k for k, r in enumerate(conn.prices) if r[0] == 'BBCA')
-    conn.prices[i] = (*conn.prices[i][:5], conn.prices[i][5] + 1, *conn.prices[i][6:])
-    n = len(conn.calls)
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
-    moved = bucket.get_json('state.json')
-    assert price_reads(conn, n) == 1 and moved['xsection']['price']['sha256'] != first['xsection']['price']['sha256']
-    assert moved['price_xsection_stamp'] != first['price_xsection_stamp']
-    assert pub.verify(conn, bucket) == 0
-
-
-def test_the_price_file_is_built_by_the_run_with_the_full_cleanup_and_when_its_object_is_gone():
-    _, conn, bucket = run('backfill')
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
-    entry = bucket.get_json('state.json')['xsection']['price']
-    # the daily run with the full cleanup (07:30 WIB) checks every pack against the table: it always reads
-    n = len(conn.calls)
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=True)
-    assert price_reads(conn, n) == 1 and bucket.get_json('state.json')['xsection']['price'] == entry
-    # an indexed object the bucket lost is built and put again
-    del bucket.objects[entry['key'][len('v1/'):]]
-    n = len(conn.calls)
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
-    assert price_reads(conn, n) == 1 and entry['key'][len('v1/'):] in bucket.objects
-
-
-def test_a_failed_price_file_loses_its_stamp_so_the_next_daily_run_builds_it(monkeypatch):
-    _, conn, bucket = run('backfill')
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
-    i = next(k for k, r in enumerate(conn.prices) if r[0] == 'BBCA')
-    conn.prices[i] = (*conn.prices[i][:5], conn.prices[i][5] + 1, *conn.prices[i][6:])
-    def broken(self, kind, touched, previous=None, present=None):
-        raise RuntimeError('boom')
-    with monkeypatch.context() as m:
-        m.setattr(pub.Publisher, 'xsection_price', broken)
-        p = pub.Publisher(conn, bucket, today=TODAY); p.run('daily', sweep=False)
-    assert p.xsection_failed == ['price'] and bucket.get_json('state.json')['price_xsection_stamp'] is None
-    n = len(conn.calls)
-    pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
-    assert price_reads(conn, n) == 1 and bucket.get_json('state.json')['price_xsection_stamp']
 
 
 def test_the_xsection_files_are_written_before_the_state_json_that_indexes_them():
@@ -1530,7 +1445,7 @@ def test_the_refs_index_is_written_after_its_objects_and_before_state_json():
         put(key, body, ctype)
     bucket.put = checked
     at(bucket, conn, 'backfill', 0)
-    assert len(seen) == 2 and seen[0] == seen[1]          # PUBLISHER-SPEED-2 P4: the data's publication, then the pages'
+    assert len(seen) == 1
     assert bucket.puts[-1] == 'state.json'
     for e in refs(bucket).values():
         key = e['key'][len(pub.PREFIX) + 1:]
@@ -1541,7 +1456,7 @@ def test_the_refs_index_is_written_after_its_objects_and_before_state_json():
     at(bucket, conn, 'daily', 2)                                           # a later run: the new object first
     new = ref_puts(bucket, n)
     assert [k.split('.')[0] for k in new] == ['ref/tickers', 'ref/logos'] and bucket.puts[-1] == 'state.json'
-    assert refs(bucket)['tickers']['key'] == f'v1/{new[0]}' and len(seen) == 4
+    assert refs(bucket)['tickers']['key'] == f'v1/{new[0]}' and len(seen) == 2
 
 
 @pytest.mark.parametrize('mode,args,logos', [('backfill', (), False), ('daily', (), True), ('logos', (), True),
@@ -1982,22 +1897,6 @@ def test_a_run_belongs_to_its_listed_run_time_and_a_manual_run_to_its_start():
     assert pub.run_slot(times, utc(29, 15, 2)) == (dt.datetime(2026, 10, 29, 22, 2, tzinfo=pub.WIB), True)
     assert pub.last_run_time(times, utc(29, 0, 0)) == dt.datetime(2026, 10, 28, 19, 0, tzinfo=pub.WIB)   # 07:00 WIB
     assert pub.last_run_time(times, utc(29, 1, 0)) == dt.datetime(2026, 10, 29, 7, 30, tzinfo=pub.WIB)   # 08:00 WIB
-
-
-def test_a_check_tick_reports_a_run_that_published_its_data_and_never_built_its_pages(alerts):
-    # PUBLISHER-SPEED-2 P4: a run killed between its two publications reports nothing itself; its state.json is newer
-    # than the run time and still names the pages to come, so the check tick reports it
-    times = pub.run_times('07:30,19:00')
-    bucket = FakeBucket()
-    check = dt.datetime(2026, 10, 29, 12, 30, tzinfo=dt.timezone.utc)                       # 19:30 WIB
-    put = lambda **kw: bucket.put('state.json', json.dumps({'finished_at': '2026-10-29T12:05:00+00:00', **kw}).encode(),
-                                  'application/json')
-    put(pages_pending=['radar', 'overview'])
-    pub.check_publication(times, check, bucket)
-    assert [a['details']['status'] for a in alerts] == ['missing']
-    put()
-    pub.check_publication(times, check, bucket)
-    assert len(alerts) == 1
 
 
 def test_a_check_tick_reports_a_missing_publication_once_per_run_time(alerts):

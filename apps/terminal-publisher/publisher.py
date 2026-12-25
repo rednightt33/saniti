@@ -98,19 +98,6 @@ Speed (EXEC-PUBLISHER-SPEED, ERRORS M301): the bucket is in `sin` and the publis
 request takes about 0.55 s, so the manifests are read and every object is put by TERMINAL_BUCKET_THREADS threads
 (Uploads), with a barrier (Uploads.wait) before the manifests and before state.json. Database statements stay on one
 connection, in order.
-PUBLISHER-SPEED-2 (the user 2026-12-25, "Tambah P4 juga"; measured on dev 21 to 24 December: a run with nothing new took
-8 to 11 minutes, the run after a Stockbit round 25.7): a step skips its work when a cheap stamp says its source did not
-change, and the data is published before the pages.
-  P1  intraday: a change record already published for its series (the manifest's intraday entry `changed_at`) is not
-      planned again (ERRORS M1064); an intraday-{tf} file is rebuilt when a per-ticker file of its timeframe was
-      written or its stamp moved, not when a series was only planned.
-  P2  the `price` cross-sectional file is kept by a daily run whose price stamps are the ones it was built from
-      (state.json `price_xsection_stamp`, publisher-private); the run with the full cleanup (07:30 WIB) always builds it.
-  P3  the events stamp reads the count, the newest date and the content digest, not the load time (ERRORS M1122).
-  P4  two publications in a run that builds pages (_run, put_state): state.json after the manifests and the reference
-      files, with every page as the last publication left it and `pages_pending` (publisher-private) naming the ones
-      to come; then the pages; then state.json again, with a new finished_at when a page's index changed, else the
-      first one's. A run that stops in between has published its data; check_publication reports it as missing.
 Price and broker are published from their first stored year (broker: T8, user 2026-10-26).
 
 Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M250):
@@ -145,9 +132,7 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    period (a month or a year, intraday_period) and one archive of every bar before it. On
                                    an ordinary day only the current period is written again. Listed in the manifest's
                                    `intraday` {tf: {files: {archive, current}, first, last, rows, bars_per_year,
-                                   timezone, utc_offset_seconds, period, current, changed_at}} (changed_at: the
-                                   intraday_publish_change record the series is published for, P1; terminal-api does
-                                   not serve it)
+                                   timezone, utc_offset_seconds, period, current}}
   yield/{bond}/{year}.<sha>.json.gz, price/{bond}/{year}.<sha>.json.gz, pack/{bond}/yield|price.<sha>.json.gz
                                    EXEC-FI-TERMINAL (user 2026-11-01): a government bond's yield and price rows of
                                    Price_Fixed_Income, columns d,o,h,l,c,v (v null), each on its own dates; its manifest
@@ -194,9 +179,9 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    `leaderboard_carry` holds the basis rows read per events file and the stamp's main part
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
-Data files are written before the manifest that names them, and the xsection, page and content-keyed reference files
-before the state.json that indexes them (either of a run's two, P4), so a reader never sees a manifest or an index
-pointing at a file that is not there yet. A changed data file, pack, xsection or content-keyed reference file is a new object (its key carries its sha256)
+Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
+the state.json that indexes them, so a reader never sees a manifest or an index pointing at a file that is not there
+yet. A changed data file, pack, xsection or content-keyed reference file is a new object (its key carries its sha256)
 and an object is never written again with other bytes, so the bytes a manifest or index that terminal-api still serves
 names stay readable during a run (ERRORS M250, user 2026-10-27; content_key, store). Files written before content keys
 keep their fixed key until their bytes change. After its state.json a run waits until no reader can still use the
@@ -288,19 +273,12 @@ EVENTS_FORMAT = 5
 # a new row, date or load time (an edit made outside the Stockbit round's full refresh) republishes its ticker's file and
 # measures its basis again; the load metadata (ingestion_time, source_fetched_at) is left out of the digest. Measured on
 # dev 2026-11-26: 124,380 rows, 1.26 s (the stamp without it 0.10 s)
-# PUBLISHER-SPEED-2 P3 (the user 2026-12-25, ERRORS M1122): the stamp no longer reads the load time. Every Stockbit round
-# deletes the event table and writes it whole (refresh_idx_event_annotation), so max(ingestion_time) moved for every
-# ticker and every events file was planned, read and measured again after each round, with the same bytes. The count,
-# the newest date and the digest cover every published column and every column the broker basis reads.
-EVENT_STAMPS_SQL = ('SELECT ticker, count(*), max(annotation_date)::text, '
+EVENT_STAMPS_SQL = ('SELECT ticker, count(*), max(annotation_date)::text, max(ingestion_time)::text, '
                     "md5(string_agg(md5(ROW(event_key, annotation_date, annotation_date_role, event_family, event_type, "
                     'action, holder_name, holder_role, broker_code, instrument_code, shares_change, pct_after, pct_change, '
                     'pct_quality_flag, price, is_estimated_price, value_idr, data_origin, cum_date, ex_date, ratio_old, '
                     "ratio_new, amount_per_share, currency, source_payload)::text), '' ORDER BY event_key)) "
                     'FROM public.idx_event_annotation GROUP BY ticker')
-# the load-time part of an events stamp written before P3 (';ing=<time>'): left out when that stamp is compared, so the
-# first run after the change republishes nothing for it
-EVENT_STAMP_LOAD_TIME = re.compile(r';ing=[^;]*')
 
 # EXEC-BACKTEST-REVAMP P9 (option A; user 2026-11-16 "A dulu", then "opsi A"; ERRORS M450, M458 item 2): the broker
 # basis of each price-affecting corporate action, in the events file as a block of its own (`basis`; the Terminal reads
@@ -635,12 +613,6 @@ DB_NOW_SQL = 'SELECT statement_timestamp()'
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
 # a change record is read again for this long after the last run saw it (a loader statement that committed after the
 # publisher read the table carries an earlier changed_at); republishing unchanged bars uploads nothing (content keys)
-# PUBLISHER-SPEED-2 P1 (the user 2026-12-25, ERRORS M1064): the mark state.json keeps is the newest changed_at read, so
-# the records of the last load stay inside this overlap until the next load, and every run planned all of them again
-# (3,424 series, 4 to 5.5 minutes, nothing written). Each series now keeps in its ticker's manifest the changed_at it was
-# published for (`changed_at` of the manifest's intraday entry), and a record not newer than that is dropped while
-# planning, without a statement. A record committed late carries a changed_at newer than the one its series holds (the
-# table has one row per series, each write sets statement_timestamp()), so the overlap still finds it.
 INTRADAY_CHANGE_OVERLAP = dt.timedelta(hours=6)
 # the loader keeps the earliest changed bar for PUBLISH_MERGE_DAYS (14, intraday_update.py); a daily run whose last
 # intraday run is older than this republishes every series instead of trusting the record
@@ -1931,10 +1903,6 @@ class Publisher:
         self.trade_flow_failed = []                         # EXEC-TRADE-FLOW-IND: ['trade_flow'] when its step failed
         self.trade_stamp, self.trade_unchanged = None, False   # the digest of the table's stamps; equal to the last run's
         self.trade_first_year = None                        # the first year of the trade flow table, once read
-        # PUBLISHER-SPEED-2 P2: the digest of the price stamps this run planned from (changed_prices; None in a mode
-        # that does not read them) and whether it equals the one the indexed `price` file was built from
-        self.price_stamp, self.price_unchanged = None, False
-        self.intraday_changes = {}                          # P1: (ticker, timeframe) -> its change record's changed_at
 
     def step(self, name):
         """Enter step `name`; the time since the previous step is booked on that one (the done line's phases)."""
@@ -2070,11 +2038,8 @@ class Publisher:
         """-> (series to publish [(ticker, timeframe, first changed bar or None for the whole series)], timeframes
         {tf: {bars_per_year, period}}, the change time this run publishes up to). backfill and intraday: every series
         (intraday: `only` tickers, which publishes nothing up to a time). daily: the series of intraday_publish_change
-        rows written since the last run saw one, read again for INTRADAY_CHANGE_OVERLAP, without the ones whose
-        manifest entry was already published for that record (intraday_published; P1); every series when the last
-        run is older than INTRADAY_FULL_AFTER_DAYS or never ran. Other modes: none. self.intraday_changes: the changed_at
-        of each series' record as read here (publish_intraday writes it into the manifest entry)."""
-        self.intraday_changes = {}
+        rows written since the last run saw one, read again for INTRADAY_CHANGE_OVERLAP; every series when the last
+        run is older than INTRADAY_FULL_AFTER_DAYS or never ran. Other modes: none."""
         previous = state.get('intraday_change_seen')
         previous = dt.datetime.fromisoformat(previous) if previous else None
         if mode not in ('daily', 'backfill', 'intraday'):
@@ -2093,43 +2058,25 @@ class Publisher:
             return [], {}, previous
         now = self.conn.execute(DB_NOW_SQL).fetchone()[0]
         full = mode in ('backfill', 'intraday') or previous is None or now - previous > dt.timedelta(days=INTRADAY_FULL_AFTER_DAYS)
-        published = 0
         if full:
-            rows = self.conn.execute(INTRADAY_CHANGES_SQL, (EPOCH,)).fetchall()      # every record: what each series is published for
             tickers = [t for t in (only or kind) if t in kind] if mode == 'intraday' else list(kind)
             todo = [(t, tf, None) for t in tickers for tf in timeframes]
             seen = previous if (mode == 'intraday' and only) else now
         else:
             rows = self.conn.execute(INTRADAY_CHANGES_SQL, (previous - INTRADAY_CHANGE_OVERLAP,)).fetchall()
-            read = sorted((t, tf, changed, at) for t, tf, changed, at in rows if t in kind and tf in timeframes)
-            todo = [(t, tf, changed) for t, tf, changed, at in read if not self.intraday_published(t, tf, at)]
-            published = len(read) - len(todo)
+            todo = sorted((t, tf, changed) for t, tf, changed, _ in rows if t in kind and tf in timeframes)
             seen = max([previous] + [at for *_, at in rows])
-        self.intraday_changes = {(t, tf): at for t, tf, _, at in rows}
-        log('planning', step='intraday', series=len(todo), already_published=published, full=full, timeframes=timeframes,
+        log('planning', step='intraday', series=len(todo), full=full, timeframes=timeframes,
             without_bars_per_year=unknown, seen_before=previous.isoformat() if previous else None)
         return todo, timeframes, seen
-
-    def intraday_published(self, ticker, tf, changed_at):
-        """True when the ticker's manifest entry of the timeframe was published for a change record at least as new as
-        `changed_at` (P1): its files hold that write already. An entry without the mark (published before P1), a mark
-        that cannot be read or a series without an entry is not."""
-        held = ((self.manifest(ticker).get('intraday') or {}).get(tf) or {}).get('changed_at')
-        try:
-            return bool(held) and dt.datetime.fromisoformat(held) >= changed_at
-        except (TypeError, ValueError):
-            return False
 
     def publish_intraday(self, ticker, tf, meta, changed_from):
         """One series: its current period file and, when needed, its archive (every bar before the current period):
         the whole series (changed_from None), a change before the current period, a new period, or no archive yet.
-        The entry's `changed_at` is the change record the series is published for (intraday_plan; an entry keeps the one
-        it has when the table holds no record of the series). -> True when the manifest's entry changed."""
+        -> True when the manifest's entry changed."""
         m = self.manifest(ticker)
         series = m.setdefault('intraday', {})
         was = json.dumps(series.get(tf), sort_keys=True)
-        at = getattr(self, 'intraday_changes', {}).get((ticker, tf))
-        mark = at.isoformat() if at is not None else (series.get(tf) or {}).get('changed_at')
         last = self.conn.execute(INTRADAY_LAST_SQL, (ticker, tf)).fetchone()[0]
         if last is None:
             gone = series.pop(tf, None) is not None
@@ -2168,25 +2115,17 @@ class Publisher:
             series[tf] = {'files': files, 'period': meta['period'], 'current': cur_id,
                           'bars_per_year': meta['bars_per_year'], 'timezone': str(self.market_tz),
                           'utc_offset_seconds': int(last.astimezone(self.market_tz).utcoffset().total_seconds()),
-                          'first': parts[0]['first'], 'last': parts[-1]['last'], 'rows': sum(p['rows'] for p in parts),
-                          **({'changed_at': mark} if mark else {})}
+                          'first': parts[0]['first'], 'last': parts[-1]['last'], 'rows': sum(p['rows'] for p in parts)}
         if not series:
             m.pop('intraday', None)
         return json.dumps(series.get(tf), sort_keys=True) != was
 
     # ---- cross-sectional files (EXEC-SCREENER, P1 a, user 2026-10-28; report 6.5) ------------------------------------
-    def xsection_price(self, kind, touched, previous=None, present=None):
+    def xsection_price(self, kind, touched):
         """The `price` file from one statement. Each ticker's slice is encoded as its price pack and compared with the
         manifest's pack sha256: a pack that differs (the table changed after the pack was built this run, or an older
         pack the stamps missed) is republished from the slice, and the ticker's manifest is saved with the others, so
-        every slice equals its published pack. -> (document, rows, as_of, log fields).
-        PUBLISHER-SPEED-2 P2 (the user 2026-12-25): a daily run whose price stamps are the ones the indexed file was
-        built from (self.price_unchanged, _run) keeps that file while its object is still listed: the 1.5 M rows are
-        not read or encoded again (55 to 73 s). The run with the full cleanup (07:30 WIB) always builds it, so its
-        check of every pack against the table still runs once a day."""
-        e = (previous or {}).get('price')
-        if self.price_unchanged and e and (present is None or e['key'][len(PREFIX) + 1:] in present):
-            raise XsectionSkipped('unchanged since the last run')
+        every slice equals its published pack. -> (document, rows, as_of, log fields)."""
         lo, hi = f'{self.price_first_year}-01-01', f'{self.last_year}-12-31'
         # per ticker one list per column, and one object per distinct date and price (volumes are nearly all distinct):
         # 1.32 M local rows peaked at 355 MB this way, 597 MB as row tuples, with the same bytes. 0 is kept as read.
@@ -2292,7 +2231,7 @@ class Publisher:
         if intraday is not None:
             doc, rows, as_of, info = self.xsection_intraday(*intraday, kind)
         elif name == 'price':
-            doc, rows, as_of, info = self.xsection_price(kind, touched, previous, present)
+            doc, rows, as_of, info = self.xsection_price(kind, touched)
         elif name == 'mcap':
             doc, rows, as_of, info = self.xsection_mcap(kind)
         elif name == trade_flow.XSECTION:
@@ -2359,10 +2298,9 @@ class Publisher:
         checked_at: the loader rewrites them after every write of the timeframe's bars) and every ticker's newest daily
         session (DAILY_LAST_TRADED_SQL, which the `lagging` flags read). backfill and intraday rebuild every file
         (`all`); daily a file that has no entry (`new`), whose object the bucket's listing lacks (`missing`), whose
-        timeframe this run wrote a per-ticker file of (`changed`: `series` are the series whose files this run put or
-        removed, not the ones it only planned, P1; the per-ticker files and this file move together) or whose stamp
-        differs from state.json intraday_xsection_stamps (`stamp`). Equal data gives equal bytes, so a rebuild without a
-        change puts nothing."""
+        timeframe this run's intraday plan republishes series of (`changed`: intraday_publish_change rows since the last
+        run, or every series; the per-ticker files and this file move together) or whose stamp differs from state.json
+        intraday_xsection_stamps (`stamp`). Equal data gives equal bytes, so a rebuild without a change puts nothing."""
         quality = {tf: [n, at] for tf, n, at in self.conn.execute(INTRADAY_QUALITY_STAMP_SQL).fetchall()}
         daily_last = daily_last_traded(self.conn, kind)
         daily = hashlib.sha256(json.dumps([[t, kind[t], daily_last.get(t)] for t in sorted(kind)],
@@ -2576,7 +2514,8 @@ class Publisher:
         the next run may reuse (state.json `<family>_carry`). A failure keeps the previous index and logs the class
         only; the run goes on (the Terminal's publication does not depend on a page)."""
         mod, page = PAGES[family], self.pages[family]
-        self.carry_page(family, state, previous)
+        page.update(index=dict(previous), stamp=state.get(f'{family}_stamp'), failed=None,
+                    carry=state.get(f'{family}_carry'))
         if mode not in mod.MAINTAINED_BY:
             return
         started = time.monotonic()
@@ -2651,11 +2590,6 @@ class Publisher:
         log(family, built=True, files=len(index), written=len(files), kept=len(kept),
             mb=round(sum(e['bytes'] for e in index.values()) / 1e6, 2), seconds=round(time.monotonic() - started, 1),
             **extra)
-
-    def carry_page(self, family, state, previous):
-        """A page family as the last publication left it: its usable index entries, its stamp and what a run may reuse."""
-        self.pages[family].update(index=dict(previous), stamp=state.get(f'{family}_stamp'), failed=None,
-                                  carry=state.get(f'{family}_carry'))
 
     radar = property(lambda self: self.pages['radar']['index'])
     radar_stamp = property(lambda self: self.pages['radar']['stamp'])
@@ -2959,12 +2893,8 @@ class Publisher:
                 changed_series += 1
             if n % 500 == 0:
                 log('progress', step='intraday', done=n, of=len(series), written=self.written, mb=round(self.bytes / 1e6, 1))
-        # P1: the series whose files this run put or removed (self.changed), which is what rebuilds a timeframe's
-        # cross-sectional file; a series planned and found equal, or one that only took its change mark, does not
-        series_written = [x for x in series if ('intraday', x[0], x[1]) in self.changed]
         if series:
-            log('intraday', series=len(series), changed=changed_series, files_changed=len(series_written),
-                written=self.written, mb=round(self.bytes / 1e6, 1))
+            log('intraday', series=len(series), changed=changed_series, written=self.written, mb=round(self.bytes / 1e6, 1))
         # FUTURE_PLAN EDGE-ALGO-FLOW: after the broker files (the broker data is in), before the manifests that name them
         self.step('edge_algo')
         touched |= self.publish_edge_algo(mode, kind, todo, through, start_from, only)
@@ -2977,9 +2907,6 @@ class Publisher:
         self.step('xsection')
         self.xsection, self.xsection_failed = dict(previous), []
         rebuilt = [name for name, modes in XSECTION_REBUILT_BY.items() if mode in modes]
-        # P2: the `price` file is kept by a daily run without the full cleanup whose price stamps are the last build's
-        self.price_unchanged = (mode == 'daily' and not sweep and self.price_stamp is not None
-                                and state.get('price_xsection_stamp') == self.price_stamp)
         # a key the bucket holds is not put again; an indexed object the listing lacks (deleted by hand) is put again,
         # the same bytes. The cleanup runs after state.json, so no object this listing names is deleted during the run.
         # One listing serves the broker day files and the intraday files too (EXEC-SCREENER-FLOW-CANDLES P4,
@@ -2996,9 +2923,14 @@ class Publisher:
                 self.xsection_failed.append(name)
                 log('xsection_failed', name=name, error=type(e).__name__, kept=self.xsection.get(name, {}).get('key'))
         # EXEC-MULTI-TIMEFRAME F1: the intraday-{tf} files, one timeframe at a time (each about 1.3 M rows), put at once
-        self.publish_intraday_xsections(mode, kind, timeframes, series_written, state, previous, present, touched)
+        self.publish_intraday_xsections(mode, kind, timeframes, series, state, previous, present, touched)
         # EXEC-SCREENER-FLOW-CANDLES P4: the broker day files, put at once (a failed date keeps its entry), before state.json
         self.publish_broker_days(mode, kind, state, previous, present, sweep)
+        # EXEC-RADAR R5, EXEC-OVERVIEW: each page's files, put at once; a failure keeps its previous index (the rest is
+        # published)
+        for family in PAGES:
+            self.step(family)
+            self.publish_page(family, mode, state, previous_pages[family], universe)
         # barrier: every data file, pack and xsection file is in the bucket before a manifest names it
         self.uploads.wait()
         self.step('manifests')
@@ -3027,32 +2959,39 @@ class Publisher:
         self.refs = self.index_refs(previous_refs)
         # barrier: every manifest and content-keyed reference copy is in the bucket before state.json
         self.uploads.wait()
-        self.broker_behind = self.conn.execute(BEHIND_SQL, (through['broker'],)).fetchone()[0] if through['broker'] else None
-        # PUBLISHER-SPEED-2 P4 (the user 2026-12-25, "Tambah P4 juga"): two publications in a run. The data the
-        # Terminal, the Screener and the Backtest read (the per-ticker files, the cross-sectional files, the manifests,
-        # the reference files) is published here, before the pages are built: this state.json carries every page as
-        # the last publication left it, which is what a run whose pages were all carried forward has always written, and
-        # names the pages still to come (`pages_pending`, publisher-private: check_publication reads it). A mode that
-        # builds no page, or a page's own mode (nothing before its page changed), publishes once, as before.
-        pending = [f for f in PAGES if mode in PAGES[f].MAINTAINED_BY] if mode not in PAGES else []
-        if pending:
-            self.step('state')
-            for family in PAGES:
-                self.carry_page(family, state, previous_pages[family])
-            self.put_state(mode, state, through, pending=pending)
-            log('published', part='data', pages_pending=pending, seconds=round(time.monotonic() - started, 1),
-                files_written=self.written, tickers=len(touched), finished_at=self.finished_at)
-        # EXEC-RADAR R5, EXEC-OVERVIEW: each page's files, put at once; a failure keeps its previous index (the rest is
-        # published)
-        for family in PAGES:
-            self.step(family)
-            self.publish_page(family, mode, state, previous_pages[family], universe)
-        self.uploads.wait()
         self.step('state')
-        # the second publication: a new finished_at when a page's index changed (the readers act on finished_at), else
-        # the first one's, with `pages_pending` cleared and the pages' stamps and carries as this run left them
-        same = bool(pending) and all(self.pages[f]['index'] == previous_pages[f] for f in PAGES)
-        self.put_state(mode, state, through, finished_at=self.finished_at if same else None)
+        broker_through = through['broker'] if mode in ('backfill', 'daily') else state.get('broker_through')
+        # EXEC-IHSG-FLOW: the index broker table's date, apart from broker_through (the stocks' Feature 05 date that
+        # terminal-api /state and the backtest's catalog.flow.data_through read, CONTRACT.md); not served by terminal-api
+        broker_index_through = (through['broker_index'] if mode in ('backfill', 'daily', 'broker-range')
+                                else state.get('broker_index_through'))
+        self.broker_behind = self.conn.execute(BEHIND_SQL, (through['broker'],)).fetchone()[0] if through['broker'] else None
+        self.finished_at = dt.datetime.now(dt.timezone.utc).isoformat()
+        self.bucket.put('state.json', json.dumps({
+            'schema_version': SCHEMA_VERSION, 'price_through': through['price'], 'broker_through': broker_through,
+            'broker_index_through': broker_index_through,
+            # EXEC-TRADE-FLOW-IND: the trade flow table's newest date as this run read it (None before the table exists);
+            # a mode that does not maintain the files keeps the date of the run that last did
+            'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY else state.get('trade_flow_through')),
+            # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
+            # file failed or was not built by this run, so the next daily run builds it)
+            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
+                                 and trade_flow.XSECTION not in self.xsection_failed else state.get('trade_flow_stamp')),
+            'broker_behind_sessions': self.broker_behind,
+            'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
+            'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
+            'refs': self.refs,
+            # EXEC-RADAR R5, EXEC-OVERVIEW: each page's index (terminal-api serves it to the EDGE gateway only, never
+            # on /state), its stamp and what the next run may reuse (publisher-private)
+            **{k: v for f, page in self.pages.items()
+               for k, v in ((f, page['index']), (f'{f}_stamp', page['stamp']), (f'{f}_carry', page['carry']))},
+            'intraday_change_seen': self.intraday_seen.isoformat() if self.intraday_seen else state.get('intraday_change_seen'),
+            # EXEC-MULTI-TIMEFRAME F1: per published intraday-{tf} file its newest session with bars and the bars per
+            # year it carries (terminal-api /state serves it); its stamps are publisher-private
+            'intraday': self.intraday_state, 'intraday_xsection_stamps': self.intraday_stamps,
+            # EXEC-SCREENER-FLOW-CANDLES P4: publisher-private (terminal-api STATE_FIELDS does not serve them)
+            'broker_days_checked_at': self.broker_days_checked_at, 'broker_day_stamps': self.broker_day_stamps,
+            'finished_at': self.finished_at}).encode(), 'application/json')
         self.step('cleanup')
         log('done', mode=mode, files_planned=len(todo), files_written=self.written, mb=round(self.bytes / 1e6, 2),
             tickers=len(touched), fixed_income=len(fi_touched), seconds=round(time.monotonic() - started, 1),
@@ -3073,55 +3012,6 @@ class Publisher:
                 self.bounded(SWEEP_SECONDS, 'sweep', lambda: self.sweep(indexes, before))
             else:
                 log('gc_skipped', reason='no listing of the bucket before this run')
-
-    def put_state(self, mode, state, through, pending=(), finished_at=None):
-        """Write state.json, the publication: what terminal-api serves on /state (its STATE_FIELDS), each page's index
-        (served to the EDGE gateway only) and the publisher's own fields. `state`: the one the run started from (a
-        field this mode does not maintain keeps its value). `pending` (P4): the page families this run has yet to
-        build, in the first of its two publications. `finished_at`: an earlier publication's time to keep (the second
-        publication of a run whose pages did not change); a new one otherwise."""
-        broker_through = through['broker'] if mode in ('backfill', 'daily') else state.get('broker_through')
-        # EXEC-IHSG-FLOW: the index broker table's date, apart from broker_through (the stocks' Feature 05 date that
-        # terminal-api /state and the backtest's catalog.flow.data_through read, CONTRACT.md); not served by terminal-api
-        broker_index_through = (through['broker_index'] if mode in ('backfill', 'daily', 'broker-range')
-                                else state.get('broker_index_through'))
-        # P2: the stamps' digest the indexed `price` file was built from. A run that built it writes its own (None in a
-        # mode that reads no stamps, so the next daily run builds the file once); one that kept it, or a mode that does
-        # not build it, keeps the value; a failed build clears it
-        price_built = 'price' in self.xsection and any('price' == n for n, modes in XSECTION_REBUILT_BY.items() if mode in modes)
-        price_stamp = (None if 'price' in self.xsection_failed
-                       else state.get('price_xsection_stamp') if self.price_unchanged or not price_built
-                       else self.price_stamp)
-        self.finished_at = finished_at or dt.datetime.now(dt.timezone.utc).isoformat()
-        self.bucket.put('state.json', json.dumps({
-            'schema_version': SCHEMA_VERSION, 'price_through': through['price'], 'broker_through': broker_through,
-            'broker_index_through': broker_index_through,
-            # EXEC-TRADE-FLOW-IND: the trade flow table's newest date as this run read it (None before the table exists);
-            # a mode that does not maintain the files keeps the date of the run that last did
-            'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY else state.get('trade_flow_through')),
-            # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
-            # file failed or was not built by this run, so the next daily run builds it)
-            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
-                                 and trade_flow.XSECTION not in self.xsection_failed else state.get('trade_flow_stamp')),
-            'price_xsection_stamp': price_stamp,
-            'broker_behind_sessions': self.broker_behind,
-            'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
-            'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
-            'refs': self.refs,
-            # EXEC-RADAR R5, EXEC-OVERVIEW: each page's index (terminal-api serves it to the EDGE gateway only, never
-            # on /state), its stamp and what the next run may reuse (publisher-private)
-            **{k: v for f, page in self.pages.items()
-               for k, v in ((f, page['index']), (f'{f}_stamp', page['stamp']), (f'{f}_carry', page['carry']))},
-            'intraday_change_seen': self.intraday_seen.isoformat() if self.intraday_seen else state.get('intraday_change_seen'),
-            # EXEC-MULTI-TIMEFRAME F1: per published intraday-{tf} file its newest session with bars and the bars per
-            # year it carries (terminal-api /state serves it); its stamps are publisher-private
-            'intraday': self.intraday_state, 'intraday_xsection_stamps': self.intraday_stamps,
-            # EXEC-SCREENER-FLOW-CANDLES P4: publisher-private (terminal-api STATE_FIELDS does not serve them)
-            'broker_days_checked_at': self.broker_days_checked_at, 'broker_day_stamps': self.broker_day_stamps,
-            # P4, publisher-private: the page families a run has published its data without, until its second
-            # publication (absent once the run is complete)
-            **({'pages_pending': list(pending)} if pending else {}),
-            'finished_at': self.finished_at}).encode(), 'application/json')
 
     # ---- trade flow (EXEC-TRADE-FLOW-IND, trade_flow.py) -----------------------------------------------------------------
     def trade_flow_through(self):
@@ -3511,8 +3401,8 @@ class Publisher:
         return [rows[k] for k in sorted(rows)], carry
 
     def changed_events(self, kind, force=False, prices=(), only=None):
-        """Tickers whose event rows changed (count, last date, the digest of their content: EXEC-EVENTS-STAMP; not the
-        load time, PUBLISHER-SPEED-2 P3) or whose broker basis changed, or every
+        """Tickers whose event rows changed (count, last date, last ingestion, the digest of their content:
+        EXEC-EVENTS-STAMP) or whose broker basis changed, or every
         ticker with events (force); `only`: those tickers alone. The basis (P9) is measured again where its inputs may
         have changed: the ticker's events, a price year before the last one published this run (`prices`, a history
         reloaded after an action; the last year changes with every candle), an action within BASIS_RECENT_DAYS of the broker date (its sessions after the ex date are still
@@ -3522,12 +3412,12 @@ class Publisher:
         latest = dict(self.conn.execute(BASIS_TICKERS_SQL, (list(PRICE_ACTION_TYPES),)).fetchall())
         recent = ((dt.date.fromisoformat(self.basis_through) - dt.timedelta(days=BASIS_RECENT_DAYS)).isoformat()
                   if self.basis_through else None)
-        for ticker, count, last, content in self.conn.execute(EVENT_STAMPS_SQL).fetchall():
+        for ticker, count, last, ingested, content in self.conn.execute(EVENT_STAMPS_SQL).fetchall():
             if ticker not in kind or (only is not None and ticker not in only):
                 continue  # delisted tickers are not served by the terminal
-            base = f'format={EVENTS_FORMAT};rows={count};last={last};content={(content or "")[:16]}'
+            base = f'format={EVENTS_FORMAT};rows={count};last={last};ing={ingested};content={(content or "")[:16]}'
             current = self.manifest(ticker)['datasets'].get('events', {}).get('files', {}).get('all', {})
-            old = EVENT_STAMP_LOAD_TIME.sub('', current.get('stamp') or '')
+            old = current.get('stamp') or ''
             old_base, _, old_basis = old.partition(';basis=')
             stamp = base
             if ticker in latest:
@@ -3572,14 +3462,10 @@ class Publisher:
 
     def changed_prices(self, kind):
         """Price ticker-years whose source stamp (rows, last date, last ingestion, sum of closes) differs from the
-        manifest; a correction of an old candle changes the stamp of its year. self.price_stamp: the digest of every
-        stamp of the tickers the publication holds, with the window the `price` file covers (P2)."""
+        manifest; a correction of an old candle changes the stamp of its year."""
         out = []
         rows = self.conn.execute(PRICE_STAMPS_SQL, (f'{self.price_first_year}-01-01',)).fetchall()
         log('planning', step='price stamps read', ticker_years=len(rows))
-        self.price_stamp = hashlib.sha256(json.dumps(
-            [self.price_first_year, self.last_year, sorted([str(x) for x in r] for r in rows if r[0] in kind)],
-            separators=(',', ':')).encode()).hexdigest()[:16]
         for ticker, year, count, last, ingested, total in rows:
             if ticker not in kind:
                 continue
@@ -4134,20 +4020,15 @@ def check_publication(times, now=None, bucket=None):
     """ERRORS M303: on a tick that is not a run time, the publication of the last run time must be out: state.json
     finished_at at or after that run time. Otherwise the `missing` alert (once per run time: the same message id as a
     `failed` alert, so a run that reported its own failure is not reported again). A run still going when a tick
-    comes is reported as missing too: it has not published, and so is one whose state.json still names pages to come
-    (`pages_pending`, P4: its data is out, its pages are not). A bucket that cannot be read is logged only."""
+    comes is reported as missing too: it has not published. A bucket that cannot be read is logged only."""
     now = now or dt.datetime.now(dt.timezone.utc)
     slot = last_run_time(times, now)
     try:
-        state = (bucket or Bucket()).get_json('state.json') or {}
+        finished = ((bucket or Bucket()).get_json('state.json') or {}).get('finished_at')
     except Exception as e:  # noqa: BLE001 - the class only
         log('check_failed', error=type(e).__name__); return
-    finished, pending = state.get('finished_at'), state.get('pages_pending') or []
-    # P4: a run that published its data and has not built its pages yet has not finished (a run killed in between
-    # reports nothing itself)
-    published = bool(finished) and dt.datetime.fromisoformat(finished) >= slot and not pending
-    log('check', run_time=slot.strftime('%Y-%m-%d %H:%M WIB'), published=published, last_published=finished,
-        **({'pages_pending': pending} if pending else {}))
+    published = bool(finished) and dt.datetime.fromisoformat(finished) >= slot
+    log('check', run_time=slot.strftime('%Y-%m-%d %H:%M WIB'), published=published, last_published=finished)
     if not published:
         notify_publication('missing', slot, last_published=finished)
 
