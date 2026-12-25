@@ -50127,6 +50127,56 @@
     "d256837fc"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1144; CI run 51734200663, job 159930039010"
+  },
+  {
+   "key": "errors/M1145",
+   "finding_id": "",
+   "title": "A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s",
+   "errors": [
+    "M1145"
+   ],
+   "finding": "On the beta (ab3dc8c88), Pattern Scan opened a second time in a browser: /api/terminal/v1/reference/logos leaves with the click, is answered and never read, open until the shell's 20 s limit. Check: on the deployed fix, open a page twice in one browser (Pattern Scan, Watchlist, any page that keeps a file) and read the requests: no read sent with the click stays unanswered or unread after the page has rested; the page shows the same; the Terminal's opening on another ticker than the kept one leaves no /bundle open.",
+   "fix_note": "apps/edge-bff/shared/opening-ask.ts endUntaken (pageOver, keepReads, keepAsk)",
+   "author_test": "By its author only: tests/data/page_ahead.test.ts and opening_ask.test.ts (each new case fails before the fix); the Terminal's unit suite; 46 browser tests of the shell and the opening.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "068e9c543"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1145; PAGE_PERFORMANCE.md section 5"
+  },
+  {
+   "key": "errors/M1146",
+   "finding_id": "",
+   "title": "The ring over a starting page waited for the pictures the page draws (Corporate Actions under the ring until 1.15 s)",
+   "errors": [
+    "M1146"
+   ],
+   "finding": "On the beta (ab3dc8c88) with the reads sent with the click, Corporate Actions opened again stays under the shell's ring until 1.15 s (0.38 s before), though its rows are in the page at 0.67 s. Check: on the deployed fix, open each page in a new tab a second time on a slow line and read when the ring goes against when the rows are there: the ring is gone before the logos have loaded, no page shows unstyled or blank under it, and the Terminal's own start screen shows as before.",
+   "fix_note": "apps/edge-bff/shared/workspace-tabs.ts whenParsed",
+   "author_test": "By its author only: tests/test_page_ahead_browser.py::test_the_ring_over_a_page_does_not_wait_for_the_pictures_the_page_draws (times out before the fix); 46 browser tests of the shell and the opening.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "068e9c543"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1146; PAGE_PERFORMANCE.md section 5"
   }
  ]
 }
