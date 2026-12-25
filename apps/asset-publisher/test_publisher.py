@@ -56,6 +56,161 @@ class MemoryStore:
             yield k, len(body), hashlib.md5(body).hexdigest(), at
 
 
+# ---- the bucket: what is asked again (ERRORS M1155) ---------------------------------------------------------------------
+
+class Answer(Exception):
+    """A failed answer of the bucket, the shape botocore's ClientError has."""
+
+    def __init__(self, code, status):
+        super().__init__(code)
+        self.response = {'Error': {'Code': code, 'Message': 'x'}, **({} if status is None else {'ResponseMetadata': {'HTTPStatusCode': status}})}
+
+
+def family(name, *bases):
+    return type(name, bases or (Exception,), {})
+
+
+def test_every_code_the_stock_publisher_learned_is_asked_again_here_and_so_is_one_nobody_listed():
+    """The stock publisher's list is the record of what this bucket has answered in passing (ERRORS M263): each of its
+    codes, whatever status it comes with, is asked again, read from its source so a code added there is held here."""
+    learned = stock_publisher().BUCKET_TRANSIENT_CODES
+    assert 'RequestCanceled' in learned and len(learned) >= 8
+    for code in sorted(learned) + ['ACodeNobodyHasSeenYet', '']:
+        for status in (None, 400, 408, 409, 429, 499, 500, 502, 503, 504):
+            if code.isdigit() and status is None:
+                continue                                            # a status as the code: read below
+            assert P.transient(Answer(code, status)), (code, status)
+    assert P.transient(Answer('503', None)) and not P.transient(Answer('404', None)), 'a status given as the code'
+
+
+def test_an_answer_about_the_request_itself_is_final():
+    for code, status in (('NoSuchKey', 404), ('NoSuchBucket', 404), ('AccessDenied', 403), ('InvalidAccessKeyId', 403), ('SignatureDoesNotMatch', 403),
+                         ('PreconditionFailed', 412), ('InvalidRange', 416), ('MethodNotAllowed', 405), ('NotImplemented', 501),
+                         ('PermanentRedirect', 301), ('NotModified', 304), ('Unauthorized', 401)):
+        assert not P.transient(Answer(code, status)), (code, status)
+    assert P.FINAL_STATUS.isdisjoint({400, 408, 409, 425, 429, 499, 500, 502, 503, 504}), 'a passing status is never final'
+
+
+def test_the_transport_is_asked_again_by_family_and_our_own_errors_never():
+    base = family('BotoCoreError')
+    http, conn = family('HTTPClientError', base), family('ConnectionError', base)
+    for cls in (http, conn, family('ReadTimeoutError', http), family('ConnectionClosedError', http), family('ResponseStreamingError', http),
+                family('ANewOneOfTheFamily', http), family('EndpointConnectionError', conn), family('ConnectTimeoutError', conn),
+                family('ProxyConnectionError', conn), family('IncompleteReadError', base), ConnectionResetError, BrokenPipeError):
+        assert P.transient(cls('x')), cls.__name__
+    for cls in (family('ParamValidationError', base), family('NoCredentialsError', base), ValueError, KeyError, TypeError, RuntimeError):
+        assert not P.transient(cls('x')), cls.__name__
+    botocore = pytest.importorskip('botocore.exceptions', reason='the real classes are read where boto3 is installed (the service, CI)')
+    for name in ('EndpointConnectionError', 'ConnectTimeoutError', 'ReadTimeoutError', 'ConnectionClosedError', 'ResponseStreamingError', 'IncompleteReadError'):
+        assert any(c.__name__ in P.TRANSPORT for c in getattr(botocore, name).__mro__), name
+    for name in ('ParamValidationError', 'NoCredentialsError'):
+        assert not any(c.__name__ in P.TRANSPORT for c in getattr(botocore, name).__mro__), name
+    real = botocore.ClientError({'Error': {'Code': 'RequestCanceled', 'Message': 'Request is canceled.'}, 'ResponseMetadata': {'HTTPStatusCode': 499}}, 'GetObject')
+    assert P.transient(real) and P.answer_of(real) == ('RequestCanceled', 499)
+
+
+def test_retried_waits_its_delays_then_gives_the_error_and_a_final_answer_at_once(capsys):
+    slept, calls = [], []
+    def twice():
+        calls.append(1)
+        if len(calls) < 3:
+            raise Answer('RequestCanceled', 499)
+        return 'ok'
+    assert P.retried(twice, sleep=slept.append) == 'ok' and slept == list(P.RETRY_DELAYS[:2])
+    lines = [json.loads(l) for l in capsys.readouterr().out.splitlines()]
+    assert lines == [{'event': 'bucket_retry', 'error': 'Answer', 'code': 'RequestCanceled', 'status': 499, 'wait': w} for w in P.RETRY_DELAYS[:2]]
+    slept.clear()
+    with pytest.raises(Answer):
+        P.retried(lambda: (_ for _ in ()).throw(Answer('SlowDown', 503)), sleep=slept.append)
+    assert slept == list(P.RETRY_DELAYS), 'every delay once, then the error itself'
+    slept.clear()
+    for final in (Answer('NoSuchKey', 404), Answer('AccessDenied', 403), ValueError('ours')):
+        with pytest.raises(type(final)):
+            P.retried(lambda final=final: (_ for _ in ()).throw(final), sleep=slept.append)
+    assert slept == [], 'a final answer and our own error are not asked again'
+
+
+class FlakyS3:
+    """A bucket whose every kind of request is canceled the first time it is made (the answer of 2026-12-25 07:42 UTC)."""
+
+    class NoSuchKey(Answer):
+        pass
+    exceptions = type('Exceptions', (), {'NoSuchKey': NoSuchKey})
+
+    def __init__(self):
+        self.calls, self.objects = [], {}
+
+    def once(self, op):
+        self.calls.append(op)
+        if self.calls.count(op) == 1:
+            raise Answer('RequestCanceled', 499)
+
+    def put_object(self, Bucket, Key, Body, **kw):
+        self.once('put')
+        self.objects[Key] = bytes(Body)
+
+    def get_object(self, Bucket, Key):
+        if Key not in self.objects:
+            self.calls.append('missing')
+            raise self.NoSuchKey('NoSuchKey', 404)
+        self.once('get')
+        body = self.objects[Key]
+        return {'Body': type('Body', (), {'read': lambda self: body})()}
+
+    def list_objects_v2(self, Bucket, Prefix='', ContinuationToken=None):
+        self.once(f'list{ContinuationToken or ""}')
+        keys = sorted(k for k in self.objects if k.startswith(Prefix))
+        at = int(ContinuationToken or 0)
+        return {'Contents': [{'Key': k, 'LastModified': dt.datetime(2026, 1, 1, tzinfo=UTC), 'Size': len(self.objects[k]), 'ETag': '"e"'} for k in keys[at:at + 2]],
+                'IsTruncated': at + 2 < len(keys), 'NextContinuationToken': str(at + 2)}
+
+    def delete_objects(self, Bucket, Delete):
+        self.once('delete')
+        for o in Delete['Objects']:
+            self.objects.pop(o['Key'], None)
+        return {}
+
+
+def test_every_request_of_the_store_is_asked_again_after_a_canceled_answer(monkeypatch):
+    """ERRORS M1155: one canceled read among a run's 486 ended the run. Put, get, each page of a listing and delete."""
+    slept = []
+    real = P.retried
+    monkeypatch.setattr(P, 'retried', lambda call: real(call, sleep=slept.append))
+    store = P.Store.__new__(P.Store)
+    store.name, store.s3 = 'bucket', FlakyS3()
+    for n in range(3):
+        store.put(f'manifest/CRYPTO/A{n}.json', json.dumps({'n': n}).encode(), 'application/json')
+    assert store.get_json('manifest/CRYPTO/A1.json') == {'n': 1} and store.get_raw('manifest/CRYPTO/NONE.json') is None
+    assert sorted(store.list('manifest/')) == [f'manifest/CRYPTO/A{n}.json' for n in range(3)], 'both pages, each asked again'
+    assert len(list(store.everything())) == 3
+    assert store.delete(['manifest/CRYPTO/A0.json']) == [] and sorted(store.list()) == ['manifest/CRYPTO/A1.json', 'manifest/CRYPTO/A2.json']
+    calls = store.s3.calls
+    for op in ('put', 'get', 'list', 'list2', 'delete'):
+        assert calls.count(op) >= 2, f'{op} was not asked again'
+    assert calls.count('missing') == 1, 'a missing object is None at once'
+    assert slept and set(slept) == {P.RETRY_DELAYS[0]}
+
+
+def test_no_request_reaches_the_bucket_outside_retried():
+    """The class stays closed: a request added to the publisher later is asked again too, or this fails."""
+    import ast
+    tree = ast.parse((ROOT / 'apps' / 'asset-publisher' / 'publisher.py').read_text())
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    def bucket_call(node):
+        f = node.func if isinstance(node, ast.Call) else None
+        return isinstance(f, ast.Attribute) and isinstance(f.value, ast.Attribute) and f.value.attr == 's3' and f.attr != 'exceptions'
+    def inside_retried(node):
+        while node in parents:
+            node = parents[node]
+            if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'retried':
+                return True
+        return False
+    calls = [n for n in ast.walk(tree) if bucket_call(n)]
+    assert len(calls) >= 5, 'the requests of the store were not found: the guard reads nothing'
+    bare = [f'line {n.lineno}: s3.{n.func.attr}' for n in calls if not inside_retried(n)]
+    assert not bare, f'asked without retried: {bare}'
+
+
 # ---- the form of a file ------------------------------------------------------------------------------------------------
 
 def stock_publisher():

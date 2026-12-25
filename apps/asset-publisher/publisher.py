@@ -220,20 +220,47 @@ def parts_between(first, last, months):
 
 # ---- the bucket --------------------------------------------------------------------------------------------------------
 
+# An answer of the bucket that asking again cannot change: the request itself is refused (moved, not allowed, no such
+# object, a failed precondition, a range or a method the bucket does not serve). Every other failed answer is asked
+# again, and so is a failure of the transport (ERRORS M1155, the stock publisher's M263 a second time): which codes are
+# passing is the provider's own matter and changes (RequestCanceled is in none of botocore's lists), a passing answer
+# taken as final ends a whole run, and a final answer asked again costs RETRY_DELAYS once.
+FINAL_STATUS = frozenset({301, 302, 303, 304, 307, 308, 401, 403, 404, 405, 410, 412, 416, 501})
+# the transport's families by the name of a class in the error's ancestry: botocore's own transient classes
+# (botocore.retries.standard) and a body cut short. By name, so a new member of a family is covered and reading the rule
+# needs no botocore.
+TRANSPORT = frozenset({'HTTPClientError', 'ConnectionError', 'IncompleteReadError'})
+
+
+def answer_of(error):
+    """(code, HTTP status) of a failed answer of the bucket; None when the error is not an answer of the bucket."""
+    response = getattr(error, 'response', None)
+    if not isinstance(response, dict):
+        return None
+    code = str((response.get('Error') or {}).get('Code') or '')
+    status = (response.get('ResponseMetadata') or {}).get('HTTPStatusCode')
+    if not isinstance(status, int):
+        status = int(code) if code.isdigit() else None      # a HEAD's answer names its status as its code
+    return code, status
+
+
 def transient(error):
-    code = getattr(error, 'response', {}).get('Error', {}).get('Code', '') if hasattr(error, 'response') else ''
-    return code in ('RequestTimeout', 'InternalError', 'ServiceUnavailable', 'SlowDown', '500', '502', '503', '504') \
-        or type(error).__name__ in ('EndpointConnectionError', 'ConnectTimeoutError', 'ReadTimeoutError', 'ConnectionClosedError')
+    """Whether asking the bucket again may mend it: any failed answer HTTP does not call final, and the transport."""
+    answer = answer_of(error)
+    if answer is not None:
+        return answer[1] not in FINAL_STATUS
+    return any(c.__name__ in TRANSPORT for c in type(error).__mro__)
 
 
 def retried(call, sleep=time.sleep):
     for delay in (*RETRY_DELAYS, None):
         try:
             return call()
-        except Exception as e:  # noqa: BLE001 - only a transient error is asked again
+        except Exception as e:  # noqa: BLE001 - only what asking again may mend is asked again
             if delay is None or not transient(e):
                 raise
-            log('bucket_retry', error=type(e).__name__, wait=delay)
+            code, status = answer_of(e) or ('', None)
+            log('bucket_retry', error=type(e).__name__, code=code, status=status, wait=delay)   # no key, no text of the answer
             sleep(delay)
 
 
