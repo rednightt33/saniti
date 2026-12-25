@@ -21930,6 +21930,39 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; not fixed, asked UD624)
+
+- **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
+  2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
+- **Who started it (VERIFIED: its start and stop lines, edge-bff's request log by user agent, DNS queries, network flows):**
+  only the beta's edge-bff ever looks up the worker's address (386 DNS queries from 24 Dec 00:00 UTC; edge-bff-live and
+  every other service 0).
+  1. An automated browser (HeadlessChrome, the page checks of agent sessions) opening the Screener: 6 starts, 161 minutes,
+     the longest 16:37-17:59 UTC. Since 23 Dec it sent 170 of 173 runs and 492 of 497 previews.
+  2. A deploy of the beta: 6 starts (05:03, 12:19, 14:59, 15:21, 18:41, 20:20 UTC, each 9-20 s after the new edge-bff
+     started). After three of them (05:03, 15:21, 20:20) nobody asked for the Screener: 33 minutes awake for nothing.
+  3. A person's browser: 1 start, 10 minutes (and the one of 25 Dec 02:43 UTC).
+- **Root cause of 2 (VERIFIED in the flows and with a local test):** the worker closes an idle connection after 5 s
+  (`apps/screener-worker/src/server.ts:754`), but edge-bff's httpx pool keeps its side open until the next call or its own
+  shutdown (`apps/edge-bff/app/main.py` `screeners.aclose()`). When a deploy stops the old edge-bff, closing that side
+  sends one packet to the worker's address, which Railway takes as traffic and starts it. The first packet of the starts of
+  18:41:30 and 20:20:33 came from the address of the edge-bff deployment being replaced (110 bytes, before any request).
+  The deploys whose old edge-bff had never called the worker (05:33, 06:09, 06:44, 07:07, 16:33 UTC) did not start it.
+  Local test (httpx default pool against a server that closes after 1 s): the socket stays in CLOSE_WAIT; with
+  `max_keepalive_connections=0` none is left.
+- **General class:** a client that keeps a connection to a service that sleeps wakes it when the client ends. The same
+  deploys started backtest-worker at 05:03, 14:59, 18:41 and 20:20 UTC. Every client of `apps/edge-bff/app/wake.py` can hit it
+  (backtest, screener, pattern, broker-pnl workers, telegram-monitor), and `apps/market-ai-orc/app/wake.py` for the
+  sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
+- **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
+  Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
+- **Solution (proposed, not built):** the two functions `transport` and `async_transport` of `wake.py` keep no idle
+  connection (`httpx.Limits(max_keepalive_connections=0)`), so every sleeping service is covered in one place. Cost: a new
+  private connection per call (not measured). It does not cover 1 and 3, nor the platform's own requests (M940).
+- **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
+  scheduled pattern scans do not call this worker.
+- **Status:** open; asked 2026-12-25 (UD624).
+
 ### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
 
 - **Symptom:** the user, 2026-12-24, with screenshots of the interactive mockup: "more filters (di SS) pakai modelan old

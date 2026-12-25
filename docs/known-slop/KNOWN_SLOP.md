@@ -689,7 +689,7 @@ names what to measure.
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
-  worker's log).
+  worker's log); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
 
 ### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
 
@@ -1073,6 +1073,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1026 | An alert on 35 of 47 offered Flow indicators refused at Save: the page's drawing settings met the worker's check, and the contract test sent empty settings | KS-26, KS-29 |
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 | M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
+| M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 
 ### Checker findings with no ERRORS entry
 
