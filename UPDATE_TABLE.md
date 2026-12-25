@@ -437,8 +437,8 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    sebelum angka sektor, karena bobot sektor memakai kapitalisasi.
 5. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
    saham itu (otomatis, P9). Overview dan Sector Analysis menemukan sendiri riwayat harga yang ditulis ulang dan
-   menerbitkannya pada run itu juga, sejak terminal-publisher menjalankan kode M1118 (lihat `RAILWAY_CHANGELOG.md`). Dengan
-   kode sebelumnya keduanya tetap memakai harga lama sampai diterbitkan ulang dengan tangan (`AGENTS.md`, Postgres memory
+   menerbitkannya pada run itu juga (ERRORS M1118, sejak terminal-publisher `21860291`, 25 Des 2026). Perubahan tanggal lama
+   yang lain (Feature 01/04/06 tanpa perubahan harga, bar IHSG) masih diterbitkan ulang dengan tangan (`AGENTS.md`, Postgres memory
    butir 4: variabel mode, upload CLI, Run Now, lalu kembali ke `daily` dan upload lagi; kedua upload = deploy, tanya
    user; tanpa upload Run Now menjalankan mode `daily`, ERRORS M671).
 6. Ini update besar: langkah restart Postgres di `AGENTS.md` ("Postgres memory after large updates").

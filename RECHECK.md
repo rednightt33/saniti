@@ -551,13 +551,13 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: zoom dan kelancaran (D27-D30) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
 | Semua halaman: pengaturan yang ikut akun | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 24 Des: Kecepatan semua halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
-| Cek 24 Des: Terminal: chart, pencarian dan zoom | EXEC-REFINE-23DEC | 14 | 0 | 11 | 3 | 0 | 0 |
-| Cek 24 Des: Terminal: angka, peristiwa dan statistik | EXEC-REFINE-23DEC | 6 | 0 | 5 | 1 | 0 | 0 |
+| Cek 24 Des: Terminal: chart, pencarian dan zoom | EXEC-REFINE-23DEC | 14 | 0 | 14 | 0 | 0 | 0 |
+| Cek 24 Des: Terminal: angka, peristiwa dan statistik | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
 | Cek 24 Des: Terminal: indikator | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
-| Cek 24 Des: Leaderboard | EXEC-REFINE-23DEC | 11 | 0 | 10 | 1 | 0 | 0 |
-| Cek 24 Des: Broker P&L | EXEC-REFINE-23DEC | 7 | 0 | 6 | 1 | 0 | 0 |
-| Cek 24 Des: Market Overview dan Sector Analysis | EXEC-REFINE-23DEC | 8 | 0 | 4 | 4 | 0 | 0 |
-| Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 8 | 0 | 7 | 1 | 0 | 0 |
+| Cek 24 Des: Leaderboard | EXEC-REFINE-23DEC | 11 | 0 | 11 | 0 | 0 | 0 |
+| Cek 24 Des: Broker P&L | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
+| Cek 24 Des: Market Overview dan Sector Analysis | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
 | Cek 24 Des: Backtest dan Screener | EXEC-REFINE-23DEC | 10 | 0 | 10 | 0 | 0 | 0 |
 | Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 
@@ -3026,9 +3026,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261224-all-r1/A2-F9` | Phone: "Delayed 10 min · updated HH:MM WIB" drawn over the date axis labels | `19deaaa68` | beta | M1108 | 0 |
 | `agents_20261224-all-r1/A2-F10` | Search shows "Undefined" as the sector of indices (IHSG, IDXSMCCOM). s31_ihsg.png | `19deaaa68` | beta | M1108 | 0 |
 | `errors/M1115` | A Terminal that leaves after a sign-out could write the last account's zoom back | `743875565` | beta | M1115 | 0 |
-| `errors/M1119` | An alert's chart lost its layout or its timeframe | `2c2f31bba` | branch | M1119 | 0 |
-| `errors/M1120` | A setting whose write got no answer was never sent again | `2c2f31bba` | branch | M1120 | 0 |
-| `errors/M1121` | The edge-bff tests ended by the time limit of their CI job | `2c2f31bba` | branch | M1121 | 0 |
+| `errors/M1119` | An alert's chart lost its layout or its timeframe | `2c2f31bba` | beta | M1119 | 0 |
+| `errors/M1120` | A setting whose write got no answer was never sent again | `2c2f31bba` | beta | M1120 | 0 |
+| `errors/M1121` | The edge-bff tests ended by the time limit of their CI job | `2c2f31bba` | beta | M1121 | 0 |
 
 ### Cek 24 Des: Terminal: angka, peristiwa dan statistik (6)
 
@@ -3036,7 +3036,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `agents_20261224-all-r1/A3-F2` | A future dividend is drawn on the last candle | `19deaaa68` | beta | M1098 | 0 |
 | `agents_20261224-all-r1/A3-F3` | Statistics, Seasonality "Monthly" on a weekly chart is not calendar-month return | `19deaaa68` | beta | M1098 | 0 |
-| `agents_20261224-all-r1/A3-F4` | known D22 / M668: PRDA split 1:5 (ex 18 Dec 2026) is not applied to price history. The chart shows 3,060 (17 Dec) then 710/590 (18 Dec), about -81%, with no warning; brok | `b7448e94d` | branch | M668 | 0 |
+| `agents_20261224-all-r1/A3-F4` | known D22 / M668: PRDA split 1:5 (ex 18 Dec 2026) is not applied to price history. The chart shows 3,060 (17 Dec) then 710/590 (18 Dec), about -81%, with no warning; brok | `b7448e94d` | beta | M668 | 0 |
 | `agents_20261224-all-r1/A3-F5` | Seasonality shows "+0.0%" for months with no data | `19deaaa68` | beta | M1098 | 0 |
 | `agents_20261224-all-r1/A3-F6` | "Delayed 10 min · updated HH:MM WIB" shows the page's load time, not the data's time | `19deaaa68` | beta | M1098 | 0 |
 | `agents_20261224-all-r1/A3-F7` | On a weekly chart the Statistics tooltips still say "20-session annualized" and "20-day average" (also "sessions" for median, mean, count), while the headings say week. E | `19deaaa68` | beta | M1098 | 0 |
@@ -3066,7 +3066,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261224-all-r1/A5-F6` | "Consistency vs strength": the BNGA dot label prints over "Steady selling" (1440 and 390). p5card.png | `19deaaa68` | beta | M1097 | 0 |
 | `agents_20261224-all-r1/A5-F7` | Nego value axes carry "+" on unsigned values ("+60T" per session, "+150B" in stock detail), as if a net flow. n_b1.png, n_b5.png. Format: leaderboard/src/fmt.ts:20 rpAxis | `19deaaa68` | beta | M1097 | 0 |
 | `agents_20261224-all-r1/A5-F8` | Nego + Cash: a broker filter counts other brokers' trades as the chosen brokers' | `19deaaa68` | beta | M1097 | 0 |
-| `agents_20261224-all-r1/A5-F9` | Universe "IHSG" drops large stocks | `b7448e94d` | branch | M1113 | 0 |
+| `agents_20261224-all-r1/A5-F9` | Universe "IHSG" drops large stocks | `b7448e94d` | beta | M1113 | 0 |
 | `agents_20261224-all-r1/A5-F10` | Sector rotation on Custom names the wrong dates for the earlier window | `19deaaa68` | beta | M1097 | 0 |
 | `agents_20261224-all-r1/A5-F11` | Ranked windows head the measure "Value" | `19deaaa68` | beta | M1097 | 0 |
 
@@ -3074,7 +3074,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261224-all-r1/A6-F1` | PRDA's unadjusted split shows as a real loss | `b7448e94d` | branch | M668 | 0 |
+| `agents_20261224-all-r1/A6-F1` | PRDA's unadjusted split shows as a real loss | `b7448e94d` | beta | M668 | 0 |
 | `agents_20261224-all-r1/A6-F2` | Scatter draws small figures at Rp 100M | `19deaaa68` | beta | M1100 | 0 |
 | `agents_20261224-all-r1/A6-F3` | Scatter x axis is Depth but is named like the table's "Close vs cost" | `19deaaa68` | beta | M1100 | 0 |
 | `agents_20261224-all-r1/A6-F4` | Stock window table cuts its last column | `19deaaa68` | beta | M1100 | 0 |
@@ -3087,20 +3087,20 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261224-all-r1/A7-F1` | Overview "1M" and "5D" returns of suspended stocks cover months, and head Top Movers | `3978a9560` | beta | M1110 | 0 |
-| `agents_20261224-all-r1/A7-F2` | known D22: PRDA's 1:5 split (ex 18 Dec) is not adjusted | `b7448e94d` | branch | M668 | 0 |
+| `agents_20261224-all-r1/A7-F2` | known D22: PRDA's 1:5 split (ex 18 Dec) is not adjusted | `b7448e94d` | beta | M668 | 0 |
 | `agents_20261224-all-r1/A7-F3` | Rank change window gives a rank and a change to stocks with no return | `19deaaa68` | beta | M1099 | 0 |
-| `agents_20261224-all-r1/A7-F4` | PRDA market cap on 18 Dec is 25 times too small | `b7448e94d` | branch | M1111 | 0 |
+| `agents_20261224-all-r1/A7-F4` | PRDA market cap on 18 Dec is 25 times too small | `b7448e94d` | beta | M1111 | 0 |
 | `agents_20261224-all-r1/A7-F5` | "Foreign net" card says "Net buy · Regular" over -Rp 153.4B (a net sale) | `19deaaa68` | beta | M1099 | 0 |
 | `agents_20261224-all-r1/A7-F6` | Rotation map footer starts a line with a stray separator: "· names not shown: point at a dot" | `19deaaa68` | beta | M1099 | 0 |
-| `errors/M1117` | A history pulled again after a split did not reach the sector figures | `b7448e94d` | branch | M1117 | 0 |
-| `errors/M1118` | The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again | `5d9f85a75` | branch | M1118 | 0 |
+| `errors/M1117` | A history pulled again after a split did not reach the sector figures | `b7448e94d` | beta | M1117 | 0 |
+| `errors/M1118` | The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again | `5d9f85a75` | beta | M1118 | 0 |
 
 ### Cek 24 Des: Radar, Watchlist dan Pattern Scan (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261224-all-r1/A8-F1` | A failed multi-add says "No new stock added" | `19deaaa68` | beta | M1104 | 0 |
-| `agents_20261224-all-r1/A8-F2` | Funds/ETFs set the Radar's Broad and Liquid cuts | `b7448e94d` | branch | M1112 | 0 |
+| `agents_20261224-all-r1/A8-F2` | Funds/ETFs set the Radar's Broad and Liquid cuts | `b7448e94d` | beta | M1112 | 0 |
 | `agents_20261224-all-r1/A8-F3` | "Seen forming" shows the breakout date, after "Structure complete" | `19deaaa68` | beta | M1104 | 0 |
 | `agents_20261224-all-r1/A8-F5` | Radar universe does not narrow "Stocks found per day" or card sparklines | `19deaaa68` | beta | M1105 | 0 |
 | `agents_20261224-all-r1/A8-F6` | "To target" does nothing with a closed Stage | `19deaaa68` | beta | M1104 | 0 |

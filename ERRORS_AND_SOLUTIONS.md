@@ -22916,7 +22916,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the step in part C2 (`backfill_job.py` from the market day before the ex-date, checked by the independent validator: 5 dates, 0 differences). Healthcare Providers −0.31 % and Healthcare +0.72 % on 18 December (were −1.35 % and −0.02 %).
 - **Not covered:** a person must still run the step. A worker that compares each date's Feature 01 and Feature 04 rows with its Feature 08 row would need no step; it reads every date's rows, so it is proposed with UD621, not built.
 
-### M1118 — The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again: RDTX at 12,800 on 23 November where the table says 640 (found 2026-12-24 while PRDA was pulled again; fixed on the branch in `5d9f85a75`, not deployed: asked, EXEC.md UD622; tested by its author only)
+### M1118 — The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again: RDTX at 12,800 on 23 November where the table says 640 (found 2026-12-24 while PRDA was pulled again; fixed in `5d9f85a75`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`), and run by terminal-publisher `21860291` (both sites' files) from its next publication; tested by its author only)
 
 - **Symptom:** the published `overview-stocks` and `sector-stocks-*` files (both sites) hold the old scale before the ex-date for BMAS (274 dates), PPGL (203), PRDA (296), PSSI (266) and RDTX (237); the other 857 stocks are equal to the table on every date (compared
   close by close, 300 dates, 2026-12-24). What shows it: the Overview's Custom period, and on Sector Analysis every return that starts before the ex-date (3M to 23 December: RDTX −95.7 % where Feature 01 has −17.6 %; PRDA −80.8 %, −3.9 %).
@@ -22929,7 +22929,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a foreign flow written again for an older date without a price change (Feature 06: the same comparison reads 1.3 GB, 19 s); the manual mode stays for it.
 - **Checked:** two tests over the two pages' whole path and five cases of the rounding; run read-only on the files published now it names exactly the five stocks (0.5 s), and none on files made from the table; the publisher's eight suites.
 
-### M1119 — An alert's chart lost its layout, or its timeframe, when a setting was written a moment after the layout opened (found 2026-12-25 by the CI of `6ff7ab535` and `1cf04b966`, `test_a_toast_opens_the_same_way[without tabs]` red at its first tries; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+### M1119 — An alert's chart lost its layout, or its timeframe, when a setting was written a moment after the layout opened (found 2026-12-25 by the CI of `6ff7ab535` and `1cf04b966`, `test_a_toast_opens_the_same_way[without tabs]` red at its first tries; fixed in `2c2f31bba`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`); tested by its author only)
 
 - **Symptom:** "Open chart" on an alert's notification: the ticker and the timeframe are right, the button says "Layout" (none open) instead of the alert's layout. With a quick answer the layout stays and the timeframe is the layout's (1D), not the alert's (1W).
 - **Verified cause (the CI's exact text reproduced here on the old code):** a layout that opens is stored in the browser with a fingerprint of its settings, then the page loads again. One setting written after that and before the new page starts makes the fingerprint differ. The new page
@@ -22938,9 +22938,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-20, KS-12):** a mark compared with a state others may write, and every difference read as one cause. Same mechanism: any layout opened from the Layout menu or the Alerts panel (the same `storeLayout`), with a slow or failed second read.
 - **Solution (permanent):** a layout this browser opened a moment ago (`ml.layout.rebase`) cannot have been changed by another device: it is put back from what the browser holds of it (`ml.layout.base`), nothing is asked, the timeframe stays the one it was opened on. A layout of an earlier visit is read from
   the account as before.
+- **On the beta after the deploy (as admin, the account's writes stopped):** a setting changed and the timeframe set as an opening leaves them, every read of the layout refused, the page loaded again: the layout's name, its chart type and the timeframe stand, no read asked, no error.
 - **Checked:** `test_a_setting_written_late_does_not_take_the_layout_away` (a late write, and no answer to a second read): the CI's failure on the old code, green on the new; the alert, layout, sign-in and storage tests (22), 879 data tests of the Terminal.
 
-### M1120 — A change of a setting whose write got no answer was never sent again (found 2026-12-25 while the red test of M1116 was read; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+### M1120 — A change of a setting whose write got no answer was never sent again (found 2026-12-25 while the red test of M1116 was read; fixed in `2c2f31bba`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`); tested by its author only)
 
 - **Symptom:** the last change of a session (the open tabs, an indicator, the Screener's last screen) stays in this browser only; another browser opens on the older one. On the CI the tabs' change was in the browser and not on the account 12 seconds later (`test_the_tabs_come_back_at_the_next_sign_in`, three runs, always
   green at the second try).
@@ -22949,8 +22950,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-12):** a failed write that nothing repeats. Same module, so every one of the 24 settings that follow the account. Not of the class: drawings and layouts, whose failed saves say so and stay marked unsaved.
 - **Solution (permanent):** such a write goes out again by itself after 5 seconds, then twice as long each time, at most a minute apart (or after the server's Retry-After), with the value of that moment; a newer change takes its place; a refusal (403, 422), a sign-out and an ended sign-in end it.
 
-### M1121 — The edge-bff tests took 51 minutes of the CI job's 60, and a slow runner ended them unfinished (found 2026-12-25: the run of `6ff7ab535` on `main` cancelled at 60 minutes, 96 % done, no failure until then; fixed in `2c2f31bba`, on the branch; tested by its author only)
+### M1121 — The edge-bff tests took 51 minutes of the CI job's 60, and a slow runner ended them unfinished (found 2026-12-25: the run of `6ff7ab535` on `main` cancelled at 60 minutes, 96 % done, no failure until then; fixed in `2c2f31bba` and `df5cf11e9`, on `main` since `df5cf11e9` (2026-12-25); tested by its author only)
 
 - **Verified cause:** 1,872 tests in one job; three runs of the same code took 51.4, 51.6 and more than 57 minutes. The code itself was judged by the run of `1cf04b966` (the same edge-bff files): 1,869 passed.
 - **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
-- **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.
+- **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name); a guard test holds that the parts together are every test file once. One line adds a third part.
+- **Its first run (the branch, 2026-12-25):** 15 and 35 minutes for the two jobs (951 and 918 tests), so 25 minutes are left where 9 were. Part 1 was red on `test_required_run.py`: it runs pytest on a file it writes elsewhere, and the split took that file for another part's. Fixed in `df5cf11e9`:
+  only this folder's files are divided, any other file belongs to every part.
