@@ -11576,7 +11576,7 @@ in its staleness check.
 - **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
 - **Lesson:** a check of "on the screen" says which scroll box it allows.
 
-### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392`, on the branch; tested by its author only)
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392` and `f56e031a`, on the branch; tested by its author only)
 
 - **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
   the Statistics panel open (probe KS-01).
@@ -11584,15 +11584,24 @@ in its staleness check.
   is one `nowrap` span with an ellipsis in the head's title block, beside the view's select and the fold button: 143 px at the
   panel's default width (measured), where the text needs about 250 px. It was written whatever its width.
 - **General class:** KS-01, a text measured against no width. The same head is every instrument's (a stock, a bond, a coin).
-- **Solution (permanent, in the page):** the line is the longest of its readings that fits, measured in its own font
-  (`rangeTexts`, `fitRange`): the count with both dates; the two dates; the dates with the year once ("17 Apr – 24 Dec 2026";
-  the months across years); the count alone. It is fitted again when the head's width changes and when the font arrives.
-  The exact range stays in the tooltip. No size, place or style of the head changed.
+- **Solution (permanent, in the page):** the line is the longest of its readings that fits (`rangeTexts`, `fitRange`): the
+  count with both dates; the two dates; the dates with the year once ("17 Apr – 24 Dec 2026"; the months across years); the
+  count alone. Each reading's width is read from the page itself (a hidden copy of the line, in parts of a pixel). It is
+  fitted again when the head's width changes and when the font arrives. The exact range stays in the tooltip. No size,
+  place or style of the head changed.
+- **Second part (found 2026-12-25 by its author in the picture beside the mock-up, before any deploy):** the first fit
+  measured each reading on a canvas, which wrote the digits 2.9 px narrower than the page draws them (the line's tabular
+  digits): "24 Mar 2026 – 30 Nov 2026" measured 140.2 px, is 143.1 px, in a line of 143.0 px, so it was taken and cut with
+  "…" by 0.1 px. The check read `scrollWidth - clientWidth`, whole pixels, and passed; so does the KNOWN SLOP probe, whose
+  `text-cut` allows 1 px. Fixed by measuring on the page; the check now reads the text's own width against its line's in
+  parts of a pixel, after five drags and zooms too (A10, A10b).
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A10 at 1440, 1280 and 1152 px (no text cut, the tooltip
   holds the dates); the KNOWN SLOP probe on the page: 0 rows (it named this line on the mock-up of the same morning);
   `look_check11.mjs` fails the same four lines as the unchanged build, no other.
-- **Class:** KS-01. **Status:** fixed in `3703e392`, on the branch; tested by its author only. **Does not cover:** at 1152 px the
-  line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no room for more there.
+- **Class:** KS-01. **Status:** fixed in `3703e392` and `f56e031a` (the second part), on the branch; tested by its author only.
+  **Does not cover:** at 1152 px the line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no
+  room for more there. The KNOWN SLOP probe still allows a cut under 1 px (`docs/known-slop/probe/measure.mjs` `text-cut`:
+  whole pixels): open, EXEC-CRYPTO-PAGES "T2 dibangun", owner the main agent, trigger the next change of the probe.
 
 ### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 

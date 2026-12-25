@@ -29368,7 +29368,7 @@ di daftar ticker paket Free dan Paid (dibuka saat rilis, dengan `refcut` untuk d
 
 ### T2 dibangun di branch (2026-12-25, atas "Go langkah 3"; belum dipasang, menunggu konfirmasi pemasangan: UD710)
 
-**Yang sekarang ada di branch** (komit `0b1c23db` sampai `a704fe8a`; `origin/main` `46785067` sudah digabung):
+**Yang sekarang ada di branch** (komit `0b1c23db` sampai `f56e031a`; `origin/main` `46785067` sudah digabung):
 
 - **Menu indikator (a):** di instrumen tanpa data broker (koin, obligasi) indikator Flow tetap tampil, redup, tidak bisa diklik, dengan tulisan
   "IDX stocks only". Sebelumnya indikator itu hilang dari daftar.
@@ -29397,10 +29397,14 @@ di daftar ticker paket Free dan Paid (dibuka saat rilis, dengan `refcut` untuk d
 5. Kotak "Change interval" dan label multi-chart tidak lagi punya daftar waktu sendiri; untuk saham hasilnya sama.
 
 **Uji (semua oleh pembuatnya, belum oleh agent lain):** vitest Terminal 2.280 lulus, `tsc` bersih; terminal-api 240; edge-bff (akses terminal, rilis,
-gambar, first reads) 90; asset-publisher 26; telegram-monitor 79; `look_check_assets.mjs` 62 dari 62 baris (halaman koin di tiga lebar, pencarian
+gambar, first reads) 90; asset-publisher 26; telegram-monitor 79; `look_check_assets.mjs` 65 dari 65 baris (halaman koin di tiga lebar, pencarian
 termasuk 360 dan 390 px, pindah saham-koin di tempat, akun tanpa kunci, waktu pada ukuran asli); `look_check11.mjs` gagal di empat baris yang sama
 dengan build tanpa perubahan (kode kotak di chart pada 1440 dan 1280; jendela peta UD188 pada 1440 dan 1152), tidak ada yang lain; probe KNOWN SLOP
 di halaman koin 0 baris pada 1440, 1152, 390, 360 dan lebar laptop. Yang gagal di build lama itu diusulkan sebagai tugas terpisah.
+
+**Terbuka dari T2 (pemilik: agent utama):** probe KNOWN SLOP masih meloloskan teks yang terpotong kurang dari 1 px (`measure.mjs` `text-cut` membaca
+piksel utuh; ERRORS M979 bagian kedua ditemukan lewat gambar, bukan lewat probe). Pemicu: perubahan probe berikutnya atau putaran cek berikutnya.
+Empat baris `look_check11.mjs` yang juga gagal di build tanpa perubahan: tugas terpisah yang diusulkan ke user (kartu tugas), pemicu: jawaban user.
 
 **Belum termasuk (tetap seperti dicatat di rancangan):** harga live koin (T3), bagian lama 5m dan 15m (T4), alert dan watchlist untuk koin, koin di
 daftar ticker paket, pencarian tab baru di kerangka EDGE (hanya saham dan obligasi), logo koin di tab kerangka. **Belum diuji di browser:** koin di

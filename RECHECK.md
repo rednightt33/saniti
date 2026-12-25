@@ -238,7 +238,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | beta |
 | Pintu aset (crypto) | `feature/asset-door-f4-live` | Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets | `37905800`, `9309e939` | branch |
 | Pintu aset (crypto) | `feature/crypto-pages-t1-publisher` | asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset | `9df5254d` | branch |
-| Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a` | branch |
+| Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a`, `f56e031a` | branch |
 | Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | branch |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
@@ -2937,7 +2937,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1133` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | branch | M1133 | 0 |
 | `errors/M1130` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15`, `b5106422` | branch | M1130 | 0 |
 | `errors/M1131` | The first whole publication of the coins published 3 logos of 486 after a trial of 3 | `31b7677a` | branch | M1131 | 0 |
-| `errors/M979` | Terminal: the Statistics panel's range text cut at its default width | `3703e392` | branch | M979 | 0 |
+| `errors/M979` | Terminal: the Statistics panel's range text cut at its default width | `3703e392`, `f56e031a` | branch | M979 | 0 |
 | `errors/M1150` | asset-publisher was never scheduled: its railway.json is not read by Railway for a new service | `a704fe8a` | bukan kode | M1150 | 0 |
 | `errors/M1151` | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows | `3703e392` | branch | M1151 | 0 |
 | `errors/M1152` | A bond's page kept an empty 24 px events rail under its chart | `3703e392` | branch | M1152 | 0 |

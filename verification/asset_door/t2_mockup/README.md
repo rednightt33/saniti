@@ -36,3 +36,18 @@ Two things learnt making it:
   above a list's edge.
 - A list's place is kept by its row (`data-anchor`), not by a number of pixels: at another zoom the rows above are a
   little taller or shorter.
+
+## Built (2026-12-25, the user's "Go langkah 3")
+
+T2 is built on the session branch from this mock-up (EXEC.md, "T2 dibangun di branch"). The build beside it, at the same
+1440 px and with the same candles and logos: three pictures made by the page itself on the look checks' stand-in
+(`LOOK_BONDS=1 LOOK_ASSET_CLASS=CRYPTO`, the folder's `ax_CRYPTO_<CODE>.json`, `aix_…` and `logos/`), sent to the user before
+the deploy question (KNOWN SLOP KS-38). What the build does differently, each told to the user:
+
+- the timeframe buttons are the coin's own five (5M, 15M, 30M, 1H, 4H), where the mock-up's folder held three;
+- the range in the head of Statistics is whole (ERRORS M979; cut in the mock-up, as on the live page then);
+- no empty rail under the chart (ERRORS M1152; the mock-up had a bond page's 24 px band);
+- the search's list is eight whole rows, and on a phone the grouping stands under the markets (ERRORS M1154).
+
+The measured checks of the build: `verification/terminal_api/terminal_look/look_check_assets.mjs`.
+

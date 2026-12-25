@@ -50198,9 +50198,9 @@
    "errors": [
     "M979"
    ],
-   "finding": "ERRORS M979 symptom (found by ROUND5-T's KNOWN SLOP probe, 2026-12-19): #statsRange (\"184 sessions · 09 Mar 2026 – 10 Dec 2026\") cut by 75 px at 1440 px and 105 px at 1152 px with the Statistics panel open (probe KS-01).",
+   "finding": "ERRORS M979 symptom (found by ROUND5-T's KNOWN SLOP probe, 2026-12-19): #statsRange (\"184 sessions · 09 Mar 2026 – 10 Dec 2026\") cut by 75 px at 1440 px and 105 px at 1152 px with the Statistics panel open (probe KS-01). Second part (found 2026-12-25 by its author in the picture beside the mock-up): the first fit measured on a canvas and took a reading 0.1 px wider than the line, cut with an ellipsis; a check in whole pixels passed.",
    "fix_note": "stats.ts rangeTexts and fitRange: the longest of four readings that fits the line, measured in its font; fitted again on a width change and when the font arrives",
-   "author_test": "By its author only: look_check_assets.mjs A10 at 1440, 1280 and 1152 px; the KNOWN SLOP probe on the page, 0 rows; look_check11 with no new failing line.",
+   "author_test": "By its author only: look_check_assets.mjs A10 and A10b at 1440, 1280 and 1152 px (the text's own width against its line's in parts of a pixel, after five drags and zooms); look_check11 with no new failing line.",
    "recheck_action": "Open the Statistics panel on a stock, a bond and a coin at 1440, 1366, 1280 and 1152 px, with the panel dragged to its narrowest and widest, on D, W and an intraday chart, over a range within one year and across years: no text cut, each reading whole, the tooltip the exact range; run the KNOWN SLOP probe with --root #statsPanel.",
    "run": "",
    "open_row": "",
@@ -50212,7 +50212,8 @@
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "3703e392"
+    "3703e392",
+    "f56e031a"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M979"
   },
@@ -50358,11 +50359,12 @@
     "5eec398d",
     "3703e392",
     "0aeb046b",
-    "a704fe8a"
+    "a704fe8a",
+    "f56e031a"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: Terminal vitest 2,280 (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 62 of 62 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
+   "author_test": "By its author only: Terminal vitest 2,280 (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
