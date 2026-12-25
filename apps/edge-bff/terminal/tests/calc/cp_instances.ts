@@ -21,7 +21,7 @@ export const INSTANCES: Record<string, [number, number, number]> = {
   rectangle_up: [231, 1211, 1205], rectangle_down: [164, 444, 438], falling_wedge: [1, 116, 110], rising_wedge: [4, 70, 64], cup_and_handle: [67, 220, 214],
   inverted_cup_and_handle: [15, 1417, 1411], cup_breakout: [46, 286, 280], inverted_cup_breakout: [3, 790, 784], cup_short_handle: [8, 484, 478],
   inverted_cup_short_handle: [27, 935, 929],
-  continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [4, 507, 501], support_breakdown: [14, 326, 320],
+  continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [4, 617, 611], support_breakdown: [2, 331, 325],
 };
 /** the types whose mockup instance the engine no longer shows, with that instance: the limits of the wedges and of the
     doubles and triples are derived from the user's gallery answers since the mockup (chartpatterns/src/calibration.ts) and
@@ -33,6 +33,9 @@ export const MOCKUP_GONE: Record<string, [number, number, number]> = {
   /* the two continuations: breakouts after a blade too short and shallow against its pole, not shown since the blade rule
      (wave.minReach, CP177 and CP182; ERRORS M1322, the user 2026-12-25: "tukar contoh tes") */
   continuation_up: [14, 66, 60], continuation_down: [10, 351, 345],
+  /* the two sideways breaks: the same bar still breaks a box, another one: its lines stand at the candle bodies and its
+     start is the longest level box's since CP221 (ERRORS M1340) */
+  resistance_breakout: [4, 507, 501], support_breakdown: [14, 326, 320],
 };
 /** the mockup's own data of every instance (its anchors, lines and levels as the engine gave them, and the window it drew) */
 export const MOCKUP = JSON.parse(readFileSync(new URL('../../../../../verification/pattern_scan/mockup_i68_drawing_data.json', import.meta.url), 'utf8')).types as Record<string, any>;

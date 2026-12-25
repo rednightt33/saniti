@@ -35,7 +35,8 @@ describe('CP82: the instances are mockup v1\'s own', () => {
         /* another instance than the mockup's (cp_instances.ts MOCKUP_GONE): true only while the engine does not show the
            mockup's; when it shows it again, the type leaves the list and INSTANCES takes the mockup's back */
         const [seed, bars, confirmed] = gone;
-        expect(scanPatterns(walk(seed, bars) as any, FLAG_V0).patterns.some(p => p.type === t && p.times.confirmed === confirmed && !p.duplicateOf), `${t}: the mockup's instance is shown again`).toBe(false);
+        const own = (p: any) => p.anchors.filter((a: any) => a.role !== 'lead_in').map((a: any) => [a.role, a.index, a.price, a.kind]);
+        expect(scanPatterns(walk(seed, bars) as any, FLAG_V0).patterns.some(p => p.type === t && p.times.confirmed === confirmed && !p.duplicateOf && JSON.stringify(own(p)) === JSON.stringify(m.anchors)), `${t}: the mockup's instance is shown again`).toBe(false);
         expect(INSTANCES[t], t).not.toEqual(gone);
         continue;
       }
