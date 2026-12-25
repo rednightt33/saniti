@@ -3142,7 +3142,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1123` | The Backtest worker called tradeFlowDays without importing it | `fe8a2c07e` | branch | M1123 | 0 |
+| `errors/M1125` | The Backtest worker called tradeFlowDays without importing it | `fe8a2c07e` | branch | M1125 | 0 |
 
 ## Hitungan per status
 

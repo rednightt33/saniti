@@ -1,8 +1,8 @@
 # Railway changelog
 
-## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1122, M1124); no run started
+## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1124, M1126); no run started
 
-- **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD641),
+- **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD644),
   asked with what the upload carries: P1 to P4 (`229349e96`), the trade flow step of EXEC-TRADE-FLOW-IND (it publishes nothing
   before migration `20261224_100` is applied), the same files for both sites, no variable change, the first run about 5
   minutes longer once, rollback by redeploying the deployment before it.
@@ -20,11 +20,11 @@
   empty at 03:06 UTC); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged (read back).
 - **Later the same day (the user: "P1-P4 leave it dulu, sehingga ketika nanti push branch ini, itu jangan ter push
   juga"):** P1 to P4 are on hold and out of the branch's tip (`33a738c48` reverts `229349e96`); this deployment still runs them
-  until the publisher's next upload (UD643 asks whether to put `21860291` back before that).
+  until the publisher's next upload (UD646 asks whether to put `21860291` back before that).
 - **This tree is not on `main`.** The publisher's code on `main` (`df5cf11e9`) lacks P1 to P4 and the trade flow step: an
   upload of the publisher from `main` before the branch is merged there puts the slower code back (no data is harmed:
   the older code ignores the manifests' `changed_at` and the state's `price_xsection_stamp`). The merge to `main` is part
-  of the Trade Flow release (UD636: it also deploys the beta's edge-bff, screener-worker and telegram-monitor).
+  of the Trade Flow release (UD639: it also deploys the beta's edge-bff, screener-worker and telegram-monitor).
 - **The first run (the user's go 2026-12-25: "Jalankan run sekarang", to "Mau saya jalankan satu run publisher sekarang
   supaya bisa langsung diukur?"):** Run Now at 03:14 UTC (10:14 WIB; no run going, the latest deployment `e6d6b5de`, more
   than 20 minutes from every cron tick), container 03:16:40, `done` 03:20:05 UTC: **204.5 s**, mode `daily`, nothing

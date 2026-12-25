@@ -55,7 +55,7 @@ or 120 sessions (116). The rows read (`pull_one.py`) give the picture's lines: Z
   lines also show flat stretches and steep ones.
 - **The class:** the rule judges flat and jump by day against the stock's daily value and a rupiah floor; a long view of a thin
   stock shows stairs by weeks against the broker's own total. Stocks with a normal day under Rp 5 bn (683 of 852, 135 of the 534
-  pairs), long windows and brokers that trade every day fall on this side. Asked to the user (UD628): what marks these two as
+  pairs), long windows and brokers that trade every day fall on this side. Asked to the user (UD631): what marks these two as
   block money.
 
 ## The rule by stretches and the neutral list (the user's drawings, 2026-12-24)

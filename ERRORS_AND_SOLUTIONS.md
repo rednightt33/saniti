@@ -9048,7 +9048,7 @@ in its staleness check.
   intraday cross-section files (36 to 124 s each, `uploaded false`), because `intraday_xsection_plan`
   (`publisher.py`, `changed = {tf for _, tf, _ in series}`) takes a timeframe as changed when a series of it is
   planned, not when one was written: the 12:03 run planned 5 series, wrote none and rebuilt three files. Proposed
-  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD639).
+  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD642).
 - **Solution (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2 P1; the user 2026-12-25: "Tambah P4 juga"):** the layer is the
   publisher's own planning. Each series keeps in its ticker's manifest the change record it was published for
   (`intraday.<tf>.changed_at`, written by `publish_intraday`), and `intraday_plan` drops a record that is not newer than
@@ -9062,7 +9062,7 @@ in its staleness check.
   later step), and a series takes its mark only when a record of it is planned (the first run on dev marked the 4
   series inside the overlap; written before that run as "every series once", which was wrong).
 - **Where else the same rule holds:** the trade flow step (a stamp digest, `trade_unchanged`) and the price cross-section
-  (M1124) keep their file on an unchanged source the same way; it does not apply to the broker day files, which already
+  (M1126) keep their file on an unchanged source the same way; it does not apply to the broker day files, which already
   follow the rounds' own list of changed dates.
 
 ### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
@@ -22975,7 +22975,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
 - **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.
 
-### M1122 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open on the branch: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold, it must not reach `main` with the Trade Flow release); terminal-publisher `e6d6b5de` still runs it until its next upload (first run read: 204.5 s, RAILWAY_CHANGELOG): PUBLISHER-SPEED-2 P3; the database part open, EXEC-PUBLISHER-SPEED-2 "Carried open parts")
+### M1124 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open on the branch: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold, it must not reach `main` with the Trade Flow release); terminal-publisher `e6d6b5de` still runs it until its next upload (first run read: 204.5 s, RAILWAY_CHANGELOG): PUBLISHER-SPEED-2 P3; the database part open, EXEC-PUBLISHER-SPEED-2 "Carried open parts")
 
 - **Symptom:** the run after the Stockbit round of 2026-12-24 spent 163 s in "event stamps read" (`changed 864`, `basis_measured 364`) and wrote the 864 event files' documents again (most with the same bytes, so not uploaded); the runs without a round read the same stamps in 4 to 8 s (`changed 0`). The study of 2026-12-16 saw the same after a round (18.8 minutes then).
 - **Verified cause:** `public.refresh_idx_event_annotation` deletes every row of `idx_event_annotation` and inserts them all again (`database/migrations/20261026_002_event_annotation_terms.sql:79-80`), so every row gets a new `ingestion_time`: on 2026-12-24 all 128,332 rows of all 1,024 tickers carry the hour 06:00 UTC (read from dev). The publisher's stamp of a ticker's events holds `max(ingestion_time)` beside a digest of the content (`apps/terminal-publisher/publisher.py` `EVENT_STAMPS_SQL`), so it changes for every ticker whether or not an event changed.
@@ -22985,7 +22985,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open part (the database):** `refresh_idx_event_annotation` still deletes and writes every row a round (write-ahead log, a table rewrite). A function that writes only the rows that differ is a migration of its own, not built; owner the main agent, trigger: the first run after a round with P3 on dev (its `event stamps read` line shows what is left), then asked to the user (EXEC-PUBLISHER-SPEED-2 "Carried open parts").
 - **Lesson for new data (Part A):** a loader keeps a row it does not change; a publisher's stamp reads the content, or a write time only where the loader keeps that rule.
 
-### M1123 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
+### M1125 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
 
 - **Symptom:** on the session branch (`693242e15`, EXEC-TRADE-FLOW-IND), a Backtest run whose condition reads a Trade Flow indicator (FL58-FL62) ended with `tradeFlowDays is not defined` as soon as a stock's trade flow file was read. Nothing was deployed: no user saw it.
 - **Verified cause:** `apps/backtest-worker/src/terminal.ts` `loadTicker` calls `tradeFlowDays` (the decoder of the dataset `trade_flow`, `backtest/src/core/datafile.ts`) and its import line named the type `TradeDays` only. The worker runs its TypeScript with Node's type stripping and has no type check, so a name that is not defined is found only when its line runs; the unit tests of the decoder and of the grammar did not pass through `loadTicker`.
@@ -22994,7 +22994,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not built, proposed:** that scan as a CI check of the three workers (names not defined and wrong argument counts only, since the workers' sources are not written to pass a full type check: 173 other messages today, most of them Node's own types). It needs the user's go (a new check that can turn a push red).
 - **Lesson:** a new path through a worker gets a test that runs the worker's own entry point (`runJob`, `runSignals`, the server's route), not only its parts.
 
-### M1124 — The data the Terminal, the Screener and the Backtest read waited for every page, and the price cross-section was built again on every run (found 2026-12-24 from the publisher's log; open on the branch: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold, it must not reach `main` with the Trade Flow release); terminal-publisher `e6d6b5de` still runs it until its next upload (first run read: 204.5 s, RAILWAY_CHANGELOG): PUBLISHER-SPEED-2 P2 and P4)
+### M1126 — The data the Terminal, the Screener and the Backtest read waited for every page, and the price cross-section was built again on every run (found 2026-12-24 from the publisher's log; open on the branch: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold, it must not reach `main` with the Trade Flow release); terminal-publisher `e6d6b5de` still runs it until its next upload (first run read: 204.5 s, RAILWAY_CHANGELOG): PUBLISHER-SPEED-2 P2 and P4)
 
 - **Symptom:** in the run after the Stockbit round of 2026-12-24 the broker files were in the bucket at 08:33 UTC and the manifests that make a reader take them were written at 08:50, after every page (Broker P&L alone 225 s). And the `price` cross-sectional file (1.5 M rows, 13.7 MB) was read and encoded in every daily run, 55 to 73 s, `uploaded false` in the four runs of that day read line by line.
 - **Verified cause:** `Publisher._run` built the page families before it saved the manifests and state.json (one publication at the end of the run); and `XSECTION_REBUILT_BY` rebuilt `price` in every daily run, the stamps the plan had already read not being used for it.

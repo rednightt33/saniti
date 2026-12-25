@@ -1788,26 +1788,26 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   Kemudian assume rumus kamu sudah di-apply, kasih tickernya biar saya cek di terminal, bener nggak? Kalau bisa sama periodenya
   sekalian, dan nama broker yang tangga tersebut during that period."
 - **Done 2026-12-24 (a study, nothing built):** the rule as tried, its evidence on the user's example and on every stock, and
-  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD626).
+  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD629).
 - **The definition is confirmed (the user 2026-12-24, after the check in the Terminal: "Benar, hitung beruntun"):** the rule of
   `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
 - **A second example the rule does not find (the user 2026-12-24: AALI, ZP and BK, eleven months):** the causes and the
-  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD628).
+  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD631).
 - **The rule by stretches, the user's drawing 2026-12-24 (not tested, not run: "jangan jalankan dulu"):** A the height of a
   broker's net jump, B how long it stays flat, C how far it moves while flat, in % of A ("tinggi loncatat A"). The rule as tried
   judges each day alone against the stock's daily value; this one judges a whole jump and a whole flat stretch against each
   other. To test when the user says so: AALI (ZP, BK) and the stocks named in this conversation (MIKA, the December list),
   and the whole market for retail brokers coming in.
 - **Two kinds, the user's second drawing 2026-12-24:** a very tall A with a short B, and a small A with a long B; B is not a
-  fixed number but taken from the distribution of proven cases (the user's words in UD630, UD631). Proposed, not run: one rule,
+  fixed number but taken from the distribution of proven cases (the user's words in UD633, UD634). Proposed, not run: one rule,
   the proof coming from the height of the jump or from how long the line stays within C % of A, the B needed falling as A
   rises, the curve derived per size of A from marked cases.
 - **Proven cases (the user 2026-12-24: "Tandai daftar netral"):** the user marks a sample of a neutral list of jumps; the
-  list is prepared only on the user's go (UD632).
+  list is prepared only on the user's go (UD635).
 - **The neutral list is prepared (2026-12-24, "Siapkan daftarnya"):** 48 jumps and six reference jumps on a marking page given
   to the user; how it was made is in `verification/block_money/README.md`.
-- **Open (pending-decisions register):** UD633 (the user's marks), UD625 a mark in the Terminal, UD627 the Screener's parameters and columns, UD628,
-  UD630 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD640, UD624, UD626 and the net in rupiah of UD625.
+- **Open (pending-decisions register):** UD636 (the user's marks), UD628 a mark in the Terminal, UD630 the Screener's parameters and columns, UD631,
+  UD633 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD643, UD627, UD629 and the net in rupiah of UD628.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
 - **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as

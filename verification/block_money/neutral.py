@@ -1,4 +1,4 @@
-"""Block money: the neutral list of jumps (no pass rule), for the user to mark (UD631, UD632).
+"""Block money: the neutral list of jumps (no pass rule), for the user to mark (UD634, UD635).
 A jump is found from a day's net of 5 % of the stock's normal day or more (the anchor, largest first): the days beside it of the same sign
 and at least a quarter of its size join it, across one smaller day at most. A = the net change over the jump.
 B (flat stretch) = the sessions after the jump (and before it) while the inventory stays within C x A of its level, for C = 10, 20, 30 %.
