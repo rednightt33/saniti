@@ -885,10 +885,11 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
    Shared rules: no value on a candle without trade flow, nor while a window reaches before the first candle that has
    it; inside a window a candle without trade flow adds nothing; a ratio whose divisor is 0 has no value. */
 type TradeMeasure = 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf';
-interface TradeSums { N: number; first: number; has: Uint8Array; pre: Record<TradeMeasure, Float64Array>; day(m: TradeMeasure, t: number): number }
+interface TradeSums { N: number; first: number; has: Uint8Array; pre: Record<TradeMeasure, Float64Array>; miss: Partial<Record<TradeMeasure, Int32Array>>; day(m: TradeMeasure, t: number): number }
 const tradeMemo = new WeakMap<object, TradeSums>();
-/** the trade flow of the call's candles with running sums (one pass per context; a count the source lacks adds NaN, so
-    a window that reads it has no value); null when the context carries none */
+/** the trade flow of the call's candles with running sums (one pass per context); null when the context carries none. A
+    count the source lacks (NaN) is counted beside the sum (`miss`), never added to it: added, one such candle left every
+    later candle without a value, not only the windows that read it (ERRORS M1414, A3-F2) */
 function tradeOf(c: FlowContext): TradeSums | null {
   const T = c.trade, N = c.rows.N;
   if (!T || T.has.length < N) return null;
@@ -896,14 +897,24 @@ function tradeOf(c: FlowContext): TradeSums | null {
   if (!s || s.N !== N) {
     let first = N; for (let t = 0; t < N; t++) if (T.has[t]) { first = t; break }
     const pre = {} as Record<TradeMeasure, Float64Array>;
-    for (const m of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) { const a = new Float64Array(N + 1); for (let t = 0; t < N; t++) a[t + 1] = a[t] + (T.has[t] ? T[m][t] : 0); pre[m] = a }
-    s = { N, first, has: T.has, pre, day: (m, t) => T.has[t] ? T[m][t] : 0 };
+    const miss: TradeSums['miss'] = {};
+    for (const m of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) {
+      const a = new Float64Array(N + 1); let gone: Int32Array | null = null;
+      for (let t = 0; t < N; t++) {
+        const v = T.has[t] ? T[m][t] : 0, ok = Number.isFinite(v);
+        a[t + 1] = a[t] + (ok ? v : 0);
+        if (!ok) gone ??= new Int32Array(N + 1).fill(0);
+        if (gone) gone[t + 1] = gone[t] + (ok ? 0 : 1);
+      }
+      pre[m] = a; if (gone) miss[m] = gone;
+    }
+    s = { N, first, has: T.has, pre, miss, day: (m, t) => T.has[t] ? T[m][t] : 0 };
     tradeMemo.set(T, s);
   }
   return s;
 }
-/** the sum of measure m over the candles a..t */
-const tsum = (s: TradeSums, m: TradeMeasure, a: number, t: number) => s.pre[m][t + 1] - s.pre[m][a];
+/** the sum of measure m over the candles a..t; NaN when one of them has no figure of m */
+const tsum = (s: TradeSums, m: TradeMeasure, a: number, t: number) => { const g = s.miss[m]; return g && g[t + 1] > g[a] ? NaN : s.pre[m][t + 1] - s.pre[m][a] };
 /** for every candle with trade flow whose window of W candles lies inside the data: fn(window start, candle) */
 function eachTrade(c: FlowContext, W: number, fn: (s: TradeSums, a: number, t: number) => Num): Series {
   const out = K.series(c.rows.N), s = tradeOf(c);
@@ -933,8 +944,9 @@ registerFlow('FL59', (c, p) => {
 });
 
 /* FL60 Trade Flow · Price Gap: per candle the average price the aggressive buyers paid over the average price the
-   aggressive sellers got, minus 1 (a candle needs lots on both sides; both sides of one candle are on one share basis,
-   so a split does not move it), then the mean over the window weighted by each candle's traded Rupiah, in % */
+   aggressive sellers got, minus 1 (a candle needs lots on both sides; its sessions' lots are on one share basis, put
+   there by the caller (shared/price-basis.ts tradedSteps, ERRORS M1401), so a split inside a weekly or monthly candle does
+   not move it), then the mean over the window weighted by each candle's traded Rupiah, in % */
 registerFlow('FL60', (c, p) => ({ value: eachTrade(c, K.W(p, 20), (s, a, t) => {
   let num = 0, den = 0;
   for (let k = a; k <= t; k++) {

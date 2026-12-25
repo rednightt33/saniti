@@ -7,7 +7,7 @@
 import { entryLabel, isTyped, listOfParams } from '../../../shared/broker-entries';
 import { A_MARK } from './autoMark';
 import { addRefLines, refOutputs } from '../data/refLine';
-import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, loadersTable, refKeysOf, tradeFlow, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow, type TradeFlow } from '../calc/flow';
+import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, flowRows, loadersTable, refKeysOf, tradeFlow, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow, type TradeFlow } from '../calc/flow';
 import { fdShown } from '../calc/fd';
 import { deviationBands } from '../calc/deviation';
 import { FLOW_TEXTS, meaningParas } from '../data/flowMeaning';
@@ -27,6 +27,7 @@ import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
+import { NotPublished } from '../data/notPublished';
 import { LockedData } from './locked';
 import { rowsOfDays, type DayRows } from '../data/worker';
 import FLOW_LOOK from '../data/flowLook.json';
@@ -60,6 +61,40 @@ export const carriesNothing = (o: any) => {
   }
   return first !== null;
 };
+/* two made-up histories, the same for everybody (no market data), that ask a formula what it does instead of listing ids:
+   LONG days with trades of six brokers on every board and side, each buy with its seller as on the exchange, and the trade
+   flow of the same days */
+const LONG = 700;
+const madeUp = (() => { let c: FlowContext | null = null; return (): FlowContext => {
+  if (c) return c;
+  let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, day = (t: number) => new Date(Date.UTC(2000, 0, 1 + t)).toISOString().slice(0, 10);
+  const dates = Array.from({ length:LONG }, (_, t) => day(t)), at = new Map(dates.map((d, t) => [d, t])), rows: any[] = [], trade: any[] = [];
+  let last = 1000; const close = dates.map(() => last = Math.max(100, last * (1 + (rnd() - .5) / 20)));
+  dates.forEach((d, t) => {
+    for (const m of ['Regular', 'Nego', 'Cash']) {
+      const cells = ['AA', 'BB', 'CC', 'DD', 'EE', 'FF'].flatMap(b => ['Foreign', 'Domestic'].map(i => ({ d, b, i, m, bl:0, sl:0, bv:0, sv:0, bf:0, sf:0 })));
+      for (let k = 0; k < 14; k++) { const lots = 1 + Math.floor(rnd() * 900), b = cells[Math.floor(rnd() * cells.length)], s = cells[Math.floor(rnd() * cells.length)], v = lots * 100 * Math.round(close[t] * (1 + (rnd() - .5) / 50));
+        b.bl += lots; b.bv += v; b.bf++; s.sl += lots; s.sv += v; s.sf++ }
+      rows.push(...cells.filter(q => q.bf || q.sf));
+    }
+    const bl = 100 + Math.floor(rnd() * 900), sl = 100 + Math.floor(rnd() * 900);
+    trade.push({ d, bl, sl, bv:bl * 100 * close[t] * (1 + rnd() / 100), sv:sl * 100 * close[t], bf:1 + Math.floor(rnd() * 90), sf:1 + Math.floor(rnd() * 90) });
+  });
+  return c = { rows:flowRows(rows, LONG, d => at.get(d) ?? -1), dates, close, volume:dates.map(() => 1000 + Math.floor(rnd() * 9000)), insider:[], classification:{},
+    trade:tradeFlow(trade, LONG, d => at.get(d) ?? -1) };
+} })();
+const asked = new Map<string, number | boolean>();
+const remember = <T extends number | boolean>(key: string, make: () => T): T => { let v = asked.get(key) as T | undefined; if (v === undefined) { if (asked.size > 200) asked.clear(); asked.set(key, v = make()) } return v };
+/** the candles the Flow indicator `id` needs before its first value at the settings p (0: none in LONG days) */
+export const historyNeed = (id: string, p: any): number => remember(`need|${id}|${JSON.stringify(p)}`, () => firstValueAt(computeFlow(id, madeUp(), { ...p, ref:'off' })) + 1);
+/** whether a reading of every broker over both investor types is one constant by its formula (a net is 0, a share of
+    everything 100 %), not by this stock's days: true when it is constant on the made-up history too. FL35 on GOTO read
+    70.0 % in every month by chance and was hidden as "always 70.0%" (ERRORS M1407, B4-F10) */
+export const alwaysConstant = (id: string, p: any): boolean => remember(`same|${id}|${JSON.stringify(p)}`, () => {
+  const c = madeUp(), q = { ...p, ref:'off' };
+  for (const k of ['start', 'end', 'anchor']) if (typeof q[k] === 'string') q[k] = c.dates[k === 'end' ? LONG - 1 : 0];
+  const o = computeFlow(id, c, q); return firstValueAt(o) < 0 || carriesNothing(o);
+});
 /** the first candle with a value in any output, or -1 */
 export const firstValueAt = (o: any) => {
   let f = -1;
@@ -84,6 +119,10 @@ export const SINGLE_SECURITY = new Set(['FL01', 'FL03', 'FL05', 'FL06', 'FL07', 
   'FL42', 'FL43', 'FL44', 'FL45',
   /* Loaders: a broker's average price over every stock is no level of an index (ERRORS M1102: IHSG 5,189 against 294.55) */
   'FL51']);
+/** whether an indicator needs one security (never an index): the ids above, and every entry that reads a dataset published
+    per stock (the registry's `needs`). The one rule of the chart (`single`) and of the menu: an index was offered the five
+    Trade Flow indicators and Add did nothing (ERRORS M1407, C1-F9) */
+export const oneSecurity = (r: { id: string; needs?: unknown }): boolean => SINGLE_SECURITY.has(r.id) || !!r.needs;
 /** on an index: what the indicator means there (the "bandar" ones: the brokers that drive the market's net flow) */
 const INDEX_NOTE: Record<string, string> = {
   FL24:' Pada indeks (IHSG): broker penggerak arus bersih seluruh pasar, bukan bandar satu saham.',
@@ -252,11 +291,15 @@ const TITLE_ALWAYS = /^(unit|measure|group)$/;
 /** a date as the title shows it: "28 Oct 2025" */
 const dayText = (d: string) => longDay(d);
 const MEASURE_TEXT: Record<string, string> = { gross_buy:'Gross buy', gross_sell:'Gross sell', net_buy:'Net buy', net_sell:'Net sell' };
-/** one side of FL46 in short: "Gross buy · Top 3 · Foreign" */
+/** who a Top N is, by its rank: "net buyers", "gross sellers" (every title that names a Top N) */
+const RANK_WHO: Record<string, string> = { net_buy:'net buyers', net_sell:'net sellers', gross_buy:'gross buyers', gross_sell:'gross sellers' };
+export const rankWho = (rank: unknown): string => RANK_WHO[String(rank)] || RANK_WHO.net_buy;
+/** one side of FL46 in short: "Gross buy · Top 3 net buyers · Foreign" (the rank named: ERRORS M1413, B5-F2, four ranks
+    with four values read the same) */
 export function ratioSideText(p: any, pre: string): string {
   const scope = p[pre + 'scope'] ?? 'all', inv = p[pre + 'investors'], brd = p[pre + 'boards'];
   const list = p[pre + 'brokers'], typed = scope === 'selected' && isTyped(list);
-  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3}` : scope === 'selected' ? ((list || []).map(entryLabel).join(', ') || 'no broker') : 'all';
+  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3} ${rankWho(p[pre + 'rank'])}` : scope === 'selected' ? ((list || []).map(entryLabel).join(', ') || 'no broker') : 'all';
   return [MEASURE_TEXT[p[pre + 'measure']] || 'Gross buy', who, !typed && Array.isArray(inv) && inv.length === 1 ? inv[0] : '', Array.isArray(brd) && brd.length && brd.length < 3 ? brd.join('+') : '']
     .filter(Boolean).join(' · ');
 }
@@ -318,23 +361,29 @@ export function initFlowIndicators(ctx: Ctx) {
   /* insider rows and the broker classification arrive with the events and reference files */
   let insider: InsiderRow[] = [], classification: Record<string, string> = {};
   /* EXEC-QA5-FIX (QA F2-03): an events file that could not be read is "not available", never "Rp 0" */
-  let insiderState: 'loading' | 'ready' | 'missing' = M.loadInsider ? 'loading' : 'missing';
+  let insiderState: 'loading' | 'ready' | 'missing' | 'failed' = M.loadInsider ? 'loading' : 'missing';
   M.loadInsider?.().then(rows => {
     insider = rows.flatMap(r => { const time = DAY ? null : M.barOf ? M.barOf(r.d) : r.d, t = DAY ? firstOn(r.d) : time == null ? undefined : idxByTime.get(time); return t === undefined ? [] : [{ t, value:r.value }] });
     insiderState = 'ready'; ctx.refreshFlowIndicators?.();
-  }, () => { insiderState = 'missing'; ctx.refreshFlowIndicators?.() });
-  let classState: 'loading' | 'ready' | 'missing' = M.brokerClass ? 'loading' : 'missing';
+  }, e => { insiderState = e instanceof NotPublished ? 'missing' : 'failed'; ctx.refreshFlowIndicators?.() });
+  let classState: 'loading' | 'ready' | 'missing' | 'failed' = M.brokerClass ? 'loading' : 'missing';
   M.brokerClass?.then(c => { classification = c; classState = Object.keys(c).length ? 'ready' : 'missing'; ctx.refreshFlowIndicators?.() },
-    () => { classState = 'missing'; ctx.refreshFlowIndicators?.() });
+    () => { classState = 'failed'; ctx.refreshFlowIndicators?.() });
   /* EXEC-TRADE-FLOW-IND: the stock's trade flow on the candles (calc/flow.ts TradeFlow), for the indicators whose registry
      entry needs it (`needs: 'trade_flow'`). Asked the first time one of them is computed (M.loadTradeFlow), never with the
      opening. A session's row goes to the candle that holds that session, and only a session of the chart counts (no row
      is moved to a neighbouring day). While it is not there the indicator is empty and its legend says why, never 0. */
   let trade: TradeFlow | null = null, tradeFirst = '';
-  let tradeState: 'idle' | 'loading' | 'ready' | 'missing' | 'locked' = M.loadTradeFlow ? 'idle' : 'missing';
+  let tradeState: 'idle' | 'loading' | 'ready' | 'missing' | 'locked' | 'failed' = M.loadTradeFlow ? 'idle' : 'missing', tradeTries = 0;
+  /* ERRORS M1406 (A5-F1, C1-F4, B5-F10): a read that failed (a dropped connection, "too many requests") is not "no data": the
+     row says it could not be loaded, and it is asked again by itself after each of these waits; then only a reload asks */
+  const TRADE_AGAIN_MS = [4_000, 15_000, 60_000], life0 = lifeId();
   const wantTrade = () => {
     if (tradeState !== 'idle') return;
     tradeState = 'loading';
+    askTrade();
+  };
+  const askTrade = () => {
     const sessions = new Set(DAY ? DAY.days.map(d => d.slice(0, 10)) : M.dailyClose?.d || ctx.dates.map(d => String(d).slice(0, 10)));
     const candleOfDay = (d: string): number => {
       if (!sessions.has(d)) return -1;
@@ -346,7 +395,11 @@ export function initFlowIndicators(ctx: Ctx) {
       const kept = rows.filter(r => candleOfDay(r.d) >= 0);
       trade = tradeFlow(kept, dates.length, candleOfDay); tradeFirst = kept[0]?.d || '';
       tradeState = kept.length ? 'ready' : 'missing'; ctx.refreshFlowIndicators?.();
-    }, e => { tradeState = e instanceof LockedData ? 'locked' : 'missing'; ctx.refreshFlowIndicators?.() });
+    }, e => {
+      tradeState = e instanceof LockedData ? 'locked' : e instanceof NotPublished ? 'missing' : 'failed'; ctx.refreshFlowIndicators?.();
+      const wait = tradeState === 'failed' ? TRADE_AGAIN_MS[tradeTries++] : undefined;
+      if (wait) setTimeout(() => { if (life0 === lifeId() && tradeState === 'failed') askTrade() }, wait);
+    });
   };
   const firstTrade = () => { const T = trade; if (!T) return -1; for (let k = 0; k < T.has.length; k++) if (T.has[k]) return k; return -1 };
   // a candle without volume in the source is null here, never the histogram's 0 (an index: FL28 read "Rp 0", audit 2026-10-30)
@@ -505,7 +558,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const gross = p.rank === 'gross_buy' || p.rank === 'gross_sell';
     const one = Number(p.top) === 1, pl = (w: string) => one ? w.replace(/s$/, '') : w;     // QA Q7: "Top 1 net buyer"
     if (sided) return `Top ${p.top} ${gross ? 'gross' : 'net'} ${p.side === 'sell' ? pl('sellers') : p.side === 'both' ? (one ? 'buyer & seller' : 'buyers & sellers') : pl('buyers')}`;
-    return `Top ${p.top} ${pl(p.rank === 'gross_buy' ? 'gross buyers' : p.rank === 'net_sell' ? 'net sellers' : 'net buyers')}`;
+    return `Top ${p.top} ${pl(rankWho(p.rank))}`;
   };
   /* a typed list's brokers carry their types (the Investor type row does not apply to it) */
   /* ERRORS M764 (A3-03): the list whose types the grid follows, FL57's chosen list included: the rule of calc/flow.ts,
@@ -521,6 +574,8 @@ export function initFlowIndicators(ctx: Ctx) {
   /** the head's period: "29 Jul 2026 – 29 Aug 2026", or "from 29 Jul 2026" while the lines run on (D19), the year once when it is the same */
   const whenText = (p: any, from: string, to: string) => !to || (pickedEnd(p) && untilLatest(p)) ? `from ${from}`
     : from.slice(-5) === to.slice(-5) && / \d{4}$/.test(from) ? `${from.slice(0, -5)} – ${to}` : `${from} – ${to}`;
+  /** what stands in for the broker rows that are not there: still loading, or a load that failed (the legend and the boxes) */
+  const noRowsYet = () => ctx.brokerFailed ? 'Broker data could not be loaded: reload the page' : 'Loading broker data';
   const loadersBox = (raw: any, p: any, sort0?: unknown): string => {
     const T = raw?._box as { rows: LoaderRow[]; share: number | null; s: number; e: number; nl?: number; ns?: number } | undefined;
     const price = (v: number | null) => v === null ? '—' : ctx.priceText ? ctx.priceText(v) : spec.indicator(v);
@@ -554,7 +609,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const invCur = invAll ? invOpts.join(',') : invNow.length === 1 ? invNow[0] : invOpts.join(',');
     const inv = invOpts.length > 1 ? dd('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
     const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${lines}</div>`;
-    if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? 'Loading broker data' : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
+    if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? noRowsYet() : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
     const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0, na = Math.max(0, T.rows.length - nl - ns);
     /* a broker already in Broker Inventory (the right panel's list) is marked; a click still highlights it there (audit U20).
        EXEC-FEATURE-ADD-17DEC FA3 (the user 2026-12-17: "kalua mouse klik broker di loaders box, maka bisa highlight that
@@ -609,7 +664,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const ctl = `<div class="ldb-ctl ldb-flt">${chk('accum', accum, 'Net accum', 'Brokers whose net since the start date is above 0 (accumulating)')}${chk('dist', dist, 'Net dist', 'Brokers whose net since the start date is below 0 (distributing)')}${chk('split', split, 'Split Dom / Foreign', 'Each broker as two lines: its Foreign clients (solid) and its Domestic clients (dashed, lighter)')}</div>`;
     if (!codes.length) {
       const hidden = Number(raw?._hiddenN) || 0;
-      const why = !ctx.flowRows || !ctx.brokerShared?.ready() || (inView && !settled) ? 'Loading broker data'
+      const why = ctx.brokerFailed && !ctx.flowRows ? noRowsYet() : !ctx.flowRows || !ctx.brokerShared?.ready() || (inView && !settled) ? 'Loading broker data'
         : !accum && !dist ? 'Net accum and Net dist are both off: tick one to list its brokers'
         : hidden ? `No broker on this list is ${accum ? 'accumulating (net above 0)' : 'distributing (net below 0)'} in this period: tick ${accum ? 'Net dist' : 'Net accum'} to see the other ${hidden}`
         : '';
@@ -730,8 +785,9 @@ export function initFlowIndicators(ctx: Ctx) {
     /* data/flowLook.json (the user 2026-12-25): the colours a Flow indicator's outputs, its reference line and its area
        take in the Terminal. Applied before the reference line's own contrast (refOutputs), so "Contrast colour above the
        line" still wins while it is on; a display choice only, no value changes */
-    const look = (FLOW_LOOK as any).indicators?.[r.id] as { outs?: Record<string, any>; ref?: Record<string, any>; fills?: any[] } | undefined;
-    const withRef = (list0: any[], p?: any) => { const list = look?.outs ? list0.map(x => look.outs![x.k] ? { ...x, ...look.outs![x.k] } : x) : list0;
+    type Look = { outs?: Record<string, any>; ref?: Record<string, any>; fills?: any[] };
+    const LOOK = (FLOW_LOOK as any).indicators?.[r.id] as Look | undefined;
+    const withRef = (list0: any[], p?: any, look: Look | null | undefined = LOOK) => { const list = look?.outs ? list0.map(x => look.outs![x.k] ? { ...x, ...look.outs![x.k] } : x) : list0;
       const o0 = refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt, band:refBand });
       const o = look?.ref ? o0.map((x: any) => x.refOf ? { ...x, ...look.ref } : x) : o0;
       return devBands ? [...o.map((x: any) => x.k === 'value' ? { ...x, bare:bandsOn(p) } : x), ...bandOuts(p)] : o };   // D25: the line's own value stays unnamed beside Upper and Lower
@@ -745,9 +801,11 @@ export function initFlowIndicators(ctx: Ctx) {
     const note = [note0.trim(), r.needs_frequency ? 'Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''].filter(Boolean).join(' ');
     /* EXEC-ALPHA-INDICATORS: areas between two outputs (registry `fills`, as indRegistry.json's: a net line's zones
        above and below 0), following the indicator's fill switch */
-    const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : look?.fills?.length ? look.fills : null;
+    const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : LOOK?.fills?.length ? LOOK.fills : null;
     const tip0 = r.tip;                                  // the definition (EXEC-TERMINAL-REFINE R7: at most three sentences)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:withRef(outs(plotDefault)),
+      /* what it looked like before data/flowLook.json gave it colours: a chart saved then still holds that look (ERRORS M1405) */
+      ...(LOOK ? { was:{ outs:withRef(outs(plotDefault), undefined, null), fills:Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : null } } : {}),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
       guides:levels.length ? levels : fixedGuides ?? (!r.outputs.some(k => PART_COLORS[k]) ? levels : [0]), levelsParam:!!byKey.levels, ...(guidesParam ? { guideParams:[guidesParam] } : {}), fill:devBands ? 'upper ↔ lower' : null, ...(devBands ? { fillOpacity:6 } : {}), fills, tip:note ? `${tip0} ${note}` : tip0, info:tip0, note, flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
@@ -851,7 +909,7 @@ export function initFlowIndicators(ctx: Ctx) {
     /* D25: the bands beside the line, on the sessions the line is computed on (the days, also on an intraday chart) */
     const withBands = (o: any, p: any) => devBands && bandsOn(p) ? { ...o, ...deviationBands(o.value, context().close, Number(p.band_length) || 20, Number(p.band_sd) || 2) } : o;
     return {
-      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id) || needsTrade, viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
+      id:r.id, name:r.name, reg, multi:true, flow:true, single:oneSecurity(r as any), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:devBands ? ['upper', 'lower'] : null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
       /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
@@ -974,7 +1032,7 @@ export function initFlowIndicators(ctx: Ctx) {
         /* QA M2 (2026-11-06, user "go with your advice"): every broker over both investor types nets to 0 (each buy has a
            seller), so a net reading of that cohort carries no information; read from the result, not a list of indicators.
            EXEC-QA5-FIX (agent 5 F4, F5): also an indicator of the whole market (FL40), and the message says the constant */
-        if (ctx.flowRows?.n && allBrokersBothSides(p, marketWide) && carriesNothing(o)) {
+        if (ctx.flowRows?.n && allBrokersBothSides(p, marketWide) && carriesNothing(o) && alwaysConstant(r.id, q)) {
           const c = (Object.values(o).filter(Array.isArray) as any[][]).flat().find(v => v !== null && Number.isFinite(v));
           return { _allZero:true, _const:c ?? 0 };
         }
@@ -1010,7 +1068,8 @@ export function initFlowIndicators(ctx: Ctx) {
         if (empty) return empty;
         /* EXEC-TRADE-FLOW-IND: an indicator of the trade flow explains itself by that data, never by the broker rows */
         if (needsTrade) {
-          if (tradeState !== 'ready') return tradeState === 'locked' ? 'Trade flow data is not part of this plan' : tradeState === 'missing' ? 'No trade flow data for this ticker' : 'Loading trade flow data';
+          if (tradeState !== 'ready') return tradeState === 'locked' ? 'Trade flow data is not part of this plan' : tradeState === 'missing' ? 'No trade flow data for this ticker'
+            : tradeState === 'failed' ? 'Trade flow data could not be loaded: reload the page' : 'Loading trade flow data';
           const T = trade!, di = DAY ? DAY.dayOf[i] : i, f0 = firstTrade();
           if (f0 < 0) return 'No trade flow data for this ticker';
           if (di >= 0 && di < f0) return `Before trade flow data (from ${longDay(tradeFirst)})`;
@@ -1018,6 +1077,10 @@ export function initFlowIndicators(ctx: Ctx) {
           const count = (to: number) => { let n = 0; for (let k = 0; k <= to && k < T.has.length; k++) if (T.has[k]) n++; return n };
           const f = firstValueAt(raw), fd = f < 0 ? -1 : DAY ? DAY.dayOf[f] : f;
           if (fd >= 0 && di < fd) return `Needs ${count(fd)} ${one}s of trade flow history (${count(di)} so far)`;
+          /* ERRORS M1407 (C1-F3): no candle has a value yet (a monthly chart, a new listing): the need is read from the
+             formula itself on a long made-up history */
+          const need = fd < 0 ? historyNeed(r.id, p) : 0;
+          if (need > count(di)) return `Needs ${need} ${one}s of trade flow history (${count(di)} so far)`;
           return 'No value: nothing to measure here';
         }
         /* FL51's and FL52's legend is their title alone (their box lists the brokers, the user 2026-12-07; FL51 since
@@ -1031,15 +1094,16 @@ export function initFlowIndicators(ctx: Ctx) {
         { const fb0 = firstBroker(), d0 = DAY ? DAY.dayOf[i] : i; if (R && R.n && fb0 >= 0 && d0 >= 0 && d0 < fb0) return `Before broker data (from ${longDay(firstBrokerDay())})` }
         if (raw?._allZero) { const c = Number(raw._const) || 0, how = marketWide ? 'choose Foreign or Domestic' : 'choose Foreign or Domestic, or a Top-N cohort';
           return Math.abs(c) < 1e-9 ? `All brokers over both investor types always net to 0: ${how}` : `All brokers over both investor types: always ${F.fmt(c)} (every buy has a seller): ${how}` }
-        if (usesInsider(r) && insiderState !== 'ready') return insiderState === 'loading' ? 'Loading insider data' : 'No insider data for this ticker (none published, or it could not be read)';
+        if (usesInsider(r) && insiderState !== 'ready') return insiderState === 'loading' ? 'Loading insider data' : insiderState === 'failed' ? 'Insider data could not be loaded: reload the page' : 'No insider data for this ticker';
         if (isBrokerFree(r)) { if (noVolume) return 'No volume for this ticker';
           const f = firstValueAt(raw), di0 = DAY ? DAY.dayOf[i] : i;                     // re-test R2-03: the price window still filling
           if (f >= 0 && di0 >= 0 && di0 < (DAY ? DAY.dayOf[f] : f)) return `Needs ${(DAY ? DAY.dayOf[f] : f) + 1} ${one}s of history (${di0 + 1} so far)`;
+          if (f < 0 && di0 >= 0) { const need = historyNeed(r.id, p); if (need > di0 + 1) return `Needs ${need} ${one}s of history (${di0 + 1} so far)` }   // no candle has a value yet (M1407)
           return '' }
         /* a list given as a classification (FL34) waits for the reference file's classes */
         const usesClass = p && Object.values(p).some(v => typeof v === 'string' && v.startsWith('class:'));
-        if (usesClass && classState !== 'ready') return classState === 'loading' ? 'Loading the broker classification' : 'No broker classification published yet';
-        if (!R) return ctx.brokerFailed ? 'Broker data could not be loaded: reload the page' : 'Loading broker data';
+        if (usesClass && classState !== 'ready') return classState === 'loading' ? 'Loading the broker classification' : classState === 'failed' ? 'The broker classification could not be loaded: reload the page' : 'No broker classification published yet';
+        if (!R) return noRowsYet();
         if (!R.n) return 'No broker data for this ticker';
         if (i > ctx.brokerEnd) return 'No broker data yet';
         const di = DAY ? DAY.dayOf[i] : i, fb = firstBroker();

@@ -1137,8 +1137,11 @@ export function refRead(x: Series, c: RefChoice): RefRead {
     return { line:upper, lower, above, below, out };
   }
   const line = c.kind === 'avg' ? meanOfLast(x, c.n) : percentileOfLast(x, c.n, c.q);
-  const side = (f: (v: number, l: number) => boolean): Series => x.map((v, t) => v === null || line[t] === null ? null : f(v, line[t] as number) ? 1 : 0);
-  return { line, lower:null, above:side((v, l) => v > l), below:side((v, l) => v < l), out:null };
+  /* ERRORS M1413 (A3-F3): the band's tolerance (pastBand) here too: a running mean keeps the rounding of values that left
+     its window, so a value equal to its line read above or below it (GOTO, a flat 0 against an average of -1.9e-16) */
+  const side = (f: (v: number, l: number, eps: number) => boolean): Series => x.map((v, t) => {
+    const l = line[t]; return v === null || l === null ? null : f(v, l, 1e-9 * Math.max(1, Math.abs(l))) ? 1 : 0 });
+  return { line, lower:null, above:side((v, l, eps) => v > l + eps), below:side((v, l, eps) => v < l - eps), out:null };
 }
 
 /** the outputs a reference line is drawn for: the indicator's own series, not its helper lines */

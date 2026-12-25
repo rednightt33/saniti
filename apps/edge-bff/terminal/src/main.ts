@@ -226,11 +226,6 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   ctx.endDates = M.endDates || ctx.dates;
   // an intraday candle has broker data when its session has (its key is later than the date)
   ctx.brokerEnd = brokerEnd(M.intraday ? ctx.endDates : ctx.dates, M.through?.broker);
-  // EXEC-TERMINAL-WM: an annualising input's default follows the candles (registry: "252 only proposed for daily");
-  // an intraday timeframe's bars per year come from its manifest (EXEC-INTRADAY-FEATURES C3)
-  if (M.tf && M.tf !== 'D') for (const ind of IND_REG as any[]) for (const inp of ind.params || [])
-    if (inp.k === 'annualization_periods') inp.def = periodsPerYear(M.tf, M.intraday?.barsPerYear);
-
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
   // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)

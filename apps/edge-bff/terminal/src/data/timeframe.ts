@@ -17,6 +17,10 @@ export const isIntraday = (tf: unknown): tf is IntradayTf => typeof tf === 'stri
     (`bars_per_year`, the same definition Feature 01 uses) */
 export const PERIODS_PER_YEAR: Record<string, number> = { D:252, W:52, M:12 };
 export const periodsPerYear = (tf: Timeframe, barsPerYear?: number) => isIntraday(tf) ? (barsPerYear || 252) : PERIODS_PER_YEAR[tf];
+/** whether `v` is the periods of a year of some timeframe: D, W, M, or one of the ticker's intraday timeframes (`intraday`: their
+    manifest's bars per year, which moves a little as the history grows, hence 5 %) */
+export const isYearDefault = (v: unknown, intraday: readonly number[] = []): boolean => typeof v === 'number'
+  && (Object.values(PERIODS_PER_YEAR).includes(v) || intraday.some(n => Math.abs(v / n - 1) <= .05));
 /** the word for one candle in panel labels */
 const UNITS: Record<string, { one: string; many: string; adj: string }> = {
   D:{ one:'day', many:'sessions', adj:'daily' }, W:{ one:'week', many:'weeks', adj:'weekly' }, M:{ one:'month', many:'months', adj:'monthly' }
