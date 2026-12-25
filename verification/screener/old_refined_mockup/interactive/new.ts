@@ -1,8 +1,8 @@
 /* The new Screener on the template of option B (the user 2026-12-25: "pake template yang ini, coba edit dulu"). What differs
    from the current Screener, all of it here: every figure is prepared once per publication and the browser compares, so
    - the list follows each change at once (no Screen now);
-   - a limit is any number; the length of SMA, EMA and RSI is any whole number from 1 to 250; every other setting is
-     picked from the values that are prepared (the lists of param_mockup/gen.py);
+   - nothing is typed: a setting is picked from the values that are prepared (the common lengths; param_mockup/gen.py), a
+     limit from a list too (lists.ts);
    - a condition can start from a ready choice (ready.json, the choices of param_catalog.json);
    - the seven Radar filters stand beside the other filters. Their hits here are invented, as every figure of the page. */
 import type { Entry } from '../../../../apps/edge-bff/screener/src/entries.ts';
@@ -13,17 +13,16 @@ declare const __NEW__: boolean;
 export const NEW = typeof __NEW__ !== 'undefined' && __NEW__;
 
 /* ---- settings ---- */
-const FREE = new Set(['I01', 'I02', 'I13']);
 const P3 = [10, 20, 50], LISTS: Record<string, Record<string, number[]>> = {
+  I01: { length: [5, 10, 20, 50, 100, 150, 200] }, I02: { length: [5, 9, 12, 20, 21, 26, 50, 100, 200] }, I13: { length: [7, 9, 14, 21, 28] },
   I03: { length: P3 }, I04: { length: [9, 21, 55] }, I05: { length: [10, 20] }, I09: { atr_length: [7, 10], factor: [2, 3] }, I10: { length: [20, 55] }, I15: { k_length: [5, 14] }, I17: { length: [1, 5, 9, 21, 63, 126, 252] }, I27: { length: [20, 50], std_dev: [2, 2.5, 3] },
   I33: { length: [20, 60] }, I35: { length: P3 }, I36: { length: P3 }, I37: { length: P3 }, I39: { length: [10, 20] }, I42: { length: P3 }, I65: { sma_length: [20, 50, 200], band_pct: [1, 2, 3] } };
 const KEYS: Record<string, number[]> = { window: [1, 5, 10, 20, 40], top: [1, 3, 5, 10], anchor_sessions: [10, 20, 40, 59], baseline: [20, 40, 60], lookback: [5, 10, 20, 40], length: [20, 60, 252] };
-/** the settings a card offers: a free length, a list of prepared values, or none (the setting stays at its standard) */
+/** the settings a card offers: a list of prepared values, or none (the setting stays at its standard) */
 export function restrict(entries: Entry[]) {
   for (const e of entries) for (const p of e.params as any[]) {
-    if (p.pinned || p.type === 'boolean' && !e.flow || p.type === 'enum' && !e.flow && !(e.key === 'I43' && p.key === 'anchor')) { p.pinned = true; continue }
+    if (p.pinned || p.key === 'inst' || p.key === 'retail' || p.type === 'boolean' && !e.flow || p.type === 'enum' && !e.flow && !(e.key === 'I43' && p.key === 'anchor')) { p.pinned = true; continue }
     if (p.type !== 'integer' && p.type !== 'number') { if (p.type === 'brokers' && p.count) p.count = { ...p.count, max: 1 }; continue }
-    if (FREE.has(e.key) && p.key === 'length') { p.min = 1; p.max = 250; continue }
     const xs = LISTS[e.key]?.[p.key] ?? (e.kind === 'indicator' ? undefined : KEYS[p.key]), ok = xs?.filter(x => (p.min == null || x >= p.min) && (p.max == null || x <= p.max));
     if (!ok || ok.length < 2) { p.pinned = true; continue }
     p.options = [...new Set([...ok, p.default])].sort((a, b) => a - b);
@@ -49,6 +48,7 @@ export function withChoice(e: Entry, c: Card, i: number): Card {
   if (!x.own) for (const k of Object.keys(n.params)) if (String(n.params[k]) === String(std(k)) && c.params[k] !== undefined && !e.params.find(p => p.key === k)?.pinned) n.params[k] = c.params[k];
   return { ...n, id: c.id, on: c.on, ...(c.tf ? { tf: c.tf } : {}) } as Card;
 }
+export const choiceCards = (key: string) => choices(key).map(x => cardOf(x.test));
 export const chosen = (e: Entry, c: Card) => { const w = wire(c); return choices(e.key).findIndex((_, i) => { try { return wire(withChoice(e, c, i)) === w } catch { return false } }) };
 
 /* ---- Radar ---- */

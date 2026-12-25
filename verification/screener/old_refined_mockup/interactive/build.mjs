@@ -11,6 +11,7 @@ const each = (s, a, b) => { if (!s.includes(a)) throw new Error('build.mjs: not 
 const windows = { name: 'windows', setup(b) { b.onLoad({ filter: /screener\/src\/(add-condition|universe-ui|dialogs)\.ts$/ }, a => ({ loader: 'ts', contents: edits[path.basename(a.path)](rd(a.path)) })) } };
 const isNew = process.argv.includes('--new');
 // the new Screener: no general operator tool, and a list of prepared values gives numbers
+if (isNew) addEdits.push(["(typeof r.value === 'number' ? r.value : 0) : e.def.value2;", "(typeof r.value === 'number' ? r.value : 0) : e.def.value2; (globalThis as any).__fit(e, r);"], ...['${l.f}', '${f.k}'].map(k => [`data-af="${k}" data-ai="\${i}" value`, `data-af="${k}" data-ai="\${i}" data-ent="\${esc(e.key)}" data-opt="\${esc(c.opt ?? '')}" value`]), ['data-ao="${f}" data-ai="${i}" value', 'data-ao="${f}" data-ai="${i}" data-ent="${esc(e.key)}" data-ms="${esc(op.measure)}" value']);
 const newEdits = { name: 'new', setup(b) { if (!isNew) return;
   b.onLoad({ filter: /screener\/src\/operators\.ts$/ }, a => ({ loader: 'ts', contents: swap(rd(a.path), '  !!ops && !!e && ((', '  !!ops && !!e && !e.opts.some(o => !o.disabled && !o.pin) && ((') }));
   b.onLoad({ filter: /screener\/src\/param-fields\.ts$/ }, a => ({ loader: 'ts', contents: swap(rd(a.path), "p.options || p.type === 'enum' ? el.value", "p.options && typeof p.options[0] === 'number' ? Number(el.value) : p.options || p.type === 'enum' ? el.value") }));

@@ -22,12 +22,13 @@ import { equalColumns } from './columns.ts';
 import { bindOld, escapeOld, filtersChanged, oldOpen, openAddCondition, openFilters } from './oldwin.ts';
 import { engine } from './dummy.ts';
 import * as N from './new.ts';
+import * as Ls from './lists.ts';
 import { barHtml, type BarModel, type Filt, type Pre } from './bars.ts';
 
 const { S, ctx, ui } = St; type Card = Fo.Card; type Entry = En.Entry; type Row = St.Row;
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const boot = JSON.parse($('boot').textContent!);
-ctx.catalog = boot.catalog; ctx.universe = boot.universe; ctx.entries = En.entriesOf(boot.catalog); if (N.NEW) N.restrict(ctx.entries); ctx.byKey = new Map(ctx.entries.map(e => [e.key, e]));
+ctx.catalog = boot.catalog; ctx.universe = boot.universe; ctx.entries = En.entriesOf(boot.catalog); if (N.NEW) { N.restrict(ctx.entries); Ls.install(); (globalThis as any).__fit = Ls.fit } ctx.byKey = new Map(ctx.entries.map(e => [e.key, e]));
 const cat = ctx.catalog!, rowsU = ctx.universe!.rows, byTk = new Map(rowsU.map(r => [r.ticker, r]));
 const eng = engine(cat.versions, cat.data), ED = cat.data.evaluation_date;
 ctx.api = { run: async (r: any) => ({ body: eng.run(r.definition, r.options) }) } as any;
@@ -51,7 +52,7 @@ const rp = (n: number | null) => { if (n == null) return '—'; const [d, u] = n
 const tcase = (s: string) => /^[A-Z0-9 &.-]+$/.test(s) && s.length > 4 ? s.toLowerCase().replace(/-/g, ' ').replace(/\b[a-z]/g, c => c.toUpperCase()) : s;
 const chev = '<svg class="ic" style="transform:rotate(180deg)" aria-hidden="true"><use href="#i-chevr"/></svg>';
 /** draw a region again and keep the field in use, its cursor and the scroll places */
-const keyOf = (e: Element) => e.id || e.tagName + [...e.attributes].filter(a => a.name.startsWith('data-') || a.name === 'aria-label').map(a => a.name + a.value).join('|');
+const keyOf = (e: Element) => e.id || e.tagName + [...e.attributes].filter(a => a.name.startsWith('data-') && a.name !== 'data-was' || a.name === 'aria-label').map(a => a.name + a.value).join('|');
 function draw(host: HTMLElement, html: string) {
   const a = document.activeElement as HTMLInputElement | null, k = a && host.contains(a) ? keyOf(a) : null, sel = k && a && 'selectionStart' in a ? a.selectionStart : null;
   const sc = [...host.querySelectorAll('[data-sc]')].map(e => [(e as HTMLElement).dataset.sc, e.scrollTop, e.scrollLeft] as const);
@@ -280,7 +281,7 @@ function valsH(e: Entry, c: Card) {
   if (o.within) v += `<div class="vrow">${unit('within')}${nin(c, 'within', c.within, 'Within ' + wu, `min="1" max="${e.flow ? Math.min(WMAX, En.flowSessions(e)!) : WMAX}"`)}${unit(wu)}</div>${errH(c, 'within')}`;
   return v;
 }
-const readySel = (e: Entry, c: Card) => { if (!N.NEW) return ''; const xs = N.choices(e.key); if (!xs.length) return ''; const at = N.chosen(e, c); return `<label class="rdy"><span>Ready choice</span><select class="sel" data-c="${c.id}" data-k="ready">${at < 0 ? '<option value="-1" selected>Your own numbers</option>' : ''}${xs.map((x, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(tw(c, x.t))}</option>`).join('')}</select></label>` };
+const readySel = (e: Entry, c: Card) => { if (!N.NEW) return ''; const xs = N.choices(e.key); if (!xs.length) return ''; const at = N.chosen(e, c); return `<label class="rdy"><span>Ready choice</span><select class="sel" data-c="${c.id}" data-k="ready">${at < 0 ? '<option value="-1" selected>Other combination</option>' : ''}${xs.map((x, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(tw(c, x.t))}</option>`).join('')}</select></label>` };
 function editor(e: Entry, c: Card) {
   const o = c.op ? undefined : Fo.optOf(e, c), cus = Fo.isCustom(e, c) || S.open.has(c.id) || !!S.errors[c.id]?.op, two = o && (o.form === 'state_instance' || o.form === 'event_instance'), reads = Fo.cardReads(e, c), tf = Tf.cardTf(c), only = Tf.dailyOnlyOf(c), wu = Tf.withinUnit(tf);
   const mode = !e.params.length ? '' : !Fo.defaultOffered(e) ? `<div class="l"><span>Settings</span><span class="fx">Custom</span></div>` : `<div class="l"><span>Settings</span>${seg([['d', 'Default'], ['c', 'Custom']], cus ? 'c' : 'd', 'Settings', 'mode:' + c.id)}</div>`;
@@ -320,7 +321,7 @@ function lite(c: Card) {
   el.querySelectorAll<HTMLElement>('[data-pf]').forEach(x => { const k = x.dataset.pf!, s2 = k.startsWith('2.'), p = e.params.find(q => q.key === (s2 ? k.slice(2) : k)); if (!p) return; const m = er['p!' + k] || er[k]; x.classList.toggle('chg', !En.isDefP(p, (s2 ? c.second : c.params)[p.key])); const s = x.querySelector('small')!; s.innerHTML = m ? `<b class="down">${esc(tw(c, m))}</b>` : esc(s.dataset.d) });
   el.querySelectorAll<HTMLElement>('[data-er]').forEach(x => { const k = x.dataset.er!; x.textContent = tw(c, k === 'o' ? Object.entries(er).filter(([q]) => q.startsWith('o.')).map(q => q[1]).join(' ') : er[k] || '') });
   el.querySelectorAll<HTMLInputElement>('input[type=number]').forEach(i => { const d = i.dataset, k = d.k || (d.p ? d.p : d.p2 ? '2.' + d.p2 : d.o ? 'o.' + d.o : d.oa ? 'o.a.' + d.oa : ''); er[k] || er['p!' + k] ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid') });
-  const rs = el.querySelector<HTMLSelectElement>('select[data-k="ready"]'); if (rs) { const at = N.chosen(e, c); if (at < 0 && !rs.querySelector('[value="-1"]')) rs.insertAdjacentHTML('afterbegin', '<option value="-1">Your own numbers</option>'); rs.value = String(at) }
+  const rs = el.querySelector<HTMLSelectElement>('select[data-k="ready"]'); if (rs) { const at = N.chosen(e, c); if (at < 0 && !rs.querySelector('[value="-1"]')) rs.insertAdjacentHTML('afterbegin', '<option value="-1">Other combination</option>'); rs.value = String(at) }
   const g = el.querySelectorAll('.ed .seg button'), cus = Fo.isCustom(e, c) || S.open.has(c.id); g.forEach((b, i) => { b.classList.toggle('on', !!i === cus); b.setAttribute('aria-pressed', String(!!i === cus)) });
   }
   if (follow()) { for (const x of S.cards) { const q = document.querySelector(`#bld [data-card="${x.id}"] .ps`); if (q) { q.innerHTML = passed(x); q.className = 'ps' + pendCls(x) } } bar(); results(); detail() }
@@ -332,7 +333,7 @@ function field(el: HTMLInputElement | HTMLSelectElement, typing: boolean) {
   if (d.p || d.p2) {
     const key = (d.p || d.p2)!, p = e.params.find(x => x.key === key)!, v = paramFieldValue(p, el), k = 'p!' + (d.p2 ? '2.' : '') + key, m = En.paramError(p, v as any), errs = (S.errors[c.id] ||= {});
     if (m) { errs[k] = m[0].toUpperCase() + m.slice(1); edited_(); return typing ? lite(c) : all_() } delete errs[k];
-    (d.p2 ? c.second : c.params)[key] = v as any; if (!d.p2) Fo.syncMetric(c); S.open.add(c.id); return done();
+    (d.p2 ? c.second : c.params)[key] = v as any; if (!d.p2) Fo.syncMetric(c); if (N.NEW) Ls.fitWithin(e, c); S.open.add(c.id); return done();
   }
   if (d.oa) { const a: any = Op.measureOf(e.ops!, c.op!.measure)?.args.find(x => x.key === d.oa); c.op = { ...c.op!, margs: { ...c.op!.margs, [d.oa]: a?.type === 'enum' ? el.value : el.value.trim() === '' ? NaN : Number(el.value) } }; return done() }
   if (d.o) { const o = c.op!, P = c.params, ops = e.ops!, v = el.value;
@@ -346,7 +347,7 @@ function field(el: HTMLInputElement | HTMLSelectElement, typing: boolean) {
     if (el.value === 'operator') { c.op = Op.defaultOp(e.ops!, e, undefined, c.params); return done() }
     delete c.op; c.opt = el.value; c.params = En.withPins(e, c.params, c.opt); const o = Fo.optOf(e, c); if (o?.pick) c.pick = String(o.pick.default ?? ''); else delete c.pick;
     const g = Fo.gapOfOpt(o, c); delete c.gapUnit; delete c.gapN; Object.assign(c, g);
-    if (o?.value === 'input' && c.value === '') c.value = e.def.value; if (o?.between && c.value2 === '') c.value2 = e.def.value2 === '' ? (typeof c.value === 'number' ? c.value : 0) : e.def.value2; return done();
+    if (o?.value === 'input' && c.value === '') c.value = e.def.value; if (o?.between && c.value2 === '') c.value2 = e.def.value2 === '' ? (typeof c.value === 'number' ? c.value : 0) : e.def.value2; if (N.NEW) { Ls.fit(e, c); Ls.fitWithin(e, c) } return done();
   }
   if (k === 'pick') { c.pick = String(paramFieldValue(Fo.optOf(e, c)!.pick!, el)); return done() }
   if (k === 'gapUnit') { c.gapUnit = el.value as any; return done() }
@@ -422,8 +423,8 @@ function drawPop() {
   const list = (g: string) => { const xs = choices(g).filter(c => hit(c.t)); return (choices(g).length > 9 ? srch(g === 'index' ? 'Find an index' : 'Find a sector', 'pq', popQ) : '') + `<div class="lsc" data-sc="p">${xs.map(c => mc(`${g}:${c.v}`, c.t, nf(c.n), stOf(g, c.v) === 'in')).join('') || '<div class="none">Nothing found.</div>'}</div><div class="pf-f"><button type="button" class="btn ghost sm" data-a="lclear:${g}">Clear</button><button type="button" class="btn ghost sm" data-a="more:${g}">Exclude some</button></div>` };
   const M: Record<string, () => string> = {
     index: () => list('index'), sector: () => list('sector'),
-    cap: () => { const r = Cap.capRangeOf(S.universe.filters), b = Cap.bucketOf(r); return Cap.CAP_BUCKETS.map(x => mi('cap:' + x.name, x.name + ' cap', esc(Cap.capRangeText(x)), b === x.name)).join('') + mi('cap:', 'All sizes', '', b == null && r.min == null && r.max == null) + capRow(r) },
-    adv: () => [0, 5e8, 1e9, 5e9, 1e10, 5e10].map(v => mi('adv:' + v, v ? `At least ${rp(v).replace('.00', '').replace('.0', '')}` : 'Any value', '', (U().adv20_min_idr || 0) === v)).join('') + advRow(),
+    cap: () => { const r = Cap.capRangeOf(S.universe.filters), b = Cap.bucketOf(r); return Cap.CAP_BUCKETS.map(x => mi('cap:' + x.name, x.name + ' cap', esc(Cap.capRangeText(x)), b === x.name)).join('') + mi('cap:', 'All sizes', '', b == null && r.min == null && r.max == null) + (N.NEW ? '' : capRow(r)) },
+    adv: () => (N.NEW ? [0, 1e9, 5e9, 1e10, 2e10, 5e10, 1e11] : [0, 5e8, 1e9, 5e9, 1e10, 5e10]).map(v => mi('adv:' + v, v ? `At least ${rp(v).replace('.00', '').replace('.0', '')}` : 'Any value', '', (U().adv20_min_idr || 0) === v)).join('') + (N.NEW ? '' : advRow()),
     preset: () => { const m = barModel(), g = (t: string, xs: Pre[]) => { const ys = xs.filter(p => hit(p.name + ' ' + t)); return ys.length ? ti(t) + ys.map(p => mi(`${p.act}:${p.id}`, p.name, p.ok ? String(p.n ?? '—') : 'No data', p.cur, p.ok ? '' : 'Not available yet: its data is not loaded')).join('') : '' };
       return srch('Find a preset', 'pq', popQ) + `<div class="lsc" data-sc="p">${[...CATS.slice(1, -1).map(k => g(catOf(k), m.all.filter(p => p.cat === k))), g('My screens', m.mine)].join('') || '<div class="none">Nothing found.</div>'}</div>` },
     flt: () => { const m = barModel(); return m.f.filter(f => f.m !== 'tf').map(f => mi('menu:' + f.m, f.l, esc(f.v), false)).join('') + m.extra.map(x => mi(x.m, x.l, esc(x.v))).join('') + mc('uq:traded_on_eval_date', 'Hide stale stocks', nf(m.stale.n), m.stale.on) + mc('uq:exclude_price_breaks', 'Hide price breaks', nf(m.brk.n), m.brk.on) + mi('more', 'More filters', m.more ? `${m.more} on` : '') + (m.changed ? `<div class="pf-f"><button type="button" class="btn ghost sm" data-a="ureset">Reset filters</button></div>` : '') },
@@ -531,7 +532,7 @@ document.addEventListener('change', ev => {
   if (d.m) { const i = d.m.indexOf(':'), k = d.m.slice(0, i), v = d.m.slice(i + 1); if (k === 'uq') return ACT.uq(v, el); if (k === 'col') { const c = Xc.chosenColumns(); Xc.setColumns(el.checked ? [...c, v] : c.filter(x => x !== v)); return redraw() } return run(() => { const [a, o] = LISTS[k]; U()[o] = lst(o).filter(x => x !== v); U()[a] = lst(a).filter(x => x !== v); if (el.checked) U()[a].push(v) }) }
   if (d.uq) return ACT.uq(d.uq, el);
   if (d.sel) { el.checked ? S.sel.add(d.sel) : S.sel.delete(d.sel); return results() } if (el.id === 'selall') { const rows = [...document.querySelectorAll<HTMLElement>('tr[data-tk]')].map(r => r.dataset.tk!); rows.forEach(t => el.checked ? S.sel.add(t) : S.sel.delete(t)); return results() }
-  if (el.id === 'per') { S.perPage = Number(el.value); S.page = 1; return results() } if (el.id === 'rn') return;
+  if (el.id === 'atl' && el.value) return run(() => { S.atLeast = Number(el.value) }); if (el.id === 'per') { S.perPage = Number(el.value); S.page = 1; return results() } if (el.id === 'rn') return;
   if (isNum(el)) return; if (d.c) return field(el, false); if (d.u) return ufield(el, false);
 });
 const endRename = (keep: boolean) => { const i = $('rn') as HTMLInputElement; if (!V.rename || !i) return; V.rename = false; const n = i.value.trim(); if (keep && n && n !== S.name) { S.name = n; if (S.source) S.dirty = true } all() };
