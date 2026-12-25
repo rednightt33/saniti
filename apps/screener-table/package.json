@@ -1,0 +1,15 @@
+{
+  "name": "edge-screener-table",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The new Screener's service (EXEC-SCREENER-SIMPLE): every figure calculated once per publication, a small server on a plain file, and the same figures as a DuckDB file for the AI.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs src/server.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test --test-concurrency=1 tests/*.test.ts"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.2"
+  }
+}

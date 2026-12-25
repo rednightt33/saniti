@@ -1,0 +1,69 @@
+/* One publication of the Terminal, read with the clients of the two workers that read it already (their rules: the key
+   goes to terminal-api alone, every file on the bucket's origin, its size and sha256 checked, retries with a pause).
+   Needed: price, actions, the stocks' names. The rest may be missing: its figures are then missing too, with the reason
+   in the log and in the table (an unreadable optional file never holds the prices back). */
+import crypto from 'node:crypto';
+import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
+import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
+import { indicatorTimeframes } from '../../edge-bff/backtest/src/core/registry.ts';
+import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
+import { TerminalApi as PageApi } from '../../broker-pnl-worker/src/api.ts';
+import { decodeBrokerDay, type BrokerDay } from '../../screener-worker/src/broker.ts';
+import { buildFrame, type FrameDesc } from '../../screener-worker/src/intraday.ts';
+import { errorFields, log } from '../../screener-worker/src/log.ts';
+import { TerminalApi } from '../../screener-worker/src/refresh.ts';
+import { referenceHash, type IndexEntry, type PublicationState, type SnapshotReference } from '../../screener-worker/src/snapshot.ts';
+import { STOCK_LISTS_REASONS, parseStockLists } from '../../screener-worker/src/stocklists.ts';
+import type { SeriesDef } from './calc.ts';
+import type { Config } from './config.ts';
+
+/** the broker days read: the longest series asks for the percentile of the current day among the 120 before it (FL57) */
+export const BROKER_DAYS = 121;
+export interface RadarDocs { meta: any; board: any }
+export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
+
+export class Publication {
+  private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[];
+  constructor(cfg: Config, series: readonly SeriesDef[], fetcher?: typeof fetch) {
+    this.series = series;
+    const t = cfg.terminal, o = { url: t.url, proxyKey: t.proxyKey, retries: t.retries, retryBaseMs: t.retryBaseMs, timeoutMs: t.timeoutMs, maxBytes: 64_000_000, ...(fetcher ? { fetch: fetcher } : {}) };
+    this.client = new TerminalClient({ ...t, ...(fetcher ? { fetch: fetcher } : {}) }); this.api = new TerminalApi({ ...o, concurrency: t.concurrency }); this.pages = new PageApi({ ...o, fileOrigin: t.fileOrigin }); this.onBucket = this.pages.fileOrigin;
+  }
+  state(): Promise<PublicationState> { return this.api.state() }
+  private async reference(name: string): Promise<{ sha256: string; doc: Columnar } | null> {
+    try { const r = await this.api.referenceFile(name); if (!r.sha256 || !r.bytes || !this.onBucket(r.url)) throw new Error('not indexed, or not on the bucket'); return { sha256: r.sha256, doc: (await this.client.file({ url: r.url, sha256: r.sha256, bytes: r.bytes }, `The ${name} reference`, name)).doc } }
+    catch (e) { log('warn', 'reference_unavailable', { name, ...errorFields(e) }); return null }
+  }
+  private async refs(): Promise<SnapshotReference> {
+    const tickers = await this.client.reference('tickers'), b = await this.reference('brokers'), l = await this.reference('stock_lists'), d = b?.doc as any, text = (v: any, k: number) => typeof v?.[k] === 'string' && v[k] ? v[k] as string : undefined;
+    let stockLists: any = { reason: STOCK_LISTS_REASONS.not_indexed }; if (l) try { stockLists = { sha256: l.sha256, lists: parseStockLists(l.doc as any) } } catch (e) { log('warn', 'stock_lists_unavailable', errorFields(e)); stockLists = { reason: STOCK_LISTS_REASONS.unreadable } }
+    const brokerList = Array.isArray(d?.code) ? d.code.flatMap((c: any, k: number) => typeof c === 'string' && c ? [{ code: c, name: text(d.name, k) ?? '', ...(text(d.type, k) ? { type: text(d.type, k) } : {}), ...(text(d.classification, k) ? { cls: text(d.classification, k) } : {}) }] : []) : [];
+    return { ...tickers, ...(brokerList.length ? { brokerList, brokerClasses: Object.fromEntries(brokerList.filter((x: any) => x.cls).map((x: any) => [x.code, x.cls])) } : {}), stockLists };
+  }
+  private async radarIndex(): Promise<Record<string, IndexEntry>> {
+    try { const x = (await this.pages.pageIndex('radar' as any)).files, board = Object.keys(x).filter(n => /^radar-board-\d{4}-\d\d-\d\d$/.test(n)).sort().pop(); return board && x['radar-meta'] ? { 'radar-meta': x['radar-meta'] as IndexEntry, [board]: x[board] as IndexEntry } : {} }
+    catch (e) { log('warn', 'radar_unavailable', errorFields(e)); return {} }
+  }
+  /** What the publication names, read when `held` (the files of the table in use) differs; null when it is the same. */
+  async read(st: PublicationState, held: Record<string, string> | null): Promise<Docs | null> {
+    const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set(defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))))].filter(tf => index[`intraday-${tf}`]);
+    for (const n of ['price', 'actions']) if (!index[n]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} names no ${n} file.`, n);
+    const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), names = ['price', 'actions', ...['mcap', 'tradeflow'].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
+    const [ref, radar] = [await this.refs(), await this.radarIndex()], files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...Object.entries(radar).map(([n, e]) => [n, e.sha256])]) };
+    if (held && Object.keys(held).length === Object.keys(files).length && Object.entries(files).every(([n, s]) => held[n] === s)) return null;
+    const url = new Map<string, string>(), missing: string[] = [];
+    for (const n of names) if (!await this.client.cached({ ticker: 'XSECTION', generated_at: null, granted_at: 0, expires_in_seconds: null, datasets: { price: { data_through: null, first_year: null, files: [{ url: '', sha256: index[n].sha256, bytes: index[n].bytes }] } } } as never)) missing.push(n);
+    /** a presigned link lives for minutes: each batch is asked for just before it is read */
+    const link = async (batch: string[]) => { const ask = batch.filter(n => missing.includes(n)); if (ask.length) for (const [n, g] of await this.pages.grant('xsection', ask, n => index[n] as any)) url.set(n, g.url) };
+    const doc = async (n: string) => (await this.client.file({ url: url.get(n) ?? '', sha256: index[n].sha256, bytes: index[n].bytes }, `The ${n} file`, n)).doc, unreadable: Docs['unreadable'] = [];
+    const optional = async <T>(n: string, f: () => Promise<T>): Promise<T | undefined> => { try { return await f() } catch (e) { unreadable.push({ file: n, reason: String((e as Error).message).slice(0, 300) }); return undefined } };
+    await link(['price', 'actions', 'mcap', 'tradeflow'].filter(n => names.includes(n)));
+    const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = index.tradeflow && await optional('tradeflow', () => doc('tradeflow')), broker: BrokerDay[] = [];
+    // a broker day that cannot be read fails the round: a window with a hole in it would give other figures than the Terminal's
+    for (let k = 0; k < days.length; k += 16) { const part = days.slice(k, k + 16); await link(part); broker.push(...await Promise.all(part.map(async n => decodeBrokerDay(await doc(n), n, index[n].sha256)))) }
+    const pages = Object.keys(radar).length ? await optional('radar', async () => { const g = await this.pages.grant('radar' as any, Object.keys(radar), n => radar[n] as any), board = Object.keys(radar).find(n => n !== 'radar-meta')!; return { meta: await this.pages.readJson(g.get('radar-meta')!, 'The Radar list'), board: await this.pages.readJson(g.get(board)!, 'The Radar board') } }) : undefined;
+    return { state: st, ref, files, price, actions, ...(mcap ? { mcap } : {}), ...(tradeflow ? { tradeflow } : {}), broker, radar: pages ?? null, unreadable,
+      // one after the other: each file is a hundred megabytes while it is read
+      frames: async (known, through) => { const out: FrameDesc[] = []; for (const tf of tfs) { const n = `intraday-${tf}`, f = await optional(n, async () => { await link([n]); return buildFrame(await doc(n), index[n].sha256, through, known) }); if (f) out.push(f) } return out } };
+  }
+}

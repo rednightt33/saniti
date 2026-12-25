@@ -8,13 +8,14 @@ import * as Fo from '../../edge-bff/screener/src/forms.ts';
 import { fixtureApi } from '../../edge-bff/screener/tests/fixture/api.ts';
 import catalog from '../catalog.json';
 import reg from '../../edge-bff/screener/src/core/screener-registry.json';
+import { readsFrames } from '../../edge-bff/backtest/src/core/registry.ts';
 import { BROKER, seriesKey } from '../src/keys.ts';
 const api: any = fixtureApi({ mcap: true } as any), cat: any = (await api.catalog()).body, { ctx } = St as any;
 ctx.catalog = cat; ctx.universe = (await api.universe()).body; ctx.entries = En.entriesOf(cat); ctx.byKey = new Map(ctx.entries.map((e: any) => [e.key, e]));
 const flows: any[] = Array.isArray((reg as any).flows) ? (reg as any).flows : Object.values((reg as any).flows), flowOf = new Map(flows.map(x => [x.id, x]));
 const scalar = (id: string, k: string) => !!flowOf.get(id)?.params.some((p: any) => p.key === k && ['int', 'num', 'select', 'bool'].includes(p.kind) && !p.terminal_only);
 const out: any[] = [], same: Record<string, string> = {}, seen = new Map<string, string>(), refused: string[] = [];
-const put = (x: any) => { const id = JSON.stringify([x.kind, x.ref, x.lhs, x.rhs, x.now, x.ev]), was = seen.get(id); if (was) { same[x.key] = was; return } seen.set(id, x.key); out.push(x) };
+const put = (x: any) => { if ([x.ref, x.lhs, x.rhs, x.now, x.ev].some(r => r && readsFrames(r))) x.group = 'mtf'; const id = JSON.stringify([x.kind, x.ref, x.lhs, x.rhs, x.now, x.ev]), was = seen.get(id); if (was) { same[x.key] = was; return } seen.set(id, x.key); out.push(x) };
 for (const i of (catalog as any).indicators) {
   const e = ctx.byKey.get(i.id); if (!e) { refused.push(`${i.id}: the registry has no such entry`); continue }
   const combos: Record<string, number>[] = i.p.reduce((xs: any[], q: any) => xs.flatMap(x => q.o.map((_: any, n: number) => ({ ...x, [q.k]: n }))), [{}]);
@@ -26,11 +27,13 @@ for (const i of (catalog as any).indicators) {
       const t: any = St.definitionOf({ ...St.S, cards: [{ ...card, on: true }], logic: 'all' } as any).conditions[0].test, whole = (o: any) => { if (!o || typeof o !== 'object') return; if (o.kind === 'flow' && o.metric === i.id) o.params = { ...Object.fromEntries(Object.entries(card.params).filter(([k, v]) => v !== undefined && v !== null && !/^ref/.test(k) && scalar(i.id, k))), ...o.params }; Object.values(o).forEach(whole) };
       whole(t); return len ? JSON.parse(JSON.stringify(t).replace(/"length":252/g, `"length":${len}`)) : t };
     const at = (extra: any = {}) => ({ key: seriesKey(i, { f: f.k, p, ...extra }), group, ...(broker ? { broker: 1 } : {}) });
-    if (f.kind === 'number') { const t = mk(f.o.val, { value: 0 }); if (!t?.metric) { refused.push(at().key); continue } put({ ...at(), kind: 'num', ref: t.metric }) }
+    if (f.kind === 'number') { const t = mk(f.o.val, { value: 0 }); if (!t?.metric) { refused.push(at().key); continue } /* one figure of today per stock, not a series: build.ts ownFigures */ if (t.metric.kind === 'universe' || t.metric.kind === 'xsection') continue; put({ ...at(), kind: 'num', ref: t.metric }) }
     else if (f.kind === 'line') for (const two of f.two ? i.p[0].o.map((_: any, n: number) => n) : [-1]) {
       if (f.two && i.p[0].o[two].s.length === set.length) continue; const over = f.two ? { second: { length: i.p[0].o[two].s.length } } : {}, t = mk(f.o.ab ?? f.o.up ?? f.o.be, { within: 20, ...over }), s = t?.signal ?? t, key = at(f.two ? { two } : {});
       if (!s?.lhs) { refused.push(key.key); continue } put({ ...key, kind: 'line', ...(/^(Price|Volume|Fast )/.test(f.a) ? { pct: 1 } : {}), lhs: s.lhs, rhs: s.rhs }) }
-    else for (const pick of f.pick ? f.pick.map((x: any) => x.v) : [null]) { const over = pick ? { pick } : {}, now = mk(f.o.now ?? f.o.flag, { value: f.o.flag ? .5 : 0, ...over }), ev = mk(f.o.ev, { within: 20, ...over }), key = at(pick ? { pick } : {}); if (!now && !ev) { refused.push(key.key); continue } put({ ...key, kind: 'sig', now, ev }) }
+    else for (const pick of f.pick ? f.pick.map((x: any) => x.v) : [null]) { const over = pick ? { pick } : {}, now = mk(f.o.now ?? f.o.flag, { value: f.o.flag ? .5 : 0, ...over }), seen = mk(f.o.ev, { within: 20, ...over }),
+      // "at any time in the last 20 days" is asked day by day here: the test inside it
+      ev = seen?.kind === 'window' && seen.mode === 'ever' ? seen.test : seen, key = at(pick ? { pick } : {}); if (!now && !ev) { refused.push(key.key); continue } put({ ...key, kind: 'sig', now, ev }) }
   }
 }
 if (refused.length) throw new Error(`no test for ${refused.length} series: ${refused.slice(0, 12).join(', ')}`);

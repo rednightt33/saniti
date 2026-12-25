@@ -1,0 +1,56 @@
+/* The table against the current Screener's own engine and against the formulas run the plain way, on an invented market. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { after, before, test } from 'node:test';
+import '@edge-lab';
+import { buildSnapshot, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
+import type { FrameDesc } from '../../screener-worker/src/intraday.ts';
+import { brokerRowsOf } from '../../screener-worker/src/broker.ts';
+import { materialize } from '../../screener-worker/src/snapshot.ts';
+import { setLogSink } from '../../screener-worker/src/log.ts';
+import { buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts';
+import { bindAll, barOf, brokerBlock, stockBlock, type StockInput } from '../src/calc.ts';
+import { loadConfig } from '../src/config.ts';
+import { Publication, type Docs } from '../src/publication.ts';
+import { Screener } from '../src/screen.ts';
+import { Table } from '../src/table.ts';
+import { anyCondition, oldScreener, random } from './old.ts';
+import { BROKERS, market } from './market.ts';
+import { envFor, startTerminal } from './terminal.ts';
+
+const lines: any[] = []; setLogSink(l => lines.push(JSON.parse(l)));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-table-')), M = market(), catalog = readCatalog(), list = readSeries(); let term: Awaited<ReturnType<typeof startTerminal>>, desc: SnapshotDesc, frames: FrameDesc[], S: Screener;
+before(async () => {
+  term = await startTerminal(M.files); const pub = new Publication(loadConfig(envFor(term.url, dir)), list.series), docs = await pub.read(await pub.state(), null) as Docs;
+  ({ desc } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref: docs.ref, state: docs.state, fileShas: docs.files, engine: { screener_engine: 'x', registry: 'x', screener_registry: 'x' }, tailLength: 160, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } })); frames = await docs.frames(new Set(desc.tickers), desc.data.evaluation_date);
+  const b = await buildTable(docs, { dir, threads: 2 }); S = new Screener(new Table(b.file), catalog);
+});
+after(async () => { S?.table.close(); await term?.close(); fs.rmSync(dir, { recursive: true, force: true }) });
+
+test('every indicator, filter and setting of the catalog has its series, and every one gives a figure on this market or is known to need more', () => {
+  const T = S.table.file, keys = new Set(Object.keys(T.index).map(k => k.split('@')[0])); assert.deepEqual(T.meta.waiting, {}); assert.deepEqual(T.meta.unreadable, []); assert.equal(T.meta.broker_days, 121);
+  const named = new Set([...list.series.map(s => s.key), ...Object.keys(list.same)]); let n = 0;
+  for (const i of catalog.indicators) if (!['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap', 'return_rank'].includes(i.id)) for (const f of i.f) { n++; assert.ok([...named].some(k => k === `${i.id}.${f.k}` || k.startsWith(`${i.id}.${f.k}:`) || k.startsWith(`${i.id}.${f.k}=`)), `${i.id} ${f.k}`) }
+  assert.ok(n > 150); const none = list.series.filter(s => !keys.has(s.key)).map(s => s.key); assert.ok(none.length < 20, `${none.length} series without any figure: ${none.slice(0, 40)}`);
+});
+test('one broker with the others summed, and the shared cuts, give what the formulas give on every row', () => {
+  const { bound } = bindAll(list.series, contextOf(desc)), plain = bound.filter(b => b.def.group === 'flow' && !b.def.broker), one = bound.filter(b => b.def.broker), w = desc.data.broker_window!; let same = 0;
+  const equal = (a: Float32Array, b: Float32Array, what: string) => { assert.equal(a.length, b.length); for (let k = 0; k < a.length; k++) { const x = a[k], y = b[k]; assert.ok(Object.is(x, y) || Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x), Math.abs(y)), `${what} at ${k}: ${x} and ${y}`); same++ } };
+  for (const j of [1, 4]) { const b = materialize(desc, j), R = brokerRowsOf(desc.broker, j, w.first, w.last) as any, s: StockInput = { bars: b, rows: () => R, flow: { first: w.first, last: w.last, classification: desc.brokerClasses ?? {} } as any }, days = new Set<string>(); for (let i = 0; i < R.rows; i++) days.add(R.dates[R.D[i]]); const at = barOf(b.dates, desc.data.evaluation_date, days);
+    equal(stockBlock(plain, s, at), stockBlock(plain, s, at, false), desc.tickers[j]); for (const br of ['AK', 'YP']) equal(brokerBlock(one, s, R, br, at), brokerBlock(one, s, R, br, at, true), `${desc.tickers[j]} ${br}`) }
+  assert.ok(same > 50_000);
+});
+test('600 conditions drawn from the whole catalog pass the same stocks as the current Screener', () => {
+  const old = oldScreener(desc, frames, list, catalog), rnd = random(Number(process.env.SEED ?? 20261225)), codes = BROKERS.map(b => b[0]), figures = (c: any) => catalog.indicators.find(i => i.id === c.i)!.f.find(f => f.k === c.f)!.kind === 'number' && c.op[0] !== 'x', unitOf = (c: any) => { const i = catalog.indicators.find(x => x.id === c.i)!, u = i.p.map(q => q.o[c.p[q.k]].u).find(Boolean) ?? i.f.find(f => f.k === c.f)!.u ?? ''; return u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1 }, figure = (c: any) => [...S.column(c).v].filter(Number.isFinite); let hits = 0, deep = 0; const wrong: string[] = [];
+  for (let k = 0; k < Number(process.env.DRAWS ?? 600); k++) { const c = anyCondition(rnd, catalog, codes, figure), col = S.column(c), got = M.stocks.filter((_, i) => col.ok[i]); hits += got.length; let want: ReturnType<typeof old>;
+    // the current Screener refuses a window its operator makes longer than the data it holds; the table has the figure of each day that has one
+    try { want = old(c) } catch (e) { if ((e as any).code !== 'LIMIT_EXCEEDED') throw e; deep++; continue }
+    // a figure on the limit itself, equal to six digits: which side it falls is the last digit of the arithmetic
+    const edge = (t: string) => { const x = col.v[S.table.at.get(t)!]; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(x - a) <= 2e-6 * Math.max(1, Math.abs(a), Math.abs(x))) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t));
+    if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, x = col.v[S.table.at.get(t)!]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > 2e-6 * Math.max(1, Math.abs(x))) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
+  assert.deepEqual(wrong, []); assert.ok(hits > 500 && deep < 30, `${hits} hits, ${deep} refused by the current Screener`);
+});
+test('the Radar, the lists and the notes come from their files', () => {
+  const m = S.meta(false) as any; assert.equal(m.radar.S1.Standard, 3); assert.equal((S.meta(true) as any).radar.S1.Standard, 1); assert.equal(m.radar.S6D.Standard, 3); assert.equal(m.radar.S2.Loose, 0); assert.deepEqual(m.idx, [['LQ45', 3]]); assert.equal(m.brokers.length, BROKERS.length); assert.equal(m.broker, M.days.at(-1)); assert.equal(m.broker_from, M.days.at(-121));
+  const a = S.ask({ conds: [], uni: { radar: { S1: 'Standard' }, idx: ['LQ45'] } }), r = S.screen(a); assert.deepEqual(r.rows.map(x => x.t), ['T000', 'T002']); assert.match(S.why('T001', S.ask({ conds: [] }))!.note, /Price break|Broker lots before/);
+});

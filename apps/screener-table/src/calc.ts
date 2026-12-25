@@ -9,7 +9,7 @@
      once for all of them (flowscreener.ts anchoredAt makes it per indicator).
 
    What is kept of a series (Float32): a number its newest KEEP days; a line how far the first side is from the second now (positive
-   above, 0 on it), then how many days ago it last crossed above and below; a signal how many days ago its state and its event were last seen.
+   above), the side it is on (1 above, 2 below, 3 both, 0 neither), then how many days ago it last crossed above and below; a signal how many days ago its state and its event were last seen.
    NEVER: not within WITHIN days. NaN: no value (too little history, no data). */
 import '@edge-lab';
 import { resolveSeries, tickerCalc, type ResolvedSeries, type TickerBars, type TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
@@ -17,36 +17,41 @@ import { bindTest, conditionSignal, type BindContext, type BoundCondition } from
 import { compareAt, evaluationBar, viewOfSeries, type Operand } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { brokerFlowRows, type BrokerRowsLike, type TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { firstCandle, sliceContext, terminalParams } from '../../edge-bff/screener/src/core/flowscreener.ts';
+import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
+import type { Frames } from '../../edge-bff/backtest/src/core/frames.ts';
 import { computeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { BROKER } from './keys.ts';
 
 export const KEEP = 21;            // days kept of a number: today and the 20 before it, all that 20 days of crossings and a change over 10 need
 export const WITHIN = 20;          // the most days a person may ask back ("within N days")
 export const NEVER = -1;
-export type Group = 'tech' | 'flow' | 'trade';
+export type Group = 'tech' | 'mtf' | 'flow' | 'trade';   // what a series reads: daily prices, intraday prices, broker data, trade data
+
 export interface SeriesDef { key: string; group: Group; broker?: 1; kind: 'num' | 'line' | 'sig'; ref?: any; lhs?: any; rhs?: any; pct?: 1; now?: any; ev?: any }
-export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'line' ? 3 : 2;
-type Side = { v: number } | { r: ResolvedSeries };
-export interface Bound { def: SeriesDef; width: number; num?: ResolvedSeries; a?: Side; b?: Side; now?: BoundCondition; ev?: BoundCondition }
+export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'line' ? 4 : 2;
+/** the two sides of a line for one direction: above and below may read another bar of the second side (a Donchian band
+    holds the day's own high, so "above" reads the band of the day before; condition.ts compareLag), so both can be true */
+type Side = { v: number } | { r: ResolvedSeries }; type Pair = [Side, Side];
+export interface Bound { def: SeriesDef; width: number; num?: ResolvedSeries; above?: Pair; below?: Pair; now?: BoundCondition; ev?: BoundCondition }
 
 /** The series bound to a publication, and those it cannot give with the reason (a data set it does not carry). */
 export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: Bound[]; refused: Record<string, string> } {
   const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {};
-  const side = (s: any): Side => 'value' in s ? { v: s.value } : { r: resolveSeries(s, 'series', own as any, { as: 'side', test: 'state' }) };
+  const pair = (def: SeriesDef, op: 'gt' | 'lt'): Pair => { const rs = [...bindTest('side', { kind: 'state', lhs: def.lhs, op, rhs: def.rhs } as any, 'series', own).series]; return [def.lhs, def.rhs].map((s): Side => 'value' in s ? { v: s.value } : { r: rs.shift()! }) as Pair };
   for (const def of defs) try {
     const b: Bound = { def, width: widthOf(def) };
     if (def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
-    else if (def.kind === 'line') { b.a = side(def.lhs); b.b = side(def.rhs) }
+    else if (def.kind === 'line') { b.above = pair(def, 'gt'); b.below = pair(def, 'lt') }
     else { if (def.now) b.now = bindTest('now', def.now, 'series', own); if (def.ev) b.ev = bindTest('event', def.ev, 'series', own) }
     bound.push(b);
   } catch (e) { refused[def.key] = String((e as Error).message).slice(0, 300) }
   return { bound, refused };
 }
 
-export interface StockInput { bars: TickerBars; flow: Omit<TickerFlow, 'rows' | 'memo' | 'meter'>; rows(): BrokerRowsLike | undefined }
+export interface StockInput { bars: TickerBars; flow: Omit<TickerFlow, 'rows' | 'memo' | 'meter'>; rows(): BrokerRowsLike | undefined; /** the stock's intraday bars, for the formulas that read them (as the Backtest gives them, engine.ts) */ frames?: Frames }
 /** The series of one stock, each computed once. `share: false` leaves the anchored entries to the core (the tests compare the two). */
 export function reader(s: StockInput, rows: () => BrokerRowsLike | undefined, share = true): { t: TickerCalc; full: (r: ResolvedSeries) => ArrayLike<number | null | undefined> } {
-  const flow: TickerFlow = { ...s.flow, rows, memo: new Map() as any }, t = tickerCalc({ ...s.bars, flow } as TickerBars), done = new Map<string, ArrayLike<any>>(), cuts = new Map<string, any>(); let ctx: any = null, lo = 0;
+  const flow: TickerFlow = { ...s.flow, rows, memo: new Map() as any }, t = { ...tickerCalc({ ...s.bars, flow } as TickerBars), ...(s.frames ? { calc: new Calc(s.bars.bars, undefined, { dates: s.bars.dates as string[], readFrames: s.frames }) } : {}) } as TickerCalc, done = new Map<string, ArrayLike<any>>(), cuts = new Map<string, any>(); let ctx: any = null, lo = 0;
   const context = () => { if (ctx) return ctx; const D = t.dates as string[], num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : null, C = t.bars.C as ArrayLike<unknown>, V = t.bars.V as ArrayLike<unknown>; let hi = D.length; lo = 0;
     if (flow.first === null || flow.last === null) hi = 0; else { while (lo < hi && D[lo] < flow.first!) lo++; while (hi > lo && D[hi - 1] > flow.last!) hi-- }
     const dates = D.slice(lo, hi), have = rows(); return ctx = { rows: brokerFlowRows(have ?? EMPTY, dates), dates, close: dates.map((_, i) => num(C[lo + i])), before: lo > 0 ? num(C[lo - 1]) : null, volume: dates.map((_, i) => num(V[lo + i])), insider: [], classification: { ...flow.classification } } };
@@ -64,14 +69,14 @@ const EMPTY: BrokerRowsLike = { rows: 0, dates: [], brokers: [], investor_types:
 export function compute(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => ArrayLike<any>, at: number, out: Float32Array, o: number): void {
   out.fill(NaN, o, o + b.width); if (at < 0) return;
   if (b.num) { const s = full(b.num); for (let d = 0; d < KEEP && at - d >= 0; d++) { const x = s[at - d]; if (typeof x === 'number' && Number.isFinite(x)) out[o + d] = x } return }
-  if (b.a && b.b) {
-    const view = (s: Side): Operand => 'v' in s ? s.v : viewOfSeries(full(s.r)), val = (s: Side) => 'v' in s ? s.v : full(s.r)[at], A = view(b.a), B = view(b.b), x = val(b.a), y = val(b.b);
-    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    // the side it is on is the core's comparison; the distance is what a person reads beside it
-    const above = compareAt(A, 'gt', B, at), below = compareAt(A, 'lt', B, at), far = b.def.pct ? (y ? (x / y - 1) * 100 : NaN) : x - y;
-    out[o] = above ? Math.max(Number.isFinite(far) ? far : 0, 1e-9) : below ? Math.min(Number.isFinite(far) ? far : 0, -1e-9) : 0; out[o + 1] = out[o + 2] = NEVER;
-    for (let d = 0; d < WITHIN; d++) { if (out[o + 1] < 0 && compareAt(A, 'crosses_above', B, at - d)) out[o + 1] = d; if (out[o + 2] < 0 && compareAt(A, 'crosses_below', B, at - d)) out[o + 2] = d }
-    return;
+  if (b.above && b.below) {
+    const view = ([p, q]: Pair): [Operand, Operand] => [p, q].map(s => 'v' in s ? s.v : viewOfSeries(full(s.r))) as [Operand, Operand], val = (s: Side) => 'v' in s ? s.v : full(s.r)[at], U = view(b.above), D = view(b.below);
+    // the side is the core's comparison; the distance is what a person reads beside it. A line may have ended (a Supertrend
+    // that turned): then there is no side today, and its last crossing still counts
+    const above = compareAt(U[0], 'gt', U[1], at), below = compareAt(D[0], 'lt', D[1], at), [x, y] = (above ? b.above : b.below).map(val), both = typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y);
+    if (both) { out[o] = b.def.pct ? (y ? (x / y - 1) * 100 : NaN) : x - y; out[o + 1] = +above + 2 * +below } let up = NEVER, down = NEVER;
+    for (let d = 0; d < WITHIN; d++) { if (up < 0 && compareAt(U[0], 'crosses_above', U[1], at - d)) up = d; if (down < 0 && compareAt(D[0], 'crosses_below', D[1], at - d)) down = d }
+    if (both || up >= 0 || down >= 0) { out[o + 2] = up; out[o + 3] = down } return;
   }
   for (const [q, c] of [[0, b.now], [1, b.ev]] as const) { if (!c) continue; const s = conditionSignal(c, full as any, t.dates.length); if (!s) continue; out[o + q] = NEVER; for (let d = 0; d < WITHIN && at - d >= 0; d++) if (s[at - d]) { out[o + q] = d; break } }
 }

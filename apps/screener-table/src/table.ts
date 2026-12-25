@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { brokerKey } from './keys.ts';
 
-export const GROUPS = ['tech', 'flow', 'trade'] as const;
+export const GROUPS = ['tech', 'mtf', 'flow', 'trade'] as const;
 export type GroupName = typeof GROUPS[number];
 export type Block = [offset: number, stocks: number, width: number];
 export interface TableFile { id: string; made_at: string; tickers: string[]; index: Record<string, Block>; meta: any }
@@ -66,8 +66,8 @@ function read(fd: number, into: Uint8Array, at: number): void { let n = 0; while
 export function dropCache(files: readonly string[]): void { for (const f of files) spawnSync('dd', [`if=${f}`, 'iflag=nocache', 'count=0'], { stdio: 'ignore' }) }
 
 export class Table {
-  readonly file: TableFile; private fd: number; readonly at: Map<string, number>;
-  constructor(readonly dir: string) { this.file = JSON.parse(fs.readFileSync(path.join(dir, 'table.json'), 'utf8')); this.fd = fs.openSync(path.join(dir, 'table.bin'), 'r'); this.at = new Map(this.file.tickers.map((t, i) => [t, i])) }
+  readonly dir: string; readonly file: TableFile; private fd: number; readonly at: Map<string, number>;
+  constructor(dir: string) { this.dir = dir; this.file = JSON.parse(fs.readFileSync(path.join(dir, 'table.json'), 'utf8')); this.fd = fs.openSync(path.join(dir, 'table.bin'), 'r'); this.at = new Map(this.file.tickers.map((t, i) => [t, i])) }
   get stocks(): number { return this.file.tickers.length }
   has(key: string): boolean { return key in this.file.index }
   width(key: string): number { return this.file.index[key]?.[2] ?? 0 }
@@ -75,6 +75,7 @@ export class Table {
   read(key: string, days: number): { t: Uint16Array; v: Float32Array; n: number; days: number } | null {
     const e = this.file.index[key]; if (!e) return null; const [off, n, w] = e, d = Math.min(days, w), head = (n + n % 2) * 2, buf = Buffer.allocUnsafeSlow(head + n * d * 4); read(this.fd, buf, off); return { t: new Uint16Array(buf.buffer, 0, n), v: new Float32Array(buf.buffer, head, n * d), n, days: d };
   }
+  keys(): string[] { return Object.keys(this.file.index) }
   close(): void { fs.closeSync(this.fd) }
 }
 export interface Current { id: string; files: Record<string, string>; published_at: string }

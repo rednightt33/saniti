@@ -1,0 +1,86 @@
+/* From the files of a publication to a new table (table.ts): the stocks' figures computed by threads that share the prices
+   and the broker rows, each stock written on its own, then turned into series, checked, and put in place of the old one. */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { Worker } from 'node:worker_threads';
+import '@edge-lab';
+import type { BindContext } from '../../edge-bff/screener/src/core/condition.ts';
+import { evaluationBar } from '../../edge-bff/screener/src/core/evaluate.ts';
+import { REGISTRY_VERSION } from '../../edge-bff/backtest/src/core/registry.ts';
+import { SCREENER_REGISTRY_VERSION } from '../../edge-bff/screener/src/core/registry.ts';
+import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
+import { log } from '../../screener-worker/src/log.ts';
+import { buildSnapshot, flowContextOf, materialize, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
+import { ENGINE_VERSION } from '../../screener-worker/src/version.ts';
+import { bindAll, type SeriesDef } from './calc.ts';
+import type { StockDone } from './calc-thread.ts';
+import { seriesKey, type Catalog } from './keys.ts';
+import type { Docs, RadarDocs } from './publication.ts';
+import { GROUPS, TableWriter, dropCache, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
+
+const HERE = import.meta.dirname, sha = (x: string | Buffer) => crypto.createHash('sha256').update(x).digest('hex');
+export const readSeries = (): { same: Record<string, string>; series: SeriesDef[] } => JSON.parse(fs.readFileSync(path.join(HERE, 'series.json'), 'utf8'));
+export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, string][] }[]; presets: unknown[] } => JSON.parse(fs.readFileSync(path.join(HERE, '../catalog.json'), 'utf8'));
+/** what a kept figure was computed with: the formulas, the list of series and how they are read */
+export const engineOf = (): string => sha([ENGINE_VERSION, ...['series.json', 'calc.ts', 'calc-thread.ts', 'table.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
+/** what the series are bound against, the same in the job and in every thread */
+export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
+
+export interface BuildOptions { dir: string; threads: number; engine?: string; thread?: { url: URL; execArgv: string[] } }
+export interface Built { id: string; file: string; seconds: Record<string, number>; series: number; figures: number; bytes: number }
+export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
+  const engine = o.engine ?? engineOf(), seconds: Record<string, number> = {}; let t0 = performance.now(); const lap = (k: string) => { seconds[k] = Math.round((performance.now() - t0) / 100) / 10; t0 = performance.now() };
+  const { series, same } = readSeries(), { price, actions, mcap, tradeflow, ref, state, unreadable } = docs;
+  const { desc, stats } = await buildSnapshot({ price, actions, mcap, tradeflow, ref, state, unreadable, fileShas: docs.files, engine: { screener_engine: engine, registry: REGISTRY_VERSION, screener_registry: SCREENER_REGISTRY_VERSION }, tailLength: 1, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } });
+  // the documents are let go before the threads start: they are several times the size of the arrays made from them
+  Object.assign(docs, { price: null, actions: null, mcap: null, tradeflow: null, broker: [] });
+  const E = desc.data.evaluation_date, frames = await docs.frames(new Set(desc.tickers), E), rows = desc.rows, tickers = rows.map(r => r.ticker), at = new Map(desc.tickers.map((t, j) => [t, j])); if (!rows.length) throw new Error('the publication lists no stock');
+  const { bound, refused } = bindAll(series, contextOf(desc)), needsPrices = new Set(series.filter(s => s.group === 'tech' || s.group === 'mtf').map(s => s.key)), broken = Object.entries(refused).filter(([k]) => needsPrices.has(k)); if (broken.length) throw new Error(`${broken.length} price series do not bind: ${broken.slice(0, 3).map(x => x.join(': ')).join('; ')}`);
+  lap('read');
+
+  for (const g of GROUPS) fs.mkdirSync(path.join(o.dir, 'stocks', g), { recursive: true });
+  const next = new Int32Array(new SharedArrayBuffer(4)), stocks = tickers.map(t => at.get(t)!), done = new Map<string, StockDone>(); let rss = 0;
+  await Promise.all(Array.from({ length: Math.min(o.threads, stocks.length) }, () => new Promise<void>((ok, no) => {
+    const w = new Worker(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { workerData: { desc, stocks, next, dir: o.dir, series, base: engine, frames }, ...(o.thread ? { execArgv: o.thread.execArgv } : {}) }); let ended = false;
+    w.on('message', (m: any) => { if (m.type === 'end') { ended = true; rss = Math.max(rss, m.rss) } else for (const d of m.done as StockDone[]) done.set(`${d.group} ${d.ticker}`, d) }); w.on('error', e => { Atomics.store(next, 0, stocks.length); no(e) }); w.on('exit', c => ended ? ok() : no(new Error(`a calculation thread ended early (code ${c})`)));
+  })));
+  const all = [...done.values()], sum = (f: (d: StockDone) => number) => all.reduce((a, d) => a + f(d), 0), per = Object.fromEntries(GROUPS.map(g => { const x = all.filter(d => d.group === g), n = x.filter(d => !d.reused); return [g, { computed: n.length, kept: x.length - n.length, ms_a_stock: n.length ? Math.round(n.reduce((a, d) => a + d.ms, 0) / n.length) : 0 }] })); lap('calculate');
+
+  const id = `${E}-${sha(JSON.stringify([docs.files, engine])).slice(0, 12)}`, dir = path.join(o.dir, 'tables', `${id}.tmp`), file = path.join(o.dir, 'tables', id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const T = new TableWriter(path.join(dir, 'table.bin')), widths = (g: GroupName, broker: boolean) => bound.filter(b => b.def.group === g && !!b.def.broker === broker).map(b => ({ key: b.def.key, width: b.width })), used: string[] = [];
+  const own = ownFigures(desc); for (const [k, v] of own) T.put(k, 1, Uint16Array.from(v.keys()), Float32Array.from(v));
+  const covered: Record<string, number> = {};
+  for (const g of GROUPS) { const xs = tickers.map(t => done.get(`${g} ${t}`)); covered[g] = xs.filter(Boolean).length; if (!covered[g]) continue; const plain = widths(g, false), broker = widths(g, true), P = plain.reduce((a, b) => a + b.width, 0), B = broker.reduce((a, b) => a + b.width, 0), before = T.figures;
+    // two and a half thousand open files at most: one group at a time
+    const files = xs.map((d, i) => { const f = stockPath(o.dir, g, d!.ticker, d!.sig); used.push(f); return openStock(f, i, P, B) }); try { T.turn(files, plain, broker) } finally { for (const f of files) fs.closeSync(f.fd) } if (T.figures === before) throw new Error(`the ${g} series hold no figure at all`) }
+  const bytes = T.close(), held = readCurrent(o.dir), empty = bound.filter(b => !b.def.broker && covered[b.def.group] && !T.index[b.def.key]).map(b => b.def.key);
+  // prices: a stock with a bar has a last close; the table is refused when a tenth of the stocks lost their figures
+  const full = Math.max(0, ...bound.filter(b => b.def.group === 'tech').map(b => T.index[b.def.key]?.[1] ?? 0)); if (full < .9 * rows.length) throw new Error(`the fullest price series holds ${full} of ${rows.length} stocks`);
+  const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
+    engine, same, published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: desc.data.broker_window?.first ?? null, broker_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, intraday: frames.map(f => f.timeframe), evaluation_date: E,
+    rows, basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+  fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
+  writeCurrent(o.dir, { id, files: { ...docs.files, engine }, published_at: state.finished_at });
+  // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
+  for (const d of fs.readdirSync(path.join(o.dir, 'tables'))) if (d !== id) fs.rmSync(path.join(o.dir, 'tables', d), { recursive: true, force: true });
+  // the files of figures no table is made from any more, and what the writing left in the system's memory
+  const keep = new Set(used); for (const g of GROUPS) for (const f of fs.readdirSync(path.join(o.dir, 'stocks', g))) { const p = path.join(o.dir, 'stocks', g, f); if (!keep.has(p)) fs.rmSync(p, { force: true }) }
+  dropCache([...used, path.join(file, 'table.bin'), ...(fs.existsSync(path.join(o.dir, 'files')) ? fs.readdirSync(path.join(o.dir, 'files'), { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => path.join(d.parentPath, d.name)) : [])]); lap('write');
+  log('info', 'table', { id, engine, previous: held?.id ?? null, stocks: rows.length, series: Object.keys(T.index).length, figures: T.figures, mb: Math.round(bytes / 1e6), seconds, groups: per, thread_seconds: Math.round(sum(d => d.ms) / 1000), rss_mb: Math.round(Math.max(rss, process.memoryUsage().rss) / 1e6), waiting: Object.keys(refused).length, empty: empty.length, unreadable: stats.unusable, broker_days: table.meta.broker_days });
+  return { id, file, seconds, series: Object.keys(T.index).length, figures: T.figures, bytes };
+}
+/** The figures of a stock's own row (the Screener's: snapshot.ts) and its rank by return, as series of one day. */
+function ownFigures(desc: SnapshotDesc): [string, number[]][] {
+  const E = desc.data.evaluation_date, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : NaN, out: [string, number[]][] = ['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, desc.rows.map(r => num((r as any)[k]))]);
+  const rank = readCatalog().indicators.find(i => i.id === 'return_rank'); if (!rank) return out;
+  const at = new Map(desc.tickers.map((t, j) => [t, j])), closes = new Map(desc.rows.map(r => { const b = materialize(desc, at.get(r.ticker)!); return [r.ticker, { at: evaluationBar(b.dates, E), close: b.bars.C as ArrayLike<number | null> }] }));
+  rank.p[0].o.forEach((o, n) => { const { ranks } = returnRankAll(desc.rows, closes, o.s.window as number, E); out.push([seriesKey(rank, { f: 'n1', p: { [rank.p[0].k]: n } }), desc.rows.map(r => num(ranks.get(r.ticker)))]) }); return out;
+}
+/** The Radar's hits of its newest day: a list, a level, a gate, the stocks (their place in the table). */
+export function radarOf(r: RadarDocs | null, tickers: readonly string[]): { date: string; hits: Record<string, Record<string, Record<string, number[]>>> } | null {
+  if (!r) return null; const at = new Map(tickers.map((t, i) => [t, i])), b = r.board, name = new Map<string, string>(r.meta.filters.filter((f: any) => f.default_variant).map((f: any) => [f.id, f.column])), hits: any = {}, R = b.rows, T = b.stocks.ticker;
+  for (const c of name.values()) hits[c] = { loose: { broad: [], liquid: [] }, standard: { broad: [], liquid: [] }, strict: { broad: [], liquid: [] } };
+  for (let i = 0; i < R.filter.length; i++) { const c = name.get(R.filter[i]); if (!c || R.status[i] !== 'hit') continue; const j = at.get(T[R.stock[i]]); if (j !== undefined) hits[c][R.level[i]][R.gate[i]].push(j) }
+  return { date: b.date, hits };
+}
