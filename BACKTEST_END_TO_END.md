@@ -170,7 +170,7 @@ Facts that matter downstream:
      16 (rehearsal).
    - `changed_events`: the same idea per ticker, with `format=2;rows;last;ing` (on the branch of PUBLISHER-SPEED-2 P3,
      not deployed yet: `format;rows;last;content=<digest of the rows>`, without the load time, which every Stockbit
-     round moves for every ticker, ERRORS M1117).
+     round moves for every ticker, ERRORS M1122).
    - Broker: the ticker-years of trading dates newer than `state.json` `broker_through`.
 3. **Cleanup baseline (the daily run at `TERMINAL_SWEEP_WIB`, 19:00 WIB, only; before the first write).**
    `cleanup_baseline` lists `state.json` and `manifest/` (two requests, about 2 s; given up after `BASELINE_SECONDS`,

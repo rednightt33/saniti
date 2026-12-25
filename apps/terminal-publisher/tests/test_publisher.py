@@ -608,7 +608,7 @@ def test_an_event_row_whose_content_changes_republishes_its_ticker_only():
 
 
 def test_an_events_stamp_does_not_read_the_load_time_and_an_older_stamp_with_it_still_matches():
-    # PUBLISHER-SPEED-2 P3 (ERRORS M1117): every Stockbit round writes the event table whole, so the load time of every
+    # PUBLISHER-SPEED-2 P3 (ERRORS M1122): every Stockbit round writes the event table whole, so the load time of every
     # ticker moves with unchanged rows. The stamp is the count, the newest date and the content digest; a stamp written
     # before the change (with ';ing=<time>') is compared without that part, so nothing is published again for it
     _, conn, bucket = run('backfill')

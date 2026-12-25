@@ -49688,11 +49688,11 @@
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
   {
-   "key": "errors/M1118",
+   "key": "errors/M1123",
    "finding_id": "",
    "title": "The Backtest worker called tradeFlowDays without importing it",
    "errors": [
-    "M1118"
+    "M1123"
    ],
    "finding": "A Backtest run with a trade flow condition (FL58-FL62) ended with \"tradeFlowDays is not defined\" when a stock's trade flow file was read (apps/backtest-worker/src/terminal.ts loadTicker). Check: the run completes; and no other worker source names something it does not import or define.",
    "fix_note": "backtest-worker/src/terminal.ts import; tests/run.test.ts the whole-run test",
@@ -49710,7 +49710,7 @@
    "fix_commits": [
     "fe8a2c07e"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1118"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1123"
   }
  ]
 }

@@ -9048,7 +9048,7 @@ in its staleness check.
   intraday cross-section files (36 to 124 s each, `uploaded false`), because `intraday_xsection_plan`
   (`publisher.py`, `changed = {tf for _, tf, _ in series}`) takes a timeframe as changed when a series of it is
   planned, not when one was written: the 12:03 run planned 5 series, wrote none and rebuilt three files. Proposed
-  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD636).
+  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD639).
 - **Solution:** not built; options in UD584 (track the newest processed change id or its read time).
 
 ### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
@@ -22908,16 +22908,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-29, KS-12):** a gate that lists its cases, and an address added without its case; targeted tests chosen by the file changed miss a walk over the routes.
 - **Owner and trigger (the second):** the main agent; the next run of the CI that shows it red.
 
-### M1117 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open, proposed as PUBLISHER-SPEED-2 P3, UD636)
+### M1122 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open, proposed as PUBLISHER-SPEED-2 P3, UD639)
 
 - **Symptom:** the run after the Stockbit round of 2026-12-24 spent 163 s in "event stamps read" (`changed 864`, `basis_measured 364`) and wrote the 864 event files' documents again (most with the same bytes, so not uploaded); the runs without a round read the same stamps in 4 to 8 s (`changed 0`). The study of 2026-12-16 saw the same after a round (18.8 minutes then).
 - **Verified cause:** `public.refresh_idx_event_annotation` deletes every row of `idx_event_annotation` and inserts them all again (`database/migrations/20261026_002_event_annotation_terms.sql:79-80`), so every row gets a new `ingestion_time`: on 2026-12-24 all 128,332 rows of all 1,024 tickers carry the hour 06:00 UTC (read from dev). The publisher's stamp of a ticker's events holds `max(ingestion_time)` beside a digest of the content (`apps/terminal-publisher/publisher.py` `EVENT_STAMPS_SQL`), so it changes for every ticker whether or not an event changed.
 - **Not separated yet:** how much of the 163 s is the broker basis measured again for 364 stocks (needed when a broker date arrives) and how much the stamps alone cause; the run after the fix shows it.
 - **General class:** a change stamp that reads when a row was written, on a table whose loader writes every row again: the publisher sees a change where there is none. A new source loaded by "delete all, insert all" (a reference list, cross-asset or macro series) would behave the same; a loader that writes only new or different rows (as `load_full_day.py` and the price loaders do) does not.
-- **Proposed solution:** the stamp by the content digest alone (publisher), and the function writing only the rows that differ (database, a later migration: less write-ahead log and no table rewrite a round). Not built: UD636.
+- **Proposed solution:** the stamp by the content digest alone (publisher), and the function writing only the rows that differ (database, a later migration: less write-ahead log and no table rewrite a round). Not built: UD639.
 - **Lesson for new data (Part A):** a loader keeps a row it does not change; a publisher's stamp reads the content, or a write time only where the loader keeps that rule.
 
-### M1118 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
+### M1123 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
 
 - **Symptom:** on the session branch (`693242e15`, EXEC-TRADE-FLOW-IND), a Backtest run whose condition reads a Trade Flow indicator (FL58-FL62) ended with `tradeFlowDays is not defined` as soon as a stock's trade flow file was read. Nothing was deployed: no user saw it.
 - **Verified cause:** `apps/backtest-worker/src/terminal.ts` `loadTicker` calls `tradeFlowDays` (the decoder of the dataset `trade_flow`, `backtest/src/core/datafile.ts`) and its import line named the type `TradeDays` only. The worker runs its TypeScript with Node's type stripping and has no type check, so a name that is not defined is found only when its line runs; the unit tests of the decoder and of the grammar did not pass through `loadTicker`.

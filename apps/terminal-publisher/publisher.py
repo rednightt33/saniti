@@ -106,7 +106,7 @@ change, and the data is published before the pages.
       written or its stamp moved, not when a series was only planned.
   P2  the `price` cross-sectional file is kept by a daily run whose price stamps are the ones it was built from
       (state.json `price_xsection_stamp`, publisher-private); the run with the full cleanup (07:30 WIB) always builds it.
-  P3  the events stamp reads the count, the newest date and the content digest, not the load time (ERRORS M1117).
+  P3  the events stamp reads the count, the newest date and the content digest, not the load time (ERRORS M1122).
   P4  two publications in a run that builds pages (_run, put_state): state.json after the manifests and the reference
       files, with every page as the last publication left it and `pages_pending` (publisher-private) naming the ones
       to come; then the pages; then state.json again, with a new finished_at when a page's index changed, else the
@@ -288,7 +288,7 @@ EVENTS_FORMAT = 5
 # a new row, date or load time (an edit made outside the Stockbit round's full refresh) republishes its ticker's file and
 # measures its basis again; the load metadata (ingestion_time, source_fetched_at) is left out of the digest. Measured on
 # dev 2026-11-26: 124,380 rows, 1.26 s (the stamp without it 0.10 s)
-# PUBLISHER-SPEED-2 P3 (the user 2026-12-25, ERRORS M1117): the stamp no longer reads the load time. Every Stockbit round
+# PUBLISHER-SPEED-2 P3 (the user 2026-12-25, ERRORS M1122): the stamp no longer reads the load time. Every Stockbit round
 # deletes the event table and writes it whole (refresh_idx_event_annotation), so max(ingestion_time) moved for every
 # ticker and every events file was planned, read and measured again after each round, with the same bytes. The count,
 # the newest date and the digest cover every published column and every column the broker basis reads.

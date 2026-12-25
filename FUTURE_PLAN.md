@@ -1788,26 +1788,26 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
   Kemudian assume rumus kamu sudah di-apply, kasih tickernya biar saya cek di terminal, bener nggak? Kalau bisa sama periodenya
   sekalian, dan nama broker yang tangga tersebut during that period."
 - **Done 2026-12-24 (a study, nothing built):** the rule as tried, its evidence on the user's example and on every stock, and
-  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD623).
+  what it does not cover: `verification/block_money/README.md`. The list was given to the user to check in the Terminal (UD626).
 - **The definition is confirmed (the user 2026-12-24, after the check in the Terminal: "Benar, hitung beruntun"):** the rule of
   `verification/block_money/README.md` as tried, a run of step days in a row counted. Not approved: any build.
 - **A second example the rule does not find (the user 2026-12-24: AALI, ZP and BK, eleven months):** the causes and the
-  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD625).
+  measurements are in `verification/block_money/README.md`; what marks it as block money is asked (UD628).
 - **The rule by stretches, the user's drawing 2026-12-24 (not tested, not run: "jangan jalankan dulu"):** A the height of a
   broker's net jump, B how long it stays flat, C how far it moves while flat, in % of A ("tinggi loncatat A"). The rule as tried
   judges each day alone against the stock's daily value; this one judges a whole jump and a whole flat stretch against each
   other. To test when the user says so: AALI (ZP, BK) and the stocks named in this conversation (MIKA, the December list),
   and the whole market for retail brokers coming in.
 - **Two kinds, the user's second drawing 2026-12-24:** a very tall A with a short B, and a small A with a long B; B is not a
-  fixed number but taken from the distribution of proven cases (the user's words in UD627, UD628). Proposed, not run: one rule,
+  fixed number but taken from the distribution of proven cases (the user's words in UD630, UD631). Proposed, not run: one rule,
   the proof coming from the height of the jump or from how long the line stays within C % of A, the B needed falling as A
   rises, the curve derived per size of A from marked cases.
 - **Proven cases (the user 2026-12-24: "Tandai daftar netral"):** the user marks a sample of a neutral list of jumps; the
-  list is prepared only on the user's go (UD629).
+  list is prepared only on the user's go (UD632).
 - **The neutral list is prepared (2026-12-24, "Siapkan daftarnya"):** 48 jumps and six reference jumps on a marking page given
   to the user; how it was made is in `verification/block_money/README.md`.
-- **Open (pending-decisions register):** UD630 (the user's marks), UD622 a mark in the Terminal, UD624 the Screener's parameters and columns, UD625,
-  UD627 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD637, UD621, UD623 and the net in rupiah of UD622.
+- **Open (pending-decisions register):** UD633 (the user's marks), UD625 a mark in the Terminal, UD627 the Screener's parameters and columns, UD628,
+  UD630 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD640, UD624, UD626 and the net in rupiah of UD625.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
 - **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as
@@ -1826,7 +1826,7 @@ di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: age
 Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
 chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
 
-## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: usulan percepatan publisher (diminta user 2026-12-24; usulan, belum disetujui; UD636, menggantikan UD584)
+## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: usulan percepatan publisher (diminta user 2026-12-24; usulan, belum disetujui; UD639, menggantikan UD584)
 
 **The user, 2026-12-24:** "lakukan pengecekan dari sisi bagaimana data Postgres dipindahkan ke storage business as usual.
 Karena proses pemindahan data dari Postgres ke terminal atau storage lama Feel free to suggest cara-cara agar kita bisa
@@ -1855,7 +1855,7 @@ readers' data first.
 |---|---|---|---|---|---|---|
 | P1 | ERRORS M1064: the intraday watermark never passes the last load, so every run plans all 3,424 series; and a timeframe's cross-section file is rebuilt when a series of it is planned, not when one was written | Publisher: each series remembers in its ticker's manifest the change time it was published for, and a planned row not newer than that is dropped without a statement (the 6-hour overlap stays for rows committed late); a timeframe's file is rebuilt when one of its series was written or its stamp moved | 5 to 9 minutes of every run | the first run after an intraday load still reads the changed series one by one (about 5 minutes for all of them; a batch statement is a later step) | a missed late row: kept safe by the overlap; one manifest field more | tests of two runs in a row and a late row; on dev the second run logs `series 0` and no intraday file built |
 | P2 | the `price` cross-section file (1.5 M rows, 13.7 MB) is built on every daily run: `uploaded false` in the four runs of 24 Dec read line by line | Publisher: a digest of the price stamps the plan already read; equal to the last run's and the object still listed: the file is kept. The 07:30 run still builds it (its check of every pack against the table) | 55 to 73 s of every run without a price change | a day with new prices builds it once, as now | a pack the stamps missed is repaired at 07:30 instead of at the next run | test; on dev `xsection_skipped price` on a run without prices |
-| P3 | ERRORS M1117: the event table is deleted and written whole by every round, and the events stamp reads the write time | Publisher: the stamp by the content digest alone. Later, database: `refresh_idx_event_annotation` writes only rows that differ | about 3 minutes of the run after a round (to be confirmed: part of it is the broker basis of 364 stocks) | the broker basis measured when a broker date arrives | low (the digest already covers every published column); one run rewrites the stamps | test; the run after a round logs `changed` near the number of tickers whose events changed |
+| P3 | ERRORS M1122: the event table is deleted and written whole by every round, and the events stamp reads the write time | Publisher: the stamp by the content digest alone. Later, database: `refresh_idx_event_annotation` writes only rows that differ | about 3 minutes of the run after a round (to be confirmed: part of it is the broker basis of 364 stocks) | the broker basis measured when a broker date arrives | low (the digest already covers every published column); one run rewrites the stamps | test; the run after a round logs `changed` near the number of tickers whose events changed |
 | P4 | the manifests and state.json are written after all pages: the Terminal's, Screener's and Backtest's data wait for Radar, Sector, Broker P&L (225 s) and the others | Publisher: two publications in a run: the per-stock files, cross-section files, manifests and state.json first; the pages and state.json again after | about 5 minutes for the Terminal, the Screener and the Backtest on a broker day | the pages themselves (Broker P&L's refresh is the database's work) | medium: the workers see two publications a run (the second with the same data files), and a page is a few minutes behind the chart; the contract of state.json is read by terminal-api and three workers | tests of the order; on dev the times of the manifests and of `done` |
 | P5 | suspected: the 901 broker year files cost 0.29 s each, read and encoded one after the other on one connection (the timing is measured, the split between the statement and the encoding is not) | Publisher: several reading connections for the files step; or EXEC-BROKER-DELTA (accepted 2026-11-07, not executed: the last 5 sessions and the changed dates instead of the whole year), which removes most of the work and changes the three readers | 3 to 4 minutes of a broker day | | more load on Postgres while it runs (2 GB limit: measured first); BROKER-DELTA is a larger change | the files step's seconds before and after |
 | P6 | every run reads 951 manifests one by one (26 s on 16 threads) | Publisher: one index object of the manifests, the single ones still written | about 25 s of every run | | one more object to keep in step | the planning line's seconds |
