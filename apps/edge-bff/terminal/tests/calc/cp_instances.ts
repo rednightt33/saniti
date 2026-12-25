@@ -2,7 +2,7 @@
    drew (verification/pattern_scan/mockup_i68_drawing_data.json; made-up daily bars of a seeded walk in trend regimes, never
    market data). Each is the walk of `seed` cut at `bars` bars, a few bars after the instance's breakout (`confirmed`), so
    it stands "Breakout confirmed" with its target drawn. The walk is the one the comparison of 2026-12-18 scanned
-   (300 walks of 1,500 bars; one instance per type picked with no other of its type in view). Four types have another
+   (300 walks of 1,500 bars; one instance per type picked with no other of its type in view). Six types have another
    instance than the mockup's since the fine-tune of the engine (MOCKUP_GONE below). */
 import '../../src/lab/index.ts';
 import { DRAWINGS } from '../../src/calc/indicators';
@@ -21,7 +21,7 @@ export const INSTANCES: Record<string, [number, number, number]> = {
   rectangle_up: [231, 1211, 1205], rectangle_down: [164, 444, 438], falling_wedge: [1, 116, 110], rising_wedge: [4, 70, 64], cup_and_handle: [67, 220, 214],
   inverted_cup_and_handle: [15, 1417, 1411], cup_breakout: [46, 286, 280], inverted_cup_breakout: [3, 790, 784], cup_short_handle: [8, 484, 478],
   inverted_cup_short_handle: [27, 935, 929], rally_base_rally: [14, 66, 60], drop_base_drop: [10, 562, 556], drop_base_rally: [26, 135, 129], rally_base_drop: [16, 1447, 1441],
-  continuation_up: [14, 66, 60], continuation_down: [10, 351, 345], resistance_breakout: [4, 507, 501], support_breakdown: [14, 326, 320],
+  continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [4, 507, 501], support_breakdown: [14, 326, 320],
 };
 /** the types whose mockup instance the engine no longer shows, with that instance: the limits of the wedges and of the
     doubles and triples are derived from the user's gallery answers since the mockup (chartpatterns/src/calibration.ts) and
@@ -29,6 +29,9 @@ export const INSTANCES: Record<string, [number, number, number]> = {
     find_cp_instance.ts gives; the drawing test fails when the engine shows a mockup instance listed here again */
 export const MOCKUP_GONE: Record<string, [number, number, number]> = {
   triple_bottom: [287, 304, 298], triple_top: [241, 962, 956], falling_wedge: [6, 361, 355], rising_wedge: [54, 290, 284],
+  /* the two continuations: breakouts after a blade too short and shallow against its pole, not shown since the blade rule
+     (wave.minReach, CP177 and CP182; ERRORS M1322, the user 2026-12-25: "tukar contoh tes") */
+  continuation_up: [14, 66, 60], continuation_down: [10, 351, 345],
 };
 /** the mockup's own data of every instance (its anchors, lines and levels as the engine gave them, and the window it drew) */
 export const MOCKUP = JSON.parse(readFileSync(new URL('../../../../../verification/pattern_scan/mockup_i68_drawing_data.json', import.meta.url), 'utf8')).types as Record<string, any>;
