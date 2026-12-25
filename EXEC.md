@@ -29292,6 +29292,46 @@ tiga yang disebut): T2 dibangun di branch dengan varian A dan tiga usulan mock-u
 diredupkan dan tidak bisa diklik; obligasi ikut menampilkan indikator Flow secara redup. Sebelum dipasang ke beta: dibandingkan satu per satu dengan
 mock-up, gambar berdampingan dikirim, dan konfirmasi pemasangan ditanyakan tersendiri. UD648 selesai dijawab.
 
+### T2: rancangan bangun (2026-12-25, sesudah "Go langkah 3"; dari peta kode yang dibaca hari itu)
+
+**Kelas masalahnya.** Hampir setiap bagian Terminal menganggap "ticker adalah kode saham IDX dan pasarnya bursa Indonesia". Obligasi (EXEC-FI-TERMINAL)
+menambalnya dengan cabang "bila obligasi". T2 tidak menambah cabang "bila crypto": sifat pasar dibaca dari data instrumen (D7), dan aturan bentuk kode
+ditulis sekali (D2). Saham tidak berubah: untuk saham semua sifat itu bernilai seperti sekarang.
+
+**Sifat pasar sebuah instrumen** (satu objek di halaman, `MarketData.market`, diisi dari jawaban `/bundle`): punya data broker atau tidak; punya aksi
+korporasi atau tidak; zona jam dan selisih UTC; hari per tahun dan hari per minggu (252 dan 5 untuk saham; 365 dan 7 untuk pasar 24/7); mata uang
+kutipan; satuan volume; pembanding (IHSG untuk saham, BTCUSDT untuk koin, tidak ada untuk BTC sendiri dan obligasi); nama pasar untuk pencarian.
+
+**Jebakan yang sudah dipetakan (tiap satu menjadi baris kerja):**
+1. **Titik dua di kode aset** (`CRYPTO:BTC`): aturan `[A-Z0-9]{1,12}` ada di sekitar 20 tempat: terminal-api (`main.py`, `entitlements.py`), relay
+   edge-bff (`main.py` `TERMINAL_ROUTES`), `drawings.py`, `layouts.py`/`terminal_access.py`, tab workspace (`shared/workspace-tabs.ts`, `terminal/src/app/tab.ts`),
+   `drawingsApi.ts`, dan CHECK di database (gambar: `20261107_001`, `20261219_020`). Yang dibutuhkan T2 dilebarkan ke aturan `instrument_codes.json`
+   dengan satu tes yang membandingkan semua salinannya; CHECK gambar dilebarkan dengan migrasi maju (hanya memperluas; diterapkan dengan konfirmasi
+   pemasangan). Tidak dilebarkan di T2 karena fiturnya tidak dibuka untuk koin: alert, watchlist, daftar ticker paket (`terminal.tickers`).
+2. **Rak kedua di terminal-api:** `bucket.py` menulis awalan `v1` sebagai konstanta dan `content_index` membuang kunci di luar awalan itu. Dijadikan
+   parameter; rak aset `assets/v1` punya `state.json`, cache dan indeks referensinya sendiri. Daftar logo aset diberi nama referensi sendiri karena
+   nama `logos` sudah dipakai rak saham.
+3. **Kunci akses:** `terminal.dataset:assets`, tahap lab di `releases.json` (di situs live tertutup untuk semua). terminal-api menolak kode aset tanpa
+   kunci itu; daftar aset hanya diminta halaman bila kuncinya dipegang.
+4. **30M:** jalur data menerima `<n><m|h>`, tetapi daftar tetap di halaman (feed live, alert, multi-chart, kotak interval, layout) tidak memuat 30m,
+   dan timeframe yang pernah terlihat disimpan (`ml.tfs`) sehingga 30M akan tampil mati di halaman saham. Daftar tombol menjadi milik instrumennya.
+5. **`fi-mode` menyembunyikan seluruh sisi kanan**, termasuk rel Watchlist dan Alerts. Untuk koin sisi kanan memang tidak ada (mock-up disetujui);
+   kelasnya dinamai dari sifatnya (tanpa data broker), bukan dari "obligasi".
+6. **Pasar 24/7:** tahunan harian 252 (`data/timeframe.ts`), musiman hari membuang Sabtu dan Minggu (`stats.ts`), "minggu berjalan" Senin sampai Jumat
+   (`flow.ts`), teks "WIB" (`chart.ts`): semuanya dibaca dari sifat pasar.
+7. **Angka kecil:** teks harga tab workspace selalu dua desimal (koin sen ke bawah terbaca 0.00), lebar sumbu harga 112 px.
+8. **Cacat lama yang disentuh T2:** teks rentang di kepala Statistics terpotong (ERRORS M979).
+
+**Urutan bangun (tiap butir satu komit atau lebih, semuanya di branch):** (a) menu indikator: Flow redup; (b) terminal-api: rak aset, kunci, kode;
+(c) edge-bff: kunci di `releases.json`, relay, aturan kode, migrasi CHECK gambar; (d) halaman, lapisan data: daftar aset, `/bundle` koin, sifat pasar;
+(e) halaman, tampilan: pencarian varian A, halaman koin, Statistics dengan pembanding dari data, satuan, sumbu harga, M979; (f) tiruan uji tampilan
+melayani aset, uji tampilan baru untuk halaman koin dan pencarian, ukuran kecepatan; (g) dokumen (`PAGE_LOAD_ARCHITECTURE.md`, `ACCESS_MATRIX.md`,
+`LIVE_PROMOTION.md` bila perlu), buku cek ulang, perbandingan dengan mock-up, lalu pertanyaan pemasangan.
+
+**Tidak termasuk T2 (dicatat supaya tidak dianggap selesai):** harga live koin (T3); bagian lama 5m dan 15m (T4); alert dan watchlist untuk koin; koin
+di daftar ticker paket Free dan Paid (dibuka saat rilis, dengan `refcut` untuk daftar aset); pencarian tab baru di kerangka EDGE
+(`shared/workspace-tabs.ts` punya salinan daftar sendiri) hanya menampilkan saham dan obligasi sampai T2 selesai diperiksa.
+
 ### Risiko dan biaya
 
 - **Layanan bersama.** T0 mengubah rumus yang juga dipakai screener-worker dan alert-worker, dan keduanya melayani situs live. B1 mengubah backtest-worker, juga dipakai bersama. Karena itu syarat "sama sampai bit"
