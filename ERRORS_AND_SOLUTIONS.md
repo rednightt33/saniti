@@ -10236,7 +10236,7 @@ in its staleness check.
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
-### M1151 — The volume bars rise to three quarters of the price chart, over the candles (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy" with 17 indicators folded; OPEN, the cause not found, to be fixed with the items of UD658)
+### M1190 — The volume bars rise to three quarters of the price chart, over the candles (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy" with 17 indicators folded; OPEN, the cause not found, to be fixed with the items of UD658)
 
 - **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti". Read off the picture: the tallest bar takes about 77 % of the pane; TradingView's about 25 %.
 - **What the code asks for:** the volume has a scale of its own in the lowest 18 % (`terminal/src/app/chart.ts`, `scaleMargins` top .82, bottom 0).
