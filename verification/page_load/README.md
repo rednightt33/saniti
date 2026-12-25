@@ -81,6 +81,11 @@ Two rules the measurement of 2026-12-25 after the deploy of `ab3dc8c88` taught (
   emptied before every run, so nothing is kept to send; the shell still opens the page of the account's current tab first, and that
   page's second opening in the run is the measured one.
 
+- **When the ring goes is read inside the page.** `first_open.cjs` asks from outside every 40 ms, and its question waits while the page
+  draws, so its "shown" says "at the latest". `ring_trace.cjs` reads the ring, the page's events and its frames with observers in the
+  page, and with `OLD=<edge-workspace.js>` it answers another build of the shell in place of the site's: a candidate is measured on
+  the real page before it is deployed.
+
 ## A page opened again, with and without its reads sent ahead (UD647, 2026-12-25)
 
 `ahead_ab.py` (its header says what it measures): the same build opened twice per round, once with the page's kept reads sent
