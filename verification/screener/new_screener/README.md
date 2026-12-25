@@ -22,6 +22,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-38 against the agreed mockup | pass | 27 of 29 shared parts equal in size, font, colour and radius to option B at 1384 px; the two others on purpose: the short name on a card, its full sentence under it |
 | KS-37 Inter | pass | `gates look` |
 | KS-36 laptop widths, sticky heads | fail, fixed | the Add window broke 61 settings in a group: now a grid; a gap between its two heads closed |
+| Between a phone and a laptop (620 to 1100 px: the app's side panel) | fail, fixed | the user, 2026-12-25: "gambar masih berantakan sih". Found then: the filters on four lines and a row of ticks past its card at 768, the Add button cut at 1024, the More and Sector menus drawn in another part's look (a menu's name was used as a class). Now: two rows of filters (Hide stale and Hide price breaks stand in More, what waits for data in the Add window's foot), the filters over the full width under 1000 px, a menu's class is `m-<menu>`; `gates look` measures 620, 768, 900, 1024 and 1100 px and every menu |
 | KS-01 text whole | fail, fixed | long names on a card: a short name with the full one as its title; descriptions in the window are not cut |
 | KS-40, KS-02, KS-03 gaps, blank space, whole rows | pass | 58, 43.2 and 70 px between every two columns at 1440, 1366 and 1152; the same after three sorts and a resize; last row cut 0 px |
 | KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |
@@ -33,6 +34,8 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-26 | fail, fixed | an answer that does not come: said in words, the old list kept, Try again (it was hidden) |
 | KS-32 | pass | sent with pictures |
 | KS-15 to KS-20, KS-23 to KS-25, KS-27, KS-28, KS-33, KS-39 | not applicable | no real figure, server, account or service in a mockup; they belong to stages 1 to 3 |
+
+A change over 5 or 10 days is compared with a number, not crossed: the 21 days kept a figure then hold every choice (stage 0).
 
 ## Performance (PAGE_PERFORMANCE.md section 1), 940 stocks, 100 rows drawn, Chromium in the agent's container
 
