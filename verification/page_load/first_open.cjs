@@ -36,6 +36,8 @@ async function run(key, cond, dir, far = 0) {
     await page.goto(B + '/'); await page.waitForSelector('.edge-ws[data-ws="on"] .ws-tab', { timeout: 30000 }); await quiet(1000, 25000);
     await page.click('.ws-add'); await page.waitForSelector('.ws-ntp .ws-pgc'); await quiet(800, 8000);
     if (key === '?') return { keys: await page.evaluate(() => [...document.querySelectorAll('.ws-ntp .ws-pgc')].map(b => [b.dataset.pick, b.textContent.trim()])) };
+    // NOAHEAD: the same browser without the page's kept reads (UD647), so the page asks them itself as before: the other half of a pair
+    if (process.env.NOAHEAD) await page.evaluate(() => localStorage.removeItem('ml.open.ask'));
     const before = new Set(reqs.keys());
     const t0 = await page.evaluate(k => { const b = document.querySelector('.ws-ntp .ws-pgc[data-pick="' + k + '"]'); if (!b) return 0; const t = Date.now(); b.click(); return t }, key);
     if (!t0) return { key, cond, error: 'no button' };
@@ -67,6 +69,6 @@ async function run(key, cond, dir, far = 0) {
     const kept = warm + '-' + key;
     if (cond === 'warm' && !fs.existsSync(kept)) { fs.mkdirSync(kept, { recursive: true }); await run(key, 'prime', kept) }   // an earlier visit of this page
     const dir = cond === 'warm' ? kept : fs.mkdtempSync(path.join(os.tmpdir(), 'edge-'));
-    const r = await run(key, cond, dir, far); fs.appendFileSync(out, JSON.stringify({ rep, net: tag, ...r }) + '\n'); console.log(rep, tag, key, cond, r.shown, r.done, r.cached + '/' + r.req, r.error || '');
+    const r = await run(key, cond, dir, far); fs.appendFileSync(out, JSON.stringify({ rep, net: tag, ahead: process.env.NOAHEAD ? 0 : 1, ...r }) + '\n'); console.log(rep, tag, key, cond, r.shown, r.done, r.cached + '/' + r.req, r.error || '');
     if (cond === 'cold') fs.rmSync(dir, { recursive: true, force: true }) }
 })();

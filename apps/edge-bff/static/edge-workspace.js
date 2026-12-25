@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=ddf3eefffdd8836ed186e2f10bc812d1eddfbf6764df71b1060a0535181c3a3f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=12be260800293f3377093d60626e6579ed7f306fc501587a9c783c5b13e396a9 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -440,11 +440,8 @@ var EdgeWorkspace = (() => {
     }
   }
   function pageKey(src) {
-    try {
-      return "@" + new URL(src, "http://edge.invalid").pathname;
-    } catch {
-      return "";
-    }
+    const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, "").split(/[?#]/)[0];
+    return path.startsWith("/") ? "@" + path : "";
   }
   var AHEAD = "ahead";
   var withAhead = (src) => `${src}${src.includes("?") ? "&" : "?"}${AHEAD}=1`;
@@ -1051,6 +1048,7 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        whenDrawn(f, () => ringOff(f, id));
         if (kept.length) setTimeout(() => askReads(kept), 0);
         widths?.observe(f);
         frames.set(cur.id, f);
@@ -1090,13 +1088,53 @@ var EdgeWorkspace = (() => {
         loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>`;
       }
     }
-    function painted(f, id) {
-      const w = f.contentWindow, done = () => {
-        if (frames.get(id) === f) {
-          starting.delete(id);
-          drawLoad();
+    function whenDrawn(f, fn) {
+      const until = Date.now() + 1e4;
+      const look = () => {
+        if (!f.isConnected || Date.now() > until) return;
+        try {
+          const d = f.contentDocument, w = f.contentWindow;
+          if (!d || !w) return;
+          if (pageLoaded(f)) {
+            const nav = w.performance.getEntriesByType("navigation")[0];
+            if (d.readyState === "complete" || (nav?.domContentLoadedEventStart ?? 0) > 0) {
+              fn();
+              return;
+            }
+            const script = () => d.readyState !== "loading" || !!d.querySelector("body > script[src]");
+            let own = script(), over = false;
+            const go = () => {
+              if (over) return;
+              over = true;
+              drew.disconnect();
+              fn();
+            };
+            const drew = new w.MutationObserver(() => {
+              if (own) go();
+              else own = script();
+            });
+            drew.observe(d, { childList: true, subtree: true });
+            d.addEventListener("readystatechange", () => {
+              if (!own) {
+                drew.takeRecords();
+                own = true;
+              }
+            }, { once: true });
+            w.addEventListener("DOMContentLoaded", go, { once: true });
+            return;
+          }
+        } catch {
+          return;
         }
+        requestAnimationFrame(look);
       };
+      requestAnimationFrame(look);
+    }
+    function ringOff(f, id) {
+      if (frames.get(id) === f && starting.delete(id)) drawLoad();
+    }
+    function painted(f, id) {
+      const w = f.contentWindow, done = () => ringOff(f, id);
       try {
         w.requestAnimationFrame(() => w.requestAnimationFrame(done));
       } catch {

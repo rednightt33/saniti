@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-25 — UD653 (ERRORS M1144, M1145, M1146 in part, M1147): the beta (`edge-bff`) on `67cbeefb0`
+
+- **The user's words (2026-12-25):** "Ok gaskan", to "Boleh saya pasang keempat perbaikan ini ke beta?", asked with the four findings, the one service, what waiting means and the rollback.
+- **What moved:** an untaken read ends with the page's opening (M1145) and the ring over a starting page no longer waits for the load event (M1146, `068e9c543`); a page's entry named without a made-up host (M1147, `0cfe23f2c`); two line pointers of the Screener guide (M1144, `d256837fc`); records.
+- **Sync (07:30 UTC, right before the push):** `origin/main` `ab3dc8c88`, contained in the branch; the beta on `ab3dc8c88` (`1be31190` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `ab3dc8c88` → `67cbeefb0`** (fast-forward, 07:30 UTC): **`edge-bff` (the beta) `6cdc1c77-6baf-4f67-9f8c-87d6a6382e37`** SUCCESS (`/version` `67cbeefb0` at 07:31 UTC). No other service. Rollback: redeploy `1be31190`.
+- **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix is on the branch, asked (UD654).
+- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on the branch).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
+## 2026-12-25 — UD647, UD649, UD651 (ERRORS M1143): the beta (`edge-bff`) on `ab3dc8c88`
+
+- **The user's words (2026-12-25):** "Ok deploy", to "Boleh saya pasang ketiga perubahan ini ke beta sekarang?", asked with what moves (the reads sent with the click, the legend as TradingView's, Add broker), the one service, the state read and the rollback. Earlier the same day: "ini nanti kita akan push berbarengan dengan perbaikan atau usulan satu di atas".
+- **What moved:** every page's reads of an opening leave with the click (UD647; `693c8a822`); the Terminal's indicator legend at 20 px a row with the backing behind the text only (UD649, ERRORS M1143) and Add broker from the legend row and the box of Broker Inventory and Loaders, with the highlight of a broker a Top brokers click finds on the chart (UD651), both in `ef860d8cc`; the look check's new section and its row-order line (`ab3dc8c88`).
+- **Sync (06:13 UTC, right before the push):** `origin/main` `46785067a` (another session's pushes of the day: `e4ccb0a42`, `4d7a725b8`, `46785067a`, each merged into the session branch as it came, ids renumbered), contained in the branch; the beta `/version` `46785067a`, its deployment `cbdee185` SUCCESS of 05:24 UTC (that push had no entry here and the headings of ERRORS M1141 and M1142 still said "on the branch" when read; both are recorded with this deploy); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `46785067a` → `ab3dc8c88`** (fast-forward, 06:13 UTC): **`edge-bff` (the beta) `1be31190-6797-48b0-b8e5-6ba6f51b9edb`** SUCCESS (`/version` `ab3dc8c88` at 06:14 UTC). No other service: the changed files under `apps/` are all `apps/edge-bff/`, none on a worker's watch paths (`calc/flow.ts`, the registries and `shared/broker-entries.ts` are as they were). Rollback: redeploy `cbdee185`.
+- **Checks before, on the merged tree:** the Terminal's unit suite (2,284 passed), look_check11 PASS (its new section at 1440 and 1152 px; a first run beside other tests missed one transient mark of the Broker inventory window and passed alone), flupdate_check PASS, 39 browser tests of edge-bff (the first paint, the restored chart, the guest recheck, the reads sent ahead, the first reads), the record tests.
+- **Read on the beta after it (06:16 UTC, the account's writes stopped, the indicators added in the browser only):** the Terminal on ANTM: seven legend rows 20 px apart, three hidden ones their name and eye only; the rows of Broker Inventory and Loaders end box, pick, Add broker, Remove; both boxes show the Add broker button; the list opens inside the window, 340 px wide, 108 brokers with their names, 5 of 10 ticked for Broker Inventory and 0 of 5 for Loaders; no page error.
+- **CI of `ab3dc8c88` on `main`, read to its end the same day:** four of six workflows green (Backtest page smoke, Generated files, Record statuses, edge-bff image builds); two red, neither in what the beta serves: the look-ahead gate's `screener-worker` (a line pointer of a guide, ERRORS M1144) and Backend tests' `edge-bff-pages` (a made-up host's text in the pages' bundles, M1147). Both fixed on `main` since `67cbeefb0`.
+- **Measured on the beta after it, in pairs:** seven pages complete 0.3 to 0.85 s sooner (PAGE_PERFORMANCE.md section 5); two defects found by it, M1145 and M1146 (the entry of `67cbeefb0`).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main` `4d7a725b8 → 46785067a`: the beta (`edge-bff` `cbdee185`) with the colours of Price Gap and Ticket Size Ratio
 
 - **The user's go (2026-12-25):** "Setelah itu langsung deploy saja, Untuk melakukan pengecekan. By the way, yang saya pilih

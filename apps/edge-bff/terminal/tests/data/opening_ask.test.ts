@@ -137,6 +137,20 @@ describe('the shell sends what this tab asked last (UD601 step 2)', () => {
       expect(over()).toEqual([false, true]);                 // taken: the page's own, whatever its age
     } finally { vi.useRealTimers() }
   });
+  it('ERRORS M1145: when the Terminal\'s opening is over, a read the shell sent that the page did not ask is ended; so is the answer to a /bundle text the page no longer asks', () => {
+    const kept = framed(), signals: Record<string, AbortSignal> = {}, f = ((url: string, init: RequestInit) => { signals[String(init.body ?? url)] = init.signal!; return new Promise(() => {}) }) as any;
+    const ask = { body:JSON.stringify({ ticker:'MAPI', timeframe:'D' }), reads:['/api/v1/live/bars?tf=D', '/api/v1/alerts', '/api/v1/terminal/drawings'] };
+    kept.set(OPENING_KEY, withAsk(null, 't1a2b', ask));
+    const over = () => [ask.body, ...ask.reads].map(k => signals[k].aborted);
+    askOpening(ask, 't', f);
+    noteReads(); readAhead(ask.reads[0]); readAhead('/api/v1/alerts/settings');   // the page asks the bars and something new, not the other two
+    expect(over()).toEqual([false, false, false, false]);
+    keepAsk(JSON.stringify({ ticker:'MAPI', timeframe:'1h' }));                    // and another /bundle than the kept one
+    expect(over()).toEqual([true, false, false, false]);
+    keepReads();
+    expect(over()).toEqual([true, false, true, true]);                             // the taken read is the page's own
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.reads).toEqual([ask.reads[0], '/api/v1/alerts/settings']);
+  });
   it('each tab keeps its own, the newest eight; a ticker the tab does not name is no match', () => {
     let raw: string | null = null;
     for (let i = 0; i < 10; i++) raw = withAsk(raw, `t${i}`, { body:JSON.stringify({ ticker:`T${i}` }) });
