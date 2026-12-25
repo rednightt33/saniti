@@ -4,7 +4,7 @@
 
 - **The user's words (2026-12-25):** "Setuju semua usulan", to "Setuju dengan semua usulan saya, termasuk go pemasangan langkah 2?" (proposal 1: the
   service, the database change, the cron's code, a trial of 3 coins, the whole publication, the verification; files in the stock files' bucket under
-  `assets/v1/`, UD645).
+  `assets/v1/`, UD705).
 - **Before:** `origin/main` `6ff7ab53` (in the branch); asset-price-loader `d2e23fc6`, asset-price-cron `face9693`, asset-redis-worker running, no user
   run concerned (Postgres-Assets is not the market database). Nothing of the IDX Postgres, the IDX Redis, terminal-publisher, terminal-api or a site
   was changed.

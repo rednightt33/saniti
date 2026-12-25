@@ -64,7 +64,7 @@ export default defineRailway(() => {
     env: { DATABASE_URL: preserve(), REDIS_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
   // EXEC-CRYPTO-PAGES T1 (user 2026-12-25: "Setuju semua usulan"): the display files of the assets, written under assets/v1/ of
-  // the stock files' bucket (UD645: "kita pakai bucket yang sama aja deh dengan saham"); every key goes through Store.key, which
+  // the stock files' bucket (UD705: "kita pakai bucket yang sama aja deh dengan saham"); every key goes through Store.key, which
   // refuses a path outside that prefix. CLI upload (apps/asset-publisher/deploy.sh); reads Postgres-Assets as asset_publish_login.
   const assetPublisher = service("asset-publisher", {
     replicas: { "sfo": 1 },

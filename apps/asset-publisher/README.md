@@ -2,7 +2,7 @@
 
 Writes the files a page reads for an asset of the asset door (crypto first): daily candles, intraday candles in parts, a
 manifest, the list of assets and their logos. It reads Postgres-Assets with a read-only login and writes under
-`assets/v1/` of the display bucket (`terminal-display`, where the stock files are under `v1/`; UD645, the user 2026-12-24),
+`assets/v1/` of the display bucket (`terminal-display`, where the stock files are under `v1/`; UD705, the user 2026-12-24),
 in the form of the stock files. Every key this job names is made in one place, which keeps it under `assets/v1/`
 (`publisher.py` `Store.key`): that code, and its test, are what keeps the job off the stock files. The modes, the objects and the parts are described at the top of
 `publisher.py`.

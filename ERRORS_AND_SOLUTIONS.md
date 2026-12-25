@@ -11106,7 +11106,7 @@ in its staleness check.
     21 min 59 s on the code before (its test allows 25).
 - **Does not cover:**
   - An IDX price below 1 (possible only in a back-adjusted history; none in the 8 fixtures): its tolerance is now smaller than TA-Lib's, so a value there
-    can differ from Feature 04 by about one part in ten million on a flat stretch. Counted on 2026-12-25 (UD644, read-only): none of the 1,497,899
+    can differ from Feature 04 by about one part in ten million on a flat stretch. Counted on 2026-12-25 (UD704, read-only): none of the 1,497,899
     final daily rows of `Price_Stock_Indonesia_IDX` has an open, high, low or close below 1, and none of the 7.2 million 1h and 4h bars of
     `price_stock_idx_intraday` (the smaller bars were not counted: the read-only statement limit).
   - I47 (MFI): TA-Lib's floor "a money flow below 1 is none" is a traded value, the same in every price unit; wrong only for a market whose value is
@@ -11122,7 +11122,7 @@ in its staleness check.
     -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas of before gave one,
     and KAMA and EDGE Extract's levels differ. Seen on made-up series only; the 48 bond series of the database (13 with a yield below 1, the lowest
     -14.459) did not show it.
-  - **How it was found:** UD644's count showed no stock price below 1 but 6,571 bond yields below 1, so every bond series was run through the formulas
+  - **How it was found:** UD704's count showed no stock price below 1 but 6,571 bond yields below 1, so every bond series was run through the formulas
     of before and after; the one value that differed led to series made to stand at 0.
   - **Root cause (VERIFIED by running both versions, `verification/asset_door/price_unit/result_20261225.json`):** `unitOf(0)` was 0, so at such a bar
     every tolerance was 0: `isZero(v, 0)` and `isZeroOrNeg(v, 0)` are false for v = 0, and EDGE Extract's floor was 0. The tests that keep a division

@@ -1,7 +1,7 @@
 """EXEC-CRYPTO-PAGES T1 (D1, D2; the user 2026-12-24: "Go langkah 2"): the display files of the asset door.
 
 Reads Postgres-Assets through asset_publish_login (read-only) and writes gzip JSON files under assets/v1/ of the display
-bucket, where the stock files are under v1/ (UD645, the user 2026-12-24: "kita pakai bucket yang sama aja deh dengan saham"),
+bucket, where the stock files are under v1/ (UD705, the user 2026-12-24: "kita pakai bucket yang sama aja deh dengan saham"),
 in the form of the stock files (apps/terminal-publisher/publisher.py; test_publisher.py compares the two forms).
 The stock publisher is not imported: its functions carry the stock prefix v1/ and the rupiah units, and it loads nine
 page modules. The bucket's key could write a stock file, so the separation is this code's: every key the job names goes
@@ -20,7 +20,7 @@ Modes (ASSET_PUBLISH_MODE, or the first argument):
   cleanup   deletes objects under assets/v1/ that no manifest and no index names (what a stopped run left).
   neighbours  lists the whole bucket, read-only, and logs per top folder its objects, bytes, newest change and a digest
             of every (key, bytes, etag). Run before and after a publication it shows that nothing beside assets/ changed
-            (UD645: the stock files are in the same bucket). It reads no file and is the one place that looks outside
+            (UD705: the stock files are in the same bucket). It reads no file and is the one place that looks outside
             assets/v1/.
 Several modes run in order when separated by commas (ASSET_PUBLISH_MODE=neighbours,backfill,verify,neighbours); the first
 that fails ends the run.

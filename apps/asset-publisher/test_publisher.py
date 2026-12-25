@@ -558,7 +558,7 @@ def test_a_month_without_candles_is_remembered_and_a_weekly_log_row_starts_nothi
 
 
 def test_neighbours_shows_what_changed_beside_the_assets_folder():
-    """The stock files share the bucket (UD645): the digest of v1/ before and after a publication is the evidence that
+    """The stock files share the bucket (UD705): the digest of v1/ before and after a publication is the evidence that
     nothing of theirs was touched."""
     store = MemoryStore()
     store.objects['v1/state.json'] = (b'{}', 'application/json', store.at)
