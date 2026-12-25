@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assetShelf } from './asset_shelf.mjs';
 
 /* ERRORS M1001: a folder without the rows a check reads left the page without a price, and the check waited 30 s for a menu
    that could not open. A check that needs more than TICKER's prices names its files here before it starts. */
@@ -62,6 +63,13 @@ export async function serve(DATA, TICKER) {
      WHO.locked names data sets /bundle answers as locked for that principal, as terminal-api does for a plan without
      them (`intraday`: an asked timeframe is {locked, capability terminal.dataset:intraday} and carries no files) */
   const WHO = { access:null, guest:null, locked:[] };
+  /* EXEC-CRYPTO-PAGES T2: the asset shelf (asset_shelf.mjs: made-up assets of two classes, or real rows of DATA). SHELF.on
+     answers the session as the beta's owner (`*`: the data set `assets` is a lab item) and serves the lists `assets` and
+     `asset_logos` and an asset's /bundle; off, they are refused as terminal-api refuses a caller without the data set (403,
+     capability terminal.dataset:assets), which is what every account gets on the live site */
+  const SHELF = { on:false, ...assetShelf(DATA, { sha, gz, columnar }), asked:[] };
+  const NO_ASSETS = { error:{ code:'FORBIDDEN', message:'This plan does not hold the data set assets.', details:{ capability:'terminal.dataset:assets' } } };
+  const ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
   /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
      prices are a lab item, UD215) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
      (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
@@ -82,7 +90,7 @@ export async function serve(DATA, TICKER) {
     if (path === '/api/v1/auth/guest') return WHO.guest ? json({ authenticated:false, visitor:true, login:'', owner_key:null, csrf_token:'', username:null,
       access:{ version:'look-guest', owner_key:null, ...WHO.guest } }) : json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
     if (path === '/api/v1/auth/session' && WHO.access) return json({ csrf_token:'t', login:'look', access:{ version:'look-who', ...WHO.access } });
-    if (path === '/api/v1/auth/session' && LIVE.on) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:'look-live' } });
+    if (path === '/api/v1/auth/session' && (LIVE.on || SHELF.on)) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:LIVE.on ? 'look-live' : 'look-assets' } });
     if (path === '/api/v1/live/bars') {
       if (!LIVE.on) return json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
       const tf = url.searchParams.get('tf'), tickers = (url.searchParams.get('tickers') || '').split(',').filter(Boolean);
@@ -109,9 +117,10 @@ export async function serve(DATA, TICKER) {
       if (req.method !== 'GET' && req.headers['x-csrf-token'] !== 't') return err('CSRF', 403);
       let body = {}; if (req.method === 'PUT') { let x = ''; for await (const c of req) x += c; body = JSON.parse(x || '{}') }
       DRAWINGS.calls.push(`${req.method} ${t || url.searchParams.get('ticker')}/${sid || ''}`);
-      if (!t) { const tk = url.searchParams.get('ticker') || ''; if (!/^[A-Z0-9]{1,12}$/.test(tk)) return err('INVALID_INPUT', 422, { field:'ticker' });
+      const code = x => /^[A-Z0-9]{1,12}$/.test(x) || ASSET_CODE.test(x);          // catalog/instrument_codes.json: an IDX code or an asset's
+      if (!t) { const tk = url.searchParams.get('ticker') || ''; if (!code(tk)) return err('INVALID_INPUT', 422, { field:'ticker' });
         return json({ sets:[...DRAWINGS.rows.values()].filter(r => r.ticker === tk).sort((a, b) => a.set_id < b.set_id ? -1 : 1), limits:{ set_bytes:100000, sets:5000 } }) }
-      if (!/^[A-Z0-9]{1,12}$/.test(t)) return err('INVALID_INPUT', 422, { field:'ticker' });
+      if (!code(t)) return err('INVALID_INPUT', 422, { field:'ticker' });
       if (!/^(chart|flow|pane_[0-9a-f]{16})$/.test(sid)) return err('INVALID_INPUT', 422, { field:'set_id' });
       const key = `${t}/${sid}`, row = DRAWINGS.rows.get(key), now = new Date().toISOString();
       if (req.method === 'DELETE') { if (!row) return err('NOT_FOUND', 404); DRAWINGS.rows.delete(key); res.writeHead(204); return res.end() }
@@ -164,12 +173,20 @@ export async function serve(DATA, TICKER) {
       Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
     /* a reference list's announcement: its own route's answer, and the same inside a /bundle that asks for it (UD601) */
-    const refOf = name => { if (!REFS[name]) return null; const key = `/bucket/ref/${name}`; files.set(key, REFS[name]); return { url:origin + key, sha256:sha(REFS[name]), bytes:REFS[name].length, rows:1 } };
+    /* a list of the asset shelf beside a ticker's files: announced to a holder, {unavailable} to anyone else (terminal-api
+       bundled_references), whose own route then refuses it */
+    const refOf = name => { const shelf = SHELF.refs[name], body = shelf ? (SHELF.on ? shelf : null) : REFS[name]; if (!body) return null;
+      const key = `/bucket/${shelf ? 'assets/' : ''}ref/${name}`; files.set(key, body); return { url:origin + key, sha256:sha(body), bytes:body.length, rows:1 } };
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
+    if (ref && SHELF.refs[ref[1]]) { SHELF.asked.push(`reference ${ref[1]}`); if (!SHELF.on) return json(NO_ASSETS, 403) }
     if (ref && refOf(ref[1])) return json(refOf(ref[1]));
     if (path === '/api/terminal/v1/bundle' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;
       const { ticker, datasets, timeframe, algo, references } = JSON.parse(body), out = {};
+      if (ASSET_CODE.test(ticker)) { SHELF.asked.push(`bundle ${ticker}${timeframe ? ' ' + timeframe : ''}`); if (!SHELF.on) return json(NO_ASSETS, 403);
+        const answer = SHELF.bundle(ticker, datasets, timeframe, files, origin);
+        return answer ? json({ ...answer, ...(references?.length ? { references:Object.fromEntries(references.map(n => [n, refOf(n) || { unavailable:true }])) } : {}) })
+          : json({ error:{ code:'NOT_FOUND', message:`${ticker} is not published.` } }, 404) }
       /* FUTURE_PLAN EDGE-ALGO-FLOW: with "algo": true, the ticker's EDGE algo parts from algo_<TICKER>_recent.json and
          _older.json in DATA (the publisher's documents: edge_algo.py parts), as terminal-api answers them (datasets.algo).
          ALGO.as serves another ticker's parts (a stock whose pick is not ok), ALGO.locked the lab lock, ALGO.none no file */
@@ -232,5 +249,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO, shelf:SHELF };
 }
