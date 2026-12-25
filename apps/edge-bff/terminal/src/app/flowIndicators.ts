@@ -22,7 +22,7 @@ import { longDay } from '../ui/calendar';
 import * as spec from '../data/specFormat';
 import { INV_COLORS } from './broker';
 import { brokerColor } from '../data/brokerColors';
-import { autoOn, drawnList, growOf, isAuto, isKept } from '../data/invPick';
+import { autoOn, drawnList, growOf, growParams, holdsBroker, isAuto, isKept, tickBroker } from '../data/invPick';
 import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
@@ -192,6 +192,30 @@ const UNTIL_LABELS: Record<string, string> = { pick:'End of pick', latest:'Lates
 const UNTIL_INPUT = { key:'until', label:'Lines until', kind:'select', options:['pick', 'latest'], labels:UNTIL_LABELS, def:'pick', when:(p: any) => !!pickedEnd(p) };
 /** the picked period's end on Broker Inventory (Loaders has its own in the registry): set by the pick, not a field of the dialog */
 const END_INPUT = { key:'end', label:'End', kind:'date', def:'view', when:() => false };
+/* EXEC-ADD-BROKER (UD651; mockup mk25): the brokers the user added to Loaders by hand (the parameter `extra`, kept with the
+   chart): each gets its own row and cost line under "Added by you", beside the Top N the rule lists. At most EXTRA_MAX: a
+   Loaders with Top 10 and its 5 sellers already uses 15 of the 20 line slots */
+export const EXTRA_MAX = 5;
+/** kept with the indicator's settings, never a row of its Settings (as END_INPUT) */
+const EXTRA_INPUT = { key:'extra', label:'Added brokers', kind:'list', def:[] as string[], when:() => false };
+export const extraOf = (p: any): string[] => (Array.isArray(p?.extra) ? [...new Set((p.extra as unknown[]).filter((b): b is string => typeof b === 'string' && !!b))].slice(0, EXTRA_MAX) : []);
+/** the list after a tick of the Add broker list: the newest last, a broker once */
+export const extraSet = (p: any, code: string, on: boolean): string[] => (on ? [...extraOf(p).filter(b => b !== code), code].slice(-EXTRA_MAX) : extraOf(p).filter(b => b !== code));
+/** Loaders' rows with the user's brokers after them. calc/flow.ts lists by rank only (the Screener's and the Backtest's file,
+    left as it is), so a broker's row is read from the whole ranking of each side (`ranked`: every net buyer, every net
+    seller of the period). A broker already listed by the rule is not listed twice; one whose net is exactly 0 is in neither
+    ranking: its row reads 0 lots and no cost, with an empty line of `n` candles */
+export function withExtraRows<T extends { rows: LoaderRow[] }>(table: T, extra: readonly string[], ranked: (side: 'load' | 'sell') => LoaderRow[], n: number): T {
+  const want = extra.filter(b => !table.rows.some(x => x.b === b)); if (!want.length) return table;
+  const all = new Map<string, LoaderRow>(); for (const side of ['load', 'sell'] as const) for (const x of ranked(side)) all.set(x.b, x);
+  const none = (b: string): LoaderRow => ({ b, lots:0, cost:null, dist:null, buyDays:0, days:table.rows[0]?.days ?? 0, line:Array.from({ length:n }, () => null) as LoaderRow['line'] });
+  return { ...table, rows:[...table.rows, ...want.map(b => all.get(b) ?? none(b))] };
+}
+/** the Add broker button of a box (app/indicators.ts paintBox reads data-act="addb") */
+const ADD_BROKER_SVG = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>';
+const addBrokerBtn = '<button type="button" class="ldb-addb" data-act="addb" aria-haspopup="dialog" aria-expanded="false">' + ADD_BROKER_SVG + 'Add broker</button>';
+/** the list's foot: not one of its rows (the rows are the brokers: what sorts, counts and is measured as a row) */
+const addBrokerFoot = (cols: number) => `<tfoot><tr class="ldb-addrow"><td colspan="${cols}">${addBrokerBtn}</td></tr></tfoot>`;
 /** the box's row "Lines until", only while a period is picked */
 const untilRow = (p: any) => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">Lines until</span><span class="ldb-sg" role="group" aria-label="Lines until">${(['pick', 'latest'] as const).map(v =>
   `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest broker data'}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
@@ -531,7 +555,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const inv = invOpts.length > 1 ? dd('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
     const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${lines}</div>`;
     if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? 'Loading broker data' : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
-    const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0;
+    const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0, na = Math.max(0, T.rows.length - nl - ns);
     /* a broker already in Broker Inventory (the right panel's list) is marked; a click still highlights it there (audit U20).
        EXEC-FEATURE-ADD-17DEC FA3 (the user 2026-12-17: "kalua mouse klik broker di loaders box, maka bisa highlight that
        line... CTRL + klik kiri untuk nambah"; UD411): a click on a row highlights its broker's cost line, Ctrl/Cmd+click
@@ -539,9 +563,10 @@ export function initFlowIndicators(ctx: Ctx) {
        code is no longer the button that adds the broker to Broker Inventory; that is the small + after it (✓ once it is
        there). FA2: every row has its cost line now, the sellers' too, in the colour of its place in the list */
     const held = ctx.brokerShared?.invSel, H = ctx.invHL;
-    const line = (x: LoaderRow, j: number) => { const load = j < nl, col = p.lines ? LOADER_COLORS[j % LOADER_COLORS.length] : '', inInv = !!held?.has(x.b), hl = !!H?.has(x.b);
-      const add = `<button type="button" class="ldb-add${inInv ? ' in' : ''}" data-broker="${esc(x.b)}" aria-label="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}" title="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}">${inInv ? ADDED_SVG : ADD_SVG}</button>`;
-      return `<tr data-hl="${esc(x.b)}" class="${load ? 'ldb-load' : 'ldb-sell'}${hl ? ' ldb-hl' : H?.size ? ' ldb-dim' : ''}" title="Click to highlight ${esc(x.b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b"${col ? ` style="--c:${col}"` : ''}>${esc(x.b)}</span>${add}</td>
+    const line = (x: LoaderRow, j: number) => { const load = j < nl, mine = j >= nl + ns, col = p.lines ? LOADER_COLORS[j % LOADER_COLORS.length] : '', inInv = !!held?.has(x.b), hl = !!H?.has(x.b);
+      /* a broker the user added: its × takes it off Loaders again */
+      const add = mine ? `<button type="button" class="ldb-x ldb-rm ldb-rmx" data-rmx="${esc(x.b)}" aria-label="Take ${esc(x.b)} off Loaders" title="Take ${esc(x.b)} off Loaders">×</button>` : `<button type="button" class="ldb-add${inInv ? ' in' : ''}" data-broker="${esc(x.b)}" aria-label="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}" title="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}">${inInv ? ADDED_SVG : ADD_SVG}</button>`;
+      return `<tr data-hl="${esc(x.b)}" class="${load ? 'ldb-load' : mine ? 'ldb-mine' : 'ldb-sell'}${hl ? ' ldb-hl' : H?.size ? ' ldb-dim' : ''}" title="Click to highlight ${esc(x.b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b"${col ? ` style="--c:${col}"` : ''}>${esc(x.b)}</span>${add}</td>
         <td class="${x.lots >= 0 ? 'up' : 'down'}">${x.lots >= 0 ? '+' : '−'}${nfCompact.format(Math.abs(x.lots))}</td><td>${price(x.cost)}</td>
         <td class="${x.dist === null ? '' : x.dist >= 0 ? 'up' : 'down'}">${x.dist === null ? '—' : spec.pctChange(x.dist)}</td><td>${x.buyDays}/${x.days}</td></tr>` };
     const grp = (t: string) => `<tr class="ldb-grp"><td colspan="5">${t}</td></tr>`;
@@ -549,9 +574,10 @@ export function initFlowIndicators(ctx: Ctx) {
     const sort = boxKeys(sort0, cols);
     const body = sort.length ? boxOrder(T.rows.map((x, j) => ({ x, j })), sort, (r, k) => (r.x as any)[k] ?? null).map(r => line(r.x, r.j)).join('')
       : (nl ? grp(`Top ${nl} loaders (net buyers)`) + T.rows.slice(0, nl).map(line).join('') : '')
-      + (ns ? grp(`Top ${ns} net sellers`) + T.rows.slice(nl).map((x, k) => line(x, nl + k)).join('') : '');
+      + (ns ? grp(`Top ${ns} net sellers`) + T.rows.slice(nl, nl + ns).map((x, k) => line(x, nl + k)).join('') : '')
+      + (na ? grp(`Added by you · ${na}`) + T.rows.slice(nl + ns).map((x, k) => line(x, nl + ns + k)).join('') : '');
     const foot = T.share === null ? '' : `<p class="ldb-foot">Top ${nl} hold ${NF2.format(T.share)}% of total accumulation</p>`;
-    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld">${boxHead(cols, sort)}<tbody>${body}</tbody></table>${boxSortNote(cols, sort)}${foot}${hlHint(false)}</div>`;
+    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld">${boxHead(cols, sort)}<tbody>${body}</tbody>${addBrokerFoot(5)}</table>${boxSortNote(cols, sort)}${foot}${hlHint(false)}</div>`;
   };
 
   /* user 2026-11-08 ("broker inventory ... muncul kayak semacam box juga ... kalau kita select chart, ya inventory dihitung
@@ -586,8 +612,9 @@ export function initFlowIndicators(ctx: Ctx) {
       const why = !ctx.flowRows || !ctx.brokerShared?.ready() || (inView && !settled) ? 'Loading broker data'
         : !accum && !dist ? 'Net accum and Net dist are both off: tick one to list its brokers'
         : hidden ? `No broker on this list is ${accum ? 'accumulating (net above 0)' : 'distributing (net below 0)'} in this period: tick ${accum ? 'Net dist' : 'Net accum'} to see the other ${hidden}`
-        : 'No broker on this list: no broker traded in this period, or pick one in the right panel';
-      return head + ctl + `<div class="ldb-empty">${why}</div>`;
+        : '';
+      /* EXEC-ADD-BROKER: an empty list says so and offers the same Add broker button as a list with rows */
+      return head + ctl + (why ? `<div class="ldb-empty">${why}</div>` : `<div class="ldb-empty ldb-none">No broker on this list yet.<div class="ldb-addwrap">${addBrokerBtn}</div></div>`);
     }
     const rowOf = (b: string, j: number) => {
       const a: (number | null)[] = raw[SLOTS[j]] || []; let i = a.length - 1; while (i >= 0 && (a[i] === null || a[i] === undefined)) i--;
@@ -616,7 +643,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'net', t:'Net', tip:pickedEnd(p) && !untilLatest(p) ? 'Net position over the picked period' : 'Net position since the start date (the date in the head)' }, { k:'d5', t:`5${letter}`, tip:`Change over the last 5 ${word}` }];
     const sort = boxKeys(sort0, cols), nameOf = (r: ReturnType<typeof rowOf>) => splitName({ entry:r.b, from:raw._from?.[r.j] ?? r.b, side:raw._side?.[r.j] ?? null });
     const body = sort.length ? boxOrder(codes.map(rowOf), sort, (r, k) => k === 'b' ? nameOf(r) : (r as any)[k]).map(row).join('') : netGroups(codes.map(rowOf)).map(g => `<tr class="ldb-grp" title="${GROUP_TIP[g.group]}"><td colspan="4">${GROUP_TEXT[g.group]} · ${g.rows.length}</td></tr>` + g.rows.map(row).join('')).join('');
-    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-inv">${boxHead(cols, sort, '<th></th>')}<tbody>${body}</tbody></table>${boxSortNote(cols, sort)}${pickedEnd(p) ? `<p class="ldb-foot">${untilLatest(p) ? 'Net from the start of the pick to the latest broker data' : 'Net over the picked period'}</p>` : ''}${hlHint(split)}</div>`;
+    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-inv">${boxHead(cols, sort, '<th></th>')}<tbody>${body}</tbody>${addBrokerFoot(4)}</table>${boxSortNote(cols, sort)}${pickedEnd(p) ? `<p class="ldb-foot">${untilLatest(p) ? 'Net from the start of the pick to the latest broker data' : 'Net over the picked period'}</p>` : ''}${hlHint(split)}</div>`;
   };
   /** FL52's line colour (EXEC-TERMINAL-REFINE R4: the broker's own colour, data/brokerColors.ts); FA5 (C20, UD412 B4): a split
       line takes its broker's colour (the list's entry, raw._from), its Domestic line a lighter shade of it */
@@ -648,7 +675,7 @@ export function initFlowIndicators(ctx: Ctx) {
        style; the parts drawn are these): FL51 (FA2) at most Top N loaders and as many sellers (the rule of calc/flow.ts
        loadersTable lists fewer: 3 + 2, N, or N + up to 5), FL52 its list's cap, twice that with Split Dom / Foreign (FA5) */
     const slotsOf = (p: any) => !brokerLines ? lineSlots
-      : SLOTS.slice(0, byKey.end ? 2 * (Number(p.top ?? byKey.top?.default) || 3) : (p.split ? 2 : 1) * (Number(byKey.brokers?.max) || LIST_MAX));
+      : SLOTS.slice(0, byKey.end ? 2 * (Number(p.top ?? byKey.top?.default) || 3) + extraOf(p).length : (p.split ? 2 : 1) * (Number(byKey.brokers?.max) || LIST_MAX));
     const outs = (plot: string, p?: any) => {
       const kind = r.place === 'marker' ? 'marker' : plot;
       /* Broker Inventory: the panel's inventory colours, the total in ink (front-end audit 2026-10-30: two orange lines) */
@@ -792,6 +819,7 @@ export function initFlowIndicators(ctx: Ctx) {
     /* D19: the end of a picked period and how far its lines run (both boxes) */
     const picks = brokerLines && (byKey.start as any)?.kind === 'date';
     if (picks) { const at = inputs.findIndex((f: any) => f.key === (byKey.end ? 'end' : 'start')) + 1; inputs.splice(at, 0, ...(byKey.end ? [] : [END_INPUT]), UNTIL_INPUT) }
+    if (byKey.end) inputs.push(EXTRA_INPUT);                // EXEC-ADD-BROKER: Loaders' own brokers
     /* a start fixed to the first candle in view (Broker Inventory, on its pane or on the price chart) */
     const fixedStart = r.params.some(q => q.key === 'start' && q.kind === 'fixed');
     const viewBound = r.params.some(q => q.kind === 'date') || fixedStart;
@@ -843,6 +871,14 @@ export function initFlowIndicators(ctx: Ctx) {
       ...(byKey.end ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to, side:'load', top:'5', investors:[...(byKey.investors?.options || [])], lines:true }),
           pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
         : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick the period to count on the chart' } : {}),
+      /* EXEC-ADD-BROKER (UD651): what the Add broker list of the legend row and of the box holds and does (app/indicators.ts
+         addBrokerOf): Loaders the user's own rows; Broker Inventory on the price chart its list, a tick adding one of the user's
+         brokers (never taken off by Auto-pick), a tick taken away taking the broker off as its × does */
+      ...(byKey.end ? { addBroker:{ hint:'Tick to add its row and cost line', max:EXTRA_MAX, has:(p: any, code: string) => extraOf(p).includes(code),
+          set:(p: any, code: string, on: boolean) => ({ extra:extraSet(p, code, on) }) } }
+        : brokerLines && ownAxis && byKey.brokers?.default in GROW_CAP ? (() => { const tok = byKey.brokers.default as string, cap = GROW_CAP[tok];
+            return { addBroker:{ hint:'Tick to add, untick to remove', max:cap, has:(p: any, code: string) => holdsBroker(growOf(p, ctx.SYMBOL), code, cap),
+              set:(p: any, code: string, on: boolean) => growParams(tickBroker(growOf(p, ctx.SYMBOL), code, on, cap), tok, ctx.SYMBOL) } } })() : {}),
       /* D19: the picked period, shaded on the price chart while it is picked (app/indicators.ts EndLabels) */
       ...(brokerLines && ownAxis ? { pickSpan:(p: any): [string, string] | null => { const e = pickedEnd(p); return e ? [String(p.start).slice(0, 10), e] : null } } : {}),
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
@@ -927,7 +963,9 @@ export function initFlowIndicators(ctx: Ctx) {
         const from = byKey.start?.kind === 'date' && isDay(p.start) ? String(p.start).slice(0, 10) : null, to = pickedEnd(p) && !untilLatest(p) ? pickedEnd(p) : null;
         const cx = from ? pickedContext(from, to) : context();
         if (from && cx !== context()) q.start = candleDay(from);
-        const T = byKey.end ? loadersTable(cx, q) : null;
+        let T = byKey.end ? loadersTable(cx, q) : null;
+        /* EXEC-ADD-BROKER: the brokers the user added to Loaders, each with the row the rule would give it (withExtraRows) */
+        if (T) T = withExtraRows(T, extraOf(p), side => loadersTable(cx, { ...q, side, top:'9999' }).rows, cx.rows.N);
         const o: any = toCandles(withBands(T ? Object.fromEntries(T.rows.map(x => [x.b, x.line])) : r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > LIST_MAX
           ? inventoryInChunks(q.brokers, part => computeFlow(r.id, cx, { ...q, brokers:part })) : computeFlow(r.id, cx, q), p), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */

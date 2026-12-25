@@ -171,6 +171,21 @@
   of `published` `part data`).
 - **Rollback:** redeploy `21860291` (the tree with M1118 and without P1 to P4).
 
+## 2026-12-25 — ERRORS M1118 to M1121 (UD622, UD623): the beta (`edge-bff`) on `df5cf11e9`; terminal-publisher uploaded from the same commit
+
+- **The user's words (2026-12-25):** "Pasang keduanya", to "Boleh saya pasang publisher ke beta dan live, serta perbaikan Terminal ke beta?".
+- **What moved:** the publisher compares every carried close of the Overview and Sector Analysis with the price table on every run (`5d9f85a75`, M1118: five stocks on their old scale after a split); an alert's layout stays when a setting is written late (M1119) and a
+  settings write without an answer goes out again (M1120), both in `2c2f31bba`; the edge-bff tests as two CI jobs (M1121); the Radar's migration files, jobs and records of 2026-12-24. No migration applied by this deploy, no variable.
+- **Sync (02:40 UTC):** `origin/main` `6ff7ab535`, contained in the session branch; the beta `/version` `6ff7ab535`, the live site `6c739f7f`; terminal-publisher `8ca60567` SUCCESS (2026-12-22, another session's redeploy; its tree equal to `main`'s, `36d6dd37`),
+  `TERMINAL_PUBLISH_MODE=daily`, run times 07:30 and 19:00 WIB, its last run done at 00:37 UTC; nothing WAITING or BUILDING.
+- **`main` `6ff7ab535` → `df5cf11e9`** (fast-forward, 02:42 UTC): **`edge-bff` (the beta) `9825ad1d-f0ab-4c50-bb6b-4154dde70f25`** SUCCESS (`/version` 02:43 UTC); screener-worker, pattern-worker and market-ai-orc SKIPPED. Rollback: redeploy `5b11288b` (`6ff7ab535`).
+- **terminal-publisher** (a CLI upload of `git archive df5cf11e9 apps/terminal-publisher`, tree `84c15a36`, without its tests; `railway up --path-as-root --detach`): **`21860291-87c1-4bc2-972c-0b574efb6a5f`** SUCCESS 02:42 UTC. A cron service: the upload started no run. Its next
+  run (19:00 WIB) builds every Overview and Sector file again (the code's fingerprint changed: about 1.2 GB of Feature 04 read; the cache is dropped at :15 or :45) with the five stocks read whole. Rollback: redeploy `8ca60567`.
+- **Checks before:** the publisher's suite (405 passed, 34 skipped for a database), the alert, layout, sign-in, tabs and storage browser tests (25), 879 data tests of the Terminal, both parts of the split collected (954 and 918 of 1,872). **After, on the beta** (as admin,
+  the account's writes stopped): the Terminal open on the user's layout in 2 s, the Screener, the Watchlist, the Overview and Sector Analysis without an error; M1119's case imitated there: the layout and the timeframe stand, no read asked.
+- **CI:** read to its end 2026-12-25 04:00 UTC: all six workflows of `df5cf11e9` green; Backend tests run `51711320489` with edge-bff in two parts, 1/2 in 19 minutes and 2/2 in 39 minutes (M1121: 51 to 57 minutes as one job before). The branch run before the deploy: part 2 green (918 passed), part 1 red on `test_required_run.py` only (the split itself, fixed in `df5cf11e9`, M1121), one browser test green at its second try (a sign-in that took over 15 s; six of six here; the TEMPORARY rerun of ERRORS M510).
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
 
 - **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".

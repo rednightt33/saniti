@@ -256,6 +256,39 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
   the shown ticker; the Terminal's drawings of the shown ticker). The Terminal's leave with the shell instead, as its last
   opening asked them (section 2, "The Terminal's opening travels with the shell").
 
+## 3a. Reads sent with the opening: every page (UD647)
+
+The user 2026-12-25, after the measurement of `PAGE_PERFORMANCE.md` section 5: "Usulan 1 saja". A hint (section 3) starts a read
+when the frame's document has answered, and a file named by the index starts when the index has answered: three waits in a row
+on a page-file page, each the way to the server and back. Since UD601 the Terminal's reads leave with the shell instead; since
+UD647 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads of an opening" and "a page's own door").
+
+- **The page's side.** Every read a page makes passes one door: `pageRead(url, init)` in place of a bare `fetch`, and
+  `edge.ahead = pageAhead()` on a page's session client. The door takes the shell's answer when the shell holds one for exactly
+  that address, else it asks; and it notes the address. The opening is over when the page's reads have rested for 0.4 s (a read
+  asked after the one before it answered still belongs: the index, then its files), at the person's first press or key (what
+  they then ask for is not the opening), or after 10 s. What was noted is kept in `ml.open.ask` under the path of the frame's
+  document (`@/sector-app/`), the newest 16 pages, at most 10 reads each.
+- **The shell's side.** As a page's frame starts, the shell reads that entry (`keptHere`) and, when it holds any, opens the
+  frame at `<address>?ahead=1` and asks the kept reads a moment later (`askReads`). With tabs this is
+  `shared/workspace-tabs.ts` `syncFrames`; without tabs (the live site, a phone, a visitor's example) it is `PageFrame` in
+  `static/edge-app.js`, which decides once for a frame: a later drawing of the shell must not change the address, or the frame
+  would load again. An answer is one page's (`takeOpening`), is dropped when nobody took it within 20 s, and an answer that is
+  no success is nobody's: the page asks itself.
+- **The server's side.** `?ahead=1` on a frame's document means its reads are on their way: the document names no first-read
+  hints (`main.py` `page_app`), so no read is asked twice. Any other address keeps the hints.
+- **Only reads.** A GET of this site's API (`READ` in `opening-ask.ts`); a POST is never repeated from what was seen (it may
+  start a job or count against a limit). The Screener's run and previews, the Backtest's and Pattern Scan's `/bundle` and Broker
+  P&L's worker questions are asked by the page as before. The Terminal's `/bundle` is its own declared ask (UD601).
+- **Nothing names a page or a file.** A page that would ask something else (a newer publication, another saved view) asks it
+  itself, and that is what its next opening sends; a kept file address a newer publication replaced answers 409 without a body
+  (`app/pages.py`), once. `tests/test_first_reads.py`
+  (`test_every_page_reads_through_the_door_the_shell_can_send_ahead`) reads the pages from the image's stages and fails when a
+  page reads by a bare `fetch`, when a session client has no `ahead`, or when the shell opens a page's frame another way.
+- **What it does not reach:** the first opening of a page in a browser (nothing kept: the hints of section 3 serve it); a read
+  whose answer the page needs before it can name the next (it leaves with the click only from the second opening on, by then
+  both are kept); a POST; the Terminal opened by a click in a new tab (its opening is sent at a load of the site, section 2).
+
 ## 4. What is kept, and where
 
 | What | Kept where | For how long | What makes it new |
@@ -349,7 +382,9 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
    does not need. A page that asks a worker which sleeps when idle wakes it when the page opens (`PageFiles(opened=...)`)
    and reads its answers through `shared/warming.ts` (section 2, "A page that also asks a worker"). A read it asks at every start at a fixed address is registered beside its route
-   (`shell_files.first_read`), asked as a plain GET (section 3), and added to `tests/test_first_reads.py`.
+   (`shell_files.first_read`), asked as a plain GET (section 3), and added to `tests/test_first_reads.py`. Every read goes
+   through the door of section 3a (`pageRead`, or `edge.ahead = pageAhead()` on its session client), never a bare `fetch`: the
+   shell then sends the page's reads with the click from its second opening on, with nothing registered.
 4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
 5. A session's own JSON answer stays `no-store` (section 4); what the browser may keep is a page file, a file named by
    its content, a document, or an answer the user decided on (`KEPT_BY_BROWSER`). A change of a cache header runs
@@ -402,6 +437,10 @@ read the session again and downloaded its broker files beside its price. Now:
   grant an opening since UD601 step 1, asked once more after a 503. Why the first grant is slow while a Stockbit round writes is
   suspected, not proven (M1033); terminal-api logs the time of each step of a grant over 500 ms (`grant_slow`). UD547 (the
   round's short read) is the other half.
+- **What the reads sent with the opening do not reach** (section 3a, UD647): a page's first reads that are a POST (the Screener's
+  run and previews, Pattern Scan's and the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
+  script ran; the Terminal opened by a click in a new tab; the polled live quotes (`shared/live-quote.ts`). Owner: the main agent;
+  trigger: the user's choice after the measurement on the beta (EXEC.md register UD648).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

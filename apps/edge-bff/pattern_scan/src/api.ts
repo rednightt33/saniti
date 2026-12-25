@@ -18,12 +18,17 @@
    timeframe the publication does not serve (400 TIMEFRAME_UNAVAILABLE, details {timeframes, served}) is left out and the
    others are screened (runServedScan, CP76). */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import { historyBars } from './model.ts';
 import type { Bars, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
+
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 export class PatternScanError extends Error {
   constructor(public code: string, message: string, public status: number, public field?: string,
@@ -48,7 +53,7 @@ async function answer<T>(r: Response): Promise<T> {
 }
 async function get<T>(url: string): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
+  try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
   catch { throw new PatternScanError('OFFLINE', OFFLINE, 0) }
   return answer<T>(r);
 }
