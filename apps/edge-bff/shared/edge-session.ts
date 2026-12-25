@@ -812,6 +812,9 @@ export const PREFERENCES_URL = '/api/v1/preferences';
 const BASE_KEY = 'edge-prefs-base';
 /* app/preferences.py LIMITS, replaced by the GET answer's `limits`: value_bytes is the JSON text as PostgreSQL keeps it */
 const DEFAULT_VALUE_BYTES = 65536;
+/* ERRORS M1120: a write that got no answer, or a server that could not take it now (429, 5xx), is sent again by itself: after this
+   long, twice as long each time, at most RETRY_MAX_MS apart (or as long as the server's Retry-After says) */
+const RETRY_MS = 5_000, RETRY_MAX_MS = 60_000;
 
 interface PrefState { version: number | null; value: string | null }
 /* a stored value is the text this browser keeps (localStorage holds text; the page writes it as a JSON string value); a
@@ -832,10 +835,12 @@ const jsonBytes = (v: string) => { try { return new TextEncoder().encode(JSON.st
     a 403 for a key of a tab the plan does not hold (the GET leaves those out; re-check R1-18), stops that key for this
     page (the page keeps working from its storage). Changes made in the pages' frames reach the shell as `storage`
     events. One write of a key at a time: a change made while one is on its way waits for its version. flush(): what waits is
-    written now, and every write on its way has answered. leave(key): the page is closing, so a change of `key` still
+    written now, and every write on its way has answered. A write without an answer, or answered 429 or 5xx, is sent again by
+    itself (ERRORS M1120); it was dropped until the next change, so the last change of a session stayed on this browser only. leave(key): the page is closing, so a change of `key` still
     waiting goes out with a request that outlives the page. stop(): nothing more is written (sign-out, another account). */
-export function preferences(client: { send: SessionClient['send'] }, opts: { delayMs?: number } = {}) {
-  const delay = opts.delayMs ?? 1000;
+export function preferences(client: { send: SessionClient['send'] }, opts: { delayMs?: number; retryMs?: number } = {}) {
+  const delay = opts.delayMs ?? 1000, again0 = opts.retryMs ?? RETRY_MS;
+  const failed = new Map<string, number>();                  // the tries of a key's write in a row that did not get through
   const state = new Map<string, PrefState>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const running = new Map<string, Promise<void>>();
@@ -874,7 +879,9 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     try {
       res = await client.send(`${PREFERENCES_URL}/${encodeURIComponent(key)}`, { method:'PUT', headers:{ 'Content-Type':'application/json' },
         body:JSON.stringify({ value, version:was?.version ?? null }), ...(leaving ? { keepalive:true } : {}) });
-    } catch { return }                                                       // offline: the next change sends it
+    } catch (e) { if (!(e instanceof SessionError && e.error?.kind === 'signin')) later(key, mine, leaving); return }   // no answer: again in a moment; signed out: nobody's
+    if (res.status === 429 || res.status >= 500) { later(key, mine, leaving, Number(res.headers.get('Retry-After')) * 1000); return }
+    failed.delete(key);
     let body: any = null;
     try { body = await res.json() } catch { body = null }
     if (!on || mine !== life) return;
@@ -899,6 +906,12 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     }
     if (res.status === 422 && error?.code === 'PREFERENCE_LIMIT') refused.add(key);
     else if (res.status === 403 && isAccessRefusal(readError(res.status, body))) refused.add(key);
+  }
+  /** a write that did not get through goes out again; a change made meanwhile takes its place (note) */
+  function later(key: string, mine: number, leaving: boolean, wait = 0) {
+    if (!on || mine !== life || leaving || timers.has(key)) return;
+    const n = failed.get(key) ?? 0; failed.set(key, n + 1);
+    timers.set(key, setTimeout(() => { void write(key) }, Math.max(wait || 0, Math.min(RETRY_MAX_MS, again0 * 2 ** n))));
   }
   /** the write of a key now, after the one on its way (whose answer gives the version this one needs) */
   function write(key: string): Promise<void> {
@@ -946,7 +959,7 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     if (!listening && typeof addEventListener === 'function') { listening = true; addEventListener('storage', onStorage as EventListener, PAGE_LONG) }
     return true;
   }
-  function stop() { on = false; life++; running.clear(); timers.forEach(t => clearTimeout(t)); timers.clear(); state.clear() }
+  function stop() { on = false; life++; running.clear(); timers.forEach(t => clearTimeout(t)); timers.clear(); failed.clear(); state.clear() }
   async function flush() { await Promise.all([...timers.keys()].map(k => write(k))); await Promise.all(running.values()) }
   function leave(key: string) { const t = timers.get(key); if (!t) return; clearTimeout(t); timers.delete(key); void put(key, false, true) }
   return { load, note, stop, flush, leave, get active() { return on }, state, refused };

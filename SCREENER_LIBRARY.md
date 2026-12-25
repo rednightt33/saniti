@@ -32,7 +32,7 @@ dan angka KSEI berharga perkiraan.
 | Gerbang | Aturan | Status |
 |---|---|---|
 | G1 Kesegaran | Semua sumber di tanggal yang sama (as-of); bila ada yang tertinggal, screener menyebutnya | Usulan |
-| G2 Universe | Saham yang ada di `Feature_06` dan punya ≥ 5 sesi Regular di 16 tanggal bursa terakhir | Usulan |
+| G2 Universe | Saham (bukan reksa dana atau ETF, sejak 2026-12-24, M1112) yang ada di `Feature_06` dan punya ≥ 5 sesi Regular di 16 tanggal bursa terakhir | Usulan |
 | G3 Likuiditas (materialitas) | Total beli bruto 5 sesi tiap saham, dibuang menurut persentil. **"Luas":** buang 50% terbawah. **"Likuid":** buang 80% terbawah | **Ukuran diputuskan 2026-11-10 (bagian 6 nomor 10); tingkat bawaan belum diputuskan** |
 | G4 Jumlah broker | Untuk blok konsentrasi: minimal 10 broker net beli | Pilihan AI, belum diputuskan |
 | G5 Materialitas asing | Rasio net asing minimum agar blok asing tidak meloloskan net yang sangat kecil | **Terbuka** (lihat bagian 6) |

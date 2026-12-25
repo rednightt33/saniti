@@ -1,5 +1,24 @@
 # Database changelog
 
+## 2026-12-24 — PRDA pulled again after its split 1:5 of 18 December (UD614), the Radar's cuts over stocks only (UD616 A), four list descriptions (UD617 B)
+
+- **Go:** user 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked the Radar's cut, the four descriptions and a beta deploy together. ERRORS D22, M1111, M1112, M1113, M1117. All times UTC; jobs on orc-test-runner, one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`).
+- **PRDA, daily prices** (`price_job.py`, dry run `c3dcc574`, write `3c99f6f9`): 2,140 stored rows (2018-01-04 to 2026-12-23) against TradingView: one ratio, exactly 5, on the 2,136 rows up to 17 December, 1 on the four after; no date missing, no odd day. All rewritten.
+  17 December closes at 612 (was 3,060); 18 December 590, −3.59 % (read as −80.7 %).
+- **PRDA, intraday** (`intraday_job.py`, dry run `6f022732`, write `1d110a2a`): four series `rescale`, factor 0.2, 0 invalid: 5m 6,367 of 6,824 rows changed (1,797 older than TradingView's reach multiplied), 15m 5,653 of 5,819 (425 multiplied), 1h 6,334 of 6,380, 4h 3,308 of 3,320;
+  intraday Feature 01 and 04 22,343 rows each, 0 failed.
+- **PRDA, indicators:** Feature 01 by its worker, 2,140 rows, every close equal to the price; Feature 04 by `f04_job.py` (`ac589eca`, `claim_repair`), 2,140 rows, 7 checkpoints, every close equal; the queue DONE.
+- **PRDA, the share count of 18 December** (`verification/price_gap_0917/jobs/shares_row_job.py`, new; dry run `91e668f6`, write `8bf348ff`): 187,500,002.8 → 4,687,500,000 shares (the split had been turned round in the source's row); `IDX_Shares_History` and the price table's `market_cap`
+  110,625,001,649 → 2,765,625,000,000, `free_float_pct` empty → 24.2113.
+- **Sector figures** (Feature 08, `backfill_job.py` from 2026-12-17; dry run `4fe470b1`, write `e9b49673`): 5 dates, 350 rows, the independent validator 0 differences. 18 December: Healthcare −0.02 % → +0.72 %, Healthcare Providers −1.35 % → −0.31 %.
+- **`20261225_010_feature_07_radar_stocks_only.sql`** (sha256 `a5ca3065…`) and **`20261225_020_stock_list_index_definitions.sql`** (sha256 `23782890…`): DRYRUN `9ff859a7` (with 23 December worked out inside the rolled-back transaction), APPLY `1fe6297c`. Read back: `refresh_feature_07_day` takes
+  `Security Type` stock (fingerprint `b5878874…`), the catalog row of `g2_eligible` says so; `definition` and `definition_en` of INDEX:467, 558, 552 and 553 name the HSC rule, the other 62 lists untouched. No table, column or grant changes (`DATABASE_SCHEMA.md` stays).
+- **Every Radar day worked out again** (`redo_days_job.py`, new param `gates_change`): dry run `04e0410f` (20 dates), write `d41c4a86` (300 s): 282 dates, 2025-10-24 to 2026-12-23, VERDICT APPLY_OK; no fund in G2 on any date, no date's universe grew; 242,473 measure rows equal to Feature 06 as before.
+  23 December: 852 instruments → 831 stocks, Broad Rp 918.9M / 426 → Rp 993.2M / 416, Liquid Rp 12.06B / 171 → Rp 12.30B / 167; GOLD (S1) and PEGE (S2, S7) no longer listed. 9 November: 832 stocks, Broad Rp 1.96B / 416, Liquid Rp 18.40B / 167.
+- **Publication (read back 00:27 UTC):** terminal-publisher's daily run of 23:04 to 23:14 UTC (06:04 to 06:14 WIB, 25 December; 127 files, no family failed) published PRDA's years and intraday series, the Radar (31 files), 16 sector files, the newest dates of the Overview and the lists to both sites. On the beta: PRDA
+  no longer among the Top Movers of 1M, the Radar without GOLD and PEGE. The Overview and Sector Analysis carry their older closes and keep PRDA's old scale before 18 December (and RDTX, PPGL, PSSI and BMAS since 11 December) until terminal-publisher runs the fix of ERRORS M1118 (asked, EXEC.md UD622).
+- **Memory:** no restart; postgres-memory-cron drops the cache at :15 or :45.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
 
 The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
